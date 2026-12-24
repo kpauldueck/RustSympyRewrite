@@ -290,8 +290,22 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 rv::check_order(&rv::random_symbols(&e));
                 expr(rv::pspace(&e))
             }
+            "sumsets" => {
+                let [v] = args.bind(["sets"], 1);
+                let sets = dispatch::iterate(&v.expect("required"));
+                let items = sets.iter().flat_map(dispatch::iterate).collect();
+                match crate::parsing::eval::new_set(items) {
+                    Obj::Set(v) => Obj::FrozenSet(v),
+                    o => o,
+                }
+            }
             "rv_subs" => {
                 let [e, symbols] = args.bind(["expr", "symbols"], 1);
+                if let (Some(e @ (Obj::Str(_) | Obj::Int(_) | Obj::Float(_))), None) =
+                    (&e, &symbols)
+                {
+                    return Ok(e.clone());
+                }
                 if given(symbols).is_some() {
                     not_ported("rv_subs with symbols");
                 }
@@ -352,7 +366,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 );
                 let e = e.expect("required");
                 let Obj::Expr(x) = &e else {
-                    if matches!(e, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_)) {
+                    if matches!(e, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_)) {
                         return Ok(e);
                     }
                     not_ported(format!("expectation of a {}", type_name(&e)));
@@ -696,6 +710,15 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         args.bind(["expr"], 1);
         raise(ErrorKind::NotImplementedError, "");
     }
+    if e.is_instance("sympy.stats.random_matrix_models.RandomMatrixEnsembleModel") {
+        let f = match name {
+            "joint_eigen_distribution" => super::ensembles::model_joint_eigen,
+            "level_spacing_distribution" => super::ensembles::model_level_spacing,
+            _ => return Err(args),
+        };
+        args.bind::<0>([], 0);
+        return Ok(expr(f(e)));
+    }
     if rv::is_domain(e) && name == "as_boolean" {
         args.bind::<0>([], 0);
         return Ok(expr(rv::as_boolean(e)));
@@ -706,6 +729,12 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(match name {
             "where" => {
                 let [c] = args.bind(["condition"], 1);
+                if e.is_instance("sympy.stats.frv.FinitePSpace")
+                    && matches!(c, Some(Obj::Bool(true)))
+                {
+                    // ConditionalFiniteDomain(domain, True)
+                    return Ok(expr(ops.domain(e)));
+                }
                 expr(ops.where_(e, &sympified(c)))
             }
             "probability" => {
@@ -864,6 +893,14 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             "is_Continuous" => fuzzy(rv::stats_class(e)?.is_continuous),
             "is_Discrete" => fuzzy(rv::stats_class(e)?.is_discrete),
             "is_ProductDomain" => fuzzy(rv::stats_class(e)?.is_product_domain),
+            "sym_domain_dict" if e.is_instance("sympy.stats.rv.ProductDomain") => {
+                let of = |d: &Expr| {
+                    let symbols = sets::iter::list(&rv::symbols(d));
+                    let pair = |s| (Obj::Expr(s), Obj::Expr(d.clone()));
+                    symbols.into_iter().map(pair).collect::<Vec<_>>()
+                };
+                Obj::dict(e.args().iter().flat_map(of).collect())
+            }
             "domains" if e.is_instance("sympy.stats.rv.ProductDomain") => {
                 Obj::tuple(exprs(e.args().to_vec()))
             }
@@ -888,7 +925,15 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
         "symbols" => expr(ops.symbols(e)),
         "symbol" if single => expr(e.arg(0).clone()),
         "value" => expr(ops.value(e)),
-        "values" => not_ported("PSpace.values: a frozenset"),
+        "values" => Obj::FrozenSet(std::rc::Rc::new(exprs(ops.values(e)))),
+        "rs_space_dict" if e.is_instance("sympy.stats.rv.IndependentProductPSpace") => {
+            let of = |space: &Expr| {
+                let values = rv::values(space);
+                let pair = |v| (Obj::Expr(v), Obj::Expr(space.clone()));
+                values.into_iter().map(pair).collect::<Vec<_>>()
+            };
+            Obj::dict(e.args().iter().flat_map(of).collect())
+        }
         "distribution" => expr(ops.distribution(e)?),
         "pdf" => expr(ops.pdf(e)),
         "is_Finite" => fuzzy(ops.is_finite(e)),

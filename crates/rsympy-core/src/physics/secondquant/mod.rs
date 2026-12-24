@@ -251,6 +251,23 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         let [a, b] = [a, b].map(|v| sympify_expr(&v.expect("required")));
         return Ok(wick::commutator_eval(&a, &b).map_or(Obj::None, Obj::Expr));
     }
+    if let Obj::Entry(class) = obj
+        && name == "eval"
+    {
+        match class.target {
+            "sympy.physics.secondquant.Dagger" => {
+                let [arg] = args.bind(["arg"], 1);
+                let arg = sympify_expr(&arg.expect("required"));
+                return Ok(operators::dagger_eval(&arg).map_or(Obj::None, Obj::Expr));
+            }
+            "sympy.physics.secondquant.InnerProduct" => {
+                let [bra, ket] = args.bind(["bra", "ket"], 2);
+                let [bra, ket] = [bra, ket].map(|v| sympify_expr(&v.expect("required")));
+                return Ok(Obj::Expr(states::inner_product_eval(&bra, &ket)));
+            }
+            _ => {}
+        }
+    }
     let Obj::Expr(e) = obj else { return Err(args) };
     if !is_mine(e) {
         return Err(args);

@@ -58,7 +58,7 @@ pub(crate) fn dagger(arg: &Expr) -> Expr {
 }
 
 /// `Dagger.eval(arg)`
-fn dagger_eval(arg: &Expr) -> Option<Expr> {
+pub(crate) fn dagger_eval(arg: &Expr) -> Option<Expr> {
     if let Some(v) = dagger_method(arg) {
         return Some(v);
     }

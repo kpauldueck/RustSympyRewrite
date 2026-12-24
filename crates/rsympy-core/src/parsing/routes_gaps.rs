@@ -30,9 +30,10 @@ use super::dispatch;
 use super::eval::{
     self, Args, index, is_plain, py_eq, sympify_expr, sympify_strict, type_error, type_name,
 };
-use super::namespace::NsKind;
+use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_assumptions;
 use super::routes_classes;
 use super::routes_core;
 use super::routes_misc;
@@ -132,6 +133,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "rewrite" | "doit" | "as_dummy" => true,
         "doit_numerically" => e.is_Derivative(),
         "refine" => e.is_a(Tag::Basic),
+        "eval" => e.is_a(Tag::Predicate),
         // Basic's, which routes::call_method knows; the containers and sets
         // that have one of their own are below
         "atoms" | "compare" | "dummy_eq" | "find" | "has" | "has_free" | "has_xfree" | "match"
@@ -186,6 +188,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let z0 = one(&mut args, "z0");
             expr(crate::random::doit_numerically(e, &z0))
         }
+        "eval" if e.is_a(Tag::Predicate) => routes_assumptions::eval_predicate(e, args),
         "_eval_is_commutative" => {
             none(&mut args);
             // _fuzzy_group(a.is_commutative for a in self.args)
@@ -670,6 +673,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }
+    if evaluates(entry, name) {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     if name == "__name__" && entry.kind == NsKind::Type {
         return entry.target.rsplit('.').next().map(Obj::str);
     }
@@ -684,6 +690,43 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
         );
     }
     None
+}
+
+/// Whether [`evaluate`] knows the class method: those of `sympy.logic.boolalg`.
+pub(super) fn evaluates(entry: &NsEntry, name: &str) -> bool {
+    matches!(name, "eval" | "binary_check_and_simplify")
+        && super::eval::basic_class(entry).is_some_and(|c| has_tag(c, Tag::BooleanFunction))
+}
+
+fn has_tag(c: C, tag: Tag) -> bool {
+    crate::generated::CLASSES[c as usize].tags >> tag as u8 & 1 == 1
+}
+
+/// `cls.eval(*args)` of a function, and `binary_check_and_simplify`.
+pub(super) fn evaluate(entry: &NsEntry, name: &str, args: Args) -> Obj {
+    let cls = super::eval::basic_class(entry).expect("evaluates() said so");
+    if !args.kw.is_empty() {
+        not_ported(format!("{name} with keyword arguments"));
+    }
+    if name != "eval" {
+        let v = args
+            .pos
+            .iter()
+            .map(|a| crate::logic::boolalg::as_boolean(&sympify_expr(a)));
+        return Obj::list(v.map(Obj::Expr).collect());
+    }
+    let args = args.sympify_strict();
+    // (these are made by their own `__new__`; `Application.eval` is a stub)
+    if matches!(cls, C::And | C::Or | C::Xor | C::Equivalent) {
+        return Obj::None;
+    }
+    // (`None` is what stays as it is, but for the two that build the node)
+    let e = crate::logic::boolalg::new_boolfunc(cls, args.clone(), None);
+    let same = e.is_cls(cls) && e.args() == args;
+    match same && !matches!(cls, C::ITE | C::Implies) {
+        true => Obj::None,
+        false => Obj::Expr(e),
+    }
 }
 
 /// `nargs` as the set SymPy keeps it as.
@@ -757,6 +800,13 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
                 Obj::Int(i) if i.is_zero() => expr(s::false_()),
                 Obj::Int(i) if *i == Int::from(1) => expr(s::true_()),
                 _ => type_error(format!("expecting bool or Boolean, not `{e:?}`.")),
+            }
+        }
+        "sympy.logic.boolalg.simplify_univariate" => {
+            let [e] = args.bind(["expr"], 1);
+            match e.expect("required") {
+                Obj::Expr(e) => Obj::Expr(crate::logic::simplify::simplify_univariate(&e)),
+                o => o,
             }
         }
         "sympy.logic.boolalg.truth_table" => {

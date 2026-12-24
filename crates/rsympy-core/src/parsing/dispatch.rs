@@ -65,6 +65,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     if let Some(o) = crate::physics::units::module_object(target) {
         return o;
     }
+    if let Some(o) = super::objects::solid(target) {
+        return o;
+    }
     let mut others = OTHERS.lock().expect("no panic while it is held");
     if let Some(e) = others.get(target) {
         return Obj::Entry(e);

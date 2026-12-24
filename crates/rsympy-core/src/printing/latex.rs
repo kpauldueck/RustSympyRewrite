@@ -2200,7 +2200,7 @@ pub fn latex_obj(o: &Obj, settings: LatexSettings) -> String {
 /// printer settings on as `LatexPrinter(**settings)`, which raises
 /// `TypeError`, so there are none here.)
 pub fn multiline_latex(
-    lhs: &Expr,
+    lhs: &super::Obj,
     rhs: &Expr,
     terms_per_line: i64,
     environment: &str,
@@ -2250,7 +2250,7 @@ pub fn multiline_latex(
             }
             result.push_str(&format!(
                 "{} {first_term}{sign} {} {term_end}",
-                l.doprint(lhs),
+                l.doprint_obj(lhs),
                 l.doprint(&term)
             ));
         } else {

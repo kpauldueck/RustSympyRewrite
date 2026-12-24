@@ -169,7 +169,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             "component_domain" => {
                 let [i] = args.bind(["index"], 1);
-                let set = joint::distribution_set(ps.arg(1));
+                let set = joint::pspace_set(ps);
                 let i = crate::parsing::routes::small(&i.expect("required"), "component_domain");
                 return match usize::try_from(i).ok().and_then(|i| set.args().get(i)) {
                     Some(e) => Ok(expr(e.clone())),
@@ -201,7 +201,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "distribution" => ps.arg(1).clone(),
             "value" => rv::value(ps),
             "pdf" => rv::pdf(ps),
-            "set" => joint::distribution_set(ps.arg(1)),
+            "set" => joint::pspace_set(ps),
             "component_count" => joint::component_count(ps),
             _ => return None,
         }));

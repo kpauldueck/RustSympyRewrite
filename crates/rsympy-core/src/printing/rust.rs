@@ -12,6 +12,10 @@ use crate::functions::integers::{round_eval, round_eval_is};
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::{ReplaceQuery, ReplaceValue};
 use crate::ops;
+use crate::parsing::Obj;
+use crate::parsing::areas::Area;
+use crate::parsing::eval::sympify_expr;
+use crate::printing::precedence::PREC_FUNC;
 
 /// The head of `float_floor`: `floor`, but no integer, as Rust's.
 pub(crate) struct FloatFloorHead;
@@ -50,18 +54,48 @@ impl Head for FloatCeilingHead {
 /// `TypeCast(expr, real)`. (The type is not an argument here: there is no
 /// cast to another one.)
 fn type_cast(e: &Expr) -> Expr {
+    cast(vec![e.clone()])
+}
+
+/// `TypeCast(*args)`.
+pub(crate) fn cast(args: Vec<Expr>) -> Expr {
+    let e = args[0].clone();
     // self.explicit = expr.is_integer and ...
     e.is_integer();
     // self._assumptions = expr._assumptions
-    let cast = raw(C::TypeCast, vec![e.clone()]);
+    let cast = raw(C::TypeCast, args);
     cast.merge_kb(e.assumptions_kb());
     cast
 }
 
-/// `TypeCast.explicit`.
+/// `TypeCast.explicit`: `expr.is_integer and type_ is not integer`.
 pub(crate) fn is_explicit(cast: &Expr) -> bool {
-    holds(cast.arg(0).is_integer())
+    let to_integer = |t: &Expr| t.class_name() == "Type" && str_of(t) == "integer";
+    holds(cast.arg(0).is_integer()) && !cast.args().get(1).is_some_and(to_integer)
 }
+
+pub(crate) const TYPE_CAST: &str = "sympy.printing.rust.TypeCast";
+
+/// `TypeCast` in Python code.
+pub(crate) static AREA: Area = Area {
+    call: |target, mut args| {
+        if target != TYPE_CAST {
+            return Err(args);
+        }
+        let v = args.bind(["expr", "type_"], 2);
+        let [e, to] = v.map(|v| sympify_expr(&v.expect("required")));
+        Ok(Obj::Expr(cast(vec![e, to])))
+    },
+    attribute: |obj, name| match (obj, name) {
+        (Obj::Expr(e), "expr") if e.is_cls(C::TypeCast) => Some(Obj::Expr(e.arg(0).clone())),
+        (Obj::Expr(e), "type_") if e.is_cls(C::TypeCast) => e.args().get(1).cloned().map(Obj::Expr),
+        (Obj::Expr(e), "precedence") if e.is_cls(C::TypeCast) && is_explicit(e) => {
+            Some(Obj::Int(i64::from(PREC_FUNC + 10).into()))
+        }
+        _ => None,
+    },
+    ..Area::NONE
+};
 
 /// `self._cast_to_float(expr)`.
 fn cast_to_float(e: &Expr) -> Expr {

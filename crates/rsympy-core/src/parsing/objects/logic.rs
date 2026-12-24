@@ -4,9 +4,9 @@
 use std::rc::Rc;
 
 use super::{dict, int, items, required};
-use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal, Nnf};
+use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal, Nnf, distribute_and_over_or};
 use crate::assumptions::satask;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::logic::{boolalg, inference};
@@ -26,7 +26,11 @@ pub(super) const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
 
 /// Whether the class functions of `path` are known here.
 pub(super) fn has_static(path: &str, name: &str) -> bool {
-    path == CNF && matches!(name, "from_prop" | "to_CNF" | "CNF_to_cnf")
+    path == CNF
+        && matches!(
+            name,
+            "from_prop" | "to_CNF" | "CNF_to_cnf" | "all_or" | "all_and"
+        )
 }
 
 fn set(v: Vec<Obj>) -> Obj {
@@ -269,6 +273,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let attributes = vec![("singlefacts", empty()), ("multifacts", empty())];
             Obj::Inst(Instance::new(CLASS_FACT_REGISTRY, Obj::None, attributes))
         }
+        "sympy.assumptions.cnf.distribute_AND_over_OR" => {
+            let [e] = args.bind(["expr"], 1).map(required);
+            distribute(&e)
+        }
         "sympy.assumptions.satask.extract_predargs" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
             let or_empty = |o: Option<Obj>| match o.filter(Obj::truthy) {
@@ -288,6 +296,117 @@ fn conjuncts(sentence: &Obj) -> Vec<Obj> {
     boolalg::conjuncts(&e).into_iter().map(Obj::Expr).collect()
 }
 
+/// `CNF.to_CNF(o)`. What is no expression becomes a `Literal`.
+fn to_cnf(o: &Obj) -> Obj {
+    match o {
+        Obj::Expr(e) => from_cnf(&Cnf::to_cnf(e)),
+        Obj::Inst(_) => distribute(o),
+        o if o.as_expr().is_some() => from_cnf(&Cnf::to_cnf(&sympify_expr(o))),
+        o => {
+            let attributes = vec![("lit", o.clone()), ("is_Not", Obj::Bool(false))];
+            distribute(&Obj::Inst(Instance::new(LITERAL, Obj::None, attributes)))
+        }
+    }
+}
+
+/// `distribute_AND_over_OR(o)`: what is neither an `AND` nor an `OR` is a
+/// clause of its own.
+fn distribute(o: &Obj) -> Obj {
+    match nnf(o) {
+        Some(n) => from_cnf(&distribute_and_over_or(&n)),
+        None => {
+            let mut o = o.clone();
+            while let Obj::Inst(i) = &o
+                && (i.is(OR) || i.is(AND))
+            {
+                match items(&i.get("_args")).as_slice() {
+                    [one] => o = one.clone(),
+                    _ => not_ported("a CNF of literals that hold no expressions"),
+                }
+            }
+            let clause = Obj::FrozenSet(Rc::new(vec![o]));
+            Obj::Inst(Instance::new(
+                CNF,
+                Obj::None,
+                vec![("clauses", set(vec![clause]))],
+            ))
+        }
+    }
+}
+
+/// The `Literal`, `OR` or `AND`, if there are only expressions in it.
+fn nnf(o: &Obj) -> Option<Nnf> {
+    let Obj::Inst(i) = o else { return None };
+    let all =
+        |i: &Instance| -> Option<Vec<Nnf>> { items(&i.get("_args")).iter().map(nnf).collect() };
+    Some(match i.path() {
+        LITERAL if matches!(i.get("lit"), Obj::Expr(_)) => Nnf::Lit(literal(o)),
+        OR => Nnf::Or(all(i)?),
+        AND => Nnf::And(all(i)?),
+        _ => return None,
+    })
+}
+
+/// `o.rcall(expr)` of a `Literal`, an `OR` or an `AND`.
+fn rcall(o: &Obj, e: &Obj) -> Obj {
+    match o {
+        Obj::Inst(i) if i.is(OR) || i.is(AND) => {
+            let args = items(&i.get("_args"));
+            connective(i.path(), args.iter().map(|a| rcall(a, e)).collect())
+        }
+        Obj::Inst(i) if i.is(LITERAL) => {
+            let lit = i.get("lit");
+            if !lit.callable() {
+                super::attribute_error(&lit, "apply");
+            }
+            let lit = crate::parsing::eval::call(&lit, vec![e.clone()], vec![]);
+            let class = crate::parsing::dispatch::object(LITERAL, true);
+            crate::parsing::eval::call(&class, vec![lit, i.get("is_Not")], vec![])
+        }
+        o => super::attribute_error(o, "rcall"),
+    }
+}
+
+/// `encoded.encode(clause)` for the clauses of a `CNF`, which are added to
+/// the data.
+fn add_clauses(i: &Instance, cnf: &Instance) {
+    let mut symbols = items(&i.get("_symbols"));
+    let Obj::Dict(encoding) = i.get("encoding") else {
+        super::attribute_error(&i.get("encoding"), "get");
+    };
+    let mut data = items(&i.get("data"));
+    for clause in items(&cnf.get("clauses")) {
+        let mut numbers = Vec::new();
+        for l in items(&clause) {
+            let Obj::Inst(l) = &l else {
+                super::attribute_error(&l, "lit");
+            };
+            let lit = l.get("lit");
+            if matches!(&lit, Obj::Expr(e) if e.is_cls(C::BooleanFalse)) {
+                add(&mut numbers, int(0));
+                continue;
+            }
+            let known = (encoding.borrow().iter())
+                .find(|(k, _)| py_eq(k, &lit))
+                .map(|(_, v)| v.clone());
+            let value = known.unwrap_or_else(|| {
+                symbols.push(lit.clone());
+                let n = int(symbols.len() as i64);
+                encoding.borrow_mut().push((lit, n.clone()));
+                n
+            });
+            let value = match l.get("is_Not").truthy() {
+                true => crate::parsing::eval::unary(crate::parsing::ast::Kind::USub, &value),
+                false => value,
+            };
+            add(&mut numbers, value);
+        }
+        data.push(set(numbers));
+    }
+    i.set("data", Obj::list(data));
+    i.set("_symbols", Obj::list(symbols));
+}
+
 fn tell(kb: &Instance, sentence: &Obj) {
     let mut clauses = items(&kb.get("clauses_"));
     for c in conjuncts(sentence) {
@@ -301,11 +420,30 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
     match name {
         "from_prop" => {
             let [prop] = args.bind(["prop"], 1).map(required);
-            from_cnf(&Cnf::from_prop(&sympify_expr(&prop)))
+            to_cnf(&prop)
         }
         "to_CNF" => {
             let [expr] = args.bind(["expr"], 1).map(required);
-            from_cnf(&Cnf::to_cnf(&sympify_expr(&expr)))
+            to_cnf(&expr)
+        }
+        "all_or" | "all_and" => {
+            args.no_more_keywords();
+            let Some((first, rest)) = args.pos.split_first() else {
+                raise(ErrorKind::IndexError, "tuple index out of range");
+            };
+            // (`cnfs[0].copy()`)
+            let Obj::Inst(i) = first else {
+                super::attribute_error(first, "copy");
+            };
+            let mut all = cnf_of(i);
+            for c in rest.iter().map(cnf) {
+                all = if name == "all_or" {
+                    all.or(&c)
+                } else {
+                    all.and(&c)
+                };
+            }
+            from_cnf(&all)
         }
         _ => {
             let [c] = args.bind(["cnf"], 1).map(required);
@@ -341,9 +479,14 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         }
         (CNF, "add") => {
             let [prop] = args.bind(["prop"], 1).map(required);
-            let mut c = cnf_of(i);
-            c.add(&sympify_expr(&prop));
-            i.set("clauses", clauses_of(&c));
+            let Obj::Inst(new) = to_cnf(&prop) else {
+                unreachable!("a CNF")
+            };
+            let mut clauses = items(&i.get("clauses"));
+            for c in items(&new.get("clauses")) {
+                add(&mut clauses, c);
+            }
+            i.set("clauses", set(clauses));
             Obj::None
         }
         (CNF, "extend") => {
@@ -363,22 +506,45 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         }
         (CNF, "copy") => {
             args.bind([], 0);
-            from_cnf(&cnf_of(i))
+            let clauses = set(items(&i.get("clauses")));
+            Obj::Inst(Instance::new(CNF, Obj::None, vec![("clauses", clauses)]))
+        }
+        (CNF, "rcall") => {
+            let [e] = args.bind(["expr"], 1).map(required);
+            let clause = |c: &Obj| connective(OR, items(c).iter().map(|l| rcall(l, &e)).collect());
+            let clauses = items(&i.get("clauses")).iter().map(clause).collect();
+            distribute(&connective(AND, clauses))
+        }
+        (LITERAL | OR | AND, "rcall") => {
+            let [e] = args.bind(["expr"], 1).map(required);
+            rcall(&Obj::Inst(i.clone()), &e)
         }
         (ENCODED_CNF, "from_cnf") => {
             let [c] = args.bind(["cnf"], 1).map(required);
-            for (k, v) in encoded(&EncodedCnf::from_cnf(&cnf(&c))) {
+            let Obj::Inst(c) = &c else {
+                super::attribute_error(&c, "all_predicates");
+            };
+            for (k, v) in encoded(&EncodedCnf::default()) {
                 i.set(k, v);
             }
+            add_clauses(i, c);
             Obj::None
         }
-        (ENCODED_CNF, "add_from_cnf") => {
-            let [c] = args.bind(["cnf"], 1).map(required);
-            let mut e = to_encoded(&Obj::Inst(i.clone()))?;
-            e.add_from_cnf(&cnf(&c));
-            for (k, v) in encoded(&e) {
-                i.set(k, v);
-            }
+        (ENCODED_CNF, "add_from_cnf" | "add_prop") => {
+            let c = match name {
+                "add_prop" => {
+                    let [prop] = args.bind(["prop"], 1).map(required);
+                    to_cnf(&prop)
+                }
+                _ => {
+                    let [c] = args.bind(["cnf"], 1).map(required);
+                    c
+                }
+            };
+            let Obj::Inst(c) = &c else {
+                super::attribute_error(&c, "clauses");
+            };
+            add_clauses(i, c);
             Obj::None
         }
         (CONTEXT, "add") => {
@@ -395,9 +561,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             let mut v = items(&i.base());
             match v.iter().position(|y| py_eq(y, &x)) {
                 Some(at) => drop(v.remove(at)),
-                None if name == "remove" => {
-                    crate::error::raise(crate::error::ErrorKind::KeyError, format!("{x:?}"))
-                }
+                None if name == "remove" => raise(ErrorKind::KeyError, format!("{x:?}")),
                 None => {}
             }
             i.set_base(set(v));
@@ -452,6 +616,9 @@ pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
         (LITERAL, "arg") => i.get("lit"),
         (OR | AND, "args") => Obj::list(sorted_args(i)),
         (ENCODED_CNF, "symbols") => i.get("_symbols"),
+        (ENCODED_CNF, "variables") => {
+            Obj::PyRange(1, items(&i.get("_symbols")).len() as i64 + 1, 1)
+        }
         (PROP_KB, "clauses") => {
             // list(ordered(self.clauses_))
             let sorted = crate::parsing::dispatch::object("sympy.core.sorting.ordered", false);
@@ -483,6 +650,17 @@ pub(super) fn text(i: &Instance) -> Option<String> {
             let args: Vec<String> = sorted_args(i).iter().map(str_of).collect();
             let sign = if i.is(OR) { " | " } else { " & " };
             Some(format!("({})", args.join(sign)))
+        }
+        // (only its __str__ is a set's: `AssumptionsContext()` when empty)
+        CONTEXT if items(&i.base()).is_empty() => Some("AssumptionsContext()".to_string()),
+        // (a set of sets: with more than one the order is that of the hashes)
+        CNF => {
+            let clauses: Vec<Vec<Obj>> = items(&i.get("clauses")).iter().map(items).collect();
+            if clauses.len() > 1 || clauses.iter().any(|c| c.len() > 1) {
+                not_ported("str of a CNF with several clauses or literals: the order of a set");
+            }
+            let texts = clauses.iter().flatten().map(str_of);
+            Some(texts.map(|t| format!("({t})")).collect())
         }
         _ => None,
     }

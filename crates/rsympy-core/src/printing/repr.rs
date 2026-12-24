@@ -342,6 +342,14 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            // emptyPrinter of an object with `args`
+            O::Inst(i) if i.is("sympy.simplify.cse_main.Unevaluated") => {
+                let args = crate::parsing::dispatch::iterate(&i.get("args"));
+                let args: Vec<String> = (args.iter())
+                    .map(|a| self.print_obj(&obj_from_py(a)))
+                    .collect();
+                format!("Unevaluated({})", args.join(", "))
+            }
             o if let Some(t) = self.print_old_ring(o) => t,
             o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(false),
             _ => return None,

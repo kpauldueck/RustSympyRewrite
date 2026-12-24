@@ -1093,6 +1093,7 @@ fn worker() {
     let main = std::thread::Builder::new()
         .stack_size(STACK)
         .spawn(move || {
+            rsympy::core::limit_stack(STACK);
             let mut kept: Option<(String, Shard, bool, Vec<bool>)> = None;
             for line in std::io::stdin().lines() {
                 let line = line.expect("stdin");

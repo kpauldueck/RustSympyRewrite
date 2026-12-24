@@ -241,8 +241,16 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             pair(&read(i).brackets(sym, &left, &right, nougly))
         }
         (_, "leftslash") => {
-            // XXX not used
-            not_ported("stringPict.leftslash")
+            args.bind::<0>([], 0);
+            let p = read(i);
+            let height = p.baseline.max(p.height() - 1 - p.baseline) * 2 + 1;
+            let line = |i: i64| {
+                let blanks = |n: i64| " ".repeat(usize::try_from(n).expect("a width"));
+                format!("{}{}{}", blanks(height - i - 1), sym.xobj1("/"), blanks(i))
+            };
+            let slash: Vec<String> = (0..height).map(line).collect();
+            let slash = Pict::from(slash.join("\n")).base(height / 2);
+            pair(&next(&[object(&slash), me]))
         }
         (_, "root") => not_ported("stringPict.root"),
         (_, "render") => {
