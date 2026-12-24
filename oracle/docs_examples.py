@@ -236,7 +236,7 @@ def main(args):
     if update:
         best = {a: min(n, before.get(a, n)) for a, n in sorted(now.items())}
         baseline.write_text(json.dumps(best, indent=1) + "\n")
-    elif worse := [a for a, n in now.items() if n > before.get(a, 0)]:
+    if worse := [a for a, n in now.items() if n > before.get(a, 0)]:
         sys.exit(f"more examples than before are not the same in: {', '.join(worse)}")
 
 
