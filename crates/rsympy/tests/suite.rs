@@ -30,6 +30,7 @@
 //! so a crash or an endless loop costs one event: the worker is started
 //! again behind it.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::panic::AssertUnwindSafe;
@@ -43,7 +44,7 @@ use std::time::{Duration, Instant};
 use rsympy::core::assumptions::set_global_assumptions;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
-use rsympy::core::parsing::alike::alike;
+use rsympy::core::parsing::alike::{alike, alike_unordered};
 use rsympy::core::parsing::{self, Obj, dispatch, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -516,7 +517,56 @@ fn renumber(text: &str, key: &str, inputs: &HashSet<u64>) -> String {
 /// [`renumber`]s the Dummies and the counts of the frames.
 fn number_all(text: &str, ev: &Json) -> String {
     let text = renumber(text, KEY, &input_numbers(ev, KEY));
-    renumber(&text, FRAME_KEY, &input_numbers(ev, FRAME_KEY))
+    let text = renumber(&text, FRAME_KEY, &input_numbers(ev, FRAME_KEY));
+    number_hashes(&text, ev)
+}
+
+/// The places of the digits in names like `result_5397460570204848505`, which
+/// codegen.py makes from `hash(expr)`, or of the numbers that the recorder
+/// wrote for them.
+fn hash_names(text: &str) -> Vec<std::ops::Range<usize>> {
+    let mut found: Vec<_> = ["result_", "out_"]
+        .iter()
+        .flat_map(|key| text.match_indices(key).map(move |(i, _)| (i, i + key.len())))
+        .filter(|(i, _)| {
+            let before = text[..*i].chars().next_back();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        })
+        .map(|(_, at)| {
+            let digits = text[at..].bytes().take_while(u8::is_ascii_digit).count();
+            at..at + digits
+        })
+        .filter(|r| !r.is_empty())
+        .collect();
+    found.sort_by_key(|r| r.start);
+    found
+}
+
+/// Numbers the hash values in the names of an answer as the recorder does:
+/// after those of the inputs, in the order they appear.
+fn number_hashes(text: &str, ev: &Json) -> String {
+    let names = hash_names(text);
+    if names.is_empty() {
+        return text.to_string();
+    }
+    let inputs = json!([ev["f"], ev["a"], ev["k"]]).to_string();
+    let known = hash_names(&inputs).into_iter();
+    let known = known.filter_map(|r| inputs[r].parse::<usize>().ok()).max();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut out = String::with_capacity(text.len());
+    let mut done = 0;
+    for r in names.into_iter().filter(|r| r.len() >= 10) {
+        let digits = &text[r.clone()];
+        let at = seen.iter().position(|x| *x == digits).unwrap_or_else(|| {
+            seen.push(digits);
+            seen.len() - 1
+        });
+        out.push_str(&text[done..r.start]);
+        out.push_str(&(known.unwrap_or(0) + at + 1).to_string());
+        done = r.end;
+    }
+    out.push_str(&text[done..]);
+    out
 }
 
 /// The key that sorts the items of a set: the text without the numbers of its
@@ -549,6 +599,12 @@ fn set_key(item: &Json) -> (String, String) {
     (key, text)
 }
 
+thread_local! {
+    /// Whether the event says (`u`) that SymPy fills its dicts in an order
+    /// that hangs on hash values.
+    static ANY_ORDER: Cell<bool> = const { Cell::new(false) };
+}
+
 /// Whether two recorded values are the same: the same text, or the same
 /// objects (a Float has more than one spelling of its digits).
 fn same(got: &Json, want: &Json) -> bool {
@@ -575,7 +631,9 @@ fn same(got: &Json, want: &Json) -> bool {
         }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             // (sorted by their text, and a class has more than one spelling)
-            (Json::Array(x), Json::Array(y)) if a == "set" || a == "fset" => {
+            (Json::Array(x), Json::Array(y))
+                if a == "set" || a == "fset" || a == "dict" && ANY_ORDER.get() =>
+            {
                 let mut rest: Vec<&Json> = y.iter().collect();
                 x.len() == y.len()
                     && x.iter().all(|p| {
@@ -632,7 +690,16 @@ fn same_text(x: &str, y: &str) -> bool {
         testing::parse_object(text)
     };
     same_but_floats(x, y)
-        || (instance::is_instance(x) || x.starts_with("Function(")) && catch(|| alike(&read(x), &read(y))).unwrap_or(false)
+        || (instance::is_instance(x) || x.starts_with("Function("))
+            && catch(|| {
+                let (x, y) = (read(x), read(y));
+                if ANY_ORDER.get() {
+                    alike_unordered(&x, &y)
+                } else {
+                    alike(&x, &y)
+                }
+            })
+            .unwrap_or(false)
 }
 
 /// Whether two texts with objects in them are the same but for how the digits
@@ -851,6 +918,7 @@ fn replay(line: &str) -> Outcome {
     };
     ctx::reset();
     instance::forget();
+    ANY_ORDER.set(ev.get("u").is_some());
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))

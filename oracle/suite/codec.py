@@ -258,10 +258,7 @@ class _Text(exprenc._Encoder):
             return "{" + ", ".join(f"{self._print(k)}: {self._print(x)}"
                                    for k, x in v.items()) + "}"
         # in an order that depends neither on hashes nor on the numbers
-        items = sorted(v, key=self._anonymous)
-        if len({self._anonymous(x) for x in items}) < len(items):
-            items.sort(key=lambda x: (self._anonymous(x), self._details(x)))
-        items = ", ".join(map(self._print, items))
+        items = ", ".join(map(self._print, self._sorted(v)))
         return ("Set_" if t is set else "FrozenSet_") + f"([{items}])"
 
     blank = False
@@ -274,11 +271,22 @@ class _Text(exprenc._Encoder):
         p.blank = True
         return p._print(v)
 
-    def _details(self, v):
+    def _sorted(self, v):
+        items = sorted(v, key=self._anonymous)
+        if len({self._anonymous(x) for x in items}) < len(items):
+            items.sort(key=lambda x: (self._anonymous(x), self._details(x, 0),
+                                      self._details(x, 3)))
+        return items
+
+    def _details(self, v, depth):
         """More of `v`, for two objects that `_anonymous` writes the same."""
         if isinstance(v, (type, types.FunctionType)):
             return ""
-        return repr([(k, self._anonymous(x)) for k, x in sorted(_attributes(v).items())])
+        if depth and isinstance(v, (tuple, list, set, frozenset)):
+            items = [(self._anonymous(x), self._details(x, depth - 1)) for x in v]
+            return repr(items if isinstance(v, (tuple, list)) else sorted(items))
+        return repr([(k, self._anonymous(x), *([self._details(x, depth - 1)] if depth else ()))
+                     for k, x in sorted(_attributes(v).items())])
 
     def _number(self, v):
         """v's number, and whether v was written already"""
@@ -408,7 +416,10 @@ class _Text(exprenc._Encoder):
         cls = repr(path) if global_name(t) == path else self._class(t, why)
         base = _base(v)
         text = self._print(base)
-        attributes = self._print(_attributes(v))
+        attributes = _attributes(v)
+        for k in _HASH_ORDER.get(path, ()):
+            attributes[k] = tuple(self._sorted(attributes[k]))
+        attributes = self._print(attributes)
         if path == "sympy.physics.vector.frame.ReferenceFrame":
             # a running count, like a Dummy's index
             attributes = re.sub(r"'index': (\d+)\}$", r"'index': Count_(\1)}", attributes)
@@ -549,6 +560,15 @@ def _base(v):
 
 # (`_hash` depends on the hash seed; `_new` works it out again)
 _SKIP = {"_hash", "_mhash", "_args", "_assumptions", "__weakref__", "__dict__"}
+
+
+# Tuples that SymPy makes in the order of the items' hash values: they are
+# written like sets.
+_HASH_ORDER = {
+    "sympy.core.logic.And": ("args",),
+    "sympy.core.logic.Or": ("args",),
+    "sympy.physics.units.unitsystem.UnitSystem": ("_units",),
+}
 
 
 def _attributes(v):
@@ -1652,6 +1672,59 @@ def reset_counts():
         frame.ReferenceFrame._count = BASE_DUMMY
 
 
+# codegen.py names a result after `hash(expr)`.
+_HASH_NAME = re.compile(r"\b(result|out)_(\d{10,})\b")
+
+
+def any_order(outcome):
+    """An event's outcome with the items of its dicts in one order, whatever
+    the order was, and its objects without their numbers."""
+    if isinstance(outcome, list):
+        return [any_order(x) for x in outcome]
+    if not isinstance(outcome, dict):
+        return outcome
+    out = {k: any_order(x) for k, x in outcome.items()}
+    if isinstance(out.get("dict"), list):
+        out["dict"].sort(key=dumps)
+    if isinstance(out.get("expr"), str):
+        out["expr"] = _any_order(out["expr"])
+    if "obj" in out:
+        out["obj"] = [x if i == 0 or not isinstance(x, str) else _any_order(x)
+                      for i, x in enumerate(out["obj"])]
+    return out
+
+
+def unstable(line, why):
+    """An event's line, labelled with why SymPy answers it differently. If
+    only the order in dicts differs, the event keeps its outcome, and `u`
+    says that this order says nothing."""
+    ev = json.loads(line)
+    if why == "dict order":
+        return dumps({**ev, "u": True})
+    return dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
+
+
+def _any_order(text):
+    if "{" not in text:
+        return text
+
+    class Order(ast.NodeTransformer):
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            if isinstance(node.func, ast.Name) and _INDEX.fullmatch(node.func.id + "(0") \
+                    and isinstance(node.args[0], ast.Constant):
+                node.args[0] = ast.Constant(0)
+            return node
+
+        def visit_Dict(self, node):
+            self.generic_visit(node)
+            pairs = sorted(zip(node.keys, node.values), key=lambda p: tuple(map(ast.dump, p)))
+            node.keys, node.values = map(list, zip(*pairs)) if pairs else ([], [])
+            return node
+
+    return ast.dump(Order().visit(ast.parse(text, mode="eval")))
+
+
 def number_dummies(inputs, output):
     """Renumbers the Dummies of one event's JSON texts.
 
@@ -1662,11 +1735,16 @@ def number_dummies(inputs, output):
     way before it compares. The objects written with their state (`New_`) are
     numbered likewise in the inputs, where one number means one object. In
     the output they are numbered from 1 again: whether SymPy hands back the
-    very object or an equal one depends on its caches.
+    very object or an equal one depends on its caches. A name that ends in a
+    hash value (`result_5397460570204848505`) gets 1, 2, ... in its place.
     """
     def kind(m):
         return {"dummy_index=": "Dummy", "Count_(": "frame"}.get(m[1], "object")
 
+    hashes = {}
+    inputs, output = (_HASH_NAME.sub(
+        lambda m: f"{m[1]}_{hashes.setdefault(m[2], len(hashes) + 1)}", text)
+        for text in (inputs, output))
     table = {}
     for k in ("Dummy", "frame", "object"):
         seen = sorted({int(m[2]) for m in _INDEX.finditer(inputs) if kind(m) == k})

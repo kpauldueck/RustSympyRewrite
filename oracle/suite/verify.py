@@ -199,7 +199,20 @@ def matches(line):
     got = codec.dumps(got)
     inputs = codec.dumps({k: v for k, v in ev.items() if k not in recorded})
     _, got = codec.number_dummies(inputs, got)
+    if ev.get("u"):
+        return codec.any_order(json.loads(got)) == codec.any_order(recorded), got
     return got == codec.dumps(recorded), got
+
+
+def dict_order(line, got):
+    """Whether SymPy gave the recorded outcome but for the order in which it
+    filled its dicts."""
+    ev = json.loads(line)
+    recorded = {k: ev[k] for k in ("r", "m", "ma", "w", "p") if k in ev}
+    try:
+        return codec.any_order(json.loads(got)) == codec.any_order(recorded)
+    except ValueError:  # (no outcome, or a text that is no expression)
+        return False
 
 
 def replay(lines, indices, limit):
@@ -285,13 +298,14 @@ def main():
             why = "history" if str(i) in again else "hash order"
             if "timeout" in (bad[i], again.get(str(i))):
                 why = "too slow on its own"
+            if why == "hash order" and dict_order(lines[i], bad[i]):
+                why = "dict order"
             reasons[i] = why
     if args.list:
         print(json.dumps(reasons))
         return
     for i, why in reasons.items():
-        ev = json.loads(lines[i])
-        lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
+        lines[i] = codec.unstable(lines[i], why)
     head["verified"] = True
     lines[0] = codec.dumps(head)
     from record import write_shard

@@ -932,10 +932,10 @@ def record_file(path, root, limit):
                     file.ran[i] = r
     # (two items of a set come in the same order under two hash seeds half of
     # the time, so a third seed is asked)
-    bad = {**check(file.rel, limit, lines, {lines[i] for i in bad}, "3"), **bad}
+    lost = {i: why for i, why in bad.items() if why != "dict order"}
+    bad = {**bad, **check(file.rel, limit, lines, {lines[i] for i in lost}, "3"), **lost}
     for i, why in bad.items():
-        ev = json.loads(lines[i])
-        lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
+        lines[i] = codec.unstable(lines[i], why)
     head = json.loads(lines[0])
     head["verified"] = True
     write_shard(file.rel, [codec.dumps(head), *lines[1:]])
