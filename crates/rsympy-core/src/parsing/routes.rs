@@ -354,7 +354,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
 }
 
 /// `cls.__mro__` without `object`, for a class of either class table.
-fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+pub(super) fn class_mro(path: &str) -> Option<&'static [&'static str]> {
     if let Some(row) = super::instance::class_row(path) {
         return Some(row.mro);
     }

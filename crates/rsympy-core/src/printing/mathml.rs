@@ -17,7 +17,7 @@ use crate::construct::raw;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::fraction;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::PRINT_NAMES;
 use crate::generated_mathml::{
     CONTENT_METHODS, CONTENT_TAGS, CONTENT_TRANSLATE, PRESENTATION_METHODS, PRESENTATION_TAGS,
@@ -267,7 +267,10 @@ impl MathMlPrinter {
             );
         }
         let names = PRINT_NAMES[e.cls() as usize].iter();
-        let found = names.copied().find_map(|n| self.method_for(n));
+        let found = match e.cls() {
+            C::Adjoint if self.presentation && e.class_name() == "Dagger" => Some("_print_Dagger"),
+            _ => names.copied().find_map(|n| self.method_for(n)),
+        };
         let node = match (self.presentation, found) {
             (_, None) => no_method(),
             (true, Some(m)) => self.presentation_method(m, e),
@@ -344,22 +347,54 @@ impl MathMlPrinter {
 
     /// An object of a `Basic` class that is no [`Expr`].
     fn print_basic(&self, i: &crate::parsing::instance::Instance) -> Node {
-        let names = || i.class.mro().map(|p| p.rsplit('.').next().expect("a name"));
-        match names().find_map(|n| self.method_for(n)) {
-            Some("_print_Basic") => {}
-            Some(m) => not_ported(format!("{m} of the MathML printers for a {}", i.path())),
-            None => not_ported(format!("mathml of a {}", i.path())),
-        }
+        use crate::parsing::instance::ObjClass;
+        use crate::parsing::pyrun::classes;
+        let unknown = || -> ! { not_ported(format!("mathml of a {}", i.path())) };
+        let mro: Vec<String> = match &i.class {
+            ObjClass::Python(c) => {
+                let own = match self.presentation {
+                    true => "_mathml_presentation",
+                    false => "_mathml_content",
+                };
+                if classes::own_attribute(c, own).is_some() {
+                    not_ported(format!("the method {own} of a {}", i.path()));
+                }
+                classes::mro_names(c).unwrap_or_else(|| unknown())
+            }
+            class => class
+                .mro()
+                .map(|p| p.rsplit('.').next().expect("a name").to_string())
+                .collect(),
+        };
+        // if someone subclasses a known function, e.g., gamma, and changes
+        // the name, then ignore _print_gamma
+        let function = mro.iter().position(|n| n == "Function").unwrap_or(0);
+        let tried = mro.iter().enumerate();
+        let mut tried =
+            tried.filter(|(k, n)| *k >= function || **n == mro[0] || n.ends_with("Base"));
+        let method = tried.find_map(|(_, n)| self.method_for(n));
         let translate = match self.presentation {
             true => PRESENTATION_TRANSLATE,
             false => CONTENT_TRANSLATE,
         };
-        let tag = names().find_map(|n| find(translate, n)).map(str::to_string);
-        let tag = tag.unwrap_or_else(|| i.class_name().to_lowercase());
-        let args = i.args().iter().map(|a| self.print_obj(a)).collect();
-        match self.presentation {
-            true => el("mrow", vec![text("mi", tag), paren(joined(args, ","))]),
-            false => el(&tag, args),
+        let tag = mro.iter().find_map(|n| find(translate, n));
+        let tag = tag.map_or_else(|| mro[0].to_lowercase(), str::to_string);
+        let args: Vec<Node> = i.args().iter().map(|a| self.print_obj(a)).collect();
+        let with = |first: Node, mut args: Vec<Node>| {
+            args.insert(0, first);
+            args
+        };
+        match (self.presentation, method) {
+            (true, Some("_print_Basic" | "_print_Function")) if tag != "log" => {
+                el("mrow", vec![text("mi", tag), paren(joined(args, ","))])
+            }
+            (true, Some("_print_AssocOp")) => el("mrow", with(text("mi", tag), args)),
+            (false, Some("_print_Basic")) => el(&tag, args),
+            (false, Some("_print_AssocOp" | "_print_Function")) => {
+                el("apply", with(el(&tag, vec![]), args))
+            }
+            (_, Some(m)) => not_ported(format!("{m} of the MathML printers for a {}", i.path())),
+            (_, None) => unknown(),
         }
     }
 
@@ -375,6 +410,8 @@ impl MathMlPrinter {
                 Some(tag) => tag.to_string(),
                 None => e.class_name().to_lowercase(),
             },
+            // (its name depends on whether sympy.physics.quantum is imported)
+            C::Adjoint => e.class_name().to_lowercase(),
             // mul_symbol_selection()
             C::Mul if self.presentation => match self.setting("mul_symbol") {
                 Obj::None => "&InvisibleTimes;".to_string(),
@@ -397,6 +434,10 @@ impl MathMlPrinter {
     fn split_name(&self, e: &Expr) -> (String, Vec<String>, Vec<String>) {
         let name = match e.name() {
             Some(name) => name.to_string(),
+            None if e.is_a(Tag::RandomSymbol) => match e.arg(0).name() {
+                Some(name) => name.to_string(),
+                None => not_ported("the name of this RandomSymbol"),
+            },
             None if e.is_cls(C::MatrixSymbol) => mex::name(e),
             None => raise(ErrorKind::AttributeError, "no attribute 'name'"),
         };
