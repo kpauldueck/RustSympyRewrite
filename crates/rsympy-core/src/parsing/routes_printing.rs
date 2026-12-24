@@ -23,7 +23,7 @@ fn unknown_setting(k: &str) -> ! {
     raise(ErrorKind::TypeError, format!("Unknown setting '{k}'."))
 }
 
-fn pretty_settings(args: &mut Args) -> PrettySettings {
+pub(crate) fn pretty_settings(args: &mut Args) -> PrettySettings {
     let mut st = PrettySettings::default();
     for (k, v) in std::mem::take(&mut args.kw) {
         let text = || match &v {

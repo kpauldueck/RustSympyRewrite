@@ -5,18 +5,18 @@ use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
 use crate::parsing::instance::int;
-use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::utilities::iterable;
-use crate::physics::mechanics::loads::FRAME;
 use crate::physics::py;
 use crate::physics::pyval::{V, args, dict, f, or, tup, v};
 use crate::symbol::symbol;
 
 use super::dyadic::{self, is_dyadic};
+use super::frame::COORDINATE;
+pub(crate) use super::frame::check_frame;
 use super::vector::{self, is_vector};
 
-const COORDINATE: &str = "sympy.physics.vector.frame.CoordinateSym";
+pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
 
 /// `dynamicsymbols._t`.
 pub(crate) fn time() -> Obj {
@@ -73,14 +73,6 @@ pub(crate) fn call_dynamicsymbols(args: &mut Args) -> Obj {
             Obj::list(dispatch::iterate(&esses).iter().map(one).collect())
         }
         e => one(e),
-    }
-}
-
-/// `_check_frame(other)`.
-pub(crate) fn check_frame(o: &Obj) {
-    if !isinstance(o, FRAME) {
-        // VectorTypeError
-        type_error("Expected an instance of ReferenceFrame");
     }
 }
 

@@ -6,17 +6,15 @@ use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, call, dict, f, v};
+use crate::physics::pyval::{V, args, dict, f, v};
 
-use super::frame::{check_frame, check_vector, zero_vector};
+use super::frame::check_frame;
+use super::functions;
+use super::vector::{self, check_vector, is_vector};
 
 /// `express(expr, frame, variables=True)`.
 fn express(expr: &V, frame: &V) -> V {
-    call(
-        "sympy.physics.vector.functions.express",
-        args![expr, frame],
-        vec![("variables", Obj::Bool(true))],
-    )
+    functions::express(&expr.0, &frame.0, None, true)
 }
 
 fn diff(e: &V, x: V) -> V {
@@ -31,12 +29,12 @@ fn components(vect: &V, frame: &V) -> [V; 3] {
 
 /// `curl(vect, frame)`.
 fn curl(vect: &V, frame: &V) -> V {
-    check_vector(vect);
+    check_vector(&vect.0);
     if *vect == 0 {
-        return zero_vector();
+        return vector::zero();
     }
     let [x, y, z] = &components(vect, frame);
-    zero_vector()
+    vector::zero()
         + (diff(z, frame.at(1)) - diff(y, frame.at(2))) * frame.attr("x")
         + (diff(x, frame.at(2)) - diff(z, frame.at(0))) * frame.attr("y")
         + (diff(y, frame.at(0)) - diff(x, frame.at(1))) * frame.attr("z")
@@ -44,7 +42,7 @@ fn curl(vect: &V, frame: &V) -> V {
 
 /// `divergence(vect, frame)`.
 fn divergence(vect: &V, frame: &V) -> V {
-    check_vector(vect);
+    check_vector(&vect.0);
     if *vect == 0 {
         return v(s::zero());
     }
@@ -57,7 +55,7 @@ fn gradient(scalar: &V, frame: &V) -> V {
     check_frame(&frame.0);
     let scalar = express(scalar, frame);
     let axes = (0..).zip(frame.items());
-    axes.fold(zero_vector(), |out, (i, x)| {
+    axes.fold(vector::zero(), |out, (i, x)| {
         out + diff(&scalar, frame.at(i)) * x
     })
 }
@@ -69,13 +67,13 @@ fn first_frame(field: &V) -> V {
 
 /// `is_conservative(field)`.
 fn is_conservative(field: &V) -> bool {
-    *field == zero_vector()
-        || curl(field, &first_frame(field)).m("simplify", vec![]) == zero_vector()
+    *field == vector::zero()
+        || curl(field, &first_frame(field)).m("simplify", vec![]) == vector::zero()
 }
 
 /// `is_solenoidal(field)`.
 fn is_solenoidal(field: &V) -> bool {
-    *field == zero_vector()
+    *field == vector::zero()
         || f("simplify", args![divergence(field, &first_frame(field))])
             .expr()
             .is_cls(C::Zero)
@@ -86,7 +84,7 @@ fn scalar_potential(field: &V, frame: &V) -> V {
     if !is_conservative(field) {
         raise(ErrorKind::ValueError, "Field is not conservative");
     }
-    if *field == zero_vector() {
+    if *field == vector::zero() {
         return v(s::zero());
     }
     check_frame(&frame.0);
@@ -105,7 +103,7 @@ fn scalar_potential(field: &V, frame: &V) -> V {
 /// `scalar_potential_difference(field, frame, point1, point2, origin)`.
 fn scalar_potential_difference(field: &V, frame: &V, points: [&V; 2], origin: &V) -> V {
     check_frame(&frame.0);
-    let scalar_fn = match field.is_a("sympy.physics.vector.vector.Vector") {
+    let scalar_fn = match is_vector(&field.0) {
         true => scalar_potential(field, frame),
         false => field.clone(),
     };

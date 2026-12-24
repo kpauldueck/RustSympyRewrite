@@ -5,6 +5,7 @@ pub(crate) mod fieldfunctions;
 pub(crate) mod frame;
 pub(crate) mod functions;
 pub(crate) mod point;
+pub(crate) mod printing;
 mod text;
 pub(crate) mod vector;
 
@@ -23,6 +24,11 @@ pub(crate) static AREA: Area = Area {
         Obj::Expr(e) if name == "frame" => {
             frame::coordinate_id(e).map(|(frame, _)| obj_by_id(frame))
         }
+        Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS => match name {
+            "_t" => Some(functions::time()),
+            "_str" => Some(Obj::str("'")),
+            _ => None,
+        },
         _ => None,
     },
     eq: |a, b| {
@@ -39,23 +45,24 @@ pub(crate) static AREA: Area = Area {
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.vector.",
     method: |owner, name, obj, args| match owner {
-        vector::VECTOR => vector::method(name, obj, args),
-        dyadic::DYADIC => dyadic::method(name, obj, args),
         frame::FRAME => frame::method(name, obj, args),
         point::POINT => point::method(name, obj, args),
+        vector::VECTOR => vector::method(name, obj, args),
+        dyadic::DYADIC => dyadic::method(name, obj, args),
         _ => None,
     },
     property: |owner, name, obj| match owner {
+        frame::FRAME => frame::property(name, obj),
         vector::VECTOR => vector::property(name),
         dyadic::DYADIC => dyadic::property(name),
-        frame::FRAME => frame::property(name, obj),
         _ => None,
     },
     function: |path, args| {
         let (module, name) = path.rsplit_once('.')?;
         match module {
-            "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             "sympy.physics.vector.functions" => functions::function(name, args),
+            "sympy.physics.vector.printing" => printing::function(name, args),
+            "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             _ => None,
         }
     },
@@ -66,6 +73,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         (dyadic::DYADIC, "_latex") => Some(dyadic::latex(obj, print)),
         _ => None,
     },
+    pretty: |owner, obj, printer| (owner == vector::VECTOR).then(|| vector::pretty(obj, printer)),
     ..ObjectArea::NONE
 };
 
