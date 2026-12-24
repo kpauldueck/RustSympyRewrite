@@ -1,0 +1,1054 @@
+//! The printers of `sympy.printing` as objects: `StrPrinter()`,
+//! `PrettyPrinter({'order': 'lex'})`, `NumPyPrinter()`, ..., their methods, and
+//! the classes that Python code derives from them.
+//!
+//! The printing itself is done by the printers of [`crate::printing`], made
+//! for each call from the object's class and settings ([`Engine`]). Where
+//! Python code comes in, they ask back:
+//!
+//! - [`Custom`]: a class derived from a printer defines `_print_<Class>`,
+//! - [`own_method`]: the printed object's class defines `_sympystr`, `_ccode`, ...
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::generated_codeprinters::PRINT_NAMES;
+pub(crate) use crate::parsing::pyrun::PyClass;
+use crate::parsing::pyrun::classes;
+use crate::printing::codeprinter::CodePrinter;
+use crate::printing::latex::LatexPrinter;
+use crate::printing::pretty::PrettyPrinter;
+use crate::printing::repr::{ReprPrinter, ReprSettings};
+use crate::printing::str::StrPrinter;
+use crate::printing::{Obj as P, obj_from_py, setting_from_py};
+
+use super::dispatch;
+use super::eval::{Args, type_name};
+use super::instance::{Member, ObjClass, class_row};
+use super::objects::stringpict;
+use super::pyobj::Obj;
+pub(crate) use super::pyobj::PrinterObj;
+use super::routes::{latex_settings, str_settings};
+use super::routes_printing::{doprint_with, pretty_settings, py_from_obj};
+
+const STR: &str = "sympy.printing.str.StrPrinter";
+const STR_REPR: &str = "sympy.printing.str.StrReprPrinter";
+const REPR: &str = "sympy.printing.repr.ReprPrinter";
+const PRETTY: &str = "sympy.printing.pretty.pretty.PrettyPrinter";
+const LATEX: &str = "sympy.printing.latex.LatexPrinter";
+const PRINTER: &str = "sympy.printing.printer.Printer";
+const VECTOR: &str = "sympy.physics.vector.printing.";
+
+fn short(path: &str) -> &str {
+    path.rsplit('.').next().expect("a name")
+}
+
+/// Whether `target` is the path of a printer class that can be an object
+/// here.
+pub(super) fn is_printer(target: &str) -> bool {
+    matches!(target, STR | STR_REPR | REPR | PRETTY | LATEX | PRINTER)
+        || target
+            .strip_prefix(VECTOR)
+            .is_some_and(|n| n.ends_with("Printer"))
+        || target.starts_with("sympy.printing.") && CodePrinter::exists(short(target))
+}
+
+/// [`is_printer`] for a class object.
+pub(super) fn is_class(class: &Obj) -> bool {
+    matches!(class, Obj::Entry(e) if is_printer(e.target))
+}
+
+/// What a printer class has under this name.
+fn member(class: &str, name: &str) -> Option<Member> {
+    ObjClass::Known(class_row(class)?)
+        .lookup(name)
+        .map(|found| found.1)
+}
+
+/// `cls._default_settings` of the printers that are no code printers.
+fn defaults(class: &str) -> Vec<(&'static str, Obj)> {
+    let (none, no, yes) = (|| Obj::None, || Obj::Bool(false), || Obj::Bool(true));
+    match short(class) {
+        "Printer" => vec![],
+        "ReprPrinter" => vec![("order", none()), ("perm_cyclic", yes())],
+        "StrPrinter" | "StrReprPrinter" | "VectorStrPrinter" | "VectorStrReprPrinter" => vec![
+            ("order", none()),
+            ("full_prec", Obj::str("auto")),
+            ("sympy_integers", no()),
+            ("abbrev", no()),
+            ("perm_cyclic", yes()),
+            ("min", none()),
+            ("max", none()),
+            ("dps", none()),
+        ],
+        "PrettyPrinter" | "VectorPrettyPrinter" => vec![
+            ("order", none()),
+            ("full_prec", Obj::str("auto")),
+            ("use_unicode", none()),
+            ("wrap_line", yes()),
+            ("num_columns", none()),
+            ("use_unicode_sqrt_char", yes()),
+            ("root_notation", yes()),
+            ("mat_symbol_style", Obj::str("plain")),
+            ("imaginary_unit", Obj::str("i")),
+            ("perm_cyclic", yes()),
+        ],
+        "LatexPrinter" | "VectorLatexPrinter" => vec![
+            ("full_prec", no()),
+            ("fold_frac_powers", no()),
+            ("fold_func_brackets", no()),
+            ("fold_short_frac", none()),
+            ("inv_trig_style", Obj::str("abbreviated")),
+            ("itex", no()),
+            ("ln_notation", no()),
+            ("long_frac_ratio", none()),
+            ("mat_delim", Obj::str("[")),
+            ("mat_str", none()),
+            ("mode", Obj::str("plain")),
+            ("mul_symbol", none()),
+            ("order", none()),
+            ("symbol_names", Obj::dict(vec![])),
+            ("root_notation", yes()),
+            ("mat_symbol_style", Obj::str("plain")),
+            ("imaginary_unit", Obj::str("i")),
+            ("gothic_re_im", no()),
+            ("decimal_separator", Obj::str("period")),
+            ("perm_cyclic", yes()),
+            ("parenthesize_super", yes()),
+            ("min", none()),
+            ("max", none()),
+            ("diff_operator", Obj::str("d")),
+            ("adjoint_style", Obj::str("dagger")),
+            ("disable_split_super_sub", no()),
+        ],
+        _ => unreachable!("{class} is a code printer"),
+    }
+}
+
+fn is_code(class: &str) -> bool {
+    CodePrinter::exists(short(class))
+}
+
+fn as_settings(d: &Obj) -> Vec<(String, Obj)> {
+    let pair = |(k, v): &(Obj, Obj)| match k {
+        Obj::Str(k) => (k.to_string(), v.clone()),
+        k => not_ported(format!("the setting {k:?}")),
+    };
+    match d {
+        Obj::Dict(d) => d.borrow().iter().map(pair).collect(),
+        d => not_ported(format!("the settings {d:?}")),
+    }
+}
+
+fn dict(settings: Vec<(String, Obj)>) -> Obj {
+    let pair = |(k, v): (String, Obj)| (Obj::str(&k), v);
+    Obj::dict(settings.into_iter().map(pair).collect())
+}
+
+/// `cls._default_settings`.
+fn default_settings(class: &str) -> Vec<(String, Obj)> {
+    if !is_code(class) {
+        let own = |(k, v): (&str, Obj)| (k.to_string(), v);
+        return defaults(class).into_iter().map(own).collect();
+    }
+    let p = CodePrinter::new(short(class), vec![]);
+    let own = |(k, v): &(String, P)| match k.as_str() {
+        // (the constructor changes this one)
+        "strict" => match short(class) {
+            "SymPyPrinter" => (k.clone(), Obj::Bool(false)),
+            _ => (k.clone(), Obj::None),
+        },
+        _ => (k.clone(), py_from_obj(v)),
+    };
+    p.settings().iter().map(own).collect()
+}
+
+/// `cls.name` for a printer class.
+pub(super) fn class_attribute(target: &str, name: &str) -> Option<Obj> {
+    (name == "_default_settings" && is_printer(target)).then(|| dict(default_settings(target)))
+}
+
+/// What a class derived in Python may define without the port having to look
+/// at it elsewhere.
+const FREE: &[&str] = &[
+    "__init__",
+    "__doc__",
+    "__module__",
+    "__qualname__",
+    "_default_settings",
+    "emptyPrinter",
+];
+
+/// Methods that the printers' own methods call: their callers here would not
+/// notice another definition.
+const CALLED: &[&str] = &[
+    "_print_Add",
+    "_print_ArraySymbol",
+    "_print_Atom",
+    "_print_CodeBlock",
+    "_print_Cycle",
+    "_print_DFT",
+    "_print_DMP",
+    "_print_Equivalent",
+    "_print_Float",
+    "_print_Function",
+    "_print_Function_with_args",
+    "_print_Implies",
+    "_print_Integer",
+    "_print_LogOp",
+    "_print_MatrixBase",
+    "_print_Mod",
+    "_print_Morphism",
+    "_print_Mul",
+    "_print_NaN",
+    "_print_NamedMorphism",
+    "_print_NumberSymbol",
+    "_print_Rational",
+    "_print_SeqFormula",
+    "_print_SparseRepMatrix",
+    "_print_Symbol",
+    "_print_Tuple",
+    "_print_UnifiedTransform",
+    "_print_bernoulli",
+    "_print_betainc",
+    "_print_bool",
+    "_print_caller_var",
+    "_print_dict",
+    "_print_list",
+    "_print_math_func",
+    "_print_matrix_contents",
+    "_print_maximum",
+    "_print_minimum",
+    "_print_not_supported",
+    "_print_nth_root",
+    "_print_number_function",
+    "_print_seq",
+    "_print_set",
+    "_print_struct",
+    "_print_sum_",
+    "_print_tuple",
+];
+
+/// The names that the class (and those in Python before the printer class)
+/// defines: [`NotPortedYet`](ErrorKind::NotPortedYet) for those that would
+/// change what the printer's own methods do.
+fn check_class(class: &str, c: &Rc<PyClass>) {
+    for base in classes::mro(c) {
+        let Obj::Run(p) = &base else { continue };
+        for (name, _) in p.class().expect("a class").attributes() {
+            let name = name.as_str();
+            let known = FREE.contains(&name)
+                || name.starts_with("_print_") && !CALLED.contains(&name)
+                || member(class, name).is_none() && !is_code(class);
+            // (code printers set some attributes in `__init__`)
+            let attribute = is_code(class)
+                && member(class, name).is_none()
+                && !matches!(
+                    name,
+                    "reserved_words"
+                        | "language"
+                        | "known_functions"
+                        | "math_macros"
+                        | "module_imports"
+                        | "printmethod"
+                        | "_kf"
+                        | "_kc"
+                        | "_ns"
+                );
+            if !known && !attribute {
+                not_ported(format!("a printer class with its own {name}"));
+            }
+        }
+    }
+}
+
+/// `target(settings)` for the class of a printer.
+pub(super) fn new(target: &str, mut args: Args) -> Obj {
+    let [settings] = args.bind(["settings"], 0);
+    let Obj::Entry(entry) = dispatch::object(target, true) else {
+        unreachable!("a class outside the namespace")
+    };
+    let p = PrinterObj::new(entry.target, None);
+    init(&p, settings);
+    Obj::Printer(p)
+}
+
+/// `cls(*args)` for a class of Python code whose base is the printer class
+/// `target`.
+pub(super) fn new_derived(target: &'static str, c: &Rc<PyClass>) -> Rc<PrinterObj> {
+    check_class(target, c);
+    PrinterObj::new(target, Some(c.clone()))
+}
+
+/// `<class>.__init__(self, settings)`.
+fn init(p: &Rc<PrinterObj>, settings: Option<Obj>) {
+    let class = short(p.class);
+    let given: Vec<(String, Obj)> = match &settings {
+        Some(Obj::None) if is_code(p.class) && !CodePrinter::takes_none(class) => raise(
+            ErrorKind::AttributeError,
+            "'NoneType' object has no attribute 'get'",
+        ),
+        None | Some(Obj::None) => vec![],
+        Some(d) => as_settings(d),
+    };
+    let own = p
+        .python
+        .as_ref()
+        .and_then(|c| classes::own_attribute(c, "_default_settings"));
+    let mut all = match own {
+        Some(d) => as_settings(&d),
+        None => default_settings(p.class),
+    };
+    let known = all.len();
+    for (k, v) in &given {
+        match all.iter_mut().find(|(name, _)| name == k) {
+            Some(x) => x.1 = v.clone(),
+            None => all.push((k.clone(), v.clone())),
+        }
+    }
+    let extra: Vec<&str> = all[known..].iter().map(|(k, _)| k.as_str()).collect();
+    if is_code(p.class) {
+        // its constructor checks the settings, and changes `strict`
+        let of_class = default_settings(p.class);
+        let theirs = |k: &str| of_class.iter().any(|(name, _)| name == k);
+        let shown = all
+            .iter()
+            .filter(|(k, _)| theirs(k) || extra.contains(&k.as_str()))
+            .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
+        let made = CodePrinter::new(class, shown.collect());
+        // (settings that a constructor takes out)
+        all.truncate(known);
+        if let Some(strict) = all.iter_mut().find(|(k, _)| k == "strict")
+            && let Some((_, v)) = made.settings().iter().find(|(k, _)| k == "strict")
+        {
+            strict.1 = py_from_obj(v);
+        }
+        if !given.is_empty() && given.iter().any(|(k, _)| k == "math_macros") {
+            p.set("math_macros", Obj::None);
+        }
+    } else if let Some(k) = extra.first() {
+        raise(ErrorKind::TypeError, format!("Unknown setting '{k}'."));
+    }
+    if matches!(class, "LatexPrinter" | "VectorLatexPrinter") {
+        latex_init(&mut all);
+    }
+    p.set_settings(all);
+    if !is_code(p.class) {
+        // what the constructors check
+        p.engine();
+    }
+}
+
+/// What `LatexPrinter.__init__` puts into the settings.
+fn latex_init(all: &mut Vec<(String, Obj)>) {
+    let get = |all: &[(String, Obj)], name: &str| {
+        let found = all.iter().find(|(k, _)| k == name);
+        found.map_or(Obj::None, |(_, v)| v.clone())
+    };
+    let is = |v: &Obj, text: &str| matches!(v, Obj::Str(s) if **s == *text);
+    if matches!(get(all, "fold_short_frac"), Obj::None)
+        && is(&get(all, "mode"), "inline")
+        && let Some(x) = all.iter_mut().find(|(k, _)| k == "fold_short_frac")
+    {
+        x.1 = Obj::Bool(true);
+    }
+    let times = |v: &Obj| {
+        Some(match v {
+            Obj::None => r" ",
+            Obj::Str(s) => match &**s {
+                "ldot" => r" \,.\, ",
+                "dot" => r" \cdot ",
+                "times" => r" \times ",
+                _ => return None,
+            },
+            _ => return None,
+        })
+    };
+    let symbol = get(all, "mul_symbol");
+    let text = |known: Option<&str>| known.map_or_else(|| symbol.clone(), Obj::str);
+    let spaces = ["", " ", "\\", "\\,", "\\:", "\\;", "\\quad"];
+    let numbers = match &symbol {
+        s if !s.truthy() => Some(r" \cdot "),
+        Obj::Str(s) if times(&symbol).is_none() && spaces.contains(&s.trim()) => Some(r" \cdot "),
+        s => times(s),
+    };
+    let i = get(all, "imaginary_unit");
+    let unit = match &i {
+        Obj::None => Obj::str("i"),
+        Obj::Str(s) => match &**s {
+            "ri" => Obj::str(r"\mathrm{i}"),
+            "ti" => Obj::str(r"\text{i}"),
+            "rj" => Obj::str(r"\mathrm{j}"),
+            "tj" => Obj::str(r"\text{j}"),
+            _ => i.clone(),
+        },
+        _ => i.clone(),
+    };
+    let d = get(all, "diff_operator");
+    let diff = match &d {
+        Obj::None => Obj::str("d"),
+        Obj::Str(s) => match &**s {
+            "rd" => Obj::str(r"\mathrm{d}"),
+            "td" => Obj::str(r"\text{d}"),
+            _ => d.clone(),
+        },
+        _ => d.clone(),
+    };
+    for (name, v) in [
+        ("mul_symbol_latex", text(times(&symbol))),
+        ("mul_symbol_latex_numbers", text(numbers)),
+        ("imaginary_unit_latex", unit),
+        ("diff_operator_latex", diff),
+    ] {
+        all.push((name.to_string(), v));
+    }
+}
+
+/// A printer that prints.
+pub(crate) enum Engine {
+    Str(StrPrinter),
+    Repr(ReprPrinter),
+    Pretty(Box<PrettyPrinter>),
+    Latex(Box<LatexPrinter>),
+    Code(Rc<CodePrinter>),
+    /// `Printer` itself, which prints with `str`.
+    Base,
+}
+
+impl PrinterObj {
+    pub(crate) fn new(class: &'static str, python: Option<Rc<PyClass>>) -> Rc<PrinterObj> {
+        Rc::new(PrinterObj {
+            class,
+            python,
+            settings: RefCell::new(Obj::dict(vec![])),
+            mangled: RefCell::default(),
+            level: Cell::new(0),
+            attributes: RefCell::default(),
+            running: RefCell::default(),
+        })
+    }
+
+    /// A printer of the class `target` with these settings, which are all
+    /// or the ones that are not the default.
+    pub(crate) fn with_settings(target: &str, given: Vec<(String, Obj)>) -> Rc<PrinterObj> {
+        let Obj::Printer(p) = new(
+            target,
+            Args {
+                name: short(target).to_string(),
+                pos: vec![dict(given)],
+                kw: vec![],
+            },
+        ) else {
+            unreachable!("a printer")
+        };
+        p
+    }
+
+    /// The code printer of the class `name`, as Python code gets it.
+    pub(crate) fn of_code(name: &'static str, settings: &[(String, P)]) -> Rc<PrinterObj> {
+        let settings = settings.iter();
+        let p = PrinterObj::new(name, None);
+        p.set_settings(settings.map(|(k, v)| (k.clone(), py_from_obj(v))).collect());
+        p
+    }
+
+    /// `self._settings`, as pairs.
+    pub fn settings(&self) -> Vec<(String, Obj)> {
+        as_settings(&self.settings.borrow())
+    }
+
+    pub(crate) fn set_settings(&self, v: Vec<(String, Obj)>) {
+        *self.settings.borrow_mut() = dict(v);
+    }
+
+    /// `type(self).__name__`.
+    pub fn name(&self) -> String {
+        match &self.python {
+            Some(c) => c.name.clone(),
+            None => short(self.class).to_string(),
+        }
+    }
+
+    fn set(&self, name: &str, v: Obj) {
+        let mut all = self.attributes.borrow_mut();
+        match all.iter_mut().find(|(k, _)| k == name) {
+            Some(x) => x.1 = v,
+            None => all.push((name.to_string(), v)),
+        }
+    }
+
+    /// `self.printmethod`.
+    fn printmethod(&self) -> Option<String> {
+        if is_code(self.class) {
+            return Some(match short(self.class) {
+                // (`__init__` sets it)
+                "NumPyPrinter" | "SciPyPrinter" => "_numpycode".to_string(),
+                "CuPyPrinter" => "_cupycode".to_string(),
+                "JaxPrinter" => "_jaxcode".to_string(),
+                _ => match member(self.class, "printmethod")? {
+                    Member::Str(s) => s.to_string(),
+                    _ => return None,
+                },
+            });
+        }
+        match member(self.class, "printmethod")? {
+            Member::Str(s) => Some(s.to_string()),
+            _ => None,
+        }
+    }
+
+    /// The printer that does the work, at the level of this one.
+    pub(crate) fn engine(self: &Rc<Self>) -> Engine {
+        if let Some(p) = &*self.running.borrow() {
+            return Engine::Code(p.clone());
+        }
+        let custom = self.python.as_ref().map(|_| Custom(self.clone()));
+        let level = self.level.get();
+        let settings = self.settings();
+        let mut args = Args {
+            name: self.name(),
+            pos: vec![],
+            kw: vec![],
+        };
+        // (those of a derived class are its own business)
+        if !is_code(self.class) {
+            let known = defaults(self.class);
+            let known = |k: &str| known.iter().any(|(name, _)| *name == k);
+            args.kw = settings.iter().filter(|(k, _)| known(k)).cloned().collect();
+        }
+        let vector = self.class.starts_with(VECTOR);
+        match short(self.class) {
+            name if is_code(self.class) => {
+                let known: Vec<String> = default_settings(self.class)
+                    .into_iter()
+                    .map(|(k, _)| k)
+                    .collect();
+                if (self.attributes.borrow().iter()).any(|(k, _)| k == "math_macros") {
+                    not_ported("a printer object with math_macros of its own");
+                }
+                let given = settings
+                    .iter()
+                    .filter(|(k, _)| known.contains(k))
+                    .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
+                let p = CodePrinter::new(name, given.collect());
+                p.base.set_print_level(level);
+                if let Some(c) = custom {
+                    p.set_custom(c);
+                }
+                Engine::Code(p)
+            }
+            "StrPrinter" | "StrReprPrinter" | "VectorStrPrinter" | "VectorStrReprPrinter" => {
+                let reprs = self.class.ends_with("ReprPrinter");
+                let mut p = StrPrinter::vector(str_settings(&mut args), reprs);
+                p.set_vector(vector);
+                p.set_print_level(level);
+                p.custom = custom;
+                Engine::Str(p)
+            }
+            "ReprPrinter" => {
+                let mut p = ReprPrinter::new(repr_settings(&args.kw));
+                p.custom = custom;
+                Engine::Repr(p)
+            }
+            "PrettyPrinter" | "VectorPrettyPrinter" => {
+                let st = pretty_settings(&mut args);
+                let mut p = match vector {
+                    true => PrettyPrinter::vector(st),
+                    false => PrettyPrinter::new(st),
+                };
+                p.set_print_level(level);
+                p.custom = custom;
+                Engine::Pretty(Box::new(p))
+            }
+            "LatexPrinter" | "VectorLatexPrinter" => {
+                let st = latex_settings(&mut args);
+                let mut p = match vector {
+                    true => LatexPrinter::vector(st),
+                    false => LatexPrinter::new(st),
+                };
+                p.custom = custom;
+                Engine::Latex(Box::new(p))
+            }
+            "Printer" => Engine::Base,
+            name => not_ported(format!("the printer {name}")),
+        }
+    }
+}
+
+fn repr_settings(kw: &[(String, Obj)]) -> ReprSettings {
+    let mut st = ReprSettings::default();
+    for (k, v) in kw {
+        match (k.as_str(), v) {
+            ("order", Obj::None) => st.order = None,
+            ("order", Obj::Str(s)) => st.order = Some(s.to_string()),
+            ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
+            _ => not_ported(format!("srepr with this {k}")),
+        }
+    }
+    st
+}
+
+/// `self._print(o)`.
+fn print(p: &Rc<PrinterObj>, o: &Obj) -> Obj {
+    let o = &obj_from_py(o);
+    match p.engine() {
+        Engine::Str(e) => Obj::str(&e.print_obj(o)),
+        Engine::Repr(e) => Obj::str(&e.print_obj(o)),
+        Engine::Latex(e) => Obj::str(&e.print_obj(o)),
+        Engine::Pretty(e) => stringpict::object(&e.print_obj(o)),
+        Engine::Base => match p.python {
+            Some(_) => not_ported("_print of a class derived from Printer"),
+            None => Obj::str(&o.to_string()),
+        },
+        Engine::Code(e) => match o {
+            _ if p.running.borrow().is_some() => Obj::str(&e.print_any(o)),
+            P::Expr(x) => e.with_mangled(&p.mangled, || Obj::str(&e.bare_print(x))),
+            o => not_ported(format!("_print of {o:?}")),
+        },
+    }
+}
+
+/// `self.name(*args)` for a method that the printer class of SymPy defines,
+/// whatever a class derived from it does.
+pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
+    match name {
+        "__init__" => {
+            let [settings] = args.bind(["settings"], 0);
+            init(p, settings);
+            return Obj::None;
+        }
+        "_print" => {
+            let [expr] = args.bind(["expr"], 1);
+            return print(p, &expr.expect("required"));
+        }
+        "emptyPrinter" => {
+            let [expr] = args.bind(["expr"], 1);
+            let o = obj_from_py(&expr.expect("required"));
+            return match (p.engine(), &o) {
+                (Engine::Str(_) | Engine::Base, P::Str(s)) => Obj::str(s),
+                // `if hasattr(expr, "__srepr__")`, `"args"` ...
+                (Engine::Repr(e), P::Expr(x)) => Obj::str(&e.method("emptyPrinter", x)),
+                (Engine::Str(_) | Engine::Base, o) => Obj::str(&o.to_string()),
+                (Engine::Pretty(_), o) => {
+                    stringpict::object(&crate::printing::stringpict::Pict::from(o.to_string()))
+                }
+                _ => not_ported(format!("{}.emptyPrinter", p.name())),
+            };
+        }
+        _ => {}
+    }
+    if let Engine::Code(e) = p.engine() {
+        if name == "doprint" {
+            let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
+            let assign_to = assign_to.unwrap_or(Obj::None);
+            let expr = expr.expect("required");
+            if p.running.borrow().is_some() {
+                not_ported("doprint of a printer that is printing");
+            }
+            return e.with_mangled(&p.mangled, || doprint_with(&e, &expr, &assign_to));
+        }
+        if let Some(rest) = name.strip_prefix("_print_") {
+            let rational = match name {
+                "_print_Pow" => args.take("rational").is_some_and(|v| v.truthy()),
+                _ => false,
+            };
+            let [expr] = args.bind(["expr"], 1);
+            let Some(Obj::Expr(x)) = expr else {
+                not_ported(format!("{name} of this object"));
+            };
+            if rational {
+                return match e.rational_pow(&x) {
+                    Some(s) if p.running.borrow().is_none() && p.python.is_none() => Obj::str(&s),
+                    _ => not_ported(format!("{}.{name} with rational", p.name())),
+                };
+            }
+            if e.find_method(rest).is_none() {
+                not_ported(format!("{}.{name}", p.name()));
+            }
+            return match p.running.borrow().is_some() {
+                true => Obj::str(&e.method(rest, &x)),
+                false => e.with_mangled(&p.mangled, || Obj::str(&e.bare_method(rest, &x))),
+            };
+        }
+        not_ported(format!("{}.{name}", p.name()));
+    }
+    let expr = |args: &mut Args| {
+        let [expr] = args.bind(["expr"], 1);
+        obj_from_py(&expr.expect("required"))
+    };
+    match (name, p.engine()) {
+        ("doprint", Engine::Str(e)) => Obj::str(&e.print_obj(&expr(&mut args))),
+        ("doprint", Engine::Repr(e)) => Obj::str(&e.print_obj(&expr(&mut args))),
+        ("doprint", Engine::Pretty(e)) => Obj::str(&e.doprint(&expr(&mut args))),
+        ("doprint", Engine::Latex(e)) => Obj::str(&e.doprint_obj(&expr(&mut args))),
+        ("doprint", Engine::Base) => match p.python {
+            Some(_) => not_ported("doprint of a class derived from Printer"),
+            None => Obj::str(&expr(&mut args).to_string()),
+        },
+        ("parenthesize", Engine::Str(e)) => {
+            let [item, level, strict] = args.bind(["item", "level", "strict"], 2);
+            let strict = strict.is_some_and(|s| s.truthy());
+            let level = match level {
+                Some(Obj::Int(n)) => n.to_f64().unwrap_or(f64::MAX),
+                Some(Obj::Float(x)) => x,
+                _ => not_ported("parenthesize with this level"),
+            };
+            match obj_from_py(&item.expect("required")) {
+                P::Expr(x) => Obj::str(&e.parenthesize_at(&x, level, strict)),
+                _ => not_ported("parenthesize of this object"),
+            }
+        }
+        ("stringify", Engine::Str(e)) => {
+            let [items, sep, level] = args.bind(["args", "sep", "level"], 2);
+            let items: Option<Vec<_>> = dispatch::iterate(&items.expect("required"))
+                .iter()
+                .map(|o| o.as_expr().cloned())
+                .collect();
+            let level = match level {
+                None => 0,
+                Some(Obj::Int(n)) => match n.as_i64().and_then(|n| i32::try_from(n).ok()) {
+                    Some(n) => n,
+                    None => not_ported("stringify with this level"),
+                },
+                _ => not_ported("stringify with this level"),
+            };
+            match (items, sep) {
+                (Some(v), Some(Obj::Str(sep))) => Obj::str(&e.stringify(&v, &sep, level)),
+                _ => not_ported("stringify of these objects"),
+            }
+        }
+        (_, e) if name.starts_with("_print_") => {
+            let P::Expr(x) = expr(&mut args) else {
+                not_ported(format!("{name} of this object"));
+            };
+            // (these do not count a level)
+            let own = found_name(p.class, &names_of(&P::Expr(x.clone())));
+            if own.as_deref() != Some(name) {
+                not_ported(format!("{}.{name} of a {}", p.name(), x.class_name()));
+            }
+            match e {
+                Engine::Str(e) => Obj::str(&e.bare(&x)),
+                Engine::Repr(e) => Obj::str(&e.bare(&x)),
+                Engine::Pretty(e) => stringpict::object(&e.bare(&x)),
+                Engine::Latex(e) => Obj::str(&e.bare(&x)),
+                _ => not_ported(format!("{}.{name}", p.name())),
+            }
+        }
+        _ => not_ported(format!("{}.{name}", p.name())),
+    }
+}
+
+/// `self.name`, for what SymPy's classes and `__init__` define.
+pub(super) fn base_attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
+    match name {
+        "_settings" => return p.settings.borrow().clone(),
+        "_print_level" => return Obj::Int((p.level.get() as i64).into()),
+        "_context" => return Obj::dict(vec![]),
+        "_str" => return dispatch::object("builtins.str", true),
+        "order" => {
+            return match p.settings().iter().find(|(k, _)| k == name) {
+                Some((_, v)) => v.clone(),
+                None => raise(ErrorKind::AttributeError, "No order defined."),
+            };
+        }
+        "printmethod" => return p.printmethod().map_or(Obj::None, |s| Obj::str(&s)),
+        "_default_settings" => return dict(default_settings(p.class)),
+        _ => {}
+    }
+    match member(p.class, name) {
+        Some(Member::Method) => Obj::Method(Rc::new((Obj::Printer(p.clone()), name.to_string()))),
+        Some(Member::Str(s)) => Obj::str(s),
+        Some(_) => not_ported(format!("the attribute {name} of a {}", p.name())),
+        None if name.starts_with("_print_") && !is_code(p.class) => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", p.name()),
+        ),
+        // (code printers set attributes as they are made)
+        None => not_ported(format!("the attribute {name} of a {}", p.name())),
+    }
+}
+
+/// `self.name` for what was set on the object.
+pub(super) fn instance_attribute(p: &PrinterObj, name: &str) -> Option<Obj> {
+    let all = p.attributes.borrow();
+    all.iter().find(|(k, _)| k == name).map(|x| x.1.clone())
+}
+
+/// Whether the printer class has the attribute.
+pub(super) fn class_has(class: &Obj, name: &str) -> bool {
+    let Obj::Entry(e) = class else { return false };
+    match member(e.target, name) {
+        Some(_) => true,
+        None if name.starts_with("_print_") => false,
+        None if matches!(
+            name,
+            "_settings"
+                | "_print_level"
+                | "_context"
+                | "_str"
+                | "known_functions"
+                | "module_imports"
+        ) =>
+        {
+            true
+        }
+        None => false,
+    }
+}
+
+/// `self.name = v`.
+pub(super) fn set_attribute(p: &Rc<PrinterObj>, name: &str, v: Obj) {
+    let free = !class_has(&dispatch::object(p.class, true), name)
+        && (!is_code(p.class) || p.python.is_some());
+    match (name, &v) {
+        ("_settings", Obj::Dict(_)) => *p.settings.borrow_mut() = v,
+        _ if free => p.set(name, v),
+        _ => not_ported(format!("setting {name} of a {}", p.name())),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Python code that the printers call
+
+/// The names of the classes `Printer._print` looks for, in order.
+pub(crate) fn names_of(o: &P) -> Vec<String> {
+    let list = |v: &[&str]| v.iter().map(|s| s.to_string()).collect();
+    match o {
+        P::Expr(e) => list(PRINT_NAMES[e.cls() as usize]),
+        P::Bool(_) => list(&["bool", "int"]),
+        P::Int(_) => list(&["int"]),
+        P::Float(_) => list(&["float"]),
+        P::Str(_) => list(&["str"]),
+        P::List(_) => list(&["list"]),
+        P::Tuple(_) => list(&["tuple"]),
+        P::Dict(_) => list(&["dict"]),
+        P::Set(_) => list(&["set"]),
+        P::FrozenSet(_) => list(&["frozenset"]),
+        P::None => list(&["NoneType"]),
+        P::UndefFunction(_) => list(&["UndefinedFunction", "FunctionClass"]),
+        P::Class(_) => list(&["FunctionClass"]),
+        P::Matrix(m) if m.cls.is_sparse() => list(&[
+            m.cls.name(),
+            "SparseRepMatrix",
+            "MutableRepMatrix",
+            "RepMatrix",
+            "MatrixBase",
+        ]),
+        P::Matrix(m) => list(&[
+            m.cls.name(),
+            "DenseMatrix",
+            "MutableRepMatrix",
+            "RepMatrix",
+            "MatrixBase",
+        ]),
+        P::Other(o) => match python_class(o) {
+            Some(c) => class_names(&c),
+            None => match o {
+                Obj::Inst(i) => (i.class.mro()).map(|p| short(p).to_string()).collect(),
+                o => not_ported(format!("a printer of Python code at a {}", type_name(o))),
+            },
+        },
+    }
+}
+
+/// [`names_of`] for the objects of a class that Python code defines.
+fn class_names(c: &Rc<PyClass>) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut of_sympy: Vec<&'static str> = Vec::new();
+    for x in classes::mro(c) {
+        match &x {
+            Obj::Run(p) => names.push(p.class().expect("a class").name.clone()),
+            Obj::Entry(e) => {
+                let mro: &[&'static str] = match super::eval::basic_class(e) {
+                    Some(c) => crate::generated::CLASSES[c as usize].mro,
+                    None => &[],
+                };
+                match mro {
+                    [] => of_sympy.push(short(e.target)),
+                    mro => of_sympy.extend(mro.iter().map(|p| short(p))),
+                }
+                // (what the classes without a row derive from)
+                match e.target {
+                    "sympy.core.function.Function" => {
+                        of_sympy.extend(["Application", "Expr", "Basic"]);
+                    }
+                    "sympy.core.expr.Expr" => of_sympy.push("Basic"),
+                    "sympy.core.operations.LatticeOp" => of_sympy.extend(["AssocOp", "Basic"]),
+                    "sympy.core.operations.AssocOp" => of_sympy.push("Basic"),
+                    _ => {}
+                }
+            }
+            _ => not_ported("printing an object of this class"),
+        }
+    }
+    names.extend(of_sympy.into_iter().map(String::from));
+    // if someone subclasses a known function, e.g., gamma, and changes the
+    // name, then ignore _print_gamma
+    if let Some(i) = names.iter().position(|n| n == "Function") {
+        let first = names[0].clone();
+        let mut k = 0;
+        names.retain(|n| {
+            k += 1;
+            k > i || *n == first || n.ends_with("Base")
+        });
+    }
+    names
+}
+
+/// The class that Python code defines and `o` is an object of.
+pub(crate) fn python_class(o: &Obj) -> Option<Rc<PyClass>> {
+    classes::class_of(o)
+}
+
+/// The first `_print_<name>` that the printer class has.
+fn found_name(class: &str, names: &[String]) -> Option<String> {
+    let mut names = names.iter().map(|n| format!("_print_{n}"));
+    names.find(|n| member(class, n).is_some())
+}
+
+/// A printer of a class that Python code derives from SymPy's, as its base
+/// asks it.
+#[derive(Clone)]
+pub(crate) struct Custom(pub(crate) Rc<PrinterObj>);
+
+impl Custom {
+    /// Whether the class itself (and not SymPy's) has the attribute.
+    pub(crate) fn defines(&self, name: &str) -> bool {
+        let class = self.0.python.as_ref();
+        class.is_some_and(|c| classes::own_attribute(c, name).is_some())
+    }
+
+    /// `self.method(*args)`, called while the printer is at this level.
+    pub(crate) fn call(
+        &self,
+        method: &str,
+        args: Vec<Obj>,
+        level: usize,
+        running: Option<Rc<CodePrinter>>,
+    ) -> Obj {
+        let p = &self.0;
+        let before = p.level.replace(level);
+        let ran = p.running.replace(running);
+        let me = Obj::Printer(p.clone());
+        let v = crate::error::catch(|| dispatch::method(&me, method, args, vec![]));
+        p.level.set(before);
+        p.running.replace(ran);
+        v.unwrap_or_else(|e| crate::error::reraise(e))
+    }
+
+    /// `self._print(o)` if the class of Python code decides it: its method
+    /// comes first for the class of `o`.
+    pub(crate) fn print(
+        &self,
+        o: &P,
+        level: usize,
+        running: Option<Rc<CodePrinter>>,
+    ) -> Option<Obj> {
+        let c = self.0.python.as_ref()?;
+        for name in names_of(o) {
+            let method = format!("_print_{name}");
+            if classes::own_attribute(c, &method).is_some() {
+                return Some(self.call(&method, vec![py_from_obj(o)], level, running));
+            }
+            if member(self.0.class, &method).is_some() {
+                return None;
+            }
+        }
+        classes::own_attribute(c, "emptyPrinter")
+            .is_some()
+            .then(|| self.call("emptyPrinter", vec![py_from_obj(o)], level, running))
+    }
+
+    /// The class's own method `name`, called on `o`.
+    pub(crate) fn own(
+        &self,
+        name: &str,
+        o: &P,
+        level: usize,
+        running: Option<Rc<CodePrinter>>,
+    ) -> Option<Obj> {
+        classes::own_attribute(self.0.python.as_ref()?, name)?;
+        Some(self.call(name, vec![py_from_obj(o)], level, running))
+    }
+}
+
+/// What `obj._sympystr(printer)`, `obj._pretty(printer)`, ... of an object of
+/// Python code's class gives, if it has the method.
+pub(crate) fn own_method(
+    p: &Rc<PrinterObj>,
+    o: &Obj,
+    running: Option<Rc<CodePrinter>>,
+) -> Option<Obj> {
+    let c = python_class(o)?;
+    let method = p.printmethod()?;
+    classes::own_attribute(&c, &method)?;
+    let ran = p.running.replace(running);
+    let v =
+        crate::error::catch(|| dispatch::method(o, &method, vec![Obj::Printer(p.clone())], vec![]));
+    p.running.replace(ran);
+    Some(v.unwrap_or_else(|e| crate::error::reraise(e)))
+}
+
+/// What a printer that gives text prints for an object of Python code's
+/// class: `print` is its `_print`. `None` if `o` is no such object.
+pub(crate) fn text(
+    p: &Rc<PrinterObj>,
+    o: &Obj,
+    running: Option<Rc<CodePrinter>>,
+    print: &dyn Fn(&P) -> String,
+) -> Option<String> {
+    let c = python_class(o)?;
+    if let Some(v) = own_method(p, o, running) {
+        return Some(as_text(v));
+    }
+    let items = || -> Vec<P> { args_of(o).iter().map(obj_from_py).collect() };
+    let comma = || items().iter().map(print).collect::<Vec<_>>().join(", ");
+    let is_str = matches!(short(p.class), "StrPrinter" | "StrReprPrinter");
+    let own_name = classes::own_attribute(&c, "func").is_none();
+    Some(match found_name(p.class, &class_names(&c)).as_deref() {
+        Some("_print_Function" | "_print_Basic") if is_str && own_name => {
+            format!("{}({})", c.name, comma())
+        }
+        Some("_print_LatticeOp") if is_str && own_name => {
+            let v = items();
+            let v = crate::printing::sorted_objs(&v);
+            let v: Vec<String> = v.into_iter().map(print).collect();
+            format!("{}({})", c.name, v.join(", "))
+        }
+        None if is_str && !c.is_basic() => match classes::builtin("str", o) {
+            Some(Obj::Str(s)) => s.to_string(),
+            _ => unreachable!("str() gives a string"),
+        },
+        m => not_ported(format!(
+            "{}{} for a {}",
+            p.name(),
+            m.map_or(String::new(), |m| format!(".{m}")),
+            c.name
+        )),
+    })
+}
+
+/// The method of the printer's class for an object of Python code's class;
+/// `None` for `emptyPrinter`.
+pub(crate) fn method_name(p: &PrinterObj, o: &Obj) -> Option<String> {
+    found_name(p.class, &class_names(&python_class(o)?))
+}
+
+/// Whether the class derives from `Function`.
+pub(crate) fn is_function_class(c: &Rc<PyClass>) -> bool {
+    class_names(c).iter().any(|n| n == "Function")
+}
+
+/// `o.args`.
+pub(crate) fn args_of(o: &Obj) -> Vec<Obj> {
+    dispatch::iterate(&dispatch::attribute(o, "args"))
+}
+
+/// What a print method returned, where text is needed.
+pub(crate) fn as_text(v: Obj) -> String {
+    match v {
+        Obj::Str(s) => s.to_string(),
+        v => not_ported(format!("a print method that returns a {}", type_name(&v))),
+    }
+}

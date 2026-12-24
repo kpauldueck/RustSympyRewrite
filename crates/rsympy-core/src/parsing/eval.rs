@@ -415,7 +415,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::SubsSet(_) => "SubsSet".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
-        Obj::Printer(p) => p.class.rsplit('.').next().expect("a name").into(),
+        Obj::Printer(p) => p.name(),
         o => super::polyobj::type_name(o).into(),
     }
 }
@@ -1735,9 +1735,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
-            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        Obj::Entry(e) if super::printers::class_attribute(e.target, name).is_some() => {
+            super::printers::class_attribute(e.target, name).expect("just found")
         }
+        Obj::Printer(p) => super::printers::instance_attribute(p, name)
+            .unwrap_or_else(|| super::printers::base_attribute(p, name)),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -2093,9 +2095,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
-            super::routes_printing::printer_method(&m.0, &m.1, args)
-        }
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
         Obj::Method(m) if m.0.as_expr().is_none() && calls::interval_method(&m.1).is_some() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;

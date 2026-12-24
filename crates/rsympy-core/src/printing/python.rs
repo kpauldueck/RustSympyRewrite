@@ -173,7 +173,7 @@ impl CodePrinter {
 
     /// `AbstractPythonCodePrinter._hprint_Pow(expr, rational, sqrt)`: this
     /// preprocesses the `sqrt` as math formatter and prints division.
-    fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
+    pub(super) fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
         let (base, exp) = (e.arg(0), e.arg(1));
         if exp.is_cls(C::Half) && !rational {
             return self.python_call(sqrt, std::slice::from_ref(base));

@@ -2,7 +2,7 @@
 //! values its code can produce (`int`, `float`, `str`, containers, ...),
 //! and the namespace objects (classes and functions) known by identity.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,13 +22,22 @@ use super::namespace::{NsEntry, NsKind, Truth};
 
 /// A printer of `sympy.printing` (or `LatexPrinter`) as an object.
 pub struct PrinterObj {
-    /// Its class, by the dotted path.
+    /// Its class, by the dotted path, or the class of SymPy that `python`
+    /// derives from.
     pub class: &'static str,
-    /// `_settings`, all of them.
-    pub settings: Vec<(String, Obj)>,
+    /// The class that Python code derived from it.
+    pub python: Option<Rc<super::pyrun::PyClass>>,
+    /// `_settings`, a `dict`.
+    pub(crate) settings: RefCell<Obj>,
     /// `mangled_symbols` of an `FCodePrinter`: what it has printed so far
     /// decides the names of the next symbols.
     pub mangled: RefCell<Vec<(Expr, Expr)>>,
+    /// `_print_level`.
+    pub(crate) level: Cell<usize>,
+    /// What else was set on the object.
+    pub(crate) attributes: RefCell<Vec<(String, Obj)>>,
+    /// The printer at work, while it calls Python code.
+    pub(crate) running: RefCell<Option<Rc<crate::printing::codeprinter::CodePrinter>>>,
 }
 
 /// A Python object.
@@ -158,7 +167,7 @@ impl fmt::Debug for Obj {
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
-            Obj::Printer(p) => write!(f, "<{}>", p.class),
+            Obj::Printer(p) => write!(f, "<{}>", p.name()),
             Obj::Domain(d) => write!(f, "{d:?}"),
             Obj::Ring(r) => write!(f, "{r:?}"),
             Obj::Field(r) => write!(f, "field {r:?}"),

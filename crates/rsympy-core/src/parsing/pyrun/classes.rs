@@ -22,6 +22,7 @@ use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
 use super::{derived, matrices, multidispatch};
+use crate::parsing::printers;
 
 /// A class made by a `class` statement.
 pub struct PyClass {
@@ -163,7 +164,7 @@ fn same_class(a: &Obj, b: &Obj) -> bool {
 
 /// `cls.__mro__`, where a class of SymPy or Python stands for all of its own
 /// bases.
-pub(super) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
+pub(crate) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
     let line = |b: &Obj| match b {
         Obj::Run(p) => mro(p.class().expect("a base is a class")),
         b => vec![b.clone()],
@@ -265,6 +266,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if matrices::is_part(class) {
         return matrices::part_has(class, name) == Some(true);
     }
+    if printers::is_class(class) {
+        return printers::class_has(class, name) || OBJECT.contains(&name);
+    }
     if OBJECT.contains(&name) {
         return true;
     }
@@ -356,12 +360,13 @@ fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
 }
 
 /// The class of an object that Python code defines, or of one.
-pub(super) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
+pub(crate) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
     match o {
         Obj::Inst(i) => match i.class() {
             Obj::Run(p) => p.class().cloned(),
             _ => None,
         },
+        Obj::Printer(p) => p.python.clone(),
         _ => None,
     }
 }
@@ -372,7 +377,7 @@ pub(super) fn is_basic_object(o: &Obj) -> bool {
 }
 
 /// The attribute `name` of the class, if Python code defines it.
-pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
     let mut others = false;
     for x in mro(c) {
         match &x {
@@ -428,21 +433,30 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
 /// `obj.name` for the interpreter's objects.
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     if let Some(c) = class_of(o) {
-        let Obj::Inst(i) = o else {
-            unreachable!("only those have a class")
+        let set_on_object = || match o {
+            Obj::Inst(i) => i.find(name),
+            Obj::Printer(p) => printers::instance_attribute(p, name),
+            _ => unreachable!("only those have a class"),
         };
         let class = object(&c);
         let found = find(&c, name, None);
         let is_property = matches!(&found, Found::Own(Obj::Run(p))
             if matches!(**p, PyObj::Property(_)));
-        if !is_property && let Some(v) = i.find(name) {
+        if !is_property && let Some(v) = set_on_object() {
             return Some(v);
         }
         return Some(match found {
             Found::Own(v) => bound(v, o, &class),
             Found::Outside(b) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
             Found::Outside(_) if name == "__class__" => class,
-            Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
+            Found::Outside(b) if printers::is_class(&b) => match o {
+                Obj::Printer(p) => printers::base_attribute(p, name),
+                _ => unreachable!("an object of a printer class"),
+            },
+            Found::Outside(_) if name == "args" && c.is_basic() => match o {
+                Obj::Inst(i) => i.base(),
+                _ => unreachable!("a Basic"),
+            },
             Found::Outside(_) if name == "func" && c.is_basic() => class,
             Found::Outside(b) => not_ported(format!(
                 "the attribute {name} that a class derived from {} inherits",
@@ -467,6 +481,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 (_, Found::Outside(b)) => match name {
                     "__new__" => eval::getattr(&b, name),
+                    "_default_settings" if printers::is_class(&b) => eval::getattr(&b, name),
                     _ => not_ported(format!(
                         "the attribute {name} that a class derived from {} inherits",
                         type_name_of_class(&b)
@@ -489,7 +504,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     Found::Own(v) if is_class => unbound(v, me),
                     Found::Own(v) => bound(v, me, &object(&c)),
                     Found::Outside(b) if name == "__new__" => eval::getattr(&b, name),
-                    Found::Outside(b) if name == "__init__" => {
+                    Found::Outside(b) if name == "__init__" || printers::is_class(&b) => {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
@@ -539,6 +554,7 @@ fn type_name_of_class(c: &Obj) -> String {
 /// `o.name = v`.
 pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
+        Obj::Printer(p) => printers::set_attribute(p, name, v),
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
             let plain = matches!(
@@ -647,6 +663,10 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
     }
     let p = match f {
         Obj::Run(p) => p,
+        // (a method of SymPy's class, which `attribute` has found)
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => {
+            return Ok(printers::method(p, &m.1, args));
+        }
         Obj::Method(m) => return method(&m.0, &m.1, args),
         _ => return multidispatch::call_object(f, args),
     };
@@ -661,6 +681,10 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                     Obj::None
                 }
                 (b, name) if matrices::is_part(b) => matrices::call(name, me, args),
+                (b, name) if printers::is_class(b) => match me {
+                    Obj::Printer(p) => printers::method(p, name, args),
+                    _ => not_ported(format!("{name} of a printer class")),
+                },
                 (_, name) if derived::class_method(me, name, &args).is_some() => {
                     derived::class_method(me, name, &args).expect("checked")
                 }
@@ -683,6 +707,19 @@ fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
 fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     let class = object(c);
     let init = find(c, "__init__", None);
+    let of_printer = mro(c).into_iter().find_map(|b| match b {
+        Obj::Entry(e) if printers::is_printer(e.target) => Some(e.target),
+        _ => None,
+    });
+    if let Some(target) = of_printer {
+        let p = printers::new_derived(target, c);
+        let me = Obj::Printer(p.clone());
+        match init {
+            Found::Own(f) => drop(with_self(&f, &me, args)),
+            _ => drop(printers::method(&p, "__init__", args)),
+        }
+        return me;
+    }
     let own_init = match &init {
         Found::Own(_) => true,
         Found::Outside(b) => matrices::is_part(b),
@@ -1175,7 +1212,7 @@ pub(super) fn plain_format(o: &Obj) -> bool {
 }
 
 /// `str(o)` and `repr(o)`, `len(o)`, `int(o)`, ...
-pub(super) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
+pub(crate) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
     let methods: &[&str] = match name {
         "str" => &["__str__", "__repr__"],

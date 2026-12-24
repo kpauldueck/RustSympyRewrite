@@ -1,9 +1,6 @@
 //! Routes to `sympy.printing`: the pretty printer and the code printers
 //! (see [`super::routes`]).
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -18,7 +15,8 @@ use crate::printing::str::FullPrec;
 use crate::printing::{obj_from_py, setting_from_py};
 
 use super::eval::{Args, index, sympify, sympify_expr};
-use super::pyobj::{Obj, PrinterObj};
+use super::printers;
+use super::pyobj::Obj;
 use super::routes::printed;
 
 /// `Printer.__init__`'s check of its settings.
@@ -122,81 +120,11 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
 }
 
-fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
+pub(super) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
         to => p.doprint_assign(&sympify_expr(expr), &target(expr, to)),
-    })
-}
-
-/// `target(settings)` for the class of a code printer.
-fn new_printer(target: &str, mut args: Args) -> Obj {
-    let [settings] = args.bind(["settings"], 0);
-    let class = target.rsplit('.').next().expect("a name");
-    let settings: Vec<(String, Obj)> = match settings {
-        Some(Obj::None) if !CodePrinter::takes_none(class) => raise(
-            ErrorKind::AttributeError,
-            "'NoneType' object has no attribute 'get'",
-        ),
-        None | Some(Obj::None) => vec![],
-        Some(Obj::Dict(d)) => {
-            let pair = |(k, v): &(Obj, Obj)| match k {
-                Obj::Str(k) => (k.to_string(), v.clone()),
-                k => not_ported(format!("the setting {k:?}")),
-            };
-            d.borrow().iter().map(pair).collect()
-        }
-        Some(o) => not_ported(format!("the settings {o:?}")),
-    };
-    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
-        unreachable!("a class outside the namespace")
-    };
-    let object = |settings| {
-        Obj::Printer(Rc::new(PrinterObj {
-            class: entry.target,
-            settings,
-            mangled: RefCell::default(),
-        }))
-    };
-    let given = settings
-        .iter()
-        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-    let p = CodePrinter::new(class, given.collect());
-    let all = p.settings().iter().map(|(k, v)| {
-        let as_given = settings.iter().find(|(name, _)| name == k);
-        // (`strict` is the only one that the constructor changes)
-        let v = match as_given {
-            Some((_, v)) if k != "strict" => v.clone(),
-            _ => py_from_obj(v),
-        };
-        (k.clone(), v)
-    });
-    object(all.collect())
-}
-
-/// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
-pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
-    let Obj::Printer(p) = printer else {
-        unreachable!("a method of a printer")
-    };
-    let class = p.class.rsplit('.').next().expect("a name");
-    let settings = p
-        .settings
-        .iter()
-        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-    let printer = CodePrinter::new(class, settings.collect());
-    printer.with_mangled(&p.mangled, || {
-        if name == "doprint" {
-            let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
-            let assign_to = assign_to.unwrap_or(Obj::None);
-            return doprint_with(&printer, &expr.expect("required"), &assign_to);
-        }
-        let [expr] = args.bind(["expr"], 1);
-        match expr.expect("required") {
-            Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
-            o => not_ported(format!("_print of {o:?}")),
-        }
     })
 }
 
@@ -276,7 +204,7 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
 }
 
 /// What `doprint` returns (or a setting), for the evaluator.
-fn py_from_obj(o: &crate::printing::Obj) -> Obj {
+pub(super) fn py_from_obj(o: &crate::printing::Obj) -> Obj {
     use crate::printing::Obj as P;
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),
@@ -293,7 +221,14 @@ fn py_from_obj(o: &crate::printing::Obj) -> Obj {
                 .collect(),
         ))),
         P::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
-        o => unreachable!("{o:?} is not printed"),
+        P::FrozenSet(v) => Obj::FrozenSet(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
+        P::Matrix(m) => super::matobj::wrap((**m).clone()),
+        P::UndefFunction(u) => Obj::UndefFunction(u.clone()),
+        P::Other(o) => o.clone(),
+        P::Class(c) => {
+            let path = crate::generated::CLASSES[*c as usize].mro[0];
+            super::dispatch::object(path, true)
+        }
     }
 }
 
@@ -569,11 +504,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = obj_from_py(&e.expect("required"));
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
         }
-        _ if target.starts_with("sympy.printing.")
-            && target.rsplit('.').next().is_some_and(CodePrinter::exists) =>
-        {
-            new_printer(target, args)
-        }
+        _ if printers::is_printer(target) => printers::new(target, args),
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
         _ => return call_code_function(target, args),
     })

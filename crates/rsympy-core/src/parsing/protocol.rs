@@ -88,6 +88,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,
     &crate::plotting::series::OBJECTS,
+    &super::objects::stringpict::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
     &super::mixins::LATEX,

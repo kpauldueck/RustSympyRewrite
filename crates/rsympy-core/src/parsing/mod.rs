@@ -28,6 +28,7 @@ mod matrix_tools;
 pub(crate) mod numberfields;
 mod poly_dense;
 mod polyobj;
+pub(crate) mod printers;
 pub(crate) mod routes;
 mod routes_assumptions;
 mod routes_calculus;

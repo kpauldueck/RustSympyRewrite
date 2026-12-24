@@ -6,6 +6,7 @@
 //! `generated_pretty.rs`.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use rsympy_num::Int;
 
@@ -22,6 +23,8 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_pretty::{PRETTY_PRINT, ROOT};
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::parsing::objects::stringpict;
+use crate::parsing::printers::{self, Custom, PrinterObj};
 
 /// `PrettyPrinter._default_settings`, with values as given to
 /// `pretty(expr, **settings)`.
@@ -61,6 +64,33 @@ impl Default for PrettySettings {
     }
 }
 
+impl PrettySettings {
+    /// The settings as a printer object has them.
+    fn pairs(&self) -> Vec<(String, crate::parsing::Obj)> {
+        use crate::parsing::Obj as Py;
+        let text = |x: &str| Py::str(x);
+        let all = [
+            ("order", self.order.as_deref().map_or(Py::None, text)),
+            ("full_prec", self.full_prec.object()),
+            ("use_unicode", self.use_unicode.map_or(Py::None, Py::Bool)),
+            ("wrap_line", Py::Bool(self.wrap_line)),
+            (
+                "num_columns",
+                self.num_columns.map_or(Py::None, |n| Py::Int(n.into())),
+            ),
+            (
+                "use_unicode_sqrt_char",
+                Py::Bool(self.use_unicode_sqrt_char),
+            ),
+            ("root_notation", Py::Bool(self.root_notation)),
+            ("mat_symbol_style", text(&self.mat_symbol_style)),
+            ("imaginary_unit", text(&self.imaginary_unit)),
+            ("perm_cyclic", Py::Bool(self.perm_cyclic)),
+        ];
+        all.map(|(k, v)| (k.to_string(), v)).to_vec()
+    }
+}
+
 /// A `PrettyPrinter(settings)`.
 pub struct PrettyPrinter {
     pub settings: PrettySettings,
@@ -70,6 +100,9 @@ pub struct PrettyPrinter {
     /// Whether this is a `VectorPrettyPrinter` (see
     /// [`crate::physics::vector::printing`]).
     vector: bool,
+    /// The class that Python code derives from this one: its methods come
+    /// first.
+    pub(crate) custom: Option<Custom>,
 }
 
 /// An item of a sequence `_print_seq` prints.
@@ -163,6 +196,7 @@ impl PrettyPrinter {
             sym,
             print_level: Cell::new(0),
             vector: false,
+            custom: None,
         }
     }
 
@@ -172,6 +206,42 @@ impl PrettyPrinter {
             vector: true,
             ..PrettyPrinter::new(settings)
         }
+    }
+
+    /// `self._print_level = level`.
+    pub(crate) fn set_print_level(&self, level: usize) {
+        self.print_level.set(level);
+    }
+
+    /// `self` as Python code gets it.
+    fn object(&self) -> Rc<PrinterObj> {
+        let p = match &self.custom {
+            Some(c) => c.0.clone(),
+            None => PrinterObj::with_settings(
+                match self.vector {
+                    false => "sympy.printing.pretty.pretty.PrettyPrinter",
+                    true => "sympy.physics.vector.printing.VectorPrettyPrinter",
+                },
+                self.settings.pairs(),
+            ),
+        };
+        p.level.set(self.print_level.get());
+        p
+    }
+
+    /// What the class that Python code derives prints for `o`, if it has a
+    /// method of its own for it.
+    fn custom_pict(&self, o: &Obj) -> Option<Pict> {
+        let c = self.custom.as_ref()?;
+        let print = || c.print(o, self.print_level.get(), None);
+        let v = stringpict::with_unicode(self.unicode(), print)?;
+        Some(stringpict::picture(&v))
+    }
+
+    /// `self._print_<Class>(e)`: without counting a level, or asking the
+    /// methods of a derived class.
+    pub(crate) fn bare(&self, e: &Expr) -> Pict {
+        self.own_method(e)
     }
 
     /// `self.doprint(expr)`.
@@ -210,6 +280,17 @@ impl PrettyPrinter {
     /// `self._print(obj)` for any Python object.
     pub fn print_obj(&self, o: &Obj) -> Pict {
         let all = |v: Vec<&Obj>| v.into_iter().map(|x| self.print_obj(x).into()).collect();
+        if !matches!(o, Obj::Expr(_))
+            && self.custom.is_some()
+            && let Some(p) = {
+                self.print_level.set(self.print_level.get() + 1);
+                let p = self.custom_pict(o);
+                self.print_level.set(self.print_level.get() - 1);
+                p
+            }
+        {
+            return p;
+        }
         match o {
             Obj::Expr(e) => self.print(e),
             Obj::List(v) => {
@@ -224,6 +305,24 @@ impl PrettyPrinter {
                 self.print_seq(all(sorted_objs(v)), &SEQ)
                     .brackets(self.sym, "{", "}", true)
             }),
+            // `_print_frozenset`
+            Obj::FrozenSet(v) if v.is_empty() => Pict::from("frozenset()"),
+            Obj::FrozenSet(v) => self.nested(|| {
+                let items = self.print_seq(all(sorted_objs(v)), &SEQ);
+                let set = items.brackets(self.sym, "{", "}", true);
+                row!["frozenset", set.brackets(self.sym, "(", ")", true)]
+            }),
+            Obj::Other(crate::parsing::Obj::Run(c)) => {
+                let name = c.class().expect("a class").name.clone();
+                if !printers::is_function_class(c.class().expect("a class")) {
+                    not_ported(format!("PrettyPrinter for the class {name}"));
+                }
+                // _print_FunctionClass
+                Pict::from(self.sym.pretty_symbol(&name, false))
+            }
+            Obj::Other(o) if let Some(c) = printers::python_class(o) => {
+                self.nested(|| self.print_python(o, &c))
+            }
             Obj::Other(o) => self.nested(|| self.print_other(o)),
             Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass
@@ -252,19 +351,50 @@ impl PrettyPrinter {
         }
     }
 
+    /// An object of a class that Python code defines.
+    fn print_python(&self, o: &crate::parsing::Obj, c: &printers::PyClass) -> Pict {
+        let p = self.object();
+        let own = || printers::own_method(&p, o, None);
+        if let Some(v) = stringpict::with_unicode(self.unicode(), own) {
+            return stringpict::picture(&v);
+        }
+        match printers::method_name(&p, o).as_deref() {
+            Some("_print_Function") => {
+                let args = printers::args_of(o);
+                let args = args
+                    .iter()
+                    .map(|a| self.print_obj(&super::obj_from_py(a)).into());
+                let args = self.print_seq(args.collect(), &SEQ).parens(self.sym);
+                let func = Pict::from(self.sym.pretty_symbol(&c.name, false));
+                self.application(func, args)
+            }
+            // emptyPrinter
+            None => Pict::from(crate::physics::py::str(o)),
+            Some(m) => not_ported(format!("PrettyPrinter.{m} for a {}", c.name)),
+        }
+    }
+
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> Pict {
+        if let Some(p) = self.custom_pict(&Obj::Expr(e.clone())) {
+            return p;
+        }
         if e.info().area
             && let Some(p) = crate::parsing::areas::pretty(self, e)
         {
             return p;
         }
-        let sym = self.sym;
         if self.vector
             && let Some(p) = crate::physics::vector::printing::pretty(self, e)
         {
             return p;
         }
+        self.own_method(e)
+    }
+
+    /// `self._print_<Class>(e)`.
+    fn own_method(&self, e: &Expr) -> Pict {
+        let sym = self.sym;
         match PRETTY_PRINT[e.cls() as usize] {
             "_print_Symbol" | "_print_RandomSymbol" => {
                 Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false))

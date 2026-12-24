@@ -21,6 +21,7 @@ mod nt;
 pub(crate) mod perm;
 mod random;
 mod small;
+pub(crate) mod stringpict;
 mod unify;
 
 pub(super) use factors::divmod;
