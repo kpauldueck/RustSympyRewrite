@@ -36,6 +36,20 @@ fn simplify_simple(args: &Args) -> Option<Obj> {
     }
 }
 
+/// `trigsimp(expr)` and `trigsimp(expr, recursive=True)` (which the default
+/// method ignores) without trigonometric or hyperbolic functions: `futrig`
+/// leaves that alone. The rest of `trigsimp` is not ported.
+fn trigsimp_simple(args: &Args) -> Option<Obj> {
+    let [Obj::Expr(e)] = &args.pos[..] else {
+        return None;
+    };
+    let plain = e.is_a(Tag::Expr)
+        && args.kw.iter().all(|(k, _)| k == "recursive")
+        && !e.has_a(Tag::TrigonometricFunction)
+        && !e.has_a(Tag::HyperbolicFunction);
+    plain.then(|| args.pos[0].clone())
+}
+
 /// Calls the SymPy function called `target`.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.simplify.") else {
@@ -43,6 +57,9 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     if name == "simplify.simplify" {
         return simplify_simple(&args).ok_or(args);
+    }
+    if name == "trigsimp.trigsimp" {
+        return trigsimp_simple(&args).ok_or(args);
     }
     Ok(match name {
         "radsimp.radsimp" => {
