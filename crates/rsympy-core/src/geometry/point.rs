@@ -307,6 +307,17 @@ fn unevaluated(v: Vec<Expr>) -> Expr {
 
 /// `p + other`: another point or its coordinates.
 pub fn add(p: &Expr, other: &Expr) -> Expr {
+    if !is_point(p) {
+        // (`Line.bisectors` adds a point to the common segment)
+        raise(
+            ErrorKind::TypeError,
+            format!(
+                "unsupported operand type(s) for +: '{}' and '{}'",
+                p.class_name(),
+                other.class_name()
+            ),
+        );
+    }
     let pair = catch_kind(ErrorKind::TypeError, || {
         normalize_dimension(&[p.clone(), new(other, None, Some(false))])
     });

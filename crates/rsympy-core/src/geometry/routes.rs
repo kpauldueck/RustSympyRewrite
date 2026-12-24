@@ -19,5 +19,6 @@ pub(crate) static AREA: Area = Area {
     call_object: |o, args| {
         (b::AREA.call_object)(o, args).or_else(|args| (a::AREA.call_object)(o, args))
     },
+    len: |o| (a::AREA.len)(o).or_else(|| (b::AREA.len)(o)),
     ..Area::NONE
 };

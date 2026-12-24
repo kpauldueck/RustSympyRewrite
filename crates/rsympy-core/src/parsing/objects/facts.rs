@@ -789,7 +789,7 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
         (AND | OR | NOT, "expand") => {
             args.bind::<0>([], 0);
             let a = Logic::read(&Obj::Inst(Instance::new(
-                &i.path(),
+                i.path(),
                 Obj::None,
                 vec![("args", i.get("args"))],
             )));

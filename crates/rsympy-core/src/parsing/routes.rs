@@ -641,7 +641,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some((f, symbols)) = a.split_first() else {
                 type_error("diff() missing 1 required positional argument: 'f'");
             };
-            if !super::areas::in_core(&f)
+            if !super::areas::in_core(f)
                 && f.info().area
                 && f.info().own.binary_search(&"diff").is_ok()
             {
@@ -1562,7 +1562,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "hasattr" => match args.pos.as_slice() {
-            [Obj::Expr(e), Obj::Str(name)] if e.info().area => {
+            [Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
                 not_ported(format!("hasattr of a {}", e.class_name()))
             }
             [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
