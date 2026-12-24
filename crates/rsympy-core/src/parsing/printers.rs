@@ -518,7 +518,11 @@ impl PrinterObj {
     /// The code printer of the class `name`, as Python code gets it.
     pub(crate) fn of_code(name: &'static str, settings: &[(String, P)]) -> Rc<PrinterObj> {
         let settings = settings.iter();
-        let p = PrinterObj::new(name, None);
+        let target = super::pyrun::derived::printer_target(name);
+        let Obj::Entry(entry) = dispatch::object(&target, true) else {
+            unreachable!("a printer class is in the namespace")
+        };
+        let p = PrinterObj::new(entry.target, None);
         p.set_settings(settings.map(|(k, v)| (k.clone(), py_from_obj(v))).collect());
         p
     }
@@ -896,6 +900,10 @@ pub(super) fn set_attribute(p: &Rc<PrinterObj>, name: &str, v: Obj) {
 pub(crate) fn names_of(o: &P) -> Vec<String> {
     let list = |v: &[&str]| v.iter().map(|s| s.to_string()).collect();
     match o {
+        P::Expr(e) if e.python().is_some() => {
+            let o = super::pyrun::nodes::object(e).expect("it stands for one");
+            class_names(&python_class(&o).expect("a class of Python code"))
+        }
         P::Expr(e) => list(PRINT_NAMES[e.cls() as usize]),
         P::Bool(_) => list(&["bool", "int"]),
         P::Int(_) => list(&["int"]),

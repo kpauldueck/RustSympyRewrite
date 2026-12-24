@@ -148,7 +148,7 @@ fn new_curve(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
 }
 
 /// `module.qualname` of a code printer.
-fn printer_target(name: &str) -> String {
+pub(in crate::parsing) fn printer_target(name: &str) -> String {
     let module = match name {
         "RCodePrinter" => "rcode",
         "RustCodePrinter" => "rust",

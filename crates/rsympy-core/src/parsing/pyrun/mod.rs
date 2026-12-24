@@ -13,7 +13,7 @@
 
 pub(crate) mod class_nodes;
 pub mod classes;
-mod derived;
+pub(super) mod derived;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;

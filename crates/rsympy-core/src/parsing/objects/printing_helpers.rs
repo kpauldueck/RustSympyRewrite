@@ -28,8 +28,13 @@ pub(crate) const CONVENTIONS: ObjectArea = ObjectArea {
     function: |path, args| {
         (path == "sympy.printing.conventions.requires_partial").then(|| {
             let [e] = args.bind(["expr"], 1);
-            let e = sympify_expr(&e.expect("required"));
-            Obj::Bool(conventions::requires_partial(&e))
+            match e.expect("required") {
+                Obj::Int(_) => raise(
+                    ErrorKind::AttributeError,
+                    "'int' object has no attribute 'free_symbols'",
+                ),
+                e => Obj::Bool(conventions::requires_partial(&sympify_expr(&e))),
+            }
         })
     },
     ..ObjectArea::NONE

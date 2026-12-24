@@ -379,6 +379,14 @@ impl PrettyPrinter {
         if let Some(p) = self.custom_pict(&Obj::Expr(e.clone())) {
             return p;
         }
+        if e.python().is_some()
+            && let Some(o) = crate::parsing::pyrun::nodes::object(e)
+            && let Some(v) = stringpict::with_unicode(self.unicode(), || {
+                printers::own_method(&self.object(), &o, None)
+            })
+        {
+            return stringpict::picture(&v);
+        }
         if e.has_hooks()
             && let Some(p) = crate::parsing::areas::pretty(self, e)
         {
