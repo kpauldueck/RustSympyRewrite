@@ -14,6 +14,7 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::Obj;
+use crate::parsing::instance;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::{DMP, Poly};
 
@@ -236,9 +237,39 @@ impl Parser<'_> {
         Mpf { sign, man, exp, bc }
     }
 
+    /// The `DomainMatrix` in the attribute `_rep` of a matrix, as that
+    /// matrix, if one comes next. (Only there: anywhere else it would pass
+    /// for a `Matrix`.)
+    pub(super) fn matrix_rep(&mut self) -> Option<Obj> {
+        let start = self.pos;
+        self.skip_ws();
+        if self.src[self.pos..].starts_with(b"DomainMatrix_(") {
+            self.ident();
+            return Some(self.domain_matrix());
+        }
+        if self.src[self.pos..].starts_with(b"New_(") {
+            self.ident();
+            self.expect(b'(');
+            let n = self.small();
+            self.expect(b',');
+            if self.peek() == Some(b'\'') && self.string() == instance::DOMAIN_MATRIX {
+                let o = self.domain_matrix_object();
+                self.expect(b')');
+                let n = u64::try_from(n).unwrap_or_else(|_| self.fail("an object's number"));
+                let known = instance::decoded(n);
+                if known.is_none() {
+                    instance::set_decoded(n, o.clone());
+                }
+                return Some(known.unwrap_or(o));
+            }
+        }
+        self.pos = start;
+        None
+    }
+
     /// `DomainMatrix_(SDM_({row: {column: element}}, (rows, cols), domain))`,
-    /// after the name: the `_rep` of a matrix, as that matrix.
-    pub(super) fn domain_matrix(&mut self) -> Obj {
+    /// after the name.
+    fn domain_matrix(&mut self) -> Obj {
         self.expect(b'(');
         self.keyword("SDM_");
         self.expect(b'(');
@@ -254,7 +285,7 @@ impl Parser<'_> {
 
     /// The same, over EXRAW: `, None, {'rep': New_(n, 'SDM', rows,
     /// {attributes}), 'shape': ..., 'domain': EXRAW}` of its `New_`.
-    pub(super) fn domain_matrix_object(&mut self) -> Obj {
+    fn domain_matrix_object(&mut self) -> Obj {
         self.expect(b',');
         self.keyword("None");
         self.expect(b',');
@@ -264,7 +295,7 @@ impl Parser<'_> {
         self.expect(b'(');
         self.int();
         self.expect(b',');
-        if self.string() != crate::parsing::instance::SDM {
+        if self.string() != instance::SDM {
             not_ported("a DomainMatrix that holds no SDM");
         }
         self.expect(b',');
