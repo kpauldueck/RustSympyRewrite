@@ -7,14 +7,14 @@ use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
-use crate::printing::mathml::mathml;
+use crate::printing::mathml::{mathml, pretty_mathml};
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
 use crate::printing::{obj_from_py, setting_from_py};
 
-use super::eval::{Args, index, sympify, sympify_expr};
+use super::eval::{Args, index, sympify, sympify_expr, type_error};
 use super::pyobj::Obj;
 use super::routes::printed;
 
@@ -436,6 +436,27 @@ fn smtlib(mut args: Args) -> Obj {
     ))
 }
 
+/// The arguments of `mathml(expr, printer='content', **settings)`, and
+/// whether the printer is the presentation one; the settings stay.
+fn mathml_arguments(args: &mut Args) -> (Obj, bool) {
+    if args.pos.len() > 2 {
+        type_error(format!("{}() takes from 1 to 2 arguments", args.name));
+    }
+    let mut pos = std::mem::take(&mut args.pos).into_iter();
+    let mut argument = |name: &str| match (pos.next(), args.take(name)) {
+        (Some(_), Some(_)) => type_error(format!("multiple values for argument '{name}'")),
+        (p, k) => p.or(k),
+    };
+    let expr = argument("expr").unwrap_or_else(|| type_error("missing the argument 'expr'"));
+    let printer = argument("printer");
+    let presentation = matches!(printer, Some(Obj::Str(s)) if &*s == "presentation");
+    (expr, presentation)
+}
+
+fn settings_of(kw: Vec<(String, Obj)>) -> Vec<(Obj, Obj)> {
+    kw.into_iter().map(|(k, v)| (Obj::str(&k), v)).collect()
+}
+
 /// Calls the printing function called `target`; gives the arguments back if
 /// there is no route for it.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -445,20 +466,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&pretty(&printed(&args), st))
         }
         "sympy.mathml" | "sympy.printing.mathml.mathml" => {
-            let mut settings = Vec::new();
-            let mut printer = args.pos.get(1).cloned();
-            for (k, v) in std::mem::take(&mut args.kw) {
-                match k.as_str() {
-                    "printer" => printer = Some(v),
-                    _ => {
-                        let v = setting_from_py(&k, &v);
-                        settings.push((k, v));
-                    }
-                }
-            }
-            args.pos.truncate(1);
-            let presentation = matches!(printer, Some(Obj::Str(s)) if &*s == "presentation");
-            Obj::str(&mathml(&printed(&args), presentation, settings))
+            let (expr, presentation) = mathml_arguments(&mut args);
+            let settings = settings_of(args.kw);
+            Obj::str(&mathml(&expr, presentation, &settings))
+        }
+        "sympy.print_mathml" | "sympy.printing.mathml.print_mathml" => {
+            let (expr, presentation) = mathml_arguments(&mut args);
+            let settings = settings_of(args.kw);
+            // (what it writes to `sys.stdout` goes nowhere here)
+            pretty_mathml(&sympify(&expr), presentation, &settings);
+            Obj::None
+        }
+        "sympy.printing.mathml.MathMLPrinter" => {
+            let path = "sympy.printing.mathml.MathMLContentPrinter";
+            return super::protocol::call_class(path, args);
         }
         "sympy.printing.python.python" | "sympy.python" => {
             let (mut order, mut perm_cyclic) = (None, true);

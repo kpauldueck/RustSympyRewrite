@@ -618,6 +618,17 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        "Xml_" => {
+                            // (kind, name, attributes, nodes)
+                            let args = self.objects();
+                            let [Obj::Str(kind), name, attributes, nodes] = args.as_slice() else {
+                                self.fail("Xml_ of four")
+                            };
+                            let node = crate::parsing::minidom::Dom::recorded(
+                                kind, name, attributes, nodes,
+                            );
+                            return Val::Obj(node.obj());
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());

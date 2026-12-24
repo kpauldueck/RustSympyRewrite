@@ -11,7 +11,7 @@ use super::conventions::{requires_partial, split_super_sub};
 use super::latex::{arg, unpack};
 use super::precedence::{PREC_ATOM, PREC_FUNC, PREC_MUL, PREC_POW, precedence_traditional};
 use super::pretty_symbology::translate_greek;
-use super::{Obj, items, neg, sorted_objs, str_of};
+use super::{Obj, items, neg, setting_from_py, str_of};
 use crate::compare::{as_ordered_factors, sorted_default};
 use crate::construct::raw;
 use crate::error::{ErrorKind, not_ported, raise};
@@ -24,14 +24,18 @@ use crate::generated_mathml::{
     PRESENTATION_TRANSLATE,
 };
 use crate::matrices::{Mat, expressions as mex};
-use crate::numbers::s;
+use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::parsing::Obj as Py;
+use crate::parsing::minidom::{self, Dom};
+use crate::vector::{basisdependent, coordsys, vector};
 
 // ===========================================================================
 // The tree
 
 /// A node of an XML document.
-enum Node {
+#[derive(Clone)]
+pub(crate) enum Node {
     Element {
         tag: String,
         attributes: Vec<(&'static str, String)>,
@@ -41,7 +45,7 @@ enum Node {
 }
 
 /// An element with these children.
-fn el(tag: &str, children: Vec<Node>) -> Node {
+pub(crate) fn el(tag: &str, children: Vec<Node>) -> Node {
     Node::Element {
         tag: tag.to_string(),
         attributes: Vec::new(),
@@ -50,7 +54,7 @@ fn el(tag: &str, children: Vec<Node>) -> Node {
 }
 
 /// An element with a text in it.
-fn text(tag: &str, s: impl Into<String>) -> Node {
+pub(crate) fn text(tag: &str, s: impl Into<String>) -> Node {
     el(tag, vec![Node::Text(s.into())])
 }
 
@@ -63,28 +67,23 @@ impl Node {
         self
     }
 
-    /// `self.toxml()`.
-    fn write(&self, out: &mut String) {
+    /// The node of `xml.dom.minidom`.
+    pub(crate) fn to_dom(&self) -> Dom {
         match self {
-            Node::Text(s) => *out += s,
+            Node::Text(s) => Dom::new(minidom::Kind::RawText, s),
             Node::Element {
                 tag,
                 attributes,
                 children,
             } => {
-                *out += &format!("<{tag}");
+                let node = Dom::new(minidom::Kind::Element, tag);
                 for (k, v) in attributes {
-                    *out += &format!(" {k}=\"{v}\"");
+                    node.set_attribute(k, v);
                 }
-                if children.is_empty() {
-                    *out += "/>";
-                    return;
-                }
-                out.push('>');
                 for x in children {
-                    x.write(out);
+                    node.append_child(&x.to_dom());
                 }
-                *out += &format!("</{tag}>");
+                node
             }
         }
     }
@@ -92,67 +91,78 @@ impl Node {
 
 // ===========================================================================
 
-/// The default settings.
-fn default_settings() -> Vec<(&'static str, Obj)> {
-    let text = |s: &str| Obj::Str(s.to_string());
-    vec![
-        ("order", Obj::None),
+/// `MathMLPrinterBase._default_settings`.
+pub(crate) fn default_settings() -> Vec<(Py, Py)> {
+    let text = Py::str;
+    [
+        ("order", Py::None),
         ("encoding", text("utf-8")),
-        ("fold_frac_powers", Obj::Bool(false)),
-        ("fold_func_brackets", Obj::Bool(false)),
-        ("fold_short_frac", Obj::None),
+        ("fold_frac_powers", Py::Bool(false)),
+        ("fold_func_brackets", Py::Bool(false)),
+        ("fold_short_frac", Py::None),
         ("inv_trig_style", text("abbreviated")),
-        ("ln_notation", Obj::Bool(false)),
-        ("long_frac_ratio", Obj::None),
+        ("ln_notation", Py::Bool(false)),
+        ("long_frac_ratio", Py::None),
         ("mat_delim", text("[")),
         ("mat_symbol_style", text("plain")),
-        ("mul_symbol", Obj::None),
-        ("root_notation", Obj::Bool(true)),
-        ("symbol_names", Obj::Dict(vec![])),
+        ("mul_symbol", Py::None),
+        ("root_notation", Py::Bool(true)),
+        ("symbol_names", Py::dict(vec![])),
         ("mul_symbol_mathml_numbers", text("&#xB7;")),
-        ("disable_split_super_sub", Obj::Bool(false)),
+        ("disable_split_super_sub", Py::Bool(false)),
     ]
+    .into_iter()
+    .map(|(k, v)| (Py::str(k), v))
+    .collect()
+}
+
+/// The settings that `Printer.__init__(settings)` makes.
+pub(crate) fn settings_with(given: &[(Py, Py)]) -> Vec<(Py, Py)> {
+    let mut settings = default_settings();
+    let name = |k: &Py| match k {
+        Py::Str(k) => k.to_string(),
+        k => format!("{k:?}"),
+    };
+    for (k, v) in given {
+        let known = settings
+            .iter_mut()
+            .find(|(d, _)| matches!(k, Py::Str(_)) && name(d) == name(k));
+        match known {
+            Some(x) => x.1 = v.clone(),
+            None => raise(
+                ErrorKind::TypeError,
+                format!("Unknown setting '{}'.", name(k)),
+            ),
+        }
+    }
+    settings
 }
 
 /// `MathMLContentPrinter` or `MathMLPresentationPrinter`.
-struct MathMlPrinter {
-    presentation: bool,
-    settings: Vec<(&'static str, Obj)>,
+pub(crate) struct MathMlPrinter {
+    pub(crate) presentation: bool,
+    settings: Vec<(String, Obj)>,
     level: std::cell::Cell<usize>,
 }
 
 /// `mathml(expr, printer, **settings)`.
-pub fn mathml(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> String {
-    let mut settings = default_settings();
-    for (k, v) in given {
-        match settings.iter_mut().find(|(name, _)| *name == k) {
-            Some(x) => x.1 = v,
-            None => raise(ErrorKind::TypeError, format!("Unknown setting '{k}'.")),
-        }
-    }
-    let p = MathMlPrinter {
-        presentation,
-        settings,
-        level: std::cell::Cell::new(0),
-    };
-    let mut xml = String::new();
-    p.print_obj(o).write(&mut xml);
-    // unistr.encode('ascii', 'xmlcharrefreplace')
-    let mut out = String::new();
-    for c in xml.chars() {
-        match c.is_ascii() {
-            true => out.push(c),
-            false => out += &format!("&#{};", c as u32),
-        }
-    }
-    out
+pub fn mathml(o: &Py, presentation: bool, given: &[(Py, Py)]) -> String {
+    MathMlPrinter::new(presentation, &settings_with(given)).doprint(o)
+}
+
+/// What `print_mathml(expr, printer, **settings)` prints, for an `expr` that
+/// is sympified already.
+pub fn pretty_mathml(o: &Py, presentation: bool, given: &[(Py, Py)]) -> String {
+    let p = MathMlPrinter::new(presentation, &settings_with(given));
+    let xml = p.print_obj(o).to_dom();
+    xml.to_pretty_xml("\t", "\n")
 }
 
 fn find<'a>(table: &'a [(&'a str, &'a str)], key: &str) -> Option<&'a str> {
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
-fn paren(inner: Vec<Node>) -> Node {
+pub(crate) fn paren(inner: Vec<Node>) -> Node {
     fenced(text("mo", "("), inner, text("mo", ")"))
 }
 
@@ -164,7 +174,7 @@ fn fenced(left: Node, mut inner: Vec<Node>, right: Node) -> Node {
 }
 
 /// The nodes with an operator between them.
-fn joined(nodes: Vec<Node>, op: &str) -> Vec<Node> {
+pub(crate) fn joined(nodes: Vec<Node>, op: &str) -> Vec<Node> {
     let mut out = Vec::new();
     for (i, n) in nodes.into_iter().enumerate() {
         if i > 0 {
@@ -195,11 +205,40 @@ fn less(x: &Expr, n: i64) -> bool {
 
 #[allow(non_snake_case)]
 impl MathMlPrinter {
+    /// The printer with these `_settings` (all of them).
+    pub(crate) fn new(presentation: bool, settings: &[(Py, Py)]) -> MathMlPrinter {
+        let setting = |(k, v): &(Py, Py)| match k {
+            Py::Str(k) => (k.to_string(), setting_from_py(k, v)),
+            k => not_ported(format!("the setting {k:?}")),
+        };
+        MathMlPrinter {
+            presentation,
+            settings: settings.iter().map(setting).collect(),
+            level: std::cell::Cell::new(0),
+        }
+    }
+
+    /// `self.doprint(expr)`.
+    pub(crate) fn doprint(&self, o: &Py) -> String {
+        let xml = self.print_obj(o).to_dom().to_xml();
+        // unistr.encode('ascii', 'xmlcharrefreplace')
+        let mut out = String::new();
+        for c in xml.chars() {
+            match c.is_ascii() {
+                true => out.push(c),
+                false => out += &format!("&#{};", c as u32),
+            }
+        }
+        out
+    }
+
     // ----- settings -----
 
     fn setting(&self, name: &str) -> &Obj {
-        let found = self.settings.iter().find(|(k, _)| *k == name);
-        &found.expect("a setting").1
+        match self.settings.iter().find(|(k, _)| *k == name) {
+            Some((_, v)) => v,
+            None => raise(ErrorKind::KeyError, format!("'{name}'")),
+        }
     }
 
     /// `if self._settings[name]:`.
@@ -208,7 +247,7 @@ impl MathMlPrinter {
     }
 
     /// `self.order`.
-    fn order(&self) -> Option<&str> {
+    pub(crate) fn order(&self) -> Option<&str> {
         match self.setting("order") {
             Obj::Str(s) => Some(s),
             Obj::None => None,
@@ -219,7 +258,7 @@ impl MathMlPrinter {
     // ----- dispatch -----
 
     /// `self._print(e)`.
-    fn print(&self, e: &Expr) -> Node {
+    pub(crate) fn print(&self, e: &Expr) -> Node {
         self.level.set(self.level.get() + 1);
         if self.level.get() > 900 {
             raise(
@@ -227,15 +266,8 @@ impl MathMlPrinter {
                 "maximum recursion depth exceeded",
             );
         }
-        let methods = match self.presentation {
-            true => PRESENTATION_METHODS,
-            false => CONTENT_METHODS,
-        };
         let names = PRINT_NAMES[e.cls() as usize].iter();
-        let found = names.copied().find_map(|n| {
-            let i = methods.binary_search_by(|m| m.0.cmp(n)).ok()?;
-            Some(methods[i].1)
-        });
+        let found = names.copied().find_map(|n| self.method_for(n));
         let node = match (self.presentation, found) {
             (_, None) => no_method(),
             (true, Some(m)) => self.presentation_method(m, e),
@@ -249,31 +281,90 @@ impl MathMlPrinter {
         v.iter().map(|x| self.print(x)).collect()
     }
 
-    /// `self._print(o)` for a Python object.
-    fn print_obj(&self, o: &Obj) -> Node {
-        let all = |v: &[Obj]| v.iter().map(|x| self.print_obj(x)).collect::<Vec<_>>();
-        match (self.presentation, o) {
-            (_, Obj::Expr(e)) => self.print(e),
-            (_, Obj::Matrix(m)) => self.print_mat(m),
-            (_, Obj::Other(_)) => not_ported("mathml of a sympy.polys object"),
-            (true, Obj::Int(i)) => text("mn", i.to_string()),
-            (false, Obj::Int(i)) => text("cn", i.to_string()),
+    /// The function that `self._print_<name>` is.
+    pub(crate) fn method_for(&self, name: &str) -> Option<&'static str> {
+        let methods = match self.presentation {
+            true => PRESENTATION_METHODS,
+            false => CONTENT_METHODS,
+        };
+        let i = methods.binary_search_by(|m| m.0.cmp(name)).ok()?;
+        Some(methods[i].1)
+    }
+
+    /// `self._print(o)` in another node, for any Python object.
+    pub(crate) fn print_obj(&self, o: &Py) -> Node {
+        self.print_known(o).unwrap_or_else(|| no_method())
+    }
+
+    /// `self._print(o)`; `None` for what `emptyPrinter` prints.
+    pub(crate) fn print_known(&self, o: &Py) -> Option<Node> {
+        let all = |v: &[Py]| v.iter().map(|x| self.print_obj(x)).collect::<Vec<_>>();
+        Some(match (self.presentation, o) {
+            (_, Py::Expr(e)) => self.print(e),
+            (_, Py::Matrix(m)) => self.print_mat(&m.borrow()),
+            (true, Py::Int(i)) => text("mn", super::py_int_str(i)),
+            (false, Py::Int(i)) => text("cn", super::py_int_str(i)),
             // the class bool is an int
-            (true, Obj::Bool(_)) => text("mi", "mn"),
-            (false, Obj::Bool(_)) => text("cn", o.py_str()),
-            (true, Obj::None) => text("mi", "None"),
-            (true, Obj::Tuple(v)) => paren(joined(all(v), ",")),
-            (true, Obj::Set(v)) => {
-                let v = sorted_objs(v).into_iter().map(|x| self.print_obj(x));
+            (true, Py::Bool(_)) => text("mi", "mn"),
+            (false, Py::Bool(b)) => text("cn", if *b { "True" } else { "False" }),
+            (true, Py::None) => text("mi", "None"),
+            (true, Py::Tuple(v)) => paren(joined(all(v), ",")),
+            (true, Py::Set(v) | Py::FrozenSet(v)) => {
+                let keys: Vec<Obj> = v.iter().map(super::obj_from_py).collect();
+                let order: Vec<usize> = (0..v.len()).collect();
+                let v = super::sort_by_key(&order, |i| super::obj_sort_key(&keys[*i]))
+                    .into_iter()
+                    .map(|i| self.print_obj(&v[*i]));
                 fenced(text("mo", "{"), joined(v.collect(), ","), text("mo", "}"))
             }
-            (false, Obj::List(v)) => el("list", all(v)),
-            _ => no_method(),
+            (false, Py::List(v)) => el("list", all(&v.borrow())),
+            (_, Py::Inst(i)) if crate::parsing::instance::is_basic(i) => self.print_basic(i),
+            (
+                _,
+                Py::None
+                | Py::Float(_)
+                | Py::Str(_)
+                | Py::List(_)
+                | Py::Tuple(_)
+                | Py::Dict(_)
+                | Py::Set(_)
+                | Py::FrozenSet(_)
+                | Py::UndefFunction(_)
+                | Py::Entry(_)
+                | Py::Domain(_)
+                | Py::Ring(_)
+                | Py::Field(_)
+                | Py::Order(_)
+                | Py::Elem(_)
+                | Py::Dmp(_),
+            ) => return None,
+            _ => not_ported(format!("mathml of {o:?}")),
+        })
+    }
+
+    /// An object of a `Basic` class that is no [`Expr`].
+    fn print_basic(&self, i: &crate::parsing::instance::Instance) -> Node {
+        let names = || i.class.mro().map(|p| p.rsplit('.').next().expect("a name"));
+        match names().find_map(|n| self.method_for(n)) {
+            Some("_print_Basic") => {}
+            Some(m) => not_ported(format!("{m} of the MathML printers for a {}", i.path())),
+            None => not_ported(format!("mathml of a {}", i.path())),
+        }
+        let translate = match self.presentation {
+            true => PRESENTATION_TRANSLATE,
+            false => CONTENT_TRANSLATE,
+        };
+        let tag = names().find_map(|n| find(translate, n)).map(str::to_string);
+        let tag = tag.unwrap_or_else(|| i.class_name().to_lowercase());
+        let args = i.args().iter().map(|a| self.print_obj(a)).collect();
+        match self.presentation {
+            true => el("mrow", vec![text("mi", tag), paren(joined(args, ","))]),
+            false => el(&tag, args),
         }
     }
 
     /// `self.mathml_tag(e)`.
-    fn tag(&self, e: &Expr) -> String {
+    pub(crate) fn tag(&self, e: &Expr) -> String {
         let (tags, names) = match self.presentation {
             true => (&PRESENTATION_TAGS, PRESENTATION_TRANSLATE),
             false => (&CONTENT_TAGS, CONTENT_TRANSLATE),
@@ -309,16 +400,21 @@ impl MathMlPrinter {
             None if e.is_cls(C::MatrixSymbol) => mex::name(e),
             None => raise(ErrorKind::AttributeError, "no attribute 'name'"),
         };
-        let (name, supers, subs) = match self.flag("disable_split_super_sub") {
-            true => (name, vec![], vec![]),
-            false => split_super_sub(&name),
-        };
+        let (name, supers, subs) = self.split_super_sub(name);
         let translate = |s: String| translate_greek(&s).map_or(s, str::to_string);
         (
             translate(name),
             supers.into_iter().map(translate).collect(),
             subs.into_iter().map(translate).collect(),
         )
+    }
+
+    /// `self._split_super_sub(name)`.
+    pub(crate) fn split_super_sub(&self, name: String) -> (String, Vec<String>, Vec<String>) {
+        match self.flag("disable_split_super_sub") {
+            true => (name, vec![], vec![]),
+            false => split_super_sub(&name),
+        }
     }
 
     /// The factors `_print_Mul` prints, without the coefficient.
@@ -339,11 +435,11 @@ impl MathMlPrinter {
     }
 
     /// The methods of `MathMLContentPrinter`.
-    fn content_method(&self, name: &str, e: &Expr) -> Node {
+    pub(crate) fn content_method(&self, name: &str, e: &Expr) -> Node {
         let empty = |tag: &str| el(tag, vec![]);
         match name {
             "_print_Mul" => self.content_Mul(e),
-            "_print_Add" => self.content_Add(e),
+            "_print_Add" => self.print_Add(e, None),
             "_print_Piecewise" => {
                 super::codeprinter::need_default(e);
                 let last = e.args().len() - 1;
@@ -497,40 +593,69 @@ impl MathMlPrinter {
         self.apply("times", &args)
     }
 
-    fn content_Add(&self, e: &Expr) -> Node {
-        let args = super::as_ordered_terms(self.order(), e, None);
+    /// `self._print_Add(expr, order)`.
+    pub(crate) fn print_Add(&self, e: &Expr, order: Option<&str>) -> Node {
+        let args = super::as_ordered_terms(self.order(), e, order);
+        if args.is_empty() {
+            raise(ErrorKind::IndexError, "list index out of range");
+        }
+        match self.presentation {
+            true => self.presentation_Add(&args),
+            false => self.content_Add(&args),
+        }
+    }
+
+    fn content_Add(&self, args: &[Expr]) -> Node {
         let last_arg = args.last().expect("terms");
-        let mut last_processed = Some(self.print(&args[0]));
-        let mut plus_nodes: Vec<Option<Node>> = Vec::new();
+        // The nodes, and for each `<minus/>` with an earlier node in it that
+        // node's number: in Python they are one object, and `appendChild`
+        // takes a node away from where it was.
+        let mut nodes: Vec<(Option<usize>, Node)> = vec![(None, self.print(&args[0]))];
+        let mut last_processed = 0;
+        let mut plus_nodes: Vec<usize> = Vec::new();
         for arg in &args[1..] {
             if arg.could_extract_minus_sign() {
                 // use minus
-                let before = last_processed.take().expect("a node");
-                let x = vec![el("minus", vec![]), before, self.print(&neg(arg))];
+                nodes.push((Some(last_processed), self.print(&neg(arg))));
                 // invert expression since this is now minused
-                last_processed = Some(el("apply", x));
+                last_processed = nodes.len() - 1;
                 if arg == last_arg {
-                    plus_nodes.push(None);
+                    plus_nodes.push(last_processed);
                 }
             } else {
-                plus_nodes.push(last_processed.take());
-                last_processed = Some(self.print(arg));
+                plus_nodes.push(last_processed);
+                nodes.push((None, self.print(arg)));
+                last_processed = nodes.len() - 1;
                 if arg == last_arg {
-                    plus_nodes.push(Some(self.print(arg)));
+                    nodes.push((None, self.print(arg)));
+                    plus_nodes.push(nodes.len() - 1);
+                }
+            }
+        }
+        /// Node `i`, without those that are children of `<plus/>`.
+        fn build(nodes: &[(Option<usize>, Node)], moved: &[usize], i: usize) -> Node {
+            match &nodes[i] {
+                (None, node) => node.clone(),
+                (Some(first), second) => {
+                    let mut v = vec![el("minus", vec![])];
+                    if !moved.contains(first) {
+                        v.push(build(nodes, moved, *first));
+                    }
+                    v.push(second.clone());
+                    el("apply", v)
                 }
             }
         }
         if plus_nodes.len() == 1 {
-            return last_processed.expect("a node");
+            return build(&nodes, &[], last_processed);
+        }
+        let mut order: Vec<usize> = Vec::new();
+        for i in plus_nodes {
+            order.retain(|j| *j != i);
+            order.push(i);
         }
         let mut children = vec![el("plus", vec![])];
-        for node in plus_nodes {
-            // (what was not taken yet is lastProcessed itself)
-            match node.or_else(|| last_processed.take()) {
-                Some(node) => children.push(node),
-                None => not_ported("mathml of a sum with equal terms"),
-            }
-        }
+        children.extend(order.iter().map(|i| build(&nodes, &order, *i)));
         el("apply", children)
     }
 
@@ -584,7 +709,7 @@ impl MathMlPrinter {
     }
 
     /// `self.parenthesize(item, level, strict)`.
-    fn parenthesize(&self, item: &Expr, level: i32, strict: bool) -> Node {
+    pub(crate) fn parenthesize(&self, item: &Expr, level: i32, strict: bool) -> Node {
         let prec = precedence_traditional(item);
         match prec < level || (!strict && prec <= level) {
             true => paren(vec![self.print(item)]),
@@ -593,7 +718,7 @@ impl MathMlPrinter {
     }
 
     /// `self._get_printed_Rational(e, folded)`.
-    fn printed_Rational(&self, e: &Expr, folded: bool) -> Node {
+    pub(crate) fn printed_Rational(&self, e: &Expr, folded: bool) -> Node {
         let p = e.p();
         let mn = |i: Int| text("mn", i.to_string());
         let abs = if p.is_negative() { -&p } else { p.clone() };
@@ -622,7 +747,7 @@ impl MathMlPrinter {
     }
 
     /// `self._print_number_function(e, name)`.
-    fn number_function(&self, e: &Expr, name: &str) -> Node {
+    pub(crate) fn number_function(&self, e: &Expr, name: &str) -> Node {
         // Print name_arg[0] for one argument or name_arg[0](arg[1])
         // for more than one argument
         let sub = el("msub", vec![text("mi", name), self.print(arg(e, 0))]);
@@ -659,7 +784,7 @@ impl MathMlPrinter {
     }
 
     /// The methods of `MathMLPresentationPrinter`.
-    fn presentation_method(&self, name: &str, e: &Expr) -> Node {
+    pub(crate) fn presentation_method(&self, name: &str, e: &Expr) -> Node {
         let mi = |s: &str| text("mi", s);
         let mo = |s: &str| text("mo", s);
         let normal = |s: &str| text("mi", s).with("mathvariant", "normal");
@@ -670,24 +795,17 @@ impl MathMlPrinter {
             sorted_default(&mut args);
             args
         };
+        // the operators of sympy.vector
+        let operand = |i: usize| self.parenthesize(e.arg(i), PREC_MUL, false);
+        let operands = |op: &str| el("mrow", vec![operand(0), mo(op), operand(1)]);
+        let operator = |ops: &[&str]| {
+            let mut v: Vec<Node> = ops.iter().map(|op| mo(op)).collect();
+            v.push(operand(0));
+            el("mrow", v)
+        };
         match name {
             "_print_Mul" => self.presentation_Mul(e),
-            "_print_Add" => {
-                let args = super::as_ordered_terms(self.order(), e, None);
-                let mut v = vec![self.print(&args[0])];
-                for arg in &args[1..] {
-                    if arg.could_extract_minus_sign() {
-                        // use minus
-                        v.push(mo("-"));
-                        // invert expression since this is now minused
-                        v.push(self.print(&neg(arg)));
-                    } else {
-                        v.push(mo("+"));
-                        v.push(self.print(arg));
-                    }
-                }
-                el("mrow", v)
-            }
+            "_print_Add" => self.print_Add(e, None),
             "_print_Rational" => match e.q().is_one() {
                 // don't divide
                 true => text("mn", e.p().to_string()),
@@ -707,6 +825,21 @@ impl MathMlPrinter {
             "_print_EulerGamma" => mi("&#x3B3;"),
             "_print_TribonacciConstant" => mi("TribonacciConstant"),
             "_print_Contains" => el("mrow", vec![first(), mo("&#x2208;"), self.print(arg(e, 1))]),
+            "_print_Dagger" => el("msup", vec![first(), Node::Text("&#x2020;".into())]),
+            "_print_HilbertSpace" => mi("&#x210B;"),
+            "_print_ComplexSpace" => el("msup", vec![Node::Text("&#x1D49E;".into()), first()]),
+            "_print_FockSpace" => mi("&#x2131;"),
+            "_print_HBar" => mi("&#x210F;"),
+            "_print_BaseScalar"
+            | "_print_BaseVector"
+            | "_print_VectorZero"
+            | "_print_BasisDependent" => self.presentation_vector(name, e),
+            "_print_Cross" => operands("&#xD7;"),
+            "_print_Dot" => operands("&#xB7;"),
+            "_print_Curl" => operator(&["&#x2207;", "&#xD7;"]),
+            "_print_Divergence" => operator(&["&#x2207;", "&#xB7;"]),
+            "_print_Gradient" => operator(&["&#x2207;"]),
+            "_print_Laplacian" => operator(&["&#x2206;"]),
             "_print_Integral" => self.presentation_Integral(e),
             "_print_Sum" => {
                 let lim = items(arg(e, 1), 0);
@@ -723,18 +856,11 @@ impl MathMlPrinter {
                     vec![subsup, self.parenthesize(e.arg(0), prec, false)],
                 )
             }
-            "_print_Symbol" => {
-                let (name, supers, subs) = self.split_name(e);
-                scripts("", name, &supers, &subs)
-            }
+            "_print_Symbol" => self.presentation_Symbol(e, false),
             "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             "_print_MatrixSymbol" => {
-                let (name, supers, subs) = self.split_name(e);
-                let x = scripts("", name, &supers, &subs);
-                match self.setting("mat_symbol_style") {
-                    Obj::Str(s) if s == "bold" => x.with("mathvariant", "bold"),
-                    _ => x,
-                }
+                let bold = matches!(self.setting("mat_symbol_style"), Obj::Str(s) if s == "bold");
+                self.presentation_Symbol(e, bold)
             }
             "_print_Adjoint" => el("msup", vec![self.base_matrix(e.arg(0)), mo("&#x2020;")]),
             "_print_Transpose" => el("msup", vec![self.base_matrix(e.arg(0)), mo("T")]),
@@ -939,6 +1065,32 @@ impl MathMlPrinter {
         }
     }
 
+    /// `self._print_Symbol(sym, style)`, with the style bold or not.
+    pub(crate) fn presentation_Symbol(&self, e: &Expr, bold: bool) -> Node {
+        let (name, supers, subs) = self.split_name(e);
+        let x = scripts("", name, &supers, &subs);
+        match bold {
+            true => x.with("mathvariant", "bold"),
+            false => x,
+        }
+    }
+
+    fn presentation_Add(&self, args: &[Expr]) -> Node {
+        let mut v = vec![self.print(&args[0])];
+        for arg in &args[1..] {
+            if arg.could_extract_minus_sign() {
+                // use minus
+                v.push(text("mo", "-"));
+                // invert expression since this is now minused
+                v.push(self.print(&neg(arg)));
+            } else {
+                v.push(text("mo", "+"));
+                v.push(self.print(arg));
+            }
+        }
+        el("mrow", v)
+    }
+
     fn presentation_Mul(&self, e: &Expr) -> Node {
         let mut row = Vec::new();
         let expr = match e.could_extract_minus_sign() {
@@ -974,6 +1126,54 @@ impl MathMlPrinter {
             row.push(self.parenthesize(term, PREC_MUL, false));
             if term != last {
                 row.push(text("mo", self.tag(&expr)));
+            }
+        }
+        el("mrow", row)
+    }
+
+    /// The parts of a vector of `sympy.vector`, and the vector.
+    fn presentation_vector(&self, name: &str, e: &Expr) -> Node {
+        let bold = |s: &str| text("mi", s).with("mathvariant", "bold");
+        let hat = |s: &str| el("mover", vec![bold(s), text("mo", "^")]);
+        let index = || vector::component_index(e.arg(0)).expect("an index");
+        match name {
+            "_print_BaseScalar" => {
+                let system = e.arg(1);
+                let name = bold(&coordsys::variable_names(system)[index()]);
+                return el("msub", vec![name, bold(coordsys::name(system))]);
+            }
+            "_print_BaseVector" => {
+                let system = e.arg(1);
+                let name = hat(&coordsys::vector_names(system)[index()]);
+                return el("msub", vec![name, bold(coordsys::name(system))]);
+            }
+            "_print_VectorZero" => return hat("0"),
+            _ => {}
+        }
+        if basisdependent::is_zero(e) {
+            // Not clear if this is ever called
+            return self.print(e);
+        }
+        let items: Vec<Expr> = match vector::is_vector(e) {
+            true => vector::separate(e).iter().map(|x| x.1.clone()).collect(),
+            false => vec![e.clone()],
+        };
+        let mut row = Vec::new();
+        for vect in &items {
+            let components = crate::vector::printing::sorted_components(vect);
+            for (i, (k, v)) in components.iter().enumerate() {
+                let minus = py_eq(v, &s::negative_one());
+                if minus {
+                    row.push(text("mo", "-"));
+                } else if i > 0 {
+                    // No + for first item
+                    row.push(text("mo", "+"));
+                }
+                if !minus && !py_eq(v, &s::one()) {
+                    row.push(paren(vec![self.print(v)]));
+                    row.push(text("mo", "&InvisibleTimes;"));
+                }
+                row.push(self.print(k));
             }
         }
         el("mrow", row)

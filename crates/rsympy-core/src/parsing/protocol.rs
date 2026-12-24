@@ -67,6 +67,8 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &crate::printing::MATHML_OBJECTS,
+    &crate::printing::PRINTER_OBJECTS,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {

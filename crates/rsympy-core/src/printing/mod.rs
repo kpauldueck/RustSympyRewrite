@@ -27,6 +27,8 @@ mod latex_special;
 mod loops;
 mod mathematica;
 pub mod mathml;
+mod mathml_objects;
+pub(crate) use mathml_objects::{OBJECTS as MATHML_OBJECTS, PRINTER as PRINTER_OBJECTS};
 mod matrices;
 pub mod precedence;
 pub mod pretty;

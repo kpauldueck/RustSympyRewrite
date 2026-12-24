@@ -444,6 +444,7 @@ pub fn is_instance(text: &str) -> bool {
     ["New_(", "Ref_(", "PyFunc_(", "PyClass_(", "Closure_("]
         .iter()
         .any(|m| text.contains(m))
+        || text.starts_with("Xml_(")
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Class_(")
@@ -655,6 +656,7 @@ fn write(out: &mut String, o: &Obj) {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
+        Obj::Py(p) if super::minidom::find(o).is_some() => out.push_str(&p.text()),
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Lambda(f) => write_function(out, f),
         Obj::Run(p) => match &**p {

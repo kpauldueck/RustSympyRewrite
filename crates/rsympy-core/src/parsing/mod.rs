@@ -66,6 +66,7 @@ pub mod eval;
 pub mod evaluate_false;
 pub mod ext;
 pub mod instance;
+pub mod minidom;
 pub mod namespace;
 pub mod objects;
 pub mod parser;
