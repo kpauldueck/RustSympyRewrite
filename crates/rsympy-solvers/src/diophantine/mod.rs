@@ -15,6 +15,7 @@ use rsympy_core::expr::Expr;
 use rsympy_core::exprtools;
 use rsympy_core::functions::Hints;
 use rsympy_core::numbers::s;
+use rsympy_core::parsing::eval::type_name;
 use rsympy_core::parsing::ext::DefaultDict;
 use rsympy_core::parsing::{Obj, call_global};
 use rsympy_core::sets;
@@ -567,7 +568,12 @@ pub fn is_solution_quad(var: &[V], coeff: &DefaultDict, u: &V, v: &V) -> bool {
     let reps = var.iter().map(V::s).zip([u.s(), v.s()]).collect();
     let terms = coeff.0.borrow();
     let terms = terms.iter().map(|(i, j)| {
-        let i = i.as_expr().expect("a term").xreplace(&reps);
+        let Some(i) = i.as_expr() else {
+            let ty = type_name(i);
+            let message = format!("'{ty}' object has no attribute 'xreplace'");
+            raise(ErrorKind::AttributeError, message);
+        };
+        let i = i.xreplace(&reps);
         (V(j.clone()) * V::from(i)).s()
     });
     mexpand(&add::add(terms.collect()).into()).equals(0)

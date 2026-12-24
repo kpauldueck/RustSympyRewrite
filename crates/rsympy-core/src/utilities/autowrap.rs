@@ -8,12 +8,14 @@
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::dispatch::{self, iterate};
 use crate::parsing::eval::{Args, py_eq, type_error};
 use crate::parsing::instance::{Inst, Member};
 use crate::parsing::protocol::{ObjectArea, dict_set};
-use crate::parsing::{Obj, pyrepr};
+use crate::parsing::{Obj, pyrepr, pyrun};
+use crate::printing::str::sstr;
 
 use super::codegen::generators::{self, Layout, write_to};
 use super::codegen::routine::{
@@ -775,13 +777,17 @@ fn autowrap(args: &mut Args) -> Obj {
         .iter()
         .map(|[name, e, a]| generators::routine(&code_gen, name.clone(), e, Some(a), None));
     let helps: Vec<Rc<Inst>> = helps.collect();
-    let expr = needed(expr);
+    let mut expr = needed(expr);
     if !helpers.is_empty() && !matches!(expr, Obj::Expr(_)) {
         not_ported("autowrap of no single expression, with helpers");
     }
-    for [_, e, _] in &helpers {
-        if sympified(&expr).has(&sympified(e)) {
-            not_ported("autowrap that puts a helper into the expression");
+    for [name, e, a] in &helpers {
+        let part = sympified(e);
+        if sympified(&expr).has(&part) {
+            let f = dispatch::object("sympy.core.function.UndefinedFunction", true);
+            let f = dispatch::call(&f, vec![name.clone()], vec![]);
+            let call = dispatch::call(&f, iterate(a), vec![]);
+            expr = dispatch::method(&expr, "subs", vec![e.clone(), call], vec![]);
         }
     }
     let name = Obj::str("autofunc");
@@ -800,8 +806,106 @@ fn autowrap(args: &mut Args) -> Obj {
         args.extend(missing.iter().map(|m| m.attr("_name")));
         generators::routine(&code_gen, name, &expr, Some(&Obj::list(args)), None)
     });
-    files(&w, &[routine], &helps, "");
-    not_ported("autowrap: it compiles and imports what it wrote")
+    files(&w, std::slice::from_ref(&routine), &helps, "");
+    if class == "DummyWrapper" {
+        not_ported("autowrap with the dummy backend");
+    }
+    compiled(&routine, &helps)
+}
+
+/// Whether C and Python's `math` give the same last digit: no gamma function
+/// (Python has its own), cube root (`cbrt`), constant (`M_PI`, which strict
+/// C99 does not know) or integer beyond C's.
+fn same_in_c(expr: &Obj) -> bool {
+    let Obj::Expr(expr) = expr else { return false };
+    let third = |e: &Expr| matches!(sstr(e).as_str(), "1/3" | "-1/3");
+    expr.preorder().iter().all(|e| match e.class_name() {
+        "gamma" | "loggamma" | "factorial" | "Pi" | "Exp1" | "GoldenRatio"
+        | "TribonacciConstant" | "EulerGamma" | "Catalan" => false,
+        "log" => !e.args()[0].is_number(),
+        "Pow" => !third(&e.args()[1]),
+        "Integer" => sstr(e).len() < 10,
+        _ => true,
+    })
+}
+
+/// The function that a compiler would make of a routine from doubles to one
+/// double: the same expression, with Python's floats and C's functions. Any
+/// other routine raises `NotPortedYet`.
+fn compiled(routine: &Rc<Inst>, helpers: &[Rc<Inst>]) -> Obj {
+    let doubles = |r: &Rc<Inst>| -> Option<(Vec<Obj>, Obj)> {
+        let double = |o: &Obj| {
+            let Obj::Inst(i) = o else { return false };
+            !i.attr("dimensions").truthy()
+                && matches!(text_of(&get_datatype(o, "c")).as_str(), "double")
+        };
+        let (arguments, results) = (items(r, "arguments"), items(r, "results"));
+        let [result] = results.as_slice() else {
+            return None;
+        };
+        let fits = double(result)
+            && items(r, "local_vars").is_empty()
+            && (arguments.iter()).all(|a| is_a(a, INPUT_ARGUMENT) && double(a));
+        let name = |a: &Obj| match a {
+            Obj::Inst(i) => i.attr("_name"),
+            _ => unreachable!("an argument"),
+        };
+        let Obj::Inst(result) = result else {
+            return None;
+        };
+        fits.then(|| (arguments.iter().map(name).collect(), result.attr("expr")))
+    };
+    let lambdify = dispatch::object("sympy.utilities.lambdify.lambdify", false);
+    let math = Obj::str("math");
+    let number = |r: &Rc<Inst>, modules: Obj| {
+        let (arguments, expr) = doubles(r).unwrap_or_else(|| {
+            not_ported("autowrap of other than one double from doubles: SymPy needs a compiler")
+        });
+        if !same_in_c(&expr) {
+            not_ported("autowrap of an expression that C computes otherwise than Python");
+        }
+        let n = arguments.len();
+        let f = dispatch::call(
+            &lambdify,
+            vec![Obj::list(arguments), expr],
+            vec![("modules".to_string(), modules)],
+        );
+        // (where Python raises, C gives an infinity or nan, or does not compile)
+        let special = dispatch::object("sympy.utilities.autowrap.infinity_or_nan_of_C", false);
+        let given: Vec<String> = (0..n).map(|i| format!("a{i}")).collect();
+        let floats: Vec<String> = given.iter().map(|a| format!("float({a})")).collect();
+        let source = format!(
+            "def autofunc_c({}):\n    values = [{}]\n    try:\n        return float(f(*values))\n    \
+             except Exception:\n        return special()\n",
+            given.join(", "),
+            floats.join(", ")
+        );
+        let captured = vec![("f".to_string(), f), ("special".to_string(), special)];
+        Obj::Lambda(pyrun::function(&source, captured))
+    };
+    let known = helpers
+        .iter()
+        .map(|h| (h.attr("name"), number(h, math.clone())));
+    let known = Obj::dict(known.collect());
+    number(routine, Obj::list(vec![known, math.clone()]))
+}
+
+/// `binary_function(symfunc, expr, **kwargs)`.
+fn binary_function(args: &mut Args) -> Obj {
+    let kw = std::mem::take(&mut args.kw);
+    let (own, rest) = kw
+        .into_iter()
+        .partition(|(k, _)| k == "symfunc" || k == "expr");
+    args.kw = own;
+    let [symfunc, expr] = args.bind(["symfunc", "expr"], 2);
+    let mut own = Args {
+        name: "autowrap".to_string(),
+        pos: vec![needed(expr)],
+        kw: rest,
+    };
+    let binary = autowrap(&mut own);
+    let f = dispatch::object("sympy.utilities.lambdify.implemented_function", false);
+    dispatch::call(&f, vec![needed(symfunc), binary], vec![])
 }
 
 /// `ufuncify(args, expr, language, backend, ...)`, up to where it runs a
@@ -894,7 +998,7 @@ fn function(path: &str, args: &mut Args) -> Option<Obj> {
         }
         "autowrap" => autowrap(args),
         "ufuncify" => ufuncify(args),
-        "binary_function" => not_ported("binary_function: it compiles and imports what it wrote"),
+        "binary_function" => binary_function(args),
         _ => return None,
     })
 }

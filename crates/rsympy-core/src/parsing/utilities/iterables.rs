@@ -263,12 +263,22 @@ fn has_dups(seq: &Obj) -> bool {
         .unwrap_or(false)
 }
 
-/// `random_derangement(t, choice, strict)` with a given `choice`.
-fn random_derangement(t: &Seq, choice: &Obj, strict: bool) -> Vec<Obj> {
+/// `secrets.choice(range(n))`: random numbers of the system, as the keys of
+/// Rust's hash tables are.
+fn system_choice(n: usize) -> usize {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    (RandomState::new().build_hasher().finish() % n as u64) as usize
+}
+
+/// `random_derangement(t, choice, strict)`; no `choice` is `secrets.choice`.
+fn random_derangement(t: &Seq, choice: Option<&Obj>, strict: bool) -> Vec<Obj> {
     // Knuth shuffle
     let shuffle = |rv: &mut Vec<Obj>| {
         for i in (1..rv.len()).rev() {
-            let x = eval::call(choice, vec![Obj::list(rv[..=i].to_vec())], vec![]);
+            let x = match choice {
+                Some(f) => eval::call(f, vec![Obj::list(rv[..=i].to_vec())], vec![]),
+                None => rv[system_choice(i + 1)].clone(),
+            };
             let Some(j) = rv.iter().position(|o| py_eq(o, &x)) else {
                 value_error("the choice is not in list");
             };
@@ -2078,7 +2088,14 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
             let m = small_or_none(m, "a number of parts");
             let ms = match ms.expect("required") {
                 // (a slice of a range would be one, the parts are lists)
-                o @ Obj::PyRange(..) if m != Some(1) => Obj::list(items(&o)),
+                o @ Obj::PyRange(..) if m != Some(1) => {
+                    let v = items(&o);
+                    if v.len() == 1 && m.is_none_or(|m| m == 0) {
+                        // (`x*k`, x the range)
+                        type_error("unsupported operand type(s) for *: 'range' and 'int'");
+                    }
+                    Obj::list(v)
+                }
                 o => o,
             };
             generator(multiset_partitions(&ms, m))
@@ -2143,13 +2160,10 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
         "random_derangement" => {
             let [t, choice, strict] = args.bind(["t", "choice", "strict"], 1);
             let t = t.expect("required");
-            let choice = match choice {
-                None | Some(Obj::None) => not_ported("random numbers of the system"),
-                Some(c) => c,
-            };
+            let choice = choice.filter(|c| !matches!(c, Obj::None));
             let seq = Seq::new(&t);
             let strict = strict.is_none_or(|s| s.truthy());
-            let rv = random_derangement(&seq, &choice, strict);
+            let rv = random_derangement(&seq, choice.as_ref(), strict);
             // (only a derangement that leaves items in place is made a str)
             let stays = multiset(&seq.items)
                 .iter()

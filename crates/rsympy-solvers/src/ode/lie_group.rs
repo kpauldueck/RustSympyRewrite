@@ -10,7 +10,8 @@ use rsympy_core::expr::Expr;
 use rsympy_core::exprtools::factor_terms;
 use rsympy_core::functions;
 use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::{Args, index, type_name};
+use rsympy_core::parsing::eval::{Args, index, sympify_expr, type_name};
+use rsympy_core::parsing::protocol::dict_get;
 use rsympy_core::powsimp::{Combine, powsimp};
 use rsympy_core::py::PyDict;
 use rsympy_core::simptools::collect;
@@ -912,6 +913,10 @@ pub fn _lie_group_remove(coords: &Expr) -> Expr {
 
 /// The functions of this module, by the name after `sympy.solvers.ode.lie_group.`.
 pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let to_obj = |inf: Infinitesimals| {
+        let pair = |(k, v)| (Obj::Expr(k), Obj::Expr(v));
+        Obj::Dict(Rc::new(RefCell::new(inf.into_iter().map(pair).collect())))
+    };
     Ok(match name {
         "infinitesimals" => {
             let [e, func, order, hint, given] =
@@ -931,11 +936,41 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             });
             let func = optional_expr(func);
             let xieta = infinitesimals(&expr_arg(e, name), func.as_ref(), order, &hint, None);
-            let to_obj = |inf: Infinitesimals| {
-                let pair = |(k, v)| (Obj::Expr(k), Obj::Expr(v));
-                Obj::Dict(Rc::new(RefCell::new(inf.into_iter().map(pair).collect())))
-            };
             Obj::list(xieta.into_iter().map(to_obj).collect())
+        }
+        "lie_heuristic_abaco1_simple"
+        | "lie_heuristic_abaco1_product"
+        | "lie_heuristic_abaco2_similar"
+        | "lie_heuristic_abaco2_unique_unknown"
+        | "lie_heuristic_abaco2_unique_general"
+        | "lie_heuristic_linear"
+        | "lie_heuristic_function_sum"
+        | "lie_heuristic_bivariate"
+        | "lie_heuristic_chi" => {
+            let [given, comp] = args.bind(["match", "comp"], 1);
+            let Some(Obj::Dict(given)) = given else {
+                not_ported(format!("{name} with something that is no dict"));
+            };
+            let get = |key: &str| match dict_get(&given, &Obj::str(key)) {
+                Some(v) => sympify_expr(&v),
+                None => raise(ErrorKind::KeyError, format!("'{key}'")),
+            };
+            let m = Match {
+                h: get("h"),
+                func: get("func"),
+                hx: get("hx"),
+                hy: get("hy"),
+                y: get("y"),
+                hinv: get("hinv"),
+            };
+            let hint = name.strip_prefix("lie_heuristic_").expect("one of these");
+            let (_, function) = (LIE_HEURISTICS.iter())
+                .find(|h| h.0 == hint)
+                .expect("one of these");
+            match function(&m, comp.is_some_and(|c| c.truthy())) {
+                xieta if xieta.is_empty() => Obj::None,
+                xieta => Obj::list(xieta.into_iter().map(to_obj).collect()),
+            }
         }
         "_lie_group_remove" => {
             let [coords] = args.bind(["coords"], 1);

@@ -16,7 +16,7 @@
  "doc/guides": 4,
  "doc/install": 0,
  "doc/modules": 16,
- "doc/tutorials": 2,
+ "doc/tutorials": 0,
  "external": 8,
  "functions": 1,
  "geometry": 4,
@@ -42,6 +42,6 @@
  "tensor": 9,
  "testing": 8,
  "unify": 2,
- "utilities": 56,
+ "utilities": 49,
  "vector": 1
 }

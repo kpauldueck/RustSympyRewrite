@@ -843,7 +843,7 @@ pub(in crate::parsing) fn float_of_str(s: &str) -> f64 {
 pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
     if matches!(
         name,
-        "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp" | "fma"
+        "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp"
     ) || !args.kw.is_empty()
     {
         return Err(args);
@@ -868,6 +868,17 @@ pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
         }
         ("log2", [x]) => Obj::Float(loghelper(x, f64::log2)),
         ("log10", [x]) => Obj::Float(loghelper(x, f64::log10)),
+        ("fma", [x, y, z]) => {
+            let (x, y, z) = (double(x), double(y), double(z));
+            let r = x.mul_add(y, z);
+            if r.is_nan() && !x.is_nan() && !y.is_nan() && !z.is_nan() {
+                raise(ErrorKind::ValueError, "invalid operation in fma");
+            }
+            if r.is_infinite() && x.is_finite() && y.is_finite() && z.is_finite() {
+                raise(ErrorKind::OverflowError, "overflow in fma");
+            }
+            Obj::Float(r)
+        }
         ("hypot", v) => {
             let mut v: Vec<f64> = v.iter().map(|x| double(x).abs()).collect();
             Obj::Float(vector_norm(&mut v))
