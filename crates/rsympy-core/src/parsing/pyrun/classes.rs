@@ -44,7 +44,7 @@ impl PyClass {
             .iter()
             .filter(|(n, v)| {
                 let own =
-                    matches!(v, Obj::Py(p) if p.class().is_some_and(|c| std::ptr::eq(&**c, self)));
+                    matches!(v, Obj::Run(p) if p.class().is_some_and(|c| std::ptr::eq(&**c, self)));
                 !own && !first.iter().any(|(k, _)| k == n)
             })
             .cloned()
@@ -73,7 +73,7 @@ impl PyClass {
     /// Whether objects of the class are `Basic`.
     pub fn is_basic(&self) -> bool {
         self.bases.iter().any(|b| match b {
-            Obj::Py(p) => p.class().is_some_and(|c| c.is_basic()),
+            Obj::Run(p) => p.class().is_some_and(|c| c.is_basic()),
             Obj::Entry(e) => {
                 eval::basic_class(e).is_some()
                     || super::super::objects::is_basic(e.target)
@@ -102,7 +102,7 @@ pub fn class(source: &str, names: Vec<(String, Obj)>) -> Rc<PyClass> {
         not_ported("a Python class with this source");
     }
     let made = define(&mut Code(scope), def, Some((source.to_string(), names)));
-    let Obj::Py(p) = &made else {
+    let Obj::Run(p) = &made else {
         unreachable!("define makes a class")
     };
     let c = p.class().expect("define makes a class").clone();
@@ -123,7 +123,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         .collect();
     for b in &bases {
         match b {
-            Obj::Py(p) if p.class().is_some() => {}
+            Obj::Run(p) if p.class().is_some() => {}
             Obj::Entry(e) if e.kind == NsKind::Type => {}
             b => not_ported(format!("a class derived from {b:?}")),
         }
@@ -142,17 +142,17 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     });
     *scope.class.borrow_mut() = Some(made.clone());
     mro(&made); // (which can fail)
-    Obj::Py(Rc::new(PyObj::Class(made)))
+    Obj::Run(Rc::new(PyObj::Class(made)))
 }
 
 /// The class object of a [`PyClass`].
 pub fn object(c: &Rc<PyClass>) -> Obj {
-    Obj::Py(Rc::new(PyObj::Class(c.clone())))
+    Obj::Run(Rc::new(PyObj::Class(c.clone())))
 }
 
 fn same_class(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
-        (Obj::Py(a), Obj::Py(b)) => match (a.class(), b.class()) {
+        (Obj::Run(a), Obj::Run(b)) => match (a.class(), b.class()) {
             (Some(a), Some(b)) => Rc::ptr_eq(a, b),
             _ => false,
         },
@@ -165,7 +165,7 @@ fn same_class(a: &Obj, b: &Obj) -> bool {
 /// bases.
 pub(super) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
     let line = |b: &Obj| match b {
-        Obj::Py(p) => mro(p.class().expect("a base is a class")),
+        Obj::Run(p) => mro(p.class().expect("a base is a class")),
         b => vec![b.clone()],
     };
     let mut lines: Vec<Vec<Obj>> = c.bases.iter().map(line).collect();
@@ -340,7 +340,7 @@ fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
     });
     for x in &mro[start..] {
         match x {
-            Obj::Py(p) => {
+            Obj::Run(p) => {
                 if let Some(v) = p.class().and_then(|c| c.own(name)) {
                     return Found::Own(v);
                 }
@@ -359,7 +359,7 @@ fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
 pub(super) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
     match o {
         Obj::Inst(i) => match i.class() {
-            Obj::Py(p) => p.class().cloned(),
+            Obj::Run(p) => p.class().cloned(),
             _ => None,
         },
         _ => None,
@@ -376,7 +376,7 @@ pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
     let mut others = false;
     for x in mro(c) {
         match &x {
-            Obj::Py(p) => {
+            Obj::Run(p) => {
                 if let Some(v) = p.class().and_then(|c| c.own(name)) {
                     if others {
                         not_ported(format!("which class {name} comes from"));
@@ -394,12 +394,12 @@ pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 /// A class attribute as `obj.name` gives it.
 fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     match &v {
-        Obj::Lambda(_) => Obj::Py(Rc::new(PyObj::Bound(v, me.clone()))),
-        Obj::Py(p) => match &**p {
+        Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
+        Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
-            PyObj::ClassMethod(f) => Obj::Py(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
+            PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
-            PyObj::Native(_) => Obj::Py(Rc::new(PyObj::Bound(v, me.clone()))),
+            PyObj::Native(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
         _ => v,
@@ -409,9 +409,9 @@ fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
 /// A class attribute as `cls.name` gives it.
 fn unbound(v: Obj, class: &Obj) -> Obj {
     match &v {
-        Obj::Py(p) => match &**p {
+        Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
-            PyObj::ClassMethod(f) => Obj::Py(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
+            PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             _ => v,
         },
         _ => v,
@@ -433,7 +433,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         };
         let class = object(&c);
         let found = find(&c, name, None);
-        let is_property = matches!(&found, Found::Own(Obj::Py(p))
+        let is_property = matches!(&found, Found::Own(Obj::Run(p))
             if matches!(**p, PyObj::Property(_)));
         if !is_property && let Some(v) = i.find(name) {
             return Some(v);
@@ -455,7 +455,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         });
     }
     match o {
-        Obj::Py(p) => Some(match &**p {
+        Obj::Run(p) => Some(match &**p {
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
@@ -463,7 +463,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(b)) if derived::has_class_method(c, name) => {
                     let method = Obj::Method(Rc::new((b, name.to_string())));
-                    Obj::Py(Rc::new(PyObj::Bound(method, o.clone())))
+                    Obj::Run(Rc::new(PyObj::Bound(method, o.clone())))
                 }
                 (_, Found::Outside(b)) => match name {
                     "__new__" => eval::getattr(&b, name),
@@ -479,7 +479,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             },
             PyObj::Super(after, me) => {
                 let (class, is_class) = match me {
-                    Obj::Py(p) if p.class().is_some() => (p.class().cloned(), true),
+                    Obj::Run(p) if p.class().is_some() => (p.class().cloned(), true),
                     me => (class_of(me), false),
                 };
                 let Some(c) = class else {
@@ -491,7 +491,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     Found::Outside(b) if name == "__new__" => eval::getattr(&b, name),
                     Found::Outside(b) if name == "__init__" => {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
-                        Obj::Py(Rc::new(PyObj::Bound(method, me.clone())))
+                        Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
                     Found::Outside(b) => not_ported(format!(
                         "{}.{name} for an object of a class derived from it",
@@ -545,7 +545,7 @@ pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 find(&c, "__setattr__", None),
                 Found::Outside(Obj::Entry(e)) if e.target == "builtins.object" || c.is_basic()
             );
-            let property = matches!(find(&c, name, None), Found::Own(Obj::Py(p))
+            let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
                 if matches!(*p, PyObj::Property(_)));
             if !plain || property {
                 not_ported(format!(
@@ -554,7 +554,7 @@ pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
             i.set(name, v);
         }
-        Obj::Py(p) if p.class().is_some() => {
+        Obj::Run(p) if p.class().is_some() => {
             let c = p.class().expect("checked");
             let mut attributes = c.attributes.borrow_mut();
             match attributes.iter_mut().find(|(k, _)| k == name) {
@@ -580,7 +580,7 @@ fn set_function_attribute(f: &Function, name: &str, v: Obj) {
 
 /// `obj.name(*args)`.
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    if class_of(o).is_some() || matches!(o, Obj::Py(_)) {
+    if class_of(o).is_some() || matches!(o, Obj::Run(_)) {
         let f = attribute(o, name).expect("it is one of ours");
         return Ok(eval::call(&f, args.pos, args.kw));
     }
@@ -602,7 +602,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     let class = match args.pos.first() {
-        Some(Obj::Py(p)) if p.class().is_some() => args.pos[0].clone(),
+        Some(Obj::Run(p)) if p.class().is_some() => args.pos[0].clone(),
         Some(Obj::Entry(c)) if e.target == "sympy.core.basic.Basic" && args.kw.is_empty() => {
             // Basic.__new__(Add, x, y): the node, as it is
             let exprs: Option<Vec<_>> =
@@ -646,7 +646,7 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         });
     }
     let p = match f {
-        Obj::Py(p) => p,
+        Obj::Run(p) => p,
         Obj::Method(m) => return method(&m.0, &m.1, args),
         _ => return multidispatch::call_object(f, args),
     };
@@ -726,7 +726,7 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
 pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
-    let ours = matches!(class, Obj::Py(p) if p.class().is_some());
+    let ours = matches!(class, Obj::Run(p) if p.class().is_some());
     (ours || class_of(o).is_some()).then(|| is_instance(o, class))
 }
 
@@ -736,13 +736,13 @@ fn is_instance(o: &Obj, class: &Obj) -> bool {
 
 /// `issubclass(a, b)`.
 pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
-    if let Obj::Py(p) = a
+    if let Obj::Run(p) = a
         && let Some(c) = p.class()
     {
         return is_subclass(c, b);
     }
     match (a, b) {
-        (Obj::Entry(_), Obj::Py(p)) if p.class().is_some() => false,
+        (Obj::Entry(_), Obj::Run(p)) if p.class().is_some() => false,
         (Obj::Entry(x), Obj::Entry(y)) if x.kind == NsKind::Type && y.kind == NsKind::Type => {
             if x.target == y.target || y.target == "builtins.object" {
                 return true;
@@ -777,7 +777,7 @@ fn plain_type(target: &str) -> bool {
 /// `len(type.mro(class))`.
 pub(super) fn mro_length(class: &Obj) -> usize {
     match class {
-        Obj::Py(p) if p.class().is_some() => {
+        Obj::Run(p) if p.class().is_some() => {
             let v = mro(p.class().expect("checked"));
             let object = v
                 .iter()
@@ -1005,12 +1005,12 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let same = |a: &Obj, b: &Obj| match (a, b) {
         (Obj::Lambda(x), Obj::Lambda(y)) => Some(Rc::ptr_eq(x, y)),
-        (Obj::Py(x), Obj::Py(y)) if x.class().is_some() && y.class().is_some() => {
+        (Obj::Run(x), Obj::Run(y)) if x.class().is_some() && y.class().is_some() => {
             Some(same_class(a, b))
         }
-        (Obj::Lambda(_), Obj::Py(_)) | (Obj::Py(_), Obj::Lambda(_)) => Some(false),
+        (Obj::Lambda(_), Obj::Run(_)) | (Obj::Run(_), Obj::Lambda(_)) => Some(false),
         (Obj::Lambda(_), Obj::Entry(_)) | (Obj::Entry(_), Obj::Lambda(_)) => Some(false),
-        (Obj::Py(p), Obj::Entry(_)) | (Obj::Entry(_), Obj::Py(p)) if p.class().is_some() => {
+        (Obj::Run(p), Obj::Entry(_)) | (Obj::Entry(_), Obj::Run(p)) if p.class().is_some() => {
             Some(false)
         }
         _ => None,

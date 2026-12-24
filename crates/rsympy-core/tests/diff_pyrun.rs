@@ -79,7 +79,7 @@ fn value(o: &Obj) -> Value {
             items.sort();
             Value::Str(format!("set {}", items.join("; ")))
         }
-        Obj::Py(p) if matches!(&**p, PyObj::Class(_)) => panic!("a class as the answer"),
+        Obj::Run(p) if matches!(&**p, PyObj::Class(_)) => panic!("a class as the answer"),
         other => panic!("{other:?}, which the oracle cannot encode"),
     }
 }

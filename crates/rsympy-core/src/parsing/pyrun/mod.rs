@@ -134,7 +134,7 @@ impl Native {
             .into_iter()
             .find(|t| t.rsplit_once('.') == Some((module, name)))
             .map(|target| {
-                Obj::Py(Rc::new(PyObj::Native(Native {
+                Obj::Run(Rc::new(PyObj::Native(Native {
                     target,
                     captured: vec![],
                 })))
@@ -679,7 +679,7 @@ impl Names for Code {
             }
             if s.kind == ScopeKind::Class {
                 let class = s.class.borrow().clone()?;
-                return Some(Obj::Py(Rc::new(PyObj::Super(class, first?))));
+                return Some(Obj::Run(Rc::new(PyObj::Super(class, first?))));
             }
             at = s.outer.clone();
         }

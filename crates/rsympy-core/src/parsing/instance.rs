@@ -111,7 +111,7 @@ impl ObjClass {
         match o {
             Obj::Entry(e) if e.kind == NsKind::Type => Some(ObjClass::of_path(e.target)),
             Obj::MadeClass(c) => Some(ObjClass::Made(c.clone())),
-            Obj::Py(p) => p.class().map(|c| ObjClass::Python(c.clone())),
+            Obj::Run(p) => p.class().map(|c| ObjClass::Python(c.clone())),
             _ => None,
         }
     }
@@ -423,7 +423,7 @@ pub fn class_path(cls: &Obj) -> String {
     match cls {
         Obj::Entry(e) => e.target.to_string(),
         Obj::MadeClass(c) => c.bases[0].clone(),
-        Obj::Py(p) if let Some(c) = p.class() => format!("test.{}", c.name),
+        Obj::Run(p) if let Some(c) = p.class() => format!("test.{}", c.name),
         _ => not_ported("an object of a class of this kind"),
     }
 }
@@ -630,7 +630,7 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Inst(i) => write_instance(out, i),
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Lambda(f) => write_function(out, f),
-        Obj::Py(p) => match &**p {
+        Obj::Run(p) => match &**p {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
             _ => not_ported(format!("writing a {}", type_name(o))),

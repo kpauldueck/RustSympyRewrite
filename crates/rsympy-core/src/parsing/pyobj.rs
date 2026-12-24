@@ -58,7 +58,7 @@ pub enum Obj {
     Lambda(Rc<super::pyrun::Function>),
     /// A class that Python code defines, or another object of the
     /// interpreter.
-    Py(Rc<super::pyrun::PyObj>),
+    Run(Rc<super::pyrun::PyObj>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
     /// A `frozenset`.
@@ -131,7 +131,7 @@ impl fmt::Debug for Obj {
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(l) => write!(f, "<function {}>", l.name),
-            Obj::Py(p) => write!(f, "<{}>", p.type_name()),
+            Obj::Run(p) => write!(f, "<{}>", p.type_name()),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
             Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
             Obj::Iter(_) => f.write_str("<generator>"),
@@ -213,7 +213,7 @@ impl Obj {
             },
             Obj::UndefFunction(_)
             | Obj::Lambda(_)
-            | Obj::Py(_)
+            | Obj::Run(_)
             | Obj::Method(_)
             | Obj::Kind(_)
             | Obj::Iter(_)
@@ -240,7 +240,7 @@ impl Obj {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
-            Obj::Py(p) => p.callable(),
+            Obj::Run(p) => p.callable(),
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
             Obj::Elem(e) => e.0.is_composite(),
             _ => false,
@@ -271,7 +271,7 @@ impl Obj {
         match self {
             Obj::Entry(e) => e.kind == NsKind::Type,
             Obj::UndefFunction(_) | Obj::MadeClass(_) => true,
-            Obj::Py(p) => p.class().is_some(),
+            Obj::Run(p) => p.class().is_some(),
             _ => false,
         }
     }

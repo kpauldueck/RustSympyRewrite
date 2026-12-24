@@ -61,7 +61,7 @@ fn sympified(o: &Obj) -> Obj {
 /// `Basic.__new__`.
 pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     let c = match class {
-        Obj::Py(p) => p.class()?.clone(),
+        Obj::Run(p) => p.class()?.clone(),
         _ => return None,
     };
     if target == EXPR && args.pos.is_empty() && args.kw.is_empty() && base(&c) == Some(INTEGER) {
@@ -229,7 +229,7 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
 fn function_of(o: &Obj) -> Option<&super::Function> {
     match o {
         Obj::Lambda(f) => Some(f),
-        Obj::Py(p) => match &**p {
+        Obj::Run(p) => match &**p {
             PyObj::ClassMethod(f) => function_of(f),
             _ => None,
         },
@@ -374,7 +374,7 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
             }
             let (Obj::Inst(me), Some(d)) = (o, classes::class_of(other)) else {
                 return match other {
-                    Obj::Inst(_) | Obj::Py(_) | Obj::Matrix(_) => None,
+                    Obj::Inst(_) | Obj::Run(_) | Obj::Matrix(_) => None,
                     // (another type, or nothing that sympify takes)
                     _ => Some(Some(Obj::Bool(false))),
                 };
@@ -407,7 +407,7 @@ fn same_source(a: &PyClass, b: &PyClass) -> bool {
 
 /// `cls.name(*args)` for a class method of a base.
 pub(super) fn class_method(class: &Obj, name: &str, args: &Args) -> Option<Obj> {
-    let Obj::Py(p) = class else {
+    let Obj::Run(p) = class else {
         return None;
     };
     let c = p.class()?;
@@ -715,7 +715,7 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
     let more = |x: Obj| {
         let mut captured = n.captured.clone();
         captured.push(x);
-        Obj::Py(Rc::new(PyObj::Native(Native {
+        Obj::Run(Rc::new(PyObj::Native(Native {
             target: n.target,
             captured,
         })))
@@ -731,7 +731,7 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         }
         (Native::CACHED | Native::MEMOIZE, []) => {
             given(1, &args);
-            Obj::Py(Rc::new(PyObj::Property(more(args.pos.remove(0)))))
+            Obj::Run(Rc::new(PyObj::Property(more(args.pos.remove(0)))))
         }
         (Native::CACHED | Native::MEMOIZE, [f]) => {
             given(1, &args);

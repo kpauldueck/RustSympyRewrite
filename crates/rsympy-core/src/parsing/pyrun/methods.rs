@@ -108,9 +108,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Some(v) => v,
             None => return Err(args),
         },
-        ("staticmethod", [f]) if plain => Obj::Py(Rc::new(PyObj::Static(f.clone()))),
-        ("classmethod", [f]) if plain => Obj::Py(Rc::new(PyObj::ClassMethod(f.clone()))),
-        ("property", [f]) if plain => Obj::Py(Rc::new(PyObj::Property(f.clone()))),
+        ("staticmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::Static(f.clone()))),
+        ("classmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::ClassMethod(f.clone()))),
+        ("property", [f]) if plain => Obj::Run(Rc::new(PyObj::Property(f.clone()))),
         ("str" | "repr" | "len" | "int" | "float" | "abs" | "hash", [o]) if plain => {
             match classes::builtin(name, o) {
                 Some(v) => v,
@@ -135,7 +135,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         (
             "hasattr",
             [
-                o @ (Obj::Inst(_) | Obj::Py(_) | Obj::Lambda(_)),
+                o @ (Obj::Inst(_) | Obj::Run(_) | Obj::Lambda(_)),
                 Obj::Str(n),
             ],
         ) if plain => match catch(|| classes::attribute(o, n)) {
@@ -304,7 +304,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// Whether this is a function that Python code defines, or one of Python's.
 fn plain_function(o: &Obj) -> bool {
     match o {
-        Obj::Lambda(_) | Obj::Py(_) => true,
+        Obj::Lambda(_) | Obj::Run(_) => true,
         Obj::Entry(e) => e.target.starts_with("builtins."),
         _ => false,
     }

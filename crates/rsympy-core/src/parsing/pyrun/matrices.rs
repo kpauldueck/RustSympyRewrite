@@ -197,7 +197,7 @@ pub(super) fn part_has(class: &Obj, name: &str) -> Option<bool> {
 
 fn is_mixin(c: &PyClass) -> bool {
     c.bases.iter().any(|b| match b {
-        Obj::Py(p) => p.class().is_some_and(|c| is_mixin(c)),
+        Obj::Run(p) => p.class().is_some_and(|c| is_mixin(c)),
         b => is_part(b),
     })
 }
@@ -210,7 +210,7 @@ pub(super) fn is_matrix(o: &Obj) -> bool {
 /// `obj.name`, or `cls.name`, where a part has it.
 pub(super) fn attribute(o: &Obj, base: &Obj, name: &str) -> Obj {
     let p = part_of(base).expect("a part");
-    let of_class = matches!(o, Obj::Py(_));
+    let of_class = matches!(o, Obj::Run(_));
     let method = Obj::Method(Rc::new((base.clone(), name.to_string())));
     match role(p, name).expect("the part has it") {
         Role::Property if of_class => not_ported("a property of a class"),
@@ -218,9 +218,9 @@ pub(super) fn attribute(o: &Obj, base: &Obj, name: &str) -> Obj {
         Role::Method if of_class => not_ported(format!("{}.{name} as a function", p.name)),
         Role::ClassMethod if !of_class => {
             let c = classes::class_of(o).expect("an object of our class");
-            Obj::Py(Rc::new(PyObj::Bound(method, classes::object(&c))))
+            Obj::Run(Rc::new(PyObj::Bound(method, classes::object(&c))))
         }
-        _ => Obj::Py(Rc::new(PyObj::Bound(method, o.clone()))),
+        _ => Obj::Run(Rc::new(PyObj::Bound(method, o.clone()))),
     }
 }
 
@@ -348,7 +348,7 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         name: name.to_string(),
         ..args
     };
-    if !matches!(me, Obj::Py(_))
+    if !matches!(me, Obj::Run(_))
         && let Some(v) = differs(name, me, &args)
     {
         return v;
@@ -416,7 +416,7 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
     }
     let pos: Vec<Obj> = args.pos.iter().map(plain).collect();
     let target = match me {
-        Obj::Py(_) => matobj::class_obj(MatClass::Dense),
+        Obj::Run(_) => matobj::class_obj(MatClass::Dense),
         me => dense(me),
     };
     let made = match operator(name) {

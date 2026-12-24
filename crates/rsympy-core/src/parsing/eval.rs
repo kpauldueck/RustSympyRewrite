@@ -405,7 +405,7 @@ pub(crate) fn type_name(o: &Obj) -> String {
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
-        Obj::Py(p) => p.type_name(),
+        Obj::Run(p) => p.type_name(),
         Obj::Method(_) => "method".into(),
         Obj::Iter(_) => "generator".into(),
         Obj::Inst(i) => i.class_name(),
@@ -480,7 +480,7 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
 fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
     match o {
         Obj::Inst(i) if i.is("collections.defaultdict") => sympify(&i.base()),
-        Obj::Inst(i) if !matches!(i.class(), Obj::Py(_)) => {
+        Obj::Inst(i) if !matches!(i.class(), Obj::Run(_)) => {
             not_ported(format!("a {} in an expression", type_name(o)))
         }
         o => match super::pyrun::classes::converted(o) {

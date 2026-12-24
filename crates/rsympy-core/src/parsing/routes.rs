@@ -1941,9 +1941,9 @@ pub(super) fn repl(r: Option<Repl>) -> Obj {
 fn query<'a>(o: &Obj, filter: &'a dyn Fn(&Expr) -> bool) -> ReplaceQuery<'a> {
     match o {
         Obj::Lambda(_) | Obj::Method(_) => ReplaceQuery::Callable(filter),
-        Obj::Py(p) if p.class().is_none() && o.callable() => ReplaceQuery::Callable(filter),
+        Obj::Run(p) if p.class().is_none() && o.callable() => ReplaceQuery::Callable(filter),
         Obj::Entry(e) if e.kind == NsKind::Callable => ReplaceQuery::Callable(filter),
-        Obj::Py(_) => not_ported("a query that is a class of Python code"),
+        Obj::Run(_) => not_ported("a query that is a class of Python code"),
         o => match pattern(o) {
             Pattern::Expr(e) => ReplaceQuery::Expr(e),
             class => ReplaceQuery::Type(class),

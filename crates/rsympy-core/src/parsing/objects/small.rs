@@ -132,11 +132,11 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             (0, "str".to_string(), args)
         }
         // (str() of a function shows its address)
-        Obj::Lambda(_) | Obj::Py(_) | Obj::Method(_) => {
+        Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_) => {
             not_ported(format!("the sort key of a {}", type_name(o)))
         }
         // what sympify does not take: its str()
-        Obj::Inst(i) if matches!(i.class(), Obj::Py(_)) => {
+        Obj::Inst(i) if matches!(i.class(), Obj::Run(_)) => {
             match crate::parsing::pyrun::classes::converted(o) {
                 Some(v) => return default_sort_key(&Obj::Expr(sympify_strict(&v)), None),
                 None => {
