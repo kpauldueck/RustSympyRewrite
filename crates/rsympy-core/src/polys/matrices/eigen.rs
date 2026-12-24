@@ -43,7 +43,7 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
             let basis = a.minus(&scalar(&eigenval, &domain)).nullspace(true);
             rational.push((domain.clone(), eigenval, exp, basis));
         } else {
-            let field = FiniteExtension::new(&base, wrap(l), &domain);
+            let field = FiniteExtension::as_domain(&base, wrap(l), &domain);
             let Dom::Ext(ext) = &field else {
                 unreachable!("an extension")
             };

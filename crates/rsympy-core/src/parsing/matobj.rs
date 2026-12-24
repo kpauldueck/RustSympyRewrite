@@ -997,8 +997,11 @@ fn exprs(o: &Obj) -> Vec<Expr> {
         .collect()
 }
 
+/// An `iszerofunc`.
+pub(super) type ZeroFn = Box<dyn Fn(&Expr) -> Option<bool>>;
+
 /// An `iszerofunc=`.
-pub(super) fn zero_test(o: Option<Obj>) -> Box<dyn Fn(&Expr) -> Option<bool>> {
+pub(super) fn zero_test(o: Option<Obj>) -> ZeroFn {
     let f = match o {
         None => return Box::new(simp::iszero),
         Some(Obj::Entry(e)) if e.target == "sympy.matrices.utilities._iszero" => {

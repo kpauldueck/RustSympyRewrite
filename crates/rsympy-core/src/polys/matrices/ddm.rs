@@ -1,6 +1,9 @@
 //! `sympy.polys.matrices.ddm`: the dense matrix `DDM`, a list of rows, and
 //! the in-place algorithms of `dense.py` on such lists.
 
+// The loops keep the shape they have in SymPy.
+#![allow(clippy::needless_range_loop)]
+
 use rsympy_mpf as mpf;
 use rsympy_poly::{Dom, El};
 

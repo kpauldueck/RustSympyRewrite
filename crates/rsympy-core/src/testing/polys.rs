@@ -272,6 +272,9 @@ impl Parser<'_> {
         }
         self.int();
         self.expect(b',');
+        if !matches!(self.peek(), Some(b'\'' | b'"')) {
+            return None; // Class_(...): a class made at run time
+        }
         let class = self.string();
         let class = class.strip_prefix("sympy.polys.matrices.")?.to_string();
         self.expect(b',');

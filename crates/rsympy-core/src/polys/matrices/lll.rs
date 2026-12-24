@@ -1,5 +1,8 @@
 //! `sympy.polys.matrices.lll`: the Lenstra-Lenstra-Lovász basis reduction.
 
+// The loops keep the shape they have in SymPy.
+#![allow(clippy::needless_range_loop)]
+
 use rsympy_num::{Int, Rational};
 use rsympy_poly::{Dom, El};
 
