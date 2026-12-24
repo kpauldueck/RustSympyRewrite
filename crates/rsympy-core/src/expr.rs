@@ -65,6 +65,8 @@ pub(crate) enum Data {
     SubsUnknown,
     /// A `Poly` or `PurePoly`.
     Poly(Arc<crate::polys::Poly>),
+    /// A `GroebnerBasis`.
+    Groebner(Arc<crate::polys::groebner::GroebnerBasis>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }

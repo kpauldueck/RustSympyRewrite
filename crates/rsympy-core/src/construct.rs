@@ -200,6 +200,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             let pure = e.cls() == C::PurePoly;
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
+        C::GroebnerBasis => crate::polys::groebner::GroebnerBasis::from_args(&args).expr(),
         cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
             .contains(&(cls as u16)) =>
         {

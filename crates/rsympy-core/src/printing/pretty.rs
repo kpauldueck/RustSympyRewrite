@@ -498,6 +498,7 @@ impl PrettyPrinter {
             "_print_Limit" => self.print_Limit(e),
             "_print_Order" => self.print_Order(e),
             "_print_Subs" => self.print_Subs(e),
+            "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
 
             // sets
             "_print_Tuple" => self.print_tuple(e.args().iter().map(|x| self.print(x)).collect()),
@@ -768,7 +769,7 @@ impl PrettyPrinter {
     // ----- arithmetic -----
 
     /// `_print_Add(expr, order)`.
-    fn print_Add(&self, e: &Expr, order: Option<&str>) -> Pict {
+    pub(super) fn print_Add(&self, e: &Expr, order: Option<&str>) -> Pict {
         let sym = self.sym;
         let terms = super::as_ordered_terms(self.settings.order.as_deref(), e, order);
         // Prepends a minus sign to a pretty form.

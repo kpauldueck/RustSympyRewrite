@@ -4457,6 +4457,39 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Basic",
     },
+    // GroebnerBasis
+    CompareInfo {
+        class_key: (5, 0, "GroebnerBasis"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_GroebnerBasis",
+    },
+    // ComplexRootOf
+    CompareInfo {
+        class_key: (5, 0, "ComplexRootOf"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "ComplexRootOf._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ComplexRootOf",
+    },
+    // RootSum
+    CompareInfo {
+        class_key: (5, 0, "RootSum"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "RootSum._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_RootSum",
+    },
     // CompoundPSpace
     CompareInfo {
         class_key: (5, 0, "CompoundPSpace"),

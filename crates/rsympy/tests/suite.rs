@@ -635,6 +635,16 @@ impl<'de> serde::Deserialize<'de> for Keywords {
     }
 }
 
+/// The settings of `sympy.polys.polyconfig` the test had changed.
+fn configure_polys(settings: Option<&Json>) {
+    for (key, v) in settings.and_then(Json::as_object).into_iter().flatten() {
+        let text = v.as_str().map_or_else(|| v.to_string(), str::to_string);
+        if !rsympy::core::polys::configure(key, &text) {
+            unported("polys configuration settings");
+        }
+    }
+}
+
 /// Performs an event and returns rsympy's answer.
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
@@ -669,7 +679,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
         ("class", "attributes set on a class"),
         ("printer", "global settings of the printers"),
@@ -678,6 +687,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    configure_polys(ev["c"].get("polys"));
     let facts = match ev["c"].get("assuming") {
         None => Vec::new(),
         Some(Json::Bool(_)) => unported("facts set with assuming()"),

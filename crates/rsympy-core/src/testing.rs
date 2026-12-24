@@ -705,6 +705,9 @@ impl Parser<'_> {
                     });
                     return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
                 }
+                if cls == C::GroebnerBasis {
+                    return crate::polys::groebner::GroebnerBasis::from_args(&args).expr();
+                }
                 crate::construct::raw(cls, args)
             }
         }

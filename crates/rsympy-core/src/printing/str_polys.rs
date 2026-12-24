@@ -16,6 +16,7 @@ use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::polys::domains::{self, to_sympy, unwrap_all};
+use crate::polys::groebner::GroebnerBasis;
 use crate::polys::poly::Poly;
 
 /// `str(order)`.
@@ -28,6 +29,20 @@ fn order_str(o: &Order) -> String {
 
 #[allow(non_snake_case)]
 impl StrPrinter {
+    /// `_print_GroebnerBasis`.
+    pub(super) fn print_GroebnerBasis(&self, e: &Expr) -> String {
+        let g = GroebnerBasis::of(e).expect("a GroebnerBasis");
+        let order = order_str(&g.opt.order());
+        let exprs: Vec<String> = (g.exprs().iter())
+            .map(|a| self.print_Add(a, Some(&order)))
+            .collect();
+        let mut args = vec![format!("[{}]", exprs.join(", "))];
+        args.extend(g.opt.gens.iter().map(|x| self.print(x)));
+        args.push(format!("domain='{}'", domains::name(g.opt.dom())));
+        args.push(format!("order='{order}'"));
+        format!("GroebnerBasis({})", args.join(", "))
+    }
+
     /// `_print_Poly`.
     pub(super) fn print_Poly(&self, p: &Poly) -> String {
         let mut gens: Vec<String> = (p.gens.iter())
@@ -388,6 +403,35 @@ impl LatexPrinter {
 
 /// The objects of `sympy.polys` in two dimensions.
 impl PrettyPrinter {
+    /// `_print_GroebnerBasis`.
+    #[allow(non_snake_case)]
+    pub(super) fn print_GroebnerBasis(&self, e: &Expr) -> Pict {
+        let g = GroebnerBasis::of(e).expect("a GroebnerBasis");
+        let order = order_str(&g.opt.order());
+        let exprs = g.exprs();
+        let exprs = exprs
+            .iter()
+            .map(|a| Item::P(self.print_Add(a, Some(&order))))
+            .collect();
+        let brackets = Seq {
+            left: "[",
+            right: "]",
+            ..SEQ
+        };
+        let mut args = vec![Item::P(self.print_seq(exprs, &brackets))];
+        args.extend(g.opt.gens.iter().map(Item::E));
+        args.push(Item::P(
+            Pict::from("domain=").right(self.pretty_domain(g.opt.dom())),
+        ));
+        args.push(Item::P(Pict::from(format!("order={order}"))));
+        let parens = Seq {
+            left: "(",
+            right: ")",
+            ..SEQ
+        };
+        self.print_seq(args, &parens).left("GroebnerBasis")
+    }
+
     fn pretty_domain(&self, k: &Dom) -> Pict {
         let (sym, unicode) = (self.sym, self.sym.unicode);
         let atom = |name: &str, ascii: &'static str| match unicode {

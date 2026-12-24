@@ -3258,6 +3258,30 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // GroebnerBasis
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexRootOf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ComplexRootOf",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RootSum
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RootSum",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CompoundPSpace
     PrintInfo {
         repr_print: "emptyPrinter",
