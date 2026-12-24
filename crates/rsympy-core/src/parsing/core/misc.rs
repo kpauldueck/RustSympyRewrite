@@ -369,12 +369,6 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     Ok(match name {
         "subs" => return subs(e, args),
-        "_eval_subs" if args.kw.is_empty() && e.python().is_none() => match args.pos.as_slice() {
-            [Obj::Expr(old), Obj::Expr(new)] => {
-                crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
-            }
-            _ => return Err(args),
-        },
         "nsimplify" if e.is_a(Tag::Expr) => {
             args.pos.insert(0, o.clone());
             super::function_kw("sympy.simplify.simplify.nsimplify", args)

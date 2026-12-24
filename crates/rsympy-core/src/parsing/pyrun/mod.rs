@@ -888,6 +888,23 @@ impl Scope {
         s
     }
 
+    /// `__name__` as code in this scope sees it. (`exec` without that name
+    /// among its globals finds the one of `builtins`.)
+    fn module_name(&self) -> Option<Rc<str>> {
+        let mut scope = self;
+        while let Some(outer) = &scope.outer {
+            scope = outer;
+        }
+        if scope.kind != ScopeKind::Module || scope.names_of_eval.is_some() {
+            return None;
+        }
+        match scope.own("__name__") {
+            Some(Obj::Str(name)) => Some(name),
+            Some(_) => None,
+            None => Some("builtins".into()),
+        }
+    }
+
     fn own(&self, name: &str) -> Option<Obj> {
         if let Some(names) = &self.names_of_eval {
             return match self.kind {
@@ -1442,7 +1459,10 @@ pub struct Session {
 impl Default for Session {
     fn default() -> Session {
         Session {
-            code: Code(Scope::module(vec![])),
+            code: Code(Scope::module(vec![(
+                "__name__".into(),
+                Obj::str("__main__"),
+            )])),
             broken: vec![],
         }
     }

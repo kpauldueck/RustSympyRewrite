@@ -1,6 +1,7 @@
 # Classes and functions of Python's standard library, as far as code around
 # SymPy uses them. `library.rs` runs this file and takes the names from it.
 import math
+import re
 
 
 class Fraction:
@@ -528,3 +529,32 @@ def importorskip(modname, minversion=None, reason=None):
     if module is None:
         raise Skipped("could not import %r" % modname)
     return module
+
+
+# fnmatch
+def translate(pat):
+    out, i, n = [], 0, len(pat)
+    while i < n:
+        c = pat[i]
+        i += 1
+        if c == "*":
+            if out[-1:] != [".*"]:
+                out.append(".*")
+        elif c == "?":
+            out.append(".")
+        elif c == "[" and "]" in pat[i + 1:]:
+            end = pat.index("]", i + 1)
+            chosen = pat[i:end].replace("\\", "\\\\")
+            i = end + 1
+            out.append("[%s]" % ("^" + chosen[1:] if chosen[0] == "!" else chosen))
+        else:
+            out.append(re.escape(c))
+    return r"(?s:%s)\Z" % "".join(out)
+
+
+def fnmatchcase(name, pat):
+    return re.match(translate(pat), name) is not None
+
+
+def fnmatch(name, pat):
+    return fnmatchcase(name, pat)
