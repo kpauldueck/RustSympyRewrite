@@ -148,6 +148,7 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
 /// `a*b` where one is a `Poly`, whose own `*` this is.
 fn times_poly(a: &Expr, b: &Expr) -> Expr {
     use crate::parsing::{ast::Kind, eval, pyobj::Obj};
+    crate::ctx::warn_deprecated(); // (a matrix of other than Expr)
     let [a, b] = [a, b].map(|e| Obj::Expr(e.clone()));
     eval::sympify_expr(&eval::binop(Kind::Mult, &a, &b))
 }

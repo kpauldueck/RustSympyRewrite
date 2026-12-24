@@ -3,6 +3,7 @@
 
 use crate::error::{ErrorKind, not_ported, raise};
 
+use super::super::ast::Kind;
 use super::super::dispatch;
 use super::super::eval::{self, Args, py_eq};
 use super::super::instance::Instance;
@@ -52,6 +53,9 @@ fn new_minimal(mut args: Args) -> Obj {
         (rows, Some(cols), Some(mat)) => (rows, cols, mat),
         _ => not_ported("a _MinimalMatrix of these arguments"),
     };
+    if minimal(&mat).is_some() {
+        return mat; // (the same rows)
+    }
     if !matches!(mat, Obj::List(_) | Obj::Tuple(_)) {
         not_ported("a _MinimalMatrix of other than a list");
     }
@@ -199,6 +203,36 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     })
 }
 
+/// `m[i, j]` where one of them at least is a slice.
+fn part(m: &Instance, i: &Obj, j: &Obj) -> Obj {
+    let size = |name: &str| match m.get(name) {
+        Obj::Int(n) => n.as_i64().unwrap_or(0),
+        _ => not_ported("a _MinimalMatrix of this shape"),
+    };
+    let places = |n: i64, key: &Obj| {
+        let all = Obj::list((0..n).map(int).collect());
+        match (eval::subscript(&all, key), key) {
+            (Obj::List(l), Obj::Slice(_)) => l.borrow().clone(),
+            (o, Obj::Int(_)) => vec![o],
+            _ => not_ported("a _MinimalMatrix at this index"),
+        }
+    };
+    let (rows, cols) = (places(size("rows"), i), places(size("cols"), j));
+    let shape = [&rows, &cols].map(|v| int(v.len() as i64));
+    let (mat, width) = (m.get("mat"), int(size("cols")));
+    let at = |i: &Obj, j: &Obj| {
+        let row = eval::binop(Kind::Mult, i, &width);
+        eval::subscript(&mat, &eval::binop(Kind::Add, &row, j))
+    };
+    let flat = (rows.iter())
+        .flat_map(|i| cols.iter().map(move |j| (i, j)))
+        .map(|(i, j)| at(i, j))
+        .collect();
+    let [rows, cols] = shape;
+    let state = vec![("mat", Obj::tuple(flat)), ("rows", rows), ("cols", cols)];
+    Obj::Inst(Instance::new(MINIMAL, Obj::None, state))
+}
+
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
     if let Some(w) = wrapper(o) {
         let rows = wrapped_rows(w);
@@ -230,6 +264,7 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
                 };
                 Obj::Int(&(i * &cols) + j)
             }
+            [i, j] => return Some(part(m, i, j)),
             _ => not_ported("a _MinimalMatrix at this index"),
         },
         key => key.clone(),
