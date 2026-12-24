@@ -843,9 +843,13 @@ fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
 /// `self._hashable_content()`.
 fn hashable_content(e: &Expr) -> Vec<Hc> {
     match info(e).hashable_content {
-        "Basic._hashable_content" | "Expr._hashable_content" => {
-            e.args().iter().cloned().map(Hc::Basic).collect()
+        "Token._hashable_content" if crate::codegen::ast::is_string(e) => {
+            vec![Hc::Str(crate::codegen::ast::text(e).to_string())]
         }
+        "Basic._hashable_content"
+        | "Expr._hashable_content"
+        | "Token._hashable_content"
+        | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         "Rational._hashable_content" => vec![Hc::Int(e.p()), Hc::Int(e.q())],
         "Float._hashable_content" => {
             let (m, prec) = e.as_float().expect("a Float");

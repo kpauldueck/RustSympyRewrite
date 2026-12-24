@@ -10,6 +10,7 @@
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
+use super::codegen_nodes::Registered;
 use super::precedence::prec;
 use super::str::{Derived, FullPrec, StrPrinter, StrSettings};
 use super::{Obj, lt_zero, neg, str_of};
@@ -98,6 +99,8 @@ pub(crate) enum KnownFunction {
 #[derive(Clone, Copy)]
 pub(super) enum Target<'a> {
     Expression,
+    /// The values are `Assignment`s already.
+    Statements,
     AssignTo(&'a Expr),
 }
 
@@ -136,6 +139,9 @@ pub struct CodePrinter {
     not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
     pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    /// The settings in `TYPE_SETTINGS` that were given.
+    pub(super) type_settings: Vec<(String, Obj)>,
+    pub(super) registered: RefCell<Registered>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -165,7 +171,7 @@ pub(super) fn is_valued(x: &Expr, p: i64, q: i64) -> bool {
 }
 
 /// `Float(expr.evalf(n))`.
-fn float_of(e: &Expr, n: i64) -> Expr {
+pub(super) fn float_of(e: &Expr, n: i64) -> Expr {
     crate::evalf::evalf(e, n)
 }
 
@@ -262,13 +268,18 @@ impl CodePrinter {
             .map(|(k, v)| (k.to_string(), v.obj()))
             .collect();
         let mut math_macros = None;
+        let mut type_settings = Vec::new();
         for (k, v) in given {
             if is_c && k == "math_macros" {
                 math_macros = Some(super::c::macros_of(&v));
                 continue;
             }
             if (is_c || class == "FCodePrinter") && TYPE_SETTINGS.contains(&&*k) {
-                not_ported(format!("{class} with {k}"));
+                // (of these, FCodePrinter only knows the first two)
+                if is_c || k == "type_aliases" || k == "type_mappings" {
+                    type_settings.push((k, v));
+                    continue;
+                }
             }
             match settings.iter_mut().find(|(name, _)| *name == k) {
                 Some(x) => x.1 = v,
@@ -311,6 +322,8 @@ impl CodePrinter {
             number_symbols: RefCell::default(),
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
+            type_settings,
+            registered: RefCell::default(),
         });
         p.check_settings();
         p
@@ -542,13 +555,19 @@ impl CodePrinter {
                 "_print_Zero" => self.method("Integer", e),
                 name => self.base.method(name, e),
             },
-            "CodePrinter" => self.code_method(name, e),
+            "CodePrinter" => match self.node_method(name, e) {
+                Some(text) => text,
+                None => self.code_method(name, e),
+            },
             "C89CodePrinter"
             | "C99CodePrinter"
             | "C11CodePrinter"
             | "_CXXCodePrinterBase"
             | "CXX11CodePrinter"
-            | "CXX17CodePrinter" => self.c_method(class, name, e),
+            | "CXX17CodePrinter" => match self.c_node_method(class, name, e) {
+                Some(text) => text,
+                None => self.c_method(class, name, e),
+            },
             ""
             | "AbstractPythonCodePrinter"
             | "PythonCodePrinter"
@@ -562,8 +581,14 @@ impl CodePrinter {
             | "NumExprPrinter"
             | "IntervalPrinter"
             | "TensorflowPrinter"
-            | "TorchPrinter" => self.python_method(class, name, e),
-            "FCodePrinter" => self.fortran_method(name, e),
+            | "TorchPrinter" => match self.python_node_method(class, name, e) {
+                Some(text) => text,
+                None => self.python_method(class, name, e),
+            },
+            "FCodePrinter" => match self.fortran_node_method(name, e) {
+                Some(text) => text,
+                None => self.fortran_method(name, e),
+            },
             "JuliaCodePrinter" | "OctaveCodePrinter" => self.matlab_method(class, name, e),
             "MCodePrinter" => self.mathematica_method(name, e),
             "MapleCodePrinter" => self.maple_method(name, e),
@@ -586,7 +611,7 @@ impl CodePrinter {
     /// `(name, value)` pairs, unsupported objects and the text.
     pub fn doprint(&self, e: &Expr) -> Obj {
         let e = handle_unevaluated_expr(e);
-        if self.info.name == "NumExprPrinter" {
+        if self.info.name == "NumExprPrinter" && !e.is_a(Tag::CodegenAST) {
             // expr = NumExprEvaluate(expr)
             return self.finish(|| {
                 let f = self.module_format("numexpr.evaluate");
@@ -679,7 +704,7 @@ impl CodePrinter {
     // ----- what depends on the language -----
 
     /// `self._get_comment(text)`.
-    fn comment(&self, text: &str) -> String {
+    pub(super) fn comment(&self, text: &str) -> String {
         match self.language() {
             "C" | "C++" => format!("/* {text} */"),
             "Fortran" => format!("! {text}"),
@@ -711,15 +736,7 @@ impl CodePrinter {
         let format = super::str::format_of;
         let (n, v) = (str_of(name), || str_of(value));
         match self.language() {
-            // A Declaration of a const Variable of the type float64
-            "C" | "C++" => {
-                let value = float_of(value, 17);
-                self.statement(format!(
-                    "const double {} = {}",
-                    self.print(name),
-                    self.print(&value)
-                ))
-            }
+            "C" | "C++" => self.declare_c_const(name, value),
             "Fortran" => format!("parameter ({n} = {})", self.print(value)),
             "Julia" => format!("const {n} = {}", format(value)),
             "Octave" | "R" => format!("{n} = {};", format(value)),
@@ -1108,13 +1125,16 @@ impl CodePrinter {
     /// The value of a piece of [`CodePrinter::print_piecewise_with`].
     pub(super) fn print_piece(&self, value: &Expr, target: Target<'_>) -> String {
         match target {
-            Target::Expression => self.print(value),
+            Target::Expression | Target::Statements => self.print(value),
             Target::AssignTo(lhs) => self.print_assignment(lhs, value),
         }
     }
 
     /// `self._module_format(fqn)` of the Python printers.
     pub(super) fn module_format(&self, fqn: &str) -> String {
+        if let Some((module, name)) = fqn.rsplit_once('.') {
+            self.use_module(module, name);
+        }
         if self.flag("fully_qualified_modules") {
             return fqn.to_string();
         }
@@ -1131,6 +1151,11 @@ impl Derived for CodePrinter {
                 ErrorKind::RecursionError,
                 "maximum recursion depth exceeded",
             );
+        }
+        if self.language() == "Fortran"
+            && let Some(text) = self.fcode(e)
+        {
+            return text;
         }
         let names = PRINT_NAMES[e.cls() as usize];
         // An undefined function's own class comes first; it is named by the

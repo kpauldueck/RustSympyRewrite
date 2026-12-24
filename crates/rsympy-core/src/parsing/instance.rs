@@ -465,6 +465,14 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::Inst(Instance::new(super::objects::CYCLE, d, vec![]));
         }
+        if self.eat("float(") {
+            let text = self.string();
+            self.expect(")");
+            let Ok(x) = text.parse() else {
+                self.fail("expected a float")
+            };
+            return Obj::Float(x);
+        }
         let end = self.end();
         let text = &self.src[self.pos..end];
         if let Some(rest) = text.strip_prefix("ImmutableDenseNDimArray(") {

@@ -769,6 +769,9 @@ impl Parser<'_> {
             _ => not_ported("a Python object among the args of an object"),
         });
         let args: Vec<Expr> = args.collect();
+        if CLASSES[cls as usize].path.starts_with("sympy.codegen.") {
+            return self.codegen_object(cls, args, attributes);
+        }
         let attributes: Vec<(&'static str, AttrValue)> = attributes
             .into_iter()
             .map(|(k, v)| match k {
@@ -793,6 +796,42 @@ impl Parser<'_> {
             return crate::construct::raw(cls, args);
         }
         Expr::make_with_attrs(cls, args, attributes)
+    }
+
+    /// The objects of `sympy.codegen` have nothing in their state that is
+    /// not in their args, but for the text of a `String` and the value of a
+    /// Fortran literal.
+    fn codegen_object(&self, cls: C, args: Vec<Expr>, state: Vec<(Val, Val)>) -> Expr {
+        let state: Vec<(String, Val)> = state
+            .into_iter()
+            .map(|(k, v)| match k {
+                Val::Str(k) => (k.to_string(), v),
+                _ => self.fail("the name of an attribute"),
+            })
+            .collect();
+        match state.as_slice() {
+            [(k, Val::Str(t))] if k == "text" => crate::codegen::ast::string_node(cls, t),
+            [(m, Val::Tuple(mpf)), (p, Val::Int(prec))] if m == "_mpf_" && p == "_prec" => {
+                let [Val::Int(sign), Val::Int(man), Val::Int(exp), Val::Int(_)] = mpf.as_slice()
+                else {
+                    self.fail("the value of a Float");
+                };
+                let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("a small number"));
+                let man = if sign.is_zero() {
+                    man.clone()
+                } else {
+                    -man.clone()
+                };
+                let m = rsympy_mpf::from_man_exp(
+                    &man,
+                    small(exp),
+                    small(prec),
+                    rsympy_mpf::Rnd::Nearest,
+                );
+                Expr::make(cls, Data::Float(m, small(prec)), vec![])
+            }
+            _ => crate::construct::raw(cls, args),
+        }
     }
 
     /// `ImmutableDenseNDimArray((item, ...), (length, ...))`.
@@ -839,6 +878,33 @@ impl Parser<'_> {
     /// A node of a class written with its module: args, then what
     /// `_Printer._generic` of `oracle/suite/codec.py` adds.
     fn area_node(&self, cls: C, args: Vec<Arg>) -> Expr {
+        // String('text') and literal_dp('1.0', precision=53) of
+        // sympy.codegen
+        match args.as_slice() {
+            [
+                Arg {
+                    key: None,
+                    val: Val::Str(t),
+                },
+            ] if crate::codegen::ast::is_token_class(cls) => {
+                return crate::codegen::ast::string_node(cls, t);
+            }
+            [
+                Arg {
+                    key: None,
+                    val: Val::Str(t),
+                },
+                Arg {
+                    key: Some(k),
+                    val: Val::Int(prec),
+                },
+            ] if k == "precision" && crate::codegen::fnodes::is_literal(cls) => {
+                let prec = prec.as_i64().unwrap_or_else(|| self.fail("precision"));
+                let x = numbers::float_from_str(t, None, Some(prec));
+                return Expr::make(cls, x.data().clone(), vec![]);
+            }
+            _ => {}
+        }
         let mut exprs = Vec::new();
         let mut strings = Vec::new();
         let mut keywords = Vec::new();
@@ -1190,6 +1256,16 @@ fn write_area_node(out: &mut String, e: &Expr) {
     }
     out.push_str(e.info().path);
     out.push('(');
+    if crate::codegen::ast::is_string(e) {
+        out.push_str(&crate::py::repr_str(crate::codegen::ast::text(e)));
+        out.push(')');
+        return;
+    }
+    if let Some((m, prec)) = e.as_float() {
+        let digits = rsympy_mpf::to_str(m, rsympy_mpf::repr_dps(prec), true, None, None, false);
+        out.push_str(&format!("'{digits}', precision={prec})"));
+        return;
+    }
     let mut items: Vec<String> = e.args().iter().map(encode).collect();
     for name in ["_pretty_form", "_latex_form"] {
         if let Some(t) = e.attr_str(name) {

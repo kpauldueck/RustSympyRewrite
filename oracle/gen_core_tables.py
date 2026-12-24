@@ -701,6 +701,10 @@ PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__fi
           "__annotations__", "__parameters__", "__class_getitem__"}
 
 
+# Classes of an area that the core treats like its own matrix expressions.
+MATRIX_NODES = {"MatrixSolve"}
+
+
 def own_names(cls):
     """The names of `cls` that a class other than Basic, Expr, ... defines."""
     found = {}
@@ -711,7 +715,8 @@ def own_names(cls):
             if m in _FLAGS_AND_FACTS and not (
                     isinstance(v, property) and v.fget.__name__ == m):
                 continue
-            found[m] = klass.__name__ not in COMMON
+            found[m] = klass.__name__ not in COMMON and not (
+                klass.__name__ == "MatrixExpr" and cls.__name__ in MATRIX_NODES)
     return sorted(m for m, own in found.items() if own and m not in PYTHON)
 
 
