@@ -1,0 +1,5 @@
+# Packages that only some directories of SymPy's tests need. They are kept out
+# of requirements.txt, because installing them changes how SymPy behaves in
+# other tests. Recorded in an environment with this file: parsing, plotting.
+-r requirements.txt
+antlr4-python3-runtime==4.11.1
