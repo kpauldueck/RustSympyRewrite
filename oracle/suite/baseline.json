@@ -16,8 +16,8 @@
     471
   ],
   "assumptions/tests/test_query.py": [
-    64,
-    4431
+    65,
+    4432
   ],
   "assumptions/tests/test_refine.py": [
     16,
@@ -176,8 +176,8 @@
     1535
   ],
   "combinatorics/tests/test_prufer.py": [
-    1,
-    302
+    2,
+    303
   ],
   "combinatorics/tests/test_rewriting.py": [
     1,
@@ -272,8 +272,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    54,
-    2206
+    55,
+    2207
   ],
   "core/tests/test_expand.py": [
     16,
@@ -292,8 +292,8 @@
     181
   ],
   "core/tests/test_function.py": [
-    80,
-    2198
+    81,
+    2201
   ],
   "core/tests/test_kind.py": [
     7,
@@ -364,8 +364,8 @@
     13181
   ],
   "core/tests/test_sympify.py": [
-    39,
-    564
+    40,
+    566
   ],
   "core/tests/test_traversal.py": [
     3,
@@ -800,8 +800,8 @@
     79
   ],
   "matrices/tests/test_commonmatrix.py": [
-    76,
-    1113
+    77,
+    1117
   ],
   "matrices/tests/test_decompositions.py": [
     12,
@@ -1436,8 +1436,8 @@
     250
   ],
   "polys/domains/tests/test_domains.py": [
-    40,
-    3136
+    42,
+    3169
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1500,8 +1500,8 @@
     1825
   ],
   "polys/matrices/tests/test_xxm.py": [
-    4,
-    1079
+    66,
+    1100
   ],
   "polys/numberfields/tests/test_basis.py": [
     0,
@@ -1548,8 +1548,8 @@
     554
   ],
   "polys/tests/test_densebasic.py": [
-    57,
-    358
+    58,
+    364
   ],
   "polys/tests/test_densetools.py": [
     36,
@@ -1604,8 +1604,8 @@
     294
   ],
   "polys/tests/test_orderings.py": [
-    6,
-    85
+    7,
+    91
   ],
   "polys/tests/test_orthopolys.py": [
     9,
@@ -1636,16 +1636,16 @@
     1968
   ],
   "polys/tests/test_polytools.py": [
-    159,
-    5525
+    161,
+    5559
   ],
   "polys/tests/test_polyutils.py": [
     11,
     246
   ],
   "polys/tests/test_puiseux.py": [
-    0,
-    86
+    9,
+    315
   ],
   "polys/tests/test_pythonrational.py": [
     14,
@@ -1656,8 +1656,8 @@
     208
   ],
   "polys/tests/test_ring_series.py": [
-    25,
-    2022
+    31,
+    2432
   ],
   "polys/tests/test_rings.py": [
     73,
