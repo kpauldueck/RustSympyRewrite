@@ -8,9 +8,11 @@
 use rsympy_num::{Int, Rational};
 
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
+use crate::matrices::reductions::{ISZERO, SIMPLIFY};
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
 
@@ -234,89 +236,26 @@ fn affine_zero(x: &Expr) -> Option<bool> {
     x.is_zero()
 }
 
-/// `Matrix(rows).rank(iszerofunc)`: the number of pivots, in which what
-/// `iszerofunc` cannot decide counts as SymPy finds it after `simplify`.
-fn rank_with(mut m: Rows, iszero: fn(&Expr) -> Option<bool>) -> usize {
-    let zero = |x: &Expr| {
-        iszero(x).unwrap_or_else(|| {
-            is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rank: geometry"))
-        })
-    };
-    // (_permute_complexity_right asks for each of them)
-    for x in m.iter().flatten() {
-        iszero(x);
-    }
-    let cols = m.first().map_or(0, Vec::len);
-    let mut row = 0;
-    for col in 0..cols {
-        let Some(p) = (row..m.len()).find(|&i| !zero(&m[i][col])) else {
-            continue;
-        };
-        m.swap(row, p);
-        for i in row + 1..m.len() {
-            if !zero(&m[i][col]) {
-                cross_cancel(&mut m, i, row, col);
-            }
-        }
-        row += 1;
-        // (the next pivot is first looked for in this column again, where
-        // infinities leave a nan)
-        for r in &m[row..] {
-            zero(&r[col]);
-        }
-    }
-    row
-}
-
-/// `mat[i] = pivot*mat[i] - val*mat[j]`, for the pivot of row `j`.
-fn cross_cancel(m: &mut Rows, i: usize, j: usize, col: usize) {
-    let (a, b) = (m[j][col].clone(), m[i][col].clone());
-    let expand = |e: Expr| e.expand(true, &crate::functions::Hints::default());
-    let row = (0..m[i].len())
-        .map(|k| expand(ops::sub(&ops::mul(&a, &m[i][k]), &ops::mul(&b, &m[j][k]))))
-        .collect();
-    m[i] = row;
+/// `Matrix(rows)`.
+fn matrix(rows: Rows) -> Mat {
+    let (n, m) = (rows.len(), rows.first().map_or(0, Vec::len));
+    Mat::new(MatClass::Dense, n, m, rows.into_iter().flatten().collect())
 }
 
 /// The rank `Point.affine_rank` asks for.
 pub(crate) fn affine_rank(rows: Rows) -> usize {
-    rank_with(rows, affine_zero)
+    matrix(rows).rank(&affine_zero, SIMPLIFY)
 }
 
 /// `Matrix(rows).rank()`.
 pub(crate) fn rank(rows: Rows) -> usize {
-    rank_with(rows, |x| x.is_zero())
+    matrix(rows).rank(ISZERO, SIMPLIFY)
 }
 
-/// `Matrix(rows).rref(simplify=True)`: the rows and the pivots.
-pub(crate) fn rref(mut m: Rows) -> (Rows, Vec<usize>) {
-    let zero = |x: &Expr| {
-        x.is_zero().unwrap_or_else(|| {
-            is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rref: geometry"))
-        })
-    };
-    let cols = m.first().map_or(0, Vec::len);
-    let mut pivots = Vec::new();
-    for col in 0..cols {
-        let row = pivots.len();
-        let Some(p) = (row..m.len()).find(|&i| !zero(&m[i][col])) else {
-            continue;
-        };
-        m.swap(row, p);
-        for i in 0..m.len() {
-            if i != row && !zero(&m[i][col]) {
-                cross_cancel(&mut m, i, row, col);
-            }
-        }
-        pivots.push(col);
-    }
-    for (i, &j) in pivots.iter().enumerate() {
-        let pivot = m[i][j].clone();
-        for x in &mut m[i][j..] {
-            *x = ops::div(x, &pivot);
-        }
-    }
-    (m, pivots)
+/// `Matrix(rows).rref()`: the rows and the pivots.
+pub(crate) fn rref(rows: Rows) -> (Rows, Vec<usize>) {
+    let (m, pivots) = matrix(rows).rref(ISZERO, SIMPLIFY, true);
+    (m.tolist(), pivots)
 }
 
 /// `Matrix(a).cross(Matrix(b))`.
@@ -422,32 +361,8 @@ pub(crate) fn solve_dict(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)
 /// `cancel(a/b).is_constant()` for two linear forms: whether one is a
 /// multiple of the other.
 pub(crate) fn is_proportional(a: &Expr, b: &Expr) -> bool {
-    let coefficients = |e: &Expr| -> Vec<(Expr, Rational)> {
-        let e = e.expand(true, &crate::functions::Hints::default());
-        e.add_args()
-            .iter()
-            .map(|t| {
-                let (c, x) = t.as_coeff_Mul(false);
-                match c.as_rational() {
-                    Some(r) if x.is_Symbol() || x.is_cls(C::One) => (x, r),
-                    _ => not_ported("cancel: geometry"),
-                }
-            })
-            .collect()
-    };
-    let (a, b) = (coefficients(a), coefficients(b));
-    let find = |v: &[(Expr, Rational)], x: &Expr| {
-        v.iter()
-            .find(|(y, _)| y == x)
-            .map_or(Rational::from(0), |(_, r)| r.clone())
-    };
-    let Some((x, lead)) = b.iter().find(|(_, r)| !r.is_zero()) else {
-        raise(ErrorKind::ZeroDivisionError, "cancel of a quotient by zero");
-    };
-    let ratio = find(&a, x).div(lead).expect("not zero");
-    a.iter()
-        .chain(&b)
-        .all(|(x, _)| find(&a, x) == &find(&b, x) * &ratio)
+    let q = cancel(&ops::div(a, b));
+    crate::simplify::constant::is_constant(&q, &[]) == Some(true)
 }
 
 /// `cancel(e)`.

@@ -20,7 +20,7 @@ pub mod acceleration;
 pub(crate) mod add;
 pub mod approximants;
 pub mod aseries;
-pub(crate) mod expr;
+pub mod expr;
 pub mod formal;
 pub mod fourier;
 pub(crate) mod function;

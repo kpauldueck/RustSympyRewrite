@@ -159,7 +159,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
-use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};

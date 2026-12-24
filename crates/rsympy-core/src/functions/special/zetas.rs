@@ -222,7 +222,7 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
 }
 
 /// `z.equals(S.One)` as `polylog.eval` needs it.
-fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
+fn is_one(_s_: &Expr, z: &Expr) -> Option<bool> {
     if let Some((re, im)) = crate::evalf::pure_complex(z, false)
         && (no(re.is_finite()) || no(im.is_finite()))
     {

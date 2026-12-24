@@ -6,7 +6,6 @@ use rsympy_num::{Int, Rational};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::generated::Tag;
 use crate::{ctx, symbol};
 
 /// `simplify(e)`.

@@ -637,7 +637,7 @@ pub(crate) fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
 pub(crate) fn is_plain(e: &Expr) -> bool {
-    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
+    e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)
 }
 
 /// Whether the Python object `o` takes part in the operators of `e`, a
