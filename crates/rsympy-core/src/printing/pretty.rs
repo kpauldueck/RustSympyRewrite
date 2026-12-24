@@ -396,9 +396,11 @@ impl PrettyPrinter {
     fn own_method(&self, e: &Expr) -> Pict {
         let sym = self.sym;
         match PRETTY_PRINT[e.cls() as usize] {
-            "_print_Symbol" | "_print_RandomSymbol" => {
-                Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false))
-            }
+            "_print_RandomSymbol" => match e.arg(0).name() {
+                Some(name) => Pict::from(sym.pretty_symbol(name, false)),
+                None => not_ported("PrettyPrinter._print_RandomSymbol of a matrix"),
+            },
+            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Float" => {
                 // we will use StrPrinter's Float printer, but we need to
                 // handle the full_prec ourselves, according to the
@@ -620,14 +622,52 @@ impl PrettyPrinter {
             }
             "_print_SingularityFunction" => {
                 let [x, a, n] = unpack(e);
-                if !self.unicode() {
-                    // _print_seq over an expression, which has no items
-                    not_ported("PrettyPrinter._print_SingularityFunction in ASCII");
-                }
                 let n = self.print(n);
                 let shift = self.print(&ops::sub(x, a));
-                Pict::from("<").right(shift).right(">").pow(sym, &n)
+                if self.unicode() {
+                    return Pict::from("<").right(shift).right(">").pow(sym, &n);
+                }
+                // `_print_seq` over a prettyForm: over its lines
+                let lines = shift.picture.iter().map(|l| Item::from(l.as_str()));
+                let how = Seq {
+                    delimiter: " ",
+                    ..between("<", ">")
+                };
+                self.print_seq(lines.collect(), &how).pow(sym, &n)
             }
+            "_print_FourierSeries" => {
+                if let Some(a0) = super::fourier_constant(e) {
+                    return self.print(&a0);
+                }
+                let sum = crate::series::fourier::truncate(e, Some(3));
+                let dots = Pict::from(sym.atom_or("Dots", "..."));
+                Pict::add(sym, vec![self.print_Add(&sum, None), dots])
+            }
+            "_print_FormalPowerSeries" => self.print_Add(&crate::series::formal::infinite(e), None),
+
+            // statistics
+            "_print_Covariance" => self.print_named(e, "Cov"),
+            "_print_Variance" => self.print_named(e, "Var"),
+            "_print_Probability" => self.print_named(e, "P"),
+            "_print_Expectation" => {
+                let args = self.print_seq(exprs(e.args()), &SEQ);
+                let args = args.brackets(sym, "[", "]", false);
+                self.application(Pict::from("E"), args)
+            }
+            "_print_RandomDomain" => match crate::stats::rv::has_as_boolean(e) {
+                true => {
+                    let set = self.print(&crate::stats::rv::as_boolean(e));
+                    Pict::from("Domain: ").right(set)
+                }
+                false => {
+                    let symbols = self.print(&crate::stats::rv::symbols(e));
+                    let set = self.print(&crate::stats::rv::domain_set(e));
+                    Pict::from("Domain: ")
+                        .right(symbols)
+                        .right(" in ")
+                        .right(set)
+                }
+            },
             "_print_hyper" => self.print_hyper(e),
             "_print_meijerg" => self.print_meijerg(e),
 
@@ -672,6 +712,24 @@ impl PrettyPrinter {
             }
 
             // sets
+            "_print_SetExpr" => {
+                let set = self.print(arg(e, 0)).parens(sym);
+                Pict::from("SetExpr").right(set)
+            }
+            "_print_ElementwiseApplyFunction" => {
+                let func = arg(e, 0);
+                if !func.is_cls(C::Lambda) {
+                    not_ported("PrettyPrinter._print_ElementwiseApplyFunction of a class");
+                }
+                let circ = sym.atom_or("Modifier Letter Low Ring", ".");
+                let func = row![self.print(func).parens(sym), circ];
+                let args = Seq {
+                    delimiter: "",
+                    ..SEQ
+                };
+                let args = self.print_seq(vec![arg(e, 1).into()], &args).parens(sym);
+                self.application(func, args)
+            }
             "_print_Tuple" => self.print_tuple(e.args().iter().map(|x| self.print(x)).collect()),
             "_print_Dict" => match super::dict_obj(e) {
                 Obj::Dict(d) => self.print_dict(&d),

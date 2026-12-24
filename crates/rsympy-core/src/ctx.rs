@@ -19,6 +19,8 @@ thread_local! {
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
+    /// What `print` printed, while someone asks for it.
+    static PRINTED: RefCell<Option<String>> = const { RefCell::new(None) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -91,6 +93,25 @@ pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
 /// functions of `combinatorics` use instead of SymPy's own.
 pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
     PY_RANDOM.with(|r| f(&mut r.borrow_mut()))
+}
+
+/// `print(text)`: to the screen, unless [`capture_output`] asked for it.
+pub fn print_out(text: &str) {
+    let kept = PRINTED.with(|p| {
+        let mut p = p.borrow_mut();
+        p.as_mut().map(|all| all.extend([text, "\n"])).is_some()
+    });
+    if !kept {
+        println!("{text}");
+    }
+}
+
+/// Runs `f`, and gives what it printed too.
+pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
+    PRINTED.with(|p| *p.borrow_mut() = Some(String::new()));
+    let answer = f();
+    let printed = PRINTED.with(|p| p.borrow_mut().take());
+    (answer, printed.unwrap_or_default())
 }
 
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.

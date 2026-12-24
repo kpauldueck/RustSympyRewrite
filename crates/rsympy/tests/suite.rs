@@ -915,8 +915,15 @@ fn configure_polys(settings: Option<&Json>) {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("p").is_some() {
-        unported("printing to the screen");
+    if let Some(want) = ev.get("p") {
+        // what it prints on the screen
+        let mut silent = ev.clone();
+        silent.as_object_mut().expect("an event").remove("p");
+        let (answer, printed) = ctx::capture_output(|| perform(&silent, keywords));
+        return match want.as_str() == Some(&printed) {
+            true => answer,
+            false => json!({"answer": answer, "printed": printed}),
+        };
     }
     let func = ev.get("f").map(decode);
     let args: Vec<Obj> = ev["a"].as_array().expect("a").iter().map(decode).collect();

@@ -149,6 +149,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "tuple_count" | "index" if e.is_cls(C::Tuple) => true,
         "get" | "keys" | "values" | "items" => e.is_cls(C::Dict),
         "rcall" => true,
+        "_eval_is_commutative" => matches!(e.cls(), C::Add | C::Mul | C::MatMul),
         "_new_rawargs" => matches!(e.cls(), C::Add | C::Mul),
         "removeO" | "getO" => e.is_a(Tag::Expr),
         "as_expr" => e.is_a(Tag::Expr),
@@ -186,6 +187,15 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         sympify_expr(&x.expect("required"))
     };
     Ok(match name {
+        "_eval_is_commutative" => {
+            none(&mut args);
+            // _fuzzy_group(a.is_commutative for a in self.args)
+            let all: Vec<_> = e.args().iter().map(Expr::is_commutative).collect();
+            match all.contains(&None) {
+                true => Obj::None,
+                false => Obj::Bool(!all.contains(&Some(false))),
+            }
+        }
         "doit" => {
             if !args.pos.is_empty() {
                 type_error("doit() takes 1 positional argument");

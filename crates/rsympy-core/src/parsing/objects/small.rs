@@ -2076,5 +2076,17 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
+    if i.is(PARTITION) {
+        // StrPrinter._print_Partition
+        let mut sets: Vec<Expr> = (i.args().iter())
+            .map(|b| match b {
+                Obj::Expr(e) => e.clone(),
+                _ => not_ported("a Partition of this shape"),
+            })
+            .collect();
+        compare::sorted_default(&mut sets);
+        let sets: Vec<String> = sets.iter().map(crate::printing::str_of).collect();
+        return Some(format!("Partition({})", sets.join(", ")));
+    }
     i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
 }

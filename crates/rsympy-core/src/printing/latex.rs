@@ -1881,21 +1881,10 @@ impl LatexPrinter {
 
     /// `_print_FourierSeries`.
     fn print_FourierSeries(&self, e: &Expr) -> String {
-        use crate::series::{fourier, sequences};
-        let (a0, an, bn) = fourier::coefficients(e);
-        let is_zero = |q: &Expr| {
-            if !q.is_cls(C::SeqFormula) {
-                raise(
-                    ErrorKind::AttributeError,
-                    format!("'{}' object has no attribute 'formula'", q.class_name()),
-                );
-            }
-            sequences::generator(q).is_cls(C::Zero)
-        };
-        if is_zero(an) && is_zero(bn) {
-            return self.print(a0);
+        if let Some(a0) = super::fourier_constant(e) {
+            return self.print(&a0);
         }
-        let sum = fourier::truncate(e, Some(3));
+        let sum = crate::series::fourier::truncate(e, Some(3));
         format!(r"{} + \ldots", self.print_Add(&sum, None))
     }
 

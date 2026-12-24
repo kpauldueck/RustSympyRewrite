@@ -207,6 +207,9 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             i.set("baseline", baseline.unwrap_or(int(0)));
             i.set("binding", binding);
             if form {
+                if !matches!(unicode, None | Some(Obj::None)) {
+                    crate::ctx::warn_deprecated();
+                }
                 i.set("_unicode", unicode.filter(Obj::truthy).unwrap_or(s));
             }
             Obj::None
@@ -309,7 +312,10 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
 }
 
 fn property(_owner: &str, name: &str, i: &Rc<Inst>) -> Option<Obj> {
-    (name == "unicode").then(|| i.attr("_unicode"))
+    (name == "unicode").then(|| {
+        crate::ctx::warn_deprecated();
+        i.attr("_unicode")
+    })
 }
 
 fn class_method(_owner: &str, name: &str, _cls: &str, args: &mut Args) -> Option<Obj> {

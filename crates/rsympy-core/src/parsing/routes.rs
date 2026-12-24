@@ -396,9 +396,8 @@ pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
             ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
             ("min", v) => st.min = fixed(v, "min"),
             ("max", v) => st.max = fixed(v, "max"),
-            ("order" | "full_prec" | "dps" | "symbols", _) => {
-                not_ported(format!("sstr with this {k}"))
-            }
+            ("dps", v) => st.dps = fixed(v, "dps"),
+            ("order" | "full_prec" | "symbols", _) => not_ported(format!("sstr with this {k}")),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }

@@ -607,6 +607,8 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::Int(i) => out.push_str(&i.to_string()),
         Obj::Float(x) => out.push_str(&format!("float('{}')", super::pyrepr::float_repr(*x))),
         Obj::Str(s) => out.push_str(&super::pyrepr::str_repr(s)),
+        Obj::PyRange(a, b, 1) => out.push_str(&format!("range({a}, {b})")),
+        Obj::PyRange(a, b, c) => out.push_str(&format!("range({a}, {b}, {c})")),
         Obj::Tuple(t) => {
             out.push('(');
             for x in t.iter() {

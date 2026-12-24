@@ -14,6 +14,7 @@ use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::holonomic::ring::Ring;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::parsing::protocol::{self, handles};
@@ -200,6 +201,11 @@ impl StrPrinter {
                     domains::name(&p.dom)
                 )
             }
+            // PolynomialRingBase.__str__
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(super::str_of).collect();
+                format!("{}[{}]", domains::name(&r.dom), gens.join(","))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
@@ -356,6 +362,12 @@ impl LatexPrinter {
         match o {
             Obj::Domain(k) => self.latex_domain(k),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(|g| self.print(g)).collect();
+                let domain = self.latex_domain(&r.dom);
+                format!(r"{domain}\left[{}\right]", gens.join(", "))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_latex", &print)
@@ -499,6 +511,16 @@ impl PrettyPrinter {
             Obj::Domain(k) => self.pretty_domain(k),
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
+            }
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens = r.gens.iter().map(Item::from).collect();
+                let how = Seq {
+                    left: "[",
+                    right: "]",
+                    ..SEQ
+                };
+                self.print_seq(gens, &how).left(self.pretty_domain(&r.dom))
             }
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))

@@ -661,6 +661,15 @@ impl Parser<'_> {
                                 vec![("typecode", typecode)],
                             )));
                         }
+                        "range" => {
+                            let args = self.objects();
+                            let n = |i: usize| match args.get(i) {
+                                Some(Obj::Int(n)) => n.as_i64().expect("a small number"),
+                                None if i == 2 => 1,
+                                _ => self.fail("range(start, stop, step)"),
+                            };
+                            return Val::Obj(Obj::PyRange(n(0), n(1), n(2)));
+                        }
                         "numbered_symbols_" => {
                             // (prefix, cls, start, exclude, args, assumptions)
                             let args = self.objects();

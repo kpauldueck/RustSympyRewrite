@@ -11,6 +11,7 @@ use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
+use crate::holonomic::ring::Ring;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::printers::{self, Custom, PrinterObj};
 use crate::polys::domains;
@@ -289,7 +290,17 @@ impl ReprPrinter {
                 _ => return None,
             },
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
-            O::Dmp(_) => not_ported("ReprPrinter._print_DMP"),
+            O::Dmp(p) => format!(
+                "DMP_Python({}, {})",
+                self.print_elements(&p.dom, &p.rep),
+                self.print_domain(&p.dom)
+            ),
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(|g| self.print(g)).collect();
+                let domain = self.print_domain(&r.dom);
+                format!("GlobalPolynomialRing({domain}, {})", gens.join(", "))
+            }
             _ => return None,
         })
     }
@@ -313,19 +324,32 @@ impl ReprPrinter {
         )
     }
 
+    /// A list of elements of the domain, or of such lists.
+    fn print_elements(&self, k: &Dom, v: &[El]) -> String {
+        let v = v.iter().map(|c| match c {
+            El::List(v) => self.print_elements(k, v),
+            c => self.print_element(k, c),
+        });
+        format!("[{}]", v.collect::<Vec<_>>().join(", "))
+    }
+
+    fn print_element(&self, k: &Dom, c: &El) -> String {
+        match c {
+            El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
+            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+            c => {
+                let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
+                self.print_obj(&Obj::Other(c))
+            }
+        }
+    }
+
     fn print_terms(&self, p: &PolyElem) -> String {
         let terms = p.terms(None).into_iter().map(|(m, c)| {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };
             let k = &p.ring.domain;
-            let c = match &c {
-                El::Ex(_) if k.is_exraw() => self.print(&domains::ex(&c)),
-                El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
-                _ => {
-                    let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c)));
-                    self.print_obj(&Obj::Other(c))
-                }
-            };
+            let c = self.print_element(k, &c);
             format!("(({}{comma}), {c})", m.join(", "))
         });
         format!("[{}]", terms.collect::<Vec<_>>().join(", "))

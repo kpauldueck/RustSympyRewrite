@@ -118,6 +118,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Obj::Other(o.clone())
         }
         Py::Inst(_) if handles(o).is_some() || python_class(o).is_some() => Obj::Other(o.clone()),
+        Py::Inst(i) if i.is(crate::holonomic::ring::RING) => Obj::Other(o.clone()),
         Py::Run(p) if p.class().is_some() => Obj::Other(o.clone()),
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
@@ -460,4 +461,21 @@ mod tests {
         }
     }
     use rsympy_num::Int;
+}
+
+/// `s.a0` of a FourierSeries with nothing else in it, which the printers
+/// print alone.
+fn fourier_constant(e: &Expr) -> Option<Expr> {
+    use crate::series::{fourier, sequences};
+    let (a0, an, bn) = fourier::coefficients(e);
+    let is_zero = |q: &Expr| {
+        if !q.is_cls(C::SeqFormula) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'formula'", q.class_name()),
+            );
+        }
+        sequences::generator(q).is_cls(C::Zero)
+    };
+    (is_zero(an) && is_zero(bn)).then(|| a0.clone())
 }
