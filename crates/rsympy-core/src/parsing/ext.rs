@@ -15,6 +15,7 @@ use std::sync::RwLock;
 use rsympy_num::Int;
 
 use crate::error::not_ported;
+use crate::expr::Expr;
 use crate::testing;
 
 use super::areas::Area;
@@ -91,6 +92,11 @@ pub trait PyObject {
     /// `bool(obj)`.
     fn truthy(&self) -> bool {
         not_ported(format!("bool() of a {}", self.class()))
+    }
+
+    /// `sympify(obj)`, if that is an expression.
+    fn sympified(&self) -> Option<Expr> {
+        None
     }
 
     /// `obj.name`, if that is a value; a method gives None.

@@ -23,6 +23,10 @@ fn obj(v: &Value) -> Obj {
         Value::Str(s) => Obj::str(s),
         Value::Tuple(v) => Obj::tuple(v.iter().map(obj).collect()),
         Value::List(v) => Obj::list(v.iter().map(obj).collect()),
+        Value::Dict(v) => {
+            let items = v.iter().map(|(k, v)| (obj(k), obj(v))).collect();
+            Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(items)))
+        }
         v => panic!("no object for {v:?}"),
     }
 }

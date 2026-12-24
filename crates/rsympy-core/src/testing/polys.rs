@@ -43,6 +43,13 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
             p.expect(b')');
             Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
         }
+        "mpf_" => {
+            p.keyword("mpf_");
+            p.expect(b'(');
+            let m = p.mpf();
+            p.expect(b')');
+            crate::parsing::mpfobj::object(m)
+        }
         "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
         | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
             let (d, e) = p.elem();

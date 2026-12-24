@@ -396,6 +396,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             _ => unreachable!("FiniteSet makes a set"),
         },
         Obj::Elem(_) => return polyobj::sympified(o),
+        Obj::Py(p) => return p.sympified(),
         Obj::PyRange(a, b, c) => {
             crate::sets::range::new(&[Expr::integer(*a), Expr::integer(*b), Expr::integer(*c)])
         }

@@ -52,7 +52,8 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 5] = [
+static AREAS: [&Area; 6] = [
+    &super::mpfobj::AREA,
     &super::ext::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
