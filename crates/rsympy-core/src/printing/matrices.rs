@@ -19,7 +19,10 @@ pub(super) fn is_matrix_expr(m: &Expr) -> bool {
     if !mex::is_matrix_expr(m) && m.as_mat().is_none() {
         raise(
             ErrorKind::AttributeError,
-            format!("'{}' object has no attribute 'is_MatrixExpr'", m.class_name()),
+            format!(
+                "'{}' object has no attribute 'is_MatrixExpr'",
+                m.class_name()
+            ),
         );
     }
     mex::is_matrix_expr(m)

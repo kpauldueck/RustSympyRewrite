@@ -64,7 +64,10 @@ impl PrettyPrinter {
         let square = |p: Pict| p.brackets(sym, "[", "]", false);
         let with_power = |base: &Expr, exp: &Pict| {
             let mut p = self.print(base);
-            if !is_symbol(base) && !base.is_cls(C::BlockMatrix) && super::matrices::is_matrix_expr(base) {
+            if !is_symbol(base)
+                && !base.is_cls(C::BlockMatrix)
+                && super::matrices::is_matrix_expr(base)
+            {
                 p = p.parens(sym);
             }
             p.pow(sym, exp)

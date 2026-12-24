@@ -106,7 +106,9 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             Some(Obj::Str(name))
                 if matches!(
                     name.split('.').next(),
-                    Some("scipy" | "numpy" | "pymc" | "pymc3" | "matplotlib" | "tensorflow" | "jax")
+                    Some(
+                        "scipy" | "numpy" | "pymc" | "pymc3" | "matplotlib" | "tensorflow" | "jax"
+                    )
                 ) =>
             {
                 Ok(Obj::None)

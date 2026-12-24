@@ -552,7 +552,12 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         }
         Obj::Inst(_) if let Some(n) = numeric::python_number(o) => return convert(&n),
         // converter[dict], found along the __mro__
-        Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
+        Obj::Inst(i)
+            if i.is("collections.defaultdict")
+                || i.is("sympy.combinatorics.permutations.Cycle") =>
+        {
+            return convert(&i.base());
+        }
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
             not_ported(format!("sympify of a {}", i.class.name()))
         }

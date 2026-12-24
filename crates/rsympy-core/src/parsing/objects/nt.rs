@@ -120,7 +120,10 @@ fn pair((a, b): (Int, Int)) -> Obj {
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let name = &target["sympy.ntheory.".len()..];
-    if ["factor_.", "ecm.", "qs."].iter().any(|m| name.starts_with(m)) {
+    if ["factor_.", "ecm.", "qs."]
+        .iter()
+        .any(|m| name.starts_with(m))
+    {
         // (they look for primes in the sieve)
         sieve::used();
     }

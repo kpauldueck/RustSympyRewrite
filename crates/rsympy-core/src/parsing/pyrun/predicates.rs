@@ -148,7 +148,9 @@ pub(crate) fn ask_handlers(name: &str, e: &Expr, assumptions: &Expr) -> Option<b
         let Obj::Run(p) = &h else {
             not_ported("a handler that is no class of Python code");
         };
-        let c = p.class().unwrap_or_else(|| not_ported("a handler that is no class"));
+        let c = p
+            .class()
+            .unwrap_or_else(|| not_ported("a handler that is no class"));
         for name in &names {
             if c.own_or_inherited(name).is_none() {
                 continue;
@@ -224,7 +226,11 @@ pub(crate) fn added_case(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<
         not_ported("several new cases of SymPy's predicate for these arguments");
     }
     let v = catch_kind(ErrorKind::NotImplementedError, || {
-        eval::call(&f, args.clone(), vec![("assumptions".into(), Obj::Expr(assumptions.clone()))])
+        eval::call(
+            &f,
+            args.clone(),
+            vec![("assumptions".into(), Obj::Expr(assumptions.clone()))],
+        )
     });
     Some(v.filter(|v| !matches!(v, Obj::None)).map(|v| v.truthy()))
 }

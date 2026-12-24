@@ -366,7 +366,12 @@ pub(in crate::parsing) fn shared_text() -> String {
             v[n - 1]
         )
     };
-    let parts = [("prime", "_list"), ("totient", "_tlist"), ("mobius", "_mlist")].map(part);
+    let parts = [
+        ("prime", "_list"),
+        ("totient", "_tlist"),
+        ("mobius", "_mlist"),
+    ]
+    .map(part);
     format!("<{}>", parts.join("\n"))
 }
 
