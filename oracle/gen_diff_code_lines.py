@@ -97,6 +97,10 @@ PROBLEMS = [
     "BlockMatrix([[Matrix([[1, 2]]), Matrix([[3]])], [Matrix([[1, 1]]), Matrix([[2]])]]).schur('B', True)",
     "function sympy.matrices.sparsetools._csrtodok as f\nf([[5, 8, 3, 6], [0, 1, 2, 1], [0, 0, 2, 3, 7], [4, 3]])",
     "function sympy.matrices.sparsetools._csrtodok as f\nf([[5, 8, 3, 6], [0, 1, 2], [0, -2, 2, 3, 4], [4, 3]])",
+    # two ints for the same place of the table
+    "function sympy.ntheory.ecm.ecm as f\\nf(9804659461513846513)",
+    "{4641991, 2112166839943}",
+    "{2112166839943, 4641991}",
     # mpmath's matrices, which lambdified ones become
     "lambdify(x, Matrix([x, x + 1]))(1)",
     "[lambdify(x, Matrix([x, x + 1]))(1)]",

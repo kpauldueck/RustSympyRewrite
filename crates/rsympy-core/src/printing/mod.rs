@@ -127,8 +127,9 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         Py::Str(s) => Obj::Str(s.to_string()),
         Py::List(v) => Obj::List(all(&v.borrow())),
         Py::Tuple(v) => Obj::Tuple(all(v)),
-        Py::Set(v) => Obj::Set(all(v)),
-        Py::FrozenSet(v) => Obj::FrozenSet(all(v)),
+        // (in the order in which Python gives them)
+        Py::Set(_) => Obj::Set(all(&crate::parsing::dispatch::iterate(o))),
+        Py::FrozenSet(_) => Obj::FrozenSet(all(&crate::parsing::dispatch::iterate(o))),
         Py::Dict(d) => Obj::Dict(
             d.borrow()
                 .iter()
