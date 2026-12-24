@@ -112,8 +112,9 @@ def sessions(path):
             continue
         # (a test that ends early or takes arguments stays a function; one that
         # skips itself must not run the rest, which can be very slow)
-        whole = t.args.args or any(isinstance(n, (ast.Return, ast.Yield, ast.Global, ast.Nonlocal))
-                                   or isinstance(n, ast.Call) and "skip" in ast.unparse(n.func) for n in ast.walk(t))
+        whole = t.args.args or any(isinstance(n, (ast.Return, ast.Yield, ast.Global, ast.Nonlocal)) for n in ast.walk(t))
+        if not whole and any(isinstance(n, ast.Call) and "skip" in ast.unparse(n.func) for n in ast.walk(t)):
+            whole, t.decorator_list = True, []
         run = looped(t) or [ast.unparse(t), f"{t.name}()"] if whole else [ast.unparse(n) for m in t.body for n in helpers(m)]
         out.append((f"{module_of(path)}.{t.name}", before + run, len(before)))
     return out
