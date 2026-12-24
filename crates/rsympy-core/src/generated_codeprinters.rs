@@ -7248,6 +7248,13 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
     ],
     &["RandomDomain", "Basic", "Printable", "object"],
     &[
+        "SingleDomain",
+        "RandomDomain",
+        "Basic",
+        "Printable",
+        "object",
+    ],
+    &[
         "MatrixDomain",
         "RandomDomain",
         "Basic",
@@ -8409,6 +8416,7 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.stats.random_matrix_models",
     "sympy.stats.random_matrix_models",
     "sympy.stats.random_matrix_models",
+    "sympy.stats.rv",
     "sympy.stats.rv",
     "sympy.stats.rv",
     "sympy.stats.rv",

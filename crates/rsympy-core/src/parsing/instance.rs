@@ -329,6 +329,11 @@ impl Instance {
         }
     }
 
+    /// Forgets the attributes.
+    pub(super) fn clear(&self) {
+        self.attributes.borrow_mut().clear();
+    }
+
     /// `del self.name`.
     pub fn delete(&self, name: &str) {
         let mut attributes = self.attributes.borrow_mut();
@@ -483,6 +488,8 @@ struct Writer {
     /// The attributes of number fields, by address, and what is there: an
     /// address must not get another object while the answer is written.
     fields: super::numberfields::Instances,
+    /// Those of finite extensions.
+    extensions: super::routes_agca::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// What the text at hand added to `numbers`.
@@ -518,6 +525,17 @@ impl Writer {
 
 fn writer<T>(f: impl FnOnce(&mut Writer) -> T) -> T {
     WRITER.with(|w| f(&mut w.borrow_mut()))
+}
+
+/// Replaces the objects read so far that `f` has something else for.
+pub(crate) fn complete(f: impl Fn(&Obj) -> Option<Obj>) {
+    DECODED.with(|d| {
+        for o in d.borrow_mut().values_mut() {
+            if let Some(done) = f(o) {
+                *o = done;
+            }
+        }
+    });
 }
 
 /// Starts the numbers of objects over.
@@ -640,7 +658,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }),
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
-        Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
+        Obj::Expr(e) => {
+            writer(|w| w.extensions.of(o));
+            out.push_str(&crate::testing::encode(e));
+        }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) if i.is(super::objects::ARRAY) => {
             out.push_str("Array_(");
@@ -676,6 +697,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(", {})");
         }
         Obj::Py(_) if let Some(i) = writer(|w| w.fields.of(o)) => {
+            writer(|w| w.kept.push(o.clone()));
+            write_instance(out, &i);
+        }
+        o if let Some(i) = writer(|w| w.extensions.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }

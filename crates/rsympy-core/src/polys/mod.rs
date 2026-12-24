@@ -3,13 +3,18 @@
 //! the functions of `polytools`. The algorithms are in the crate
 //! `rsympy-poly`.
 
+pub mod agca;
 pub mod constructor;
+pub mod dispersion;
+pub mod distributedmodules;
+pub mod dmf;
 pub mod dmp;
 pub mod domains;
 pub mod groebner;
 pub mod linear;
 pub mod matrices;
 pub mod numberfields;
+pub mod old_rings;
 pub mod options;
 pub mod partfrac;
 pub mod poly;
@@ -19,10 +24,12 @@ pub mod polytools;
 pub mod polyutils;
 pub mod quintic;
 pub mod rationaltools;
+pub mod ring_series;
 pub mod rootoftools;
 pub mod roots;
 pub mod solvers;
 pub mod specialpolys;
+pub mod subresultants_qq_zz;
 
 pub use dmp::DMP;
 pub use poly::{Poly, PolyOr};
@@ -38,6 +45,17 @@ pub fn configure(key: &str, value: &str) -> bool {
         "USE_CYCLOTOMIC_FACTOR" => c.use_cyclotomic_factor = value == "true",
         "USE_HEU_GCD" => c.use_heu_gcd = value == "true",
         "USE_COLLINS_RESULTANT" => c.use_collins_resultant = value == "true",
+        "USE_SIMPLIFY_GCD" => c.use_simplify_gcd = value == "true",
+        "USE_IRREDUCIBLE_IN_FACTOR" => c.use_irreducible_in_factor = value == "true",
+        "EEZ_RESTART_IF_NEEDED" => c.eez_restart_if_needed = value == "true",
+        "EEZ_NUMBER_OF_CONFIGS" | "EEZ_NUMBER_OF_TRIES" | "EEZ_MODULUS_STEP" => {
+            match (key, value.parse::<u32>()) {
+                ("EEZ_NUMBER_OF_CONFIGS", Ok(n)) => c.eez_number_of_configs = n as usize,
+                ("EEZ_NUMBER_OF_TRIES", Ok(n)) => c.eez_number_of_tries = n as usize,
+                (_, Ok(n)) => c.eez_modulus_step = i64::from(n),
+                (_, Err(_)) => known = false,
+            }
+        }
         _ => known = false,
     });
     known

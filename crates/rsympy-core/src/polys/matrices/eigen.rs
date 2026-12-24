@@ -2,14 +2,15 @@
 //! of the characteristic polynomial.
 
 use rsympy_poly::densebasic::dup_strip;
-use rsympy_poly::domain::FiniteExtension;
 use rsympy_poly::factortools::dup_factor_list;
 use rsympy_poly::{Dom, Dup, El};
 
 use super::DomainMatrix;
 use crate::expr::Expr;
 use crate::parsing::Obj;
-use crate::polys::domains::{to_sympy, unwrap, wrap};
+use crate::polys::DMP;
+use crate::polys::agca::extensions::finite_extension;
+use crate::polys::domains::{to_sympy, unwrap};
 use crate::polys::poly::Poly;
 use crate::polys::polyroots::{RootsOptions, roots};
 use crate::polys::rootoftools::{RootOfOptions, rootof};
@@ -43,17 +44,17 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
             let basis = a.minus(&scalar(&eigenval, &domain)).nullspace(true);
             rational.push((domain.clone(), eigenval, exp, basis));
         } else {
-            let field = FiniteExtension::domain_of(&base, wrap(l), &domain);
+            let field = finite_extension(&minpoly_poly(&base, l, &domain));
             let Dom::Ext(ext) = &field else {
                 unreachable!("an extension")
             };
-            let eigenval = ext.element(vec![domain.one(), domain.zero()]);
+            let eigenval = ext.reduce(&[domain.one(), domain.zero()]);
             let list = a
                 .to_list()
                 .into_iter()
                 .map(|row| {
                     row.into_iter()
-                        .map(|x| ext.element(dup_strip(vec![x])))
+                        .map(|x| ext.reduce(&dup_strip(vec![x])))
                         .collect()
                 })
                 .collect();
@@ -71,10 +72,11 @@ pub fn minpoly_of(field: &Dom, minpoly: &[El]) -> Poly {
     let Dom::Ext(ext) = field else {
         unreachable!("an extension")
     };
-    let degree = minpoly.len() - 1;
-    let terms = minpoly.iter().enumerate().filter(|(_, c)| c.truthy());
-    let terms = terms.map(|(i, c)| (vec![(degree - i) as i64], c.clone()));
-    Poly::from_terms(terms.collect(), &ext.domain, &[unwrap(&ext.symbol)])
+    minpoly_poly(minpoly, &unwrap(&ext.symbol), &ext.domain)
+}
+
+fn minpoly_poly(minpoly: &[El], l: &Expr, domain: &Dom) -> Poly {
+    Poly::new(DMP::new(minpoly.to_vec(), domain, 0), vec![l.clone()])
 }
 
 /// `dom_eigenvects_to_sympy(rational, algebraic, Matrix, **kwargs)`: each

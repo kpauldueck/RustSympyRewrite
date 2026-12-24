@@ -794,6 +794,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "emptyPrinter",
     "_print_RandomDomain",
     "_print_RandomDomain",
+    "_print_RandomDomain",
     "emptyPrinter",
     "_print_RandomSymbol",
     "_print_RandomSymbol",

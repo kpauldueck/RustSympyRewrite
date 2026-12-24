@@ -325,15 +325,14 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             .expr()
         }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
-            let (Some(Obj::Tuple(basis)), Some(Obj::Options(opt))) =
-                (get("_basis"), get("_options"))
-            else {
+            let opt = get("_options").and_then(crate::polys::options::Options::of);
+            let (Some(Obj::Tuple(basis)), Some(opt)) = (get("_basis"), opt) else {
                 unknown()
             };
             let basis: Option<Vec<_>> = basis.iter().map(poly).collect();
             crate::polys::groebner::GroebnerBasis {
                 basis: basis.unwrap_or_else(|| unknown()),
-                opt: (**opt).clone(),
+                opt,
             }
             .expr()
         }

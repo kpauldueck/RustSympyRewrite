@@ -205,6 +205,12 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
 }
 
+/// `obj` after `obj[index] = value`, for the objects that cannot change here:
+/// the elements of a ring.
+pub fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
+    super::routes_polyrings::with_item(obj, index, value)
+}
+
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     super::core::basics::set_subscript(obj);

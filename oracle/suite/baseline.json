@@ -601,7 +601,7 @@
   ],
   "integrals/tests/test_meijerint.py": [
     32,
-    2255
+    2269
   ],
   "integrals/tests/test_prde.py": [
     14,
@@ -1420,32 +1420,32 @@
     66
   ],
   "polys/agca/tests/test_extensions.py": [
-    0,
-    82
+    7,
+    294
   ],
   "polys/agca/tests/test_homomorphisms.py": [
     0,
-    12
+    27
   ],
   "polys/agca/tests/test_ideals.py": [
     0,
-    53
+    61
   ],
   "polys/agca/tests/test_modules.py": [
-    0,
-    85
+    2,
+    250
   ],
   "polys/domains/tests/test_domains.py": [
-    30,
-    2377
+    38,
+    3133
   ],
   "polys/domains/tests/test_polynomialring.py": [
-    0,
-    18
+    5,
+    113
   ],
   "polys/domains/tests/test_quotientring.py": [
     0,
-    20
+    24
   ],
   "polys/matrices/tests/test_ddm.py": [
     33,
@@ -1464,8 +1464,8 @@
     96
   ],
   "polys/matrices/tests/test_eigen.py": [
-    1,
-    84
+    3,
+    101
   ],
   "polys/matrices/tests/test_fflu.py": [
     7,
@@ -1544,68 +1544,68 @@
     284
   ],
   "polys/tests/test_densearith.py": [
-    49,
-    552
+    51,
+    554
   ],
   "polys/tests/test_densebasic.py": [
-    52,
-    346
+    57,
+    358
   ],
   "polys/tests/test_densetools.py": [
-    32,
-    515
+    36,
+    535
   ],
   "polys/tests/test_dispersion.py": [
-    0,
-    132
+    1,
+    164
   ],
   "polys/tests/test_distributedmodules.py": [
-    0,
-    76
+    20,
+    198
   ],
   "polys/tests/test_euclidtools.py": [
-    15,
-    1078
+    16,
+    1085
   ],
   "polys/tests/test_factortools.py": [
-    18,
-    1259
+    20,
+    1264
   ],
   "polys/tests/test_fields.py": [
-    19,
-    520
+    20,
+    521
   ],
   "polys/tests/test_galoistools.py": [
-    29,
-    440
+    34,
+    497
   ],
   "polys/tests/test_groebnertools.py": [
     23,
     2113
   ],
   "polys/tests/test_heuristicgcd.py": [
-    1,
-    244
+    4,
+    268
   ],
   "polys/tests/test_hypothesis.py": [
     3,
     846
   ],
   "polys/tests/test_modulargcd.py": [
-    0,
-    406
+    7,
+    473
   ],
   "polys/tests/test_monomials.py": [
     10,
-    241
+    314
   ],
   "polys/tests/test_multivariate_resultants.py": [
-    0,
-    234
+    15,
+    294
   ],
   "polys/tests/test_orderings.py": [
-    0,
-    54
+    5,
+    83
   ],
   "polys/tests/test_orthopolys.py": [
     9,
@@ -1616,8 +1616,8 @@
     491
   ],
   "polys/tests/test_polyclasses.py": [
-    5,
-    307
+    14,
+    432
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1628,8 +1628,8 @@
     164
   ],
   "polys/tests/test_polyoptions.py": [
-    0,
-    57
+    45,
+    230
   ],
   "polys/tests/test_polyroots.py": [
     30,
@@ -1640,8 +1640,8 @@
     5510
   ],
   "polys/tests/test_polyutils.py": [
-    9,
-    233
+    11,
+    246
   ],
   "polys/tests/test_puiseux.py": [
     0,
@@ -1656,12 +1656,12 @@
     208
   ],
   "polys/tests/test_ring_series.py": [
-    0,
-    1862
+    25,
+    2018
   ],
   "polys/tests/test_rings.py": [
-    69,
-    2332
+    73,
+    2336
   ],
   "polys/tests/test_rootisolation.py": [
     23,
@@ -1672,24 +1672,24 @@
     1026
   ],
   "polys/tests/test_solvers.py": [
-    9,
-    850
+    10,
+    851
   ],
   "polys/tests/test_specialpolys.py": [
-    3,
-    287
+    7,
+    305
   ],
   "polys/tests/test_sqfreetools.py": [
     4,
     280
   ],
   "polys/tests/test_subresultants_qq_zz.py": [
-    0,
-    157
+    25,
+    250
   ],
   "printing/pretty/tests/test_pretty.py": [
     125,
-    2550
+    2553
   ],
   "printing/tests/test_c.py": [
     32,
@@ -1788,8 +1788,8 @@
     307
   ],
   "printing/tests/test_repr.py": [
-    35,
-    275
+    38,
+    281
   ],
   "printing/tests/test_rust.py": [
     25,
@@ -2072,16 +2072,16 @@
     2993
   ],
   "stats/tests/test_joint_rv.py": [
-    11,
-    495
+    12,
+    496
   ],
   "stats/tests/test_matrix_distributions.py": [
     5,
     313
   ],
   "stats/tests/test_mix.py": [
-    3,
-    133
+    4,
+    134
   ],
   "stats/tests/test_random_matrix.py": [
     9,
@@ -2109,11 +2109,11 @@
   ],
   "strategies/branch/tests/test_tools.py": [
     2,
-    19
+    114
   ],
   "strategies/branch/tests/test_traverse.py": [
     4,
-    40
+    52
   ],
   "strategies/tests/test_core.py": [
     9,
@@ -2225,7 +2225,7 @@
   ],
   "unify/tests/test_rewrite.py": [
     0,
-    63
+    69
   ],
   "unify/tests/test_sympy.py": [
     15,
@@ -2233,7 +2233,7 @@
   ],
   "unify/tests/test_unify.py": [
     1,
-    33
+    47
   ],
   "utilities/tests/test_autowrap.py": [
     0,

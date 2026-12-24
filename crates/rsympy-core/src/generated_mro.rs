@@ -773,6 +773,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel
     &["RandomDomain", "Basic", "Printable", "object"], // RandomDomain
+    &["SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleDomain
     &["MatrixDomain", "RandomDomain", "Basic", "Printable", "object"], // MatrixDomain
     &["PSpace", "Basic", "Printable", "object"], // PSpace
     &["RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomSymbol

@@ -47,7 +47,6 @@ pub fn install() {
     ext::register(route);
     ode::single::install();
     ext::register_reader(diophantine::read);
-    ext::register_reader(polysys::read);
 }
 
 /// A call that needs integrals, whose sets have no known order.
