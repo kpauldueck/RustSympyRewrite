@@ -396,12 +396,12 @@
     31
   ],
   "diffgeom/tests/test_diffgeom.py": [
-    12,
-    373
+    14,
+    377
   ],
   "diffgeom/tests/test_function_diffgeom_book.py": [
-    0,
-    239
+    4,
+    258
   ],
   "diffgeom/tests/test_hyperbolic_space.py": [
     1,
