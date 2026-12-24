@@ -1,177 +1,153 @@
-//! `sympy.polys.matrices.normalforms`: the Smith and Hermite normal forms.
+//! `sympy/polys/matrices/normalforms.py`: the Smith and Hermite normal
+//! forms.
 
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
-use super::{DDM, DomainMatrix};
 use crate::error::{ErrorKind, raise};
-use crate::polys::domains::name;
 
-type Rows = Vec<Vec<El>>;
+use super::ddm::Rows;
+use super::{DomainMatrix, Shape};
 
 /// `smith_normal_form(m)`.
 pub fn smith_normal_form(m: &DomainMatrix) -> DomainMatrix {
-    let invs = invariant_factors(m);
-    DomainMatrix::diag(&invs, m.domain(), Some(m.shape()))
+    DomainMatrix::diag(&invariant_factors(m), m.domain(), Some(m.shape()))
 }
 
 /// `is_smith_normal_form(m)`.
 pub fn is_smith_normal_form(m: &DomainMatrix) -> bool {
-    let (k, (rows, cols)) = (m.domain(), m.shape());
+    let k = m.domain();
     let zero = k.zero();
-    let m = m.to_list();
-    for (i, row) in m.iter().enumerate() {
-        if row.iter().enumerate().any(|(j, e)| i != j && *e != zero) {
-            return false;
-        }
+    let rows = m.to_list();
+    let off = rows
+        .iter()
+        .enumerate()
+        .any(|(i, r)| r.iter().enumerate().any(|(j, e)| i != j && *e != zero));
+    if off {
+        return false;
     }
-    (1..rows.min(cols)).all(|i| {
-        let (before, here) = (&m[i - 1][i - 1], &m[i][i]);
-        if *before == zero {
-            *here == zero
+    let n = m.shape().0.min(m.shape().1);
+    (1..n).all(|i| {
+        let (a, b) = (&rows[i - 1][i - 1], &rows[i][i]);
+        if *a == zero {
+            *b == zero
         } else {
-            k.div(here, before).1 == zero
+            k.div(b, a).1 == zero
         }
     })
 }
 
 /// `invariant_factors(m)`.
 pub fn invariant_factors(m: &DomainMatrix) -> Vec<El> {
-    smith(m.to_list(), m.domain(), m.shape(), false).0
+    decompose(m.to_list(), m.domain(), m.shape(), false).0
 }
 
-/// `smith_normal_decomp(m)`: `(a, s, t)` with `a == s * m * t`.
-pub fn smith_normal_decomp(m: &DomainMatrix) -> (DomainMatrix, DomainMatrix, DomainMatrix) {
-    let (k, (rows, cols)) = (m.domain(), m.shape());
-    let (invs, s, t) = smith(m.to_list(), k, m.shape(), true);
-    (
-        DomainMatrix::diag(&invs, k, Some((rows, cols))).to_dense(),
-        DomainMatrix::new(s, (rows, rows), k),
-        DomainMatrix::new(t, (cols, cols), k),
-    )
+/// `smith_normal_decomp(m)`: `(smf, s, t)` with `smf == s*m*t`.
+pub fn smith_normal_decomp(m: &DomainMatrix) -> [DomainMatrix; 3] {
+    let k = m.domain();
+    let (rows, cols) = m.shape();
+    let (invs, both) = decompose(m.to_list(), k, m.shape(), true);
+    let (s, t) = both.expect("asked for");
+    [
+        DomainMatrix::diag(&invs, k, Some(m.shape())).to_dense(),
+        DomainMatrix::dense(s, (rows, rows), k),
+        DomainMatrix::dense(t, (cols, cols), k),
+    ]
 }
 
-/// The coefficients of a step on two rows or columns: `(a, b, c, d)`.
-type Step<'a> = [&'a El; 4];
+/// The factors `a, b, c, d` of a step on two rows or columns.
+type Step = [El; 4];
 
 /// `add_columns(m, i, j, a, b, c, d)`.
-fn add_columns(m: &mut Rows, i: usize, j: usize, [a, b, c, d]: Step, k: &Dom) {
+fn add_columns(m: &mut Rows, i: usize, j: usize, [a, b, c, d]: &Step, k: &Dom) {
     for row in m {
         let e = row[i].clone();
-        row[i] = k.add(&k.mul(a, &e), &k.mul(b, &row[j]));
-        row[j] = k.add(&k.mul(c, &e), &k.mul(d, &row[j]));
+        let sum = |x: &El, y: &El, f: &El| k.add(&k.mul(x, &e), &k.mul(y, f));
+        // (with i == j the second line sees what the first one wrote)
+        row[i] = sum(a, b, &row[j]);
+        row[j] = sum(c, d, &row[j]);
     }
 }
 
-fn add_rows(m: &mut Rows, i: usize, j: usize, [a, b, c, d]: Step, k: &Dom) {
-    for x in 0..m[0].len() {
-        let e = m[i][x].clone();
-        m[i][x] = k.add(&k.mul(a, &e), &k.mul(b, &m[j][x]));
-        m[j][x] = k.add(&k.mul(c, &e), &k.mul(d, &m[j][x]));
+/// `add_rows(m, i, j, a, b, c, d)`, `i != j`.
+fn add_rows(m: &mut Rows, i: usize, j: usize, [a, b, c, d]: &Step, k: &Dom) {
+    for col in 0..m[0].len() {
+        let (e, f) = (m[i][col].clone(), m[j][col].clone());
+        m[i][col] = k.add(&k.mul(a, &e), &k.mul(b, &f));
+        m[j][col] = k.add(&k.mul(c, &e), &k.mul(d, &f));
     }
 }
 
-fn identity(n: usize, k: &Dom) -> Rows {
-    DDM::eye((n, n), k).list
+fn eye(n: usize, k: &Dom) -> Rows {
+    let of = |i, j| if i == j { k.one() } else { k.zero() };
+    (0..n).map(|i| (0..n).map(|j| of(i, j)).collect()).collect()
 }
 
-/// `s` with a first row and column of the identity.
-fn bordered(s: Rows, k: &Dom) -> Rows {
-    let mut out = identity(s.len() + 1, k);
-    for (row, r) in out[1..].iter_mut().zip(s) {
-        for (x, e) in row[1..].iter_mut().zip(r) {
-            *x = e;
-        }
-    }
-    out
-}
-
-fn product(a: Rows, b: Rows, k: &Dom) -> Rows {
-    let own = |m: Rows| {
-        let n = m.len();
-        DDM::new(m, (n, n), k)
-    };
-    own(a).matmul(&own(b)).list
-}
-
-/// `_smith_normal_decomp(m, domain, shape, full)`: the invariant factors
-/// and, with `full`, the transformations.
-fn smith(mut m: Rows, k: &Dom, shape: (usize, usize), full: bool) -> (Vec<El>, Rows, Rows) {
+/// `_smith_normal_decomp(m, domain, shape, full)`: the factors, and with
+/// `full` the matrices `s` and `t`.
+fn decompose(mut m: Rows, k: &Dom, shape: Shape, full: bool) -> (Vec<El>, Option<(Rows, Rows)>) {
     if !k.is_pid() {
         raise(
             ErrorKind::ValueError,
             format!(
                 "The matrix entries must be over a principal ideal domain, but got {}",
-                name(k)
+                crate::polys::domains::name(k)
             ),
         );
     }
     let (rows, cols) = shape;
     let (zero, one) = (k.zero(), k.one());
-    let minus = k.neg(&one);
-    let (mut s, mut t) = (vec![], vec![]);
-    if full {
-        s = identity(rows, k);
-        t = identity(cols, k);
-    }
+    let minus_one = k.neg(&one);
+    let mut st = full.then(|| (eye(rows, k), eye(cols, k)));
     if rows == 0 || cols == 0 {
-        return (vec![], s, t);
+        return (vec![], st);
     }
-    // clear_column() and clear_row(): the step for an entry below or beside
-    // the pivot, and the pivot after it
-    let step = |pivot: &El, e: &El| {
+    // The step that makes `e` zero with the pivot.
+    let step = |pivot: &mut El, e: &El| -> Step {
         let (d, r) = k.div(e, pivot);
         if r == zero {
-            ([one.clone(), zero.clone(), k.neg(&d), one.clone()], None)
-        } else {
-            let (a, b, g) = k.gcdex(pivot, e);
-            let d_0 = k.exquo(e, &g);
-            let d_j = k.exquo(pivot, &g);
-            ([a, b, d_0, k.neg(&d_j)], Some(g))
+            return [one.clone(), zero.clone(), k.neg(&d), one.clone()];
         }
+        let (a, b, g) = k.gcdex(pivot, e);
+        let (d_0, d_j) = (k.exquo(e, &g), k.exquo(pivot, &g));
+        *pivot = g;
+        [a, b, d_0, k.neg(&d_j)]
     };
-    if let Some(i) = (0..rows).find(|i| m[*i][0] != zero) {
+    // a nonzero element to the first place
+    if let Some(i) = (0..rows).find(|i| m[*i][0] != zero).filter(|i| *i != 0) {
         m.swap(0, i);
-        if full {
+        if let Some((s, _)) = &mut st {
             s.swap(0, i);
         }
-    } else if let Some(j) = m[0].iter().position(|e| *e != zero) {
-        for row in m.iter_mut().chain(t.iter_mut()) {
-            row.swap(0, j);
+    } else if let Some(j) = (0..cols).find(|j| m[0][*j] != zero).filter(|j| *j != 0) {
+        m.iter_mut().for_each(|r| r.swap(0, j));
+        if let Some((_, t)) = &mut st {
+            t.iter_mut().for_each(|r| r.swap(0, j));
         }
     }
     while m[0][1..].iter().any(|e| *e != zero) || m[1..].iter().any(|r| r[0] != zero) {
         let mut pivot = m[0][0].clone();
         for j in 1..rows {
-            if m[j][0] == zero {
-                continue;
-            }
-            let ([a, b, c, d], g) = step(&pivot, &m[j][0]);
-            add_rows(&mut m, 0, j, [&a, &b, &c, &d], k);
-            if full {
-                add_rows(&mut s, 0, j, [&a, &b, &c, &d], k);
-            }
-            if let Some(g) = g {
-                pivot = g;
+            if m[j][0] != zero {
+                let e = step(&mut pivot, &m[j][0]);
+                add_rows(&mut m, 0, j, &e, k);
+                if let Some((s, _)) = &mut st {
+                    add_rows(s, 0, j, &e, k);
+                }
             }
         }
         let mut pivot = m[0][0].clone();
         for j in 1..cols {
-            if m[0][j] == zero {
-                continue;
-            }
-            let ([a, b, c, d], g) = step(&pivot, &m[0][j]);
-            add_columns(&mut m, 0, j, [&a, &b, &c, &d], k);
-            if full {
-                add_columns(&mut t, 0, j, [&a, &b, &c, &d], k);
-            }
-            if let Some(g) = g {
-                pivot = g;
+            if m[0][j] != zero {
+                let e = step(&mut pivot, &m[0][j]);
+                add_columns(&mut m, 0, j, &e, k);
+                if let Some((_, t)) = &mut st {
+                    add_columns(t, 0, j, &e, k);
+                }
             }
         }
     }
-    // (a GaussianRational is never equal to the int 0)
-    if m[0][0] != zero || matches!(k, Dom::QQI) {
+    if m[0][0].truthy() {
         let c = if k.is_field() {
             k.truediv(&one, &m[0][0])
         } else {
@@ -179,112 +155,144 @@ fn smith(mut m: Rows, k: &Dom, shape: (usize, usize), full: bool) -> (Vec<El>, R
         };
         if c != one {
             m[0][0] = k.mul(&m[0][0], &c);
-            if full {
-                for e in &mut s[0] {
-                    *e = k.mul(e, &c);
-                }
+            if let Some((s, _)) = &mut st {
+                s[0].iter_mut().for_each(|e| *e = k.mul(e, &c));
             }
         }
     }
     let mut invs = vec![];
     if rows != 1 && cols != 1 {
-        let lower_right = m[1..].iter().map(|r| r[1..].to_vec()).collect();
-        let (small, s_small, t_small) = smith(lower_right, k, (rows - 1, cols - 1), full);
-        invs = small;
-        if full {
-            s = product(bordered(s_small, k), s, k);
-            t = product(t, bordered(t_small, k), k);
+        let rest = m[1..].iter().map(|r| r[1..].to_vec()).collect();
+        let (more, small) = decompose(rest, k, (rows - 1, cols - 1), full);
+        invs = more;
+        if let (Some((s, t)), Some((s_small, t_small))) = (&mut st, small) {
+            let grow = |small: Rows, n: usize| {
+                let mut big = eye(n, k);
+                for (row, new) in big[1..].iter_mut().zip(small) {
+                    row.splice(1.., new);
+                }
+                DomainMatrix::dense(big, (n, n), k)
+            };
+            let own = |m: &Rows, n: usize| DomainMatrix::dense(m.clone(), (n, n), k);
+            *s = grow(s_small, rows).times(&own(s, rows)).to_list();
+            *t = own(t, cols).times(&grow(t_small, cols)).to_list();
         }
     }
-    if !super::is_truthy(k, &m[0][0]) {
-        if full {
-            s.rotate_left(1);
-            for row in &mut t {
-                row.rotate_left(1);
+    let corner = m[0][0].clone();
+    if !corner.truthy() {
+        if let Some((s, t)) = &mut st {
+            if rows > 1 {
+                s.rotate_left(1);
+            }
+            if cols > 1 {
+                t.iter_mut().for_each(|r| r.rotate_left(1));
             }
         }
-        invs.push(m[0][0].clone());
-        return (invs, s, t);
+        invs.push(corner);
+        return (invs, st);
     }
-    let mut result = vec![m[0][0].clone()];
+    // so far, invs is only divisible by itself
+    let mut result = vec![corner];
     result.extend(invs);
     for i in 0..result.len() - 1 {
         let (a, b) = (result[i].clone(), result[i + 1].clone());
-        if !super::is_truthy(k, &b) || k.div(&b, &a).1 == zero {
+        if !b.truthy() || k.div(&b, &a).1 == zero {
             break;
         }
-        let (x, y, d) = if full {
-            k.gcdex(&a, &b)
-        } else {
-            (zero.clone(), zero.clone(), k.gcd(&a, &b))
-        };
-        let alpha = k.div(&a, &d).0;
-        if full {
-            let beta = k.div(&b, &d).0;
-            let j = i + 1;
-            add_rows(&mut s, i, j, [&one, &zero, &x, &one], k);
-            add_columns(&mut t, i, j, [&one, &y, &zero, &one], k);
-            add_rows(&mut s, i, j, [&one, &k.neg(&alpha), &zero, &one], k);
-            add_columns(&mut t, i, j, [&one, &zero, &k.neg(&beta), &one], k);
-            add_rows(&mut s, i, j, [&zero, &one, &minus, &zero], k);
+        let d;
+        match &mut st {
+            None => d = k.gcd(&a, &b),
+            Some((s, t)) => {
+                let (x, y, g) = k.gcdex(&a, &b);
+                d = g;
+                let alpha = k.neg(&k.div(&a, &d).0);
+                let beta = k.neg(&k.div(&b, &d).0);
+                let step =
+                    |a: &El, b: &El, c: &El, d: &El| [a.clone(), b.clone(), c.clone(), d.clone()];
+                add_rows(s, i, i + 1, &step(&one, &zero, &x, &one), k);
+                add_columns(t, i, i + 1, &step(&one, &y, &zero, &one), k);
+                add_rows(s, i, i + 1, &step(&one, &alpha, &zero, &one), k);
+                add_columns(t, i, i + 1, &step(&one, &zero, &beta, &one), k);
+                add_rows(s, i, i + 1, &step(&zero, &one, &minus_one, &zero), k);
+            }
         }
+        let alpha = k.div(&a, &d).0;
         result[i + 1] = k.mul(&b, &alpha);
         result[i] = d;
     }
-    (result, s, t)
+    (result, st)
 }
 
 /// `_gcdex(a, b)`.
 fn gcdex(a: &Int, b: &Int) -> (Int, Int, Int) {
-    let (g, x, y) = rsympy_ntheory::gcdext(a, b);
-    if !a.is_zero() && b.py_mod(a).expect("nonzero").is_zero() {
-        let x = if a.is_negative() {
-            -&Int::ONE
-        } else {
-            Int::ONE
-        };
-        return (x, Int::ZERO, g);
+    let (x, y, g) = Dom::ZZ.gcdex(&El::Int(a.clone()), &El::Int(b.clone()));
+    let int = |e: El| match e {
+        El::Int(n) => n,
+        _ => unreachable!("an int"),
+    };
+    if !a.is_zero() && b.py_mod(a).expect("not zero").is_zero() {
+        let x = Int::from(if a.is_negative() { -1 } else { 1 });
+        return (x, Int::ZERO, int(g));
     }
-    (x, y, g)
+    (int(x), int(y), int(g))
 }
 
-fn ints(a: &DomainMatrix) -> Vec<Vec<Int>> {
-    a.to_list()
-        .into_iter()
-        .map(|r| r.iter().map(|e| e.as_int().clone()).collect())
-        .collect()
+fn floor(a: &Int, b: &Int) -> Int {
+    a.floor_div(b).expect("not zero")
 }
 
-fn from_ints(a: Vec<Vec<Int>>, shape: (usize, usize)) -> DomainMatrix {
-    let rows = a
-        .into_iter()
-        .map(|r| r.into_iter().map(El::Int).collect())
-        .collect();
-    DomainMatrix::new(rows, shape, &Dom::ZZ)
+type Ints = Vec<Vec<Int>>;
+
+fn ints(m: &DomainMatrix) -> Ints {
+    let int = |e: El| match e {
+        El::Int(n) => n,
+        _ => unreachable!("an int"),
+    };
+    let rows = m.to_list().into_iter();
+    rows.map(|r| r.into_iter().map(int).collect()).collect()
 }
 
-fn combine_columns(
-    m: &mut [Vec<Int>],
-    (i, j): (usize, usize),
-    [a, b, c, d]: [&Int; 4],
-    reduce: impl Fn(Int) -> Int,
-) {
+fn from_ints(m: Ints, shape: Shape) -> DomainMatrix {
+    let rows = m.into_iter();
+    let rows = rows.map(|r| r.into_iter().map(El::Int).collect()).collect();
+    DomainMatrix::dense(rows, shape, &Dom::ZZ)
+}
+
+/// `add_columns` over the ints, each new entry through `f`.
+fn int_columns(m: &mut Ints, i: usize, j: usize, s: [&Int; 4], f: impl Fn(Int) -> Int) {
+    let [a, b, c, d] = s;
     for row in m {
         let e = row[i].clone();
-        row[i] = reduce(&(a * &e) + &(b * &row[j]));
-        row[j] = reduce(&(c * &e) + &(d * &row[j]));
+        row[i] = f(&(a * &e) + &(b * &row[j]));
+        row[j] = f(&(c * &e) + &(d * &row[j]));
     }
 }
 
-fn floor_div(a: &Int, b: &Int) -> Int {
-    a.floor_div(b).expect("nonzero")
+fn over_zz(m: &DomainMatrix) {
+    if !m.domain().is_zz() {
+        raise(ErrorKind::DMDomainError, "Matrix must be over domain ZZ.");
+    }
+}
+
+/// `hermite_normal_form(A, D=D, check_rank=check_rank)`.
+pub fn hermite_normal_form(m: &DomainMatrix, d: Option<&Int>, check_rank: bool) -> DomainMatrix {
+    over_zz(m);
+    match d {
+        Some(d) if !check_rank || m.convert_to(&Dom::QQ).rank() == m.shape().0 => {
+            hermite_modulo(m, d)
+        }
+        _ => hermite(m),
+    }
 }
 
 /// `_hermite_normal_form(A)`.
-fn hermite(dm: &DomainMatrix) -> DomainMatrix {
-    let (m, n) = dm.shape();
-    let mut a = ints(dm);
-    let (zero, one) = (Int::ZERO, Int::ONE);
+pub fn hermite(mat: &DomainMatrix) -> DomainMatrix {
+    over_zz(mat);
+    let (m, n) = mat.shape();
+    let mut a = ints(mat);
+    let one = Int::ONE;
+    let zero = Int::ZERO;
+    let minus_one = -&one;
     let mut k = n;
     for i in (0..m).rev() {
         if k == 0 {
@@ -292,101 +300,78 @@ fn hermite(dm: &DomainMatrix) -> DomainMatrix {
         }
         k -= 1;
         for j in (0..k).rev() {
-            if a[i][j].is_zero() {
-                continue;
+            if !a[i][j].is_zero() {
+                let (u, v, d) = gcdex(&a[i][k], &a[i][j]);
+                let (r, s) = (floor(&a[i][k], &d), -&floor(&a[i][j], &d));
+                int_columns(&mut a, k, j, [&u, &v, &s, &r], |x| x);
             }
-            let (u, v, d) = gcdex(&a[i][k], &a[i][j]);
-            let (r, s) = (floor_div(&a[i][k], &d), floor_div(&a[i][j], &d));
-            combine_columns(&mut a, (k, j), [&u, &v, &-&s, &r], |x| x);
         }
         let mut b = a[i][k].clone();
         if b.is_negative() {
-            for row in &mut a {
-                row[k] = -&row[k];
-            }
+            int_columns(&mut a, k, k, [&minus_one, &zero, &minus_one, &zero], |x| x);
             b = -&b;
         }
         if b.is_zero() {
             k += 1;
         } else {
             for j in k + 1..n {
-                let q = floor_div(&a[i][j], &b);
-                combine_columns(&mut a, (j, k), [&one, &-&q, &zero, &one], |x| x);
+                let q = -&floor(&a[i][j], &b);
+                int_columns(&mut a, j, k, [&one, &q, &zero, &one], |x| x);
             }
         }
     }
-    let rest = a.into_iter().map(|r| r[k..].to_vec()).collect();
-    from_ints(rest, (m, n - k))
-}
-
-/// `symmetric_residue(a, m)`.
-fn symmetric_residue(a: Int, m: &Int) -> Int {
-    if a <= floor_div(m, &Int::from(2)) {
-        a
-    } else {
-        &a - m
-    }
+    let rows: Vec<usize> = (0..m).collect();
+    let cols: Vec<usize> = (k..n).collect();
+    from_ints(a, (m, n)).extract_slice(&rows, &cols)
 }
 
 /// `_hermite_normal_form_modulo_D(A, D)`.
-fn hermite_modulo(dm: &DomainMatrix, d: &Int) -> DomainMatrix {
+pub fn hermite_modulo(mat: &DomainMatrix, d: &Int) -> DomainMatrix {
+    over_zz(mat);
     if *d < Int::ONE {
         raise(
             ErrorKind::DMDomainError,
             "Modulus D must be positive element of domain ZZ.",
         );
     }
-    let (m, n) = dm.shape();
+    let (m, n) = mat.shape();
     if n < m {
         raise(
             ErrorKind::DMShapeError,
             "Matrix must have at least as many columns as rows.",
         );
     }
-    let mut a = ints(dm);
-    let mut w = vec![vec![Int::ZERO; m]; m];
-    let (zero, one) = (Int::ZERO, Int::ONE);
+    let mut a = ints(mat);
+    let mut w: Ints = vec![vec![Int::ZERO; m]; m];
+    let modulo = |x: &Int, r: &Int| x.py_mod(r).expect("a positive modulus");
     let mut k = n;
     let mut r = d.clone();
     for i in (0..m).rev() {
         k -= 1;
-        let modulo = |x: Int| symmetric_residue(x.py_mod(&r).expect("positive"), &r);
         for j in (0..k).rev() {
-            if a[i][j].is_zero() {
-                continue;
+            if !a[i][j].is_zero() {
+                let (u, v, d) = gcdex(&a[i][k], &a[i][j]);
+                let (p, s) = (floor(&a[i][k], &d), -&floor(&a[i][j], &d));
+                int_columns(&mut a, k, j, [&u, &v, &s, &p], |x| {
+                    rsympy_ntheory::modular::symmetric_residue(&modulo(&x, &r), &r)
+                });
             }
-            let (u, v, g) = gcdex(&a[i][k], &a[i][j]);
-            let (p, s) = (floor_div(&a[i][k], &g), floor_div(&a[i][j], &g));
-            combine_columns(&mut a, (k, j), [&u, &v, &-&s, &p], modulo);
         }
         if a[i][k].is_zero() {
             a[i][k] = r.clone();
         }
-        let (u, _, g) = gcdex(&a[i][k], &r);
+        let (u, _, d) = gcdex(&a[i][k], &r);
         for ii in 0..m {
-            w[ii][i] = (&u * &a[ii][k]).py_mod(&r).expect("positive");
+            w[ii][i] = modulo(&(&u * &a[ii][k]), &r);
         }
         if w[i][i].is_zero() {
             w[i][i] = r.clone();
         }
         for j in i + 1..m {
-            let q = floor_div(&w[i][j], &w[i][i]);
-            combine_columns(&mut w, (j, i), [&one, &-&q, &zero, &one], |x| x);
+            let q = -&floor(&w[i][j], &w[i][i]);
+            int_columns(&mut w, j, i, [&Int::ONE, &q, &Int::ZERO, &Int::ONE], |x| x);
         }
-        r = floor_div(&r, &g);
+        r = floor(&r, &d);
     }
     from_ints(w, (m, m))
-}
-
-/// `hermite_normal_form(A, D=None, check_rank=False)`.
-pub fn hermite_normal_form(a: &DomainMatrix, d: Option<&Int>, check_rank: bool) -> DomainMatrix {
-    if !a.domain().is_zz() {
-        raise(ErrorKind::DMDomainError, "Matrix must be over domain ZZ.");
-    }
-    match d {
-        Some(d) if !check_rank || a.convert_to(&Dom::QQ).rank() == a.shape().0 => {
-            hermite_modulo(a, d)
-        }
-        _ => hermite(a),
-    }
 }

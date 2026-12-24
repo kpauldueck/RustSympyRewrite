@@ -33,7 +33,7 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
                 (0..cols).map(entry).collect()
             })
             .collect();
-        DomainMatrix::new(list, (rows, cols), k)
+        DomainMatrix::dense(list, (rows, cols), k)
     };
     let mut rational = Vec::new();
     let mut algebraic = Vec::new();
@@ -49,8 +49,7 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
             };
             let eigenval = ext.element(vec![domain.one(), domain.zero()]);
             let list = a
-                .to_ddm()
-                .list
+                .to_list()
                 .into_iter()
                 .map(|row| {
                     row.into_iter()
@@ -58,7 +57,7 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
                         .collect()
                 })
                 .collect();
-            let aa = DomainMatrix::new(list, (rows, cols), &field);
+            let aa = DomainMatrix::dense(list, (rows, cols), &field);
             let basis = aa.minus(&scalar(&eigenval, &field)).nullspace(true);
             algebraic.push((field, base, exp, basis));
         }

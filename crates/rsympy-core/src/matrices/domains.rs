@@ -9,8 +9,8 @@ use crate::error::{ErrorKind, catch_any, catch_kind, raise};
 use crate::expr::Expr;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{ex_domain, to_sympy};
-use crate::polys::matrices::sdm::Rows;
-use crate::polys::matrices::{DomainMatrix, SDM};
+use crate::polys::matrices::sdm::{Map, Sdm as Rep};
+use crate::polys::matrices::DomainMatrix;
 use crate::polys::options::{Extension, Options};
 use crate::polys::poly::Poly;
 use crate::py::PyDict;
@@ -33,7 +33,7 @@ impl Mat {
             let (k, items) = construct_domain(&self.flat(), opts);
             let mut items = items.into_iter();
             let rows = (0..shape.0).map(|_| items.by_ref().take(shape.1).collect());
-            return DomainMatrix::new(rows.collect(), shape, &k);
+            return DomainMatrix::dense(rows.collect(), shape, &k);
         }
         // (`todod` goes by rows and leaves out what is false, as 0.0)
         let mut dok = self.todok();
@@ -41,11 +41,11 @@ impl Mat {
         dok.sort_by_key(|(at, _)| *at);
         let (at, items): (Vec<_>, Vec<_>) = dok.into_iter().unzip();
         let (k, items) = construct_domain(&items, opts);
-        let mut map = Rows::new();
+        let mut map = Map::new();
         for ((i, j), e) in at.into_iter().zip(items) {
             map.setdefault_with(i, PyDict::new).insert(j, e);
         }
-        DomainMatrix::sparse(SDM::new(map, shape, &k))
+        Rep::new(map, shape, &k).into()
     }
 
     /// `self.to_DM(**opts)`; `None` if there are no options. Expressions
@@ -66,7 +66,7 @@ impl Mat {
         let (at, items): (Vec<_>, Vec<_>) = self.todok().into_iter().unzip();
         let (k, items) = construct_domain(&items, opts.unwrap_or(&Options::default()));
         let dok: Vec<_> = at.into_iter().zip(items).collect();
-        let found = DomainMatrix::sparse(SDM::from_dok(dok, self.shape(), &k));
+        let found = DomainMatrix::from_dok(dok, self.shape(), &k);
         if found.domain().is_ex() {
             return rep.to_sympy();
         }
@@ -205,8 +205,7 @@ pub fn is_smith_normal_form(m: &Mat, domain: Option<&K>) -> bool {
 /// `smith_normal_decomp(m, domain)`.
 pub fn smith_normal_decomp(m: &Mat, domain: Option<&K>) -> [Mat; 3] {
     use crate::polys::matrices::normalforms as nf;
-    let (a, s, t) = nf::smith_normal_decomp(&to_domain(m, domain));
-    [a, s, t].map(|m| Mat::of_dm(&m))
+    nf::smith_normal_decomp(&to_domain(m, domain)).map(|m| Mat::of_dm(&m))
 }
 
 /// `invariant_factors(m, domain)`.
@@ -243,7 +242,7 @@ pub fn inv_mod(m: &Mat, modulus: &Int) -> Mat {
     } else {
         let (adj, det) = dm.adj_det();
         let inv = catch_kind(ErrorKind::NotInvertible, || k.truediv(&k.one(), &det));
-        adj.scalarmul(&inv.unwrap_or_else(|| singular()), false)
+        adj.scalarmul(&inv.unwrap_or_else(|| singular()))
     };
     Mat::of_dm(&inverse)
 }

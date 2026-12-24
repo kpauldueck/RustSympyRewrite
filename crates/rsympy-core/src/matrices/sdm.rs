@@ -12,8 +12,8 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::polys::domains::{ex_el, exraw_domain, to_sympy};
-use crate::polys::matrices::sdm::Rows;
-use crate::polys::matrices::{DomainMatrix, SDM};
+use crate::polys::matrices::sdm::{Map, Row, Sdm as Rep};
+use crate::polys::matrices::DomainMatrix;
 use crate::py::PyDict;
 
 /// The domain of a matrix's entries.
@@ -28,7 +28,7 @@ pub enum Dom {
 /// A sparse matrix of expressions.
 #[derive(Clone, Debug)]
 pub struct Sdm {
-    rep: SDM,
+    rep: Rep,
 }
 
 /// `bool(e)` of a matrix element.
@@ -102,15 +102,15 @@ impl Sdm {
 
     /// `M._rep`.
     pub fn to_dm(&self) -> DomainMatrix {
-        DomainMatrix::sparse(self.rep.clone())
+        self.rep.clone().into()
     }
 
     pub fn rows(&self) -> usize {
-        self.rep.rows
+        self.rep.shape.0
     }
 
     pub fn cols(&self) -> usize {
-        self.rep.cols
+        self.rep.shape.1
     }
 
     pub fn dom(&self) -> Dom {
@@ -123,13 +123,13 @@ impl Sdm {
 
     pub fn zeros(rows: usize, cols: usize, dom: Dom) -> Sdm {
         Sdm {
-            rep: SDM::zeros((rows, cols), &dom.domain()),
+            rep: Rep::zeros((rows, cols), &dom.domain()),
         }
     }
 
     pub fn eye(rows: usize, cols: usize) -> Sdm {
         Sdm {
-            rep: SDM::eye((rows, cols), &rp::Dom::ZZ),
+            rep: Rep::eye((rows, cols), &rp::Dom::ZZ),
         }
     }
 
@@ -137,7 +137,7 @@ impl Sdm {
     /// of `items` (`_dod_to_DomainMatrix`).
     pub fn from_items(rows: usize, cols: usize, items: Vec<((usize, usize), Expr)>) -> Sdm {
         let dom = Dom::of(items.iter().map(|(_, e)| e));
-        let mut map = Rows::new();
+        let mut map = Map::new();
         for ((i, j), e) in items {
             if !equals_zero(&e) {
                 map.setdefault_with(i, PyDict::new)
@@ -145,7 +145,7 @@ impl Sdm {
             }
         }
         Sdm {
-            rep: SDM::new(map, (rows, cols), &dom.domain()),
+            rep: Rep::new(map, (rows, cols), &dom.domain()),
         }
     }
 
@@ -164,13 +164,14 @@ impl Sdm {
     }
 
     pub fn get(&self, i: usize, j: usize) -> Expr {
-        self.rep.at(i, j).map_or_else(s::zero, |e| self.expr(e))
+        let e = self.rep.map.get(&i).and_then(|r| r.get(&j));
+        e.map_or_else(s::zero, |e| self.expr(e))
     }
 
     /// `RepMatrix._unify_element_sympy` and `rep.setitem`.
     pub fn set(&mut self, i: usize, j: usize, e: Expr) {
         let e = self.unify_element(&e);
-        self.rep.setitem(i as i64, j as i64, e);
+        self.rep.set(i, j, e);
     }
 
     /// `_unify_element_sympy(rep, element)`.
@@ -192,7 +193,8 @@ impl Sdm {
 
     /// `rep.iter_items()`.
     pub fn items(&self) -> impl Iterator<Item = ((usize, usize), Expr)> {
-        self.rep.iter_items().map(|(at, e)| (at, self.expr(e)))
+        let rows = self.rep.map.iter();
+        rows.flat_map(|(i, r)| r.iter().map(move |(j, e)| ((*i, *j), self.expr(e))))
     }
 
     pub fn nnz(&self) -> usize {
@@ -211,9 +213,11 @@ impl Sdm {
     /// `rep.applyfunc(func)` in the same domain, without looking for zeros.
     pub fn applyfunc(&self, f: impl Fn(&Expr) -> Expr) -> Sdm {
         let dom = self.dom();
-        let mut g = |e: &El| dom.element(&f(&self.expr(e)));
+        let g = |e: &El| dom.element(&f(&self.expr(e)));
+        let row = |r: &Row| r.iter().map(|(j, e)| (*j, g(e))).collect();
+        let map = self.rep.map.iter().map(|(i, r)| (*i, row(r))).collect();
         Sdm {
-            rep: self.rep.applyfunc(&mut g, &self.rep.domain),
+            rep: Rep::new(map, self.rep.shape, &self.rep.domain),
         }
     }
 
@@ -229,13 +233,15 @@ impl Sdm {
     }
 
     /// `A.unify(B)`.
-    fn unify(&self, other: &Sdm) -> (DomainMatrix, DomainMatrix) {
-        self.to_dm().unify(&other.to_dm(), None)
+    fn unify(&self, other: &Sdm) -> [DomainMatrix; 2] {
+        let (a, b) = (self.to_dm(), other.to_dm());
+        let v = DomainMatrix::unify_domain(&[&a, &b]);
+        [0, 1].map(|i| v[i].clone().into_owned())
     }
 
     /// `A.mul_elementwise(B)` after `unify`.
     pub fn mul_elementwise(&self, other: &Sdm) -> Sdm {
-        let (a, b) = self.unify(other);
+        let [a, b] = self.unify(other);
         Sdm::new(&a.mul_elementwise(&b))
     }
 
@@ -249,7 +255,11 @@ impl Sdm {
     pub fn scalarmul(&self, e: &Expr, reverse: bool) -> Sdm {
         let mut a = self.clone();
         let e = a.unify_element(e);
-        Sdm::new(&a.to_dm().scalarmul(&e, reverse))
+        let a = a.to_dm();
+        Sdm::new(&match reverse {
+            true => a.rscalarmul(&e),
+            false => a.scalarmul(&e),
+        })
     }
 
     /// `rep.extract(rows, cols)`.
@@ -261,13 +271,13 @@ impl Sdm {
     }
 
     pub fn hstack(&self, other: &Sdm) -> Sdm {
-        let (a, b) = self.unify(other);
-        Sdm::new(&a.hstack(&[b]))
+        let [a, b] = self.unify(other);
+        Sdm::new(&a.hstack(&[&b]))
     }
 
     pub fn vstack(&self, other: &Sdm) -> Sdm {
-        let (a, b) = self.unify(other);
-        Sdm::new(&a.vstack(&[b]))
+        let [a, b] = self.unify(other);
+        Sdm::new(&a.vstack(&[&b]))
     }
 
     /// `A.unify_eq(B)`.
