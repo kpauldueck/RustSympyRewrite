@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 use rsympy_poly::densebasic::{NINF, Terms, dup_strip};
-use rsympy_poly::{Dom, El};
+use rsympy_poly::{Dom, El, Order};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
@@ -23,6 +23,7 @@ use super::calls;
 use super::eval::{Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{convert, elem, monom, monom_obj};
 use super::pyobj::Obj;
+use super::pyrun::Native;
 use super::routes::{flag, given};
 use super::routes_domains::items;
 
@@ -377,9 +378,34 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "coeffs" | "monoms" | "terms" | "LC" | "EC" | "LM" | "EM" | "LT" | "ET" => {
             let [order] = args.bind(["order"], 0);
-            let order = given(order).map(|o| options::monomial_key(&o));
+            let order = given(order);
+            let (order, v) = match &order {
+                Some(o @ (Obj::Lambda(_) | Obj::Run(_))) => {
+                    let mut v = p.terms(None);
+                    let monoms = v.iter().map(|(m, _)| monom_obj(m)).collect();
+                    let sorted = super::dispatch::call(
+                        &super::dispatch::object("builtins.sorted", false),
+                        vec![Obj::list(monoms)],
+                        vec![
+                            ("key".into(), o.clone()),
+                            ("reverse".into(), Obj::Bool(true)),
+                        ],
+                    );
+                    let sorted: Vec<_> = super::dispatch::iterate(&sorted)
+                        .iter()
+                        .map(monom)
+                        .collect();
+                    v.sort_by_key(|(m, _)| sorted.iter().position(|s| s == m));
+                    // (so that `LC` below is the first one)
+                    (Some(Order::Lex), v)
+                }
+                o => {
+                    let o = o.as_ref().map(options::monomial_key);
+                    let v = p.terms(o.as_ref());
+                    (o, v)
+                }
+            };
             let o = order.as_ref();
-            let v = p.terms(o);
             let coeff = |t: Option<&(Vec<i64>, Expr)>| x(t.expect("a term").1.clone());
             return match name {
                 "coeffs" => Obj::list(v.into_iter().map(|(_, c)| x(c)).collect()),
@@ -409,6 +435,34 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     }
                 }
             };
+        }
+        "termwise" => {
+            if args.pos.is_empty() {
+                type_error("Poly.termwise() missing 1 required positional argument: 'func'");
+            }
+            let func = args.pos.remove(0);
+            let mut terms: Vec<(Obj, Obj)> = vec![];
+            for (m, c) in p.terms(None) {
+                let m = monom_obj(&m);
+                let result = super::eval::call(&func, vec![m.clone(), x(c)], vec![]);
+                let (m, c) = match &result {
+                    Obj::Tuple(v) if v.len() == 2 => (v[0].clone(), v[1].clone()),
+                    Obj::Tuple(_) => raise(ErrorKind::ValueError, "values to unpack"),
+                    _ => (m, result),
+                };
+                if !c.truthy() {
+                    continue;
+                }
+                if terms.iter().any(|(k, _)| super::eval::py_eq(k, &m)) {
+                    raise(ErrorKind::PolynomialError, "monomial was generated twice");
+                }
+                terms.push((m, c));
+            }
+            if args.pos.is_empty() {
+                args.pos = p.gens.iter().cloned().map(Obj::Expr).collect();
+            }
+            args.pos.insert(0, Obj::dict(terms));
+            return class_method(p.pure, "from_dict", args);
         }
         "div" | "rem" | "quo" | "exquo" | "half_gcdex" | "gcdex" | "invert" => {
             let [g, auto] = args.bind(["g", "auto"], 1);
@@ -645,8 +699,25 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(node(u.per(u.f.clone())), node(u.per(u.g.clone())))
         }
         "_unify" => {
-            p.unify_expr(&sympify_expr(one()));
-            not_ported("the functions that Poly._unify returns")
+            let g = sympify_expr(one());
+            let u = p.unify_expr(&g);
+            if p.pure || Poly::of(&g).is_none() {
+                not_ported("Poly._unify of a PurePoly or with another object");
+            }
+            let gens = u.per(u.f.clone()).gens;
+            let cls = super::dispatch::object("sympy.polys.polytools.Poly", true);
+            let per = vec![
+                cls,
+                Obj::Domain(u.dom.clone()),
+                Obj::tuple(gens.into_iter().map(Obj::Expr).collect()),
+                Obj::None,
+            ];
+            Obj::tuple(vec![
+                Obj::Domain(u.dom.clone()),
+                Native::returned(Native::POLY_PER, per),
+                dmp_obj(u.f),
+                dmp_obj(u.g),
+            ])
         }
         "exclude" => node(p.exclude()),
         "ltrim" => node(p.ltrim(level(p, one()))),

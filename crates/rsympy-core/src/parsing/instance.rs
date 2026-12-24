@@ -630,6 +630,26 @@ fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
     out.push('}');
 }
 
+/// The dict that `Options` is.
+fn option_items(opt: &crate::polys::options::Options) -> Vec<(Obj, Obj)> {
+    let value = |v| match v {
+        Value::Flag(b) => Obj::Bool(b),
+        Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+        Value::Domain(d) => Obj::Domain(d.clone()),
+        Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
+        Value::Order(o) => Obj::Order(o.clone()),
+        Value::Int(n) => Obj::Int(n.clone()),
+        Value::Str(t) => Obj::str(t),
+    };
+    let items = opt.items().into_iter();
+    items.map(|(k, v)| (Obj::str(k), value(v))).collect()
+}
+
+/// The same as a dict.
+pub fn options_dict(opt: &crate::polys::options::Options) -> Obj {
+    Obj::dict(option_items(opt))
+}
+
 pub(crate) fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
@@ -677,19 +697,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
-            let value = |v| match v {
-                Value::Flag(b) => Obj::Bool(b),
-                Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
-                Value::Domain(d) => Obj::Domain(d.clone()),
-                Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
-                Value::Order(o) => Obj::Order(o.clone()),
-                Value::Int(n) => Obj::Int(n.clone()),
-            };
-            let items = opt.items();
-            let items: Vec<_> = items
-                .into_iter()
-                .map(|(k, v)| (Obj::str(k), value(v)))
-                .collect();
+            let items = option_items(opt);
             let at = Rc::as_ptr(opt) as *const u8 as usize;
             let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
             out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
@@ -988,6 +996,10 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
             out.push_str(&format!("'{module}', '{name}', 0, "));
             write_names(out, &captured);
+            if !n.defaults().is_empty() {
+                out.push_str(", ");
+                write(out, &Obj::tuple(n.defaults().to_vec()));
+            }
             out.push(')');
         }
         return;

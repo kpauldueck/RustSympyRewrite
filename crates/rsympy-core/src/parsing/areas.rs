@@ -85,6 +85,7 @@ impl Area {
 
 static AREAS: &[&Area] = &[
     &super::ext::AREA,
+    &super::routes_puiseux::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
@@ -99,7 +100,6 @@ static AREAS: &[&Area] = &[
     &super::routes_modules::AREA,
     &super::routes_agca::AREA,
     &super::routes_polyrings::AREA,
-    &super::routes_puiseux::AREA,
     &super::routes_ring_series::AREA,
     &super::routes_subresultants::AREA,
     &super::pyrun::AREA,

@@ -163,6 +163,9 @@ impl Native {
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
     /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
     pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// It returns, among others, what makes a Poly of a representation. That
+    /// has default arguments, which follow what it captured.
+    pub const POLY_PER: &'static str = "sympy.polys.polytools.Poly._unify";
     /// What it returned sorts expressions as polynomials in the generators.
     pub const MONOMIAL_KEY: &'static str = "sympy.polys.orderings.monomial_key";
     /// What it returned adds a function to the dispatcher.
@@ -175,7 +178,7 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 5] = [
+    ); 6] = [
         (
             "sympy.parsing.sympy_parser",
             Self::SPLIT,
@@ -194,6 +197,7 @@ impl Native {
             "_order",
             &["gens", "order"],
         ),
+        ("sympy.polys.polytools", Self::POLY_PER, "per", &["cls"]),
         (
             "sympy.multipledispatch.dispatcher",
             Self::REGISTER,
@@ -239,7 +243,7 @@ impl Native {
     /// what it captured.
     pub fn place(&self) -> Option<(&'static str, String, Vec<(String, Obj)>)> {
         let (module, target, inner, names) = Self::RETURNED.iter().find(|r| r.1 == self.target)?;
-        if names.len() != self.captured.len() {
+        if names.len() > self.captured.len() {
             return None;
         }
         let names = names.iter().map(|k| k.to_string());
@@ -249,6 +253,14 @@ impl Native {
             format!("{outer}.<locals>.{inner}"),
             names.zip(self.captured.iter().cloned()).collect(),
         ))
+    }
+
+    /// The default arguments of one of [`Self::returned`].
+    pub fn defaults(&self) -> &[Obj] {
+        match self.target {
+            Self::POLY_PER => &self.captured[1..],
+            _ => &[],
+        }
     }
 
     /// The function by its module and name.

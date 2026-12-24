@@ -800,6 +800,9 @@ fn write_option(out: &mut String, v: Value) {
         Value::Int(n) => {
             let _ = write!(out, "{n}");
         }
+        Value::Str(t) => {
+            let _ = write!(out, "'{t}'");
+        }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
     }
 }

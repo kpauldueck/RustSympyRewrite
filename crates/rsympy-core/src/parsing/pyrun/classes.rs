@@ -640,6 +640,9 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
+        "builtins.float" if args.kw.is_empty() && args.pos.len() == 1 => {
+            eval::call(base, std::mem::take(&mut args.pos), vec![])
+        }
         t => not_ported(format!("{t}.__new__ for a class derived from it")),
     };
     Ok(Obj::Inst(Instance::of(class, base, vec![])))
@@ -774,7 +777,8 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
                 (x, "builtins.tuple" | "builtins.dict") if plain_type(x) => false,
                 (x, y) if x.starts_with("sympy.") && plain_type(y) => false,
                 (x, y) if plain_type(x) && y.starts_with("sympy.") => false,
-                (x, y) => not_ported(format!("whether {x} derives from {y}")),
+                (x, y) => crate::parsing::members::derives(x, y)
+                    .unwrap_or_else(|| not_ported(format!("whether {x} derives from {y}"))),
             }
         }
         _ => not_ported(format!("issubclass({}, {})", type_name(a), type_name(b))),
@@ -927,6 +931,11 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
             Some(e) => Some(Obj::Expr(e)),
             None => not_ported(format!("a {} in an expression", c.name)),
         };
+    }
+    let refuses =
+        |x: &Obj| matches!(x, Obj::Entry(e) if e.target == "sympy.core.sympify.CantSympify");
+    if mro(&c).iter().any(refuses) {
+        raise(ErrorKind::SympifyError, format!("a {}", c.name));
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]

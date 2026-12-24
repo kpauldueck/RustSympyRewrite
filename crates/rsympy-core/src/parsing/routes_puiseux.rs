@@ -15,6 +15,7 @@ use super::areas::Area;
 use super::ast::Kind;
 use super::eval::{self, Args, type_name};
 use super::ext::PyObject;
+use super::numberfields::in_field;
 use super::polyobj::{convert, elem, mpq, own_domain, poly_elem, py_eq, rational};
 use super::pyobj::Obj;
 use super::routes_domains::ring_of;
@@ -26,6 +27,7 @@ pub(crate) const POLY: &str = "sympy.polys.puiseux.PuiseuxPoly";
 
 pub(super) const AREA: Area = Area {
     call,
+    method,
     binop,
     unary,
     ..Area::NONE
@@ -183,6 +185,42 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `PuiseuxPoly.from_dict(...)`.
+fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    match o {
+        Obj::Entry(e) if e.target == POLY && name == "from_dict" => {
+            call("sympy.polys.puiseux.PuiseuxPoly.from_dict", args)
+        }
+        _ => Err(args),
+    }
+}
+
+/// `isinstance(o, class)` for the objects and classes here.
+pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
+    match o {
+        Obj::Py(p) if is_ours(o) => Some(p.class() == class),
+        _ if class == RING || class == POLY => Some(false),
+        _ => None,
+    }
+}
+
+/// `PolyElement.__eq__(a, b)` where `b` is a `PuiseuxPoly`.
+pub(super) fn element_eq(a: &(Dom, El), b: &Obj) -> Option<bool> {
+    let q = as_poly(b)?;
+    if !a.0.is_poly() {
+        return None;
+    }
+    let p = a.1.as_poly();
+    if q.poly.is_zero() {
+        return Some(p.is_zero());
+    }
+    if p.d.len() > 1 {
+        return Some(false);
+    }
+    let c = p.d.get(&p.ring.zero_monom());
+    Some(c.is_some_and(|c| eval::py_eq(b, &elem(&p.ring.domain, c.clone()))))
+}
+
 /// `domain.convert_from(QQ(p, q), QQ)`.
 fn ground(k: &Dom, p: &Int, q: &Obj) -> El {
     let v = mpq(&[Obj::Int(p.clone()), q.clone()]);
@@ -198,6 +236,9 @@ fn number(k: &Dom, o: &Obj, inverse: bool) -> Option<El> {
         Obj::Int(n) => Some(ground(k, n, &int(1))),
         o => match own_domain(o) {
             // (`domain.of_type(o)`)
+            _ if let Some(a) = in_field(k, o) => {
+                Some(if inverse { k.quo(&k.one(), &a) } else { a })
+            }
             Some((k0, a)) if k0 == *k => Some(if inverse { k.quo(&k.one(), &a) } else { a }),
             _ => None,
         },
@@ -276,8 +317,12 @@ fn unary(op: Kind, a: &Obj) -> Option<Obj> {
 /// `str(o)` and `repr(o)`, if it is one of these.
 pub(super) fn text(o: &Obj) -> Option<String> {
     if let Some(r) = as_ring(o) {
-        let symbols = unwrap_all(&r.symbols).into_iter().map(Obj::Expr);
-        let symbols = crate::physics::py::repr(&Obj::tuple(symbols.collect()));
+        let symbols = unwrap_all(&r.symbols);
+        let symbols: Vec<String> = symbols.iter().map(ToString::to_string).collect();
+        let symbols = match symbols.as_slice() {
+            [x] => format!("({x},)"),
+            v => format!("({})", v.join(", ")),
+        };
         let domain = crate::physics::py::str(&Obj::Domain(r.domain.clone()));
         return Some(format!("PuiseuxRing({symbols}, {domain})"));
     }

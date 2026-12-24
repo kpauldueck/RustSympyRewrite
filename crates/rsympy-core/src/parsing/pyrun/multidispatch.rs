@@ -39,8 +39,8 @@ thread_local! {
     /// SymPy leaves in it.
     static NAMESPACE: Obj = Obj::dict(
         [
-            ("_eval_is_ge", "sympy.tensor.indexed._eval_is_ge"),
             ("_eval_is_eq", "sympy.sets._eval_is_eq"),
+            ("_eval_is_ge", "sympy.tensor.indexed._eval_is_ge"),
             ("_eval_is_le", "sympy.calculus.accumulationbounds._eval_is_le"),
         ]
         .map(|(k, v)| (Obj::str(k), dispatch::object(v, false)))

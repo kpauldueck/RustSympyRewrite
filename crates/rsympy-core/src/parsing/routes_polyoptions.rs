@@ -391,6 +391,17 @@ fn pairs(o: &Obj) -> Option<Pairs> {
     }
 }
 
+/// The same of the crate's own options.
+fn all_pairs(o: &Obj) -> Option<Pairs> {
+    match o {
+        Obj::Options(o) => match super::instance::options_dict(o) {
+            Obj::Dict(d) => Some(d),
+            _ => None,
+        },
+        o => pairs(o),
+    }
+}
+
 fn dict(o: &Obj, what: &str) -> Pairs {
     match o {
         Obj::Dict(d) => d.clone(),
@@ -582,7 +593,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             _ => return Err(args),
         });
     }
-    let Some(d) = pairs(o) else {
+    let Some(d) = all_pairs(o) else {
         return Err(args);
     };
     Ok(match name {
@@ -626,7 +637,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         });
     }
-    let d = pairs(o)?;
+    let d = all_pairs(o)?;
     if is_option(name) {
         return Some(find(&d, name).unwrap_or_else(|| default(name)));
     }

@@ -395,6 +395,9 @@ pub(super) const AREA: Area = Area {
         _ => None,
     },
     eq: |a, b| match (a, b) {
+        (Obj::Elem(e), Obj::Py(_)) if let Some(v) = super::routes_puiseux::element_eq(e, b) => {
+            Some(v)
+        }
         (Obj::Py(x), o) | (o, Obj::Py(x)) => Some(x.eq(o)),
         _ => None,
     },

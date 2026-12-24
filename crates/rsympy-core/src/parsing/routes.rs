@@ -324,6 +324,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     };
     if let Some(v) = number_abc(o, e.target)
         .or_else(|| super::matobj::isinstance(o, e))
+        .or_else(|| super::routes_puiseux::isinstance(o, e.target))
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
@@ -412,7 +413,8 @@ fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
-                    _ => not_ported(format!("issubclass of {}", a.target)),
+                    _ => super::members::derives(a.target, b.target)
+                        .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),
                 },
             }
         }

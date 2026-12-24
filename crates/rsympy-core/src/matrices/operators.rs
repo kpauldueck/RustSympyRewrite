@@ -157,6 +157,8 @@ fn poly_multiple(a: &Operand, b: &Operand) -> Option<Mat> {
     if !m.rep.to_flat().iter().all(|e| Poly::of(e).is_some()) {
         return None;
     }
+    // ("non-Expr objects in a Matrix")
+    crate::ctx::warn_deprecated();
     Some(m.applyfunc(&mut |e| {
         let e = Poly::of(e).expect("a Poly");
         if left { e.mul(p) } else { p.mul(e) }.expr()
