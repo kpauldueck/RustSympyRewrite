@@ -168,24 +168,27 @@ impl Mat {
         if ntop > b.len() {
             raise(ErrorKind::IndexError, "pop from empty list");
         }
-        let mut left: Vec<usize> = b.iter().map(Mat::rows).collect();
+        let mut dat: Vec<i64> = b.iter().map(|m| m.rows() as i64).collect();
         let mut active: Vec<usize> = (0..ntop).collect();
         let mut q = ntop..b.len();
         let cols: usize = active.iter().map(|i| b[*i].cols()).sum();
         let mut flat = Vec::new();
         let mut rows = 0;
-        while left.iter().any(|n| *n > 0) {
+        while dat.iter().any(|n| *n != 0) {
             let mut n = 0;
             for a in &mut active {
                 let j = *a;
-                if left[j] == 0 {
-                    crate::error::not_ported("Matrix.irregular: a used up matrix");
+                // `b[j][-dat[j], :]`: for a matrix that is used up, the first
+                // row again and then the next ones
+                let (i, end) = (-dat[j], b[j].rows() as i64);
+                if i >= end {
+                    raise(ErrorKind::IndexError, "Index out of range");
                 }
-                let r = b[j].row(b[j].rows() - left[j]).flat();
+                let r = b[j].row(if i < 0 { i + end } else { i } as usize).flat();
                 n += r.len();
                 flat.extend(r);
-                left[j] -= 1;
-                if left[j] == 0
+                dat[j] -= 1;
+                if dat[j] == 0
                     && let Some(next) = q.next()
                 {
                     *a = next;

@@ -1400,8 +1400,17 @@ fn uncouple_state(state: &Expr, jn: Option<&Obj>, jcoupling_list: Option<&Obj>) 
         construct(C::QuantumTensorProduct, &states)
     };
     if j.is_number() && m.is_number() {
-        let diff = to_i64(&ops::sub(&total(jn.clone()), m));
+        let diff = ops::sub(&total(jn.clone()), m);
         let n = jn.len() as i64;
+        let configs = binomial(&ops::add(&diff, &int(n - 1)), &diff);
+        if !configs.is_Integer() {
+            // (range of it)
+            let class = configs.class_name();
+            type_error(format!(
+                "'{class}' object cannot be interpreted as an integer"
+            ));
+        }
+        let diff = to_i64(&diff);
         let mut result = vec![];
         for config_num in 0..choose(diff + n - 1, diff) {
             let diff_list = confignum_to_difflist(config_num, diff, n);

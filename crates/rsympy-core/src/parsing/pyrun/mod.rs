@@ -14,6 +14,8 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(super) mod derived;
+mod generators;
+pub(crate) mod glue;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
@@ -21,6 +23,8 @@ pub(crate) mod nodes;
 pub(crate) mod predicates;
 mod values;
 
+pub(crate) use classes::singleton;
+pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
@@ -29,6 +33,7 @@ use std::rc::Rc;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::generated::ClassId;
 use crate::plotting::numeric;
 
 use super::areas::Area;
@@ -58,6 +63,12 @@ pub(crate) static AREA: Area = Area {
     call_object: classes::call_object,
     ..Area::NONE
 };
+
+/// Forgets what Python code added to SymPy.
+pub(crate) fn reset() {
+    classes::reset();
+    multidispatch::reset();
+}
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
@@ -90,11 +101,10 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
     classes::index(o)
 }
 
-/// Writes to `sys.stdout`, which only `capture` and `capture_output` put
-/// anywhere.
-pub(in crate::parsing) fn print(text: &str) {
+/// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
+pub(crate) fn print(text: &str) {
     if !crate::ctx::write_out(text) {
-        not_ported("printing to the terminal");
+        print!("{text}");
     }
 }
 
@@ -174,6 +184,8 @@ impl Native {
     /// What it made is `lambda x: multiplier * x`.
     pub const MULTIPLY: &'static str =
         "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it returned makes these replacements in a string.
+    pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
     /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
     pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module
@@ -1214,6 +1226,28 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
     Code(Scope::of_eval(names)).eval(n)
 }
 
+thread_local! {
+    /// What `var` bound since a [`Session`] looked.
+    static INJECTED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `sympy.var`: binds these in the module that calls it.
+pub(in crate::parsing) fn inject(symbols: &Obj) {
+    let name = match symbols {
+        Obj::Expr(e) => e.name().map(str::to_string),
+        Obj::UndefFunction(f) => Some(f.name.to_string()),
+        many => return items(many).for_each(|o| inject(&o)),
+    };
+    if let Some(name) = name {
+        INJECTED.with_borrow_mut(|v| v.push((name, symbols.clone())));
+    }
+}
+
+/// The same for one name.
+pub(in crate::parsing) fn inject_as(name: &str, o: Obj) {
+    INJECTED.with_borrow_mut(|v| v.push((name.to_string(), o)));
+}
+
 /// Statements that run one after the other, as at Python's prompt.
 pub struct Session {
     code: Code,
@@ -1263,6 +1297,9 @@ impl Session {
                     None
                 }
             });
+            for (name, o) in INJECTED.take() {
+                self.bind(&name, o);
+            }
             let mut found = Found::default();
             body.iter().for_each(|s| found.node(s));
             body.iter().for_each(|s| changed(s, &mut found.assigned));
@@ -1339,6 +1376,22 @@ impl Names for Code {
         ev.names.expression(n)
     }
 
+    fn result(f: &Obj, v: Obj) -> Obj {
+        generators::result(f, v)
+    }
+
+    fn change(&mut self, id: &str, value: Obj) -> bool {
+        let mut at = Some(self.0.clone());
+        while let Some(s) = at {
+            if s.names.borrow().iter().any(|(n, _)| n == id) {
+                s.set(id, value);
+                return true;
+            }
+            at = s.outer.clone();
+        }
+        false
+    }
+
     /// `super()`: the class whose body defines the running function, and
     /// the function's first argument.
     fn call_super(&mut self) -> Option<Obj> {
@@ -1355,6 +1408,16 @@ impl Names for Code {
             at = s.outer.clone();
         }
         raise(ErrorKind::RuntimeError, "super(): __class__ cell not found")
+    }
+
+    fn call_eval(&mut self, source: &str) -> Option<Obj> {
+        // (leading blanks are dropped)
+        let module = super::parser::parse_module(source.trim_start_matches([' ', '\t']));
+        let body = module.borrow().children("body");
+        match body.as_slice() {
+            [s] if ast::kind(s) == Kind::ExprStmt => Some(self.eval(&s.borrow().child("value"))),
+            _ => raise(ErrorKind::SyntaxError, "invalid syntax"),
+        }
     }
 }
 
@@ -1579,6 +1642,7 @@ impl Code {
             }
             Kind::Raise => self.raise(&node),
             Kind::Try => return self.try_(&node),
+            Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
                 if !self.eval(&node.child("test")).truthy() {
                     raise(ErrorKind::AssertionError, "");
@@ -1710,7 +1774,8 @@ impl Code {
                 l.borrow_mut().extend(more);
                 old.clone()
             }
-            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_) | Obj::Matrix(_), _) => {
+            // (matrices have no operators of this kind)
+            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
             _ => eval::binop(op, &old, &v),
@@ -1775,6 +1840,49 @@ impl Code {
                 None if v.is_type() => not_ported("raising an exception of this class"),
                 None => type_error("exceptions must derive from BaseException"),
             },
+        }
+    }
+
+    /// `with`, for the context managers of SymPy.
+    fn with(&mut self, managers: &[N], body: &[N]) -> Flow {
+        let [first, rest @ ..] = managers else {
+            return self.block(body);
+        };
+        let first = first.borrow();
+        let call = first.child("context_expr");
+        let call = call.borrow();
+        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
+            not_ported("this with statement");
+        }
+        let manager = self.eval(&call.child("func"));
+        let Obj::Entry(manager) = &manager else {
+            not_ported("this with statement");
+        };
+        let mut args = vec![];
+        for a in call.children("args") {
+            match ast::kind(&a) {
+                Kind::Starred => args.extend(items(&self.eval(&a.borrow().child("value")))),
+                _ => args.push(self.eval(&a)),
+            }
+        }
+        let flag = || args.first().is_none_or(Obj::truthy);
+        let mut run = || self.with(rest, body);
+        match manager.target {
+            "sympy.assumptions.assume.assuming" => {
+                let facts = args.iter().map(eval::sympify_expr).collect();
+                crate::assumptions::assuming(facts, run)
+            }
+            "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
+            "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
+            "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
+            // (rsympy has no warnings)
+            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
+            "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
+                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Err(e) if is_caught(&e, &args[0]) => Flow::Next,
+                Err(e) => reraise(e),
+            },
+            name => not_ported(format!("with {name}")),
         }
     }
 
@@ -1902,6 +2010,17 @@ fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
         }
         Obj::PyRange(a, b, c) => {
             Box::new(super::pyobj::py_range(*a, *b, *c).map(|i| Obj::Int(Int::from(i))))
+        }
+        Obj::Expr(e) if super::routes_sets::gives_items(e) => {
+            Box::new(super::routes_sets::iterate(e))
+        }
+        Obj::Expr(e) if e.is_cls(ClassId::RecursiveSeq) => {
+            let (e, mut at) = (e.clone(), e.arg(4).clone());
+            Box::new(std::iter::from_fn(move || {
+                let v = crate::series::sequences::coeff(&e, &at);
+                at = crate::ops::add(&at, &crate::numbers::s::one());
+                Some(Obj::Expr(v))
+            }))
         }
         o => Box::new(dispatch::iterate(o).into_iter()),
     }

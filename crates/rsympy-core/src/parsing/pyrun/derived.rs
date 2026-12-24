@@ -54,7 +54,7 @@ pub(super) fn function_class(target: &str) -> Option<C> {
     // (those whose `__new__` is Function's)
     matches!(
         c,
-        C::Abs | C::Re | C::Im | C::Sign | C::Tanh | C::Sin | C::Cos | C::Gamma
+        C::Abs | C::Re | C::Im | C::Sign | C::Tanh | C::Sin | C::Cos | C::Gamma | C::Mod
     )
     .then_some(c)
 }
@@ -407,8 +407,10 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
         type_error(format!("{} takes {v:?} arguments ({n} given)", c.name));
     }
     let args: Vec<Obj> = args.pos.iter().map(sympified).collect();
-    let is_float = |o: &Obj| matches!(o, Obj::Expr(e) if e.has_cls(C::Float));
-    if evaluate && args.iter().any(is_float) {
+    // (`_should_evalf` looks into a sum only)
+    let is_float = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_cls(C::Float) || e.is_Add() && e.has_cls(C::Float));
+    let of_function = matches!(target, FUNCTION | DEFINED) || function_class(target).is_some();
+    if evaluate && !of_function && args.iter().any(is_float) {
         not_ported("a function of Python code at a Float");
     }
     if evaluate {
@@ -418,30 +420,60 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
                 (!matches!(v, Obj::None)).then_some(v)
             }
             (None, Some(h)) => {
-                let plain: Option<Vec<_>> = args.iter().map(|a| a.as_expr().cloned()).collect();
+                let expr = |a: &Obj| a.as_expr().cloned().or_else(|| super::nodes::node(a));
+                let plain: Option<Vec<_>> = args.iter().map(expr).collect();
                 let Some(plain) = plain else {
                     not_ported(format!("{}.eval of this", c.name));
                 };
-                h.eval(&plain).map(Obj::Expr)
+                let mut v = h.eval(&plain);
+                if h.class_id() == C::Mod {
+                    let other = |e: &crate::Expr| {
+                        e.is_cls(C::Mod)
+                            && super::nodes::object(e)
+                                .is_none_or(|o| classes::known_instance(&o, class) != Some(true))
+                    };
+                    // (it looks for objects of `cls`)
+                    if plain.iter().any(|e| e.args().iter().chain([e]).any(other)) {
+                        not_ported(format!("{}.eval of another Mod", c.name));
+                    }
+                    // (and makes them: here one with these args)
+                    v = v.filter(|e| !(e.is_cls(C::Mod) && e.args() == plain));
+                    if v.as_ref().is_some_and(|e| e.has_cls(C::Mod)) {
+                        not_ported(format!("{}.eval that gives a Mod", c.name));
+                    }
+                }
+                v.map(Obj::Expr)
             }
             (None, None) => None,
         };
         if let Some(v) = value {
             // `_sympify(result)`, in Function's __new__ and not Application's
-            let of_function =
-                matches!(target, FUNCTION | DEFINED) || function_class(target).is_some();
             return match of_function && !classes::is_basic_object(&v) {
                 true => Obj::Expr(eval::sympify_strict(&v)),
                 false => v,
             };
         }
     }
+    let precisions: Option<Vec<i64>> = (args.iter())
+        .map(|a| Some(functions::application::function_should_evalf(a.as_expr()?)))
+        .collect();
     let nargs = nargs_set(nargs);
-    Obj::Inst(Instance::of(
+    let made = Obj::Inst(Instance::of(
         class.clone(),
         Obj::tuple(args),
         vec![("nargs", nargs)],
-    ))
+    ));
+    // `result.evalf(prec_to_dps(max(precisions)))`
+    match precisions {
+        Some(p) if evaluate && of_function && p.iter().min().is_some_and(|p| *p > 0) => {
+            let dps = rsympy_mpf::prec_to_dps(*p.iter().max().expect("not empty"));
+            let e = super::nodes::node(&made)
+                .unwrap_or_else(|| not_ported("a function of Python code at a Float"));
+            let v = crate::evalf::evalf(&e, dps);
+            super::nodes::object(&v).unwrap_or(Obj::Expr(v))
+        }
+        _ => made,
+    }
 }
 
 fn function_of(o: &Obj) -> Option<&super::Function> {
@@ -694,7 +726,7 @@ pub(super) fn print(printer: &str, method: &str, o: &Obj) -> Option<String> {
     let args = i.args();
     let known = match base(&c)? {
         LATTICE => true,
-        "sympy.core.basic.Basic" => true,
+        "sympy.core.basic.Basic" | "sympy.core.expr.Expr" => true,
         t => matches!(t, FUNCTION | DEFINED) || function_class(t).is_some(),
     };
     if !known || classes::own_attribute(&c, "func").is_some() {
@@ -1040,6 +1072,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![b],
                 vec![("method".into(), method.clone())],
             )
+        }
+        (Native::REPLACE, [reps]) => {
+            given(1, &args);
+            crate::parsing::utilities::replaced(reps, args.pos.remove(0))
         }
         (Native::REGISTER | Native::DISPATCH, _) => {
             given(1, &args);

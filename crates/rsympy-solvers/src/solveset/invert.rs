@@ -80,6 +80,7 @@ fn apply(cls: &FunctionClass, x: &Expr) -> Expr {
     match cls {
         FunctionClass::Defined(c) => call(*c, vec![x.clone()]),
         FunctionClass::Undefined(f) => call_undefined(f, vec![x.clone()]),
+        FunctionClass::Python(_) => cls.call(vec![x.clone()]),
     }
 }
 

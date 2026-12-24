@@ -85,7 +85,7 @@ fn rec_degree_in(g: &[El], v: usize, i: usize, j: usize) -> i64 {
     g.iter()
         .map(|c| rec_degree_in(c.list(), v - 1, i + 1, j))
         .max()
-        .unwrap_or(NINF)
+        .unwrap_or_else(|| raise(Kind::ValueError, "max() iterable argument is empty"))
 }
 
 fn check_index(j: i64, u: usize) -> usize {

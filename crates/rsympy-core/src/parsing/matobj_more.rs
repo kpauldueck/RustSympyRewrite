@@ -119,7 +119,7 @@ pub(super) fn attribute(m: &Mat, name: &str) -> Option<Obj> {
     })
 }
 
-const METHODS: [&str; 16] = [
+const METHODS: [&str; 17] = [
     "__getitem__",
     "__matmul__",
     "__rmatmul__",
@@ -136,6 +136,7 @@ const METHODS: [&str; 16] = [
     "companion",
     "connected_components_decomposition",
     "strongly_connected_components_decomposition",
+    "table",
 ];
 
 pub(super) fn has_method(name: &str) -> bool {
@@ -157,6 +158,59 @@ fn upper(args: &mut Args) -> bool {
 fn permutation_matrix(blocks: &[Vec<usize>]) -> Expr {
     let p = perm::permutation(blocks.concat());
     mex::try_construct(C::PermutationMatrix, vec![p]).expect("a class")
+}
+
+/// `m.table(printer, rowstart, rowend, rowsep, colsep, align)`.
+fn table(m: &Mat, mut args: Args) -> Obj {
+    let names = ["printer", "rowstart", "rowend", "rowsep", "colsep", "align"];
+    let [printer, options @ ..] = args.bind(names, 1);
+    let printer = printer.expect("required");
+    if m.rows() == 0 || m.cols() == 0 {
+        return Obj::str("[]");
+    }
+    let mut defaults = ["[", "]", "\n", ", ", "right"].into_iter();
+    let [rowstart, rowend, rowsep, colsep, align] = options.map(|o| {
+        let default = defaults.next().expect("five");
+        match o {
+            None => default.to_string(),
+            Some(Obj::Str(s)) => s.to_string(),
+            Some(_) => not_ported("Matrix.table with these options"),
+        }
+    });
+    let mut rows: Vec<Vec<String>> = (0..m.rows())
+        .map(|i| {
+            (0..m.cols())
+                .map(|j| {
+                    let args = vec![Obj::Expr(m.get(i, j))];
+                    match super::dispatch::method(&printer, "_print", args, vec![]) {
+                        Obj::Str(s) => s.to_string(),
+                        _ => not_ported("a printer that gives no text"),
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let widths: Vec<usize> = (0..m.cols())
+        .map(|j| rows.iter().map(|r| r[j].chars().count()).max().unwrap_or(0))
+        .collect();
+    for row in &mut rows {
+        for (s, width) in row.iter_mut().zip(&widths) {
+            let room = width - s.chars().count();
+            let left = match align.as_str() {
+                "left" | "<" => 0,
+                "right" | ">" => room,
+                // (Python's `str.center`)
+                "center" | "^" => room / 2 + (room & width & 1),
+                _ => raise(ErrorKind::KeyError, "align"),
+            };
+            *s = format!("{}{s}{}", " ".repeat(left), " ".repeat(room - left));
+        }
+    }
+    let rows: Vec<String> = rows
+        .iter()
+        .map(|r| format!("{rowstart}{}{rowend}", r.join(&colsep)))
+        .collect();
+    Obj::str(&rows.join(&rowsep))
 }
 
 /// The methods only this file knows.
@@ -236,6 +290,7 @@ pub(super) fn method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 .collect();
             pair(permutation_matrix(&blocks), blockmatrix::from_rows(rows))
         }
+        "table" => table(m, args),
         _ => not_ported(format!("the method {name} of a matrix")),
     }
 }

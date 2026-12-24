@@ -1,6 +1,5 @@
 //! The printers for the objects of `sympy.polys`, and for a `Cycle`.
 
-use std::rc::Rc;
 use std::sync::Arc;
 
 use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
@@ -15,7 +14,7 @@ use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
 use crate::categories::grids;
 use crate::combinatorics::perm;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::holonomic::ring::Ring;
@@ -121,40 +120,16 @@ impl StrPrinter {
     }
 
     /// `self._print(c)` for an element of `k`.
-    fn print_elem(&self, k: &Dom, c: &El) -> String {
+    pub(super) fn print_elem(&self, k: &Dom, c: &El) -> String {
         match c {
-            El::Int(n) => n.to_string(),
-            El::Ff(n) => {
-                let Dom::FF(f) = k else {
-                    unreachable!("an element of GF(p)")
-                };
-                format!("{n} mod {}", f.modulus)
-            }
-            El::Rat(q) if q.denom().is_one() => q.numer().to_string(),
-            El::Rat(q) => format!("{}/{}", q.numer(), q.denom()),
+            // _print_GaussianElement
             El::GaussZ(z) => format!("({} + {}*I)", z.0, z.1),
-            El::GaussQ(z) => {
-                let part = |q| self.print_elem(&Dom::QQ, &El::Rat(q));
-                format!("({} + {}*I)", part(z.0.clone()), part(z.1.clone()))
-            }
+            El::GaussQ(z) => format!("({} + {}*I)", z.0, z.1),
             El::Ex(_) if k.is_ex() => format!("EX({})", domains::ex(c)),
-            El::Ex(_) => self.print(&to_sympy(k, c)),
+            El::Ex(_) | El::Ext(_) => self.print(&to_sympy(k, c)),
             El::Poly(p) => self.print_PolyElement(p),
             El::Frac(f) => self.print_FracElement(f),
-            El::Real(x) if let Dom::RR(prec) = k => {
-                // `str(mpf)`, with the digits of the element's context
-                let digits = rsympy_mpf::prec_to_dps(*prec);
-                rsympy_mpf::to_str(x, digits, true, None, None, false)
-            }
-            El::Cplx(z) if let Dom::CC(prec) = k => {
-                let digits = rsympy_mpf::prec_to_dps(*prec);
-                let text = rsympy_mpf::mpc_to_str(z, digits, true, None, None, false);
-                format!("({text})")
-            }
-            El::Real(_) | El::Cplx(_) => not_ported("str() of an mpmath number"),
-            El::Ext(_) => self.print(&to_sympy(k, c)),
-            El::Alg(v) if let Dom::Alg(f) = k => routes_agca::anp_repr(&Dom::QQ, v, &f.modulus),
-            El::Alg(_) | El::List(_) => not_ported("str() of an ANP"),
+            c => domains::elem_text(k, c, false),
         }
     }
 
@@ -340,6 +315,11 @@ fn elem_precedence(k: &Dom, c: &El) -> f64 {
 /// The objects of `sympy.polys` in LaTeX.
 #[allow(non_snake_case)]
 impl LatexPrinter {
+    /// `emptyPrinter(o)` for an object whose `str` this is.
+    fn empty_printer(&self, text: String) -> String {
+        self.print_obj(&super::Obj::Str(text))
+    }
+
     fn latex_elem(&self, k: &Dom, c: &El) -> String {
         match c {
             El::Int(n) => n.to_string(),
@@ -373,12 +353,7 @@ impl LatexPrinter {
                     false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
                 }
             }
-            // emptyPrinter
-            c => {
-                let c = (k.clone(), c.clone());
-                let text = super::Obj::Other(Obj::Elem(Rc::new(c))).py_str();
-                self.print_obj(&super::Obj::Str(text))
-            }
+            c => self.empty_printer(domains::elem_text(k, c, false)),
         }
     }
 
@@ -403,8 +378,7 @@ impl LatexPrinter {
                 let (k, v) = over(r);
                 format!(r"{k}\left({v}\right)")
             }
-            // emptyPrinter
-            k => self.print_obj(&super::Obj::Str(domains::name(k))),
+            k => self.empty_printer(domains::name(k)),
         }
     }
 
@@ -457,6 +431,16 @@ impl LatexPrinter {
                     .map(|x| self.print_obj(&obj_from_py(x)))
                     .collect();
                 format!(r"\left( {}\right)", items.join(r", \  "))
+            }
+            // _print_Basic
+            Obj::Inst(i) if i.path() == "sympy.combinatorics.perm_groups.PermutationGroup" => {
+                let args = i.args();
+                let args: Vec<String> = args
+                    .iter()
+                    .map(|x| self.print_obj(&obj_from_py(x)))
+                    .collect();
+                let args = args.join(", ");
+                format!(r"\operatorname{{PermutationGroup}}\left({args}\right)")
             }
             // _print_Cycle
             o => match cycle_array(o) {
@@ -594,10 +578,9 @@ impl PrettyPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> Pict {
         match o {
             Obj::Domain(k) => self.pretty_domain(k),
-            Obj::Dmp(_) => no_ring(),
-            // emptyPrinter
+            // (only the elements of rings and fields have a method)
             Obj::Elem(e) if !matches!(e.1, El::Poly(_) | El::Frac(_)) => {
-                Pict::from(super::Obj::Other(o.clone()).py_str())
+                Pict::from(domains::elem_text(&e.0, &e.1, false))
             }
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))

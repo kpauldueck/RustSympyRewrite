@@ -66,6 +66,23 @@ use crate::numbers::s as S;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::printers::python_class;
 use crate::parsing::protocol::handles;
+use crate::polys::domains;
+
+/// `e.base**e.exp` for a method that prints a power, which `exp(x)` can be
+/// too; an object of another class has no `exp`.
+pub(crate) fn power_of(e: &Expr) -> Expr {
+    if e.is_cls(C::Pow) {
+        return e.clone();
+    }
+    if !e.is_cls(C::Exp) {
+        let class = e.class_name();
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute 'exp'"),
+        );
+    }
+    crate::power::from_args(&S::exp1(), e.arg(0))
+}
 
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
 /// print Python's containers and numbers, and classes.
@@ -125,7 +142,10 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         },
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         // (derived from a namedtuple)
-        Py::Inst(i) if i.path().starts_with("sympy.physics.mechanics.loads.") => {
+        Py::Inst(i)
+            if i.path().starts_with("sympy.physics.mechanics.loads.")
+                || i.path() == crate::physics::mechanics::inertia::INERTIA =>
+        {
             Obj::Tuple(all(&crate::parsing::dispatch::iterate(o)))
         }
         Py::Array(_)
@@ -214,10 +234,7 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
-            // GaussianElement.__str__
-            Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
-                str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
-            }
+            Obj::Other(crate::parsing::Obj::Elem(e)) => domains::elem_text(&e.0, &e.1, false),
             Obj::Other(o)
                 if handles(o).is_some()
                     || python_class(o).is_some()
@@ -238,16 +255,10 @@ impl Obj {
     pub(crate) fn py_repr(&self) -> String {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
+            Obj::Other(crate::parsing::Obj::Elem(e)) => domains::elem_text(&e.0, &e.1, true),
             Obj::Other(o) if handles(o).is_some() || python_class(o).is_some() => {
                 crate::physics::py::repr(o)
             }
-            Obj::Other(crate::parsing::Obj::Elem(e)) => match (&e.0, &e.1) {
-                (Dom::FF(f), El::Ff(n)) => crate::polys::domains::modular_repr(f, n),
-                (_, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
-                (_, El::GaussZ(z)) => format!("ZZ_I({}, {})", z.0, z.1),
-                (_, El::GaussQ(z)) => format!("QQ_I({}, {})", z.0, z.1),
-                _ => self.py_str(),
-            },
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             Obj::Other(o @ (crate::parsing::Obj::Inst(_) | crate::parsing::Obj::Py(_))) => {
                 crate::physics::py::repr(o)
@@ -266,6 +277,11 @@ fn comma_reprs(v: &[Obj]) -> String {
 /// `str(e)`: `sstr(e, order=None)` with a printer of its own.
 pub(crate) fn str_of(e: &Expr) -> String {
     str::sstr(e)
+}
+
+/// `StrPrinter()._print(c)` for an element of `k`.
+pub(crate) fn elem_str(k: &Dom, c: &El) -> String {
+    str::StrPrinter::new(str::StrSettings::default()).print_elem(k, c)
 }
 
 /// `default_sort_key(item)` for a Python object.
@@ -326,6 +342,36 @@ fn obj_sort_key(o: &Obj) -> SortKey {
                     vec![SortKey::Str(crate::physics::py::str(o))],
                 ),
             }
+        }
+        Obj::Other(crate::parsing::Obj::Elem(e)) => {
+            // (a PolyElement is a dict)
+            fn elem_key(
+                k: &Dom,
+                c: &El,
+                key: &dyn Fn(i64, &str, Vec<SortKey>) -> SortKey,
+            ) -> SortKey {
+                match c {
+                    El::Poly(p) => {
+                        let number = |i: &i64| compare::default_sort_key(&Expr::integer(*i), None);
+                        let item = |(m, c): (&Vec<i64>, &El)| {
+                            let m = key(10, "tuple", m.iter().map(number).collect());
+                            key(10, "tuple", vec![m, elem_key(&p.ring.domain, c, key)])
+                        };
+                        let mut items: Vec<SortKey> = p.d.iter().map(item).collect();
+                        compare::py_sort_by(&mut items, compare::key_lt);
+                        key(10, "PolyElement", items)
+                    }
+                    El::Frac(_) => {
+                        let text = SortKey::Str(domains::elem_text(k, c, false));
+                        key(0, "FracElement", vec![text])
+                    }
+                    El::Int(_) | El::Rat(_) => {
+                        compare::default_sort_key(&domains::to_sympy(k, c), None)
+                    }
+                    _ => not_ported("default_sort_key of an element of this domain"),
+                }
+            }
+            elem_key(&e.0, &e.1, &key)
         }
         Obj::Other(_) => not_ported("default_sort_key of an object of sympy.polys"),
         Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),

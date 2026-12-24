@@ -21,6 +21,7 @@ import importlib
 import io
 import json
 import multiprocessing
+import multiprocessing.connection
 import multiprocessing.pool
 import os
 import pathlib
@@ -721,12 +722,200 @@ class Problems:
         return code
 
 
+    # -- calculus
+
+    def integrand(self):
+        x = self.p("x", "x", "x", "2*x", "x**2", "a*x", "x + 1")
+        f = self.p("sin", "cos", "exp", "log", "sqrt", "tan", "atan", "sinh", "cosh", "erf", "asin", "sec")
+        g = self.p("sin", "cos", "exp", "log")
+        p = self.poly("x", 2)
+        return self.p(
+            self.poly("x", 4), self.ratio(), self.ratio(), f"({self.poly('x', 3)})/({self.poly('x', 4)})",
+            f"{f}({x})", f"x*{f}({x})", f"({p})*{f}({x})", f"{f}({x})**{self.p('2', '3', '-1', '-2')}",
+            f"{f}({x})*{g}(x)", f"exp({self.p('-', '')}x)*{f}({x})", f"{f}({x})/x", f"x**{self.p('n', 'a', '1/2', '-3/2')}*{g}(x)",
+            f"1/(x**2 + {self.p('1', 'a', 'a**2', '4', '-1', 'x')})", f"1/sqrt({self.p('1 - x**2', 'x**2 + 1', 'x**2 - 4', 'a**2 - x**2', 'x', 'x + 1')})",
+            f"sqrt({self.p('1 - x**2', 'x**2 + 1', 'x + 1', '4*x + 3')})", f"sin(x)**{self.p('2', '3', '4')}*cos(x)**{self.p('1', '2', '3')}",
+            f"exp({self.p('-x**2', 'x**2', '-a*x**2', 'I*x', '-x**2/2')})", f"log({p})", f"1/(1 + {g}(x))", f"x**2*exp(-x)/{self.p('2', 'pi', 'a')}",
+            f"Abs({self.p('x', 'x - 1', 'x**2 - 1')})", f"Piecewise(({p}, x < 1), ({self.e(1)}, True))",
+            f"DiracDelta(x{self.p('', ' - 1')})*{g}(x)", f"Heaviside(x{self.p('', ' - 1')})*{p}", f"{self.e(2)}", f"x**y", f"f(x).diff(x)*{self.p('1', 'f(x)')}")
+
+    def integrals(self):
+        e = self.integrand()
+        ends = self.p(("0", "1"), ("0", "1"), ("0", "pi"), ("0", "oo"), ("-oo", "oo"), ("1", "2"), ("-1", "1"),
+                      ("0", "a"), ("a", "b"), ("1", "oo"), ("0", "x"), ("-pi", "pi"), ("0", "2*pi"), ("x", "1"))
+        lims = f"(x, {ends[0]}, {ends[1]})"
+        return self.p(
+            f"integrate({e}, x)", f"integrate({e}, x)", f"integrate({e}, x)", f"integrate({e}, {lims})",
+            f"integrate({e}, {lims})", f"integrate({e}, {lims})", f"integrate({e}, {lims}, conds='none')",
+            f"integrate({self.poly('xy', 2)}, {self.p('x', '(x, 0, y)')}, {self.p('y', '(y, 0, 1)')})",
+            f"Integral({e}, {lims}).{self.p('evalf()', 'n(5)', 'doit()', 'diff(a)', 'free_symbols', 'as_sum(3)', 'is_zero', 'has(a)')}",
+            f"Integral({e}, {lims}).{self.p('transform(x, 2*x)', 'transform(x, x + 1)', 'subs(a, 2)', 'function', 'limits', 'simplify()', 'expand()', 'principal_value()')}",
+            f"manualintegrate({e}, x)", f"ratint({self.ratio()}, x)", f"heurisch({e}, x)", f"integral_steps({e}, x)",
+            f"laplace_transform({self.p('t', 't**2', 'exp(-a*t)', 'sin(a*t)', 't*exp(-t)', 'cos(t)', 'Heaviside(t - 1)', '1', 'sinh(t)', 't**(1/2)')}, t, s{self.p('', ', noconds=True')})",
+            f"inverse_laplace_transform({self.p('1/s', '1/(s + 1)', '1/s**2', 's/(s**2 + 4)', '1/(s**2 + 2*s + 5)', 'exp(-s)/s', '1/(s*(s + a))')}, s, t)",
+            f"fourier_transform({self.p('exp(-x**2)', 'exp(-a*x**2)', '1', 'exp(-Abs(x))', 'Heaviside(x)*exp(-x)')}, x, k)",
+            f"mellin_transform({self.p('exp(-x)', '1/(1 + x)', 'sin(x)', 'log(1 + x)', 'exp(-x**2)')}, x, s)",
+            f"integrate({self.poly('xy', 1)}*{self.p('sin(x)', 'exp(y)', 'exp(x*y)')}, x, y)",
+            f"polytope_integrate(Polygon((0, 0), (0, {self.p('1', '2')}), ({self.p('1', '3')}, 0)), {self.poly('xy', 2)})")
+
+    def limits(self):
+        e = self.p(self.e(2), self.ratio(), self.integrand(), f"({self.e(1)})/({self.e(1)})",
+                   f"({self.e(2)} - {self.num()})/x", f"(1 + {self.p('1', 'a', '2')}/x)**x", f"x**x", f"sin({self.e(1)})/x",
+                   f"(exp(x) - 1 - x)/x**{self.p('1', '2', '3')}", f"x*log({self.e(1)})")
+        at = self.p("0", "0", "0", "oo", "oo", "-oo", "1", "a", "pi", "pi/2", "2")
+        d = self.p("", "", "", ", '-'", ", '+-'", ", '+'")
+        n = self.p("3", "4", "5", "2", "6")
+        return self.p(
+            f"limit({e}, x, {at}{d})", f"limit({e}, x, {at}{d})", f"limit({e}, x, {at}{d})", f"limit({e}, x, {at}{d})",
+            f"Limit({e}, x, {at}{d}).doit()", f"({e}).limit(x, {at})", f"gruntz({e}, x, {at})",
+            f"series({e}, x, {self.p('0', '0', '1', 'oo', 'a')}, {n})", f"series({e}, x, 0, {n})", f"series({self.integrand()}, x, 0, {n})",
+            f"({e}).series(x, 0, {n}).removeO()", f"({e}).series(x, 0, {n}, dir='-')", f"({e}).nseries(x, n={n})",
+            f"({e}).as_leading_term(x)", f"({e}).leadterm(x)", f"({e}).aseries(x, n={n})", f"residue({e}, x, {self.p('0', '1', '-1', 'I')})",
+            f"O({e}, x)", f"O({e}, (x, oo))", f"{e} + O(x**{n})", f"({self.poly('x', 5)} + O(x**{n}))*({self.poly('x', 5)} + O(x**{n}))",
+            f"(({self.poly('x', 5)}) + O(x**{n}))**{self.p('2', '-1', '1/2')}", f"O({self.e(1)}).contains({self.e(1)})",
+            f"fps({e}, x).truncate({n})", f"fps({e}, x)", f"fourier_series({self.p('x', 'x**2', 'Abs(x)', 'sin(x)**2', 'exp(x)', 'Piecewise((0, x < 0), (1, True))')}, (x, -pi, pi)).truncate({self.p('2', '3')})",
+            f"limit_seq({self.p('(n + 1)/n', '(2*n**2 + 1)/(n**2 - n)', 'binomial(2*n, n)/4**n', '(-1)**n', 'n*sin(1/n)', '(1 + 1/n)**n')}, n)",
+            f"difference_delta({self.poly('n', 3)}, n)", f"differentiate_finite({e}, x)",
+            f"finite_diff_weights({self.p('1', '2')}, [{self.many(self.num, 2, 4)}], 0)",
+            f"singularities({e}, x)", f"is_increasing({self.poly('x', 3)}, Interval(0, 2))", f"stationary_points({self.poly('x', 3)}, x)",
+            f"maximum({self.poly('x', 3)}, x, Interval(-1, 2))", f"continuous_domain({e}, x, S.Reals)", f"function_range({self.poly('x', 2)}, x, S.Reals)",
+            f"periodicity({e}, x)", f"euler_equations(f(x).diff(x)**2/2 - {self.p('f(x)**2', 'x*f(x)', 'f(x)')}, f(x), x)")
+
+    def summing(self):
+        t = self.p(self.poly("k", 3), f"{self.num()}**k", "1/k", "1/k**2", "1/k**3", "x**k", "x**k/factorial(k)", "k*x**k", "(-1)**k/k", "1/(k*(k + 1))",
+                   "binomial(n, k)", "k*binomial(n, k)", "binomial(n, k)*x**k", "1/factorial(k)", "(-1)**k*x**(2*k)/factorial(2*k)", "sin(k*x)", "k**a", "a**k",
+                   f"1/({self.poly('k', 2)})", "harmonic(k)", "f(k)", f"({self.poly('k', 2)})*2**k", "1/(k**2 + 1)", self.e(1).replace("x", "k"), "(-1/2)**k", "k**2/3**k")
+        ends = self.p("(k, 1, n)", "(k, 0, n)", "(k, 1, oo)", "(k, 0, oo)", "(k, 1, 10)", "(k, 0, 5)", "(k, a, b)", "(k, 1, n - 1)", "(k, n, 2*n)", "(k, 2, oo)", "(k, 3, 1)")
+        return self.p(
+            f"summation({t}, {ends})", f"summation({t}, {ends})", f"summation({t}, {ends})", f"Sum({t}, {ends}).doit()", f"product({t}, {ends})", f"Product({t}, {ends}).doit()",
+            f"Sum({t}, {ends}).{self.p('evalf()', 'n(5)', 'is_convergent()', 'is_absolutely_convergent()', 'diff(x)', 'free_symbols', 'reverse_order(0)', 'change_index(k, k + 1)', 'euler_maclaurin()', 'simplify()', 'is_zero', 'subs(n, 3)', 'subs(n, 3).doit()', 'expand()', 'factor()', 'rewrite(Product)')}",
+            f"Product({t}, {ends}).{self.p('evalf()', 'is_convergent()', 'rewrite(Sum)', 'simplify()', 'reverse_order(0)', 'free_symbols')}",
+            f"gosper_sum({t}, {ends})", f"hyperexpand(hyper([{self.many(self.num, 0, 2)}], [{self.many(self.num, 0, 1)}], {self.p('x', '1', '-1', 'x**2')}))",
+            f"Sum({t}, {ends}) + Sum({t}, {ends})", f"summation({self.poly('kx', 2)}, (k, 1, x), (x, 1, n))",
+            f"sequence({self.poly('k', 2)}, (k, 0, {self.p('5', 'oo')}))[:4]", f"SeqFormula({self.poly('n', 2)}, (n, 0, 9)) + SeqPer(({self.many(self.num, 1, 3)},), (n, 0, 9))")
+
+    def set_(self, d=1):
+        if d > 0 and self.chance(.5):
+            a, b = self.set_(d - 1), self.set_(d - 1)
+            return self.p(f"Union({a}, {b})", f"Intersection({a}, {b})", f"Complement({a}, {b})", f"SymmetricDifference({a}, {b})", f"ProductSet({a}, {b})")
+        ends = sorted(self.r.sample(["-oo", "-2", "0", "1/2", "1", "2", "3", "5", "oo"], 2), key=lambda t: float(eval(t.replace("oo", "1e9"))))
+        return self.p(
+            f"Interval({ends[0]}, {ends[1]}, {self.p('True', 'False')}, {self.p('True', 'False')})", f"Interval({ends[0]}, {ends[1]})", f"FiniteSet({self.many(self.num, 1, 4)})",
+            f"FiniteSet({self.many(lambda: self.e(1), 1, 3)})", "S.Reals", "S.Integers", "S.Naturals", "S.Naturals0", "S.Rationals", "S.Complexes", "EmptySet",
+            f"Range({self.r.randint(-5, 5)}, {self.r.randint(-9, 20)}, {self.p('1', '2', '-1', '3')})", f"Range({self.p('0, oo', '-oo, 0', '1, oo, 2', '0, -oo, -3')})",
+            f"ImageSet(Lambda(n, {self.p('2*n', 'n**2', '2*n + 1', 'n*pi', '2*n*pi + pi/2', '1/n')}), {self.p('S.Integers', 'S.Naturals', 'Range(4)')})",
+            f"ConditionSet(x, {self.p('x > 1', 'Eq(sin(x), 0)', 'x**2 < 2')}, {self.p('S.Reals', 'S.Integers', 'Interval(0, 5)')})", "Interval(a, b)", "Interval(0, a)")
+
+    def set_methods(self):
+        a, b = self.set_(self.p(0, 1, 1)), self.set_(self.p(0, 0, 1))
+        return self.p(
+            self.set_(2), f"({a}).{self.p('union', 'intersect', 'is_subset', 'is_disjoint', 'is_superset', 'is_proper_subset', 'symmetric_difference')}({b})",
+            f"({a}).{self.p('complement(S.Reals)', 'boundary', 'closure', 'interior', 'measure', 'inf', 'sup', 'is_open', 'is_closed', 'is_empty', 'is_finite_set', 'is_iterable', 'as_relational(x)', 'powerset()', 'kind', 'free_symbols', 'is_countable')}",
+            f"({a}).contains({self.p(self.num(), self.e(1))})", f"({self.num()}) in ({a})", f"({a}) - ({b})", f"({a}) & ({b})", f"({a}) | ({b})", f"({a}) == ({b})",
+            f"imageset(x, {self.p(self.e(1), self.poly('x', 2))}, {a})", f"list(({a}))[:3]" if "oo" not in a and "S." not in a else f"({a}).subs(a, 1)", f"simplify({a})", f"len({a})")
+
+
+    # -- every method and function there is
+
+    def thing(self):
+        """An object of one of many classes."""
+        m, n = self.r.randint(-6, 12), self.r.randint(2, 9)
+        return self.p(
+            self.e(1), self.e(2), self.e(2), "x", "pi", "I", "oo", "-oo", "zoo", "nan", "S.Half", "E", "GoldenRatio", "S.EulerGamma",
+            f"Integer({m})", f"Rational({m}, {n})", f"Float('{m}.{n}')", "sqrt(2)", "x + 1", "x*y", "x**2", "2*x*y + 3", "exp(x)", "sin(x)", "f(x)", "f(x).diff(x)",
+            f"Poly({self.poly('x', 3)}, x)", f"Poly({self.poly('x', 3)}, x)", f"Poly({self.poly('xy', 2)}, x, y)", f"Poly({self.poly('x', 3)}, x, modulus=5)", "Poly(x**2 + sqrt(2), x, extension=True)",
+            f"PurePoly({self.poly('x', 2)}, x)", f"groebner([{self.poly('xy', 2)}, {self.poly('xy', 1)}], x, y)", "CRootOf(x**5 - x + 1, 0)", "RootSum(x**3 + x + 1, Lambda(x, log(x)))",
+            self.mat(2, 2), self.mat(3, 3, True), self.mat(2, 2, True), self.mat(2, 3), self.mat(3, 1), f"SparseMatrix({n}, {n}, {{(0, 0): 1, (1, 1): x}})", "eye(3)", "zeros(2, 3)",
+            "MatrixSymbol('A', 2, 2)", "MatrixSymbol('A', n, n)", "MatrixSymbol('A', 2, 2)*MatrixSymbol('B', 2, 2)", "MatrixSymbol('A', 2, 2) + MatrixSymbol('B', 2, 2)", "MatrixSymbol('A', 2, 2).T", "MatrixSymbol('A', 2, 2).I", "Identity(2)", "ZeroMatrix(2, 3)", "OneMatrix(2, 2)",
+            "Trace(MatrixSymbol('A', 2, 2))", "BlockMatrix([[Identity(2), ZeroMatrix(2, 2)]])", "DiagonalMatrix(MatrixSymbol('A', 2, 2))", "HadamardProduct(MatrixSymbol('A', 2, 2), MatrixSymbol('B', 2, 2))", "KroneckerProduct(MatrixSymbol('A', 2, 2), MatrixSymbol('B', 2, 2))", "MatrixSymbol('A', 2, 2)[0, 1]", "FunctionMatrix(2, 2, Lambda((x, y), x + y))",
+            f"Integral({self.integrand()}, x)", f"Integral({self.poly('x', 2)}, (x, 0, {self.p('1', 'a', 'oo')}))", "Integral(x*y, (x, 0, 1), (y, 0, x))", f"Sum({self.poly('k', 2)}, (k, 1, {self.p('n', '5', 'oo')}))", "Product(k, (k, 1, n))",
+            f"Limit(sin(x)/x, x, 0)", "Derivative(f(x), x, 2)", "Derivative(x**2*y, x, y)", "Subs(f(x).diff(x), x, 0)", f"O(x**{n})", f"x + O(x**{n})", "O(1/x, (x, oo))", "fps(exp(x), x)", "fourier_series(x, (x, -pi, pi))",
+            "sequence(n**2, (n, 0, oo))", "SeqPer((1, 2, 3), (n, 0, 10))", "SeqFormula(n**2, (n, 0, 5)) + SeqPer((1, 2), (n, 0, 5))", "RecursiveSeq(f(n - 1) + f(n - 2), f(n), n, [0, 1])",
+            self.set_(0), self.set_(0), self.set_(1), "S.Reals**2", "PowerSet(FiniteSet(1, 2))", "ComplexRegion(Interval(0, 1)*Interval(0, 1))", "DisjointUnion(Interval(0, 1), Interval(0, 2))",
+            "Tuple(1, x, y)", "Dict({x: 1, y: 2})", "Lambda(x, x**2)", "Lambda((x, y), x + y)", "Piecewise((x, x > 0), (1, True))", "x > 1", "Eq(x, y)", "And(x > 1, y < 2)", "Symbol('x') & Symbol('y')", "Not(x)", "true", "Wild('w')", "Dummy('d')", "Symbol('x', positive=True)", "Symbol('A', commutative=False)",
+            "hyper([1, 2], [3], x)", "meijerg([[1], []], [[0], []], x)", "gamma(x)", "besselj(n, x)", "factorial(n)", "binomial(n, k)", "Abs(x)", "log(x)", "tan(x)", "erf(x)", "atan2(y, x)", "Max(x, y)", "Heaviside(x)", "DiracDelta(x)", "zeta(x)", "KroneckerDelta(n, k)", "LambertW(x)", "polylog(2, x)", "Function('f')", "sin", "exp",
+            "ZZ", "QQ", "GF(5)", "QQ[x]", "ZZ.frac_field(x)", "QQ.algebraic_field(sqrt(2))", "RR", "EX", "ZZ_I", f"ring('x, y', QQ)[1]**2 + {n}", "ring('x, y', ZZ)[0]", "field('x', ZZ)[1]/2", f"DomainMatrix.from_Matrix({self.mat(2, 2, True)})", f"AlgebraicNumber(sqrt({n}))", "poly(x**2 + 1).rep")
+
+    ARGUMENTS = {
+        "x": "x", "y": "y", "z": "z", "t": "t", "s": "s", "symbol": "x", "sym": "x", "symbols": "[x, y]", "syms": "x", "var": "x", "variable": "x", "variables": "[x, y]", "gen": "x", "gens": "x", "dummy": "Dummy('u')", "wrt": "x",
+        "f": "x**2 + 1", "g": "x + 1", "h": "x", "p": "x**2 - 1", "q": "x + 2", "K": "QQ", "domain": "QQ", "ring": "ZZ", "field": "QQ", "matrix": "Matrix([[1, 2], [3, 4]])", "m": "2", "A": "Matrix([[1, 2], [3, 4]])", "B": "Matrix([[0, 1], [1, 0]])", "M": "Matrix([[1, 2], [3, 4]])", "mat": "Matrix([[1, 2], [3, 4]])", "rhs": "Matrix([1, 2])",
+        "x0": "0", "a": "1", "b": "2", "c": "3", "lim": "oo", "func": "sin", "func_name": "'f'", "relation": "Eq(x, 1)", "rel": "x > 1", "set": "Interval(0, 1)", "s1": "Interval(0, 1)", "rows": "2", "cols": "2", "method": "'lu'", "hint": "'mul'", "string": "'x + 1'", "name": "'q'", "names": "'x, y'", "text": "'x'", "pattern": "x**2", "mapping": "{x: 2}", "rule": "{x: 2}", "repl_dict": "{}", "limits": "(x, 0, 1)", "args": "x", "seq": "[1, 2, 3]", "sequence": "[1, 2, 3]", "iterable": "[1, 2, 3]", "l": "[3, 1, 2]", "data": "[1, 2, 3]", "points": "[1, 2, 3]", "eq": "x**2 - 4", "eqs": "[x + y - 1, x - y]", "equations": "[x + y - 1, x - y]", "system": "[x + y - 1, x - y]", "polys": "[x**2 + y, y**2 - 1]", "exprs": "[x + 1, x**2]", "expr": None, "other": None, "old": "x", "new": "y"}
+
+    def argument(self, name):
+        if self.chance(.05):
+            return self.e(1)
+        got = self.ARGUMENTS.get(name, 0)
+        if got == 0:
+            return self.p("x", "2", "1", "0", "3", "y")
+        return got or self.p(self.e(1), self.e(2), self.thing())
+
+    def arguments(self, f):
+        """Arguments that go with the signature of `f`."""
+        import inspect
+        out = []
+        try:
+            params = list(inspect.signature(f).parameters.values())
+        except (TypeError, ValueError):
+            return self.p("", "x", "2")
+        for p in params:
+            if p.name in ("self", "cls"):
+                continue
+            if p.kind == p.VAR_POSITIONAL:
+                name = p.name.rstrip("s")
+                out += [self.argument(name) for _ in range(self.p(0, 1, 1, 2))]
+            elif p.kind == p.VAR_KEYWORD:
+                continue
+            elif p.default is p.empty and p.kind != p.KEYWORD_ONLY:
+                out.append(self.argument(p.name))
+            elif self.chance(.12):
+                value = {True: "False", False: "True"}.get(p.default) if isinstance(p.default, bool) else self.argument(p.name)
+                out.append(f"{p.name}={value}")
+        # (the keyword arguments after the others)
+        out.sort(key=lambda a: bool(re.match(r"\w+=[^=]", a)))
+        return ", ".join(out)
+
+    SKIP = ("print", "Error", "Failed", "Exception", "NotAlgebraic", "NotInvertible", "NotReversible", "NotSupported", "numpy", "public", "FunctionClass", "MatrixBase", "handler", "preview", "plot", "test", "doctest", "init_", "random", "rand", "show", "lambdify", "source", "free_symbols_in_domain", "cse", "mpmath")
+
+    def member(self):
+        """A method or attribute of an object."""
+        import sympy
+        while True:
+            o = self.thing()
+            named = {"f": sympy.Function("f"), "g": sympy.Function("g")}
+            names = {n: sympy.Symbol(n) for n in "xyzanpktb"}
+            try:
+                value = eval(re.sub(r"(?<![\w'.])(\d+)(?![\w'.])", r"Integer(\1)", o), {**vars(sympy), **names, **named})
+            except Exception:
+                continue
+            members = [m for m in dir(value) if not m.startswith("_") and not any(w in m for w in self.SKIP)]
+            if not members:
+                continue
+            name = self.p(*members)
+            if self.chance(.04):
+                name = self.p("__len__", "__hash__", "_eval_simplify", "__str__", "__iter__", "__contains__", "__getitem__", "_sorted_args", "_hashable_content", "sort_key", "class_key")
+            try:
+                f = getattr(value, name)
+            except Exception:
+                return f"({o}).{name}"
+            if callable(f) and not isinstance(f, sympy.Basic):
+                return f"({o}).{name}({self.arguments(f)})"
+            return f"({o}).{name}"
+
+    def call(self):
+        """A function of the namespace that `from sympy import *` gives."""
+        import sympy
+        names = [n for n in sorted(sympy.__all__) if callable(getattr(sympy, n, None)) and not any(w in n for w in self.SKIP)]
+        name = self.p(*names)
+        return f"{name}({self.arguments(getattr(sympy, name))})"
+
+
 KINDS = {
     "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {
@@ -875,7 +1064,10 @@ def session(steps):
                         made = {} if value is None else texts_of(value)
                     else:
                         exec(compile(tree, "<doc>", "exec"), names)
-                except Exception as x:
+                except TooLong:
+                    raise
+                # (`Failed` of an installed pytest is no `Exception`)
+                except BaseException as x:
                     out.append({"error": type(x).__name__})
                     continue
                 finally:
@@ -893,6 +1085,42 @@ def make(job):
     seed, kinds = job
     kind, code = problem(seed, kinds)
     return kind, code, ask_sympy(code)
+
+
+def alone(f, jobs, limit=600):
+    """`[f(job) for job in jobs]`, each in a process of its own, JOBS at once.
+    One that ends without an answer or takes `limit` seconds is an error.
+    (`multiprocessing.Pool` would wait for it forever.)"""
+    def run(job, pipe):
+        pipe.send(f(job))
+        pipe.close()
+
+    fork = multiprocessing.get_context("fork")
+    out, waiting, running = [None] * len(jobs), list(enumerate(jobs))[::-1], {}
+    while waiting or running:
+        while waiting and len(running) < JOBS:
+            i, job = waiting.pop()
+            answer, end = fork.Pipe(False)
+            process = fork.Process(target=run, args=(job, end), daemon=True)
+            process.start()
+            end.close()
+            running[answer] = i, process, time.time()
+        ready = multiprocessing.connection.wait([*running, *(p.sentinel for _, p, _ in running.values())], 5)
+        for answer, (i, process, start) in list(running.items()):
+            if answer in ready or process.sentinel in ready:
+                try:
+                    out[i] = answer.recv()
+                except EOFError:
+                    process.join()
+                    sys.exit(f"the process for {jobs[i]!r:.300} ended without an answer (exit code {process.exitcode})")
+            elif time.time() - start > limit:
+                process.kill()
+                sys.exit(f"no answer in {limit} s: {jobs[i]!r:.300}")
+            else:
+                continue
+            del running[answer]
+            process.join()
+    return out
 
 
 def recheck():

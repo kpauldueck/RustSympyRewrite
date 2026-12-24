@@ -12,6 +12,7 @@ use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::pyobj::{Obj, PyIter};
+use crate::parsing::routes_sets;
 use crate::relational::CmpOp;
 
 use super::{PyObj, classes, derived, items, multidispatch};
@@ -48,6 +49,7 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             // (their __format__ is that of object: str())
             Obj::Str(_) | Obj::Int(_) | Obj::Float(_) | Obj::Expr(_) | Obj::None => text(o, "str"),
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
+            Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
             o if classes::plain_format(o) => text(o, "str"),
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
@@ -214,6 +216,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ("iter", [Obj::Iter(_)]) if plain => args.pos.remove(0),
         ("iter", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {
             iterator(items(o))
+        }
+        ("iter", [Obj::Expr(e)]) if plain && routes_sets::gives_items(e) => {
+            iterator(routes_sets::iterate(e))
         }
         ("next", [Obj::Iter(it)]) if plain => match it.next() {
             Some(v) => v,
@@ -514,6 +519,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Str(s) if STR.contains(&name) => Ok(str_method(s, name, args)),
         Obj::Set(v) if SET.contains(&name) => Ok(set_method(v, name, args)),
         Obj::Tuple(t) if TUPLE.contains(&name) => Ok(sequence_method(t, name, &args)),
+        Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
         _ => Err(args),
     }
 }

@@ -81,9 +81,17 @@ impl Mat {
         ans
     }
 
+    /// `self[0, 0]`
+    fn first_entry(&self) -> Expr {
+        if self.rows() == 0 || self.cols() == 0 {
+            raise(ErrorKind::IndexError, "Index out of range: a[0]");
+        }
+        self.get(0, 0)
+    }
+
     /// `_eval_matrix_exp_jblock()`.
     pub fn exp_jblock(&self) -> Mat {
-        let exp_l = f::exp(&self.get(0, 0));
+        let exp_l = f::exp(&self.first_entry());
         banded(self.cls, self.rows(), |i| {
             let n = Expr::integer(i as i64);
             ops::div(&exp_l, &f::call(C::Factorial, vec![n]))
@@ -92,7 +100,7 @@ impl Mat {
 
     /// `_eval_matrix_log_jblock()`.
     pub fn log_jblock(&self) -> Mat {
-        let l = self.get(0, 0);
+        let l = self.first_entry();
         if l.is_zero() == Some(true) {
             raise(
                 ErrorKind::MatrixError,

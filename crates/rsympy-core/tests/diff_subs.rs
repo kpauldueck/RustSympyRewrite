@@ -169,7 +169,7 @@ fn subs_item(a: &Value) -> SubsItem {
         Pattern::Expr(e) => SubsItem::Expr(e),
         Pattern::Undef(u) => SubsItem::Class(FunctionClass::Undefined(u)),
         Pattern::Class(c) => SubsItem::Class(FunctionClass::Defined(c)),
-        Pattern::Tag(t) => panic!("{t:?} is not a function class"),
+        t => panic!("{t:?} is not a function class"),
     }
 }
 

@@ -38,6 +38,9 @@ impl Expr {
     /// `self.as_real_imag(deep, **hints)`.
     pub fn as_real_imag_with(&self, deep: bool, hints: &Hints) -> RealImag {
         match self.method_owner(Method::AsRealImag) {
+            _ if crate::parsing::pyrun::nodes::has_own(self, "as_real_imag") => {
+                head_of(self).as_real_imag(self, deep, hints)
+            }
             "Expr" | "Symbol" => expr_as_real_imag(self, hints),
             "Add" => {
                 let (mut re_part, mut im_part) = (Vec::new(), Vec::new());
