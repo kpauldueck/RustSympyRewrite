@@ -54,6 +54,8 @@ impl ObjectArea {
 
 /// The areas; the first whose `prefix` fits is asked.
 const AREAS: &[&ObjectArea] = &[
+    &crate::pyclasses::ELLIPTIC_CURVE,
+    &crate::pyclasses::INTERVALMATH,
     &crate::physics::biomechanics::OBJECTS,
     &crate::physics::continuum_mechanics::OBJECTS,
     &crate::physics::control::OBJECTS,
@@ -141,6 +143,10 @@ pub(super) fn call_class(path: &str, mut args: Args) -> Result<Obj, Args> {
             area(owner)
                 .and_then(|a| (a.class_method)(owner, "__new__", path, &mut copy))
                 .unwrap_or_else(|| not_ported(format!("calling {path}")))
+        }
+        // (what `__init__` takes is not for dict's)
+        None if row.mro.contains(&"builtins.dict") && class.lookup("__init__").is_some() => {
+            Obj::Inst(Inst::with_base(path, Obj::Dict(Rc::default())))
         }
         None if row
             .mro
@@ -433,6 +439,16 @@ pub(crate) fn matrix_of(i: &Inst) -> Option<Obj> {
     Some(super::matobj::wrap(crate::matrices::Mat::of_dm(&rep)))
 }
 
+/// What `a == b` or `a != b` gives where at least one is an [`Inst`] of a
+/// class that defines it: not always a `bool`.
+pub(super) fn equality(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
+    [(a, b), (b, a)].into_iter().find_map(|(o, other)| {
+        // (a matrix is compared as one)
+        let i = handles(o).filter(|i| matrix_of(i).is_none())?;
+        special(i, name, vec![other.clone()]).filter(|v| !is_not_implemented(v))
+    })
+}
+
 /// `a == b` where at least one is an [`Inst`].
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
@@ -465,15 +481,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 
 /// `a != b` where at least one is an [`Inst`].
 pub(super) fn ne(a: &Obj, b: &Obj) -> bool {
-    for (o, other) in [(a, b), (b, a)] {
-        if let Obj::Inst(i) = o
-            && let Some(v) = special(i, "__ne__", vec![other.clone()])
-            && !is_not_implemented(&v)
-        {
-            return v.truthy();
-        }
-    }
-    !eq(a, b)
+    equality("__ne__", a, b).map_or_else(|| !eq(a, b), |v| v.truthy())
 }
 
 /// `a <sign> b` for an ordering, or `None` if neither side has one.

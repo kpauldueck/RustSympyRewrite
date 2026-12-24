@@ -1,5 +1,8 @@
 //! `Factors` and `Term` of `sympy.core.exprtools` as objects.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use rsympy_num::Int;
 
 use super::facts::{default_dict, pairs_of};
@@ -7,9 +10,12 @@ use super::{dict, given_int, required, value_error};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{Exponent, Factors, Term};
+use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, py_eq, sympify_expr, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::protocol::{dict_get, dict_set};
 use crate::parsing::pyobj::Obj;
 use crate::py::PyDict;
 
@@ -106,6 +112,59 @@ fn write_pair((a, b): (Factors, Factors)) -> Obj {
     Obj::tuple(vec![write(&a), write(&b)])
 }
 
+/// `Factors(d)` for a dict with Python numbers, which stay in it but for the
+/// powers of 1, -1 and I.
+fn new_keeping(d: &Obj) -> Obj {
+    use crate::numbers::{equal_valued, s};
+    let Obj::Dict(given) = d else {
+        unreachable!("a dict")
+    };
+    let given = given.borrow().clone();
+    let is_i = |k: &Obj| matches!(k, Obj::Expr(e) if *e == s::imaginary_unit());
+    let unit = |k: &Obj| is_i(k) || [1, -1].iter().any(|i| py_eq(k, &Obj::Int(Int::from(*i))));
+    let number = |v: &Obj| {
+        matches!(v, Obj::Int(_) | Obj::Float(_)) || matches!(v, Obj::Expr(e) if e.is_Number())
+    };
+    let (units, rest): (Vec<_>, Vec<_>) =
+        (given.into_iter()).partition(|(k, v)| unit(k) && number(v));
+    let mut i1 = Obj::Expr(s::one());
+    for (k, v) in &units {
+        i1 = dispatch::binary("*", &i1, &dispatch::binary("**", k, v));
+    }
+    let factors = Rc::new(RefCell::new(rest));
+    let i1 = sympify_expr(&i1);
+    if i1 != s::one() {
+        let set = |k: Expr| dict_set(&factors, &Obj::Expr(k), Obj::Expr(s::one()));
+        let parts = if i1.is_cls(C::Mul) {
+            i1.args().to_vec()
+        } else {
+            vec![i1]
+        };
+        // at worst, -1.0*I*(-1)**e
+        for a in parts {
+            if a == s::negative_one() || a == s::imaginary_unit() {
+                set(a);
+            } else if a.is_cls(C::Pow) {
+                let base = Obj::Expr(a.arg(0).clone());
+                let old = dict_get(&factors, &base).unwrap_or_else(|| Obj::Expr(s::zero()));
+                let sum = dispatch::binary("+", &old, &Obj::Expr(a.arg(1).clone()));
+                dict_set(&factors, &base, sum);
+            } else if equal_valued(&a, &s::one()) {
+                set(a);
+            } else if equal_valued(&a, &s::negative_one()) {
+                set(crate::ops::neg(&a));
+                set(s::negative_one());
+            } else {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("unexpected factor in i1: {a}"),
+                );
+            }
+        }
+    }
+    of_dict(Obj::Dict(factors))
+}
+
 /// `Factors(factors)`.
 fn new_factors(o: Option<Obj>) -> Obj {
     let d = match o {
@@ -125,6 +184,11 @@ fn new_factors(o: Option<Obj>) -> Obj {
         }
         Some(o) => not_ported(format!("Factors of a {}", type_name(&o))),
     };
+    if let Obj::Dict(v) = &d
+        && (v.borrow().iter()).any(|(k, _)| matches!(k, Obj::Int(_) | Obj::Float(_)))
+    {
+        return new_keeping(&d);
+    }
     let (read, defaultdict, _) = read_dict(&d);
     // A key that is a Python number stays one, unless it was a power of 1
     // or -1 that the constructor made canonical.
@@ -169,9 +233,38 @@ fn pow_factors(f: &Factors, o: &Obj) -> Factors {
     }
 }
 
+/// `self.as_expr()` where factors or exponents are Python numbers.
+fn python_as_expr(o: &Obj) -> Expr {
+    let Obj::Dict(items) = o else {
+        unreachable!("a dict")
+    };
+    let mut args = Vec::new();
+    for (factor, exp) in items.borrow().iter() {
+        let arg = if py_eq(exp, &Obj::Int(Int::from(1))) {
+            factor.clone()
+        } else if let Obj::Expr(e) = exp
+            && e.as_int().is_some()
+        {
+            let base = dispatch::iterate(&dispatch::method(factor, "as_base_exp", vec![], vec![]));
+            let e = crate::mul::keep_coeff(e, &sympify_expr(&base[1]), true, false);
+            dispatch::binary("**", &base[0], &Obj::Expr(e))
+        } else {
+            dispatch::binary("**", factor, exp)
+        };
+        args.push(sympify_expr(&arg));
+    }
+    crate::mul::mul(args)
+}
+
 fn factors_method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
     if name == "as_expr" {
         args.bind::<0>([], 0);
+        let d = i.get("factors");
+        if let Obj::Dict(v) = &d
+            && (v.borrow().iter()).any(|(k, _)| !matches!(k, Obj::Expr(_)))
+        {
+            return Some(Obj::Expr(python_as_expr(&d)));
+        }
         return Some(Obj::Expr(factors(i).as_expr()));
     }
     if !matches!(

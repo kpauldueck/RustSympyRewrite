@@ -1,0 +1,428 @@
+//! Methods of `Basic` and `Expr`, and Python's builtins, with arguments or
+//! answers that are not SymPy objects.
+
+use std::cmp::Ordering;
+use std::rc::Rc;
+
+use crate::compare;
+use crate::ctx;
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
+use crate::generated_function::FUNCTION_INFO;
+use crate::traversal::{self, Keys};
+
+use super::super::dispatch;
+use super::super::eval::{Args, basic_class, py_eq, sympify, type_error, type_name};
+use super::super::namespace::NsKind;
+use super::super::pyobj::Obj;
+use super::super::routes::{basic, exprs, given, string};
+use super::{expr, int};
+
+/// The items of what `iterable(o)` is true for, but SymPy objects.
+fn items(o: &Obj) -> Option<Vec<Obj>> {
+    Some(match o {
+        Obj::Tuple(v) => v.to_vec(),
+        Obj::List(v) => v.borrow().clone(),
+        _ => return None,
+    })
+}
+
+/// `postorder_traversal(node, keys)` and `preorder_traversal(node, keys)`.
+fn traverse(o: &Obj, sorted: bool, pre: bool, out: &mut Vec<Obj>) {
+    if pre {
+        out.push(o.clone());
+    }
+    let args: Vec<Obj> = match o {
+        Obj::Expr(e) => {
+            let mut v = e.args().to_vec();
+            if sorted {
+                // ordered(args, default_sort_key, default=False)
+                compare::sorted_default(&mut v);
+            }
+            exprs(v)
+        }
+        o => items(o).unwrap_or_default(),
+    };
+    for a in &args {
+        traverse(a, sorted, pre, out);
+    }
+    if !pre {
+        out.push(o.clone());
+    }
+}
+
+/// The metaclass of an undefined function or a function class.
+fn metaclass(target: &str, o: &Obj) -> Option<bool> {
+    let undefined = match o {
+        Obj::UndefFunction(_) => true,
+        Obj::Entry(e) if e.kind == NsKind::Type => false,
+        _ => return None,
+    };
+    match target {
+        "sympy.core.function.UndefinedFunction" => Some(undefined),
+        "sympy.core.function.FunctionClass" if undefined => Some(true),
+        _ => None,
+    }
+}
+
+/// The base classes of Python's that SymPy's exceptions have.
+fn exception(target: &str) -> Option<ErrorKind> {
+    Some(match target {
+        "sympy.core.function.BadSignatureError" => ErrorKind::BadSignatureError,
+        "sympy.core.function.BadArgumentsError" => ErrorKind::BadArgumentsError,
+        "builtins.TypeError" => ErrorKind::TypeError,
+        "builtins.ValueError" => ErrorKind::ValueError,
+        _ => return None,
+    })
+}
+
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match target {
+        "sympy.core.traversal.preorder_traversal"
+        | "sympy.core.traversal.postorder_traversal"
+        | "sympy.utilities.iterables.preorder_traversal"
+        | "sympy.utilities.iterables.postorder_traversal" => {
+            if target.starts_with("sympy.utilities") {
+                ctx::warn_deprecated();
+            }
+            let keys = (args.pos.get(1).cloned()).or_else(|| {
+                (args.kw.iter())
+                    .find(|(k, _)| k == "keys")
+                    .map(|p| p.1.clone())
+            });
+            let by_key = matches!(&keys, Some(Obj::Entry(e))
+                if e.target == "sympy.core.sorting.default_sort_key");
+            let plain = keys.as_ref().is_none_or(|k| matches!(k, Obj::None));
+            if !(by_key || plain) || args.pos.is_empty() {
+                return Err(args);
+            }
+            let mut out = vec![];
+            let pre = target.ends_with("preorder_traversal");
+            traverse(&args.pos[0], by_key, pre, &mut out);
+            Obj::list(out)
+        }
+        "sympy.core.sorting.ordered" => {
+            let default = !(args.kw.iter()).any(|(k, v)| k == "default" && !v.truthy());
+            let warn = (args.kw.iter()).any(|(k, v)| k == "warn" && v.truthy());
+            let [seq] = args.pos.as_slice() else {
+                return Err(args);
+            };
+            let v = items(seq).unwrap_or_default();
+            // (dicts and Python numbers)
+            let number = |o: &Obj| matches!(o, Obj::Int(_));
+            let dict = |o: &Obj| matches!(o, Obj::Dict(_));
+            if v.is_empty() || !default || !(v.iter().all(number) || v.iter().all(dict)) {
+                return Err(args);
+            }
+            let _ = warn; // (equal items are no ties)
+            let key = |o: &Obj| (super::super::objects::default_sort_key(o, None), o.clone());
+            let nodes = |o: &Obj| match o {
+                // _nodes(dict): over its keys and values
+                Obj::Dict(d) => 1 + 2 * d.borrow().len(),
+                _ => 1,
+            };
+            let mut keyed: Vec<_> = v.iter().map(|o| (nodes(o), key(o))).collect();
+            compare::py_sort_by(&mut keyed, |a, b| {
+                a.0 < b.0 || a.0 == b.0 && dispatch::binary("<", &a.1.0, &b.1.0).truthy()
+            });
+            Obj::list(keyed.into_iter().map(|k| k.1.1).collect())
+        }
+        "builtins.repr" if matches!(args.pos.as_slice(), [Obj::Entry(e)] if e.target == "object:SingletonRegistry") => {
+            Obj::str("S")
+        }
+        "builtins.type" => match args.pos.as_slice() {
+            [Obj::UndefFunction(_)] => {
+                dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
+            _ => return Err(args),
+        },
+        "builtins.isinstance" => match args.pos.as_slice() {
+            [o, Obj::Entry(c)] => match metaclass(c.target, o) {
+                Some(b) => Obj::Bool(b),
+                None => return Err(args),
+            },
+            _ => return Err(args),
+        },
+        "builtins.issubclass" => match args.pos.as_slice() {
+            [Obj::Entry(a), Obj::Entry(b)] => match (exception(a.target), exception(b.target)) {
+                (Some(a), Some(b)) => Obj::Bool(a.is_subclass_of(b)),
+                _ => return Err(args),
+            },
+            _ => return Err(args),
+        },
+        "builtins.hasattr" => match args.pos.as_slice() {
+            // `Basic.__slots__`
+            [Obj::Expr(e), Obj::Str(name)]
+                if e.class_name() == "Basic" && e.is_cls(C::Basic) && &**name == "__dict__" =>
+            {
+                Obj::Bool(false)
+            }
+            _ => return Err(args),
+        },
+        "builtins.sorted" => match args.pos.as_slice() {
+            // Dict.__lt__ is Basic.__lt__ by the sort key
+            [o] if args.kw.is_empty() => {
+                let v = items(o).unwrap_or_default();
+                let dict = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_cls(C::Dict));
+                if v.len() < 2 || !v.iter().all(dict) || !v.iter().all(|x| py_eq(x, &v[0])) {
+                    return Err(args);
+                }
+                Obj::list(v)
+            }
+            _ => return Err(args),
+        },
+        "sympy.core.symbol.symbols" => match args.pos.as_slice() {
+            [Obj::Set(v)] => {
+                let f = dispatch::object(target, false);
+                let v = v
+                    .iter()
+                    .map(|n| dispatch::call(&f, vec![n.clone()], args.kw.clone()));
+                Obj::Set(Rc::new(v.collect()))
+            }
+            _ => return Err(args),
+        },
+        "sympy.core.function.Derivative" | "sympy.core.function.diff"
+            if args.pos.len() > 1 && matches!(args.pos[0], Obj::UndefFunction(_)) =>
+        {
+            // `expr.free_symbols` is the empty set, and the class is no Expr
+            type_error("a function class has no derivative")
+        }
+        "sympy.core.function.arity" => {
+            let [c] = args.bind(["cls"], 1);
+            arity(&c.expect("required"))
+        }
+        "sympy.core.function.Lambda" if matches!(args.pos.first(), Some(Obj::List(_))) => {
+            ctx::warn_deprecated();
+            args.pos[0] = Obj::tuple(items(&args.pos[0]).expect("a list"));
+            dispatch::call(&dispatch::object(target, true), args.pos, args.kw)
+        }
+        "sympy.core.random.seed" => {
+            let [a, _version] = args.bind(["a", "version"], 0);
+            match given(a) {
+                Some(Obj::Int(i)) => ctx::with_nt(|nt| nt.rng.seed(&i)),
+                _ => not_ported("random.seed without a number"),
+            }
+            Obj::None
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `arity(cls)`: how many arguments `cls.eval` takes.
+fn arity(c: &Obj) -> Obj {
+    let class = match c {
+        Obj::Entry(e) => basic_class(e),
+        _ => None,
+    };
+    let Some(class) = class
+        .filter(|c| crate::generated::CLASSES[*c as usize].tags >> Tag::Application as u8 & 1 == 1)
+    else {
+        not_ported(format!("arity of a {}", type_name(c)));
+    };
+    // (the numbers of arguments that Application.nargs takes from it)
+    match FUNCTION_INFO[class as usize].nargs {
+        None => Obj::None,
+        Some([n]) => int(*n),
+        Some(v) => Obj::tuple(v.iter().map(|n| int(*n)).collect()),
+    }
+}
+
+/// `Basic.compare(self, other)` for an `other` of Python's: by the names of
+/// the classes.
+fn compare_foreign(e: &Expr, o: &Obj) -> Obj {
+    let c = match compare::cmp_name(e.class_name(), &type_name(o)) {
+        Ordering::Equal => not_ported("compare of equal class names"),
+        c => c,
+    };
+    int(if c == Ordering::Less { -1 } else { 1 })
+}
+
+pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    match (o, name) {
+        (Obj::UndefFunction(_), "xreplace") => return Ok(xreplace_class(o, args)),
+        (Obj::Entry(e), "xreplace")
+            if e.kind == NsKind::Type && super::super::eval::application_class(o).is_some() =>
+        {
+            return Ok(xreplace_class(o, args));
+        }
+        (Obj::Entry(e), "compare") if e.target == "sympy.core.basic.Basic" => {
+            return match args.pos.as_slice() {
+                [Obj::Expr(a), b @ (Obj::FrozenSet(_) | Obj::Set(_))] => Ok(compare_foreign(a, b)),
+                _ => Err(args),
+            };
+        }
+        (Obj::Entry(e), "fromiter") if e.target == "sympy.core.containers.Tuple" => {
+            return fromiter(args);
+        }
+        _ => {}
+    }
+    let Obj::Expr(e) = o else {
+        return Err(args);
+    };
+    Ok(match name {
+        "fromiter" if e.is_cls(C::Tuple) => return fromiter(args),
+        "__repr__" if e.is_cls(C::Dict) || e.is_cls(C::Tuple) => {
+            args.bind::<0>([], 0);
+            dispatch::call(
+                &dispatch::object("builtins.repr", false),
+                vec![o.clone()],
+                vec![],
+            )
+        }
+        "compare" => match args.pos.as_slice() {
+            [b @ (Obj::FrozenSet(_) | Obj::Set(_))] => compare_foreign(e, b),
+            _ => return Err(args),
+        },
+        "subs"
+            if args.pos.len() > 2
+                || args.pos.is_empty() && !args.kw.iter().any(|(k, _)| k == "arg1") =>
+        {
+            type_error("Basic.subs() takes 1 or 2 positional arguments")
+        }
+        "xreplace" => match args.pos.as_slice() {
+            // `self in rule` is true of a list, `rule[self]` is not
+            [l @ Obj::List(_)] => {
+                let l = items(l).expect("a list");
+                let held = |a: &Expr| l.iter().any(|x| py_eq(x, &expr(a.clone())));
+                if traversal::preorder_traversal(e, Keys::None).any(|a| held(&a)) {
+                    type_error("list indices must be integers or slices");
+                }
+                if !l.is_empty() {
+                    not_ported("xreplace with a list");
+                }
+                o.clone()
+            }
+            _ => return Err(args),
+        },
+        "has" if args.pos.iter().any(is_python_class) => {
+            args.pos.retain(|o| !is_python_class(o));
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                return Ok(Obj::Bool(false));
+            }
+            dispatch::method(o, "has", args.pos, vec![])
+        }
+        "as_ordered_terms"
+            if args.pos.get(1).is_some_and(Obj::truthy)
+                || (args.kw.iter()).any(|(k, v)| k == "data" && v.truthy()) =>
+        {
+            let [order, _] = args.bind(["order", "data"], 0);
+            let order = given(order).map(|o| string(&o, "an order"));
+            ordered_data(e, order.as_deref())
+        }
+        "as_poly" if e.is_a(Tag::Relational) => {
+            let d = crate::ops::sub(e.arg(0), e.arg(1));
+            dispatch::method(&expr(d), name, args.pos, args.kw)
+        }
+        _ => return Err(args),
+    })
+}
+
+/// A class of Python's own.
+fn is_python_class(o: &Obj) -> bool {
+    matches!(o, Obj::Entry(e) if e.kind == NsKind::Type && e.target.starts_with("builtins."))
+}
+
+/// `FunctionClass.xreplace`: `lambda rule, **_: rule.get(self, self)`.
+fn xreplace_class(o: &Obj, args: Args) -> Obj {
+    let [Obj::Dict(d)] = args.pos.as_slice() else {
+        not_ported("xreplace of a class with this rule");
+    };
+    let found = d
+        .borrow()
+        .iter()
+        .find(|(k, _)| py_eq(k, o))
+        .map(|p| p.1.clone());
+    found.unwrap_or_else(|| o.clone())
+}
+
+/// `Tuple.fromiter(args)`.
+fn fromiter(mut args: Args) -> Result<Obj, Args> {
+    let [v] = args.bind(["args"], 1);
+    let v = v.expect("required");
+    let v = dispatch::iterate(&v);
+    let v = v
+        .iter()
+        .map(|o| basic(Some(sympify(o)), "Tuple.fromiter"))
+        .collect();
+    Ok(expr(crate::construct::raw(C::Tuple, v)))
+}
+
+/// `e.as_ordered_terms(order, data=True)`.
+fn ordered_data(e: &Expr, order: Option<&str>) -> Obj {
+    let (terms, gens) = match compare::ordered_term_data(e, order) {
+        Ok(v) => v,
+        Err(terms) => return Obj::list(exprs(terms)),
+    };
+    let term = |t: compare::TermData| {
+        let coeff = Obj::tuple(vec![Obj::Float(t.coeff.0), Obj::Float(t.coeff.1)]);
+        let monom = Obj::tuple(t.monom.into_iter().map(int).collect());
+        let repr = Obj::tuple(vec![coeff, monom, Obj::tuple(exprs(t.ncpart))]);
+        Obj::tuple(vec![expr(t.term), repr])
+    };
+    Obj::tuple(vec![
+        Obj::list(terms.into_iter().map(term).collect()),
+        Obj::list(exprs(gens)),
+    ])
+}
+
+/// `e.expr_free_symbols`.
+fn expr_free_symbols(e: &Expr, out: &mut Vec<Expr>) {
+    if !e.is_a(Tag::Expr) {
+        return; // Basic.expr_free_symbols
+    }
+    if e.is_cls(C::Subs) {
+        let mut inner = vec![];
+        expr_free_symbols(e.arg(0), &mut inner);
+        inner.retain(|x| !e.arg(1).args().contains(x));
+        // (the point is a Tuple, no Expr)
+        inner.retain(|x| !out.contains(x));
+        out.extend(inner);
+        return;
+    }
+    if e.info().area {
+        not_ported(format!("expr_free_symbols of a {}", e.class_name()));
+    }
+    let atomic = e.args().is_empty() && !e.is_a(Tag::Application) || e.is_Symbol();
+    if atomic || matches!(e.cls(), C::Indexed | C::IndexedBase | C::MatrixElement) {
+        if e.is_cls(C::MatrixElement) || e.is_a(Tag::MatrixExpr) {
+            not_ported("expr_free_symbols of a matrix");
+        }
+        if !out.contains(e) {
+            out.push(e.clone());
+        }
+        return;
+    }
+    for a in e.args() {
+        expr_free_symbols(a, out);
+    }
+}
+
+pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    match (o, name) {
+        (Obj::Expr(e), "expr_free_symbols") => {
+            ctx::warn_deprecated();
+            let mut out = vec![];
+            expr_free_symbols(e, &mut out);
+            Some(Obj::Set(Rc::new(exprs(out))))
+        }
+        // the class attributes that say which class it is
+        (Obj::Entry(e), "is_Add" | "is_Mul" | "is_Pow")
+            if matches!(
+                e.target,
+                "sympy.core.add.Add" | "sympy.core.mul.Mul" | "sympy.core.power.Pow"
+            ) =>
+        {
+            Some(Obj::Bool(e.target.ends_with(&name[3..])))
+        }
+        _ => None,
+    }
+}
+
+/// `o[index] = value`.
+pub(crate) fn set_subscript(o: &Obj) {
+    if matches!(o, Obj::Expr(e) if e.is_cls(C::Dict)) {
+        raise(ErrorKind::NotImplementedError, "SymPy Dicts are Immutable");
+    }
+}

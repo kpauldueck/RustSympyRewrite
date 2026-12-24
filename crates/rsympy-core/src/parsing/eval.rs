@@ -289,7 +289,22 @@ impl<T: Names> Evaluator<'_, T> {
 
     fn call(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let func = self.eval(&node.child("func"));
+        let func = node.child("func");
+        // `obj.name(...)`: an area may know the call and no attribute
+        let of = {
+            let func = func.borrow();
+            (func.kind == Kind::Attribute).then(|| {
+                let name = func.get("attr").str().expect("Attribute.attr").to_string();
+                (self.eval(&func.child("value")), name)
+            })
+        };
+        let func = match &of {
+            None => Ok(self.eval(&func)),
+            Some((obj, name)) => match crate::error::catch(|| getattr(obj, name)) {
+                Err(e) if e.kind != ErrorKind::NotPortedYet => crate::error::reraise(e),
+                f => f,
+            },
+        };
         let args = self.eval_all(&node.children("args"));
         let mut kwargs: Vec<(String, Obj)> = Vec::new();
         for k in node.children("keywords") {
@@ -314,12 +329,31 @@ impl<T: Names> Evaluator<'_, T> {
         }
         if args.is_empty()
             && kwargs.is_empty()
-            && matches!(&func, Obj::Entry(e) if e.target == "builtins.super")
+            && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.super")
             && let Some(v) = self.names.call_super()
         {
             return v;
         }
-        call(&func, args, kwargs)
+        let (args, kwargs) = match &of {
+            None => (args, kwargs),
+            Some((obj, name)) => {
+                let args = Args {
+                    name: name.clone(),
+                    pos: args,
+                    kw: kwargs,
+                };
+                match areas::method(obj, name, args) {
+                    Ok(v) => return v,
+                    Err(args) => (args.pos, args.kw),
+                }
+            }
+        };
+        match (func, of) {
+            (Ok(func), _) => call(&func, args, kwargs),
+            // a method that is not known as an attribute
+            (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
+            (Err(e), None) => crate::error::reraise(e),
+        }
     }
 }
 
@@ -458,6 +492,8 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
             crate::containers::dict(items.iter().map(pair).collect())
         }
+        // (a converter is looked up along the class's MRO)
+        Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -480,7 +516,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::PyRange(a, b, c) => {
             crate::sets::range::new(&[Expr::integer(*a), Expr::integer(*b), Expr::integer(*c)])
         }
-        _ => return None,
+        o => return super::core::mpnum::convert(o),
     })
 }
 
@@ -956,7 +992,7 @@ fn zero_division(msg: &str) -> ! {
 }
 
 /// `float(i)`.
-fn int_to_float(i: &Int) -> f64 {
+pub(super) fn int_to_float(i: &Int) -> f64 {
     match i.to_f64() {
         Some(x) if x.is_finite() => x,
         _ => raise(
@@ -1165,13 +1201,16 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
-        Kind::Eq => Obj::Bool(py_eq(a, b)),
+        Kind::Eq => {
+            super::protocol::equality("__eq__", a, b).unwrap_or_else(|| Obj::Bool(py_eq(a, b)))
+        }
         Kind::NotEq
             if super::protocol::handles(a)
                 .or(super::protocol::handles(b))
                 .is_some() =>
         {
-            Obj::Bool(super::protocol::ne(a, b))
+            super::protocol::equality("__ne__", a, b)
+                .unwrap_or_else(|| Obj::Bool(super::protocol::ne(a, b)))
         }
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
         Kind::Is => Obj::Bool(is_same_object(a, b)),
@@ -1274,6 +1313,8 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let has = |x: &Expr| v.iter().any(|y| py_eq(&Obj::Expr(x.clone()), y));
                 e.args().len() == v.len() && e.args().iter().all(has)
             }
+            // no converter for a set to a Set, and no Set is a set
+            Obj::Set(_) | Obj::FrozenSet(_) if !e.is_a(Tag::Set) => false,
             // no converter for the class of a class
             Obj::None => false,
             Obj::Entry(en) if en.kind == NsKind::Type => false,
@@ -1464,7 +1505,10 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
     Obj::Expr(r)
 }
 
-pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::core::order(op, a, b) {
+        return v;
+    }
     if let Some(v) = super::pyrun::classes::order(op, a, b) {
         return v;
     }
@@ -1676,6 +1720,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
+                None if name == "__class__" => {
+                    super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
+                }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
                 None => raise(
                     ErrorKind::AttributeError,
@@ -2187,6 +2234,9 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
             let a = positional_only::<1>(args);
             return match &a[0] {
                 o if polyobj::is_ours(o) => polyobj::abs(o),
+                o if super::core::mpnum::is_ours(o) => {
+                    super::core::mpnum::unary(None, o).unwrap_or_else(|| not_ported("this abs()"))
+                }
                 Obj::Matrix(m) => matobj::wrap(m.borrow().abs()),
                 Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
@@ -2589,7 +2639,7 @@ pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
     out
 }
 
-/// The assumptions of a `Function`, which can only be facts so far.
+/// The assumptions of a `Function` that can only be facts so far.
 pub(super) fn function_assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
     // (nargs=None is not the same as no nargs)
     if let Some((k, _)) = kw.iter().find(|(k, _)| Fact::from_name(k).is_none()) {
@@ -2600,6 +2650,21 @@ pub(super) fn function_assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
         AssumptionKey::Other(_) => None,
     };
     assumptions(kw).into_iter().filter_map(fact).collect()
+}
+
+/// `_filter_assumptions(kwargs)`: the assumptions, and what else becomes an
+/// attribute of the class.
+fn function_keywords(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
+    let (facts, others): (Vec<_>, Vec<_>) =
+        (kw.iter().cloned()).partition(|(k, _)| Fact::from_name(k).is_some());
+    let mut out = assumptions(&facts);
+    for (k, v) in others {
+        match v {
+            Obj::Bool(b) => out.push((AssumptionKey::new(&k), b)),
+            _ => not_ported(format!("a Function with the keyword {k}")),
+        }
+    }
+    out
 }
 
 /// `Function(name, **assumptions)`.
@@ -2619,7 +2684,9 @@ fn new_function(args: Args) -> Obj {
     if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
         type_error("expecting string or Symbol for name");
     }
-    use functions::application::{NargsArg, undefined_function, undefined_function_from_symbol};
+    use functions::application::{
+        NargsArg, undefined_function_from_symbol, undefined_function_with,
+    };
     let (nargs, kw): (Vec<_>, Vec<_>) = args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
     let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
         Some(i) => i,
@@ -2631,11 +2698,10 @@ fn new_function(args: Args) -> Obj {
         Obj::Int(_) => NargsArg::Int(small(n)),
         _ => not_ported("Function with these nargs"),
     });
-    let assumptions = function_assumptions(&kw);
     Obj::UndefFunction(match name {
-        Obj::Str(n) => undefined_function(n, &assumptions, nargs),
+        Obj::Str(n) => undefined_function_with(n, &function_keywords(&kw), nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {
-            undefined_function_from_symbol(e, &assumptions, nargs)
+            undefined_function_from_symbol(e, &function_assumptions(&kw), nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
     })
@@ -2828,6 +2894,10 @@ fn new_number(args: &Args) -> Expr {
 
 /// `pow(base, exp, mod)`.
 fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
+    if !matches!(base, Obj::Expr(_)) && [exp, m].iter().any(|o| matches!(o, Obj::Expr(_))) {
+        // (there is no __rpow__ with a modulus)
+        type_error("unsupported operand type(s) for ** or pow()");
+    }
     let (Some(b), Some(e), Some(md)) = (index(base), index(exp), index(m)) else {
         if !matches!(base, Obj::Expr(b) if b.is_a(Tag::Expr)) {
             not_ported("pow(base, exp, mod) of these objects");
@@ -2846,13 +2916,7 @@ fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
         return binop(Kind::Mod, &binop(Kind::Pow, base, exp), m);
     };
     // Expr.__pow__ (or __rpow__) gives a SymPy Integer.
-    let sympy = match base {
-        Obj::Expr(_) => true,
-        _ if matches!(exp, Obj::Expr(_)) || matches!(m, Obj::Expr(_)) => {
-            not_ported("pow(int, Integer, mod)")
-        }
-        _ => false,
-    };
+    let sympy = matches!(base, Obj::Expr(_));
     if md.is_zero() {
         raise(ErrorKind::ValueError, "pow() 3rd argument cannot be 0");
     }

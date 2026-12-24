@@ -185,6 +185,7 @@ fn flatten(v: Vec<Obj>, levels: Option<i64>, cls: Option<&Obj>) -> Vec<Obj> {
         if reducible(&el, cls) {
             let inner = match &el {
                 Obj::Expr(e) => e.args().iter().cloned().map(Obj::Expr).collect(),
+                Obj::Set(s) if s.len() == 1 => s.to_vec(),
                 Obj::Set(_) => not_ported("flatten of a set"),
                 // (`el.args`, of a Basic whose class is Python code's)
                 o @ Obj::Inst(i) if instance::is_basic(i) => items(&eval::getattr(o, "args")),
@@ -1507,7 +1508,28 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 None | Some(Obj::None) => 0,
                 Some(b) => {
                     match crate::error::catch_kind(ErrorKind::ValueError, || as_int(&b, true)) {
-                        None => not_ported("ibin with all the numbers of n bits"),
+                        // all the numbers of n bits
+                        None => {
+                            if v > 20 {
+                                not_ported("ibin of 2**n numbers");
+                            }
+                            let all = (0..1u64 << v).map(|i| {
+                                let s = if v == 0 && i == 0 {
+                                    "0".to_string()
+                                } else {
+                                    format!("{i:0>w$b}", w = v as usize)
+                                };
+                                if text.as_ref().is_some_and(Obj::truthy) {
+                                    Obj::str(&s)
+                                } else {
+                                    let s = if v == 0 { "" } else { &s };
+                                    Obj::tuple(
+                                        s.chars().map(|c| int(i64::from(c == '1'))).collect(),
+                                    )
+                                }
+                            });
+                            return Ok(Obj::list(all.collect()));
+                        }
                         Some(b) => {
                             let b = small(&Obj::Int(b), "a number of bits");
                             if width > b {

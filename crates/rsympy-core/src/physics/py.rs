@@ -77,6 +77,15 @@ impl V {
         V(crate::parsing::instance::int(i))
     }
 
+    /// `self**n`.
+    pub fn pow(&self, n: i64) -> V {
+        V(dispatch::binary(
+            "**",
+            &self.0,
+            &crate::parsing::instance::int(n),
+        ))
+    }
+
     /// `self**2`.
     pub fn squared(&self) -> V {
         V(dispatch::binary(

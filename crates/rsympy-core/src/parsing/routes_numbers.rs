@@ -100,6 +100,9 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 not_ported("Rational.factors with options");
             }
             if e.is_cls(C::One) {
+                if visual {
+                    return Ok(expr(e.clone()));
+                }
                 dict(vec![])
             } else {
                 factorrat(e)
@@ -116,7 +119,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "invert" => {
             let o = one(&mut args);
             if o.is_a(Tag::Expr) && !o.is_number() {
-                not_ported("Number.invert of a symbol (needs Poly)");
+                let f = "sympy.polys.polytools.invert";
+                return Ok(super::core::function(f, vec![expr(e.clone()), expr(o)]));
             }
             mod_inverse(e, &o)
         }
@@ -388,7 +392,12 @@ fn nfloat(e: &Expr, n: i64, exponent: bool, dkeys: bool) -> Expr {
         return e.func(e.args().iter().map(again).collect());
     }
     let xreplace = |e: &Expr, r: &PyDict<Expr, Expr>| e.xreplace(r);
-    let mut rv = e.clone();
+    // (roots have problems with evaluating at low precision)
+    let roots = e.atoms_where(|x| x.is_cls(C::ComplexRootOf));
+    let mut rv = xreplace(
+        e,
+        &roots.into_iter().map(|r| (r.clone(), evalf(&r))).collect(),
+    );
     let mut reps: Vec<(Expr, Expr)> = Vec::new();
     if !exponent {
         for p in rv.atoms_where(Expr::is_Pow) {

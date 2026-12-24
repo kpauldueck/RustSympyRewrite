@@ -851,7 +851,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("seterr", "seterr(divide=True)"),
         ("printer", "global settings of the printers"),
         ("tensor_data", "component data of tensors"),
     ] {
@@ -859,6 +858,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    ctx::seterr(flag("seterr").unwrap_or(false));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)

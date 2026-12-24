@@ -242,10 +242,13 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "equals" => {
             let [other, failing] = args.bind(["other", "failing_expression"], 1);
-            if flag(failing, false) {
-                not_ported("equals with failing_expression");
-            }
             let other = sympify_expr(&other.expect("required"));
+            if flag(failing, false) && e.is_a(Tag::Expr) {
+                return Ok(match crate::polyhooks::equals(e, &other) {
+                    Some(b) => Obj::Bool(b),
+                    None => not_ported("equals with failing_expression"),
+                });
+            }
             if e.is_a(Tag::Relational) {
                 fuzzy(crate::relational::equals(e, &other))
             } else if e.is_a(Tag::Boolean) && !e.is_a(Tag::Expr) {
@@ -592,7 +595,11 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
-            _ => return None,
+            _ => {
+                // the facts that follow from the given ones are values
+                let fact = crate::facts::Fact::from_name(name.strip_prefix("is_")?)?;
+                Obj::Bool(f.assumptions.get(fact)?)
+            }
         });
     }
     let Obj::Entry(entry) = obj else {
@@ -846,27 +853,26 @@ fn parse_expr(mut args: Args) -> Result<Obj, Args> {
         ],
         1,
     );
-    if given(global).is_some() {
-        not_ported("parse_expr with a global_dict");
-    }
     let Some(Obj::Str(text)) = text else {
         not_ported("parse_expr of what is no string");
     };
-    let locals = match given(local) {
-        None => None,
-        Some(Obj::Dict(d)) => {
+    let names = |o: Option<Obj>, what: &str| match given(o)? {
+        Obj::Dict(d) => {
             let mut out = PyDict::new();
             for (k, v) in d.borrow().iter() {
                 let Obj::Str(k) = k else {
-                    not_ported("parse_expr with locals not named by strings");
+                    not_ported("parse_expr with names that are no strings");
                 };
                 out.insert(k.to_string(), v.clone());
             }
             Some(out)
         }
-        Some(_) => type_error("expecting local_dict to be a dict"),
+        _ => type_error(format!("expecting {what} to be a dict")),
     };
+    let locals = names(local, "local_dict");
+    let globals = names(global, "global_dict");
     let list = match transformations {
+        Some(o) if !o.truthy() => Vec::new(),
         None => super::STANDARD_TRANSFORMATIONS.to_vec(),
         Some(o @ Obj::Tuple(_)) => items(&o, "parse_expr")
             .iter()
@@ -877,18 +883,21 @@ fn parse_expr(mut args: Args) -> Result<Obj, Args> {
                     .next()
                     .and_then(super::transformation)
                     .unwrap_or_else(|| not_ported(format!("the transformation {}", e.target))),
+                Obj::Tuple(_) | Obj::List(_) | Obj::Str(_) | Obj::Int(_) | Obj::None => {
+                    let name = eval::type_name(t);
+                    type_error(format!("'{name}' object is not callable"))
+                }
                 _ => not_ported("a transformation of this kind"),
             })
             .collect(),
-        Some(Obj::Str(t)) if &*t == "all" => super::transformation_group("all").to_vec(),
-        Some(Obj::Str(t)) if &*t == "implicit" => super::transformation_group("implicit").to_vec(),
+        Some(Obj::Str(t)) => super::transformation_group(&t).to_vec(),
         Some(_) => not_ported("parse_expr with these transformations"),
     };
     Ok(super::parse_expr_with(
         &text,
         locals,
         &list,
-        None,
+        globals,
         flag(evaluate, true),
     ))
 }
