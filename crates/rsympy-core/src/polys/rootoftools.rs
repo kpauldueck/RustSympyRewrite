@@ -992,7 +992,7 @@ impl RootSum {
     }
 
     /// `RootSum.new(poly, func, auto)`.
-    pub fn new(p: &Poly, func: Expr, auto: bool) -> Expr {
+    pub fn make(p: &Poly, func: Expr, auto: bool) -> Expr {
         let (var, e) = parts(&func);
         if !crate::basic::has(&e, &[Pattern::Expr(var.clone())]) {
             return e;
@@ -1051,6 +1051,6 @@ impl RootSum {
     pub fn eval_derivative(&self, x: &Expr) -> Expr {
         let (var, e) = parts(&self.fun);
         let fun = lambda(&var, &e.diff(x));
-        RootSum::new(&self.poly, fun, self.auto)
+        RootSum::make(&self.poly, fun, self.auto)
     }
 }

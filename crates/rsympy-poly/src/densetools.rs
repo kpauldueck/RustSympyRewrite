@@ -548,7 +548,7 @@ pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
     };
     let is_negative = |a: &El| match k {
         Dom::ZZ | Dom::QQ | Dom::RR(_) => k.is_negative(a),
-        Dom::Alg(field) => (field.ops.below_zero(k, a)).unwrap_or_else(|| unsupported()),
+        Dom::Alg(field) => (field.ops.below_zero(k, a)).unwrap_or_else(&unsupported),
         k if k.is_composite() => {
             crate::error::not_ported("dup_sign_variations over a domain of numbers like pi")
         }

@@ -777,15 +777,15 @@ fn root_sum(mut args: Args) -> Obj {
             ),
         )
     };
-    let func = given(func).map(|f| {
-        let ok = match &f {
+    let func = given(func).inspect(|f| {
+        let ok = match f {
             Obj::Expr(l) if l.is_cls(C::Lambda) || l.is_cls(C::IdentityFunction) => {
                 crate::functions::lambda::nargs(l).contains(1)
             }
             Obj::UndefFunction(_) | Obj::Entry(_) => {
-                let class = super::eval::getattr(&f, "is_Function");
+                let class = super::eval::getattr(f, "is_Function");
                 let nargs = || {
-                    let nargs = sympify_expr(&super::eval::getattr(&f, "nargs"));
+                    let nargs = sympify_expr(&super::eval::getattr(f, "nargs"));
                     crate::sets::contains(&nargs, &s::one()) == s::true_()
                 };
                 matches!(class, Obj::Bool(true)) && nargs()
@@ -793,9 +793,8 @@ fn root_sum(mut args: Args) -> Obj {
             _ => false,
         };
         if !ok {
-            wrong(&f);
+            wrong(f);
         }
-        f
     });
     let apply = func.map(|f| {
         move |x: &Expr| match &f {
@@ -1182,7 +1181,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("RootSum.new of an expression")
             };
             let func = sympify_expr(&func.expect("required"));
-            Ok(Obj::Expr(RootSum::new(p, func, flag(auto, true))))
+            Ok(Obj::Expr(RootSum::make(p, func, flag(auto, true))))
         }
         Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args),
         o => interval_method(o, name, args),

@@ -89,7 +89,7 @@ fn log2(a: &Int) -> i64 {
         None => {
             // `loghelper` of CPython: a == x * 2**e, 0.5 <= x < 1
             let e = a.bit_length();
-            let two = Int::from(2).pow(e as u64);
+            let two = Int::from(2).pow(e);
             let x = Rational::new(a.clone(), two).expect("not 0").to_f64();
             x.ln() + ln2 * e as f64
         }
