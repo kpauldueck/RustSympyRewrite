@@ -47,7 +47,7 @@ fn function(path: &str, args: &mut Args) -> Option<Obj> {
     Some(match path.strip_prefix(OBJECTS.prefix)? {
         "get_default_datatype" => {
             let [expr, complex] = args.bind(["expr", "complex_allowed"], 1);
-            let complex = given(complex).is_some_and(|c| c.truthy());
+            let complex = given(complex).map_or_else(routine::complex_allowed, |c| c.truthy());
             Obj::Inst(routine::get_default_datatype(&needed(expr), complex))
         }
         "get_code_generator" => {

@@ -1355,7 +1355,7 @@ fn expr_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
 }
 
 /// `self._sorted_args`.
-fn sorted_args(e: &Expr) -> Vec<Expr> {
+pub(crate) fn sorted_args(e: &Expr) -> Vec<Expr> {
     match info(e).sorted_args {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))

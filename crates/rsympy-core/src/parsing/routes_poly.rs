@@ -44,7 +44,7 @@ pub(super) fn int(n: i64) -> Obj {
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(v)))
+    Obj::Dict(Rc::new(RefCell::new(v.into())))
 }
 
 fn polys(v: Vec<Poly>) -> Obj {

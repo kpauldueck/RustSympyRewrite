@@ -46,7 +46,6 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     | "decorator.xthreaded"
     | "decorator.conserve_mpmath_dps"
     | "decorator.deprecated"
-    | "exceptions.sympy_deprecation_warning"
     | "timeutils.timed"
     | "memoization.recurrence_memo"
     | "memoization.assoc_recurrence_memo" = target
@@ -427,7 +426,7 @@ pub(crate) fn iterable(o: &Obj) -> bool {
 
 /// A fresh list object for an `Obj::Dict` of these pairs.
 fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(pairs)))
+    Obj::Dict(Rc::new(RefCell::new(pairs.into())))
 }
 
 /// A Python int that is small, as sizes and counts are.

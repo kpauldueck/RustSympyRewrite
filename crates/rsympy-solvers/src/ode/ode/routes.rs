@@ -85,7 +85,7 @@ pub(crate) fn pairs(o: &Obj, what: &str) -> Vec<(Expr, Expr)> {
 }
 
 fn dict(items: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(items)))
+    Obj::Dict(Rc::new(RefCell::new(items.into())))
 }
 
 fn list(v: Vec<Expr>) -> Obj {

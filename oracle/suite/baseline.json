@@ -1453,7 +1453,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     48,
-    7941
+    7943
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1761,7 +1761,7 @@
   ],
   "printing/tests/test_latex.py": [
     164,
-    3555
+    3556
   ],
   "printing/tests/test_maple.py": [
     35,
@@ -2120,8 +2120,8 @@
     525
   ],
   "strategies/branch/tests/test_core.py": [
-    9,
-    38
+    10,
+    39
   ],
   "strategies/branch/tests/test_tools.py": [
     2,
@@ -2132,8 +2132,8 @@
     40
   ],
   "strategies/tests/test_core.py": [
-    9,
-    34
+    10,
+    35
   ],
   "strategies/tests/test_rl.py": [
     9,
@@ -2297,7 +2297,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    53029
+    56650
   ],
   "utilities/tests/test_source.py": [
     2,

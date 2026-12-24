@@ -28,7 +28,7 @@ fn transforms() -> Obj {
             CoordSystems() constructor to specify relations.
             ";
     let path = format!("{}dict", super::DEPRECATED);
-    let empty = Obj::Dict(Rc::new(RefCell::new(Vec::new())));
+    let empty = Obj::Dict(Rc::new(RefCell::new(Vec::new().into())));
     Obj::Inst(Instance::new(
         &path,
         empty,
@@ -137,7 +137,7 @@ fn coord_system(mut args: Args) -> Obj {
     };
     let items: Vec<(Obj, Obj)> = match relations {
         None => Vec::new(),
-        Some(Obj::Dict(d)) => d.borrow().clone(),
+        Some(Obj::Dict(d)) => d.borrow().to_vec(),
         Some(Obj::Expr(d)) if d.is_cls(C::Dict) => crate::containers::dict_items(&d)
             .into_iter()
             .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)))

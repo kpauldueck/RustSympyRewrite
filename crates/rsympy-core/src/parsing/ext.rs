@@ -148,10 +148,22 @@ pub trait PyObject {
         not_ported(format!("indexing a {}", self.class()))
     }
 
+    /// `item in obj`; None where the class does not say.
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let _ = item;
+        None
+    }
+
     /// `obj[idx] = value`.
     fn set_item(&self, idx: &Obj, value: &Obj) {
         let _ = (idx, value);
         not_ported(format!("item assignment to a {}", self.class()))
+    }
+
+    /// `del obj[idx]`.
+    fn delete_item(&self, idx: &Obj) {
+        let _ = idx;
+        not_ported(format!("deleting an item of a {}", self.class()))
     }
 
     /// `len(obj)`.
@@ -281,7 +293,7 @@ pub fn parse_text(text: &str) -> Option<Obj> {
                         _ => None,
                     })
                     .collect::<Option<Vec<_>>>()?;
-                Obj::Dict(Rc::new(RefCell::new(pairs)))
+                Obj::Dict(Rc::new(RefCell::new(pairs.into())))
             } else if text.starts_with("New_(") {
                 let (class, ..) = parse_new(text)?;
                 read_object(&class, text)?
@@ -331,11 +343,11 @@ const DEFAULTDICT: &str = "collections.defaultdict";
 
 /// A `defaultdict(int)`, in insertion order.
 #[derive(Default)]
-pub struct DefaultDict(pub RefCell<Vec<(Obj, Obj)>>);
+pub struct DefaultDict(pub RefCell<crate::parsing::pydict::PyDict>);
 
 impl DefaultDict {
     pub fn new(items: Vec<(Obj, Obj)>) -> DefaultDict {
-        DefaultDict(RefCell::new(items))
+        DefaultDict(RefCell::new(items.into()))
     }
 
     fn read(text: &str) -> Option<Obj> {
@@ -349,7 +361,7 @@ impl DefaultDict {
             [(k, Obj::Entry(e))] if k == "default_factory" && e.target == "builtins.int" => {}
             _ => return None,
         }
-        let items = d.borrow().clone();
+        let items = d.borrow().to_vec();
         Some(Obj::Py(Rc::new(DefaultDict::new(items))))
     }
 
@@ -386,8 +398,9 @@ impl PyObject for DefaultDict {
     }
 
     fn eq(&self, other: &Obj) -> bool {
-        let dict =
-            |d: &RefCell<Vec<(Obj, Obj)>>| Obj::Dict(Rc::new(RefCell::new(d.borrow().clone())));
+        let dict = |d: &RefCell<crate::parsing::pydict::PyDict>| {
+            Obj::Dict(Rc::new(RefCell::new(d.borrow().clone())))
+        };
         let other = match other {
             Obj::Dict(_) => other.clone(),
             Obj::Py(o) => match o.as_any().downcast_ref::<DefaultDict>() {

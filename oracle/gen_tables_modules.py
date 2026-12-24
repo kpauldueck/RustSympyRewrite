@@ -38,7 +38,7 @@ import docs_examples
 from sympy.physics.units.dimensions import Dimension
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/generated_modules.txt"
-OTHERS = ("abc", "cmath", "collections", "collections.abc", "contextlib", "copy", "decimal", "enum", "fractions",
+OTHERS = ("abc", "bisect", "cmath", "collections", "collections.abc", "contextlib", "copy", "decimal", "enum", "fractions",
           "functools", "io", "itertools", "math", "mpmath", "mpmath.libmp", "mpmath.libmp.libmpf", "numbers", "operator", "random", "re",
           "string", "textwrap", "typing", "warnings")
 # (longer ones are tables of an algorithm)
@@ -48,7 +48,7 @@ LONGEST, LONGEST_CODE = 20000, 4000
 def modules():
     yield sympy
     for m in pkgutil.walk_packages(sympy.__path__, "sympy."):
-        if not any(p in m.name for p in (".tests", ".benchmarks", "conftest", ".runtests")):
+        if not any(p in m.name for p in (".tests", ".benchmarks", "conftest", ".runtests_pytest")):
             with contextlib.suppress(ImportError, AttributeError):
                 yield importlib.import_module(m.name)
     yield from map(importlib.import_module, OTHERS)
@@ -73,15 +73,15 @@ def code(o, places):
         return "{%s}" % ", ".join(f"{k}: {v}" for k, v in pairs) if all(k and v for k, v in pairs) else None
     what = docs_examples.recorded(o)
     if type(o) not in (tuple, list, set) and isinstance(what, dict) and "expr" in what:
-        text = what["expr"]
+        text = re.sub(r"(Permutation\(\[[\d, ]*\], )(?=\d)", r"\1size=", what["expr"])
         return None if re.search(r"_\(|dummy_index|[a-z]\.[a-zA-Z]", text) else text
-    brackets = {tuple: "(%s)", list: "[%s]", set: "{%s}"}.get(type(o))
-    if not brackets or o == set():
+    brackets = {tuple: "(%s)", list: "[%s]", set: "{%s}", frozenset: "frozenset({%s})"}.get(type(o))
+    if not brackets or o in (set(), frozenset()):
         return None
     items = [code(x, places) for x in o]
     if not all(items):
         return None
-    items = sorted(items) if type(o) is set else items
+    items = sorted(items) if type(o) in (set, frozenset) else items
     return brackets % ("".join(i + ", " for i in items) if len(o) == 1 else ", ".join(items))
 
 
@@ -113,7 +113,7 @@ def row(module, name, o, places, dummies):
         return name + ("" if home == module else f"={home}.{name}"), False
     if isinstance(o, random.Random):
         return f"{name}?", False
-    if type(o) not in (tuple, list, dict, set, int, float, str, bool, type(None)):
+    if type(o) not in (tuple, list, dict, set, frozenset, int, float, str, bool, type(None)):
         if docs_examples.value_of(o) is None:
             if what := docs_examples.described(o):
                 kind, path = what.split(" ")

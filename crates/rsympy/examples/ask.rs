@@ -236,7 +236,7 @@ fn main() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();
                 // (these modules rename the class `adjoint`)
-                let dagger = code.to_string().contains("sympy.physics.quantum.");
+                let dagger = code.to_string().contains("sympy.physics.quantum");
                 let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
                     // (what the code prints)
                     ctx::capture_output(|| match &code {

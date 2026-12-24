@@ -209,7 +209,7 @@ pub(super) fn new_formula(mut args: Args) -> Obj {
 type Pairs = Vec<(Obj, Obj)>;
 
 fn dict(pairs: Pairs) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(pairs)))
+    Obj::Dict(Rc::new(RefCell::new(pairs.into())))
 }
 
 /// `FormulaCollection()`.

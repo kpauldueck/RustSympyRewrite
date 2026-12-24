@@ -32,6 +32,36 @@ use super::protocol::{self, ObjectArea};
 use super::pyobj::Obj;
 use super::{dispatch, pyrun};
 
+type Shared = RefCell<Mat>;
+
+thread_local! {
+    /// The attributes that Python code gave to matrices (`M.norm = ...`).
+    static GIVEN: RefCell<Vec<(std::rc::Weak<Shared>, String, Obj)>> = const { RefCell::new(vec![]) };
+}
+
+/// `M.name = v` of a mutable matrix, for a name that its class does not have
+/// or that is a method there, which only this name then hides.
+pub(super) fn give_attribute(m: &Rc<Shared>, name: &str, v: Obj) {
+    const CLASS: &str = "sympy.matrices.dense.MutableDenseMatrix";
+    let known = super::members::owner(CLASS, name).is_some();
+    if known && !super::members::is_function(CLASS, name) || matches!(name, "rows" | "cols") {
+        not_ported(format!("setting the attribute {name} of a matrix"));
+    }
+    GIVEN.with_borrow_mut(|given| {
+        given.retain(|(o, n, _)| o.upgrade().is_some_and(|o| !Rc::ptr_eq(&o, m) || n != name));
+        given.push((Rc::downgrade(m), name.to_string(), v));
+    });
+}
+
+pub(super) fn given_attribute(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Matrix(m) = o else { return None };
+    GIVEN.with_borrow(|given| {
+        let mut given = given.iter();
+        let found = given.find(|(o, n, _)| n == name && std::ptr::eq(o.as_ptr(), Rc::as_ptr(m)));
+        found.map(|(_, _, v)| v.clone())
+    })
+}
+
 // ---------------------------------------------------------------------------
 // objects
 
@@ -675,7 +705,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
             }
             let mut smat: Smat = Vec::new();
             let items: Option<Vec<(Obj, Obj)>> = match entries {
-                Obj::Dict(d) => Some(d.borrow().clone()),
+                Obj::Dict(d) => Some(d.borrow().to_vec()),
                 Obj::Expr(e) if e.is_cls(C::Dict) => Some(
                     crate::containers::dict_items(e)
                         .into_iter()
@@ -2028,7 +2058,10 @@ fn replace_with_map(m: &Mat, args: &Args) -> Obj {
         }
         sympify_expr(&t[0])
     });
-    Obj::tuple(vec![wrap(new), Obj::Dict(Rc::new(RefCell::new(all)))])
+    Obj::tuple(vec![
+        wrap(new),
+        Obj::Dict(Rc::new(RefCell::new(all.into()))),
+    ])
 }
 
 /// `_normalize_op_args` and the operation.
@@ -2233,10 +2266,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     .map(|(j, e)| (int(j), expr(e)))
                     .collect();
                 if !r.is_empty() {
-                    rows.push((int(i), Obj::Dict(Rc::new(RefCell::new(r)))));
+                    rows.push((int(i), Obj::Dict(Rc::new(RefCell::new(r.into())))));
                 }
             }
-            Obj::Dict(Rc::new(RefCell::new(rows)))
+            Obj::Dict(Rc::new(RefCell::new(rows.into())))
         }
         "copy" => {
             none(&mut args);

@@ -45,7 +45,7 @@ pub(super) const CHAIN_MAP: &str = "collections.ChainMap";
 /// The pairs of a dict, `defaultdict`, `OrderedDict`, `ChainMap` or `FactKB`.
 pub(in crate::parsing) fn pairs_of(o: &Obj) -> Option<Vec<(Obj, Obj)>> {
     match o {
-        Obj::Dict(d) => Some(d.borrow().clone()),
+        Obj::Dict(d) => Some(d.borrow().to_vec()),
         Obj::Inst(i) if [DEFAULT_DICT, ORDERED_DICT, KB].iter().any(|c| i.is(c)) => {
             pairs_of(&i.base())
         }

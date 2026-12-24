@@ -1324,7 +1324,7 @@ fn misfit(f: &Obj, u: usize) -> Option<Misfit> {
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(v)))
+    Obj::Dict(Rc::new(RefCell::new(v.into())))
 }
 
 /// The coefficients of a dense polynomial that are not zero, from the lowest

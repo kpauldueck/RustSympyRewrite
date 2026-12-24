@@ -754,7 +754,7 @@ fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)))
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v.into())))
 }
 
 fn rep_obj(r: &polyutils::Rep) -> Obj {

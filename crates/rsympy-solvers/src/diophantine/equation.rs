@@ -233,7 +233,7 @@ impl Equation {
     /// `cls(equation)` again: an instance that shares nothing.
     pub fn fresh(&self) -> Equation {
         Equation {
-            coeff: Rc::new(DefaultDict::new(self.coeff.0.borrow().clone())),
+            coeff: Rc::new(DefaultDict::new(self.coeff.0.borrow().to_vec())),
             parameters: RefCell::new(Obj::None),
             ..self.clone()
         }
@@ -967,7 +967,7 @@ impl Equation {
             kind,
             equation: v[0].as_expr()?.clone(),
             free_symbols: v[1].clone(),
-            coeff: Rc::new(DefaultDict::new(coeff.0.borrow().clone())),
+            coeff: Rc::new(DefaultDict::new(coeff.0.borrow().to_vec())),
             total_degree: int(&v[3])?,
             homogeneous: bool(&v[4])?,
             homogeneous_order: bool(&v[5])?,

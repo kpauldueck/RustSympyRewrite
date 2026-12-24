@@ -1,5 +1,6 @@
 //! `DataType`, `Variable` and its subclasses, `Result` and `Routine`.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::basic::Pattern;
@@ -92,8 +93,22 @@ fn set_names(o: &Inst, names: [Obj; 6]) {
     }
 }
 
-/// `get_default_datatype(expr, complex_allowed)`. (`COMPLEX_ALLOWED`, what it
-/// is if it is not given, is a global that only SymPy's tests change.)
+thread_local! {
+    /// `COMPLEX_ALLOWED`, which only SymPy's tests change.
+    static COMPLEX_ALLOWED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// `sympy.utilities.codegen.COMPLEX_ALLOWED`.
+pub(crate) fn complex_allowed() -> bool {
+    COMPLEX_ALLOWED.get()
+}
+
+/// `sympy.utilities.codegen.COMPLEX_ALLOWED = allowed`.
+pub(crate) fn allow_complex(allowed: bool) {
+    COMPLEX_ALLOWED.set(allowed);
+}
+
+/// `get_default_datatype(expr, complex_allowed)`.
 pub fn get_default_datatype(expr: &Obj, complex_allowed: bool) -> Rc<Inst> {
     let last = if complex_allowed { "complex" } else { "float" };
     default_datatype(match expr {
@@ -145,7 +160,7 @@ fn init_variable(o: &Inst, name: Obj, options: Options) {
         type_error("The first argument must be a SymPy symbol.");
     }
     let datatype = match given(options.datatype) {
-        None => get_default_datatype(&name, false),
+        None => get_default_datatype(&name, complex_allowed()),
         Some(Obj::Inst(t)) if t.is_instance(DATA_TYPE) => t,
         Some(_) => type_error("The (optional) `datatype' argument must be an instance of DataType"),
     };
@@ -188,7 +203,7 @@ pub(crate) fn input_argument(name: Obj, dimensions: Option<Obj>) -> Obj {
 /// `InOutArgument.__init__`, or that of `OutputArgument`.
 fn init_output(o: &Inst, name: Obj, result_var: Obj, expr: Obj, mut options: Options) {
     if o.is_instance(INOUT_ARGUMENT) && !options.datatype.as_ref().is_some_and(Obj::truthy) {
-        options.datatype = Some(Obj::Inst(get_default_datatype(&expr, false)));
+        options.datatype = Some(Obj::Inst(get_default_datatype(&expr, complex_allowed())));
     }
     init_variable(o, name, options);
     init_result_base(o, expr, result_var);
@@ -256,7 +271,7 @@ fn init_result(
     let name = given(name).unwrap_or_else(hashed);
     if given(options.datatype.clone()).is_none() {
         // try to infer data type from the expression
-        options.datatype = Some(Obj::Inst(get_default_datatype(&expr, false)));
+        options.datatype = Some(Obj::Inst(get_default_datatype(&expr, complex_allowed())));
     }
     let name = match name {
         Obj::Str(s) if is_matrix(&expr) => {
