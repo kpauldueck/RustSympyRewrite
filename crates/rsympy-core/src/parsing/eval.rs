@@ -1022,7 +1022,7 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
                 Kind::Div => calls::complex_div((ar, ai), (br, bi)),
-                Kind::Pow => not_ported("complex powers in Python code"),
+                Kind::Pow => super::lambdify::complex_pow((ar, ai), (br, bi)),
                 _ => unsupported(op, a, b),
             }
         }
@@ -1739,6 +1739,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         }
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+            f.imp.expect("just seen").get()
         }
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),

@@ -8,7 +8,8 @@ source, and the functions SymPy makes as it runs.
              {'grlex': 'sympy.grlex'}, ())
 
 The dict holds the values of the names that the source leaves open: what it
-captured, and the globals of its module (builtins are left out). A class has
+captured, and the globals of its module (builtins are left out). A
+function that `lambdify` made has its docstring as sixth argument. A class has
 two: what its header and body need when it is made, and what only its methods
 look up. Reading one back compiles the source in a module of its own.
 
@@ -18,6 +19,7 @@ no docstrings, no decorators of the function or class itself.
 
 import ast
 import builtins
+import linecache
 import symtable
 import sys
 import types
@@ -100,6 +102,29 @@ def open_names(source):
     return out
 
 
+def lambdified(f):
+    """The source of a function that `lambdify` made, or None."""
+    code = getattr(f, "__code__", None)
+    if type(f) is not types.FunctionType or not code.co_filename.startswith("<lambdifygenerated-"):
+        return None
+    if code not in FUNCTIONS:
+        add_function(f, "".join(linecache.cache[code.co_filename][2]))
+    return FUNCTIONS[code]
+
+
+def make_lambdified(source, doc):
+    """Such a function again, and the globals to put its names in."""
+    ns = {"__builtins__": builtins, "builtins": builtins}
+    name = f"<lambdifygenerated-{len(linecache.cache)}r>"
+    found = {}
+    exec(compile(source, name, "exec"), ns, found)  # noqa: S102
+    f = found["_lambdifygenerated"]
+    linecache.cache[name] = len(source), None, source.splitlines(True), name
+    f.__doc__ = doc
+    add_function(f, source)
+    return f, ns
+
+
 def lookup(f, name, missing):
     """What `name` means in the function `f` now."""
     code = f.__code__
@@ -120,7 +145,8 @@ def captured(f, source):
     out, missing = {}, object()
     for name in sorted(open_names(source)[1]):
         v = lookup(f, name, missing)
-        if v is not missing and not _plain(v, name):
+        # (`lambdify` always puts the module `builtins` there)
+        if v is not missing and v is not builtins and not _plain(v, name):
             out[name] = v
     return out
 

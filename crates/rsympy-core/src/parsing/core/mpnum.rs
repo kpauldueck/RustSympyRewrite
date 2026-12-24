@@ -111,7 +111,7 @@ fn instance(o: &Obj) -> Option<(&Rc<Instance>, &'static str)> {
 }
 
 pub(crate) fn is_ours(o: &Obj) -> bool {
-    instance(o).is_some()
+    instance(o).is_some() || matches!(o, Obj::Entry(_)) && value(o).is_some()
 }
 
 /// The object of an mpmath number.
@@ -143,6 +143,10 @@ pub(crate) fn factorial(n: i64) -> Obj {
 
 /// The mpmath number an object is.
 pub(crate) fn value(o: &Obj) -> Option<Value> {
+    if let Obj::Entry(e) = o {
+        // (its constants are numbers of the working precision)
+        return crate::parsing::lambdify::constant(e.target);
+    }
     let (i, path) = instance(o)?;
     match path {
         MPF => Some(Value::Mpf(raw_mpf(&i.base()))),
@@ -280,6 +284,8 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     match (operand(a), operand(b)) {
         (Some(x), Some(y)) => {
             let v = match op {
+                Kind::Pow if let Obj::Int(n) = b => ok(mp::pow_int(&x, n)),
+                Kind::Div if let Obj::Int(n) = a => ok(mp::rdiv_int(n, &y)),
                 Kind::Add => mp::add(&x, &y),
                 Kind::Sub => mp::sub(&x, &y),
                 Kind::Mult => mp::mul(&x, &y),

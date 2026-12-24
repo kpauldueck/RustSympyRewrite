@@ -105,6 +105,11 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     {
         return Obj::Bool(*v);
     }
+    if name == "_imp_"
+        && let Some(i) = e.undef_data().and_then(|u| u.imp)
+    {
+        return i.get();
+    }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
         return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));

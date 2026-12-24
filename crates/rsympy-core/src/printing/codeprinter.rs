@@ -148,6 +148,8 @@ pub struct CodePrinter {
     not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
     pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    /// `self.module_imports`, each module with each name.
+    module_imports: RefCell<Vec<(String, String)>>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -323,6 +325,7 @@ impl CodePrinter {
             number_symbols: RefCell::default(),
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
+            module_imports: RefCell::default(),
         });
         p.check_settings();
         p
@@ -901,7 +904,17 @@ impl CodePrinter {
             let (f, _) = self.choose(&known, e.args());
             return format!("{f}({})", self.stringify(e.args()));
         }
-        // (an `implemented_function`'s `_imp_` would be inlined here)
+        // inlined function
+        if let Some(imp) = e.undef_data().and_then(|u| u.imp)
+            && let Some(f) = crate::parsing::lambdify::as_lambda(&imp.get())
+        {
+            let args = e.args().iter().cloned().map(crate::parsing::Obj::Expr);
+            let f = crate::parsing::Obj::Expr(f.clone());
+            match crate::parsing::dispatch::call(&f, args.collect(), vec![]) {
+                crate::parsing::Obj::Expr(v) => return self.print(&v),
+                _ => unreachable!("a Lambda gives an expression"),
+            }
+        }
         if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
         }
@@ -1153,8 +1166,27 @@ impl CodePrinter {
         }
     }
 
+    /// `self.module_imports`: the modules in order, each with a name.
+    pub fn module_imports(&self) -> Vec<(String, String)> {
+        let all = self.module_imports.borrow();
+        let first = |m: &str| all.iter().position(|(k, _)| k == m);
+        let mut all: Vec<(String, String)> = all.clone();
+        let place: Vec<Option<usize>> = all.iter().map(|(m, _)| first(m)).collect();
+        let mut order: Vec<usize> = (0..all.len()).collect();
+        order.sort_by_key(|i| place[*i]);
+        order.iter().map(|i| std::mem::take(&mut all[*i])).collect()
+    }
+
     /// `self._module_format(fqn)` of the Python printers.
     pub(super) fn module_format(&self, fqn: &str) -> String {
+        if let Some((module, name)) = fqn.rsplit_once('.') {
+            // (register)
+            let new = (module.to_string(), name.to_string());
+            let mut all = self.module_imports.borrow_mut();
+            if !all.contains(&new) {
+                all.push(new);
+            }
+        }
         if self.flag("fully_qualified_modules") {
             return fqn.to_string();
         }

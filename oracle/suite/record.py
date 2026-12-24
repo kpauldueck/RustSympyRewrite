@@ -54,7 +54,6 @@ EVENT_LIMIT = 15  # CPU seconds for one event on its own
 # stops"): name prefixes, and the reason shown for them
 
 UNPORTABLE = [
-    ("sympy.utilities.lambdify.", "lambdify"),
     ("sympy.utilities.autowrap.", "autowrap"),
     ("sympy.utilities._compilation", "compiling generated code"),
     ("sympy.testing.", "SymPy's test runner"),
@@ -154,6 +153,8 @@ class Recorder:
         if r:
             return True
         if isinstance(v, (type, types.FunctionType)):
+            if pysource.lambdified(v):
+                return True
             mod = getattr(v, "__module__", None) or ""
             return mod.startswith("sympy.") and not mod.startswith("sympy.testing") \
                 and not (codec.is_test_module(mod) and isinstance(v, types.FunctionType))
@@ -379,7 +380,7 @@ class Recorder:
             if self.idle:
                 return f(*args, **kwargs)
             args = self.iterators(args)
-            shown = name or (f"{type(f).__name__} object" if not isinstance(f, type)
+            shown = name or pysource.lambdified(f) and f.__name__ or (f"{type(f).__name__} object" if not isinstance(f, type)
                              else f.__name__)
             return self.event("call", shown, args, kwargs, lambda: f(*args, **kwargs),
                               func=f, unportable=self.unportable(shown))
@@ -428,8 +429,11 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle or not any(self.is_sympy(a) for a in args):
                 return f(*args, **kwargs)
+            why = self.unportable(name)
+            if name == "inspect.getsource" and pysource.lambdified(args[0]):
+                why = None
             return self.event("call", name, args, kwargs, lambda: f(*args, **kwargs),
-                              func=f, unportable=self.unportable(name))
+                              func=f, unportable=why)
         return call
 
     def m(self, o, name):
@@ -503,7 +507,9 @@ class Recorder:
                     isinstance(o, type) and isinstance(probe, types.FunctionType)):
             return probe  # a method that is not called here
         why = "Python introspection" if name in UNPORTABLE_ATTRIBUTES else None
-        if why is None:
+        if name == "__doc__" and pysource.lambdified(o):
+            why = None
+        elif why is None:
             why = self.unportable(codec.type_path(o if isinstance(o, type) else type(o)))
         owner = (o if isinstance(o, type) else type(o)).__name__
         return self.event("getattr", f"{owner}.{name}", (o,), {},

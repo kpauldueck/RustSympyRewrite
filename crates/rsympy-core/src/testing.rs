@@ -227,11 +227,13 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords and its `nargs=`.
+/// A `Function`'s name, its `fact=bool` keywords, its `nargs=` and its
+/// `_imp_=`.
 type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
+    Option<crate::functions::imp::Imp>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -639,6 +641,20 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        name @ ("Static_" | "mpmath_" | "Module_") => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let v = self.object(v);
+                            self.expect(b')');
+                            return Val::Obj(match (name, v) {
+                                ("Static_", f) => Obj::Run(Rc::new(pyrun::PyObj::Static(f))),
+                                ("mpmath_", Obj::Str(f)) => {
+                                    dispatch::object(&format!("mpmath.{f}"), false)
+                                }
+                                (_, Obj::Str(m)) => dispatch::object(&m, false),
+                                _ => self.fail("a name"),
+                            });
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());
@@ -691,7 +707,7 @@ impl Parser<'_> {
                             let items = items.borrow().clone().into_iter();
                             return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
                         }
-                        "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
+                        "sympy" | "builtins" | "math" | "cmath" if self.src.get(self.pos) == Some(&b'.') => {
                             // a class or function by its dotted name, unless
                             // it is called
                             while self.src.get(self.pos) == Some(&b'.') {
@@ -727,12 +743,7 @@ impl Parser<'_> {
                         "Function" if self.peek() == Some(b'(') => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
-                                let (name, facts, nargs) = self.function_args(&args);
-                                return Val::Class(Pattern::Undef(
-                                    crate::functions::application::undefined_function_with(
-                                        &name, &facts, nargs,
-                                    ),
-                                ));
+                                return Val::Class(Pattern::Undef(self.undefined(&args)));
                             }
                             self.pos = save;
                         }
@@ -918,12 +929,7 @@ impl Parser<'_> {
                 _ => self.fail("WildFunction('name')"),
             },
             "Function" => {
-                let (fname, assumptions, nargs) = self.function_args(&args);
-                let f = crate::functions::application::undefined_function_with(
-                    &fname,
-                    &assumptions,
-                    nargs,
-                );
+                let f = self.undefined(&args);
                 let applied = self.args();
                 let applied = self.exprs(applied);
                 let kb = f.assumptions;
@@ -1151,6 +1157,13 @@ impl Parser<'_> {
         }
         if self.eat(b',') {
             *f.keyword_defaults.borrow_mut() = self.attributes();
+        }
+        if self.eat(b',') {
+            f.capture(vec![(
+                "builtins".to_string(),
+                dispatch::object("builtins", false),
+            )]);
+            f.set_attribute("__doc__", Obj::str(&self.string()));
         }
         Obj::Lambda(f)
     }
@@ -1493,7 +1506,18 @@ impl Parser<'_> {
             .collect()
     }
 
-    /// `Function`'s `('name', fact=bool, ..., nargs=...)`.
+    /// The undefined function `Function(*args)`.
+    fn undefined(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
+        use crate::functions::application::{undefined_function_with, with_imp};
+        let (name, facts, nargs, imp) = self.function_args(args);
+        let f = undefined_function_with(&name, &facts, nargs);
+        match imp {
+            Some(i) => with_imp(&f, i),
+            None => f,
+        }
+    }
+
+    /// `Function`'s `('name', _imp_=..., fact=bool, ..., nargs=...)`.
     fn function_args(&self, args: &[Arg]) -> FunctionArgs {
         use crate::functions::NargsArg;
         let Some(Arg {
@@ -1506,6 +1530,7 @@ impl Parser<'_> {
         let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("nargs"));
         let mut facts = Vec::new();
         let mut nargs = None;
+        let mut imp = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1523,11 +1548,17 @@ impl Parser<'_> {
                 (Some(k), Val::Bool(b)) => {
                     facts.push((AssumptionKey::new(k), *b));
                 }
+                (Some("_imp_"), Val::Obj(Obj::Run(o))) => match &**o {
+                    pyrun::PyObj::Static(f) => {
+                        imp = Some(crate::functions::imp::Imp::written(f.clone()));
+                    }
+                    _ => self.fail("_imp_=Static_(...)"),
+                },
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs)
+        (name.clone(), facts, nargs, imp)
     }
 
     /// `('name', fact=bool, ...)`, plus the integer keywords in `extra`.

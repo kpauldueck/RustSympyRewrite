@@ -87,6 +87,7 @@ static AREAS: &[&Area] = &[
     &crate::arrayexpr::routes::AREA,
     &super::core::AREA,
     &super::numberfields::AREA,
+    &super::lambdify::AREA,
     &super::pyrun::AREA,
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,

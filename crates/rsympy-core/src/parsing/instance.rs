@@ -676,6 +676,15 @@ fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
+        Obj::Entry(e) if super::lambdify::is_module(e.target) => {
+            out.push_str(&format!("Module_('{}')", e.target));
+        }
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            out.push_str(&format!("mpmath_('{}')", &e.target[7..]));
+        }
+        Obj::Entry(e) if e.target.starts_with("math.") || e.target.starts_with("cmath.") => {
+            out.push_str(e.target);
+        }
         Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
             // a class or function in an attribute: its name, dotted unless
             // `from sympy import *` has it
@@ -882,15 +891,25 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
         return;
     }
     out.push_str(&format!("{source}, "));
-    write_names(out, &f.captured());
+    // (`lambdify` always puts the module `builtins` there)
+    let builtins = |o: &Obj| matches!(o, Obj::Entry(e) if e.target == "builtins");
+    let mut names = f.captured();
+    names.retain(|(_, v)| !builtins(v));
+    write_names(out, &names);
     let (defaults, keyword) = (f.defaults.borrow(), f.keyword_defaults.borrow());
-    if !defaults.is_empty() || !keyword.is_empty() {
+    // (only `lambdify` sets one)
+    let doc = f.attribute("__doc__");
+    if !defaults.is_empty() || !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write(out, &Obj::tuple(defaults.clone()));
     }
-    if !keyword.is_empty() {
+    if !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write_names(out, &keyword);
+    }
+    if let Some(doc) = doc {
+        out.push_str(", ");
+        write(out, &doc);
     }
     out.push(')');
 }

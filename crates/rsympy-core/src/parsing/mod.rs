@@ -22,6 +22,7 @@ mod generated_grammar;
 mod generated_members;
 mod generated_namespace;
 mod generated_objects;
+pub(crate) mod lambdify;
 mod lexer;
 mod mateig;
 pub mod matobj;
