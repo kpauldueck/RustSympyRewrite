@@ -91,6 +91,7 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
     for x in [a, b] {
         if let Operand::Expr(e) = x
             && !e.is_a(Tag::Expr)
+            && !(op == "mul" && e.class_name() == "Poly")
         {
             not_ported(format!("a matrix {op} a {}", e.class_name()));
         }

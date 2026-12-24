@@ -2,6 +2,7 @@
 //! methods, and the same for `DMP`.
 
 use std::cell::RefCell;
+use std::cmp::Ordering;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -19,8 +20,9 @@ use crate::polys::options::{self, Options};
 use crate::polys::poly::{self, Poly, PolyFactors, PolyOr};
 use crate::polys::polyutils::polynomial_error;
 
+use super::ast::Kind;
 use super::calls;
-use super::eval::{Args, index, py_eq, sympify_expr, type_error, type_name};
+use super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{convert, elem, monom, monom_obj};
 use super::pyobj::Obj;
 use super::routes::{flag, given};
@@ -377,9 +379,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "coeffs" | "monoms" | "terms" | "LC" | "EC" | "LM" | "EM" | "LT" | "ET" => {
             let [order] = args.bind(["order"], 0);
-            let order = given(order).map(|o| options::monomial_key(&o));
+            let order = given(order);
             let o = order.as_ref();
-            let v = p.terms(o);
+            let v = match o {
+                Some(f @ Obj::Lambda(_)) => ordered_by(p, f),
+                o => p.terms(o.map(options::monomial_key).as_ref()),
+            };
             let coeff = |t: Option<&(Vec<i64>, Expr)>| x(t.expect("a term").1.clone());
             return match name {
                 "coeffs" => Obj::list(v.into_iter().map(|(_, c)| x(c)).collect()),
@@ -464,6 +469,37 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             args.no_more_keywords();
             return node(p.diff(&specs(p, &args.pos)));
+        }
+        "termwise" => {
+            let mut pos = args.pos.drain(..);
+            let Some(f) = pos.next() else {
+                type_error("Poly.termwise() missing 1 required positional argument: 'func'");
+            };
+            let gens: Vec<Obj> = pos.collect();
+            let mut terms: Vec<(Obj, Obj)> = Vec::new();
+            for (m, c) in p.terms(None) {
+                let (mut m, mut c) = (monom_obj(&m), x(c));
+                match eval::call(&f, vec![m.clone(), c], vec![]) {
+                    Obj::Tuple(t) if t.len() == 2 => (m, c) = (t[0].clone(), t[1].clone()),
+                    o => c = o,
+                }
+                if !c.truthy() {
+                    continue;
+                }
+                if terms.iter().any(|(n, _)| eval::py_eq(n, &m)) {
+                    polynomial_error("monomial was generated twice");
+                }
+                terms.push((m, c));
+            }
+            let gens = if gens.is_empty() {
+                p.gens.iter().map(|g| Obj::Expr(g.clone())).collect()
+            } else {
+                gens
+            };
+            let mut pos = vec![dict(terms)];
+            pos.extend(gens);
+            let args = Args { pos, ..args };
+            return class_method(false, "from_dict", args);
         }
         "monic" => {
             let [auto] = args.bind(["auto"], 0);
@@ -1181,4 +1217,18 @@ pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -
     let cleanup = cleanup.is_none_or(|c| c.truthy());
     let v = p.nroots(n, steps, cleanup);
     Obj::list(v.into_iter().map(Obj::Expr).collect())
+}
+
+/// `f.terms(order)` for an order that is a function of a test.
+fn ordered_by(p: &Poly, order: &Obj) -> Vec<(Vec<i64>, Expr)> {
+    let terms = p.terms(None).into_iter();
+    let key = |m: &[i64]| eval::call(order, vec![monom_obj(m)], vec![]);
+    let mut terms: Vec<_> = terms.map(|t| (key(&t.0), t)).collect();
+    let less = |a: &Obj, b: &Obj| eval::compare_op(Kind::Lt, a, b).truthy();
+    terms.sort_by(|(a, _), (b, _)| match (less(b, a), less(a, b)) {
+        (true, _) => Ordering::Less,
+        (_, true) => Ordering::Greater,
+        _ => Ordering::Equal,
+    });
+    terms.into_iter().map(|(_, t)| t).collect()
 }
