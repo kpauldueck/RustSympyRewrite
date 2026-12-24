@@ -89,7 +89,7 @@ pub fn mpf_erf(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             FNAN
         });
     }
-    let size = x.exp + x.bc;
+    let size = x.mag();
     if size > 3 && 2.0 * (size - 1) as f64 + 0.528766 > (prec as f64).ln() / 2f64.ln() {
         return Ok(if x.sign == 1 {
             mpf_perturb(&FNONE, 0, prec, rnd)
@@ -135,7 +135,7 @@ pub fn mpf_erfc(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         });
     }
     let mut wp = prec + 20;
-    let mag = x.bc + x.exp;
+    let mag = x.mag();
     // Preserve full accuracy when exponent grows huge
     wp += (2 * mag).max(0);
     let regular_erf = x.sign == 1 || mag < 2;
@@ -258,14 +258,14 @@ fn mpf_ei_(x: &Mpf, prec: i64, rnd: Rnd, e1: bool) -> MpfResult<Mpf> {
     }
     let v = if !x.man.is_zero() {
         let xabs = mpf_abs(x, 0, RF);
-        let xmag = x.exp + x.bc;
+        let xmag = x.mag();
         let mut wp = prec + 20;
         let mut can_use_asymp = xmag > wp;
         if !can_use_asymp {
             let xabsint = if x.exp >= 0 {
-                shl(&x.man, x.exp)
+                shl(&x.man, x.e())
             } else {
-                sh(&x.man, -x.exp)
+                sh(&x.man, -x.e())
             };
             can_use_asymp = xabsint > big((wp as f64 * 0.693) as i64 + 10);
         }
@@ -327,7 +327,7 @@ fn mpc_ei_(z: &Mpc, prec: i64, rnd: Rnd, e1: bool) -> MpfResult<Mpc> {
         return Ok((FNAN, FNAN));
     }
     let mut wp = prec + 40;
-    let zmag = (a.exp + a.bc).max(b.exp + b.bc);
+    let zmag = a.mag().max(b.mag());
     let mut can_use_asymp = zmag > wp;
     if !can_use_asymp {
         let zabsint = &to_int(a, None)?.abs() + &to_int(b, None)?.abs();
@@ -415,7 +415,7 @@ pub fn mpf_expint(
     let n_orig = n;
     let n = if gamma { 1 - n } else { n };
     let wp = prec + 20;
-    let xmag = x.exp + x.bc;
+    let xmag = x.mag();
     // Beware of near-poles
     if xmag < -10 {
         return Err(MpfError::NotImplemented);
@@ -543,12 +543,12 @@ fn mpc_ci_si_taylor(re: &Mpf, im: &Mpf, wp: i64, which: u8) -> MpfResult<Mpc> {
         return Err(MpfError::UnboundLocal("mag")); // (oo*I)
     }
     let mut mag = if !re.man.is_zero() {
-        re.exp + re.bc
+        re.mag()
     } else {
-        im.exp + im.bc
+        im.mag()
     };
     if !im.man.is_zero() {
-        mag = mag.max(im.exp + im.bc);
+        mag = mag.max(im.mag());
     }
     if mag > 2 || mag < -wp {
         return Err(MpfError::NotImplemented);
@@ -599,7 +599,7 @@ fn mpf_ci_si(x: &Mpf, prec: i64, rnd: Rnd, which: u8) -> MpfResult<Mpf> {
         });
     }
     // For small x: Ci(x) ~ euler + log(x), Si(x) ~ x
-    let mag = x.exp + x.bc;
+    let mag = x.mag();
     if mag < -wp {
         if !ci {
             return Ok(mpf_perturb(x, 1 - x.sign, prec, rnd));
@@ -712,7 +712,7 @@ pub fn mpc_si(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
 pub fn mpf_besseljn(n: i64, x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let prec = prec + 50;
     let negate = n < 0 && n & 1 == 1;
-    let mag = x.exp + x.bc;
+    let mag = x.mag();
     let n = n.abs();
     let mut wp = prec + 20 + n * bitcount(&big(n));
     if mag < 0 {
@@ -743,7 +743,7 @@ pub fn mpc_besseljn(n: i64, z: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
     let negate = n < 0 && n & 1 == 1;
     let n = n.abs();
     let origprec = prec;
-    let mag = (z.0.exp + z.0.bc).max(z.1.exp + z.1.bc);
+    let mag = z.0.mag().max(z.1.mag());
     let mut prec = prec + 20 + n * bitcount(&big(n)) + mag.abs();
     if mag < 0 {
         prec -= n * mag;
@@ -849,7 +849,7 @@ pub fn mpf_ellipe(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         return Ok(FONE);
     }
     let wp = prec + 20;
-    let mag = x.exp + x.bc;
+    let mag = x.mag();
     if mag < -wp {
         return Ok(mpf_shift(&mpf_pi(prec, rnd), -1));
     }
@@ -877,7 +877,7 @@ pub fn mpc_ellipe(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     }
     let wp = prec + 15;
     let mag = mpc_abs(z, 1, RF);
-    let p = (mag.exp + mag.bc).max(0) - wp;
+    let p = mag.mag().max(0) - wp;
     let h = mpf_shift(&FONE, p);
     let k = mpc_ellipk(z, 2 * wp, RF)?;
     let kh = mpc_ellipk(&mpc_add_mpf(z, &h, 2 * wp, RF), 2 * wp, RF)?;

@@ -67,6 +67,8 @@ pub struct Quad {
 }
 
 /// What an evaluator returns: a [`Quad`], or `S.ComplexInfinity`.
+// (nearly every value is the large one, so a Box would only cost time)
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Res {
     ComplexInfinity,
@@ -203,11 +205,26 @@ fn mpf<T>(r: mlib::MpfResult<T>) -> T {
 // ---------------------------------------------------------------------------
 // Helper functions for arithmetic and complex parts
 
+/// An exponent as an [`Acc`]. One too large for that is only compared with
+/// others, so that it is far from 0 is all that matters.
+fn near(exp: &Int) -> Acc {
+    let far = INF >> 2;
+    match (exp.as_i64(), (exp >> 40).as_i64()) {
+        (Some(e), _) => e.into(),
+        (None, Some(high)) => {
+            let low = exp - &(&Int::from(high) << 40);
+            ((Acc::from(high) << 40) + Acc::from(low.as_i64().expect("40 bits"))).clamp(-far, far)
+        }
+        _ if exp.is_negative() => -far,
+        _ => far,
+    }
+}
+
 /// `fastlog(x)`: fast approximation of `log2(x)` (exponent plus mantissa
 /// width).
 pub(crate) fn fastlog(x: Option<&Mpf>) -> Acc {
     match x {
-        Some(x) if *x != FZERO => Acc::from(x.exp) + Acc::from(x.bc),
+        Some(x) if *x != FZERO => near(&x.exp) + Acc::from(x.bc),
         _ => MINUS_INF,
     }
 }
@@ -356,7 +373,7 @@ fn get_complex_part(expr: &Expr, no: usize, prec: i64, options: &mut Options) ->
         // XXX is the last one correct? Consider re((1+I)**2).n()
         let done = match &value {
             None => true,
-            Some(v) => accuracy.is_some_and(|a| a >= prec.into()) || -v.exp > prec,
+            Some(v) => accuracy.is_some_and(|a| a >= prec.into()) || -&v.exp > prec,
         };
         if done {
             return quad(value, None, accuracy, None);
@@ -619,7 +636,7 @@ fn add_terms(
 
     let working_prec = 2 * i128::from(prec);
     let mut sum_man = Int::ZERO;
-    let mut sum_exp = 0i64;
+    let mut sum_exp = Int::ZERO;
     let mut absolute_error = None;
     for (x, accuracy) in &terms {
         let man = if x.sign != 0 {
@@ -633,9 +650,9 @@ fn add_terms(
                 "unsupported operand type(s) for -: 'int' and 'NoneType'",
             )
         });
-        let err = Acc::from(x.bc) + Acc::from(x.exp) - accuracy;
+        let err = fastlog(Some(x)) - accuracy;
         absolute_error = Some(absolute_error.map_or(err, |e: Acc| e.max(err)));
-        let delta = i128::from(x.exp) - i128::from(sum_exp);
+        let delta = near(&(&x.exp - &sum_exp));
         if x.exp >= sum_exp {
             // x much larger than existing sum?
             // first: quick test
@@ -643,7 +660,7 @@ fn add_terms(
                 && (sum_man.is_zero() || delta - i128::from(sum_man.bit_length()) > working_prec)
             {
                 sum_man = man;
-                sum_exp = x.exp;
+                sum_exp = x.exp.clone();
             } else {
                 sum_man = &sum_man + &mlib::lshift(&man, to_prec(delta));
             }
@@ -652,11 +669,11 @@ fn add_terms(
             // x much smaller than existing sum?
             if delta - i128::from(x.bc) > working_prec {
                 if sum_man.is_zero() {
-                    (sum_man, sum_exp) = (man, x.exp);
+                    (sum_man, sum_exp) = (man, x.exp.clone());
                 }
             } else {
                 sum_man = &mlib::lshift(&sum_man, to_prec(delta)) + &man;
-                sum_exp = x.exp;
+                sum_exp = x.exp.clone();
             }
         }
     }
@@ -668,7 +685,7 @@ fn add_terms(
     let sum_sign = u8::from(sum_man.is_negative());
     let sum_man = sum_man.abs();
     let sum_bc = sum_man.bit_length() as i64;
-    let sum_accuracy = Acc::from(sum_exp) + Acc::from(sum_bc) - absolute_error;
+    let sum_accuracy = near(&sum_exp) + Acc::from(sum_bc) - absolute_error;
     let r = mlib::normalize(sum_sign, sum_man, sum_exp, sum_bc, target_prec, RND);
     (Some(r), Some(sum_accuracy))
 }
@@ -806,7 +823,7 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let working_prec = prec + args.len() as i64 + 5;
 
     // Empty product is 1
-    let start = (Int::ONE, 0i64, 1i64);
+    let start = (Int::ONE, Int::ZERO, 1i64);
     let (mut man, mut exp, mut bc) = start.clone();
 
     // First, we multiply all pure real or pure imaginary numbers.
@@ -841,11 +858,11 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         };
         direction += 2 * i64::from(x.sign);
         man = &man * &x.man;
-        exp += x.exp;
+        exp = exp + &x.exp;
         bc += x.bc;
         while bc > 3 * working_prec {
             man = mlib::rshift(&man, working_prec);
-            exp += working_prec;
+            exp = exp + working_prec;
             bc -= working_prec;
         }
         acc = acc.min(w_acc.expect("an accuracy"));
@@ -862,7 +879,7 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         }
     } else {
         // initialize with the first term
-        let (mut re, mut im, i0) = if (&man, exp, bc) != (&start.0, start.1, start.2) {
+        let (mut re, mut im, i0) = if (&man, &exp, bc) != (&start.0, &start.1, start.2) {
             // there was a real part; give it an imaginary part
             let re = Mpf {
                 sign,
@@ -915,7 +932,7 @@ fn int_log2(p: &Int) -> i64 {
         None => {
             // math.log2 of a huge int: log2(m) + e with p = m*2**e, m < 1
             let m = mlib::from_int(&p.abs(), 53, RND);
-            let m = mlib::mpf_shift(&m, -(m.exp + m.bc));
+            let m = mlib::mpf_shift(&m, -(&m.exp + m.bc));
             let e = if m == FONE { bits + 1 } else { bits };
             let m = mlib::to_float(&m, false, ROUND_FAST).expect("not strict");
             (m.log2() + e as f64) as i64
@@ -1341,7 +1358,7 @@ fn size_at(e: &Expr, prec: i64, options: &Options) -> Option<f64> {
         v.ok().filter(|q| q.im.is_none()).and_then(|q| q.re)
     };
     if let Some(v) = real(e) {
-        return (!v.man.is_zero()).then(|| (v.exp + v.bc) as f64);
+        return (!v.man.is_zero()).then(|| fastlog(Some(&v)) as f64);
     }
     match e.cls() {
         C::Exp => {

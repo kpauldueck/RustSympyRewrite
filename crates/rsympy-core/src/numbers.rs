@@ -180,7 +180,7 @@ pub(crate) fn mpf_norm(m: &Mpf, prec: i64) -> Mpf {
         }
         return m.clone();
     }
-    mlib::normalize(m.sign, m.man.clone(), m.exp, m.bc, prec, RND)
+    mlib::normalize(m.sign, m.man.clone(), m.exp.clone(), m.bc, prec, RND)
 }
 
 /// `Float._new(_mpf_, _prec, zero)`.
@@ -290,12 +290,6 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
         (Some(d), None) => mlib::dps_to_prec(d),
         (None, Some(p)) => p,
     };
-    // Python's exponents have no limit
-    if let Some((_, e)) = num.split_once('e')
-        && e.trim_start_matches(['+', '-']).len() > 18
-    {
-        not_ported("a Float exponent of more than 64 bits");
-    }
     let m = mlib::from_str(&num.replace('_', ""), precision, RND)
         .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
     float_new(m, precision, false)
@@ -927,6 +921,12 @@ pub(crate) fn integer_floordiv(a: &Expr, b: &Expr) -> Expr {
     Expr::integer(w)
 }
 
+/// The bits of a shift, or "not ported" where Python would run out of memory.
+fn size(n: &Int) -> u64 {
+    let bits = n.as_u64().filter(|n| *n <= 1 << 36);
+    bits.unwrap_or_else(|| not_ported("an int of more than 8 GB"))
+}
+
 /// `Rational(f)` for a Float: its exact value (`_as_integer_ratio`).
 pub fn float_to_rational(f: &Expr) -> Expr {
     let (m, _) = f.as_float().expect("Float");
@@ -936,9 +936,9 @@ pub fn float_to_rational(f: &Expr) -> Expr {
         m.man.clone()
     };
     let q = if m.exp < 0 {
-        Int::ONE << (-m.exp) as u64
+        Int::ONE << size(&-&m.exp)
     } else {
-        p = p << m.exp as u64;
+        p = p << size(&m.exp);
         Int::ONE
     };
     Expr::rational(p, q)
@@ -1751,28 +1751,28 @@ pub fn equal_valued(x: &Expr, y: &Expr) -> bool {
     } else {
         m.man.clone()
     };
-    let exp = m.exp;
-    if exp == 0 {
+    let exp = &m.exp;
+    if exp.is_zero() {
         // y odd integer
         q.is_one() && man == p
-    } else if exp > 0 {
+    } else if exp.is_positive() {
         // y even integer
         if !q.is_one() {
             return false;
         }
-        if p.bit_length() != man.bit_length() + exp as u64 {
+        if Int::from(p.bit_length()) != exp + &Int::from(man.bit_length()) {
             return false;
         }
-        (&man << exp as u64) == p
+        (&man << size(exp)) == p
     } else {
         // y non-integer. Need p == man and q == 2**-exp
         if p != man {
             return false;
         }
-        let neg_exp = exp.unsigned_abs();
-        if q.bit_length() - 1 != neg_exp {
+        let neg_exp = -exp;
+        if Int::from(q.bit_length() - 1) != neg_exp {
             return false;
         }
-        (Int::ONE << neg_exp) == q
+        (Int::ONE << size(&neg_exp)) == q
     }
 }

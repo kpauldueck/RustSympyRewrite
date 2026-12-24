@@ -503,7 +503,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             return Some(Obj::tuple(vec![
                 int(i64::from(m.sign)),
                 Obj::Int(m.man.clone()),
-                int(m.exp),
+                int(m.exp.clone()),
                 int(m.bc),
             ]));
         }

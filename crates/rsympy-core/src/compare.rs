@@ -860,7 +860,7 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             let mpf = Hc::Tuple(vec![
                 Hc::Int(Int::from(m.sign as i64)),
                 Hc::Int(m.man.clone()),
-                Hc::Int(Int::from(m.exp)),
+                Hc::Int(m.exp.clone()),
                 Hc::Int(Int::from(m.bc)),
             ]);
             vec![mpf, Hc::Int(Int::from(prec))]

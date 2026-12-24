@@ -642,7 +642,7 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
             // mpmath's exponents are unbounded, rsympy-mpf's are not
             Err(other) if other.is::<rsympy_mpf::ExponentRange>() => Err(SympyError {
                 kind: ErrorKind::NotPortedYet,
-                message: "an mpf exponent past 64 bits".to_string(),
+                message: "a number of more than 8 GB".to_string(),
             }),
             Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
                 Ok(e) => Err(SympyError {

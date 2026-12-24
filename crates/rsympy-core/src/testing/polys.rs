@@ -321,7 +321,7 @@ impl Parser<'_> {
         self.expect(b',');
         let man = self.int();
         self.expect(b',');
-        let exp = self.small();
+        let exp = self.int();
         self.expect(b',');
         let bc = self.small();
         self.expect(b')');

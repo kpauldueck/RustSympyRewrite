@@ -105,7 +105,7 @@ pub fn mpf_pow(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         ));
     }
     if t.exp >= 0 {
-        let mut n = shl(&t.man, t.exp);
+        let mut n = shl(&t.man, t.e());
         if t.sign == 1 {
             n = -n;
         }
@@ -213,7 +213,7 @@ pub fn nthroot_fixed(y: &Int, n: i64, prec: i64, _exp1: i64) -> Int {
 
 /// `mpf_nthroot(s, n, prec, rnd)`: the n-th root of a non-negative number.
 pub fn mpf_nthroot(s: &Mpf, n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
-    let (sign, man, exp, bc) = (s.sign, &s.man, s.exp, s.bc);
+    let (sign, man, exp, bc) = (s.sign, &s.man, s.e(), s.bc);
     if sign == 1 {
         return Err(MpfError::ComplexResult("nth root of a negative number"));
     }
@@ -265,7 +265,7 @@ pub fn mpf_nthroot(s: &Mpf, n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         let fnn = from_int(&Int::from(n), 0, ROUND_FAST);
         let nth = mpf_rdiv_int(&Int::ONE, &fnn, prec2, ROUND_FAST)?;
         let r = mpf_pow(s, &nth, prec2, rnd)?;
-        let s = normalize(r.sign, r.man, r.exp, r.bc, prec, rnd);
+        let s = normalize(r.sign, r.man, r.exp.clone(), r.bc, prec, rnd);
         if flag_inverse {
             return mpf_div(&FONE, &s, prec - extra_inverse, rnd);
         }
@@ -469,7 +469,7 @@ pub fn log_taylor_cached(x: &Int, prec: i64) -> Int {
 /// `mpf_log(x, prec, rnd)`: the natural logarithm; `ComplexResult` for a
 /// negative `x`.
 pub fn mpf_log(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
-    let (sign, man, exp, bc) = (x.sign, &x.man, x.exp, x.bc);
+    let (sign, man, exp, bc) = (x.sign, &x.man, &x.exp, x.bc);
     // Handle special values
     if man.is_zero() {
         if *x == FZERO {
@@ -489,21 +489,17 @@ pub fn mpf_log(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     // Handle log(2^n) = log(n)*2.
     // Here we catch the only possible exact value, log(1) = 0
     if man.is_one() {
-        if exp == 0 {
+        if exp.is_zero() {
             return Ok(FZERO);
         }
-        return Ok(from_man_exp(
-            &(&Int::from(exp) * &ln2_fixed(wp)),
-            -wp,
-            prec,
-            rnd,
-        ));
+        return Ok(from_man_exp(&(exp * &ln2_fixed(wp)), -wp, prec, rnd));
     }
     let mag = exp + bc;
     let abs_mag = mag.abs();
     // Handle x = 1+eps, where log(x) ~ x. (mpmath measures the distance
     // from 1 this way for mag = -1 too, where it is the distance from 1/4.)
     if abs_mag <= 1 {
+        let abs_mag = abs_mag.as_i64().expect("0 or 1");
         // Calculate t = x-1 to measure distance from 1 in bits
         let tsign = 1 - abs_mag;
         let tman = if tsign != 0 {
@@ -521,28 +517,23 @@ pub fn mpf_log(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         }
     }
     // Another special case: n*log(2) is a good enough approximation
-    if abs_mag > 10000 && bitcount(&Int::from(abs_mag)) > wp {
-        return Ok(from_man_exp(
-            &(&Int::from(exp) * &ln2_fixed(wp)),
-            -wp,
-            prec,
-            rnd,
-        ));
+    if abs_mag > 10000 && bitcount(&abs_mag) > wp {
+        return Ok(from_man_exp(&(exp * &ln2_fixed(wp)), -wp, prec, rnd));
     }
     // General case.
     let m = if wp <= LOG_TAYLOR_PREC {
         let mut m = log_taylor_cached(&lshift(man, wp - bc), wp);
-        if mag != 0 {
-            m = &m + &(&Int::from(mag) * &ln2_fixed(wp));
+        if !mag.is_zero() {
+            m = &m + &(&mag * &ln2_fixed(wp));
         }
         m
     } else {
         let optimal_mag = (-wp).div_euclid(LOG_AGM_MAG_PREC_RATIO);
-        let n = optimal_mag - mag;
-        let x = mpf_shift(x, n);
+        let n = -(mag - optimal_mag);
+        let x = mpf_shift(x, n.clone());
         wp += -optimal_mag;
         let mut m = -log_agm(&to_fixed(&x, wp), wp);
-        m = &m - &(&Int::from(n) * &ln2_fixed(wp));
+        m = &m - &(&n * &ln2_fixed(wp));
         m
     };
     Ok(from_man_exp(&m, -wp, prec, rnd))
@@ -582,10 +573,10 @@ pub fn mpf_log_hypot(a: &Mpf, b: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     // Not exact
     let mut h2 = mpf_add(&a2, &b2, prec + extra, ROUND_FAST);
     let cancelled = mpf_add(&h2, &FNONE, 10, ROUND_FAST);
-    let mag_cancelled = cancelled.exp + cancelled.bc;
+    let mag_cancelled = cancelled.mag();
     // Just redo the sum exactly if necessary
     if cancelled == FZERO || mag_cancelled < (-extra).div_euclid(2) {
-        h2 = mpf_add(&a2, &b2, prec + extra - a2.exp.min(b2.exp), ROUND_FAST);
+        h2 = mpf_add(&a2, &b2, prec + extra - a2.e().min(b2.e()), ROUND_FAST);
     }
     mpf_shift(&mpf_log(&h2, prec, rnd).expect("h2 >= 0"), -1)
 }
@@ -676,7 +667,7 @@ fn atan_inf(sign: u8, prec: i64, rnd: Rnd) -> Mpf {
 
 /// `mpf_atan(x, prec, rnd)`.
 pub fn mpf_atan(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
-    let (sign, man, exp, bc) = (x.sign, &x.man, x.exp, x.bc);
+    let (sign, man, exp, bc) = (x.sign, &x.man, x.near_e(), x.bc);
     if man.is_zero() {
         if *x == FZERO {
             return FZERO;
@@ -788,7 +779,7 @@ fn is_one_or_none(x: &Mpf) -> bool {
 
 /// `mpf_asin(x, prec, rnd)`.
 pub fn mpf_asin(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
-    if x.bc + x.exp > 0 && !is_one_or_none(x) {
+    if x.mag() > 0 && !is_one_or_none(x) {
         return Err(MpfError::ComplexResult(
             "asin(x) is real only for -1 <= x <= 1",
         ));
@@ -809,7 +800,7 @@ pub fn mpf_asin(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
 /// `mpf_acos(x, prec, rnd)`.
 pub fn mpf_acos(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     // acos(x) = 2*atan(sqrt(1-x**2)/(1+x))
-    if x.bc + x.exp > 0 {
+    if x.mag() > 0 {
         if !is_one_or_none(x) {
             return Err(MpfError::ComplexResult(
                 "acos(x) is real only for -1 <= x <= 1",
@@ -829,7 +820,7 @@ pub fn mpf_acos(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
 /// `mpf_asinh(x, prec, rnd)`.
 pub fn mpf_asinh(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let mut wp = prec + 20;
-    let mag = x.exp + x.bc;
+    let mag = x.mag();
     if mag < -8 {
         if mag < -wp {
             return mpf_perturb(x, 1 - x.sign, prec, rnd);
@@ -874,7 +865,7 @@ pub fn mpf_acosh(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
 /// `mpf_atanh(x, prec, rnd)`.
 pub fn mpf_atanh(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     // atanh(x) = log((1+x)/(1-x))/2
-    let (sign, man, exp, bc) = (x.sign, &x.man, x.exp, x.bc);
+    let (sign, man, exp, bc) = (x.sign, &x.man, x.near_e(), x.bc);
     if man.is_zero() && exp != 0 {
         if *x == FZERO || *x == FNAN {
             return Ok(x.clone());
@@ -909,7 +900,7 @@ pub fn mpf_atanh(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
 
 /// `mpf_fibonacci(x, prec, rnd)`.
 pub fn mpf_fibonacci(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
-    let (man, exp, bc) = (&x.man, x.exp, x.bc);
+    let (man, exp, bc) = (&x.man, x.e(), x.bc);
     if man.is_zero() {
         if *x == FNINF {
             return FNAN;
@@ -1136,7 +1127,7 @@ pub fn cos_sin_basecase(x: &Int, prec: i64) -> (Int, Int) {
 
 /// `mpf_exp(x, prec, rnd)`.
 pub fn mpf_exp(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
-    let (sign, exp, bc) = (x.sign, x.exp, x.bc);
+    let (sign, exp, bc) = (x.sign, x.near_e(), x.bc);
     if !x.man.is_zero() {
         let mag = bc + exp;
         let wp = prec + 14;
@@ -1157,10 +1148,10 @@ pub fn mpf_exp(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             let t = lshift(&man, offset);
             let lg2 = ln2_fixed(wpmod);
             let (n, t) = t.div_mod(&lg2).expect("ln2 > 0");
-            (sh(&t, mag), small(&n))
+            (sh(&t, mag), n)
         } else {
             let offset = exp + wp;
-            (lshift(&man, offset), 0)
+            (lshift(&man, offset), Int::ZERO)
         };
         let man = exp_basecase(&t, wp);
         return from_man_exp(&man, n - wp, prec, rnd);
@@ -1207,7 +1198,7 @@ enum CoshSinh {
 
 /// `mpf_cosh_sinh(x, prec, rnd, tanh)`.
 fn cosh_sinh_impl(x: &Mpf, prec: i64, rnd: Rnd, tanh: bool) -> CoshSinh {
-    let (sign, man, exp, bc) = (x.sign, &x.man, x.exp, x.bc);
+    let (sign, man, exp, bc) = (x.sign, &x.man, x.near_e(), x.bc);
     if man.is_zero() && exp != 0 {
         if tanh {
             if *x == FINF {
@@ -1355,7 +1346,7 @@ fn select(which: Which, c: Mpf, s: Mpf) -> CosSin {
 
 /// `mpf_cos_sin(x, prec, rnd, which, pi)`.
 fn cos_sin_impl(x: &Mpf, prec: i64, rnd: Rnd, which: Which, pi: bool) -> MpfResult<CosSin> {
-    let (sign, exp, bc) = (x.sign, x.exp, x.bc);
+    let (sign, exp, bc) = (x.sign, x.near_e(), x.bc);
     let mut man = x.man.clone();
     if man.is_zero() {
         let (c, s) = if exp != 0 {
