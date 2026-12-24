@@ -1449,7 +1449,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     47,
-    7919
+    7925
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -2000,8 +2000,8 @@
     1936
   ],
   "solvers/ode/tests/test_single.py": [
-    34,
-    2265
+    37,
+    2286
   ],
   "solvers/ode/tests/test_subscheck.py": [
     2,
