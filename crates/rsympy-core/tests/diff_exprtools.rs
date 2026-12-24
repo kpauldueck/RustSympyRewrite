@@ -353,7 +353,7 @@ fn canon_renumbers_dummies() {
 
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 1, dispatch);
+    run_partial("exprtools", 0, dispatch);
 }
 
 #[test]
