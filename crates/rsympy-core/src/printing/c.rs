@@ -276,7 +276,7 @@ impl CodePrinter {
         if let Some(m) = self.math_macro(e) {
             return m;
         }
-        if known.is_none() && self.known_function(&e.class_name()).is_none() {
+        if known.is_none() && self.known_function(e.class_name()).is_none() {
             raise(ErrorKind::KeyError, e.class_name());
         }
         if nest && e.args().is_empty() {

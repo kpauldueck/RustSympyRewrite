@@ -363,6 +363,12 @@ fn printer(v: &Json) -> Option<Obj> {
         };
         p.module_imports().swap(&d);
     }
+    // (what tests set, for older versions of the printers)
+    for name in ["_not_c", "_not_r"] {
+        if text.contains(&format!("'{name}': Set_([])")) {
+            p.set(name, Obj::Set(Rc::default()));
+        }
+    }
     // (the only one whose words are its own, not the class's)
     if target == "sympy.printing.codeprinter.CodePrinter"
         && let Some((_, words)) = text.split_once("'reserved_words': Set_([")

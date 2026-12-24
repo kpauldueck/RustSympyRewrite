@@ -193,10 +193,17 @@ pub(super) fn set_attribute(p: &PrinterObj, name: &str, v: Obj) {
     if is_known(name) {
         not_ported(format!("setting the attribute {name} of a {}", p.name()));
     }
-    let mut attributes = p.attributes.borrow_mut();
-    match attributes.iter_mut().find(|(k, _)| k == name) {
-        Some(slot) => slot.1 = v,
-        None => attributes.push((name.to_string(), v)),
+    p.set(name, v);
+}
+
+impl PrinterObj {
+    /// Keeps `name` as an attribute of the object.
+    pub fn set(&self, name: &str, v: Obj) {
+        let mut attributes = self.attributes.borrow_mut();
+        match attributes.iter_mut().find(|(k, _)| k == name) {
+            Some(slot) => slot.1 = v,
+            None => attributes.push((name.to_string(), v)),
+        }
     }
 }
 
