@@ -58,6 +58,8 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         let (module, name) = path.rsplit_once('.')?;
         match module {
             "sympy.physics.vector.functions" => functions::function(name, args),
+            "sympy.physics.vector.dyadic" => dyadic::function(name, args),
+            "sympy.physics.vector.vector" => vector::function(name, args),
             "sympy.physics.vector.printing" => printing::function(name, args),
             "sympy.physics.vector.frame" if name == "_check_frame" => {
                 let [other] = args.bind(["other"], 1);
