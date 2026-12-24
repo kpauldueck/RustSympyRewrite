@@ -19,7 +19,7 @@ use super::{
     Eqs, Flags, Sol, Solution, Syms, add_unique, checksol, checksol_dict, intersects, invert,
     patterns, recast_to_symbols, same_solution, simple_dens, solve, subs_dict, unique, vsolve,
 };
-use crate::exprs::mexpand;
+use crate::exprs::{mexpand, no_boolean};
 use crate::need_solve as need;
 use crate::need_solve::solvers::{self as polys, Poly, PolyArgs};
 
@@ -180,6 +180,9 @@ pub fn solve_system(exprs: &[Expr], symbols: &[Expr], mut flags: Flags) -> (bool
             for (row, poly) in matrix.iter_mut().zip(&polys_) {
                 for (monom, coeff) in poly.terms() {
                     match monom.iter().position(|e| *e == 1) {
+                        Some(j) if j > m => {
+                            raise(rsympy_core::ErrorKind::IndexError, "Index out of range")
+                        }
                         Some(j) => row[j] = coeff,
                         None => row[m] = -&coeff,
                     }
@@ -735,6 +738,7 @@ pub fn solve_undetermined_coeffs(
     };
 
     let ceq = need::cancel(&eq);
+    no_boolean(&ceq, "as_numer_denom");
     let xeq = mexpand(&ceq.as_numer_denom().0, true);
 
     let coeffs = free_in(&xeq, coeffs);

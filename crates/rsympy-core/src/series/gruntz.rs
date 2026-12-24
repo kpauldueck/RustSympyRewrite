@@ -21,7 +21,7 @@ use crate::error::{ErrorKind, SympyResult, catch, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, HintValue, Hints, exp, exponential::is_exp, log};
-use crate::generated::{ClassId as C, Method, Tag};
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::powsimp::{powdenest, powsimp_deep_exp};
@@ -561,14 +561,7 @@ fn mrv_leadterm_uncached(e: &Expr, x: &Expr) -> (Expr, Expr) {
         let n0 = 1;
         let mut incr = 1;
         let series = loop {
-            if f.method_owner(Method::EvalNseries) == "Expr" {
-                // (called without the cdir that Expr's own method requires)
-                raise(
-                    ErrorKind::TypeError,
-                    "Expr._eval_nseries() missing 1 required positional argument: 'cdir'",
-                );
-            }
-            let series = protocol::eval_nseries(&f, &w, n0 + incr, Some(&logw), &zero);
+            let series = protocol::eval_nseries_without_cdir(&f, &w, n0 + incr, Some(&logw));
             incr *= 2;
             if !series.is_Order() {
                 break series;

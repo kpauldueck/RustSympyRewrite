@@ -60,7 +60,7 @@ fn unordered_key(x: &SubsItem) -> (f64, SortKey) {
                 FunctionClass::Defined(_) => "FunctionClass",
                 FunctionClass::Undefined(_) => "UndefinedFunction",
             };
-            let t = SortKey::Tuple;
+            let t = SortKey::tuple;
             let key = t(vec![
                 t(vec![
                     SortKey::Int(0),

@@ -421,11 +421,17 @@ impl Mat {
 
     /// `self.cofactor(i, j, method)`.
     pub fn cofactor(&self, i: i64, j: i64, method: &str) -> Expr {
+        let odd = Expr::integer((i + j).rem_euclid(2));
+        self.signed_minor(&odd, i, j, method)
+    }
+
+    /// `S.NegativeOne**odd * self.minor(i, j, method)`.
+    fn signed_minor(&self, odd: &Expr, i: i64, j: i64, method: &str) -> Expr {
         if self.rows() < 1 {
             non_square();
         }
         self.check_square();
-        let sign = Expr::integer(if (i + j).rem_euclid(2) == 1 { -1 } else { 1 });
+        let sign = ops::pow(&s::negative_one(), odd);
         ops::mul(&sign, &self.minor(i, j, method))
     }
 
@@ -433,7 +439,10 @@ impl Mat {
     pub fn cofactor_matrix(&self, method: &str) -> Mat {
         self.check_square();
         self.like(self.rows(), self.cols(), |i, j| {
-            self.cofactor(i as i64, j as i64, method)
+            // the indices are Integers here (seen under `evaluate(False)`)
+            let (i, j) = (i as i64, j as i64);
+            let sum = ops::add(&Expr::integer(i), &Expr::integer(j));
+            self.signed_minor(&ops::rem(&sum, &Expr::integer(2)), i, j, method)
         })
     }
 

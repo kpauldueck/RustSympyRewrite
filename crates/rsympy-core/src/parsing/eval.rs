@@ -20,6 +20,7 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::logic::boolalg;
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::plotting::numeric;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
@@ -414,7 +415,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::SubsSet(_) => "SubsSet".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
-        Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
+        Obj::Printer(p) => p.class.rsplit('.').next().expect("a name").into(),
         o => super::polyobj::type_name(o).into(),
     }
 }
@@ -471,6 +472,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
                 _ => not_ported("a _sympy_ method that gives no SymPy object"),
             }
         }
+        Obj::Inst(_) if let Some(n) = numeric::python_number(o) => return convert(&n),
         // converter[dict], found along the __mro__
         Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
@@ -488,7 +490,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
 fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
     match o {
         Obj::Inst(i) if i.is("collections.defaultdict") => sympify(&i.base()),
-        Obj::Inst(i) if !matches!(i.class(), Obj::Run(_)) => {
+        Obj::Inst(i) if super::instance::is_basic(i) && !matches!(i.class(), Obj::Run(_)) => {
             not_ported(format!("a {} in an expression", type_name(o)))
         }
         o => match super::pyrun::classes::converted(o) {
@@ -643,6 +645,15 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if matobj::is_matrix(a) || matobj::is_matrix(b) {
         return matobj::binop(op, a, b);
+    }
+    match (a, b) {
+        (Obj::Expr(_), Obj::Inst(_)) if let Some(n) = numeric::python_number(b) => {
+            return binop(op, a, &n);
+        }
+        (Obj::Inst(_), Obj::Expr(_)) if let Some(n) = numeric::python_number(a) => {
+            return binop(op, &n, b);
+        }
+        _ => {}
     }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
@@ -1001,6 +1012,18 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// How an int compares with a float, by their exact values.
+fn int_cmp_float(i: &Int, x: f64) -> Option<std::cmp::Ordering> {
+    match Int::from_f64_trunc(x) {
+        Some(whole) => Some(i.cmp(&whole).then_with(|| {
+            // (the part that was cut off, exact as well)
+            0.0f64.partial_cmp(&x.fract()).expect("finite")
+        })),
+        // an infinity, or NaN
+        None => 0.0f64.partial_cmp(&x),
+    }
+}
+
 fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
     let small = |i: &Int| i.as_i64().filter(|v| v.unsigned_abs() <= 1 << 53);
     let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
@@ -1173,13 +1196,36 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Obj::Expr(e), Some(n)) = (a, numeric::python_number(b)) =>
+        {
+            let r = compare_op(op, a, &n);
+            // Infinity.__eq__ gives `other == float('inf')`, which is numpy's
+            if matches!(r, Obj::Bool(_)) && matches!(e.cls(), C::Infinity | C::NegativeInfinity) {
+                numeric::Value::from(r).numpy().into_obj()
+            } else {
+                r
+            }
+        }
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Some(n), Obj::Expr(_)) = (numeric::python_number(a), b) =>
+        {
+            compare_op(op, &n, b)
+        }
+        Kind::Eq
+            if (super::protocol::handles(a).or(super::protocol::handles(b))).is_some()
+                && areas::eq(a, b).is_none()
+                && !(matobj::is_matrix(a) || matobj::is_matrix(b)) =>
+        {
+            super::protocol::eq_value(a, b)
+        }
         Kind::Eq => Obj::Bool(py_eq(a, b)),
         Kind::NotEq
             if super::protocol::handles(a)
                 .or(super::protocol::handles(b))
                 .is_some() =>
         {
-            Obj::Bool(super::protocol::ne(a, b))
+            super::protocol::ne(a, b)
         }
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
         Kind::Is => Obj::Bool(is_same_object(a, b)),
@@ -1587,20 +1633,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Some(Num::I(x)), Some(Num::I(y))) => return decide(Some(x.cmp(&y))),
         (Some(Num::F(x)), Some(Num::F(y))) => return decide(x.partial_cmp(&y)),
         (Some(Num::C(..)), _) | (_, Some(Num::C(..))) => fail(),
-        (Some(x), Some(y)) => {
-            // An int with a float: exact while the int is.
-            let exact = |n: &Num| match n {
-                Num::I(i) => i
-                    .as_i64()
-                    .filter(|v| v.unsigned_abs() <= 1 << 53)
-                    .map(|v| v as f64),
-                Num::F(f) => Some(*f),
-                Num::C(..) => None,
-            };
-            let (Some(x), Some(y)) = (exact(&x), exact(&y)) else {
-                not_ported("ordering a large Python int and a float");
-            };
-            return decide(x.partial_cmp(&y));
+        // (an int with a float: Python compares the exact values)
+        (Some(Num::I(x)), Some(Num::F(y))) => return decide(int_cmp_float(&x, y)),
+        (Some(Num::F(x)), Some(Num::I(y))) => {
+            return decide(int_cmp_float(&y, x).map(std::cmp::Ordering::reverse));
         }
         _ => {}
     }
@@ -1703,6 +1739,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
+        Obj::None if !name.starts_with("__") => raise(
+            ErrorKind::AttributeError,
+            format!("'NoneType' object has no attribute '{name}'"),
+        ),
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
@@ -1838,6 +1878,11 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }
             _ => {}
         }
+    }
+    if let Obj::Entry(e) = obj
+        && e.target == "sympy.parsing.sympy_parser.T"
+    {
+        return super::pyfunc::pick(idx);
     }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
@@ -1991,6 +2036,9 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         f if polyobj::is_ours(f) => super::routes_polys::call_object(f, args),
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
+        }
+        f if numeric::is_numerical(f, &args.pos) && args.kw.is_empty() => {
+            numeric::call(f, &args.pos)
         }
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {

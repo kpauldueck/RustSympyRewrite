@@ -138,7 +138,7 @@ class _Encoder(ReprPrinter):
 
     def _print_UndefinedFunction(self, expr):
         kw = "".join(f", {k}={v!r}" for k, v in sorted(expr._kwargs.items()))
-        return f"Function({expr.__name__!r}{kw})"
+        return f"Function({str.__repr__(expr.__name__)}{kw})"  # (a lark.Token is a str)
 
     def _print_Heaviside(self, expr):
         # srepr leaves out the second argument when it is 1/2
@@ -202,6 +202,9 @@ def _raw(cls):
     if cls in (sp.IndexedBase, sp.Indexed):
         # (likewise the assumptions they take from the label)
         return cls
+    if cls is sp.ComplexRootOf:
+        # (its __eq__ needs the `poly` and the `index`)
+        return lambda f, i: cls._new(sp.PurePoly(f, greedy=False), int(i))
     if issubclass(cls, ExprWithLimits):
         return _raw_with_limits(cls)
     return lambda *args: sp.Basic.__new__(cls, *args)

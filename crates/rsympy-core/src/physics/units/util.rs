@@ -136,7 +136,7 @@ fn together(expr: &Expr) -> Expr {
 }
 
 /// `quantity_simplify(expr, across_dimensions=False, unit_system=None)`.
-fn quantity_simplify(expr: &Expr, across_dimensions: bool, unit_system: &Obj) -> Expr {
+pub(crate) fn quantity_simplify(expr: &Expr, across_dimensions: bool, unit_system: &Obj) -> Expr {
     if expr.is_Atom() || !super::any_node(expr, &|e| is_prefix(e) || is_quantity(e)) {
         return expr.clone();
     }

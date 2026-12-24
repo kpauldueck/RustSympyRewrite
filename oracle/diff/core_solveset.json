@@ -49046,6 +49046,278 @@
    "out": {
     "str": "None"
    }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), cos(Mul(Float('0.5', precision=53), Symbol('x')))), sin(Mul(Float('0.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)), cos(Add(Mul(Rational(1, 4), pi), Mul(Float('0.5', precision=53), Symbol('x'))))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), cos(Mul(Float('0.5', precision=53), Symbol('x')))), sin(Mul(Float('0.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)), cos(Add(Mul(Rational(1, 4), pi), Mul(Float('0.5', precision=53), Symbol('x'))))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(sin(Symbol('x')), sin(Mul(Float('1.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(sin(Symbol('x')), sin(Mul(Float('1.5', precision=53), Symbol('x')))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(sin(Symbol('x')), sin(Mul(Float('1.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(sin(Symbol('x')), sin(Mul(Float('1.5', precision=53), Symbol('x')))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Rational(-1, 2), cos(Mul(Float('0.25', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "Union(ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('1.3333333333333333', precision=53), pi), Mul(Float('8.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers), ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('6.666666666666667', precision=53), pi), Mul(Float('8.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers))"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Rational(-1, 2), cos(Mul(Float('0.25', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "Union(ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('1.3333333333333333', precision=53), pi), Mul(Float('8.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers), ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('6.666666666666667', precision=53), pi), Mul(Float('8.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers))"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Mul(Integer(2), Pow(sin(Mul(Float('0.5', precision=53), Symbol('x'))), Integer(2))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "Union(ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('0.5', precision=53), pi), Mul(Float('4.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers), ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('1.5', precision=53), pi), Mul(Float('4.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers), ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('2.5', precision=53), pi), Mul(Float('4.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers), ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=0)), Add(Mul(Float('3.5', precision=53), pi), Mul(Float('4.0', precision=53), pi, Dummy('n', integer=True, dummy_index=0)))), Integers))"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Mul(Integer(2), Pow(sin(Mul(Float('0.5', precision=53), Symbol('x'))), Integer(2))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(Rational(-1, 2), Pow(sin(Mul(Float('0.5', precision=53), Symbol('x'))), Integer(2))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(cos(Mul(Float('0.5', precision=53), Symbol('x'))), cos(Mul(Float('1.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(cos(Mul(Float('0.5', precision=53), Symbol('x'))), cos(Mul(Float('1.5', precision=53), Symbol('x')))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(cos(Mul(Float('0.5', precision=53), Symbol('x'))), cos(Mul(Float('1.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(cos(Mul(Float('0.5', precision=53), Symbol('x'))), cos(Mul(Float('1.5', precision=53), Symbol('x')))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), sin(Mul(Rational(1, 2), Symbol('x')))), sin(Mul(Float('0.75', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(Mul(Integer(-1), sin(Mul(Rational(1, 2), Symbol('x')))), sin(Mul(Float('0.75', precision=53), Symbol('x')))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), sin(Mul(Rational(1, 2), Symbol('x')))), sin(Mul(Float('0.75', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(Mul(Integer(-1), sin(Mul(Rational(1, 2), Symbol('x')))), sin(Mul(Float('0.75', precision=53), Symbol('x')))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(sin(Mul(Float('0.5', precision=53), Symbol('x'))), tan(Mul(Float('0.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(sin(Mul(Float('0.5', precision=53), Symbol('x'))), tan(Mul(Float('0.5', precision=53), Symbol('x')))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(sin(Mul(Float('0.5', precision=53), Symbol('x'))), tan(Mul(Float('0.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(sin(Mul(Float('0.5', precision=53), Symbol('x'))), tan(Mul(Float('0.5', precision=53), Symbol('x')))), Integer(0)), Complexes)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))), Integer(2)), sin(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(Pow(cos(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))), Integer(2)), sin(Mul(Float('0.10000000000000001', precision=53), Symbol('x')))), Integer(0)), Reals)"
+   }
+  },
+  {
+   "op": "solveset",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))), Integer(2)), sin(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Complexes"
+    }
+   ],
+   "out": {
+    "str": "ConditionSet(Symbol('x'), Equality(Add(Pow(cos(Mul(Float('0.10000000000000001', precision=53), Symbol('x'))), Integer(2)), sin(Mul(Float('0.10000000000000001', precision=53), Symbol('x')))), Integer(0)), Complexes)"
+   }
   }
  ]
 }

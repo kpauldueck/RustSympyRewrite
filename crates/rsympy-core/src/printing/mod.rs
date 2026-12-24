@@ -55,6 +55,7 @@ use crate::expr::{Expr, UndefData, WildFunctionName};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s as S;
 use crate::parsing::objects::perm::cycle_text;
+use crate::parsing::protocol::handles;
 
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
 /// print Python's containers and numbers, and classes.
@@ -78,7 +79,8 @@ pub enum Obj {
     UndefFunction(Arc<UndefData>),
     /// A function class such as `sin` (an `Application` subclass).
     Class(C),
-    /// A domain of `sympy.polys`, a ring, an element of one, or a `Cycle`.
+    /// A domain of `sympy.polys`, a ring, an element of one, a `Cycle`, or
+    /// an object of a class that is not `Basic`.
     Other(crate::parsing::Obj),
 }
 
@@ -112,6 +114,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
             Obj::Other(o.clone())
         }
+        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
     }
@@ -185,6 +188,7 @@ impl Obj {
             Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
                 str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
             }
+            Obj::Other(o) if handles(o).is_some() => crate::physics::py::str(o),
             Obj::Other(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
             Obj::Set(_) => not_ported("str() of a set: Python's set order"),
         }
@@ -194,6 +198,7 @@ impl Obj {
     pub(crate) fn py_repr(&self) -> String {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
+            Obj::Other(o) if handles(o).is_some() => crate::physics::py::repr(o),
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             o => o.py_str(),
         }
@@ -215,13 +220,13 @@ pub(crate) fn str_of(e: &Expr) -> String {
 fn obj_sort_key(o: &Obj) -> SortKey {
     // (cls_index, 0, item.__class__.__name__), args, S.One.sort_key(), S.One
     let key = |index: i64, class: &str, args: Vec<SortKey>| {
-        SortKey::Tuple(vec![
-            SortKey::Tuple(vec![
+        SortKey::tuple(vec![
+            SortKey::tuple(vec![
                 SortKey::Int(index),
                 SortKey::Int(0),
                 SortKey::Str(class.to_string()),
             ]),
-            SortKey::Tuple(vec![SortKey::Int(args.len() as i64), SortKey::Tuple(args)]),
+            SortKey::tuple(vec![SortKey::Int(args.len() as i64), SortKey::tuple(args)]),
             compare::default_sort_key(&S::one(), None),
             SortKey::Num(S::one()),
         ])

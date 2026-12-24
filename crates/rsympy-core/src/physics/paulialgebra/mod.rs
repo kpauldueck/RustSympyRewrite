@@ -188,6 +188,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Ok(Obj::Expr(pauli(index, &label)))
         }
+        "sympy.physics.paulialgebra.delta" => {
+            let [i, j] = args.bind(["i", "j"], 2).map(|o| o.expect("required"));
+            Ok(int(i64::from(py_eq(&i, &j))))
+        }
+        "sympy.physics.paulialgebra.epsilon" => {
+            let index = args.bind(["i", "j", "k"], 3).map(|o| {
+                let o = o.expect("required");
+                (1..=3).find(|&n| py_eq(&o, &int(n))).unwrap_or(0)
+            });
+            Ok(int(epsilon(index[0], index[1], index[2])))
+        }
         "sympy.physics.paulialgebra.evaluate_pauli_product" => {
             let [arg] = args.bind(["arg"], 1);
             let arg = arg.expect("required");

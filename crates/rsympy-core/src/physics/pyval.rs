@@ -133,6 +133,20 @@ impl<T: Py> PartialEq<T> for V {
 }
 
 impl V {
+    pub fn int(i: i64) -> V {
+        V(int(i))
+    }
+
+    /// `self**2`.
+    pub fn squared(&self) -> V {
+        self.pow(2)
+    }
+
+    /// `-self`.
+    pub fn neg(&self) -> V {
+        -self
+    }
+
     pub fn op(&self, sign: &str, other: impl Py) -> V {
         V(dispatch::binary(sign, &self.0, &other.py()))
     }
@@ -220,7 +234,11 @@ impl V {
 
     /// `self[key] = value`.
     pub fn put(&self, key: impl Py, value: impl Py) {
-        objects::setitem(&self.0, &key.py(), value.py());
+        if let Obj::Matrix(_) = &self.0 {
+            dispatch::set_subscript(&self.0, &key.py(), &value.py());
+        } else {
+            objects::setitem(&self.0, &key.py(), value.py());
+        }
     }
 
     /// `self.name = value`.

@@ -112,7 +112,9 @@ pub fn canonicalize(e: &Expr) -> Expr {
         |e| new(sorted(e.args())),
     ];
     let mut e = e.clone();
+    let mut rounds = crate::error::Rounds::default();
     while e.is_cls(C::MatAdd) {
+        rounds.next();
         match rules.iter().map(|r| r(&e)).find(|r| *r != e) {
             Some(r) => e = r,
             None => break,

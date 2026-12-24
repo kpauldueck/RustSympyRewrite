@@ -38,6 +38,7 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
             (half * mass() * V(py::method(&v.0, "dot", [&v.0]))).0
         }
         "set_potential_energy" => {
+            crate::ctx::warn_deprecated();
             let [scalar] = args.bind(["scalar"], 1);
             setattr(obj, "potential_energy", scalar.expect("required"));
             Obj::None

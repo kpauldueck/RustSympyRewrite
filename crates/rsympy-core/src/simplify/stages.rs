@@ -2,9 +2,9 @@
 //! there is something to add to what is called: the default arguments, or
 //! the check that SymPy does nothing.
 
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::nsimplify::{NsimplifyOptions, nsimplify};
+use crate::parsing::Obj;
 use crate::polyhooks;
 
 /// Whether a class with one of these names is in `e`. (For classes that
@@ -36,7 +36,7 @@ pub fn has_bessel(e: &Expr) -> bool {
 /// `quantity_simplify(e)` for an expression with a `Quantity` in it.
 pub fn quantity_simplify(e: &Expr) -> Expr {
     if has_class_named(e, &["Quantity", "PhysicalConstant"]) {
-        not_ported("quantity_simplify (sympy.physics.units)");
+        return crate::physics::units::util::quantity_simplify(e, false, &Obj::None);
     }
     e.clone()
 }

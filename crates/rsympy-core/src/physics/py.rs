@@ -1,4 +1,5 @@
-//! Python's own functions, for ports of classes that work on any object.
+//! Python's own functions, for ports of classes that work on any object. (The
+//! values with Python's operators are in [`super::pyval`].)
 
 use std::rc::Rc;
 
@@ -6,6 +7,8 @@ use crate::error::{ErrorKind, raise};
 use crate::parsing::dispatch;
 use crate::parsing::instance::Inst;
 use crate::parsing::pyobj::Obj;
+
+pub(crate) use super::pyval::V;
 
 /// `repr(o)`.
 pub(crate) fn repr(o: &Obj) -> String {
@@ -66,59 +69,3 @@ pub(crate) fn check_unset(obj: &Rc<Inst>, name: &str, slot: &str) {
         );
     }
 }
-
-/// An object with Python's arithmetic, so that a formula over objects of any
-/// kind reads as it does in Python.
-#[derive(Clone)]
-pub(crate) struct V(pub Obj);
-
-impl V {
-    pub fn int(i: i64) -> V {
-        V(crate::parsing::instance::int(i))
-    }
-
-    /// `self**2`.
-    pub fn squared(&self) -> V {
-        V(dispatch::binary(
-            "**",
-            &self.0,
-            &crate::parsing::instance::int(2),
-        ))
-    }
-
-    /// `-self`.
-    pub fn neg(&self) -> V {
-        V(dispatch::unary("-", &self.0))
-    }
-}
-
-macro_rules! operators {
-    ($($op:ident $f:ident $sign:literal),*) => {$(
-        impl std::ops::$op<&V> for &V {
-            type Output = V;
-            fn $f(self, o: &V) -> V {
-                V(dispatch::binary($sign, &self.0, &o.0))
-            }
-        }
-        impl std::ops::$op<V> for &V {
-            type Output = V;
-            fn $f(self, o: V) -> V {
-                std::ops::$op::$f(self, &o)
-            }
-        }
-        impl std::ops::$op<&V> for V {
-            type Output = V;
-            fn $f(self, o: &V) -> V {
-                std::ops::$op::$f(&self, o)
-            }
-        }
-        impl std::ops::$op<V> for V {
-            type Output = V;
-            fn $f(self, o: V) -> V {
-                std::ops::$op::$f(&self, &o)
-            }
-        }
-    )*};
-}
-
-operators!(Add add "+", Sub sub "-", Mul mul "*", Div div "/");

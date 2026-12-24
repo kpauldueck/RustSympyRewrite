@@ -312,6 +312,13 @@ pub fn as_content_primitive(p: &Expr, radical: bool, clear: bool) -> (Expr, Expr
             let mut c = pow(&b, &ceh);
             let mut r = s::zero();
             if !c.is_Rational() {
+                // (under `evaluate(False)`)
+                if !ceh.is_Rational() {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!("'{}' object has no attribute 'p'", ceh.class_name()),
+                    );
+                }
                 let (iceh, rr) = ceh.p().div_mod(&ceh.q()).expect("q != 0");
                 c = pow(&b, &Expr::integer(iceh));
                 r = Expr::integer(rr);

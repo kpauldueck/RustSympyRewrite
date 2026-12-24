@@ -56,6 +56,9 @@ pub enum ErrorKind {
     AssertionError,
     /// `sympy.core.function.BadSignatureError` (a `TypeError` subclass).
     BadSignatureError,
+    /// `sympy.physics.vector.vector.VectorTypeError` (a `TypeError`
+    /// subclass).
+    VectorTypeError,
     /// `sympy.core.function.BadArgumentsError` (a `TypeError` subclass).
     BadArgumentsError,
     /// `sympy.core.function.ArgumentIndexError` (a `ValueError` subclass).
@@ -179,6 +182,13 @@ pub enum ErrorKind {
     NotHyperSeriesError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.parsing.latex.errors.LaTeXParsingError`, a plain `Exception`
+    /// subclass.
+    LaTeXParsingError,
+    // `lark.exceptions`, plain `Exception` subclasses
+    UnexpectedCharacters,
+    UnexpectedEOF,
+    VisitError,
     /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
     GeometryError,
     /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
@@ -297,6 +307,7 @@ impl ErrorKind {
             ErrorKind::KeyError => "KeyError",
             ErrorKind::AssertionError => "AssertionError",
             ErrorKind::BadSignatureError => "BadSignatureError",
+            ErrorKind::VectorTypeError => "VectorTypeError",
             ErrorKind::BadArgumentsError => "BadArgumentsError",
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
@@ -375,6 +386,10 @@ impl ErrorKind {
             ErrorKind::SingularityError => "SingularityError",
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::LaTeXParsingError => "LaTeXParsingError",
+            ErrorKind::UnexpectedCharacters => "UnexpectedCharacters",
+            ErrorKind::UnexpectedEOF => "UnexpectedEOF",
+            ErrorKind::VisitError => "VisitError",
             ErrorKind::GeometryError => "GeometryError",
             ErrorKind::Undecidable => "Undecidable",
             ErrorKind::NotPortedYet => "NotPortedYet",
@@ -401,6 +416,7 @@ impl ErrorKind {
                     | (ErrorKind::TabError, ErrorKind::IndentationError)
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
+                    | (ErrorKind::VectorTypeError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::GeometryError, ErrorKind::ValueError)
                     | (ErrorKind::Undecidable, ErrorKind::ValueError)
@@ -569,6 +585,26 @@ pub fn raise(kind: ErrorKind, message: impl Into<String>) -> ! {
 /// Marks a SymPy code path that is not ported yet.
 pub fn not_ported(what: impl Into<String>) -> ! {
     raise(ErrorKind::NotPortedYet, what)
+}
+
+/// For a loop that goes on until nothing changes. Under `evaluate(False)`
+/// the steps of some of them wrap the expression once more each time, until
+/// it is too deep for Python, which raises a RecursionError
+/// (`(a*b - c*d).expand()`). Loops that end take a few rounds.
+#[derive(Default)]
+pub(crate) struct Rounds(u32);
+
+impl Rounds {
+    /// One more round.
+    pub fn next(&mut self) {
+        self.0 += 1;
+        if self.0 > 100 && !crate::ctx::evaluate() {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+    }
 }
 
 /// Re-raises a caught error.

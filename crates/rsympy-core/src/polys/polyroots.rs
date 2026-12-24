@@ -855,7 +855,7 @@ pub fn roots(f: &Expr, gens: &[crate::parsing::Obj], o: &RootsOptions) -> Roots 
 }
 
 /// `roots(f)` where `f` was a Poly or an expression, not a list.
-fn roots_expr(f: Poly, o: &RootsOptions) -> Roots {
+pub(crate) fn roots_expr(f: Poly, o: &RootsOptions) -> Roots {
     let n = f.degree(0).unwrap_or(-1);
     if f.rep.terms(None).len() == 2 && n > 2 {
         // check for foo**n in the constant

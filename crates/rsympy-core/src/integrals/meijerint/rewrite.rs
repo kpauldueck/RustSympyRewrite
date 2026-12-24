@@ -459,7 +459,7 @@ pub(super) fn sorted_pairs(
         .map(|p| {
             // (_nodes of a tuple is one more)
             let n = nodes(&p.0) + nodes(&p.1);
-            let key = SortKey::Tuple(vec![
+            let key = SortKey::tuple(vec![
                 default_sort_key(&p.0, None),
                 default_sort_key(&p.1, None),
             ]);

@@ -370,6 +370,7 @@ fn call_linsolve(mut args: Args) -> Obj {
         _ => None,
     };
     // unpack system
+    let mut b_matrix = true;
     let (a, b) = if has_iter(&system) {
         check_indexed(&system);
         let parts = iterate(&system);
@@ -388,7 +389,10 @@ fn call_linsolve(mut args: Args) -> Obj {
         let [_, b] = parts.as_slice() else { invalid() };
         let b = match matobj::matrix(b) {
             Some(b) => b.flat(),
-            None => iterate(b).iter().map(sympify_expr).collect(),
+            None => {
+                b_matrix = false;
+                iterate(b).iter().map(sympify_expr).collect()
+            }
         };
         (a, b)
     } else {
@@ -416,6 +420,10 @@ fn call_linsolve(mut args: Args) -> Obj {
         None => {
             given = unpacked(&args.pos);
             if given.is_empty() {
+                if !b_matrix {
+                    // (of `_uniquely_named_symbol('tau', (A, b), ...)`)
+                    raise(ErrorKind::AttributeError, "object has no attribute 'atoms'");
+                }
                 Symbols::Default
             } else {
                 Symbols::Given(given)
