@@ -142,7 +142,8 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 19] = [
+const STATIC: [&str; 20] = [
+    "_is_clockwise",
     "_generic_mul",
     "affine_rank",
     "are_collinear",

@@ -1024,7 +1024,11 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "rational_interpolate" => {
             let [data, degnum, x] = args.bind(["data", "degnum", "X"], 2);
-            let v = items(&data.expect("required"));
+            let v = match data.expect("required") {
+                // (`list(zip(*data))`)
+                o @ Obj::Iter(_) => Some(super::dispatch::iterate(&o)),
+                o => items(&o),
+            };
             let (xs, ys) = columns(&v.unwrap_or_else(|| type_error("a list expected")));
             let x = x.map_or_else(|| symbol("x"), |x| sympify_expr(&x));
             let n = small(&degnum.expect("required")) as usize;

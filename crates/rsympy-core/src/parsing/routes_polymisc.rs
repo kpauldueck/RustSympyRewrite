@@ -207,6 +207,13 @@ fn congruence(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             solutions(ok(modular::linear_congruence(&a, &b, &m)))
         }
+        "_raise_mod_power" => {
+            let [x, s, p, f] = args.bind(["x", "s", "p", "f"], 4);
+            let (x, p, f) = (whole(x), prime(p), coefficients(f));
+            let s = u64::try_from(small(&s.expect("required")))
+                .unwrap_or_else(|_| not_ported("a power that is not positive"));
+            solutions(ok(modular::raise_mod_power(&x, s, &p, &f)))
+        }
         "csolve_prime" => {
             let [f, p, e] = args.bind(["f", "p", "e"], 2);
             let (f, p) = (coefficients(f), prime(p));

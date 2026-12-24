@@ -1008,6 +1008,50 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::list(v.into_iter().map(one).collect())
         }
+        "solvers._solve_lin_sys" | "solvers._solve_lin_sys_component" => {
+            let [coeffs, rhs, ring] =
+                (args.bind(["eqs_coeffs", "eqs_rhs", "ring"], 3)).map(|v| v.expect("required"));
+            let Obj::Ring(ring) = ring else {
+                not_ported("_solve_lin_sys in this object");
+            };
+            let k = &ring.domain;
+            if !k.is_field() {
+                not_ported("a system over a ring that is no field");
+            }
+            let ground = |c: &Obj| match super::polyobj::own_domain(c) {
+                Some((d, c)) if d == *k => c,
+                _ => not_ported("a coefficient of another domain"),
+            };
+            let mut eqs = vec![];
+            for (eq, rhs) in super::dispatch::iterate(&coeffs)
+                .iter()
+                .zip(super::dispatch::iterate(&rhs))
+            {
+                let Obj::Dict(eq) = eq else {
+                    not_ported("an equation of this type");
+                };
+                let mut sum = ring.ground_new(ground(&rhs));
+                for (g, c) in eq.borrow().iter() {
+                    let g = match g {
+                        Obj::Elem(e) if e.0.is_poly() => e.1.as_poly().clone(),
+                        _ => not_ported("a generator of this type"),
+                    };
+                    sum = sum.add(&g.mul_ground(&ground(c)));
+                }
+                eqs.push(sum);
+            }
+            let Some(mut found) = solvers::solve_lin_sys(&eqs, &ring) else {
+                return Ok(Obj::None);
+            };
+            if target == "solvers._solve_lin_sys_component" {
+                // (the rows of all generators, from the last where some are free)
+                found.sort_by_key(|x| x.0);
+                if found.len() < ring.ngens() {
+                    found.reverse();
+                }
+            }
+            solution(&ring, found, true)
+        }
         "solvers.solve_lin_sys" => {
             let [eqs, ring, raw] = args.bind(["eqs", "ring", "_raw"], 2);
             let ring = match ring.expect("required") {
@@ -1024,24 +1068,10 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 })
                 .collect();
             let raw = flag(raw, true);
-            let k = Dom::Poly(ring.clone());
             let Some(found) = solvers::solve_lin_sys(&eqs, &ring) else {
                 return Ok(Obj::None);
             };
-            let gens = ring.gens();
-            let pairs = found.into_iter().map(|(i, v)| {
-                let g = El::Poly(Box::new(gens[i].clone()));
-                let v = match v {
-                    solvers::Value::Ground(c) => (ring.domain.clone(), c),
-                    solvers::Value::Poly(p) => (k.clone(), El::Poly(Box::new(p))),
-                };
-                if raw {
-                    (elem(&k, g), elem(&v.0, v.1))
-                } else {
-                    (Obj::Expr(to_sympy(&k, &g)), Obj::Expr(to_sympy(&v.0, &v.1)))
-                }
-            });
-            dict(pairs.collect())
+            solution(&ring, found, raw)
         }
         "rationaltools.together" => {
             let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
@@ -1233,6 +1263,29 @@ fn monomials(name: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// The dict that `solve_lin_sys(.., _raw=raw)` gives.
+fn solution(
+    ring: &std::sync::Arc<rsympy_poly::PolyRing>,
+    found: Vec<(usize, solvers::Value)>,
+    raw: bool,
+) -> Obj {
+    let k = Dom::Poly(ring.clone());
+    let gens = ring.gens();
+    let pairs = found.into_iter().map(|(i, v)| {
+        let g = El::Poly(Box::new(gens[i].clone()));
+        let v = match v {
+            solvers::Value::Ground(c) => (ring.domain.clone(), c),
+            solvers::Value::Poly(p) => (k.clone(), El::Poly(Box::new(p))),
+        };
+        if raw {
+            (elem(&k, g), elem(&v.0, v.1))
+        } else {
+            (Obj::Expr(to_sympy(&k, &g)), Obj::Expr(to_sympy(&v.0, &v.1)))
+        }
+    });
+    dict(pairs.collect())
+}
+
 /// A function or class of `sympy.polys` (and `PythonMPQ`).
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.polys.polytools.") {
@@ -1263,6 +1316,8 @@ fn special(name: &str, mut args: Args) -> Result<Obj, Args> {
     let gen_of = |x: Option<Obj>| match x {
         None | Some(Obj::None) => None,
         Some(Obj::Expr(e)) => Some(e),
+        // (its powers are those of the Integer)
+        Some(Obj::Int(n)) => Some(Expr::integer(n)),
         Some(_) => not_ported("a generator of this type"),
     };
     if let Some((family, count)) = sp::Family::from_name(name) {
