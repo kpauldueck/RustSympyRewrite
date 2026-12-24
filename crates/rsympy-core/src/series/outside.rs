@@ -33,9 +33,6 @@ pub(crate) fn integrate(e: &Expr, limits: &[Expr]) -> Expr {
         .fold(e.clone(), |e, l| crate::polyhooks::integrate(&e, l))
 }
 
-/// `degree(f, gen)`.
-pub(crate) use crate::polys::polytools::degree;
-
 /// `powdenest(eq, force=True)`.
 pub(crate) fn powdenest_force(eq: &Expr) -> Expr {
     crate::powsimp::powdenest_with(eq, true, false)

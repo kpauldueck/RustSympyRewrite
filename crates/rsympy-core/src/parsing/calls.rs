@@ -28,12 +28,10 @@ use super::routes;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 11] = [
+const METHODS: [&str; 9] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
-    "diff",
-    "doit",
     "evalf",
     "expand",
     "has",
@@ -102,11 +100,6 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return v;
     }
     check_attribute(e, name);
-    if e.is_cls(C::ExprCondPair)
-        && let Some(o) = super::routes_hooks::attribute(e, name)
-    {
-        return o;
-    }
     if let Some(o) = super::routes_sequences::own_attribute(e, name) {
         return o;
     }
@@ -217,18 +210,6 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
         );
     }
     not_ported(format!("S.{name}"))
-}
-
-/// The keywords as the hints of `method`.
-fn hints(args: &Args, method: &str) -> Hints {
-    let mut hints = Hints::default();
-    for (k, v) in &args.kw {
-        match v {
-            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
-            _ => not_ported(format!("{method} with the hint {k}")),
-        }
-    }
-    hints
 }
 
 /// The options of `diff`, taken from the keywords.
@@ -385,16 +366,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             } else {
                 evalf_with(e, n, &options)
             })
-        }
-        "doit" => {
-            if !args.pos.is_empty() {
-                type_error("doit() takes 1 positional argument");
-            }
-            Obj::Expr(e.doit(&hints(&args, "doit")))
-        }
-        "diff" => {
-            let options = derivative_options(&mut args);
-            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
         }
         "expand" => {
             if !args.pos.is_empty() {
