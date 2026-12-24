@@ -112,7 +112,7 @@ impl PyClass {
         self.attributes.borrow().clone()
     }
 
-    pub(super) fn own(&self, name: &str) -> Option<Obj> {
+    pub(crate) fn own(&self, name: &str) -> Option<Obj> {
         let attributes = self.attributes.borrow();
         attributes
             .iter()
@@ -780,6 +780,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     let method = Obj::Method(Rc::new((b, name.to_string())));
                     Obj::Run(Rc::new(PyObj::Bound(method, o.clone())))
                 }
+                // (every class has its own, which is None without a docstring)
+                ("__doc__", _) => Obj::None,
                 (_, Found::Outside(b)) => match name {
                     "__new__" => eval::getattr(&b, name),
                     "_default_settings" if printers::is_class(&b) => eval::getattr(&b, name),

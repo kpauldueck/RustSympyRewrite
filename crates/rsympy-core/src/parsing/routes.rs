@@ -1593,7 +1593,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             match crate::error::catch(|| protocol::getattr(i, attribute)) {
                 Ok(_) => true,
                 Err(e) if e.kind == ErrorKind::AttributeError => false,
-                Err(e) => crate::error::reraise(e),
+                Err(e) => super::members::hasattr(&args.pos[0], attribute)
+                    .unwrap_or_else(|| crate::error::reraise(e)),
             },
         ));
     }

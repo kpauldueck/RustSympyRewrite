@@ -195,7 +195,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         });
     }
     let class = row(&path_of(o)?)?;
-    let set = match o {
+    let set = || match o {
         Obj::Inst(i) => i.find(name).is_some(),
         Obj::Expr(e) => is_basic_slot(e, name),
         _ => false,
@@ -203,9 +203,9 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
     Some(match lookup(class, name) {
         Some(Found::Plain | Found::Method | Found::Data) => true,
         Some(_) if safe => true,
-        Some(Found::Slot) if set => true,
+        Some(Found::Slot) if set() => true,
         Some(_) => readable(o, name),
-        None if set => true,
+        None if set() => true,
         None if lookup(class, "__getattr__").is_some() => readable(o, name),
         // (a name of this kind is a class's, not an object's)
         None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => readable(o, name),

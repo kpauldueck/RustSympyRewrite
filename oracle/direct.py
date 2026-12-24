@@ -115,6 +115,9 @@ def sessions(path):
         # (a test that ends early or takes arguments stays a function)
         whole = t.args.args or any(isinstance(n, (ast.Return, ast.Yield, ast.Global, ast.Nonlocal)) for n in ast.walk(t))
         run = looped(t) or [ast.unparse(t), f"{t.name}()"] if whole else [ast.unparse(n) for m in t.body for n in helpers(m)]
+        if not whole:  # (what comes after `skip(...)` does not run)
+            stop = next((i for i, r in enumerate(run) if r.startswith("skip(")), len(run))
+            run = run[:stop + 1]
         out.append((f"{module_of(path)}.{t.name}", before + run, len(before)))
     return out
 
