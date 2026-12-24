@@ -12,7 +12,7 @@ use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::dispatch;
-use crate::parsing::eval::{self, Args};
+use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 
 use super::classes::{self, PyClass};
@@ -39,7 +39,7 @@ thread_local! {
     /// The handlers of the predicates that `register_handler` made: the name
     /// of each and its classes.
     static HANDLERS: RefCell<Vec<(String, Vec<Obj>)>> = const { RefCell::new(Vec::new()) };
-    /// The names of such predicates whose classes are forgotten.
+    /// The names of such predicates whose classes are forgotten, for good.
     static STALE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// What `Q.name.register(*types)` added to predicates of SymPy's own: the
     /// predicate, the types and the function.
@@ -50,7 +50,6 @@ thread_local! {
 pub(super) fn reset() {
     forget();
     drop(HANDLERS.take());
-    drop(STALE.take());
     drop(CASES.take());
 }
 
@@ -173,7 +172,13 @@ pub(crate) fn ask_handlers(name: &str, e: &Expr, assumptions: &Expr) -> Option<b
 /// `Q.name.register(*types)` and `Q.name.handler.add(types, f)` for a
 /// predicate of SymPy's own.
 pub(super) fn own_method(p: &Expr, name: &str, args: &Args) -> Option<Obj> {
-    if !p.is_a(Tag::Predicate) || p.python().is_some() || p.is_cls(C::UndefinedPredicate) {
+    if !p.is_a(Tag::Predicate) || p.python().is_some() {
+        return None;
+    }
+    if p.is_cls(C::UndefinedPredicate) {
+        if name == "register" {
+            type_error("<class 'sympy.assumptions.assume.PredicateMeta'> cannot be dispatched.");
+        }
         return None;
     }
     match name {

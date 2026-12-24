@@ -1124,6 +1124,10 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
 }
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
+    let of_predicate = |o: &Obj| matches!(o, Obj::Expr(p) if p.is_a(Tag::Predicate));
+    if n.captured.iter().any(of_predicate) {
+        not_ported("writing the handler of a predicate of SymPy's");
+    }
     let (module, name) = n.target.rsplit_once('.').expect("a path");
     if let Some((module, name, captured)) = n.place() {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
@@ -1136,10 +1140,6 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
             out.push(')');
         }
         return;
-    }
-    let of_predicate = |o: &Obj| matches!(o, Obj::Expr(p) if p.is_a(Tag::Predicate));
-    if n.captured.iter().any(of_predicate) {
-        not_ported("writing the handler of a predicate of SymPy's");
     }
     if !n.captured.is_empty() {
         not_ported(format!("writing what {} returned", n.target));

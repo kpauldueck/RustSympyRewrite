@@ -292,9 +292,9 @@ thread_local! {
 }
 
 thread_local! {
-    /// Whether a function that uses `sympy.sieve` ran since `_reset()`: they
-    /// do not say how far they made it grow.
-    static USED: Cell<bool> = const { Cell::new(false) };
+    /// Whether something that uses `sympy.sieve` may have run since `_reset()`:
+    /// it does not say how far it made the sieve grow.
+    static USED: Cell<bool> = const { Cell::new(true) };
 }
 
 pub(in crate::parsing) fn used() {
@@ -344,9 +344,9 @@ pub(in crate::parsing) fn shared_attribute(name: &str) -> Option<Obj> {
     SHARED.with(|s| s.find(name))
 }
 
-/// As `sympy.sieve` in a new process.
+/// From here on nothing is known of what `sympy.sieve` was used for.
 pub(in crate::parsing) fn reset() {
-    shared_method("_reset", Args::new(vec![], vec![]));
+    used();
 }
 
 /// `repr(sympy.sieve)`.

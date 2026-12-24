@@ -153,7 +153,9 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
-    if !python || is_basic(i) || classes(o).iter().any(|c| own(c)) {
+    // (`_sympystr`)
+    let context = i.path() == "sympy.assumptions.assume.AssumptionsContext";
+    if !python || context || is_basic(i) || classes(o).iter().any(|c| own(c)) {
         return None;
     }
     let base = i.base();

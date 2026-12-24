@@ -1168,7 +1168,22 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
+    if super::pyrun::is_dispatcher_method(o, "add")
+        && let Obj::Str(name) = super::dispatch::attribute(o, "name")
+    {
+        return format!("<dispatched {name}>");
+    }
     match o {
+        // (that of a KeyError is the repr of its argument)
+        Obj::Inst(i)
+            if !repr
+                && i.path().starts_with("builtins.")
+                && i.path().ends_with("Error")
+                && !i.path().ends_with(".KeyError")
+                && matches!(items(&i.base()).as_slice(), [Obj::Str(_)]) =>
+        {
+            return py_str(&items(&i.base())[0], false);
+        }
         Obj::Inst(i) if i.is(FAILED) && !repr => {
             let args = items(&i.base());
             let [Obj::Str(text)] = args.as_slice() else {

@@ -1809,7 +1809,9 @@ impl Code {
             }
             // (neither matrices nor the words of a free group have
             // operators of this kind)
-            (Obj::Inst(_), _) if crate::parsing::objects::is_word(&old) => {
+            (Obj::Inst(_), _)
+                if crate::parsing::objects::is_word(&old) || !changes_itself(&old, op) =>
+            {
                 eval::binop(op, &old, &v)
             }
             (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
@@ -2000,6 +2002,18 @@ impl Code {
     }
 }
 
+/// Whether the class of `o` may have the method of `o op= x`.
+fn changes_itself(o: &Obj, op: Kind) -> bool {
+    let name = format!("__i{}__", classes::operator_name(op));
+    match o {
+        Obj::Inst(i) => {
+            let path = i.path();
+            !super::members::is_known(path) || super::members::owner(path, &name).is_some()
+        }
+        _ => true,
+    }
+}
+
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
     match o {
@@ -2045,6 +2059,9 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     }
     match exception_class(class) {
         Some(kind) => e.kind.is_subclass_of(kind),
+        None if !class.is_type() => {
+            type_error("catching classes that do not inherit from BaseException is not allowed")
+        }
         None => not_ported("except with this class"),
     }
 }
