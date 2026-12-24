@@ -560,10 +560,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
         }
         _ if target.starts_with("sympy.printing.")
-            && target
-                .rsplit('.')
-                .next()
-                .is_some_and(|class| CodePrinter::exists(class)) =>
+            && target.rsplit('.').next().is_some_and(CodePrinter::exists) =>
         {
             new_printer(target, args)
         }
