@@ -45,7 +45,10 @@ fn assumptions(e: &Expr) -> Vec<(Fact, bool)> {
     if e.is_Symbol() {
         // assumptions0
         let facts = e.assumptions_kb().items(false);
-        return facts.into_iter().filter_map(|(f, v)| Some((f, v?))).collect();
+        return facts
+            .into_iter()
+            .filter_map(|(f, v)| Some((f, v?)))
+            .collect();
     }
     crate::generated::ALL_FACTS
         .iter()

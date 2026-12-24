@@ -177,9 +177,7 @@ fn set_kind(e: &Expr) -> Kind {
         C::PowerSet => set(kind(e.arg(0))),
         C::ConditionSet => set(kind(e.arg(0))),
         C::DisjointUnion if e.args().is_empty() => Kind::Set(None),
-        C::DisjointUnion => {
-            common(e.args().iter().map(kind)).unwrap_or(set(Kind::Undefined))
-        }
+        C::DisjointUnion => common(e.args().iter().map(kind)).unwrap_or(set(Kind::Undefined)),
         C::UniversalSet | C::SymmetricDifference => set(Kind::Undefined),
         C::MatrixSet => set(matrix(Kind::Number)),
         _ => not_ported(format!("{}.kind", e.class_name())),
