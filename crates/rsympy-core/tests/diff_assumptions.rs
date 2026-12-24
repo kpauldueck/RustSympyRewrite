@@ -4,8 +4,8 @@
 
 mod common;
 
-use common::{Value, run_partial};
-use rsympy_core::assumptions::ask::ask;
+use common::{Value, run};
+use rsympy_core::assumptions::ask;
 use rsympy_core::ctx::with_exp_is_pow;
 use rsympy_core::expr::Expr;
 use rsympy_core::numbers::s;
@@ -36,7 +36,7 @@ fn ev(text: &str) -> Expr {
 
 #[test]
 fn assumptions_match_sympy() {
-    run_partial("assumptions", 5, |v| match v.op.as_str() {
+    run("assumptions", |v| match v.op.as_str() {
         "ask" => match ask(&ev(v.str(0)), &ev(v.str(1))) {
             Some(b) => Value::Bool(b),
             None => Value::None,
