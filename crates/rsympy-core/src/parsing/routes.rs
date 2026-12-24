@@ -287,6 +287,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     };
     if let Some(v) = super::matobj::isinstance(o, e)
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
+        .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
     {
         return v;
@@ -1326,7 +1327,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
-            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr") {
+            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr")
+                .or_else(|| super::numberfields::py_str(&o, name == "repr"))
+            {
                 return Ok(Obj::str(&text));
             }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {

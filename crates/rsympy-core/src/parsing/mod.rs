@@ -22,6 +22,7 @@ mod generated_namespace;
 mod lexer;
 pub mod matobj;
 mod matrix_tools;
+pub(crate) mod numberfields;
 pub(crate) mod objects;
 mod poly_dense;
 mod polyobj;

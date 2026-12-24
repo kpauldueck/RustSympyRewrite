@@ -867,9 +867,7 @@ impl DomainMatrix {
             return DomainMatrix::zeros(self.shape(), self.domain());
         };
         let eye = DomainMatrix::eye(self.shape(), self.domain());
-        rest.iter().fold(eye.rscalarmul(first), |acc, c| {
-            self.times(&acc).plus(&eye.rscalarmul(c))
-        })
+        self.horner(eye.rscalarmul(first), rest, &eye)
     }
 
     /// `eval_poly_mul(p, B)`: `p(self)*B`.
@@ -887,8 +885,18 @@ impl DomainMatrix {
         let Some((first, rest)) = p.split_first() else {
             return DomainMatrix::zeros(b.shape(), b.domain());
         };
-        rest.iter().fold(b.rscalarmul(first), |acc, c| {
-            self.times(&acc).plus(&b.rscalarmul(c))
+        self.horner(b.rscalarmul(first), rest, b)
+    }
+
+    /// `m = self*m + c*b` for every `c`.
+    fn horner(&self, m: Self, coeffs: &[El], b: &Self) -> Self {
+        let composite = self.domain().is_composite();
+        coeffs.iter().fold(m, |m, c| {
+            if composite && !c.truthy() {
+                // (0 times anything is a 0 of the ring, no matrix)
+                raise(ErrorKind::TypeError, "unsupported operand type(s) for +");
+            }
+            self.times(&m).plus(&b.rscalarmul(c))
         })
     }
 
@@ -916,6 +924,10 @@ impl DomainMatrix {
             raise(ErrorKind::DMShapeError, "Shape");
         }
         self.field("Not a field");
+        if self.fmt() == Fmt::Dense && rhs.fmt() == Fmt::Sparse {
+            // (SymPy reads the dict of rows as a list; mostly a KeyError)
+            crate::error::not_ported("lu_solve of a dense matrix with a sparse one");
+        }
         self.like(self.to_ddm().lu_solve(&rhs.to_ddm()))
     }
 

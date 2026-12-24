@@ -52,12 +52,13 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 9] = [
+static AREAS: [&Area; 10] = [
     &super::ext::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    &super::numberfields::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,

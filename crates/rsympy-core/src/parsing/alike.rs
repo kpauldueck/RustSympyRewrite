@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::instance::{Instance, class_path};
+use super::numberfields;
 use super::pyobj::Obj;
 
 thread_local! {
@@ -18,6 +19,9 @@ thread_local! {
 pub fn alike(a: &Obj, b: &Obj) -> bool {
     let all =
         |x: &[Obj], y: &[Obj]| x.len() == y.len() && x.iter().zip(y).all(|(p, q)| alike(p, q));
+    if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
+        return instances(&x, &y);
+    }
     match (a, b) {
         (Obj::None, Obj::None) => true,
         (Obj::Bool(x), Obj::Bool(y)) => x == y,

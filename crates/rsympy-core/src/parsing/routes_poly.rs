@@ -804,21 +804,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "nth_power_roots_poly" => node(nth_power_roots_poly(p, one())),
         "make_monic_over_integers_by_scaling_roots" => {
             none();
-            if p.gens.len() != 1 || !(p.dom().is_zz() || p.dom().is_qq()) {
-                raise(
-                    ErrorKind::ValueError,
-                    "Polynomial must be univariate over ZZ or QQ.",
-                );
-            }
-            if p.rep.is_monic() && p.dom().is_zz() {
-                return pair(x(e.clone()), int(1));
-            }
-            let fm = p.monic(true);
-            let (c, _) = fm.clear_denoms(false);
-            let gen_poly = Poly::with_gens(&fm.gens[0], &[]);
-            let u = gen_poly.unify_expr(&c);
-            let t = fm.transform(&u.per(u.f.clone()), &u.per(u.g.clone()));
-            pair(node(t.to_ring()), x(c))
+            let (t, c) = p.make_monic_over_integers_by_scaling_roots();
+            pair(node(t), x(c))
         }
         "copy" => x(e.clone()),
         _ => not_ported(format!("the method Poly.{name}")),

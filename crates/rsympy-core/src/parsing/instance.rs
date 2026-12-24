@@ -31,7 +31,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
-use super::{dispatch, domainmatrix};
+use super::{dispatch, domainmatrix, numberfields};
 use crate::testing::class_by_name;
 
 /// An object by its class, contents and attributes.
@@ -386,7 +386,10 @@ impl Reader<'_> {
             self.objects.insert(n, Obj::Inst(v.clone()));
             let cls = match self.value() {
                 Obj::Str(path) => {
-                    if !(super::objects::known(&path) || domainmatrix::is_class(&path)) {
+                    if !(super::objects::known(&path)
+                        || domainmatrix::is_class(&path)
+                        || numberfields::is_class(&path))
+                    {
                         let name = path.rsplit('.').next().unwrap_or_default();
                         not_ported(format!("class {name} in an encoded expression"));
                     }
@@ -404,6 +407,11 @@ impl Reader<'_> {
             self.expect(")");
             if domainmatrix::is_class(&v.path()) {
                 let made = domainmatrix::from_instance(&v);
+                self.objects.insert(n, made.clone());
+                return made;
+            }
+            if numberfields::is_class(&v.path()) {
+                let made = numberfields::from_instance(&v);
                 self.objects.insert(n, made.clone());
                 return made;
             }
@@ -535,6 +543,8 @@ struct Writer {
     shared: Vec<usize>,
     /// Without numbers or attributes, to sort the items of a set.
     blank: bool,
+    /// The attributes of number fields.
+    fields: numberfields::Instances,
 }
 
 /// The text of an object, or of a value that an attribute may have.
@@ -551,6 +561,7 @@ pub fn text(v: &Obj) -> String {
     shared.sort_unstable();
     Writer {
         shared,
+        fields: w.fields,
         ..Writer::default()
     }
     .value(v)
@@ -635,6 +646,7 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
+            Obj::Py(_) if let Some(i) = self.fields.of(v) => self.instance(&i),
             Obj::UndefFunction(f) => crate::testing::encode_function(f),
             Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
             Obj::Order(o) => format!("sympy.{}", o.name()),

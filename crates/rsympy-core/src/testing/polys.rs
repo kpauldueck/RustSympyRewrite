@@ -13,7 +13,7 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::{Obj, domainmatrix};
+use crate::parsing::{Obj, domainmatrix, numberfields};
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
@@ -21,6 +21,16 @@ use crate::polys::matrices::{DomainMatrix, Rep, Shape};
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
+
+/// The text of `ANP(rep, mod, QQ)`.
+pub(crate) fn anp_text(rep: &[El], modulus: &[El]) -> String {
+    let mut out = String::from("ANP_(");
+    write_nested(&mut out, &Dom::QQ, rep);
+    out.push_str(", ");
+    write_nested(&mut out, &Dom::QQ, modulus);
+    out.push_str(", QQ)");
+    out
+}
 
 /// The object of `{"obj": [type, text]}`; `None` for a class of another
 /// area.
@@ -46,12 +56,15 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
             Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
         }
         "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-        | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
-            let (d, e) = p.elem();
-            if name == "ANP_" {
-                not_ported("an ANP outside its field");
-            }
-            Obj::Elem(Rc::new((d, e)))
+        | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" => {
+            Obj::Elem(Rc::new(p.elem()))
+        }
+        "ANP_" => {
+            p.ident();
+            p.expect(b'(');
+            let (rep, modulus) = p.anp();
+            p.expect(b')');
+            numberfields::anp(rep, modulus)
         }
         "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_" | "PolyDomain_"
         | "FracDomain_" | "AlgField_" => Obj::Domain(p.domain()),
@@ -322,16 +335,24 @@ impl Parser<'_> {
             }
             "ANP_" => {
                 // (its field is known where the element stands)
-                let v = self.nested();
-                self.expect(b',');
-                self.nested();
-                self.expect(b',');
-                (self.domain(), El::Alg(v))
+                (Dom::QQ, El::Alg(self.anp().0))
             }
             _ => not_ported(format!("objects written {name}")),
         };
         self.expect(b')');
         r
+    }
+
+    /// `rep, mod, QQ`, the arguments of `ANP`.
+    fn anp(&mut self) -> (Vec<El>, Vec<El>) {
+        let rep = self.nested();
+        self.expect(b',');
+        let modulus = self.nested();
+        self.expect(b',');
+        if !self.domain().is_qq() {
+            not_ported("an ANP over another domain than QQ");
+        }
+        (rep, modulus)
     }
 
     /// `DDM_([[..], ..], (m, n), domain)` or `SDM_({i: {j: ..}}, ..)`.
@@ -552,11 +573,7 @@ fn write_elem(out: &mut String, k: &Dom, a: &El) {
             let Dom::Alg(f) = k else {
                 unreachable!("an element of an algebraic field")
             };
-            out.push_str("ANP_(");
-            write_nested(out, &Dom::QQ, v);
-            out.push_str(", ");
-            write_nested(out, &Dom::QQ, &f.modulus);
-            out.push_str(", QQ)");
+            out.push_str(&anp_text(v, &f.modulus));
         }
         El::Poly(p) => write_poly_elem(out, p),
         El::Frac(f) => {
@@ -712,7 +729,7 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
         }
-        Obj::Py(p) if domainmatrix::is_ours(o) => {
+        Obj::Py(p) if domainmatrix::is_ours(o) || p.class() == numberfields::ANP => {
             out = p.text();
             p.class()
         }
