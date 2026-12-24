@@ -86,6 +86,11 @@ fn eval_mod_hook(p: &Expr, q: &Expr) -> Option<Expr> {
     match p.method_owner(Method::Eval_Mod) {
         "" => None,
         "Pow" => crate::power::eval_mod(p, q),
+        "MatrixBase" => {
+            let m = p.as_mat().expect("a matrix");
+            let entry = |i, j| crate::functions::call(C::Mod, vec![m.get(i, j), q.clone()]);
+            Some(m.like(m.rows(), m.cols(), entry).to_expr())
+        }
         _ if p.is_a(Tag::Application) => head_of(p).eval_mod(p, q),
         o => not_ported(format!("{o}._eval_Mod")),
     }
@@ -309,7 +314,7 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
 
     // extract gcd; any further simplification should be done by the user
     let mut g = match crate::error::catch_kind(ErrorKind::PolynomialError, || {
-        let g = crate::functions::small_gcd::polys_gcd(&p, &q);
+        let g = crate::exprtools::polys_gcd(&p, &q);
         let pq = if !equal_valued(&g, &s::one()) {
             Some(
                 [&p, &q]

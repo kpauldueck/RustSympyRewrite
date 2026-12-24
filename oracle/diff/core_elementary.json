@@ -23695,6 +23695,20 @@
    "op": "call",
    "args": [
     {
+     "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
+    }
+   ],
+   "params": {
+    "cls": "exp"
+   },
+   "out": {
+    "expr": "exp(MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "Mul(I, Symbol('x'))"
     }
    ],
@@ -24641,6 +24655,20 @@
    },
    "out": {
     "expr": "nan"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), besselj(I, I))"
+    }
+   ],
+   "params": {
+    "cls": "exp"
+   },
+   "out": {
+    "expr": "exp(Mul(Integer(-1), besselj(I, I)))"
    }
   },
   {
@@ -25663,6 +25691,20 @@
    },
    "out": {
     "expr": "im(Function('f')(Symbol('y', imaginary=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))"
+    }
+   ],
+   "params": {
+    "cls": "im"
+   },
+   "out": {
+    "expr": "MatMul(Mul(Rational(-1, 2), I), MatAdd(MatMul(Integer(-1), Adjoint(Transpose(MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))))), MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))))"
    }
   },
   {
@@ -29131,6 +29173,20 @@
    },
    "out": {
     "expr": "re(Function('f')(Symbol('y', imaginary=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))"
+    }
+   ],
+   "params": {
+    "cls": "re"
+   },
+   "out": {
+    "expr": "MatAdd(MatMul(Rational(1, 2), Adjoint(Transpose(MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))))), MatMul(Rational(1, 2), MatrixSymbol(Str('A'), Symbol('n'), Symbol('m'))))"
    }
   },
   {
@@ -51455,6 +51511,40 @@
    "op": "subs",
    "args": [
     {
+     "expr": "Add(Symbol('y', real=True), Mul(Integer(-1), frac(Symbol('y', real=True))))"
+    },
+    {
+     "expr": "Symbol('y', real=True)"
+    },
+    {
+     "expr": "E"
+    }
+   ],
+   "out": {
+    "expr": "Integer(2)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Add(Symbol('y', real=True), Mul(Integer(-1), frac(Symbol('y', real=True))))"
+    },
+    {
+     "expr": "Symbol('y', real=True)"
+    },
+    {
+     "expr": "Mul(Integer(-1), pi)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(-4)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
      "expr": "Add(Symbol('y', real=True), ceiling(Mul(Integer(-1), Symbol('y', real=True))))"
     },
     {
@@ -51483,6 +51573,40 @@
    ],
    "out": {
     "expr": "Add(Integer(4), Mul(Integer(-1), pi))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Add(Symbol('y', real=True), frac(Mul(Integer(-1), Symbol('y', real=True))))"
+    },
+    {
+     "expr": "Symbol('y', real=True)"
+    },
+    {
+     "expr": "Mul(Integer(-1), E)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(-2)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Add(Symbol('y', real=True), frac(Mul(Integer(-1), Symbol('y', real=True))))"
+    },
+    {
+     "expr": "Symbol('y', real=True)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "Integer(4)"
    }
   },
   {
@@ -51931,6 +52055,57 @@
    "op": "subs",
    "args": [
     {
+     "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "zoo"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1)), besselj(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)), besselj(Rational(-1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "zoo"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
      "expr": "Mul(Rational(-1, 2), I, Add(Mul(Integer(-1), exp(Add(Mul(Rational(1, 2), exp(Mul(Integer(-1), I, Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(I, Symbol('x'))))))), exp(Add(Mul(Rational(1, 2), exp(Mul(I, Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(Integer(-1), I, Symbol('x'))))))))"
     },
     {
@@ -52163,6 +52338,23 @@
    ],
    "out": {
     "expr": "Mul(Rational(-1, 2), I, Add(Mul(Integer(-1), exp(Mul(Integer(-1), I, tanh(Integer(3))))), exp(Mul(I, tanh(Integer(3))))))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
    }
   },
   {

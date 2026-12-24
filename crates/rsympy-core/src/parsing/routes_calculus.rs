@@ -1,4 +1,4 @@
-//! Routes of `sympy.calculus`: see [`super::routes`].
+//! Routes to `sympy.calculus` (see [`super::routes`]).
 
 use crate::accumbounds;
 use crate::calculus::finite_diff::{self, Scalar};

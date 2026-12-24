@@ -2,21 +2,11 @@
 
 use rsympy_num::Int;
 
-use crate::external::{NtError, NtResult, invert};
+use crate::external::{NtError, NtResult, invert, pow_mod};
 use crate::factor::{FactorOpts, NtCtx, factorint};
 
 fn modulo(a: &Int, m: &Int) -> Int {
     a.py_mod(m).expect("a positive modulus")
-}
-
-/// Python's `pow(b, e, m)` for `m > 0`, with a negative `e` allowed.
-fn py_pow(b: &Int, e: &Int, m: &Int) -> NtResult<Int> {
-    let value = |_| NtError::Value("base is not invertible for the given modulus".into());
-    if e.is_negative() {
-        let b = invert(b, m).map_err(value)?;
-        return Ok(b.pow_mod(&-e, m).expect("a positive modulus"));
-    }
-    Ok(b.pow_mod(e, m).expect("a positive modulus"))
 }
 
 fn product(it: impl Iterator<Item = Int>, start: Int) -> Int {
@@ -66,7 +56,7 @@ impl PrimePower {
                 // ignore jp itself
                 fac = modulo(&(&fac * &Int::from(mul)), &m);
             }
-            prod = modulo(&(&prod * &py_pow(&fac, &bj(j), &m)?), &m);
+            prod = modulo(&(&prod * &pow_mod(&fac, &bj(j), &m)?), &m);
         }
         if p == 2 {
             let mut sm = u.floor_div(&Int::from(2)).expect("2 != 0");
@@ -97,7 +87,7 @@ impl PrimePower {
                     .map(|i| Int::from(j - i))
                     .chain(std::iter::once(Int::from(j))),
             );
-            prod = modulo(&(&prod * &py_pow(&b, &aj, &self.modulo)?), &self.modulo);
+            prod = modulo(&(&prod * &pow_mod(&b, &aj, &self.modulo)?), &self.modulo);
         }
         Ok(prod)
     }
@@ -144,10 +134,20 @@ impl PrimePower {
             j += 1;
         }
         let base = if self.p == 2 && self.q >= 3 { 1 } else { -1 };
-        let mul = py_pow(&Int::from(base), &Int::from(eq_1), &self.modulo)?;
-        let pe = py_pow(&p, &Int::from(e0), &self.modulo)?;
+        let mul = pow_mod(&Int::from(base), &Int::from(eq_1), &self.modulo)?;
+        let pe = pow_mod(&p, &Int::from(e0), &self.modulo)?;
         Ok(modm(&(&(&pe * &mul) * &prod)))
     }
+}
+
+/// `_binomial_mod_prime_power(n, m, p, q)`, for `p` below `2**63`.
+pub fn binomial_mod_prime_power(n: &Int, m: &Int, p: i64, q: u64) -> NtResult<Int> {
+    let pp = PrimePower {
+        p,
+        q: q as i64,
+        modulo: Int::from(p).pow(q),
+    };
+    pp.binomial(n, m)
 }
 
 /// `binomial_mod(n, m, k)`: `binomial(n, m) % k`. `None` if `k`

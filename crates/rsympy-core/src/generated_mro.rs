@@ -193,4 +193,389 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["FormalPowerSeriesCompose", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesCompose
     &["FormalPowerSeriesInverse", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesInverse
     &["Coeff", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Coeff
+    &["Basic", "Printable", "object"], // Basic
+    &["AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedPredicate
+    &["AppliedBinaryRelation", "AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedBinaryRelation
+    &["UndefinedPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UndefinedPredicate
+    &["AlgebraicPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // AlgebraicPredicate
+    &["AntihermitianPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // AntihermitianPredicate
+    &["CommutativePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // CommutativePredicate
+    &["ComplexElementsPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ComplexElementsPredicate
+    &["ComplexPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ComplexPredicate
+    &["CompositePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // CompositePredicate
+    &["DiagonalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // DiagonalPredicate
+    &["EqualityPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // EqualityPredicate
+    &["EvenPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // EvenPredicate
+    &["ExtendedNegativePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedNegativePredicate
+    &["ExtendedNonNegativePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedNonNegativePredicate
+    &["ExtendedNonPositivePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedNonPositivePredicate
+    &["ExtendedNonZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedNonZeroPredicate
+    &["ExtendedPositivePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedPositivePredicate
+    &["ExtendedRealPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ExtendedRealPredicate
+    &["FinitePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // FinitePredicate
+    &["FullRankPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // FullRankPredicate
+    &["GreaterThanPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // GreaterThanPredicate
+    &["HermitianPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // HermitianPredicate
+    &["ImaginaryPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ImaginaryPredicate
+    &["InfinitePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // InfinitePredicate
+    &["IntegerElementsPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // IntegerElementsPredicate
+    &["IntegerPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // IntegerPredicate
+    &["InvertiblePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // InvertiblePredicate
+    &["IrrationalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // IrrationalPredicate
+    &["IsTruePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // IsTruePredicate
+    &["LessThanPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // LessThanPredicate
+    &["LowerTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // LowerTriangularPredicate
+    &["NegativeInfinitePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NegativeInfinitePredicate
+    &["NegativePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NegativePredicate
+    &["NonIntegerPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NonIntegerPredicate
+    &["NonNegativePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NonNegativePredicate
+    &["NonPositivePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NonPositivePredicate
+    &["NonZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NonZeroPredicate
+    &["NormalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // NormalPredicate
+    &["OddPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // OddPredicate
+    &["OrthogonalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // OrthogonalPredicate
+    &["PositiveDefinitePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // PositiveDefinitePredicate
+    &["PositiveInfinitePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // PositiveInfinitePredicate
+    &["PositivePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // PositivePredicate
+    &["PrimePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // PrimePredicate
+    &["RationalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // RationalPredicate
+    &["RealElementsPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // RealElementsPredicate
+    &["RealPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // RealPredicate
+    &["SingularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // SingularPredicate
+    &["SquarePredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // SquarePredicate
+    &["StrictGreaterThanPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // StrictGreaterThanPredicate
+    &["StrictLessThanPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // StrictLessThanPredicate
+    &["SymmetricPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // SymmetricPredicate
+    &["TranscendentalPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // TranscendentalPredicate
+    &["TriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // TriangularPredicate
+    &["UnequalityPredicate", "BinaryRelation", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnequalityPredicate
+    &["UnitTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnitTriangularPredicate
+    &["UnitaryPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnitaryPredicate
+    &["UpperTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UpperTriangularPredicate
+    &["ZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ZeroPredicate
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
+    &["AssumptionsWrapper", "Basic", "Printable", "object"], // AssumptionsWrapper
+    &["TypeCast", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TypeCast
+    &["float_floor", "floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FloatFloor
+    &["float_ceiling", "ceiling", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FloatCeiling
+    &["Permutation", "Atom", "Basic", "Printable", "object"], // Permutation
+    &["AppliedPermutation", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AppliedPermutation
+    &["UnevaluatedExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UnevaluatedExpr
+    &["udivisor_sigma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UdivisorSigma
+    &["DisjointUnion", "Set", "Basic", "Printable", "EvalfMixin", "object"], // DisjointUnion
+    &["Ordinal", "Basic", "Printable", "object"], // Ordinal
+    &["OmegaPower", "Basic", "Printable", "object"], // OmegaPower
+    &["OrdinalZero", "Ordinal", "Basic", "Printable", "object"], // OrdinalZero
+    &["OrdinalOmega", "Ordinal", "Basic", "Printable", "object"], // OrdinalOmega
+    &["SetExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SetExpr
+    &["PolarComplexRegion", "ComplexRegion", "Set", "Basic", "Printable", "EvalfMixin", "object"], // PolarComplexRegion
+    &["Atom", "Basic", "Printable", "object"], // AtomBase
+    &["Expr", "Basic", "Printable", "EvalfMixin", "object"], // ExprBase
+    &["Boolean", "Basic", "Printable", "object"], // BooleanBase
+    &["Set", "Basic", "Printable", "EvalfMixin", "object"], // SetBase
+    &["erf", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erf
+    &["erfc", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erfc
+    &["erfi", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erfi
+    &["erf2", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erf2
+    &["erfinv", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erfinv
+    &["erfcinv", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erfcinv
+    &["erf2inv", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erf2inv
+    &["Ei", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ei
+    &["expint", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Expint
+    &["li", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Li
+    &["Li", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LiOffset
+    &["Si", "TrigonometricIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Si
+    &["Ci", "TrigonometricIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ci
+    &["Shi", "TrigonometricIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Shi
+    &["Chi", "TrigonometricIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Chi
+    &["fresnels", "FresnelIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Fresnels
+    &["fresnelc", "FresnelIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Fresnelc
+    &["dirichlet_eta", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DirichletEta
+    &["riemann_xi", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RiemannXi
+    &["stieltjes", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Stieltjes
+    &["polylog", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Polylog
+    &["lerchphi", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Lerchphi
+    &["beta", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Beta
+    &["betainc", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Betainc
+    &["betainc_regularized", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BetaincRegularized
+    &["besselj", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Besselj
+    &["bessely", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Bessely
+    &["besseli", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Besseli
+    &["besselk", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Besselk
+    &["hankel1", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hankel1
+    &["hankel2", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hankel2
+    &["jn", "SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jn
+    &["yn", "SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Yn
+    &["hn1", "SphericalHankelBase", "SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hn1
+    &["hn2", "SphericalHankelBase", "SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hn2
+    &["airyai", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyai
+    &["airybi", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybi
+    &["airyaiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyaiprime
+    &["airybiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybiprime
+    &["marcumq", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Marcumq
+    &["jacobi", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jacobi
+    &["gegenbauer", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gegenbauer
+    &["chebyshevt_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevtRoot
+    &["chebyshevu_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevuRoot
+    &["legendre", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Legendre
+    &["assoc_legendre", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AssocLegendre
+    &["hermite", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hermite
+    &["hermite_prob", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HermiteProb
+    &["laguerre", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Laguerre
+    &["assoc_laguerre", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AssocLaguerre
+    &["Ynm", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ynm
+    &["Znm", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Znm
+    &["elliptic_k", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EllipticK
+    &["elliptic_f", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EllipticF
+    &["elliptic_e", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EllipticE
+    &["elliptic_pi", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EllipticPi
+    &["hyper", "TupleParametersBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hyper
+    &["meijerg", "TupleParametersBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Meijerg
+    &["appellf1", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Appellf1
+    &["SingularityFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SingularityFunction
+    &["mathieus", "MathieuBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mathieus
+    &["mathieuc", "MathieuBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mathieuc
+    &["mathieusprime", "MathieuBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mathieusprime
+    &["mathieucprime", "MathieuBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mathieucprime
+    &["TupleArg", "Tuple", "Basic", "Printable", "object"], // TupleArg
+    &["HyperRep_power1", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepPower1
+    &["HyperRep_power2", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepPower2
+    &["HyperRep_log1", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepLog1
+    &["HyperRep_atanh", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepAtanh
+    &["HyperRep_asin1", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepAsin1
+    &["HyperRep_asin2", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepAsin2
+    &["HyperRep_sqrts1", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepSqrts1
+    &["HyperRep_sqrts2", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepSqrts2
+    &["HyperRep_log2", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepLog2
+    &["HyperRep_cosasin", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepCosasin
+    &["HyperRep_sinasin", "HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRepSinasin
+    &["_erfs", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Erfs
+    &["_eis", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Eis
+    &["_besseli", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BesseliScaled
+    &["_besselk", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BesselkScaled
+    &["Poly", "Basic", "Printable", "object"], // Poly
+    &["PurePoly", "Poly", "Basic", "Printable", "object"], // PurePoly
+    &["ImmutableDenseMatrix", "DenseMatrix", "ImmutableRepMatrix", "RepMatrix", "MatrixBase", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ImmutableDenseMatrix
+    &["ImmutableSparseMatrix", "SparseRepMatrix", "ImmutableRepMatrix", "RepMatrix", "MatrixBase", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ImmutableSparseMatrix
+    &["MatrixSymbol", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSymbol
+    &["MatrixElement", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixElement
+    &["MatAdd", "MatrixExpr", "Add", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // MatAdd
+    &["MatMul", "MatrixExpr", "Mul", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // MatMul
+    &["MatPow", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatPow
+    &["Transpose", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatTranspose
+    &["Adjoint", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatAdjoint
+    &["Inverse", "MatPow", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatInverse
+    &["Trace", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatTrace
+    &["Determinant", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatDeterminant
+    &["Permanent", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatPermanent
+    &["Identity", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Identity
+    &["GenericIdentity", "Identity", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // GenericIdentity
+    &["ZeroMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZeroMatrix
+    &["GenericZeroMatrix", "ZeroMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // GenericZeroMatrix
+    &["OneMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OneMatrix
+    &["HadamardProduct", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HadamardProduct
+    &["HadamardPower", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HadamardPower
+    &["KroneckerProduct", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // KroneckerProduct
+    &["BlockMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BlockMatrix
+    &["BlockDiagMatrix", "BlockMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BlockDiagMatrix
+    &["DiagonalMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiagonalMatrix
+    &["DiagonalOf", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiagonalOf
+    &["DiagMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiagMatrix
+    &["MatrixSlice", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSlice
+    &["FunctionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionMatrix
+    &["PermutationMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PermutationMatrix
+    &["MatrixPermute", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixPermute
+    &["MatrixSet", "Set", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSet
+    &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
+    &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
+    &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
+    &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
+    &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle
+    &["Line2D", "LinearEntity2D", "Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line2D
+    &["Ray2D", "LinearEntity2D", "Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray2D
+    &["Segment2D", "LinearEntity2D", "Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment2D
+    &["Line3D", "LinearEntity3D", "Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line3D
+    &["Ray3D", "LinearEntity3D", "Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray3D
+    &["Segment3D", "LinearEntity3D", "Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment3D
+    &["Parabola", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Parabola
+    &["Plane", "GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // Plane
+    &["Point", "GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // Point
+    &["Point2D", "Point", "GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // Point2D
+    &["Point3D", "Point", "GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // Point3D
+    &["Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Polygon
+    &["RegularPolygon", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // RegularPolygon
+    &["Triangle", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Triangle
+    &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
+    &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
+    &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain
+    &["ProductContinuousDomain", "ProductDomain", "ContinuousDomain", "RandomDomain", "Basic", "Printable", "object"], // ProductContinuousDomain
+    &["ConditionalContinuousDomain", "ContinuousDomain", "ConditionalDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalContinuousDomain
+    &["ContinuousPSpace", "PSpace", "Basic", "Printable", "object"], // ContinuousPSpace
+    &["SingleContinuousPSpace", "ContinuousPSpace", "SinglePSpace", "PSpace", "Basic", "Printable", "object"], // SingleContinuousPSpace
+    &["ContinuousDistributionHandmade", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ContinuousDistributionHandmade
+    &["ArcsinDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ArcsinDistribution
+    &["BeniniDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BeniniDistribution
+    &["BetaDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BetaDistribution
+    &["BetaNoncentralDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BetaNoncentralDistribution
+    &["BetaPrimeDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BetaPrimeDistribution
+    &["BoundedParetoDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BoundedParetoDistribution
+    &["CauchyDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CauchyDistribution
+    &["ChiDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ChiDistribution
+    &["ChiNoncentralDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ChiNoncentralDistribution
+    &["ChiSquaredDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ChiSquaredDistribution
+    &["DagumDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // DagumDistribution
+    &["DavisDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // DavisDistribution
+    &["ExGaussianDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ExGaussianDistribution
+    &["ExponentialDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ExponentialDistribution
+    &["ExponentialPowerDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ExponentialPowerDistribution
+    &["FDistributionDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // FDistributionDistribution
+    &["FisherZDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // FisherZDistribution
+    &["FrechetDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // FrechetDistribution
+    &["GammaDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GammaDistribution
+    &["GammaInverseDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GammaInverseDistribution
+    &["GumbelDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GumbelDistribution
+    &["GompertzDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GompertzDistribution
+    &["KumaraswamyDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // KumaraswamyDistribution
+    &["LaplaceDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LaplaceDistribution
+    &["LevyDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LevyDistribution
+    &["LogCauchyDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogCauchyDistribution
+    &["LogisticDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogisticDistribution
+    &["LogLogisticDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogLogisticDistribution
+    &["LogitNormalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogitNormalDistribution
+    &["LogNormalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogNormalDistribution
+    &["LomaxDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LomaxDistribution
+    &["MaxwellDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MaxwellDistribution
+    &["MoyalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MoyalDistribution
+    &["NakagamiDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // NakagamiDistribution
+    &["NormalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // NormalDistribution
+    &["GaussianInverseDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GaussianInverseDistribution
+    &["ParetoDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ParetoDistribution
+    &["PowerFunctionDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // PowerFunctionDistribution
+    &["QuadraticUDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // QuadraticUDistribution
+    &["RaisedCosineDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // RaisedCosineDistribution
+    &["RayleighDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // RayleighDistribution
+    &["ReciprocalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ReciprocalDistribution
+    &["ShiftedGompertzDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ShiftedGompertzDistribution
+    &["StudentTDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // StudentTDistribution
+    &["TrapezoidalDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // TrapezoidalDistribution
+    &["TriangularDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // TriangularDistribution
+    &["UniformDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // UniformDistribution
+    &["UniformSumDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // UniformSumDistribution
+    &["VonMisesDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // VonMisesDistribution
+    &["WeibullDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // WeibullDistribution
+    &["WignerSemicircleDistribution", "SingleContinuousDistribution", "ContinuousDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // WignerSemicircleDistribution
+    &["SingleDiscreteDomain", "DiscreteDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleDiscreteDomain
+    &["ConditionalDiscreteDomain", "DiscreteDomain", "ConditionalDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalDiscreteDomain
+    &["DiscretePSpace", "PSpace", "Basic", "Printable", "object"], // DiscretePSpace
+    &["ProductDiscreteDomain", "ProductDomain", "DiscreteDomain", "RandomDomain", "Basic", "Printable", "object"], // ProductDiscreteDomain
+    &["SingleDiscretePSpace", "DiscretePSpace", "SinglePSpace", "PSpace", "Basic", "Printable", "object"], // SingleDiscretePSpace
+    &["DiscreteDistributionHandmade", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // DiscreteDistributionHandmade
+    &["FlorySchulzDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // FlorySchulzDistribution
+    &["GeometricDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GeometricDistribution
+    &["HermiteDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // HermiteDistribution
+    &["LogarithmicDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // LogarithmicDistribution
+    &["NegativeBinomialDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // NegativeBinomialDistribution
+    &["PoissonDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // PoissonDistribution
+    &["SkellamDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // SkellamDistribution
+    &["YuleSimonDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // YuleSimonDistribution
+    &["ZetaDistribution", "SingleDiscreteDistribution", "DiscreteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // ZetaDistribution
+    &["SingleFiniteDomain", "FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleFiniteDomain
+    &["ProductFiniteDomain", "ProductDomain", "FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // ProductFiniteDomain
+    &["ConditionalFiniteDomain", "ConditionalDomain", "ProductFiniteDomain", "ProductDomain", "FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalFiniteDomain
+    &["FinitePSpace", "PSpace", "Basic", "Printable", "object"], // FinitePSpace
+    &["SingleFinitePSpace", "SinglePSpace", "FinitePSpace", "PSpace", "Basic", "Printable", "object"], // SingleFinitePSpace
+    &["ProductFinitePSpace", "IndependentProductPSpace", "ProductPSpace", "FinitePSpace", "PSpace", "Basic", "Printable", "object"], // ProductFinitePSpace
+    &["FiniteDistributionHandmade", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // FiniteDistributionHandmade
+    &["DiscreteUniformDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // DiscreteUniformDistribution
+    &["DieDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // DieDistribution
+    &["BernoulliDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BernoulliDistribution
+    &["BinomialDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BinomialDistribution
+    &["BetaBinomialDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // BetaBinomialDistribution
+    &["HypergeometricDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // HypergeometricDistribution
+    &["RademacherDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // RademacherDistribution
+    &["IdealSolitonDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // IdealSolitonDistribution
+    &["RobustSolitonDistribution", "SingleFiniteDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // RobustSolitonDistribution
+    &["JointPSpace", "ProductPSpace", "PSpace", "Basic", "Printable", "object"], // JointPSpace
+    &["JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // JointDistribution
+    &["JointRandomSymbol", "RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JointRandomSymbol
+    &["MarginalDistribution", "Distribution", "Basic", "Printable", "object"], // MarginalDistribution
+    &["JointDistributionHandmade", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // JointDistributionHandmade
+    &["MultivariateNormalDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultivariateNormalDistribution
+    &["MultivariateLaplaceDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultivariateLaplaceDistribution
+    &["MultivariateTDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultivariateTDistribution
+    &["NormalGammaDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // NormalGammaDistribution
+    &["MultivariateBetaDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultivariateBetaDistribution
+    &["MultivariateEwensDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultivariateEwensDistribution
+    &["GeneralizedMultivariateLogGammaDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // GeneralizedMultivariateLogGammaDistribution
+    &["MultinomialDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MultinomialDistribution
+    &["NegativeMultinomialDistribution", "JointDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // NegativeMultinomialDistribution
+    &["MatrixPSpace", "PSpace", "Basic", "Printable", "object"], // MatrixPSpace
+    &["MatrixGammaDistribution", "MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixGammaDistribution
+    &["WishartDistribution", "MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // WishartDistribution
+    &["MatrixNormalDistribution", "MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixNormalDistribution
+    &["MatrixStudentTDistribution", "MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixStudentTDistribution
+    &["RandomMatrixPSpace", "PSpace", "Basic", "Printable", "object"], // RandomMatrixPSpace
+    &["GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianEnsembleModel
+    &["GaussianUnitaryEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianUnitaryEnsembleModel
+    &["GaussianOrthogonalEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianOrthogonalEnsembleModel
+    &["GaussianSymplecticEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianSymplecticEnsembleModel
+    &["CircularUnitaryEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularUnitaryEnsembleModel
+    &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
+    &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel
+    &["RandomDomain", "Basic", "Printable", "object"], // RandomDomain
+    &["MatrixDomain", "RandomDomain", "Basic", "Printable", "object"], // MatrixDomain
+    &["PSpace", "Basic", "Printable", "object"], // PSpace
+    &["RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomSymbol
+    &["RandomIndexedSymbol", "RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomIndexedSymbol
+    &["RandomMatrixSymbol", "RandomSymbol", "MatrixSymbol", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomMatrixSymbol
+    &["ProductPSpace", "PSpace", "Basic", "Printable", "object"], // ProductPSpace
+    &["IndependentProductPSpace", "ProductPSpace", "PSpace", "Basic", "Printable", "object"], // IndependentProductPSpace
+    &["ProductDomain", "RandomDomain", "Basic", "Printable", "object"], // ProductDomain
+    &["Density", "Basic", "Printable", "object"], // Density
+    &["Distribution", "Basic", "Printable", "object"], // Distribution
+    &["StochasticPSpace", "ProductPSpace", "PSpace", "Basic", "Printable", "object"], // StochasticPSpace
+    &["TransitionMatrixOf", "Boolean", "Basic", "Printable", "object"], // TransitionMatrixOf
+    &["GeneratorMatrixOf", "TransitionMatrixOf", "Boolean", "Basic", "Printable", "object"], // GeneratorMatrixOf
+    &["StochasticStateSpaceOf", "Boolean", "Basic", "Printable", "object"], // StochasticStateSpaceOf
+    &["DiscreteMarkovChain", "DiscreteTimeStochasticProcess", "MarkovProcess", "StochasticProcess", "Basic", "Printable", "object"], // DiscreteMarkovChain
+    &["ContinuousMarkovChain", "ContinuousTimeStochasticProcess", "MarkovProcess", "StochasticProcess", "Basic", "Printable", "object"], // ContinuousMarkovChain
+    &["BernoulliProcess", "DiscreteTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // BernoulliProcess
+    &["PoissonProcess", "CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // PoissonProcess
+    &["WienerProcess", "CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // WienerProcess
+    &["GammaProcess", "CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // GammaProcess
+    &["ExpectationMatrix", "Expectation", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ExpectationMatrix
+    &["VarianceMatrix", "Variance", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // VarianceMatrix
+    &["CrossCovarianceMatrix", "Covariance", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CrossCovarianceMatrix
+    &["Probability", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Probability
+    &["Expectation", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Expectation
+    &["Variance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Variance
+    &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
+    &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
+    &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
+    &["Del", "Basic", "Printable", "object"], // Del
+    &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic
+    &["DyadicMul", "BasisDependentMul", "Dyadic", "BasisDependent", "Mul", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // DyadicMul
+    &["DyadicAdd", "BasisDependentAdd", "Dyadic", "BasisDependent", "Add", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // DyadicAdd
+    &["DyadicZero", "BasisDependentZero", "Dyadic", "BasisDependent", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DyadicZero
+    &["ImplicitRegion", "Basic", "Printable", "object"], // ImplicitRegion
+    &["ParametricIntegral", "Basic", "Printable", "object"], // ParametricIntegral
+    &["Gradient", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gradient
+    &["Divergence", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Divergence
+    &["Curl", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Curl
+    &["Laplacian", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Laplacian
+    &["AxisOrienter", "Orienter", "Basic", "Printable", "object"], // AxisOrienter
+    &["BodyOrienter", "ThreeAngleOrienter", "Orienter", "Basic", "Printable", "object"], // BodyOrienter
+    &["SpaceOrienter", "ThreeAngleOrienter", "Orienter", "Basic", "Printable", "object"], // SpaceOrienter
+    &["QuaternionOrienter", "Orienter", "Basic", "Printable", "object"], // QuaternionOrienter
+    &["ParametricRegion", "Basic", "Printable", "object"], // ParametricRegion
+    &["Point", "Basic", "Printable", "object"], // VectorPoint
+    &["BaseScalar", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseScalar
+    &["BaseVector", "Vector", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseVector
+    &["VectorAdd", "BasisDependentAdd", "Vector", "BasisDependent", "Add", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // VectorAdd
+    &["VectorMul", "BasisDependentMul", "Vector", "BasisDependent", "Mul", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // VectorMul
+    &["VectorZero", "BasisDependentZero", "Vector", "BasisDependent", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // VectorZero
+    &["Cross", "Vector", "BasisDependent", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Cross
+    &["Dot", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Dot
 ];

@@ -43,6 +43,22 @@ pub(crate) fn md(x: &Int, m: &Int) -> Int {
     x.py_mod(m).expect("modulus is nonzero")
 }
 
+/// `a // b`.
+pub(crate) fn fd(a: &Int, b: &Int) -> NtResult<Int> {
+    a.floor_div(b)
+        .map_err(|_| NtError::ZeroDivision("integer division or modulo by zero".into()))
+}
+
+/// Python's `pow(b, e, m)` for `m > 0`, with a negative `e` allowed.
+pub fn pow_mod(b: &Int, e: &Int, m: &Int) -> NtResult<Int> {
+    if e.is_negative() {
+        let b = invert(b, m)
+            .map_err(|_| NtError::Value("base is not invertible for the given modulus".into()))?;
+        return Ok(b.pow_mod(&-e, m).expect("a positive modulus"));
+    }
+    Ok(b.pow_mod(e, m).expect("a positive modulus"))
+}
+
 /// `bit_scan1(x)`: index of the lowest set bit of `|x|`; `None` for 0.
 pub fn bit_scan1(x: &Int) -> Option<u64> {
     x.trailing_zeros()

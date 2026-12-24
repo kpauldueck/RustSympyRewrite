@@ -36,9 +36,9 @@ use crate::functions::{
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::specialpolys::symmetric_poly;
 use crate::power::pow;
 use crate::relational::Fuzzy;
-use crate::specialpolys::symmetric_poly;
 
 fn int(n: i64) -> Expr {
     Expr::integer(n)

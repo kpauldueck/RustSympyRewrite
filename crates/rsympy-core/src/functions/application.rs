@@ -10,10 +10,10 @@ use std::sync::Arc;
 
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::ctx_gamma as mpg;
+use rsympy_mpf::pynum::N;
 
 use crate::ctx;
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
-use crate::evalf::Mpm;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
 use crate::functions::{Head, hook_owner};
@@ -328,9 +328,12 @@ pub fn function_class_key(name: &str, nargs: &Nargs) -> (i32, i32, String) {
 /// `Function._eval_evalf(prec)`.
 pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
     // _eval_mpmath = getattr(self, '_eval_mpmath', None)
-    let eval_mpmath = hook_owner(h, Hook::EvalMpmath);
-    if !eval_mpmath.is_empty() {
-        not_ported(format!("{eval_mpmath}._eval_mpmath"));
+    match hook_owner(h, Hook::EvalMpmath) {
+        "" => {}
+        "betainc" | "betainc_regularized" => {
+            return super::special::betas::incomplete_evalf(e, prec);
+        }
+        o => not_ported(format!("{o}._eval_mpmath")),
     }
     // _get_mpmath_func(self.func.__name__): None for an AppliedUndef
     // ("Shouldn't lookup in mpmath but might have ._imp_")
@@ -352,22 +355,24 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
     // final result. A ValueError gives None.
     // (SymPy also looks for args that "failed to compute to a finite
     // precision", a mantissa of one bit that is not 1: no mpf has one.)
-    let args = catch_kind(ErrorKind::ValueError, || {
-        e.args()
-            .iter()
-            .map(|arg| match crate::evalf::to_mpmath(arg, prec + 5, true) {
-                Mpm::Int(i) => mp::convert_int(&i),
-                Mpm::Mpf(m) => mp::Value::Mpf(m),
-                Mpm::Mpc(re, im) => mp::Value::Mpc((re, im)),
-            })
-            .collect::<Vec<_>>()
-    })?;
+    let args: Option<Vec<N>> = e
+        .args()
+        .iter()
+        .map(|arg| super::special::to_n(arg, prec + 5))
+        .collect();
+    let args = args?;
     let v = mp::workprec(prec, || mpmath_call(func, &args));
     Some(crate::evalf::from_mpmath(&v, prec))
 }
 
 /// `mpmath.<func>(*args)`.
-fn mpmath_call(func: &str, args: &[mp::Value]) -> mp::Value {
+fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
+    let value = |n: &N| match n {
+        N::V(v) => v.clone(),
+        N::I(i) => mp::convert_int(i),
+        _ => unreachable!("_to_mpmath gives ints and mpmath numbers"),
+    };
+    let args: Vec<mp::Value> = numbers.iter().map(value).collect();
     let x = &args[0];
     let r = match (func, args.len()) {
         ("log", 1) => mp::log(x, None),
@@ -408,7 +413,16 @@ fn mpmath_call(func: &str, args: &[mp::Value]) -> mp::Value {
             raise(ErrorKind::TypeError, "expected mpmath number, got int")
         }
         (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
-        _ => not_ported(format!("Function._eval_evalf: mpmath.{func}")),
+        ("laguerre", 2) | ("beta", 1) => raise(
+            ErrorKind::TypeError,
+            format!("{func}() missing 1 required positional argument"),
+        ),
+        _ => rsympy_mpf::special::call(func, numbers).unwrap_or_else(|| {
+            not_ported(format!(
+                "Function._eval_evalf: mpmath.{func} of {} arguments",
+                args.len()
+            ))
+        }),
     };
     r.unwrap_or_else(|e| crate::error::raise_ctx(e))
 }

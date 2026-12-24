@@ -1,6 +1,7 @@
 //! `sympy.functions.special.zeta_functions.zeta`: `eval`, the facts,
-//! `fdiff`, `expand(func=True)` and the rewrite to `bernoulli`. (Its evalf
-//! and the other zeta functions are not ported.)
+//! `fdiff`, `expand(func=True)` and the rewrite to `bernoulli`. (The
+//! other rewrites, the evalf and the other zeta functions are in
+//! [`super::special::zetas`].)
 
 mod series;
 

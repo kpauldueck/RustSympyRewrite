@@ -15,6 +15,7 @@ use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_xor};
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::facts::Fact;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::generated_relational::{
     EVAL_IS_EQ, EVAL_IS_EQ_IMPLS, EVAL_IS_GE, EVAL_IS_GE_IMPLS, PROPER_SUBCLASSES,
@@ -317,6 +318,28 @@ fn tuple_rich(a: &Expr, other: &Expr, op: CmpOp) -> Expr {
         }
     }
     boolean(op.ord(&x.len(), &y.len()))
+}
+
+/// `frac.__lt__` / `__le__` / `__gt__` / `__ge__`.
+fn frac_rich(a: &Expr, other: &Expr, op: CmpOp) -> Expr {
+    use crate::functions::integers::frac_reached_by;
+    if a.is_extended_real() == Some(true) {
+        let below = match op {
+            // Check if other <= 0
+            CmpOp::Lt | CmpOp::Ge => other.is_extended_nonpositive(),
+            // Check if other < 0
+            CmpOp::Le | CmpOp::Gt => other.is_extended_negative(),
+        };
+        let less = matches!(op, CmpOp::Lt | CmpOp::Le);
+        if below == Some(true) {
+            return boolean(!less);
+        }
+        // Check if other >= 1
+        if frac_reached_by(other) {
+            return boolean(less);
+        }
+    }
+    raw_rel(op.class(), a, other)
 }
 
 /// `floor.__lt__` / `__le__` / `__gt__` / `__ge__` (`floor` true) and
@@ -1019,6 +1042,9 @@ fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         | "accumulationbounds(Expr, AccumulationBounds)" => {
             crate::accumbounds::eval_is_ge(lhs, rhs)
         }
+        "indexed(Idx, Idx)" | "indexed(Idx, Number)" | "indexed(Number, Idx)" => {
+            Fuzzy::Py(crate::tensor::eval_is_ge(lhs, rhs))
+        }
         other => not_ported(format!("_eval_is_ge {other}")),
     }
 }
@@ -1093,6 +1119,28 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         "integers(floor, Expr)" | "integers(ceiling, Basic)" | "integers(frac, Basic)" => {
             crate::functions::integers::frac::eval_is_eq(lhs, rhs)
         }
+        "permutations(Permutation, Permutation)" => match (lhs.permutation(), rhs.permutation()) {
+            (Some(a), Some(b)) if a.len() == b.len() => Fuzzy::Py(Some(a == b)),
+            _ => Fuzzy::Py(None),
+        },
+        "matexpr(MatrixExpr, Expr)" => Fuzzy::Py(Some(false)),
+        "matexpr(MatrixExpr, MatrixExpr)" => {
+            use crate::matrices::expressions as mex;
+            if mex::shape(lhs) != mex::shape(rhs) {
+                return Fuzzy::Py(Some(false));
+            }
+            Fuzzy::Py(mex::is_zero_matrix(&ops::sub(lhs, rhs)).then_some(true))
+        }
+        "immutable(ImmutableDenseMatrix, ImmutableDenseMatrix)" => {
+            let (a, b) = (
+                lhs.as_mat().expect("a matrix"),
+                rhs.as_mat().expect("a matrix"),
+            );
+            if a.shape() != b.shape() {
+                return Fuzzy::Py(Some(false));
+            }
+            Fuzzy::Py(a.sub(b).is_zero_matrix())
+        }
         other => not_ported(format!("_eval_is_eq {other}")),
     }
 }
@@ -1149,6 +1197,12 @@ pub fn is_ge(lhs: &Expr, rhs: &Expr) -> Option<bool> {
 
 /// `is_ge(lhs, rhs)` (no assumptions) exactly as SymPy returns it.
 pub fn is_ge_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
+    is_ge_with(lhs, rhs, None)
+}
+
+/// `is_ge(lhs, rhs, assumptions)` exactly as SymPy returns it.
+pub fn is_ge_with(lhs: &Expr, rhs: &Expr, assumptions: Option<&Expr>) -> Fuzzy {
+    let wrap = |e: &Expr| crate::assumptions::wrap(e, assumptions);
     if !(lhs.is_a(Tag::Expr) && rhs.is_a(Tag::Expr)) {
         raise(
             ErrorKind::TypeError,
@@ -1169,15 +1223,16 @@ pub fn is_ge_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
             _ => Fuzzy::Sym(ge(&n2, &s::zero())),
         };
     }
-    if lhs.is_extended_real() == Some(true) && rhs.is_extended_real() == Some(true) {
-        if (lhs.is_infinite() == Some(true) && lhs.is_extended_positive() == Some(true))
-            || (rhs.is_infinite() == Some(true) && rhs.is_extended_negative() == Some(true))
+    let (l, r) = (wrap(lhs), wrap(rhs));
+    if l.is_extended_real() == Some(true) && r.is_extended_real() == Some(true) {
+        if (l.is_infinite() == Some(true) && l.is_extended_positive() == Some(true))
+            || (r.is_infinite() == Some(true) && r.is_extended_negative() == Some(true))
         {
             return Fuzzy::Py(Some(true));
         }
         let diff = ops::sub(lhs, rhs);
         if !diff.is_cls(C::NaN) {
-            let rv = diff.is_extended_nonnegative();
+            let rv = crate::assumptions::is_given(&diff, Fact::ExtendedNonnegative, assumptions);
             if rv.is_some() {
                 return Fuzzy::Py(rv);
             }
@@ -1198,12 +1253,14 @@ pub fn is_eq(lhs: &Expr, rhs: &Expr) -> Option<bool> {
 
 /// `sift(Add.make_args(expr), real_imag)` in `is_eq`: the `'real'`,
 /// `'imag'` and `None` groups.
-fn split_real_imag(expr: &Expr) -> (Vec<Expr>, Vec<Expr>, Vec<Expr>) {
+fn split_real_imag(expr: &Expr, assumptions: Option<&Expr>) -> (Vec<Expr>, Vec<Expr>, Vec<Expr>) {
     let (mut re, mut im, mut none) = (Vec::new(), Vec::new(), Vec::new());
+    let real =
+        |t: &Expr| crate::assumptions::is_given(t, Fact::ExtendedReal, assumptions) == Some(true);
     for t in expr.add_args() {
-        if t.is_extended_real() == Some(true) {
+        if real(&t) {
             re.push(t);
-        } else if ops::mul(&s::imaginary_unit(), &t).is_extended_real() == Some(true) {
+        } else if real(&ops::mul(&s::imaginary_unit(), &t)) {
             im.push(t);
         } else {
             none.push(t);
@@ -1214,6 +1271,12 @@ fn split_real_imag(expr: &Expr) -> (Vec<Expr>, Vec<Expr>, Vec<Expr>) {
 
 /// `is_eq(lhs, rhs)` (no assumptions) exactly as SymPy returns it.
 pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
+    is_eq_with(lhs, rhs, None)
+}
+
+/// `is_eq(lhs, rhs, assumptions)` exactly as SymPy returns it.
+pub fn is_eq_with(lhs: &Expr, rhs: &Expr, assumptions: Option<&Expr>) -> Fuzzy {
+    let wrap = |e: &Expr| crate::assumptions::wrap(e, assumptions);
     // here, _eval_Eq is only called for backwards compatibility
     for (side1, side2) in [(lhs, rhs), (rhs, lhs)] {
         let retval = eval_eq_method(side1, side2);
@@ -1244,29 +1307,31 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
     {
         return f; // only Booleans can equal Booleans
     }
-    if lhs.is_infinite() == Some(true) || rhs.is_infinite() == Some(true) {
-        if fuzzy_xor([lhs.is_infinite(), rhs.is_infinite()]) == Some(true) {
+    let (l, r) = (wrap(lhs), wrap(rhs));
+    if l.is_infinite() == Some(true) || r.is_infinite() == Some(true) {
+        if fuzzy_xor([l.is_infinite(), r.is_infinite()]) == Some(true) {
             return f;
         }
-        if fuzzy_xor([lhs.is_extended_real(), rhs.is_extended_real()]) == Some(true) {
+        if fuzzy_xor([l.is_extended_real(), r.is_extended_real()]) == Some(true) {
             return f;
         }
-        if fuzzy_and([lhs.is_extended_real(), rhs.is_extended_real()]) == Some(true) {
+        if fuzzy_and([l.is_extended_real(), r.is_extended_real()]) == Some(true) {
             return Fuzzy::Py(fuzzy_xor([
-                lhs.is_extended_positive(),
-                fuzzy_not(rhs.is_extended_positive()),
+                l.is_extended_positive(),
+                fuzzy_not(r.is_extended_positive()),
             ]));
         }
         // Try to split real/imaginary parts and equate them
-        let (lre, lim, lnone) = split_real_imag(lhs);
+        let (lre, lim, lnone) = split_real_imag(lhs, assumptions);
         if lnone.is_empty() {
-            let (rre, rim, rnone) = split_real_imag(rhs);
+            let (rre, rim, rnone) = split_real_imag(rhs, assumptions);
             if rnone.is_empty() {
                 let i = s::imaginary_unit();
-                let eq_real = is_eq_exact(&crate::add::add(lre), &crate::add::add(rre));
-                let eq_imag = is_eq_exact(
+                let eq_real = is_eq_with(&crate::add::add(lre), &crate::add::add(rre), assumptions);
+                let eq_imag = is_eq_with(
                     &ops::mul(&i, &crate::add::add(lim)),
                     &ops::mul(&i, &crate::add::add(rim)),
+                    assumptions,
                 );
                 return Fuzzy::Py(fuzzy_and([eq_real.fuzzy_bool(), eq_imag.fuzzy_bool()]));
             }
@@ -1276,15 +1341,16 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         let argrhs = crate::functions::call(C::Arg, vec![rhs.clone()]);
         // Guard against Eq(nan, nan) -> False
         if !(arglhs.is_cls(C::NaN) && argrhs.is_cls(C::NaN)) {
-            return Fuzzy::Py(is_eq_exact(&arglhs, &argrhs).fuzzy_bool());
+            return Fuzzy::Py(is_eq_with(&arglhs, &argrhs, assumptions).fuzzy_bool());
         }
     }
     if lhs.is_a(Tag::Expr) && rhs.is_a(Tag::Expr) {
         // see if the difference evaluates
         let dif = ops::sub(lhs, rhs);
-        let z = dif.is_zero();
+        let wdif = wrap(&dif);
+        let z = wdif.is_zero();
         if let Some(z) = z {
-            if !z && dif.is_commutative() == Some(true) {
+            if !z && wdif.is_commutative() == Some(true) {
                 // issue 10728
                 return f;
             }
@@ -1310,13 +1376,14 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         // see if the ratio evaluates
         let (n, d) = dif.as_numer_denom();
         let mut rv = None;
-        if n.is_zero() == Some(true) {
-            rv = d.is_nonzero();
-        } else if n.is_finite() == Some(true) {
-            if d.is_infinite() == Some(true) {
+        let (wn, wd) = (wrap(&n), wrap(&d));
+        if wn.is_zero() == Some(true) {
+            rv = wd.is_nonzero();
+        } else if wn.is_finite() == Some(true) {
+            if wd.is_infinite() == Some(true) {
                 rv = Some(true);
-            } else if n.is_zero() == Some(false) {
-                rv = d.is_infinite();
+            } else if wn.is_zero() == Some(false) {
+                rv = wd.is_infinite();
                 if rv.is_none() {
                     // if the condition that makes the denominator
                     // infinite does not make the original expression
@@ -1324,14 +1391,18 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     let (l, r) = crate::simplify::clear_coefficients(&d, &s::infinity());
                     let (a, b) = (lhs.subs(&l, &r), rhs.subs(&l, &r));
                     if a != *lhs || b != *rhs {
-                        rv = is_eq_exact(&a, &b).fuzzy_bool();
+                        rv = is_eq_with(&a, &b, assumptions).fuzzy_bool();
                         if rv == Some(true) {
                             rv = None;
                         }
                     }
                 }
             }
-        } else if n.add_args().iter().any(|a| a.is_infinite() == Some(true)) {
+        } else if n
+            .add_args()
+            .iter()
+            .any(|a| crate::assumptions::is_given(a, Fact::Infinite, assumptions) == Some(true))
+        {
             // (inf or nan)/x != 0
             rv = Some(false);
         }

@@ -15,6 +15,7 @@ use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
 use crate::generated::{ClassId as C, Tag};
+use crate::inequalities::solve_inequality;
 use crate::logic::boolalg::{
     and, distribute_and_over_or, distribute_or_over_and, eq_py_bool, ite, not, or, simplify_logic,
     to_cnf, to_nnf,

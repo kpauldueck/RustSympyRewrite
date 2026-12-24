@@ -68,6 +68,10 @@ fn count(expr: &Expr) -> Ops {
     let mut out = Ops::default();
     if expr.is_a(Tag::Expr) && !expr.is_Relational() {
         count_expr(expr, &mut out);
+    } else if expr.is_cls(C::Dict) {
+        for i in expr.args().iter().flat_map(|kv| kv.args()) {
+            out.extend(count(i));
+        }
     } else if matches!(expr.cls(), C::Tuple | C::FiniteSet | C::EmptySet) {
         // iterable(expr)
         for i in expr.args() {

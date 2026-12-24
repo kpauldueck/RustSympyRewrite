@@ -24,7 +24,9 @@ pub mod as_set;
 pub mod conditionset;
 pub mod handlers;
 pub mod iter;
+pub mod ordinals;
 pub mod range;
+pub(crate) mod regions;
 
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::binding::as_dummy;
@@ -108,6 +110,14 @@ pub(crate) fn min_max(args: Vec<Expr>, max: bool) -> Expr {
 
 /// The implementation `dispatcher(a, b)` runs, by its signature.
 pub(crate) fn dispatch(d: &'static Dispatcher, a: &Expr, b: &Expr) -> &'static str {
+    if a.info().area || b.info().area {
+        not_ported(format!(
+            "{} of a {} and a {}",
+            d.name,
+            a.class_name(),
+            b.class_name()
+        ));
+    }
     let digit = |c: u8| (c as char).to_digit(36).map(|i| i as usize);
     digit(d.first.as_bytes()[a.cls() as usize])
         .and_then(|row| digit(d.second[row].as_bytes()[b.cls() as usize]))
@@ -135,6 +145,9 @@ fn no_attribute(e: &Expr, name: &str) -> ! {
 }
 
 fn not_implemented(e: &Expr, name: &str) -> ! {
+    if e.info().area {
+        not_ported(format!("{}.{name}", e.class_name()));
+    }
     raise(
         ErrorKind::NotImplementedError,
         format!("{}.{name}", e.class_name()),
@@ -161,7 +174,10 @@ pub(crate) fn is_finite_flag(e: &Expr) -> bool {
 
 /// `isinstance(e, ComplexRegion)`.
 pub(crate) fn is_complex_region(e: &Expr) -> bool {
-    matches!(e.cls(), C::Complexes | C::CartesianComplexRegion)
+    matches!(
+        e.cls(),
+        C::Complexes | C::CartesianComplexRegion | C::PolarComplexRegion
+    )
 }
 
 /// Raises unless `e` is a Set (the `AttributeError` its missing method
@@ -268,6 +284,11 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
             count(1, 1);
             cartesian_complex_region(&args[0])
         }
+        C::PolarComplexRegion => {
+            count(1, 1);
+            regions::polar_complex_region(&args[0])
+        }
+        C::DisjointUnion => regions::disjoint_union(args.to_vec()),
         C::Contains => {
             count(2, 3);
             contains_new(&args[0], &args[1], args.get(2).map(Expr::truthy))
@@ -803,7 +824,7 @@ pub fn cartesian_complex_region(sets: &Expr) -> Expr {
 }
 
 /// `ComplexRegion.from_real(sets)`.
-fn complex_region_from_real(sets: &Expr) -> Expr {
+pub fn complex_region_from_real(sets: &Expr) -> Expr {
     if is_subset(sets, &reals()) != Some(true) {
         raise(
             ErrorKind::ValueError,
@@ -922,7 +943,7 @@ pub fn is_empty(e: &Expr) -> Option<bool> {
             fuzzy_bool(&cond)
         }
         C::ProductSet => fuzzy_or(e.args().iter().map(is_empty)),
-        C::Union => fuzzy_and(e.args().iter().map(is_empty)),
+        C::Union | C::DisjointUnion => fuzzy_and(e.args().iter().map(is_empty)),
         C::Range => range::is_empty(e),
         _ => {
             expect_set(e, "is_empty");
@@ -942,7 +963,7 @@ pub fn is_finite_set(e: &Expr) -> Option<bool> {
         | C::Rationals
         | C::Complexes => Some(false),
         C::Interval | C::Reals => measure(e).is_zero(),
-        C::ProductSet => {
+        C::ProductSet | C::DisjointUnion => {
             let all_finite = fuzzy_and(e.args().iter().map(is_finite_set));
             fuzzy_or([is_empty(e), all_finite])
         }
@@ -968,6 +989,12 @@ pub fn is_iterable(e: &Expr) -> Option<bool> {
         C::FiniteSet | C::Naturals | C::Naturals0 | C::Integers | C::Rationals => Some(true),
         C::Range => Some(range::is_iterable(e)),
         C::ProductSet | C::Union => Some(all()),
+        C::DisjointUnion => Some(
+            is_empty(e) != Some(true)
+                && e.args()
+                    .iter()
+                    .all(|a| is_empty(a) == Some(true) || is_iterable(a) == Some(true)),
+        ),
         C::Intersection => Some(e.args().iter().any(|a| is_iterable(a) == Some(true))),
         C::Complement => (is_iterable(e.arg(0)) == Some(true)).then_some(true),
         C::SymmetricDifference => all().then_some(true),
@@ -1121,6 +1148,8 @@ pub(crate) fn contains_(slf: &Expr, other: &Expr) -> Option<Expr> {
         }
         C::ConditionSet => conditionset::contains_(slf, other),
         C::ImageSet => image_set_contains(slf, other),
+        C::DisjointUnion => regions::disjoint_union_contains(slf, other),
+        C::PolarComplexRegion => regions::polar_contains(slf, other),
         C::Complexes | C::CartesianComplexRegion => {
             let is_tuple = other.is_cls(C::Tuple);
             if is_tuple && other.args().len() != 2 {
@@ -1345,7 +1374,9 @@ pub fn measure(e: &Expr) -> Expr {
             .iter()
             .fold(s::one(), |m, x| ops::mul(&m, &measure(x))),
         C::Union => union_measure(e),
-        C::Complexes | C::CartesianComplexRegion => measure(&region_sets(e)),
+        C::Complexes | C::CartesianComplexRegion | C::PolarComplexRegion => {
+            measure(&region_sets(e))
+        }
         _ => {
             expect_set(e, "measure");
             not_implemented(e, "_measure")

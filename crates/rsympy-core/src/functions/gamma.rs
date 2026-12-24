@@ -1,9 +1,7 @@
 //! `sympy.functions.special.gamma_functions`: `gamma`, `loggamma`,
 //! `polygamma`, `digamma`, `trigamma`, `lowergamma` and `uppergamma`.
 //!
-//! Not ported: `multigamma`,
-//! and results that need `erf`, `erfc`, `Ei`, `expint`, `meijerg`, a
-//! derivative of `zeta` or a `Sum` over a Dummy.
+//! Not ported: the series methods, `_eval_is_meromorphic`, `multigamma`.
 
 mod series;
 
@@ -11,7 +9,7 @@ use rsympy_num::Int;
 
 use crate::add::add;
 use crate::assume::{fuzzy_and, fuzzy_not};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::evalf::as_int_nonstrict as intlike;
 use crate::expand::expand_func;
 use crate::expr::Expr;
@@ -20,6 +18,9 @@ use crate::functions::combnumbers::harmonic;
 use crate::functions::complexes::unpolarify;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::{factorial, int, minus_one_to, no, rf, small, sqrt, yes};
+use crate::functions::special::errors::{ei, erf, erfc, expint};
+use crate::functions::special::hyper::meijerg;
+use crate::functions::special::{evalfs, sum_over};
 use crate::functions::zeta::{zeta, zeta1};
 use crate::functions::{
     Head, HintValue, Hints, call, call_with, conjugate, cos, default_eval_is, exp, log, sin,
@@ -27,6 +28,7 @@ use crate::functions::{
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
+use crate::symbol::dummy;
 
 /// `gamma(x)`.
 pub fn gamma(x: &Expr) -> Expr {
@@ -261,14 +263,29 @@ impl Head for LowergammaHead {
             if a.is_cls(C::One) {
                 return Some(s::one() - exp(&-x));
             } else if a.is_cls(C::Half) {
-                not_ported("lowergamma.eval: erf");
+                return Some(sqrt(&s::pi()) * erf(&sqrt(x)));
             } else if a.is_Integer() {
                 let b = a - 1;
                 if yes(b.is_positive()) {
                     return Some(factorial(&b) - exp(&-x) * factorial(&b) * exp_sum(x, a));
                 }
             } else if (int(2) * a).is_Integer() {
-                not_ported("lowergamma.eval: erf");
+                let half = s::half();
+                if yes((a - 1).is_positive()) {
+                    let terms = (1..small(&(a + &half).p(), "lowergamma"))
+                        .map(|k| ops::pow(x, &(int(k) - &half)) / gamma(&(&half + k)))
+                        .collect();
+                    let first = lowergamma(&half, x) / sqrt(&s::pi());
+                    return Some(gamma(a) * (first - exp(&-x) * add(terms)));
+                }
+                let end = Expr::rational(3, 2) - a;
+                let terms = (1..small(&end.p(), "lowergamma"))
+                    .map(|k| ops::pow(x, &(a + k - 1)) * gamma(a) / gamma(&(a + k)))
+                    .collect();
+                return Some(
+                    minus_one_to(&(&half - a)) * s::pi() * erf(&sqrt(x)) / gamma(&(s::one() - a))
+                        + exp(&-x) * add(terms),
+                );
             }
         }
         yes(x.is_zero()).then(s::zero)
@@ -278,7 +295,7 @@ impl Head for LowergammaHead {
         let (a, z) = (e.arg(0), e.arg(1));
         match argindex {
             2 => exp(&-unpolarify(z, false)) * ops::pow(z, &(a - 1)),
-            1 => not_ported("lowergamma.fdiff: meijerg"),
+            1 => gamma(a) * digamma_of(a) - log(z) * uppergamma(a, z) - order_derivative_term(a, z),
             _ => argument_index_error(e, argindex),
         }
     }
@@ -294,8 +311,8 @@ impl Head for LowergammaHead {
         }
     }
 
-    fn eval_evalf(&self, e: &Expr, _prec: i64) -> Option<Expr> {
-        incomplete_evalf(e)
+    fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
+        Some(evalfs::incomplete_gamma(e, prec))
     }
 
     crate::series::hooks::series_hooks! {
@@ -310,13 +327,16 @@ fn incomplete_conjugate(e: &Expr) -> Option<Expr> {
         .then(|| call(e.cls(), vec![conjugate(a), conjugate(x)]))
 }
 
-/// `lowergamma._eval_evalf` and `uppergamma._eval_evalf`: the expression
-/// itself unless every argument is a number.
-fn incomplete_evalf(e: &Expr) -> Option<Expr> {
-    if e.args().iter().all(Expr::is_number) {
-        not_ported(format!("{}._eval_evalf: mpmath.gammainc", e.class_name()));
-    }
-    Some(e.clone())
+/// `meijerg([], [1, 1], [0, 0, a], [], z)`.
+fn order_derivative_term(a: &Expr, z: &Expr) -> Expr {
+    let (one, zero) = (s::one(), s::zero());
+    meijerg(
+        &[],
+        &[one.clone(), one],
+        &[zero.clone(), zero, a.clone()],
+        &[],
+        z,
+    )
 }
 
 /// `lowergamma._eval_rewrite_as_uppergamma(s, x)`.
@@ -362,23 +382,39 @@ impl Head for UppergammaHead {
         // Special values.
         if a.is_Number() {
             if a.is_cls(C::Zero) && yes(z.is_positive()) {
-                not_ported("uppergamma.eval: Ei");
+                return Some(-ei(&-z));
             } else if a.is_cls(C::One) {
                 return Some(exp(&-z));
             } else if a.is_cls(C::Half) {
-                not_ported("uppergamma.eval: erfc");
+                return Some(sqrt(&s::pi()) * erfc(&sqrt(z)));
             } else if a.is_Integer() {
                 let b = a - 1;
                 if yes(b.is_positive()) {
                     return Some(exp(&-z) * factorial(&b) * exp_sum(z, a));
                 }
-                not_ported("uppergamma.eval: expint");
+                return Some(expint(&-&b, z) * ops::pow(&unpolarify(z, false), &(b + 1)));
             } else if (int(2) * a).is_Integer() {
-                not_ported("uppergamma.eval: erfc");
+                let half = s::half();
+                if yes((a - 1).is_positive()) {
+                    let terms = (0..small(&(a - &half).p(), "uppergamma"))
+                        .map(|k| gamma(&(-&half - k)) * (-z).powi(k) / gamma(&(s::one() - a)))
+                        .collect();
+                    let sign = minus_one_to(&(a - Expr::rational(3, 2)));
+                    return Some(
+                        gamma(a) * erfc(&sqrt(z)) + sign * exp(&-z) * sqrt(z) * add(terms),
+                    );
+                }
+                let terms = (0..small(&(&half - a).p(), "uppergamma"))
+                    .map(|k| z.powi(k) * gamma(a) / gamma(&(a + k + 1)))
+                    .collect();
+                return Some(
+                    minus_one_to(&(&half - a)) * s::pi() * erfc(&sqrt(z)) / gamma(&(s::one() - a))
+                        - ops::pow(z, a) * exp(&-z) * add(terms),
+                );
             }
         }
         if yes(a.is_zero()) && yes(z.is_positive()) {
-            not_ported("uppergamma.eval: Ei");
+            return Some(-ei(&-z));
         }
         (yes(z.is_zero()) && re_positive()).then(|| gamma(a))
     }
@@ -387,7 +423,7 @@ impl Head for UppergammaHead {
         let (a, z) = (e.arg(0), e.arg(1));
         match argindex {
             2 => -exp(&-unpolarify(z, false)) * ops::pow(z, &(a - 1)),
-            1 => not_ported("uppergamma.fdiff: meijerg"),
+            1 => uppergamma(a, z) * log(z) + order_derivative_term(a, z),
             _ => argument_index_error(e, argindex),
         }
     }
@@ -396,14 +432,30 @@ impl Head for UppergammaHead {
         incomplete_conjugate(e)
     }
 
-    fn eval_evalf(&self, e: &Expr, _prec: i64) -> Option<Expr> {
-        incomplete_evalf(e)
+    fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
+        Some(evalfs::incomplete_gamma(e, prec))
     }
 }
 
 /// `uppergamma._eval_rewrite_as_lowergamma(s, x)`.
 pub(crate) fn uppergamma_rewrite_lowergamma(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(gamma(&args[0]) - lowergamma(&args[0], &args[1]))
+}
+
+/// `lowergamma._eval_rewrite_as_expint(s, x)`.
+pub(crate) fn lowergamma_rewrite_expint(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let a = &args[0];
+    Some(if yes(a.is_integer()) && yes(a.is_nonpositive()) {
+        e.clone()
+    } else {
+        e.rewrite("uppergamma").rewrite("expint")
+    })
+}
+
+/// `uppergamma._eval_rewrite_as_expint(s, x)`.
+pub(crate) fn uppergamma_rewrite_expint(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (a, x) = (&args[0], &args[1]);
+    Some(expint(&(s::one() - a), x) * ops::pow(x, a))
 }
 
 /// `uppergamma._eval_rewrite_as_tractable(s, x)`.
@@ -519,13 +571,10 @@ impl Head for PolygammaHead {
         if mp::isint(&z, false) && mp::isnpint(&z) {
             return Some(s::complex_infinity());
         }
-        let res = mp::workprec(prec + 12, || {
-            if mp::isint(&s_, false) && matches!(&s_, mp::Value::Mpf(m) if m.sign == 0) {
-                rsympy_mpf::ctx_gamma::psi(&s_, &z)
-            } else {
-                not_ported("polygamma._eval_evalf: mpmath.zeta")
-            }
-        });
+        if !(mp::isint(&s_, false) && matches!(&s_, mp::Value::Mpf(m) if m.sign == 0)) {
+            return Some(evalfs::polygamma(e.arg(0), e.arg(1), prec));
+        }
+        let res = mp::workprec(prec + 12, || rsympy_mpf::ctx_gamma::psi(&s_, &z));
         let res = res.unwrap_or_else(|e| crate::error::raise_ctx(e));
         Some(crate::evalf::from_mpmath(&res, prec))
     }
@@ -618,7 +667,11 @@ pub(crate) fn polygamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
         return loggamma(&z) - half_log_2pi();
     }
     if no(n.is_integer()) || no(n.is_nonnegative()) {
-        not_ported("polygamma._eval_expand_func: the derivative of zeta");
+        let sym = dummy(Some("s"), &[]);
+        let n1 = &n + 1;
+        let dzt = zeta(&sym, &z).diff(&sym).subs(&sym, &n1);
+        let m = -&n;
+        return (dzt + (s::euler_gamma() + digamma_of(&m)) * zeta(&n1, &z)) / gamma(&m);
     }
     polygamma(&n, &z)
 }
@@ -817,10 +870,19 @@ pub(crate) fn loggamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
         // Split z as n + p/q with p < q
         let (n, p) = z.p().div_mod(&z.q()).expect("q > 0");
         if p.is_positive() {
-            if !n.is_zero() {
-                not_ported("loggamma._eval_expand_func: Sum");
+            let (n, p, q) = (int(n), int(p), int(z.q()));
+            let first = loggamma(&(&p / &q));
+            let k = dummy(Some("k"), &[]);
+            let one = s::one();
+            if n.is_cls(C::Zero) {
+                return first;
+            } else if n.p().is_positive() {
+                let term = log(&((&k - 1) * &q + p));
+                return first - &n * log(&q) + sum_over(&term, &k, &one, &n);
             }
-            return loggamma(&(int(p) / int(z.q())));
+            let term = log(&(&k * &q - p));
+            return first - &n * log(&q) + s::pi() * s::imaginary_unit() * &n
+                - sum_over(&term, &k, &one, &-&n);
         }
     }
     e.clone()

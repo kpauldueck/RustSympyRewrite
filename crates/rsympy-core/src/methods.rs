@@ -26,10 +26,12 @@ impl Expr {
                 ErrorKind::TypeError,
                 "cannot determine truth value of Relational",
             ),
+            "AppliedBinaryRelation" => crate::assumptions::truth(self),
             "" => match self.method_owner(Method::Len) {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,
                 // 2**len(self.arg)
@@ -625,6 +627,10 @@ impl Expr {
                 (self.clone(), s::one())
             };
         }
+        if self.is_a(Tag::MatrixExpr) {
+            // MatrixExpr.as_coeff_Mul
+            return (s::one(), self.clone());
+        }
         if self.is_Mul() {
             return crate::mul::as_coeff_Mul(self, rational);
         }
@@ -769,8 +775,14 @@ impl Expr {
     }
 
     /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
-    /// returned as `(z, n)`. (The keyword `allow_half` is not ported.)
+    /// returned as `(z, n)`.
     pub fn extract_branch_factor(&self) -> (Expr, Expr) {
+        self.extract_branch_factor_with(false)
+    }
+
+    /// `self.extract_branch_factor(allow_half)`: with `allow_half`, `n` may
+    /// be a half-integer.
+    pub fn extract_branch_factor_with(&self, allow_half: bool) -> (Expr, Expr) {
         let mut res = s::one();
         let mut exps = Vec::new();
         for arg in self.mul_args() {
@@ -809,8 +821,13 @@ impl Expr {
         // round down to nearest multiple of 2
         let half = crate::ops::sub(&crate::ops::div(&coeff, &Expr::integer(2)), &s::half());
         let branchfact = crate::functions::call(C::Ceiling, vec![half]) * 2;
-        let n = &branchfact / 2;
-        let mut c = vec![coeff - branchfact];
+        let mut n = &branchfact / 2;
+        let mut c = coeff - branchfact;
+        if allow_half && let Some(nc) = c.extract_additively(&s::one()) {
+            n = n + s::half();
+            c = nc;
+        }
+        let mut c = vec![c];
         c.extend(tail);
         let newexp = ipi * crate::add::add(c) + crate::add::add(extras);
         if !newexp.is_cls(C::Zero) {
@@ -837,7 +854,7 @@ impl Expr {
     pub fn as_base_exp(&self) -> (Expr, Expr) {
         match self.cls() {
             C::Pow => crate::power::as_base_exp(self),
-            C::Mul => crate::mul::as_base_exp(self),
+            C::Mul | C::MatMul => crate::mul::as_base_exp(self),
             C::ImaginaryUnit => (s::negative_one(), s::half()),
             C::Exp => crate::functions::exp_as_base_exp(self),
             _ if self.is_a(Tag::Application) => crate::functions::head_of(self).as_base_exp(self),
@@ -885,8 +902,8 @@ impl Expr {
             return self.is_extended_negative() == Some(true);
         }
         match self.cls() {
-            C::Add => crate::add::could_extract_minus_sign(self),
-            C::Mul => crate::mul::could_extract_minus_sign(self),
+            C::Add | C::MatAdd => crate::add::could_extract_minus_sign(self),
+            C::Mul | C::MatMul => crate::mul::could_extract_minus_sign(self),
             _ => false,
         }
     }
@@ -919,6 +936,12 @@ impl Expr {
             );
         }
         let args = self.mul_args();
+        if self.is_cls(C::MatMul) {
+            // MatMul.args_cnc
+            return args
+                .into_iter()
+                .partition(|a| a.is_commutative() == Some(true));
+        }
         let split = args
             .iter()
             .position(|a| a.is_commutative() != Some(true))

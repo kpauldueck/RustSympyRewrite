@@ -20,7 +20,11 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
+use crate::error::{ErrorKind, catch_any};
 use crate::polyhooks;
+use crate::polys::options::Options;
+use crate::polys::poly::Poly;
+use crate::polys::polytools;
 use crate::py::PyDict;
 use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
 use crate::simplify::{SimplifyOptions, simplify_with};
@@ -88,69 +92,28 @@ fn equals_zero(dif: &Expr) -> bool {
     crate::relational::equals(dif, &s::zero()) == Some(true)
 }
 
-/// The part of `Relational._eval_simplify` for a side that is no linear
-/// function of the only symbol `x`: `r` with the constant term on the right
-/// and the gcd of the others divided out.
-fn simplify_polynomial(r: &Expr, x: &Expr) -> Expr {
-    let dif = ops::sub(r.arg(0), r.arg(1));
-    let mut c = match poly_coeffs(&dif, x) {
-        Ok(c) if !c.is_empty() => c
-            .iter()
-            .map(|c| Expr::rational(c.numer().clone(), c.denom().clone()))
-            .collect(),
-        Err(NoCoeffs::NotPolynomial) => return r.clone(),
-        _ => match float_coeffs(&dif, x) {
-            Some(c) => c,
-            None => {
-                let c = polyhooks::poly_all_coeffs(&dif, x);
-                c.map_or_else(Vec::new, |c| c.into_iter().rev().collect())
-            }
-        },
+/// `Relational._eval_simplify` where `dif` is not linear in `x`.
+fn simplify_poly(r: &Expr, dif: &Expr, x: &Expr) -> Expr {
+    let opt = Options {
+        expand: Some(false),
+        ..Options::with_gens(std::slice::from_ref(x))
     };
-    if c.is_empty() {
-        return r.clone();
-    }
-    // (the constant term comes first here)
-    let constant = std::mem::replace(&mut c[0], s::zero());
-    let highest_first: Vec<Expr> = c.iter().rev().cloned().collect();
-    let scale = polyhooks::gcd_list(&highest_first);
-    let terms = c.iter().enumerate().rev().map(|(i, c)| {
-        let c = ops::div(c, &scale);
-        ops::mul(&c, &ops::pow(x, &Expr::integer(i as i64)))
+    let tried = catch_any(&[ErrorKind::PolynomialError], || {
+        let mut c = polytools::poly(dif, &opt).all_coeffs();
+        let constant = std::mem::replace(c.last_mut().expect("a coefficient"), s::zero());
+        let scale = polyhooks::gcd_list(&c);
+        let n = c.len() - 1;
+        let terms = c.iter().enumerate().map(|(i, a)| {
+            let power = ops::pow(x, &Expr::integer((n - i) as i64));
+            ops::mul(&ops::div(a, &scale), &power)
+        });
+        let e = Poly::with_gens(&crate::add::add(terms.collect()), std::slice::from_ref(x));
+        let rhs = ops::div(&ops::neg(&constant), &scale);
+        new_rel(r.cls(), &e.as_expr(), &rhs)
     });
-    let polynomial = crate::add::add(terms.filter(|t| t.truthy()).collect());
-    let value = ops::div(&ops::neg(&constant), &scale);
-    new_rel(r.cls(), &polynomial, &value)
+    tried.unwrap_or_else(|_| r.clone())
 }
 
-/// `poly(e, x).all_coeffs()`, the constant term first, for a sum of Floats
-/// and Rationals times different powers of `x`: no two are added.
-fn float_coeffs(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
-    let mut found: Vec<(usize, Expr)> = Vec::new();
-    for term in e.add_args() {
-        let (c, power) = term.as_coeff_Mul(false);
-        let (base, exp) = crate::exprtools::decompose_power(&power);
-        let exp = match power.is_cls(C::One) {
-            true => 0,
-            false if base == *x => usize::try_from(exp).ok()?,
-            false => return None,
-        };
-        if !(c.is_Float() || c.is_Rational()) || found.iter().any(|(i, _)| *i == exp) {
-            return None;
-        }
-        found.push((exp, c));
-    }
-    let precisions = found.iter().filter_map(|(_, c)| Some(c.as_float()?.1));
-    let prec = precisions.max()?;
-    let float =
-        |c: &Expr| crate::numbers::float_new(crate::numbers::as_mpf_val(c, prec), prec, false);
-    let degree = found.iter().map(|(i, _)| *i).max()?;
-    let mut out = vec![float(&s::zero()); degree + 1];
-    for (i, c) in &found {
-        out[*i] = float(c);
-    }
-    Some(out)
-}
 
 /// `Relational._eval_simplify()`.
 fn relational_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
@@ -202,7 +165,7 @@ fn relational_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
                 }
             } else {
                 // maybe not a linear function, try polynomial
-                r = simplify_polynomial(&r, x);
+                r = simplify_poly(&r, &dif, x);
             }
         } else if free.len() >= 2 {
             r = simplify_linear(&r, ordered(free));
