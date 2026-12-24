@@ -9,6 +9,7 @@ use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::printing::codeprinter::CodePrinter;
 use crate::printing::{obj_from_py, setting_from_py};
 
+use super::code_printer_members;
 use super::dispatch;
 use super::eval::{Args, type_name};
 use super::instance::Instance;
@@ -35,6 +36,7 @@ impl PrinterObj {
             reserved: RefCell::default(),
             printed: Cell::new(false),
             inside: Cell::new(false),
+            attributes: RefCell::default(),
         }
     }
 
@@ -127,7 +129,7 @@ fn has_method(p: &PrinterObj, name: &str) -> bool {
         None => match name {
             "_get_comment" => code.language_name().is_some(),
             "_module_format" => code.is_python(),
-            _ => false,
+            _ => code_printer_members::has_method(&code, name),
         },
     }
 }
@@ -141,6 +143,9 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         not_ported(format!("the attribute {name} of a {}", p.name()));
     }
     let code = p.code_printer();
+    if let Some(v) = code_printer_members::attribute(p, &code, name) {
+        return v;
+    }
     match name {
         // (`CodePrinter._print_Heaviside = None`)
         "_print_Heaviside" => return Obj::None,
@@ -207,7 +212,11 @@ pub(super) fn method(printer: &Obj, name: &str, args: Args) -> Obj {
     result.unwrap_or_else(|e| reraise(e))
 }
 
-fn call(p: &CodePrinter, name: &str, mut args: Args) -> Obj {
+fn call(p: &CodePrinter, name: &str, args: Args) -> Obj {
+    let mut args = match code_printer_members::call(p, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     match name {
         "doprint" => {
             let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);

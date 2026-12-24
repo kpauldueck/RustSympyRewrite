@@ -36,6 +36,8 @@ pub struct PrinterObj {
     /// Whether `doprint` was called: it makes `_not_supported` and
     /// `_number_symbols`.
     pub printed: Cell<bool>,
+    /// What else was set on the object.
+    pub(crate) attributes: RefCell<Vec<(String, Obj)>>,
     /// Whether `doprint` is running a method of a Python object.
     pub inside: Cell<bool>,
 }

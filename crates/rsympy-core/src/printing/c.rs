@@ -271,6 +271,20 @@ impl CodePrinter {
         super::user_functions::code(crate::parsing::eval::call(f, all, vec![]))
     }
 
+    /// `self._print_math_func(expr, nest, known)` called from outside.
+    pub fn math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
+        if let Some(m) = self.math_macro(e) {
+            return m;
+        }
+        if known.is_none() && self.known_function(&e.class_name()).is_none() {
+            raise(ErrorKind::KeyError, e.class_name());
+        }
+        if nest && e.args().is_empty() {
+            raise(ErrorKind::IndexError, "tuple index out of range");
+        }
+        self.print_math_func(e, nest, known)
+    }
+
     /// `C99CodePrinter._print_math_func(expr, nest, known)`.
     fn print_math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
         let name = match known {

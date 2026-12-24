@@ -715,7 +715,7 @@ impl CodePrinter {
     }
 
     /// `self._get_statement(codestring)`.
-    pub(super) fn statement(&self, code: String) -> String {
+    pub fn statement(&self, code: String) -> String {
         match self.language() {
             "C" | "C++" if code.ends_with(';') => code,
             "Fortran" | "Julia" => code,
@@ -728,7 +728,7 @@ impl CodePrinter {
     }
 
     /// `self._declare_number_const(name, value)`.
-    fn declare_number_const(&self, name: &Expr, value: &Expr) -> String {
+    pub fn declare_number_const(&self, name: &Expr, value: &Expr) -> String {
         // "{}".format(value)
         let format = super::str::format_of;
         let (n, v) = (str_of(name), || str_of(value));
@@ -755,7 +755,7 @@ impl CodePrinter {
     }
 
     /// `self._format_code(lines)`.
-    pub(super) fn format_code(&self, lines: Vec<String>) -> Vec<String> {
+    pub fn format_code(&self, lines: Vec<String>) -> Vec<String> {
         match self.language() {
             "C" | "C++" | "JavaScript" | "R" | "GLSL" => indent_braces(lines, "   "),
             "Rust" => indent_braces(lines, "    "),
@@ -772,11 +772,15 @@ impl CodePrinter {
     /// `self.indent_code(code)` for a string.
     pub fn indent_code(&self, code: &str) -> String {
         let lines = code.split_inclusive('\n').map(String::from).collect();
+        self.indent_lines(lines).concat()
+    }
+
+    /// `self.indent_code(code)` for a list of lines.
+    pub fn indent_lines(&self, lines: Vec<String>) -> Vec<String> {
         match self.language() {
             "Fortran" => self.indent_fortran(lines),
             _ => self.format_code(lines),
         }
-        .concat()
     }
 
     /// Runs `f` on this printer with other `_settings`
@@ -867,7 +871,7 @@ impl CodePrinter {
     }
 
     /// `self._can_print(name)`.
-    pub(super) fn can_print(&self, name: &str) -> bool {
+    pub fn can_print(&self, name: &str) -> bool {
         self.known_function(name).is_some() || self.find_method(name).is_some()
     }
 

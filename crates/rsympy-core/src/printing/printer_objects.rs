@@ -110,6 +110,11 @@ impl CodePrinter {
         self.info.standard
     }
 
+    /// `self._ns` of the C and C++ printers.
+    pub fn namespace(&self) -> &'static str {
+        self.info.ns
+    }
+
     /// `self._module` of the NumPy-like printers.
     pub fn module(&self) -> &'static str {
         self.info.module

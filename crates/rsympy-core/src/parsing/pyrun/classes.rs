@@ -539,6 +539,7 @@ fn type_name_of_class(c: &Obj) -> String {
 /// `o.name = v`.
 pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
+        Obj::Printer(p) => crate::parsing::code_printer_members::set_attribute(p, name, v),
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
             let plain = matches!(
