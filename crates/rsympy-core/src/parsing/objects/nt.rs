@@ -229,9 +229,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "primetest.is_gaussian_prime" => {
             let [num] = args.bind(["num"], 1);
             let (a, b) = sympify_expr(&required(num)).as_real_imag();
-            let part = |x: Expr| {
-                super::super::utilities::as_int(&Obj::Expr(x), false).abs()
-            };
+            let part = |x: Expr| super::super::utilities::as_int(&Obj::Expr(x), false).abs();
             let (a, b) = (part(a), part(b));
             let alone = |b: &Int| nt::isprime(b) && rem(b, &Int::from(4)) == 3;
             Obj::Bool(if a.is_zero() {

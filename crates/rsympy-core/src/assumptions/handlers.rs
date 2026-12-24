@@ -520,7 +520,10 @@ impl Ctx<'_> {
             (IntegerElements, "Identity" | "OneMatrix" | "ZeroMatrix") => YES,
 
             (Unitary, "DFT") => YES,
-            (Orthogonal | Unitary | UpperTriangular | LowerTriangular | Diagonal, "Factorization") => {
+            (
+                Orthogonal | Unitary | UpperTriangular | LowerTriangular | Diagonal,
+                "Factorization",
+            ) => {
                 // _Factorization: if predicate in expr.predicates
                 truth(mex::named::factor_predicate(e.cls()) == Some(pred))
             }

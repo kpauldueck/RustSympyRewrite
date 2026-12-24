@@ -75,12 +75,16 @@ pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
         C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
         C::ArrayElement => true,
+        C::Quantity | C::PhysicalConstant => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative | C::ArrayDerivative => {
             diff_wrt(e.arg(0)) && is_derivative(&doit(e, &Hints::default()))
         }
         _ if e.is_Symbol() || e.as_mat().is_some() => true,
+        _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
+            not_ported(format!("{}._diff_wrt", e.class_name()))
+        }
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
@@ -725,6 +729,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_derivative(e, v);
     }
+    if let Some(d) = crate::parsing::areas::overridden_expr(e, "_eval_derivative", &[v]) {
+        return d;
+    }
     if e.is_a(Tag::MatrixExpr)
         || matches!(
             e.cls(),
@@ -936,13 +943,15 @@ pub fn doit(d: &Expr, hints: &Hints) -> Expr {
         simplify,
     };
     let rv = with_class(d.cls(), &expr, &d.args()[1..], options);
-    if rv != *d && has(
-        &rv,
-        &[
-            Pattern::Class(C::Derivative),
-            Pattern::Class(C::ArrayDerivative),
-        ],
-    ) {
+    if rv != *d
+        && has(
+            &rv,
+            &[
+                Pattern::Class(C::Derivative),
+                Pattern::Class(C::ArrayDerivative),
+            ],
+        )
+    {
         return rv.doit(&hints);
     }
     rv

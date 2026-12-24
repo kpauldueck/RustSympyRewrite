@@ -164,9 +164,9 @@ impl Mat {
                 "Underdetermined systems not supported.",
             );
         }
-        let Some((a, perm)) = catch_kind(ErrorKind::ValueError, || {
-            self.lu_simple(iszero, None, true)
-        }) else {
+        let Some((a, perm)) =
+            catch_kind(ErrorKind::ValueError, || self.lu_simple(iszero, None, true))
+        else {
             non_invertible();
         };
         let mut b = rhs.tolist();

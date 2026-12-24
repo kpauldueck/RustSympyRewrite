@@ -1175,19 +1175,6 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
         C::Add => false,
         _ => return e,
     };
-    for a in e.args() {
-        // the classes in Basic._constructor_postprocessor_mapping
-        const OTHERS: [&str; 5] = [
-            "sympy.vector.vector.Vector",
-            "sympy.tensor.tensor.TensExpr",
-            "sympy.physics.quantum.state.StateBase",
-            "sympy.physics.quantum.tensorproduct.TensorProduct",
-            "sympy.physics.quantum.operator.Operator",
-        ];
-        if a.info().area && OTHERS.iter().any(|c| a.is_instance(c)) {
-            not_ported(format!("an Add or Mul with a {}", a.class_name()));
-        }
-    }
     if !e.args().iter().any(is_matrix) {
         return e;
     }

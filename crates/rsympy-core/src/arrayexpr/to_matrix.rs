@@ -258,9 +258,8 @@ fn contraction_to_matrix(e: &Expr) -> Expr {
         let shape = known_shape(&inner);
         inner = array2matrix(&inner);
         if is_matrix(&inner) {
-            let ones = |m: &Expr, n: &Expr| {
-                mex::special::one_matrix(vec![m.clone(), n.clone()], false)
-            };
+            let ones =
+                |m: &Expr, n: &Expr| mex::special::one_matrix(vec![m.clone(), n.clone()], false);
             let left = ops::mul(&ones(&s::one(), &shape[0]), &inner);
             return ops::mul(&left, &ones(&shape[1], &s::one()));
         }
@@ -551,7 +550,10 @@ fn trivial_matrices_rewrite(e: &Expr) -> (Expr, Vec<usize>) {
     };
     let middle = ops::mul(&first, &mex::mat_mul(trivial));
     args[at] = Some(doit(&ops::mul(&middle, &second)));
-    (tensor_product(args.into_iter().flatten().collect()), removed)
+    (
+        tensor_product(args.into_iter().flatten().collect()),
+        removed,
+    )
 }
 
 /// `_find_trivial_kronecker_products_broadcast(expr)`.
@@ -636,7 +638,10 @@ fn trivial_of_diagonal(e: &Expr) -> (Expr, Vec<usize>) {
         .filter(|g| !g.is_empty())
         .collect();
     let at = positions(rank, &groups);
-    let mut removed: Vec<usize> = removed.iter().filter_map(|i| diagonal_up(&at, *i)).collect();
+    let mut removed: Vec<usize> = removed
+        .iter()
+        .filter_map(|i| diagonal_up(&at, *i))
+        .collect();
     removed.sort_unstable();
     removed.dedup();
     if !kept_groups.is_empty() {
@@ -665,10 +670,7 @@ fn remove_diagonalized_identities(e: &Expr) -> (Expr, Vec<usize>) {
         let Some(element) = &a.element else {
             continue;
         };
-        if !is_identity(element)
-            || !a.has(None)
-            || !a.indices.iter().flatten().any(|i| *i < 0)
-        {
+        if !is_identity(element) || !a.has(None) || !a.indices.iter().flatten().any(|i| *i < 0) {
             continue;
         }
         let diagonal = a.indices.iter().flatten().next().expect("one of them");
@@ -694,7 +696,10 @@ fn remove_diagonalized_identities(e: &Expr) -> (Expr, Vec<usize>) {
     }
     editor.sweep();
     let at = positions(get_rank(e.arg(0)), &index_groups(e));
-    let removed = removed.iter().filter_map(|i| diagonal_up(&at, *i)).collect();
+    let removed = removed
+        .iter()
+        .filter_map(|i| diagonal_up(&at, *i))
+        .collect();
     (editor.to_array_contraction(), removed)
 }
 
@@ -744,7 +749,10 @@ pub(super) fn diagonal_to_diag_matrix(e: &Expr) -> Expr {
     let mut contracted: Vec<[(usize, usize); 2]> = Vec::new();
     let mut replaced = vec![false; args.len()];
     for d in &mut diagonals {
-        let Some([a, b]) = d.as_deref().map(|d| d.to_vec()).and_then(|d| <[usize; 2]>::try_from(d).ok())
+        let Some([a, b]) = d
+            .as_deref()
+            .map(|d| d.to_vec())
+            .and_then(|d| <[usize; 2]>::try_from(d).ok())
         else {
             continue;
         };
@@ -813,7 +821,10 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
     };
     for (k, v) in &by_axes {
         let mut make_trace = false;
-        if k.len() == 1 && k[0] >= 0 && by_axes.iter().filter(|(i, _)| i.contains(&k[0])).count() == 1 {
+        if k.len() == 1
+            && k[0] >= 0
+            && by_axes.iter().filter(|(i, _)| i.contains(&k[0])).count() == 1
+        {
             make_trace = true;
         } else if k.len() != 2 {
             continue;
@@ -821,7 +832,10 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
         if v.len() == 1 {
             continue;
         }
-        let args: Vec<Arg> = v.iter().map(|id| editor.args[editor.place(*id)].clone()).collect();
+        let args: Vec<Arg> = v
+            .iter()
+            .map(|id| editor.args[editor.place(*id)].clone())
+            .collect();
         let mut first = s::one();
         let mut factors = args.as_slice();
         if k.iter().all(|j| *j >= 0 && count[j] == v.len()) {
@@ -921,8 +935,12 @@ pub(crate) fn remove_identity_matrices(e: &Expr) -> (Expr, Vec<usize>) {
     let mut editor = Editor::new(e);
     let rank = get_rank(e);
     let free = cumulated(&editor.args.iter().map(Arg::free_axes).collect::<Vec<_>>());
-    let free_of: HashMap<usize, usize> =
-        editor.args.iter().zip(&free).map(|(a, i)| (a.id, *i)).collect();
+    let free_of: HashMap<usize, usize> = editor
+        .args
+        .iter()
+        .zip(&free)
+        .map(|(a, i)| (a.id, *i))
+        .collect();
     let mut removed: Vec<usize> = Vec::new();
     // (the axis that goes, the contraction, the indices of the arg)
     let mut pairs: Vec<(usize, i64, Vec<Option<i64>>)> = Vec::new();

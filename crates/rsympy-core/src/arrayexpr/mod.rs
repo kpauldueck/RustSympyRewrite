@@ -151,10 +151,7 @@ fn has_shape(e: &Expr) -> Option<Vec<Expr>> {
         || mex::is_explicit(e)
         || is_codegen(e)
         || is_array_expr(e)
-        || matches!(
-            e.cls(),
-            C::ArrayDerivative | C::Indexed | C::IndexedBase
-        );
+        || matches!(e.cls(), C::ArrayDerivative | C::Indexed | C::IndexedBase);
     has.then(|| known_shape(e))
 }
 
@@ -235,7 +232,9 @@ fn axis(e: &Expr) -> usize {
 /// `contraction_indices` or `diagonal_indices`.
 fn index_groups(e: &Expr) -> Groups {
     let groups = e.args()[1..].iter();
-    groups.map(|g| g.args().iter().map(axis).collect()).collect()
+    groups
+        .map(|g| g.args().iter().map(axis).collect())
+        .collect()
 }
 
 /// `expr` and groups of axes as the args of a node.
@@ -320,8 +319,9 @@ pub(crate) fn element_derivative(e: &Expr, v: &Expr) -> Expr {
         return s::one();
     }
     let pairs = e.arg(1).args().iter().zip(v.arg(1).args());
-    let delta =
-        |(i, j): (&Expr, &Expr)| crate::functions::call(C::KroneckerDelta, vec![i.clone(), j.clone()]);
+    let delta = |(i, j): (&Expr, &Expr)| {
+        crate::functions::call(C::KroneckerDelta, vec![i.clone(), j.clone()])
+    };
     crate::mul::mul(pairs.map(delta).collect())
 }
 
@@ -444,7 +444,13 @@ pub(crate) fn tensor_product(args: Vec<Expr>) -> Expr {
     let moved_groups = |cls: C, args: &[Expr]| -> Groups {
         let ranks: Vec<usize> = args
             .iter()
-            .map(|a| if a.is_cls(cls) { get_subrank(a) } else { get_rank(a) })
+            .map(|a| {
+                if a.is_cls(cls) {
+                    get_subrank(a)
+                } else {
+                    get_rank(a)
+                }
+            })
             .collect();
         let cumul = cumulated(&ranks);
         let mut out = Groups::new();
@@ -610,7 +616,12 @@ fn permuted_contraction(e: &Expr, p: Vec<usize>) -> (Expr, Vec<usize>) {
     let up = Up::new(&groups);
     let keys: Vec<Vec<usize>> = blocks
         .iter()
-        .map(|b| b.iter().filter_map(|j| up.at(*j)).map(|j| image[j]).collect())
+        .map(|b| {
+            b.iter()
+                .filter_map(|j| up.at(*j))
+                .map(|j| image[j])
+                .collect()
+        })
         .collect();
     let order = sorted_places(&keys);
     let new_axes: Vec<usize> = order.iter().flat_map(|i| blocks[*i].clone()).collect();
@@ -664,7 +675,9 @@ pub(crate) fn check_permutation_mapping(e: &Expr, p: &[usize]) -> (Expr, Vec<usi
     let cumul = cumulated(&subranks);
     let mut maps: Vec<(usize, usize)> = Vec::new();
     for i in 0..subranks.len() {
-        let s: HashSet<usize> = (cumul[i]..cumul[i + 1]).map(|j| index2arg[new[j]]).collect();
+        let s: HashSet<usize> = (cumul[i]..cumul[i + 1])
+            .map(|j| index2arg[new[j]])
+            .collect();
         if s.len() == 1 {
             let elem = *s.iter().next().expect("one");
             if elem != i {
@@ -925,7 +938,12 @@ fn canonical_diagonal(node: &Expr) -> Expr {
         };
     }
     match e.cls() {
-        C::ArrayAdd => array_add(e.args().iter().map(|a| diagonal(a, groups.clone())).collect()),
+        C::ArrayAdd => array_add(
+            e.args()
+                .iter()
+                .map(|a| diagonal(a, groups.clone()))
+                .collect(),
+        ),
         C::ArrayDiagonal => {
             // _flatten
             let mut all = index_groups(e);
@@ -1241,7 +1259,12 @@ pub(crate) fn sort_args_by_name(e: &Expr) -> Expr {
             std::cmp::Ordering::Equal
         }
     });
-    let place = |i: usize| sorted.iter().position(|(j, _)| *j == i).expect("one of them");
+    let place = |i: usize| {
+        sorted
+            .iter()
+            .position(|(j, _)| *j == i)
+            .expect("one of them")
+    };
     let mapping = axes_of(&get_subranks(e));
     let tp = tensor_product(sorted.iter().map(|(_, a)| a.clone()).collect());
     let cumul = cumulated(&get_subranks(&tp));

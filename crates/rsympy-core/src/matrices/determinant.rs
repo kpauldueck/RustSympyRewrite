@@ -112,11 +112,7 @@ pub fn find_reasonable_pivot(col: &[Expr], iszero: IsZero, simpfunc: Simp) -> Pi
 }
 
 /// `_find_reasonable_pivot_naive(col, iszerofunc, simpfunc)`.
-pub fn find_reasonable_pivot_naive(
-    col: &[Expr],
-    iszero: IsZero,
-    simpfunc: Option<Simp>,
-) -> Pivot {
+pub fn find_reasonable_pivot_naive(col: &[Expr], iszero: IsZero, simpfunc: Option<Simp>) -> Pivot {
     let mut unknown: Vec<(usize, Expr)> = Vec::new();
     for (i, x) in col.iter().enumerate() {
         match iszero(x) {

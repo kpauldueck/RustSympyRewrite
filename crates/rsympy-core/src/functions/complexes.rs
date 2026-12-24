@@ -450,6 +450,7 @@ fn eval_abs_hook(arg: &Expr) -> Option<Expr> {
     match arg.method_owner(Method::Eval_Abs) {
         "" => None,
         _ if arg.is_a(Tag::Application) => head_of(arg).eval_abs(arg),
+        "Quantity" => Some(arg.clone()),
         o => not_ported(format!("{o}._eval_Abs")),
     }
 }

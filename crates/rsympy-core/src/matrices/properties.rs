@@ -114,9 +114,11 @@ impl Mat {
         if !self.is_square() {
             return Some(false);
         }
-        fuzzy_and(self.rep.items().map(|((i, j), _)| {
-            simpfunc(&ops::add(&self.get(i, j), &self.get(j, i))).is_zero()
-        }))
+        fuzzy_and(
+            self.rep
+                .items()
+                .map(|((i, j), _)| simpfunc(&ops::add(&self.get(i, j), &self.get(j, i))).is_zero()),
+        )
     }
 
     /// `self.is_hermitian`.

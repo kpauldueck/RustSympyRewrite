@@ -134,15 +134,9 @@ fn permute(mut args: Args, canonicalize: bool) -> Expr {
     let rank = get_rank(&e);
     let p = match (given(p), given(old), given(new)) {
         (Some(p), None, None) => permutation(&p),
-        (Some(_), _, Some(_)) => {
-            value_error("index_order_new cannot be defined with permutation")
-        }
-        (Some(_), Some(_), _) => {
-            value_error("index_order_old cannot be defined with permutation")
-        }
-        (None, Some(old), Some(new)) => {
-            permutation_from_orders(&order(&old), &order(&new), rank)
-        }
+        (Some(_), _, Some(_)) => value_error("index_order_new cannot be defined with permutation"),
+        (Some(_), Some(_), _) => value_error("index_order_old cannot be defined with permutation"),
+        (None, Some(old), Some(new)) => permutation_from_orders(&order(&old), &order(&new), rank),
         _ => value_error("Permutation not defined"),
     };
     if canonicalize {
@@ -179,7 +173,11 @@ fn shape_of(e: &Expr) -> Obj {
         C::ArrayElementwiseApplyFunc => shape_of(e.arg(1)),
         C::ArrayTensorProduct if get_shape(e).is_some() => {
             let parts = e.args().iter().filter(|a| has_shape(a).is_some());
-            Obj::tuple(parts.flat_map(|a| dispatch::iterate(&shape_of(a))).collect())
+            Obj::tuple(
+                parts
+                    .flat_map(|a| dispatch::iterate(&shape_of(a)))
+                    .collect(),
+            )
         }
         C::ArrayDerivative => {
             let mut shape = Vec::new();
@@ -374,8 +372,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `MatrixExpr.from_index_summation(expr, first_index, last_index, dimensions)`.
 fn from_index_summation(mut args: Args) -> Obj {
-    let [e, first, last, _] =
-        args.bind(["expr", "first_index", "last_index", "dimensions"], 1);
+    let [e, first, last, _] = args.bind(["expr", "first_index", "last_index", "dimensions"], 1);
     let given = [first, last].into_iter().flatten();
     let first = given.filter(|o| !matches!(o, Obj::None));
     let first = first.map(|o| sympify_strict(&o)).collect();
@@ -400,8 +397,7 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         ("ArrayDiagonal", "_push_indices_down" | "_push_indices_up") => {
-            let [groups, indices, rank] =
-                args.bind(["diagonal_indices", "indices", "rank"], 3);
+            let [groups, indices, rank] = args.bind(["diagonal_indices", "indices", "rank"], 3);
             let groups = groups_of(&items(&groups.expect("required")).unwrap_or_default());
             let rank = index(&rank.expect("required")).and_then(|i| i.as_usize());
             let at = positions(rank.expect("a rank"), &groups);
@@ -482,7 +478,9 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
             let mapping = axes_of(&get_subranks(e));
             let pair = |j: &usize| tuple_obj(vec![mapping[*j].0, mapping[*j].1]);
             let groups = index_groups(e);
-            let groups = groups.iter().map(|g| Obj::list(g.iter().map(pair).collect()));
+            let groups = groups
+                .iter()
+                .map(|g| Obj::list(g.iter().map(pair).collect()));
             Obj::list(groups.collect())
         }
         "_get_contraction_links" if contraction => {
@@ -500,7 +498,11 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         }
         "doit" => {
             let hints = crate::parsing::calls::hints(&args, name);
-            Obj::Expr(if is_codegen(e) { doit(e, &hints) } else { e.doit(&hints) })
+            Obj::Expr(if is_codegen(e) {
+                doit(e, &hints)
+            } else {
+                e.doit(&hints)
+            })
         }
         "as_explicit" => not_ported("as_explicit of an array expression"),
         _ => return Err(args),
@@ -518,14 +520,19 @@ fn class_with(obj: &Obj, name: &str) -> Option<&'static str> {
     let known = matches!(class, "ArrayContraction" | "ArrayDiagonal")
         && matches!(
             name,
-            "_push_indices_down" | "_push_indices_up" | "_contraction_tuples_to_contraction_indices"
+            "_push_indices_down"
+                | "_push_indices_up"
+                | "_contraction_tuples_to_contraction_indices"
         );
     known.then_some(class)
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if class_with(obj, name).is_some() {
-        return Some(Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))));
+        return Some(Obj::Method(std::rc::Rc::new((
+            obj.clone(),
+            name.to_string(),
+        ))));
     }
     let Obj::Expr(e) = obj else {
         return None;
@@ -538,7 +545,10 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         return None;
     }
     if METHODS.contains(&name) && e.has_own(name) {
-        return Some(Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))));
+        return Some(Obj::Method(std::rc::Rc::new((
+            obj.clone(),
+            name.to_string(),
+        ))));
     }
     let arg = |i: usize| Some(Obj::Expr(e.arg(i).clone()));
     let rest = || {

@@ -566,12 +566,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "T") if matrix => Some(expr(mex::transpose_method(e))),
         (_, "I") if matrix => Some(expr(mex::inverse(e))),
         (C::MatrixSet, "shape") => tuple(vec![size(e.arg(0).clone()), size(e.arg(1).clone())]),
-        (C::DiagonalOf, "shape" | "rows") if mex::diagonal_length(e.arg(0)).is_none() => {
-            match name {
-                "rows" => Some(Obj::None),
-                _ => tuple(vec![Obj::None, size(s::one())]),
-            }
-        }
+        (C::DiagonalOf, "shape" | "rows") if mex::diagonal_length(e.arg(0)).is_none() => match name
+        {
+            "rows" => Some(Obj::None),
+            _ => tuple(vec![Obj::None, size(s::one())]),
+        },
         (_, "shape") if matrix => {
             let (r, c) = dims(e);
             tuple(vec![r, c])
@@ -812,7 +811,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
 // kinds
 
 fn kind_obj(k: Kind) -> Obj {
-    Obj::Kind(Rc::new(k))
+    k.to_obj()
 }
 
 /// `obj.kind`, and `kind.element_kind`.
@@ -838,14 +837,7 @@ pub(super) fn kind_call(target: &str, args: &Args) -> Option<Obj> {
         "sympy.sets.sets.SetKind" => "SetKind",
         _ => return None,
     };
-    let kinds: Option<Vec<Kind>> = args
-        .pos
-        .iter()
-        .map(|o| match o {
-            Obj::Kind(k) => Some((**k).clone()),
-            _ => None,
-        })
-        .collect();
+    let kinds: Option<Vec<Kind>> = args.pos.iter().map(Kind::from_obj).collect();
     let kinds = match kinds {
         Some(k) if args.kw.is_empty() => k,
         _ => not_ported(format!("{name} of what is no kind")),
@@ -866,14 +858,14 @@ pub(super) fn kind_isinstance(o: &Obj, target: &str) -> Option<bool> {
     if !name.ends_with("Kind") {
         return None;
     }
-    let Obj::Kind(k) = o else {
+    let Some(k) = Kind::from_obj(o) else {
         return Some(false);
     };
     Some(match name {
         "Kind" => true,
-        "MatrixKind" => matches!(**k, Kind::Matrix(_)),
-        "TupleKind" => matches!(**k, Kind::Tuple(_)),
-        "SetKind" => matches!(**k, Kind::Set(_)),
+        "MatrixKind" => matches!(k, Kind::Matrix(_)),
+        "TupleKind" => matches!(k, Kind::Tuple(_)),
+        "SetKind" => matches!(k, Kind::Set(_)),
         _ => not_ported(format!("isinstance with {name}")),
     })
 }

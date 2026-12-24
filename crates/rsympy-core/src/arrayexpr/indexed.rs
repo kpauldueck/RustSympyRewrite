@@ -214,7 +214,11 @@ pub(crate) fn convert_indexed_to_array(e: &Expr, first: Vec<Expr>) -> Expr {
         }
         at += 1;
     }
-    let rest: Vec<Index> = indices.iter().filter(|i| !is_in(i, &first)).cloned().collect();
+    let rest: Vec<Index> = indices
+        .iter()
+        .filter(|i| !is_in(i, &first))
+        .cloned()
+        .collect();
     first.extend(rest);
     let place = |i: &Index| -> i64 {
         let at = first.iter().position(|j| j == i).or_else(|| match i {
@@ -335,7 +339,10 @@ fn from_sum(e: &Expr) -> (Expr, Vec<Index>) {
         .iter()
         .map(|i| free.iter().position(|j| j == i).expect("there"))
         .collect();
-    let free = sorted_places(&keys).iter().map(|i| free[*i].clone()).collect();
+    let free = sorted_places(&keys)
+        .iter()
+        .map(|i| free[*i].clone())
+        .collect();
     (contraction(&inner, groups), free)
 }
 

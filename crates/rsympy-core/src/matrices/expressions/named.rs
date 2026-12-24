@@ -16,9 +16,16 @@ pub(super) fn fourier(cls: C, n: &Expr) -> Expr {
 pub(super) fn fourier_entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
     let n = e.arg(0);
     // -2*S.Pi*I/self.n
-    let turn = ops::mul(&ops::mul(&Expr::integer(-2), &s::pi()), &s::imaginary_unit());
+    let turn = ops::mul(
+        &ops::mul(&Expr::integer(-2), &s::pi()),
+        &s::imaginary_unit(),
+    );
     let w = exp(&ops::div(&turn, n));
-    let i = if e.is_cls(C::IDFT) { ops::neg(i) } else { i.clone() };
+    let i = if e.is_cls(C::IDFT) {
+        ops::neg(i)
+    } else {
+        i.clone()
+    };
     let root = crate::functions::misc::sqrt(n, None);
     ops::div(&ops::pow(&w, &ops::mul(&i, j)), &root)
 }
@@ -97,9 +104,18 @@ pub(super) fn companion_entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
         // self.args[0].all_coeffs()[-1 - i]
         let at = |i: i64| usize::try_from(coeffs.len() as i64 - 1 - i).ok();
         let Some(i) = i.is_Integer().then(|| i.p().as_i64()).flatten() else {
-            raise(ErrorKind::TypeError, "list indices must be integers or slices");
+            raise(
+                ErrorKind::TypeError,
+                "list indices must be integers or slices",
+            );
         };
-        let c = at(i).map(|k| if k >= coeffs.len() { k - coeffs.len() } else { k });
+        let c = at(i).map(|k| {
+            if k >= coeffs.len() {
+                k - coeffs.len()
+            } else {
+                k
+            }
+        });
         return match c.and_then(|k| coeffs.get(k)) {
             Some(c) => ops::neg(c),
             None => raise(ErrorKind::IndexError, "list index out of range"),

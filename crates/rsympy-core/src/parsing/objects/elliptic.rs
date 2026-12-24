@@ -7,7 +7,6 @@
 use super::*;
 use rsympy_poly::Dom;
 
-
 const CURVE: &str = "sympy.ntheory.elliptic_curve.EllipticCurve";
 const POINT: &str = "sympy.ntheory.elliptic_curve.EllipticCurvePoint";
 
@@ -34,9 +33,7 @@ fn add(terms: &[Obj]) -> Obj {
 
 fn mul(factors: &[&Obj]) -> Obj {
     let product = factors.iter().map(|f| (*f).clone());
-    product
-        .reduce(|a, b| op("*", &a, &b))
-        .expect("a factor")
+    product.reduce(|a, b| op("*", &a, &b)).expect("a factor")
 }
 
 fn neg(a: &Obj) -> Obj {
@@ -84,8 +81,7 @@ fn new_curve([a4, a6, a1, a2, a3]: [Obj; 5], modulus: Obj) -> Obj {
         let field = object("sympy.polys.domains.finitefield.FiniteField", true);
         super::super::dispatch::call(&field, vec![modulus.clone()], vec![])
     };
-    let [a1, a2, a3, a4, a6] =
-        [a1, a2, a3, a4, a6].map(|a| method_of(&domain, "convert", vec![a]));
+    let [a1, a2, a3, a4, a6] = [a1, a2, a3, a4, a6].map(|a| method_of(&domain, "convert", vec![a]));
     let n = |n: i64| int(n);
     let square = |a: &Obj| op("**", a, &n(2));
     let b2 = add(&[square(&a1), mul(&[&n(4), &a2])]);
@@ -345,7 +341,11 @@ fn solutions(curve: &Instance, x: &Obj) -> Vec<Obj> {
     ]);
     let solve = object("sympy.ntheory.residue_ntheory.polynomial_congruence", false);
     let modulus = field(curve, "modulus");
-    items(&super::super::dispatch::call(&solve, vec![congruence, modulus], vec![]))
+    items(&super::super::dispatch::call(
+        &solve,
+        vec![congruence, modulus],
+        vec![],
+    ))
 }
 
 fn points(curve: &Instance) -> Vec<Obj> {
@@ -378,7 +378,11 @@ fn rational_x(curve: &Instance, y: &Obj) -> Vec<Obj> {
     let roots = object("sympy.polys.polytools.ground_roots", false);
     let found = super::super::dispatch::call(&roots, vec![cubic, x], vec![]);
     let mut found: Vec<Obj> = items(&found);
-    let number = |r: &Obj| r.as_expr().and_then(|r| r.as_rational()).expect("a rational root");
+    let number = |r: &Obj| {
+        r.as_expr()
+            .and_then(|r| r.as_rational())
+            .expect("a rational root")
+    };
     found.sort_by_key(number);
     found
 }

@@ -130,8 +130,10 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
             if dummies.is_empty() || count_ops_alg(&expr2).0 >= 6 {
                 let expr3 = cancel(&expr2);
                 if expr3 != expr2 {
-                    let back: Vec<(Expr, Expr)> =
-                        dummies.iter().map(|(e, d)| (d.clone(), e.clone())).collect();
+                    let back: Vec<(Expr, Expr)> = dummies
+                        .iter()
+                        .map(|(e, d)| (d.clone(), e.clone()))
+                        .collect();
                     return (via::subs_list(&expr3, &back), true);
                 }
             }

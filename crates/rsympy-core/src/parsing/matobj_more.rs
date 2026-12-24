@@ -51,9 +51,7 @@ pub(super) fn zero_function(o: Option<Obj>) -> Option<ZeroFn> {
 /// The function given to `det(iszerofunc=)`.
 pub(super) fn given_zero_function(o: Option<Obj>) -> Option<ZeroFn> {
     match o {
-        Some(o) if is_entry(&o, "sympy.matrices.utilities._iszero") => {
-            Some(Box::new(simp::iszero))
-        }
+        Some(o) if is_entry(&o, "sympy.matrices.utilities._iszero") => Some(Box::new(simp::iszero)),
         o => zero_function(o),
     }
 }
@@ -328,13 +326,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// `randMatrix(r, c, min, max, seed, symmetric, percent, prng)`.
 fn rand_matrix(mut args: Args) -> Obj {
     let [r, c, min, max, seed, symmetric, percent, prng] = args.bind(
-        ["r", "c", "min", "max", "seed", "symmetric", "percent", "prng"],
+        [
+            "r",
+            "c",
+            "min",
+            "max",
+            "seed",
+            "symmetric",
+            "percent",
+            "prng",
+        ],
         1,
     );
     let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
-    let int = |o: Obj| {
-        index(&o).unwrap_or_else(|| not_ported("randMatrix with such an argument"))
-    };
+    let int = |o: Obj| index(&o).unwrap_or_else(|| not_ported("randMatrix with such an argument"));
     let size = |o: Obj| match int(o).as_usize() {
         Some(n) => n,
         None => not_ported("randMatrix of this size"),
@@ -359,7 +364,9 @@ fn rand_matrix(mut args: Args) -> Obj {
     let mut places: Vec<usize> = (0..rows * cols).collect();
     let percent = percent.map_or(100.into(), int);
     if percent != Int::from(100) {
-        let k = (&Int::from(places.len() as i64) * &percent).floor_div(&100.into()).expect("not zero");
+        let k = (&Int::from(places.len() as i64) * &percent)
+            .floor_div(&100.into())
+            .expect("not zero");
         let picked = k.as_usize().and_then(|k| rng.sample(places.len(), k));
         places = picked.unwrap_or_else(|| {
             let message = "Sample larger than population or is negative";
@@ -390,7 +397,10 @@ fn find_pivot(naive: bool, mut args: Args) -> Obj {
     let col = col.expect("required");
     let col: Vec<Expr> = match matrix(&col) {
         Some(m) => m.flat(),
-        None => super::dispatch::iterate(&col).iter().map(sympify_expr).collect(),
+        None => super::dispatch::iterate(&col)
+            .iter()
+            .map(sympify_expr)
+            .collect(),
     };
     let z = iszero(z);
     let p = if naive {
@@ -402,8 +412,14 @@ fn find_pivot(naive: bool, mut args: Args) -> Obj {
         determinant::find_reasonable_pivot(&col, &z, simpfunc)
     };
     let int = |i: usize| Obj::Int((i as i64).into());
-    let (i, v) = p.at.map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
+    let (i, v) =
+        p.at.map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
     let new = p.newly_determined.into_iter();
     let new = new.map(|(i, e)| Obj::tuple(vec![int(i), Obj::Expr(e)]));
-    Obj::tuple(vec![i, v, Obj::Bool(p.assumed_nonzero), Obj::list(new.collect())])
+    Obj::tuple(vec![
+        i,
+        v,
+        Obj::Bool(p.assumed_nonzero),
+        Obj::list(new.collect()),
+    ])
 }

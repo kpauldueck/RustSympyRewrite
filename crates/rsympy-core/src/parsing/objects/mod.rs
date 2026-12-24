@@ -35,10 +35,11 @@ use super::ast::Kind;
 use super::eval::{Args, index, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::NsKind;
+use super::protocol;
 use super::pyobj::Obj;
 
 /// The classes whose objects are written as `path(*args)`.
-pub(super) const PLAIN: &[&str] = &[
+pub(crate) const PLAIN: &[&str] = &[
     groups::GROUP,
     groups::COSET,
     groups::SYMMETRIC,
@@ -49,9 +50,9 @@ pub(super) const PLAIN: &[&str] = &[
 ];
 
 /// Arrays, which only `Prufer` holds here: their items and shape.
-pub(super) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
+pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
-pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
+pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
@@ -82,7 +83,7 @@ const STATEFUL: &[&str] = &[
 const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
-pub(super) fn known(path: &str) -> bool {
+pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
 }
 
@@ -119,6 +120,9 @@ pub(super) fn involved(o: &Obj) -> bool {
 /// Whether `o` is a class of a submodule, whose functions are called by the
 /// name of the class (`Permutation.rmul`).
 pub(super) fn has_static(o: &Obj, name: &str) -> bool {
+    if protocol::handled_class(o).is_some() {
+        return true;
+    }
     if matches!(o, Obj::Entry(e) if logic::has_static(e.target, name)) {
         return true;
     }
@@ -207,6 +211,14 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
 /// Calls the function or class `target`; gives the arguments back if no
 /// submodule has it.
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match protocol::call_class(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let args = match protocol::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     if target == "sympy.core.sorting.default_sort_key" {
         let mut args = args;
         let [item, order] = args.bind(["item", "order"], 1);
@@ -262,6 +274,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
 
 /// `f(*args)` for an object that is called.
 pub(super) fn call(f: &Obj, args: Args) -> Obj {
+    if let Some(i) = protocol::handles(f) {
+        return protocol::call_method(i, "__call__", args);
+    }
     match f {
         Obj::Expr(e) => return perm::call_perm(e, &args),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
@@ -279,6 +294,12 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
 }
 
 pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
+    if let Some(i) = protocol::handles(o) {
+        return protocol::call_method(i, name, args);
+    }
+    if let Some(path) = protocol::handled_class(o) {
+        return protocol::call_on_class(path, name, args);
+    }
     if let Obj::Expr(e) = o {
         return perm::perm_method(e, name, args);
     }
@@ -324,6 +345,12 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
 
 /// `o.name`; `None` if the general code answers.
 pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
+    if let Some(i) = protocol::handles(o) {
+        return Some(protocol::getattr(i, name));
+    }
+    if let Some(path) = protocol::handled_class(o) {
+        return protocol::class_attribute(o, path, name);
+    }
     if !involved(o) && !has_static(o, name) {
         return None;
     }
@@ -382,6 +409,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
+    if let Some(o) = protocol::handles(o) {
+        return protocol::subscript(o, i);
+    }
     if let Obj::Inst(c) = o
         && c.is(CYCLE)
     {
@@ -407,6 +437,10 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
 
 /// `o[i] = v`, if the object can do it.
 pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
+    if protocol::handles(o).is_some() {
+        protocol::setitem(o, i, v.clone());
+        return true;
+    }
     if global(o) == Some("FactorCache") {
         nt::cache_set(i, v);
         return true;
@@ -415,6 +449,9 @@ pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
 }
 
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if protocol::handles(a).or(protocol::handles(b)).is_some() {
+        return Some(protocol::binop(super::eval::op_symbol(op), a, b));
+    }
     if (perm::array_form(a).is_some() || perm::array_form(b).is_some())
         && !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _))
     {
@@ -441,6 +478,15 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
+    if let Some(i) = protocol::handles(a) {
+        let name = match op {
+            Kind::USub => "__neg__",
+            Kind::UAdd => "__pos__",
+            Kind::Invert => "__invert__",
+            _ => not_ported(format!("{op:?} of a {}", type_name(a))),
+        };
+        return protocol::unary(name, i);
+    }
     if let Obj::Expr(e) = a {
         return perm::unary(op, e);
     }
@@ -455,6 +501,9 @@ pub(super) fn same_object(a: &Rc<Instance>, b: &Rc<Instance>) -> bool {
 }
 
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    if protocol::handles(a).or(protocol::handles(b)).is_some() {
+        return protocol::eq(a, b);
+    }
     if !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _)) {
         return perm::eq(a, b);
     }
@@ -469,7 +518,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         if Rc::ptr_eq(x, y) {
             return true;
         }
-        if x.path() != y.path() && is_basic(&x.path()) && is_basic(&y.path()) {
+        if x.path() != y.path() && is_basic(x.path()) && is_basic(y.path()) {
             return false;
         }
         if x.is("sympy.ntheory.ecm.Point") && y.is("sympy.ntheory.ecm.Point") {
@@ -487,16 +536,16 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return small::eq(x, y);
         }
         // (Basic.__eq__: these have no args)
-        if lie::ours(x) && lie::ours(y) && is_basic(&x.path()) {
+        if lie::ours(x) && lie::ours(y) && is_basic(x.path()) {
             return x.path() == y.path();
         }
-        if is_basic(&x.path()) && PLAIN.contains(&x.path().as_str()) {
+        if is_basic(x.path()) && PLAIN.contains(&x.path()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
     // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None
     if let (Obj::Inst(i), o) | (o, Obj::Inst(i)) = (a, b)
-        && is_basic(&i.path())
+        && is_basic(i.path())
         && matches!(
             o,
             Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
@@ -512,6 +561,21 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if protocol::handles(a).or(protocol::handles(b)).is_some() {
+        let sign = match op {
+            CmpOp::Lt => "<",
+            CmpOp::Le => "<=",
+            CmpOp::Gt => ">",
+            CmpOp::Ge => ">=",
+        };
+        return protocol::order(sign, a, b).unwrap_or_else(|| {
+            type_error(format!(
+                "'{sign}' not supported between instances of '{}' and '{}'",
+                type_name(a),
+                type_name(b)
+            ))
+        });
+    }
     if let Some(v) = free::order(op, a, b) {
         return v;
     }
@@ -526,6 +590,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 }
 
 pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
+    if let Some(i) = protocol::handles(o) {
+        return protocol::contains(i, x);
+    }
     if perm::array_form(o).is_some() {
         return iterate(o).iter().any(|i| super::eval::py_eq(i, x));
     }
@@ -563,6 +630,9 @@ fn holds_set(o: &Obj) -> bool {
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if let Some(i) = protocol::handles(o) {
+        return protocol::iterate(i);
+    }
     if let Obj::Inst(i) = o
         && holds_set(o)
     {
@@ -597,6 +667,15 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
 }
 
 pub(super) fn len(o: &Obj) -> Obj {
+    if let Some(i) = protocol::handles(o) {
+        return protocol::special(i, "__len__", vec![]).unwrap_or_else(|| match i.base() {
+            Obj::Tuple(v) => int(v.len() as i64),
+            Obj::List(v) => int(v.borrow().len() as i64),
+            Obj::Dict(v) => int(v.borrow().len() as i64),
+            Obj::None => type_error(format!("object of type '{}' has no len()", type_name(o))),
+            _ => not_ported(format!("len() of a {}", type_name(o))),
+        });
+    }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
         _ if matches!(o, Obj::Expr(_)) => type_error("object of type 'Permutation' has no len()"),
@@ -614,6 +693,9 @@ pub(super) fn len(o: &Obj) -> Obj {
 }
 
 pub(super) fn truthy(o: &Obj) -> bool {
+    if let Some(i) = protocol::handles(o) {
+        return protocol::truthy(i);
+    }
     match o {
         Obj::Inst(i) if holds_set(o) => return i.base().truthy(),
         // (they have no `__bool__` and no `__len__`)
@@ -660,6 +742,12 @@ pub(super) fn holds(o: &Obj) -> bool {
 }
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
+    if let Some(i) = protocol::handles(o) {
+        return match protocol::text(i, if repr { "__repr__" } else { "__str__" }) {
+            Obj::Str(s) => s.to_string(),
+            _ => type_error("__str__ returned non-string"),
+        };
+    }
     if let Obj::Inst(i) = o
         && let Some(t) = logic::text(i)
     {

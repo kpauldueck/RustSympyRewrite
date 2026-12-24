@@ -2459,10 +2459,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 && !matches!(o, Obj::Entry(e) if e.kind == NsKind::Callable)
             {
                 crate::matrices::determinant::det_method(&method.to_lowercase());
-                raise(
-                    ErrorKind::ValueError,
-                    "Zero testing method unrecognized",
-                );
+                raise(ErrorKind::ValueError, "Zero testing method unrecognized");
             }
             let z = more::given_zero_function(z);
             expr(m.det_with(&method, z.as_deref()))

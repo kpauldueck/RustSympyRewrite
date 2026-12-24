@@ -10,10 +10,15 @@
 //! `call_highest_priority` hands the operation to the right operand only
 //! when that is one (`accumbounds::binary`).
 
+use std::cell::RefCell;
+
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
+use crate::parsing::areas;
+use crate::parsing::ast::Kind;
+use crate::parsing::pyobj::Obj;
 
 /// Python's operator protocol when an operand is not an `Expr`.
 /// `Expr.__add__` and friends (and Number's, which end there) return
@@ -120,6 +125,44 @@ fn check_unary(a: &Expr, op: &str) {
     )
 }
 
+thread_local! {
+    /// The operations whose area is being asked.
+    static ASKED: RefCell<Vec<(Kind, Expr, Expr)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `f()`, unless an area being asked for `a op b` calls for the same again:
+/// it then wants the core's answer.
+fn ask_area(op: Kind, a: &Expr, b: &Expr, f: impl FnOnce() -> Option<Obj>) -> Option<Expr> {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            ASKED.with(|v| v.borrow_mut().pop());
+        }
+    }
+    let again = ASKED.with(|v| {
+        v.borrow()
+            .iter()
+            .any(|(o, x, y)| *o == op && x.ptr_eq(a) && y.ptr_eq(b))
+    });
+    if again {
+        return None;
+    }
+    ASKED.with(|v| v.borrow_mut().push((op, a.clone(), b.clone())));
+    let _done = Done;
+    Some(crate::parsing::eval::sympify_strict(&f()?))
+}
+
+/// The operators that a class outside the core has for itself (`Dimension`,
+/// a quantum operator, ...).
+fn area_op(op: Kind, a: &Expr, b: &Expr) -> Option<Expr> {
+    if !a.info().area && !b.info().area {
+        return None;
+    }
+    ask_area(op, a, b, || {
+        areas::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()))
+    })
+}
+
 /// The classes whose `__add__` etc. are defined in `core.numbers` (Number
 /// subclasses). `ComplexInfinity` and the NumberSymbols are not Numbers.
 fn numeric(a: &Expr) -> bool {
@@ -131,6 +174,9 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Add, a, b) {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "add") {
         return r;
@@ -147,6 +193,9 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Sub, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "sub") {
         return r;
     }
@@ -161,6 +210,9 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Mult, a, b) {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "mul") {
         return r;
@@ -177,6 +229,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
         // NaN.__truediv__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Div, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "truediv") {
         return r;
     }
@@ -192,6 +247,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
 
 /// `a ** b`.
 pub fn pow(a: &Expr, b: &Expr) -> Expr {
+    if let Some(r) = area_op(Kind::Pow, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "pow") {
         return r;
     }
@@ -201,6 +259,13 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
     check_unary(a, "neg");
+    if a.info().area
+        && let Some(r) = ask_area(Kind::USub, a, a, || {
+            areas::unary(Kind::USub, &Obj::Expr(a.clone()))
+        })
+    {
+        return r;
+    }
     match a.cls() {
         C::Integer
         | C::Zero
