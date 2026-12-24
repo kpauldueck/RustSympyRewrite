@@ -1222,7 +1222,7 @@ fn text(owner: &str, s: &V) -> Option<String> {
         "List2DSeries" => return Some("2D list plot".to_string()),
         "LineOver1DRangeSeries" => {
             let real = |x: V| match x.0 {
-                Obj::Complex(re, im) if im == 0.0 => v(re),
+                Obj::Complex(re, 0.0) => v(re),
                 _ => x,
             };
             let (before, after) = wrapper(&s.attr("_return"));
@@ -1953,10 +1953,11 @@ fn insert_exclusions(s: &V, points: Vec<Obj>) -> Vec<Obj> {
         let at = &points[k];
         // the first point that is not before e
         let after = at.iter().position(|x| x - e >= 0.0);
-        let Some(after) = after.filter(|_| at.iter().any(|x| !(x - e >= 0.0))) else {
+        let Some(after) = after.filter(|_| at.iter().any(|x| x - e < 0.0 || (x - e).is_nan()))
+        else {
             continue;
         };
-        if after < 2 || after - 1 >= at.len() - 1 {
+        if after < 2 || after > at.len() - 1 {
             continue;
         }
         let i = after - 1;

@@ -167,7 +167,7 @@ fn textplot_str(expr: &V, a: &V, b: &V, w: usize, h: usize) -> Vec<String> {
     let function = numeric::lambdify(vec![x.0], expr.0.clone(), Obj::None, false);
     let function = Function::of(&function).expect("a function");
     let end = |x: &V| match x.0 {
-        Obj::Complex(re, im) if im == 0.0 => re,
+        Obj::Complex(re, 0.0) => re,
         _ => super::series::to_float(x),
     };
     let x = linspace(end(a), end(b), w);
