@@ -10,13 +10,15 @@ use crate::integrals::rde::{self, Frac, Num, Solution};
 use crate::integrals::risch::DifferentialExtension;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch::iterate;
+use crate::parsing::domainmatrix;
 use crate::parsing::eval::{Args, slice_places, sympify_expr, type_error};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 
+use crate::polys::matrices::DomainMatrix;
 use crate::polys::poly::Poly;
 
-use rsympy_poly::{Dom, El, PolyElem};
+use rsympy_poly::{Dom, El};
 
 use super::Method;
 use super::risch::extension_of;
@@ -199,63 +201,35 @@ fn matrix_of(o: &Obj) -> Option<Rc<PolyMatrix>> {
     let Obj::Inst(i) = o else { return None };
     i.is(MATRIX).then(|| {
         i.cached(|| {
-            let Obj::Inst(dm) = i.get("_dm") else {
+            let Some(dm) = domainmatrix::domain_matrix(&i.get("_dm")) else {
                 not_ported("a PolyMatrix without its DomainMatrix");
             };
-            let Obj::Domain(ring) = dm.get("domain") else {
-                not_ported("a DomainMatrix without a domain");
-            };
-            let place = |o: &Obj| match o {
-                Obj::Int(i) => i.as_usize().expect("an index"),
-                _ => not_ported("an index that is no int"),
-            };
-            let shape: Vec<usize> = iterate(&dm.get("shape")).iter().map(place).collect();
-            let Obj::Dict(rows) = dm.base() else {
-                not_ported("a DomainMatrix that is not sparse");
-            };
-            let mut data = vec![std::collections::BTreeMap::new(); shape[0]];
-            for (r, row) in rows.borrow().iter() {
-                let Obj::Dict(row) = row else {
-                    not_ported("a row that is no dict");
+            let (rows, cols) = dm.shape();
+            let mut data = vec![std::collections::BTreeMap::new(); rows];
+            for ((r, c), e) in dm.to_sdm().items() {
+                let El::Poly(e) = e else {
+                    not_ported("an item that is no PolyElement");
                 };
-                for (c, e) in row.borrow().iter() {
-                    match e {
-                        Obj::Elem(e) if let El::Poly(e) = &e.1 => {
-                            data[place(r)].insert(place(c), (**e).clone());
-                        }
-                        _ => not_ported("an item that is no PolyElement"),
-                    }
-                }
+                data[r].insert(c, *e);
             }
-            PolyMatrix::from_rows(shape[1], &ring, data)
+            PolyMatrix::from_rows(cols, dm.domain(), data)
         })
     })
 }
 
 fn matrix(m: PolyMatrix) -> Obj {
-    let dict = |v: Vec<(Obj, Obj)>| Obj::Dict(Rc::new(v.into()));
     let ring = m.ring();
-    let index = |i: usize| int(i as i64);
-    let rows = (m.row_maps().iter().enumerate())
-        .filter(|(_, row)| !row.is_empty())
-        .map(|(i, row)| {
-            let item =
-                |e: &PolyElem| Obj::Elem(Rc::new((ring.clone(), El::Poly(e.clone().into()))));
-            let row = row.iter().map(|(j, e)| (index(*j), item(e))).collect();
-            (index(i), dict(row))
-        })
-        .collect();
-    let shape = Obj::tuple(vec![index(m.rows), index(m.cols)]);
-    let dm = Instance::new(
-        crate::parsing::instance::DOMAIN_MATRIX,
-        dict(rows),
-        vec![("shape", shape), ("domain", Obj::Domain(ring.clone()))],
-    );
+    let rows = m.row_maps().iter().enumerate();
+    let items = rows.flat_map(|(i, row)| {
+        row.iter()
+            .map(move |(j, e)| ((i, *j), El::Poly(e.clone().into())))
+    });
+    let dm = DomainMatrix::from_dok(items, (m.rows, m.cols), &ring);
     let i = Instance::new(
         MATRIX,
         Obj::None,
         vec![
-            ("_dm", Obj::Inst(dm)),
+            ("_dm", domainmatrix::wrap(dm)),
             ("ring", Obj::Domain(ring)),
             ("domain", Obj::Domain(m.domain().clone())),
             ("gens", exprs(m.gens())),

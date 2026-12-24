@@ -85,6 +85,9 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
         | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
         "Str" => "sympy.core.symbol",
+        "Probability" | "Expectation" | "Variance" | "Covariance" | "Moment" | "CentralMoment" => {
+            "sympy.stats.symbolic_probability"
+        }
         "ExprCondPair" => "sympy.functions.elementary.piecewise",
         "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
         "udivisor_sigma" => "sympy.functions.combinatorial.numbers",
@@ -185,9 +188,11 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
-    } else if !super::routes_roots::set_subscript(obj, index, value)
-        && !objects::set_subscript(obj, index, value)
-    {
+    } else if super::routes_roots::set_subscript(obj, index, value) {
+        // (done)
+    } else if let Obj::Py(o) = obj {
+        o.set_item(index, value);
+    } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }
     Obj::None
