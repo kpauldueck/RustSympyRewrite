@@ -698,6 +698,13 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let o = args.pos.remove(0);
                 return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
             }
+            if let Some(Obj::Expr(f)) = args.pos.first()
+                && f.is_cls(C::Poly)
+            {
+                let f = f.clone();
+                args.pos.remove(0);
+                return Ok(super::routes_poly::method(&f, "diff", args));
+            }
             let options = super::calls::derivative_options(&mut args);
             let a = args.sympify();
             let Some((f, symbols)) = a.split_first() else {
@@ -1589,6 +1596,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Inst(i) => i.class(),
             Obj::UndefFunction(_) => {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
+            Obj::Py(p) if p.class().starts_with("sympy.polys.matrices.") => {
+                super::dispatch::object(p.class(), true)
             }
             o @ (Obj::Int(_)
             | Obj::Bool(_)

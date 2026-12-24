@@ -171,6 +171,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         | "sympy.polys.domains.pythonfinitefield.PythonFiniteField" => {
             let [m, symmetric] = args.bind(["mod", "symmetric"], 1);
             let m = m.expect("required");
+            if let Obj::Float(x) = m {
+                if x <= 0.0 {
+                    raise(ErrorKind::ValueError, "modulus must be a positive integer");
+                }
+                // (`index(mod)` in ModularIntegerFactory, or `ZZ.convert`)
+                raise(ErrorKind::ValueError, "modulus must be an integer");
+            }
             let Some(n) = index(&m) else {
                 if matches!(m, Obj::Float(_)) {
                     // (`ZZ.convert(2.1)` in the arithmetic's constructor)
@@ -626,14 +633,20 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
+            let tol = given(tol);
             if (k.is_rr() || k.is_cc())
-                && matches!((&a, &b), (Obj::Elem(x), Obj::Elem(y)) if x == y)
-                && given(tol.clone()).is_none_or(|t| matches!(t, Obj::Float(t) if t >= 0.0))
+                && tol
+                    .as_ref()
+                    .is_none_or(|t| ops::ge(&sympify_expr(t), &sympify_expr(&int(0))).truthy())
+                && own(k, &a) == own(k, &b)
             {
                 return Obj::Bool(true);
             }
-            if given(tol).is_some() || k.is_rr() || k.is_cc() {
+            if tol.is_some() {
                 not_ported("almosteq with a tolerance");
+            }
+            if k.is_rr() || k.is_cc() {
+                not_ported("almosteq of two different numbers");
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }

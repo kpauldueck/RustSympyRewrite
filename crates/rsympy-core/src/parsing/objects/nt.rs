@@ -1956,14 +1956,10 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
         terms.push(number(&t));
     }
     if period.is_empty() {
-        let v = convergents(&terms).pop().unwrap_or_else(s::zero);
-        if v.is_Add() {
-            not_ported("continued_fraction_reduce with symbols");
-        }
-        return expr(v);
+        return reduced(convergents(&terms).pop().unwrap_or_else(s::zero));
     }
     if terms.iter().chain(&period).any(|t| t.as_int().is_none()) {
-        return symbolic_reduce(&terms, period);
+        return symbolic_period(terms, period);
     }
     // the matrix [[p1, p2], [q1, q2]] of (p1*x + p2)/(q1*x + q2)
     let matrix = |terms: &[Expr]| {
@@ -2006,39 +2002,47 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
     surd(u, v, n, den, g.is_zero())
 }
 
-/// `continued_fraction_reduce(terms + [period])` with symbols: the period's
-/// value from the equation that it solves.
-fn symbolic_reduce(terms: &[Expr], mut period: Vec<Expr>) -> Obj {
-    let tidy = |e: Expr| {
-        if !e.is_Add() {
-            return e;
-        }
-        let e = exprtools::factor_terms(&e, false, false, false, true);
-        match e.args() {
-            [c, ..] if e.is_Mul() && *c == s::negative_one() => {
-                e.args().iter().fold(s::one(), |a, b| ops::mul(&a, b))
-            }
-            _ => e,
-        }
-    };
-    let last = |terms: &[Expr]| convergents(terms).pop().expect("a term");
-    let [x, y] = ["x", "y"].map(|n| crate::symbol::dummy(Some(n), &[]));
-    period.push(y.clone());
-    let equation = ops::sub(&tidy(last(&period)), &y);
-    let solve = dispatch::object("sympy.solvers.solvers.solve", false);
-    let found = dispatch::call(&solve, vec![expr(equation), expr(y)], vec![]);
-    let sorted = dispatch::object("builtins.sorted", false);
-    let sorted = dispatch::call(&sorted, vec![found], vec![]);
-    let Some(Obj::Expr(pure)) = items(&sorted).pop() else {
-        not_ported("a period with no value");
-    };
-    let all: Vec<Expr> = terms.iter().cloned().chain([x.clone()]).collect();
-    let v = last(&all).subs(&x, &pure);
-    let v = dispatch::method(&expr(v), "radsimp", vec![], vec![]);
-    match v {
-        Obj::Expr(v) => expr(tidy(v)),
-        v => v,
+/// What `continued_fraction_reduce` does to its result.
+fn reduced(rv: Expr) -> Obj {
+    if !rv.is_Add() {
+        return expr(rv);
     }
+    let rv = exprtools::factor_terms(&rv, false, false, false, true);
+    match rv.is_Mul() && rv.arg(0).as_int().is_some_and(|i| *i == -1) {
+        true => expr(crate::mul::mul(rv.args().to_vec())),
+        false => expr(rv),
+    }
+}
+
+/// `continued_fraction_reduce` of terms and a period that are not all
+/// integers.
+fn symbolic_period(mut terms: Vec<Expr>, mut period: Vec<Expr>) -> Obj {
+    let (x, y) = (
+        crate::symbol::dummy(Some("x"), &[]),
+        crate::symbol::dummy(Some("y"), &[]),
+    );
+    period.push(y.clone());
+    let Obj::Expr(value) = reduced(convergents(&period).pop().expect("a term")) else {
+        unreachable!("an expression")
+    };
+    let mut roots = crate::polyhooks::solve(&ops::sub(&value, &y), &y);
+    // `solns.sort()`
+    if let [a, b] = roots.as_slice() {
+        let less = crate::relational::strict_less_than(b, a);
+        if less.is_cls(C::BooleanTrue) {
+            roots.reverse();
+        } else if !less.is_cls(C::BooleanFalse) {
+            type_error("cannot determine truth value of Relational");
+        }
+    } else if roots.len() > 2 {
+        not_ported("a period with more than two roots");
+    }
+    let Some(pure) = roots.pop() else {
+        raise(ErrorKind::IndexError, "list index out of range")
+    };
+    terms.push(x.clone());
+    let a = convergents(&terms).pop().expect("a term");
+    reduced(crate::radsimp::radsimp(&a.subs(&x, &pure), true, 4))
 }
 
 /// `(u + v*sqrt(n))/den` as `radsimp` and `factor_terms` leave it; `pure` if
@@ -2066,12 +2070,5 @@ fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Obj {
     } else {
         mul_with(vec![Expr::rational(Int::ONE, den), sum], false)
     };
-    if !rv.is_Add() {
-        return expr(rv);
-    }
-    let rv = exprtools::factor_terms(&rv, false, false, false, true);
-    if rv.is_Mul() && rv.arg(0).as_int().is_some_and(|i| *i == -1) {
-        return expr(crate::mul::mul(rv.args().to_vec()));
-    }
-    expr(rv)
+    reduced(rv)
 }

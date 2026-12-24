@@ -109,6 +109,8 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
 
+pub(crate) const MPMATRIX: &str = "mpmath.matrices.matrices.matrix";
+
 /// Python's random numbers: the state, `(3, words, None)`, as the base.
 pub(crate) const RANDOM: &str = "random.Random";
 
@@ -134,6 +136,7 @@ const STATEFUL: &[&str] = &[
     factors::TERM,
     "collections.defaultdict",
     ARRAY,
+    MPMATRIX,
     RANDOM,
     EXCEPTION_INFO,
     logic::CNF,
@@ -1024,6 +1027,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
+            Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
+            _ => not_ported("an EPath of no string"),
+        },
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

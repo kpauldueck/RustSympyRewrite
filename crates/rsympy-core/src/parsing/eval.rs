@@ -1708,6 +1708,15 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
+            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
+            Obj::Bool(match op {
+                CmpOp::Lt => x.len() < y.len() && within(x, y),
+                CmpOp::Le => within(x, y),
+                CmpOp::Gt => x.len() > y.len() && within(y, x),
+                CmpOp::Ge => within(y, x),
+            })
+        }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
             not_ported("ordering these Python objects")
@@ -2594,21 +2603,21 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
-            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+            if evaluate && args.pos.iter().any(|o| matches!(o, Obj::List(_))) {
                 match cls {
-                    C::Union => raise(
-                        ErrorKind::AttributeError,
-                        "'list' object has no attribute 'func'",
-                    ),
                     C::FiniteSet => {
-                        // (`ordered` comes first, which cannot compare `nan`)
-                        let others = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
-                        crate::compare::ordered(others.map(sympify_expr).collect());
+                        // (sorting them comes first, and refuses a nan)
+                        let sorted = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
+                        crate::sets::finite_set_with(sorted.map(sympify_expr).collect(), true);
                         raise(
                             ErrorKind::AttributeError,
                             "'list' object has no attribute 'is_Symbol'",
                         )
                     }
+                    C::Union => raise(
+                        ErrorKind::AttributeError,
+                        "'list' object has no attribute 'func'",
+                    ),
                     _ => raise(ErrorKind::TypeError, "unhashable type: 'list'"),
                 }
             }

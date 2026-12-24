@@ -946,7 +946,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [f, gens @ ..] = args.pos.as_slice() else {
                 type_error("roots() missing 1 required positional argument: 'f'");
             };
-            let v = if let Obj::List(_) = f {
+            let mut v = if let Obj::List(_) = f {
                 if !gens.is_empty() {
                     raise(ErrorKind::ValueError, "redundant generators given");
                 }
