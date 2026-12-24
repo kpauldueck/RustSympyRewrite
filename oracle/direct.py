@@ -108,7 +108,7 @@ class Rewrite(ast.NodeTransformer):
     def visit_Expr(self, node):
         self.generic_visit(node)
         if getattr(getattr(node.value, "func", None), "id", "") == "skip":
-            return ast.Return(ast.Constant(NEEDS_PACKAGE))
+            return ast.parse("raise ModuleNotFoundError").body[0]
         return node
 
     def visit_With(self, node):
@@ -245,12 +245,12 @@ def outcome(missing, runs, got):
         a = a or {}
         if "unported" in a:
             return "not ported", a["unported"]
+        if a.get("error") == "ModuleNotFoundError":  # (what `skip()` became)
+            return NEEDS_PACKAGE, ""
         if "error" in a:
             return "error", a["error"] + ("" if i >= len(got) - runs else " before the test")
         if "panic" in a:
             return "panic", a["panic"]
-        if a.get("str") == NEEDS_PACKAGE:
-            return NEEDS_PACKAGE, ""
     return "pass", ""
 
 
