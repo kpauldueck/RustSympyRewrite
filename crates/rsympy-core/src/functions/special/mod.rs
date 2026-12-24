@@ -13,8 +13,9 @@
 //! - `hyper`: `hyper`, `meijerg`, `appellf1`, `HyperRep`.
 //! - `taylor`: `taylor_term`.
 //!
-//! The series methods (`_eval_nseries`, `_eval_aseries`,
-//! `_eval_as_leading_term`) are not ported: they wait for `series`.
+//! The other series methods (`_eval_nseries`, `_eval_aseries`,
+//! `_eval_as_leading_term`) are in each module's own `series`; `series` here
+//! has what they share.
 
 pub mod bessel;
 pub mod betas;
@@ -25,6 +26,7 @@ pub(crate) mod evalfs;
 pub mod hyper;
 pub mod mathieu;
 pub mod orthogonal;
+mod series;
 pub mod singularity;
 pub mod spherical;
 pub mod taylor;

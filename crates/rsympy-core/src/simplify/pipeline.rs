@@ -20,7 +20,8 @@ use crate::radsimp::{collect_abs, radsimp};
 use crate::simptools::count_ops;
 use crate::traversal::bottom_up;
 
-use super::special::{besselsimp, inversecombine, kroneckersimp};
+use super::bessel::besselsimp;
+use super::special::{inversecombine, kroneckersimp};
 use super::sums::{product_simplify, sum_simplify};
 use super::{combsimp::combsimp, eval, logcombine, signsimp, stages};
 

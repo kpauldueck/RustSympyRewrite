@@ -7,9 +7,10 @@ use crate::functions::{call, head_of, hook_owner};
 use crate::generated::ClassId as C;
 use crate::generated_function::Hook;
 
+use super::bessel::besselsimp;
 use super::combsimp::combsimp;
 use super::pipeline::{SimplifyOptions, simplify_with};
-use super::special::{besselsimp, inversecombine};
+use super::special::inversecombine;
 use super::{stages, sums};
 
 /// `e._eval_simplify(**kwargs)`; `None` when `e` has no such method.
@@ -48,6 +49,14 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
                 simplify_with(&expr, opts)
             }
         }
+        "MatrixBase" => {
+            let m = e.as_mat().expect("a matrix");
+            m.applyfunc(&mut |x| simplify_with(x, opts)).to_expr()
+        }
+        "MatrixExpr" if !e.is_Atom() => {
+            e.func(e.args().iter().map(|x| simplify_with(x, opts)).collect())
+        }
+        "MatrixExpr" | "MatrixSymbol" => e.clone(),
         "BesselBase" => besselsimp(e),
         "hyper" => stages::hyperexpand(e),
         _ => head_of(e).eval_simplify(e, opts),

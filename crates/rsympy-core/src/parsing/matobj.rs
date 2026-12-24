@@ -1668,11 +1668,12 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         let Obj::Matrix(rc) = o else {
             unreachable!("mutable")
         };
-        if !args.pos.is_empty() || !args.kw.is_empty() {
-            not_ported("simplify with options");
-        }
+        let mut args = args;
+        let opts = super::routes_simp::simplify_options(&mut args);
+        let [] = args.bind([], 0);
         for ((i, j), e) in m.todok() {
-            rc.borrow_mut().set(i, j, simp::simplify(&e));
+            rc.borrow_mut()
+                .set(i, j, crate::simplify::simplify_with(&e, &opts));
         }
         return Obj::None;
     }
@@ -1703,7 +1704,6 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             kw: args.kw.clone(),
         };
         let v = match name {
-            "simplify" => return simp::simplify(e),
             _ => calls::call_method(&Obj::Expr(e.clone()), name, args),
         };
         match v {

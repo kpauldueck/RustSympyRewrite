@@ -24,6 +24,9 @@ fn to_float(number: &Expr, n: i64) -> Expr {
 /// those in exponents (unless `exponent`) and those in undefined functions.
 pub fn nfloat(expr: &Expr, n: i64, exponent: bool) -> Expr {
     let all = |args: &[Expr]| args.iter().map(|a| nfloat(a, n, exponent)).collect();
+    if let Some(m) = expr.as_mat() {
+        return m.applyfunc(&mut |e| nfloat(e, n, exponent)).to_expr();
+    }
     if iterable(expr) {
         return expr.func(all(expr.args()));
     }
