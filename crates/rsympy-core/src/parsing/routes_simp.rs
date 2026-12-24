@@ -29,6 +29,17 @@ pub(super) fn measure(f: &Obj) -> Option<Measure> {
         match num(&value) {
             Some(Num::I(i)) => i.to_f64().unwrap_or(f64::INFINITY),
             Some(Num::F(x)) => x,
+            _ if value.as_expr().is_some_and(Expr::is_Number) => {
+                let x = dispatch::call(
+                    &dispatch::object("builtins.float", true),
+                    vec![value.clone()],
+                    vec![],
+                );
+                match num(&x) {
+                    Some(Num::F(x)) => x,
+                    _ => unreachable!("a float"),
+                }
+            }
             _ => not_ported("simplify with a measure that gives no Python number"),
         }
     }))
@@ -47,7 +58,7 @@ fn ratio(r: &Obj) -> f64 {
 
 /// The keyword arguments of `simplify`, `simplify.<keyword>` taken out of
 /// `args`. (It ignores keywords it does not know.)
-pub(super) fn simplify_options(args: &mut Args) -> SimplifyOptions {
+pub(crate) fn simplify_options(args: &mut Args) -> SimplifyOptions {
     let mut opts = SimplifyOptions::default();
     if let Some(r) = args.take("ratio") {
         opts.ratio = ratio(&r);

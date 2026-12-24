@@ -163,6 +163,12 @@ pub(in crate::parsing) fn to_encoded(o: &Obj) -> Option<EncodedCnf> {
     Some(EncodedCnf::new(data, exprs(&items(&i.get("_symbols")))))
 }
 
+/// The `EncodedCNF` object.
+pub(in crate::parsing) fn from_encoded(e: &EncodedCnf) -> Obj {
+    let attributes = encoded(e).into_iter().collect();
+    Obj::Inst(Instance::new(ENCODED_CNF, Obj::None, attributes))
+}
+
 /// The attributes `data`, `encoding` and `_symbols`.
 fn encoded(e: &EncodedCnf) -> [(&'static str, Obj); 3] {
     let clause = |c: &Vec<i32>| set(c.iter().map(|l| int(i64::from(*l))).collect());

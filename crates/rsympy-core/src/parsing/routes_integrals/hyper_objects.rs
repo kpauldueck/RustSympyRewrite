@@ -31,6 +31,7 @@ const CLASSES: &[&str] = &[
     "MeijerFormula",
     "MeijerFormulaCollection",
     "MultOperator",
+    "Operator",
     "ShiftA",
     "ShiftB",
     "UnShiftA",
@@ -50,6 +51,12 @@ const CLASSES: &[&str] = &[
 pub(in super::super) fn known(path: &str) -> bool {
     path.strip_prefix(MODULE)
         .is_some_and(|name| CLASSES.contains(&name))
+}
+
+/// `Operator()`, whose `_poly` is for its user to set.
+pub(super) fn base_operator(mut args: Args) -> Obj {
+    let [] = args.bind([], 0);
+    Obj::Inst(instance("Operator", vec![]))
 }
 
 fn instance(name: &str, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
@@ -383,7 +390,7 @@ pub(in super::super) fn text(i: &Instance) -> Option<String> {
     };
     let four = ["_an", "_ap", "_bm", "_bq"];
     Some(match class {
-        "MultOperator" => return None,
+        "MultOperator" | "Operator" => return None,
         "ShiftA" => format!("<Increment upper {}.>", inverse()),
         "ShiftB" => format!("<Decrement lower {}.>", ops::add(&inverse(), &one)),
         "UnShiftA" => of("Decrement upper", &["_ap", "_bq"]),

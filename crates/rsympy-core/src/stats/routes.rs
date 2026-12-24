@@ -309,6 +309,10 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let items: Vec<Option<bool>> = match c.expect("required") {
                     Obj::Tuple(v) => v.iter().map(one).collect(),
                     Obj::List(v) => v.borrow().iter().map(one).collect(),
+                    o @ Obj::Iter(_) => {
+                        let items = crate::parsing::dispatch::iterate(&o);
+                        items.iter().map(one).collect()
+                    }
                     o => vec![one(&o)],
                 };
                 Obj::Bool(rv::value_check(&items, "a condition is False"))

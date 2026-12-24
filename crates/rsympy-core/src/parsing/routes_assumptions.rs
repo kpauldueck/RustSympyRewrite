@@ -413,18 +413,30 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 ],
                 1,
             );
-            let iterations = match iterations {
-                None => None,
-                Some(Obj::Int(i)) => Some(i.as_i64().expect("a small number")),
-                Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
-                Some(_) => not_ported("satask with other iterations"),
-            };
             fuzzy(satask::satask_in(
                 &sympify_expr(&p.expect("required")),
                 &assumed(a),
                 &context(c),
                 known.is_none_or(|k| k.truthy()),
-                iterations,
+                iteration_limit(iterations),
+            ))
+        }
+        "satask.get_all_relevant_facts" => {
+            let names = [
+                "proposition",
+                "assumptions",
+                "context",
+                "use_known_facts",
+                "iterations",
+            ];
+            let [p, a, c, known, iterations] = args.bind(names, 3);
+            let [p, a, c] = [p, a, c].map(|o| objects::cnf(&o.expect("required")));
+            objects::from_encoded(&satask::all_relevant_facts(
+                &p,
+                &a,
+                &c,
+                known.is_none_or(|k| k.truthy()),
+                iteration_limit(iterations),
             ))
         }
         "satask.get_relevant_clsfacts" => {
@@ -652,5 +664,15 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "reversedsign" => expr(asm::reversedsign(e)),
         "negated" => expr(asm::negated(e)),
         _ => None,
+    }
+}
+
+/// The `iterations` of `satask`: `None` for `oo`.
+fn iteration_limit(iterations: Option<Obj>) -> Option<i64> {
+    match iterations {
+        None => None,
+        Some(Obj::Int(i)) => Some(i.as_i64().expect("a small number")),
+        Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
+        Some(_) => not_ported("satask with other iterations"),
     }
 }

@@ -510,6 +510,9 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             let mut args = args;
             super::routes_cse::epath_method(i, name, &mut args)
         }
+        Obj::Inst(i) if i.is(super::routes_cse::UNEVALUATED) => {
+            super::routes_cse::unevaluated_method(i, name, &args)
+        }
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
@@ -1128,6 +1131,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 (false, [x]) => py_str(x, false),
                 _ => not_ported("the text of an exception with these args"),
             };
+        }
+        Obj::Inst(i) if i.is(super::routes_cse::UNEVALUATED) => {
+            return super::routes_cse::unevaluated_text(i);
         }
         Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
             return format!(

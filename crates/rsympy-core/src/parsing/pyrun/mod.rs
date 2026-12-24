@@ -18,6 +18,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+pub(crate) mod predicates;
 mod values;
 
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};

@@ -22,6 +22,7 @@ use crate::parsing::protocol;
 use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
 
+use super::predicates;
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
 use super::{class_nodes, derived, matrices, multidispatch, values};
 use crate::parsing::printers;
@@ -92,6 +93,7 @@ impl PyClass {
                         "sympy.core.function.Function"
                             | "sympy.core.function.Application"
                             | "sympy.assumptions.assume.Predicate"
+                            | predicates::RELATION
                     )
             }
             _ => false,
@@ -319,6 +321,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if let Some(base) = protocol::base_class(class) {
         return base.lookup(name).is_some();
+    }
+    if e.target == predicates::RELATION {
+        return predicates::RELATION_ADDS.contains(&name)
+            || outside_has(&dispatch::object(predicates::PREDICATE, true), name);
     }
     // the classes without objects of their own: whether they derive from
     // Expr or only from Basic, and what they add to it
@@ -573,7 +579,12 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 _ => unreachable!("a Basic"),
             },
             Found::Outside(_) if name == "func" && c.is_basic() => class,
-            Found::Outside(b) if let Some(v) = derived::attribute(&c, &b, name) => v,
+            Found::Outside(_)
+                if predicates::is_predicate(&c)
+                    && let Some(v) = predicates::attribute(&c, Some(o), name) =>
+            {
+                v
+            }
             Found::Outside(b) if let Some(v) = values::attribute(o, &b, name) => v,
             Found::Outside(b) => match super::nodes::node(o) {
                 Some(e) => eval::getattr(&Obj::Expr(e), name),
@@ -605,6 +616,12 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
+                (_, Found::Outside(_))
+                    if predicates::is_predicate(c)
+                        && let Some(v) = predicates::attribute(c, None, name) =>
+                {
+                    v
+                }
                 (_, Found::Outside(b)) if derived::has_class_method(c, name) => {
                     let method = Obj::Method(Rc::new((b, name.to_string())));
                     Obj::Run(Rc::new(PyObj::Bound(method, o.clone())))
@@ -726,6 +743,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            predicates::set_q_attribute(name, v);
+        }
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
@@ -832,6 +852,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
     if let Some(c) = class_of(f) {
         return Ok(match find(&c, "__call__", None) {
             Found::Own(g) => with_self(&g, f, args),
+            Found::Outside(_) if predicates::is_predicate(&c) => {
+                Obj::Expr(predicates::call(f, args))
+            }
             Found::Outside(_)
                 if let Some(v) =
                     values::method(f, "__call__", args.pos.clone(), args.kw.clone()) =>
