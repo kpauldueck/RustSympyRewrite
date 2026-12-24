@@ -383,6 +383,12 @@ impl Poly {
 
     /// `[rootof(self, k) for k in range(self.degree())]`.
     pub(crate) fn rootofs(&self) -> Vec<Expr> {
+        // ComplexRootOf._roots_trivial, which needs no root isolation
+        match self.degree() {
+            Some(1) => return polyroots::roots_linear(&self.0.to_exact()),
+            Some(2) => return polyroots::roots_quadratic(&self.0.to_exact()),
+            _ => {}
+        }
         let f = self.node();
         let root = |k: i64| {
             let k = Expr::integer(k);

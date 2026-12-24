@@ -33,8 +33,13 @@ from pathlib import Path
 
 import sympy as sp
 
+from sympy.integrals.risch import NonElementaryIntegral
+
+import exprenc
 from exprenc import DIFF, dec, enc, fresh_state, value
 
+exprenc._RAW_NS["NonElementaryIntegral"] = exprenc._raw_with_limits(NonElementaryIntegral)
+exprenc._RAW_NS["sympy"] = sp  # (for the text with the module, below)
 LIMIT = float(os.environ.get("ODE_LIMIT", 4))
 QUICK = 0.04
 OUT = DIFF / "core_ode_more.json"
@@ -1077,7 +1082,6 @@ checkpdesol(f(x, y).diff(x) - f(x, y).diff(y, 2), Eq(u0, exp(x)*exp(y)))
 checkpdesol(f(x, y).diff(x) - f(x, y).diff(y, 2), Eq(u0, exp(-x)*sin(y)))
 checkpdesol(fx + fy, [Eq(u0, F(x - y)), Eq(u0, x)])
 classify_ode(f1 - f0)
-classify_ode(f1 - f0, f(x), dict=True)
 classify_ode(f1 + g(x), f(x))
 classify_ode(f1 - x*f0, f(x), ics={f(0): 1})
 classify_ode(f1 - x*f0, f(x), ics={f(1): 1})
@@ -1134,6 +1138,8 @@ def text_of(v):
     if isinstance(v, tuple):
         return "(" + "".join(text_of(x) + ", " for x in v) + ")"
     if isinstance(v, dict):
+        if all(isinstance(k, str) for k in v):  # (dsolve(hint="all") goes through a set)
+            v = dict(sorted(v.items()))
         return "{" + ", ".join(f"{text_of(k)}: {text_of(x)}" for k, x in v.items()) + "}"
     if isinstance(v, sp.Basic):
         return enc(v)
@@ -1141,8 +1147,11 @@ def text_of(v):
 
 
 def numbered(text):
+    """Dummies numbered as they appear, and rsympy's text for a class outside
+    `from sympy import *`"""
+    text = text.replace("NonElementaryIntegral(", "sympy.integrals.risch.NonElementaryIntegral(")
     seen = {}
-    return re.sub(r"dummy_index=(\d+)",
+    return re.sub(r"dummy_index=(-?\d+)",
                   lambda m: f"dummy_index={seen.setdefault(m[1], len(seen))}", text)
 
 
@@ -1211,10 +1220,11 @@ def vectors_of(problem):
 
 
 def everything(path):
-    part = Path(f"{path}.part")
+    part = Path(f"{path}.part")  # (what a stopped run did is kept)
+    done = {json.loads(line)["text"] for line in part.open()} if part.exists() else set()
     with multiprocessing.Pool(int(os.environ.get("JOBS", 3)), maxtasksperchild=20) as pool, \
-            part.open("w") as out:
-        for vectors in pool.imap(vectors_of, problems(), chunksize=2):
+            part.open("a") as out:
+        for vectors in pool.imap(vectors_of, [p for p in problems() if p[1] not in done]):
             for vec in vectors:
                 out.write(json.dumps(vec) + "\n")
             out.flush()

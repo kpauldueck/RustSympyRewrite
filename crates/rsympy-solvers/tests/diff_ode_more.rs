@@ -47,7 +47,8 @@ fn obj(v: &Value) -> Obj {
             let d = d.iter().map(|(k, v)| (obj(k), obj(v))).collect();
             Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(d)))
         }
-        Value::Float(_) | Value::Error(_) => panic!("unexpected {v:?}"),
+        Value::Float(x) => Obj::Float(x.parse().expect("a float")),
+        Value::Error(_) => panic!("unexpected {v:?}"),
     }
 }
 
@@ -64,8 +65,11 @@ fn text(o: &Obj) -> String {
         Obj::List(v) => format!("[{}]", join(&v.borrow())),
         Obj::Tuple(v) => format!("({})", v.iter().map(|x| text(x) + ", ").collect::<String>()),
         Obj::Dict(d) => {
+            let mut d = d.borrow().clone();
+            if d.iter().all(|(k, _)| matches!(k, Obj::Str(_))) {
+                d.sort_by_key(|(k, _)| text(k)); // (dsolve(hint="all") goes through a set)
+            }
             let items: Vec<_> = d
-                .borrow()
                 .iter()
                 .map(|(k, v)| format!("{}: {}", text(k), text(v)))
                 .collect();
@@ -115,7 +119,9 @@ fn ode_more() {
     let at = std::cell::Cell::new(0);
     common::run_waiting("ode_more", if dump.is_some() { 9999 } else { 0 }, |v| {
         let n = at.replace(at.get() + 1);
-        if only.as_ref().is_some_and(|t| !v.param_str("text").contains(t.as_str()))
+        if only
+            .as_ref()
+            .is_some_and(|t| !v.param_str("text").contains(t.as_str()))
             || shard.is_some_and(|(k, of)| n % of != k)
         {
             return v.expected();
@@ -136,7 +142,11 @@ fn ode_more() {
                 got
             }
             Ok(Err(e)) => {
-                log(format!("{i}{ms}\t{}: {}", e.kind.python_name(), e.message.replace('\n', " ")));
+                log(format!(
+                    "{i}{ms}\t{}: {}",
+                    e.kind.python_name(),
+                    e.message.replace('\n', " ")
+                ));
                 rsympy_core::error::raise(e.kind, e.message)
             }
             Err(payload) => {

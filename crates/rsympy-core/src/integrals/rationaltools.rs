@@ -206,15 +206,17 @@ fn inverted(eq: &Expr, symbols: &[Expr]) -> Expr {
 
 /// `solve(eqs, symbols)` for equations that are linear in the Symbols
 /// `symbols`, as `_solve_system` and `solve_linear_system` do it: `None` if
-/// there is no solution. Raises `NotPortedYet` where `solve` would do more
-/// than that.
+/// there is no solution. With Floats, which `solve` makes rational before
+/// and Floats after, it is `solve` itself. Raises `NotPortedYet` where
+/// `solve` would do more than that.
 pub(super) fn solve_linear_system(eqs: &[Expr], symbols: &[Expr]) -> Option<PyDict<Expr, Expr>> {
     let refuse = |what: &str| -> ! { not_ported(format!("solve: {what}")) };
+    if eqs.iter().any(|eq| eq.has_cls(C::Float)) {
+        let found = crate::solver_calls::solve_dicts(eqs, symbols);
+        return found.into_iter().next().map(|d| d.into_iter().collect());
+    }
     let mut parts: Vec<(Vec<Expr>, Vec<Expr>)> = Vec::new();
     for eq in eqs {
-        if eq.has_cls(C::Float) {
-            refuse("nsimplify of Float coefficients");
-        }
         for c in [C::Arg, C::Piecewise] {
             if eq.has_cls(c) {
                 refuse("coefficients with arg or Piecewise");
@@ -456,16 +458,19 @@ fn count_roots(f: &Poly) -> Option<usize> {
         return Some(univariate::count_real_roots(&coeffs));
     }
     // dup_sign_variations knows the signs in these
-    let ground = match dom {
-        Dom::Poly(r) | Dom::Frac(r) => &r.domain,
-        _ if dom.is_ex() || dom.is_gaussian() => return None,
-        _ => not_ported("Poly.count_roots over this domain"),
+    let known = match dom {
+        Dom::RR(_) => true,
+        Dom::Alg(_) => domains::symbols(dom)[0].is_comparable(),
+        Dom::Poly(r) | Dom::Frac(r) => match domains::symbols(dom).as_slice() {
+            [g] => {
+                (r.domain.is_zz() || r.domain.is_qq())
+                    && g.is_transcendental() == Some(true)
+                    && g.is_comparable()
+            }
+            _ => false,
+        },
+        _ => false,
     };
-    let symbols = domains::symbols(dom);
-    let [g] = symbols.as_slice() else { return None };
-    let known = (ground.is_zz() || ground.is_qq())
-        && g.is_transcendental() == Some(true)
-        && g.is_comparable();
     if !known {
         return None;
     }
