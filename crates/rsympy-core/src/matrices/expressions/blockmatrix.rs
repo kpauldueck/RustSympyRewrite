@@ -149,7 +149,7 @@ pub(super) fn is_identity(e: &Expr) -> bool {
         })
 }
 
-fn structurally_equal(a: &Expr, b: &Expr) -> bool {
+pub fn structurally_equal(a: &Expr, b: &Expr) -> bool {
     is_block(b)
         && super::shape(a) == super::shape(b)
         && block_shape(a) == block_shape(b)

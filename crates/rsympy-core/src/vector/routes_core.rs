@@ -828,6 +828,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 expr,
             ));
         }
+        (_, "_projections") if family == Some(Family::Vector) => {
+            return Some(Obj::tuple(exprs(vector::projections(e).to_vec())));
+        }
         (_, "is_scalar") if family == Some(Family::Vector) => return Some(Obj::Bool(false)),
         (_, "is_Vector") if family == Some(Family::Vector) => return Some(Obj::Bool(true)),
         (_, "zero") => family?.zero(),

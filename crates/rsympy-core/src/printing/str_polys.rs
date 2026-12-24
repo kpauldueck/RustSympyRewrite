@@ -7,11 +7,11 @@ use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
 use super::latex::LatexPrinter;
 use super::modules;
 use super::obj_from_py;
+use super::others;
 use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
-use super::others;
 use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -377,6 +377,14 @@ impl LatexPrinter {
                     .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
             }
             o if modules::is_ours(o) => self.print_module(o),
+            Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
+                let items = others::word_items(i);
+                let items: Vec<String> = items
+                    .iter()
+                    .map(|x| self.print_obj(&obj_from_py(x)))
+                    .collect();
+                format!(r"\left( {}\right)", items.join(r", \  "))
+            }
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),

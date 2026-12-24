@@ -3,10 +3,11 @@
 //! `Printer._print` (`emptyPrinter`).
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::type_name;
-use crate::parsing::instance::{ObjClass, is_basic};
+use crate::parsing::instance::{Instance, ObjClass, is_basic};
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
 
 /// The classes `StrPrinter`, `LatexPrinter` and `PrettyPrinter` have methods
@@ -18,7 +19,6 @@ const STR: &[&str] = &[
     "DenseNDimArray",
     "FracElement",
     "FracField",
-    "FreeGroupElement",
     "GaussianElement",
     "MatrixBase",
     "PolyElement",
@@ -66,7 +66,6 @@ const PRETTY: &[&str] = &[
     "FracElement",
     "FracField",
     "FractionField",
-    "FreeGroupElement",
     "FreeModule",
     "FreeModuleElement",
     "IntegerRing",
@@ -175,7 +174,7 @@ pub(super) fn str(o: &Obj) -> String {
     if let Obj::Inst(i) = o
         && is_basic(i)
         && i.path().starts_with("sympy.combinatorics.")
-        && i.class_name() != "PermutationGroup"
+        && !["Partition", "PermutationGroup"].contains(&i.class_name().as_str())
     {
         // _print_Basic
         let args = dispatch::iterate(&dispatch::attribute(o, "args"));
@@ -215,21 +214,27 @@ pub(super) fn pretty(o: &Obj) -> String {
     plain(o, PRETTY, "PrettyPrinter")
 }
 
+/// The `(symbol, exponent)` pairs of a word of a free group, which
+/// `_print_tuple` prints.
+pub(super) fn word_items(word: &Rc<Instance>) -> Vec<Obj> {
+    // (`len` counts letters, and a word of one is its own first item)
+    let len = dispatch::object("builtins.len", false);
+    let len = dispatch::call(&len, vec![Obj::Inst(word.clone())], vec![]);
+    if matches!(len, Obj::Int(n) if n == 1) {
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
+    word.args().to_vec()
+}
+
 /// `ReprPrinter.emptyPrinter(o)`; `print` is the printer.
 pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
     match o {
         Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
-            // _print_tuple: a word of one letter is its own first item
-            let len = dispatch::object("builtins.len", false);
-            let len = dispatch::call(&len, vec![o.clone()], vec![]);
-            if matches!(len, Obj::Int(n) if n == 1) {
-                raise(
-                    ErrorKind::RecursionError,
-                    "maximum recursion depth exceeded",
-                );
-            }
-            let items: Vec<String> = i.args().iter().map(print).collect();
+            let items: Vec<String> = word_items(i).iter().map(print).collect();
             return format!("({})", items.join(", "));
         }
         Obj::Inst(i) if i.class_name() == "Prufer" => {

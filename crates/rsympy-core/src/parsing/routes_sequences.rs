@@ -250,7 +250,7 @@ fn sympified_sequence(o: &Obj) -> (Expr, bool) {
 }
 
 /// The `limits` argument of the sequence classes.
-fn limits(o: Option<Obj>) -> Limits {
+pub(super) fn limits(o: Option<Obj>) -> Limits {
     let items = match given(o) {
         None => return Limits::Default,
         Some(Obj::Tuple(t)) => t.to_vec(),

@@ -16,7 +16,7 @@ mod inverse;
 mod period;
 mod reciprocal;
 mod rewrites;
-mod special;
+pub mod special;
 mod tan;
 mod taylor;
 
@@ -96,7 +96,7 @@ pub(crate) fn imaginary_unit_as_coefficient(arg: &Expr) -> Option<Expr> {
 
 /// `_peeloff_pi(arg)`: `(rest, n)` with `arg = rest + n*pi` and `2*n` an
 /// integer.
-fn peeloff_pi(arg: &Expr) -> (Expr, Expr) {
+pub fn peeloff_pi(arg: &Expr) -> (Expr, Expr) {
     let mut pi_coeff = s::zero();
     let mut rest_terms = Vec::new();
     for a in arg.add_args() {

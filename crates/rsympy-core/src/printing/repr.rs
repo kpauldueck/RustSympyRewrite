@@ -257,7 +257,7 @@ impl ReprPrinter {
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             o if let Some(t) = self.print_old_ring(o) => t,
-            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(true),
+            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(false),
             _ => return None,
         })
     }

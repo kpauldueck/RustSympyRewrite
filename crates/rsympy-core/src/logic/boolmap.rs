@@ -143,10 +143,10 @@ pub fn truth_table(expr: &Expr, variables: &[Expr]) -> Vec<(Vec<i64>, Expr)> {
 /// A fingerprint of `_finger`: how often the symbol is an argument, a
 /// negated one, an argument of an inner function, a negated one there, and
 /// `(size, number of Nots, count)` of the inner functions with it.
-type Finger = ([i64; 4], Vec<(usize, usize, i64)>);
+pub type Finger = ([i64; 4], Vec<(usize, usize, i64)>);
 
 /// `_finger(eq)`: the symbols of `eq` by fingerprint.
-fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
+pub fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
     // d: the counts, and those of inner functions by (size, Nots)
     type Counts = ([i64; 4], PyDict<(usize, usize), i64>);
     let mut d: PyDict<Expr, Counts> = eq

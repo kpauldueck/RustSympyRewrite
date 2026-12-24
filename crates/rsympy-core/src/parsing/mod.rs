@@ -46,6 +46,7 @@ mod routes_domains;
 mod routes_galois;
 mod routes_gaps;
 mod routes_groebner;
+mod routes_helpers;
 mod routes_hooks;
 pub(crate) mod routes_integrals;
 mod routes_isolation;

@@ -530,6 +530,9 @@ impl LatexPrinter {
                 r"\text{{Domain: }}{}",
                 self.print(&crate::stats::rv::as_boolean(e))
             ),
+            "_print_DFT" | "_print_IDFT" => {
+                format!(r"\text{{{}}}_{{{}}}", e.class_name(), self.print(e.arg(0)))
+            }
             "_print_Expectation" => {
                 format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
             }
