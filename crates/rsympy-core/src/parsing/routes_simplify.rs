@@ -4,7 +4,7 @@
 use crate::cse;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::powsimp;
 use crate::radsimp;
 use crate::sqrtdenest;
@@ -21,11 +21,29 @@ fn one(mut args: Args, name: &'static str) -> Expr {
     sympify_expr(&e.expect("required"))
 }
 
+/// `simplify(expr)` where nothing is left to do: `expr` is an atom, or a
+/// matrix of atoms. The rest of `simplify` is not ported.
+fn simplify_simple(args: &Args) -> Option<Obj> {
+    let ([o], []) = (&args.pos[..], &args.kw[..]) else {
+        return None;
+    };
+    let atom = |e: &Expr| e.args().is_empty() && e.is_a(Tag::Expr);
+    let o = super::eval::sympify(o);
+    match super::matobj::matrix(&o) {
+        // MatrixBase._eval_simplify: each entry, in a new matrix
+        Some(m) => m.flat().iter().all(atom).then(|| super::matobj::wrap(m)),
+        None => atom(o.as_expr()?).then_some(o),
+    }
+}
+
 /// Calls the SymPy function called `target`.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.simplify.") else {
         return Err(args);
     };
+    if name == "simplify.simplify" {
+        return simplify_simple(&args).ok_or(args);
+    }
     Ok(match name {
         "radsimp.radsimp" => {
             let [e, symbolic, max_terms] = args.bind(["expr", "symbolic", "max_terms"], 1);
