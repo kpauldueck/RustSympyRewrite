@@ -15302,7 +15302,7 @@
     }
    ],
    "out": {
-    "error": "AttributeError"
+    "str": "Equality(Function('f')(Symbol('x')), Add(Mul(Symbol('C5'), exp(Mul(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(0))))), Mul(Add(Mul(Symbol('C1'), sin(Mul(Symbol('x'), im(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(1)))))), Mul(Symbol('C2'), cos(Mul(Symbol('x'), im(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(1))))))), exp(Mul(Symbol('x'), re(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(1)))))), Mul(Add(Mul(Symbol('C3'), sin(Mul(Symbol('x'), im(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(3)))))), Mul(Symbol('C4'), cos(Mul(Symbol('x'), im(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(3))))))), exp(Mul(Symbol('x'), re(ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-1), Dummy('x', dummy_index=0))), Integer(3))))))))"
    }
   },
   {
@@ -21514,7 +21514,7 @@
     }
    ],
    "out": {
-    "error": "AttributeError"
+    "str": "Equality(Function('f')(Symbol('x')), Add(Mul(Symbol('C1'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-2), Pow(Dummy('x', dummy_index=0), Integer(3)), Mul(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(2)))), Integer(0)))), Mul(Symbol('C2'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-2), Pow(Dummy('x', dummy_index=0), Integer(3)), Mul(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(2)))), Integer(1)))), Mul(Symbol('C3'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-2), Pow(Dummy('x', dummy_index=0), Integer(3)), Mul(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(2)))), Integer(2))))))"
    }
   },
   {
