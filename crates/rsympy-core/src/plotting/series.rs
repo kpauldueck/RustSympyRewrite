@@ -1908,7 +1908,11 @@ fn symbolic_poles(s: &V) -> Vec<f64> {
     let range = s.attr("ranges").at(0).items();
     let ends = [&range[1], &range[2]].map(|x| f("nsimplify", args![x]));
     let interval = f("Interval", args![ends[0], ends[1]]);
-    let res = f("continuous_domain", args![expr, range[0], interval]);
+    let res = call(
+        "sympy.calculus.util.continuous_domain",
+        args![expr, range[0], interval],
+        vec![],
+    );
     let res = res.m("simplify", vec![]);
     if res == interval {
         return vec![];

@@ -1713,7 +1713,12 @@ impl FactorTerms {
             p = crate::add::from_args(list_args, None);
             p = via::xreplace(&gcd_terms(&p, true, self.clear, self.fraction), &special);
         } else if !p.args().is_empty() {
-            p = p.func(p.args().iter().map(|a| self.run(a)).collect());
+            let args: Vec<Expr> = p.args().iter().map(|a| self.run(a)).collect();
+            // (SymPy's cache of Mul finds the old `p` again, with all that it
+            // has besides its args: a Quantity made with is_prefixed=True)
+            if args.as_slice() != p.args() {
+                p = p.func(args);
+            }
         }
         keep_coeff(&cont, &p, self.clear, self.sign)
     }
