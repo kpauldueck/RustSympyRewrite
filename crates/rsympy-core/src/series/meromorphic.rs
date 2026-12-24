@@ -122,7 +122,7 @@ fn function_is_meromorphic(e: &Expr, x: &Expr, a: &Expr) -> Option<bool> {
     if !yes(eval_is_meromorphic(arg, x, a)) {
         return None;
     }
-    fuzzy_not(is_singular(e, &arg.subs(x, a)))
+    fuzzy_not(is_singular(e.cls(), &arg.subs(x, a)))
 }
 
 /// `cls._singularities` of a function class.
@@ -133,11 +133,12 @@ enum Singularities {
     At(Vec<Expr>),
 }
 
-/// `type(e)._singularities`.
-fn singularities(e: &Expr) -> Singularities {
+/// `cls._singularities`.
+fn singularities(c: C) -> Singularities {
+    let is_a = |tag: Tag| crate::generated::CLASSES[c as usize].tags >> tag as u8 & 1 == 1;
     let zoo = s::complex_infinity;
     let i = s::imaginary_unit;
-    Singularities::At(match e.cls() {
+    Singularities::At(match c {
         // non-holomorphic
         C::Re | C::Im | C::Sign | C::Abs | C::Arg | C::Conjugate => {
             return Singularities::Known(Some(true));
@@ -147,18 +148,18 @@ fn singularities(e: &Expr) -> Singularities {
         C::LambertW => vec![-power::from_args(&s::exp1(), &s::negative_one()), zoo()],
         C::Atan | C::Acot => vec![i(), -i()],
         C::Gamma | C::Sinc => vec![zoo()],
-        _ if e.is_a(Tag::ExpBase) || e.is_a(Tag::TrigonometricFunction) => vec![zoo()],
-        _ if e.is_a(Tag::InverseTrigonometricFunction) => {
+        _ if is_a(Tag::ExpBase) || is_a(Tag::TrigonometricFunction) => vec![zoo()],
+        _ if is_a(Tag::InverseTrigonometricFunction) => {
             vec![s::one(), s::negative_one(), s::zero(), zoo()]
         }
         _ => return Singularities::Known(None),
     })
 }
 
-/// `type(e).is_singular(a)`: whether `a` is an essential singularity or a
+/// `cls.is_singular(a)`: whether `a` is an essential singularity or a
 /// branch point, or the function is not holomorphic.
-fn is_singular(e: &Expr, a: &Expr) -> Option<bool> {
-    match singularities(e) {
+pub fn is_singular(c: C, a: &Expr) -> Option<bool> {
+    match singularities(c) {
         Singularities::Known(v) => v,
         Singularities::At(points) => fuzzy_or(points.iter().map(|p| {
             if p.is_cls(C::ComplexInfinity) {

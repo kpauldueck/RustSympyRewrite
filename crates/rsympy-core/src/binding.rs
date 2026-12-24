@@ -14,11 +14,16 @@ use crate::py::PyDict;
 use crate::symbol::{dummy, symbol};
 
 /// `hasattr(e, 'bound_symbols')`: `Lambda` (and `IdentityFunction`),
-/// `Subs`, `ConditionSet` and the `ExprWithLimits` (`Integral`, `Sum`, `Product`).
+/// `Subs`, `ConditionSet`, `ArrayComprehension` and the `ExprWithLimits` (`Integral`, `Sum`, `Product`).
 pub(crate) fn has_bound_symbols(e: &Expr) -> bool {
     matches!(
         e.cls(),
-        C::Lambda | C::IdentityFunction | C::Subs | C::ConditionSet
+        C::Lambda
+            | C::IdentityFunction
+            | C::Subs
+            | C::ConditionSet
+            | C::ArrayComprehension
+            | C::ArrayComprehensionMap
     ) || e.is_a(Tag::ExprWithLimits)
 }
 
@@ -26,6 +31,11 @@ pub(crate) fn has_bound_symbols(e: &Expr) -> bool {
 pub fn bound_symbols(e: &Expr) -> Option<Vec<Expr>> {
     match e.cls() {
         C::Lambda | C::IdentityFunction => Some(crate::functions::lambda::variables(e)),
+        C::ArrayComprehension | C::ArrayComprehensionMap => Some(
+            (crate::tensor::array::comprehension::limits(e).iter())
+                .map(|l| l.arg(0).clone())
+                .collect(),
+        ),
         C::Subs => Some(e.arg(1).args().to_vec()),
         C::ConditionSet => Some(crate::sets::conditionset::bound_symbols(e)),
         _ if e.is_a(Tag::ExprWithLimits) => Some(

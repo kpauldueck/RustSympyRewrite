@@ -649,10 +649,15 @@ fn expr_free_symbols(e: &Expr, out: &mut Vec<Expr>) {
         out.extend(inner);
         return;
     }
-    if e.info().area {
-        not_ported(format!("expr_free_symbols of a {}", e.class_name()));
-    }
-    let atomic = e.args().is_empty() && !e.is_a(Tag::Application) || e.is_Symbol();
+    let owner = crate::parsing::members::owner(e.info().path, "expr_free_symbols");
+    let atomic = match owner {
+        Some("sympy.core.expr.Expr") if e.python().is_none() => false,
+        Some("sympy.core.expr.AtomicExpr") => true,
+        _ if e.info().area => {
+            not_ported(format!("expr_free_symbols of a {}", e.class_name()));
+        }
+        _ => e.is_Symbol(),
+    };
     if atomic || matches!(e.cls(), C::Indexed | C::IndexedBase | C::MatrixElement) {
         if e.is_cls(C::MatrixElement) || e.is_a(Tag::MatrixExpr) {
             not_ported("expr_free_symbols of a matrix");

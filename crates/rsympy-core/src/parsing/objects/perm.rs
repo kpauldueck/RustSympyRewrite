@@ -513,7 +513,14 @@ fn static_method(name: &str, args: &mut Args) -> Option<Obj> {
         "from_sequence" => {
             let [i, key] = args.bind(["i", "key"], 1);
             let key = given(key);
-            let i = items(&required(i));
+            let i = required(i);
+            // (`zip(i, range(len(i)))`: the points of a Cycle against the
+            // length of its dict)
+            let len = match &i {
+                Obj::Inst(c) if c.is(CYCLE) => Cycle::read(c).0.len(),
+                _ => usize::MAX,
+            };
+            let i: Vec<Obj> = items(&i).into_iter().take(len).collect();
             let keys: Vec<Obj> = (i.iter())
                 .map(|x| match &key {
                     None => x.clone(),

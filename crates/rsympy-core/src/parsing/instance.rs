@@ -417,6 +417,7 @@ pub fn reset() {
     let kept = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut()));
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
+    crate::tensor::data::reset();
     super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();

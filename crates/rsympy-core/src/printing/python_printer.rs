@@ -6,11 +6,15 @@ use std::rc::Rc;
 
 use super::repr::{ReprPrinter, ReprSettings};
 use super::str::{Derived, StrPrinter, StrSettings};
-use super::{Obj, str_of};
-use crate::error::{ErrorKind, raise};
+use super::{Obj, obj_from_py, str_of};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::generated_codeprinters::{PRINT_NAMES, PYTHON_PRINTER_METHODS, SYMPY_ATTRIBUTES};
+use crate::parsing::Obj as Py;
+use crate::parsing::dispatch;
+use crate::parsing::eval::py_eq;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyrepr::iskeyword;
 
 /// A `PythonPrinter`: the expression as Python code.
@@ -76,21 +80,53 @@ impl Derived for PythonPrinter {
     }
 }
 
+/// `PythonPrinter`, an object that holds its settings.
+pub(crate) static OBJECTS: ObjectArea = ObjectArea {
+    prefix: "sympy.printing.python.PythonPrinter",
+    method: |_, name, obj, args| {
+        Some(match name {
+            "__init__" => {
+                let [settings] = args.bind(["settings"], 0);
+                match settings {
+                    None | Some(Py::None) => {}
+                    Some(Py::Dict(d)) if d.borrow().is_empty() => {}
+                    Some(_) => not_ported("a PythonPrinter with settings"),
+                }
+                let settings = [("order", Py::None), ("perm_cyclic", Py::Bool(true))];
+                let settings = settings.map(|(k, v)| (Py::str(k), v)).to_vec();
+                obj.set("_str", dispatch::object("builtins.str", true));
+                obj.set("_settings", Py::dict(settings));
+                obj.set("_context", Py::dict(vec![]));
+                obj.set("_print_level", Py::Int(0.into()));
+                obj.set("symbols", Py::list(vec![]));
+                obj.set("functions", Py::list(vec![]));
+                Py::None
+            }
+            "doprint" | "_print" => {
+                let [e] = args.bind(["expr"], 1);
+                let p = printer(None, true);
+                let text = p.print_py(&obj_from_py(&e.expect("required")));
+                for (name, new) in [("symbols", &p.symbols), ("functions", &p.functions)] {
+                    let mut all = dispatch::iterate(&obj.get(name));
+                    for s in new.borrow().iter().map(|s| Py::str(s)) {
+                        if !all.iter().any(|o| py_eq(o, &s)) {
+                            all.push(s);
+                        }
+                    }
+                    obj.set(name, Py::list(all));
+                }
+                Py::str(&text)
+            }
+            _ => return None,
+        })
+    },
+    ..ObjectArea::NONE
+};
+
 /// `python(expr)`: Python interpretation of the expression (can be passed
 /// to the exec() function without any modifications).
 pub fn python(o: &Obj, order: Option<String>, perm_cyclic: bool) -> String {
-    let p = Rc::new_cyclic(|me: &std::rc::Weak<PythonPrinter>| {
-        let settings = StrSettings {
-            order: order.clone(),
-            ..StrSettings::default()
-        };
-        PythonPrinter {
-            str: StrPrinter::of_derived(settings, me.clone()),
-            repr: ReprPrinter::of_derived(ReprSettings { order, perm_cyclic }, me.clone()),
-            symbols: RefCell::default(),
-            functions: RefCell::default(),
-        }
-    });
+    let p = printer(order, perm_cyclic);
     let mut expr = p.print_py(o);
     let (symbols, functions) = (p.symbols.borrow(), p.functions.borrow());
     let mut result = String::new();
@@ -147,6 +183,22 @@ pub fn python(o: &Obj, order: Option<String>, perm_cyclic: bool) -> String {
         expr = str_of(&e);
     }
     result + "e = " + &expr
+}
+
+/// `PythonPrinter(settings)`.
+fn printer(order: Option<String>, perm_cyclic: bool) -> Rc<PythonPrinter> {
+    Rc::new_cyclic(|me: &std::rc::Weak<PythonPrinter>| {
+        let settings = StrSettings {
+            order: order.clone(),
+            ..StrSettings::default()
+        };
+        PythonPrinter {
+            str: StrPrinter::of_derived(settings, me.clone()),
+            repr: ReprPrinter::of_derived(ReprSettings { order, perm_cyclic }, me.clone()),
+            symbols: RefCell::default(),
+            functions: RefCell::default(),
+        }
+    })
 }
 
 /// `e.subs(Function(old), Function(new))`.

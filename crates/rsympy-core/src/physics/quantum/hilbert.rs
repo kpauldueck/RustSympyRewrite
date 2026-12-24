@@ -117,6 +117,17 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
                 None => Obj::tuple(vec![v[0].clone(), Obj::Expr(exp)]),
             });
         }
+        ("TensorProductHilbertSpace", "eval") => {
+            let v = spaces(&super::items(&a.pos[0]), "multiplied by");
+            return Some(product_eval(v).map_or(Obj::None, Obj::Expr));
+        }
+        ("DirectSumHilbertSpace", "eval") => {
+            let v = spaces(&super::items(&a.pos[0]), "summed with");
+            return Some(match spread(C::DirectSumHilbertSpace, &v) {
+                (new, true) => Obj::Expr(raw(C::DirectSumHilbertSpace, new)),
+                _ => Obj::None,
+            });
+        }
         _ => return None,
     }
     a.no_more_keywords();
@@ -210,6 +221,12 @@ fn spread(cls: C, v: &[Expr]) -> (Vec<Expr>, bool) {
 
 /// `TensorProductHilbertSpace(*args)`.
 fn product(v: Vec<Expr>) -> Expr {
+    // (`Basic.__new__(cls, *args)`: the args as given)
+    product_eval(v.clone()).unwrap_or_else(|| raw(C::TensorProductHilbertSpace, v))
+}
+
+/// `TensorProductHilbertSpace.eval(args)`.
+fn product_eval(v: Vec<Expr>) -> Option<Expr> {
     let (new_args, recall) = spread(C::TensorProductHilbertSpace, &v);
     // Process all the args, combining equal neighbours into powers
     let one = s::one();
@@ -244,7 +261,7 @@ fn product(v: Vec<Expr>) -> Expr {
     };
     comb.push(last);
     if recall {
-        product(comb)
+        Some(product(comb))
     } else if comb.len() == 1 {
         let e = &comb[0];
         if !is_power(e) {
@@ -253,10 +270,9 @@ fn product(v: Vec<Expr>) -> Expr {
                 format!("'{}' object has no attribute 'base'", e.class_name()),
             );
         }
-        power(e.arg(0), e.arg(1))
+        Some(power(e.arg(0), e.arg(1)))
     } else {
-        // (`Basic.__new__(cls, *args)`: the args as given)
-        raw(C::TensorProductHilbertSpace, v)
+        None
     }
 }
 
