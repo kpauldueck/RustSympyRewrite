@@ -14,7 +14,7 @@ use rsympy_core::simplify::hyperexpand::matrix::Mat;
 use rsympy_core::simplify::hyperexpand::operators::{
     HyperParams, Kind, MeijerParams, Operator, reduce_order, reduce_order_meijer,
 };
-use rsympy_core::simplify::hyperexpand::{plan, recognize};
+use rsympy_core::simplify::hyperexpand::{hyperexpand, plan, recognize, simplify};
 use rsympy_core::{Expr, symbol};
 
 fn items(v: &Value) -> &[Value] {
@@ -135,7 +135,7 @@ fn op(o: &Operator) -> Value {
         Kind::MeijerUnShiftB(p) => ("MeijerUnShiftB", meijer(p)),
         Kind::MeijerUnShiftC(p) => ("MeijerUnShiftC", meijer(p)),
         Kind::MeijerUnShiftD(p) => ("MeijerUnShiftD", meijer(p)),
-        Kind::ReduceOrder { a, b, p } => {
+        Kind::ReduceOrder { a, b, p, .. } => {
             let v = [a.clone(), b.clone(), at_number(p)];
             ("ReduceOrder", v.map(Value::Expr).to_vec())
         }
@@ -210,8 +210,8 @@ fn entry_index(c: &FormulaCollection, key: &HyperFunction) -> usize {
 
 #[test]
 fn vectors() {
-    // the 53 hold special functions that have no class here yet
-    common::run_partial("hyperexpand", 0, |v| {
+    // these need simplify or residue
+    common::run_partial("hyperexpand", 33, |v| {
         let a = |i: usize| &v.args[i];
         match v.op.as_str() {
             "mod1" => Value::Expr(mod1(&v.expr(0))),
@@ -315,6 +315,32 @@ fn vectors() {
             }
             "uppergamma" => found(detect_uppergamma(&g(a(0)))),
             "3113" => found(detect_3113(&g(a(0)))),
+            "simplify" => Value::Expr(simplify(&v.expr(0))),
+            "build" => formula(&recognize::build_hypergeometric_formula(&hyper(a(0)))),
+            "try_lerchphi" => or_none(recognize::try_lerchphi(&hyper(a(0))), |f| formula(&f)),
+            "closed_form" => formula(&Formula::from_closed_form(
+                hyper(a(0)),
+                &v.expr(1),
+                &v.expr(2),
+                &exprs(a(3)),
+            )),
+            "hyperexpand" => {
+                let rewrite = match a(2) {
+                    Value::None => None,
+                    _ => Some(v.str(2)),
+                };
+                let place = match a(3) {
+                    Value::None => None,
+                    _ => Some(v.expr(3)),
+                };
+                let allow_hyper = *a(1) == Value::Bool(true);
+                Value::Expr(hyperexpand(
+                    &v.expr(0),
+                    allow_hyper,
+                    rewrite,
+                    place.as_ref(),
+                ))
+            }
             "matmul" => list(&matrix(a(0)).times(&matrix(a(1))).entries),
             "matadd" => list(&matrix(a(0)).scale(&v.expr(2)).plus(&matrix(a(1))).entries),
             _ => v.unknown_op(),

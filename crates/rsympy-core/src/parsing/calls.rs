@@ -43,20 +43,42 @@ const METHODS: [&str; 11] = [
     "subs",
 ];
 
+/// The keyword arguments of `expand`: `deep`, and the other hints.
+pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
+    let mut deep = true;
+    let mut hints = Hints::default();
+    for (k, v) in &kw {
+        match (k.as_str(), v) {
+            ("deep", v) => deep = v.truthy(),
+            ("modulus", _) => not_ported("expand with a modulus"),
+            (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported("expand with this hint"),
+        }
+    }
+    (deep, hints)
+}
+
 /// Whether [`call_method`] knows the method `name`.
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
+}
+
+/// Whether the class of `e` has the attribute `name`.
+pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
-    let has = ATTRIBUTES
-        .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
-    if !has && e.info().area {
+    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -81,13 +103,38 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return v;
     }
     check_attribute(e, name);
+    if e.is_cls(C::ExprCondPair)
+        && let Some(o) = super::routes_hooks::attribute(e, name)
+    {
+        return o;
+    }
+    if let Some(o) = super::routes_sequences::own_attribute(e, name) {
+        return o;
+    }
+    if e.is_a(Tag::Set)
+        && let Some(o) = super::routes_sets::attribute(e, name)
+    {
+        return o;
+    }
     if routes_gaps::has_method(e, name) {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
+        // What Basic gives the classes of an area that have none of their own
+        // (areas::attribute has looked).
+        if e.info().area {
+            match name {
+                "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+                "subs" | "has" | "xreplace" | "atoms" => {
+                    return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+                }
+                _ => {}
+            }
+        }
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -235,6 +282,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Err(args) => args,
     };
     let e = obj.as_expr().expect("a method of a SymPy object");
+    if super::routes_sequences::has_own_method(e, name) {
+        return super::routes_sequences::call_method(e, name, args);
+    }
     args = match super::routes_matrices::method(e, name, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -259,13 +309,13 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         }
         "subs" => {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
-            if !args.kw.iter().any(|(k, _)| k.starts_with("arg"))
-                && !(1..=2).contains(&args.pos.len())
-            {
-                type_error("subs() takes 1 or 2 positional arguments");
+            if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
+                if args.kw.is_empty() {
+                    type_error("Basic.subs() takes from 2 to 3 positional arguments");
+                }
+                not_ported("subs with a keyword other than simultaneous");
             }
             if let [o, n] = args.pos.as_slice()
-                && args.kw.is_empty()
                 && let Some(pair) = class_pair(o, n)
             {
                 return match crate::subs_class::subs(e, vec![pair], false, simultaneous) {
@@ -273,9 +323,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     // the class took the place of the whole expression
                     SubsItem::Class(_) => n.clone(),
                 };
-            }
-            if !args.kw.is_empty() || args.pos.is_empty() {
-                not_ported("subs called with other than (old, new) or (pairs)");
             }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
@@ -306,6 +353,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
                 }
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Expr(d)] if d.is_cls(C::Dict) => SubsArgs::Unordered(
                     d.args()
                         .iter()
@@ -337,9 +385,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 0,
             );
             // (`quad` is for evalf_table[Integral])
-            if quad.is_some_and(|q| q.truthy()) && e.has_cls(C::Integral) {
-                not_ported("evalf of an Integral with quad");
-            }
+            let quadosc = matches!(&quad, Some(Obj::Str(q)) if &**q == "osc");
             let subs = match subs {
                 None | Some(Obj::None) => None,
                 Some(Obj::Dict(d)) => Some(
@@ -363,6 +409,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 },
             };
             let options = EvalfOptions {
+                subs,
                 maxn: small(maxn, 100),
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
@@ -374,8 +421,8 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ),
                     _ => not_ported("evalf with this chop in evaluated code"),
                 },
+                quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
-                subs,
             };
             let n = small(n, 15);
             Obj::Expr(if name == "n" {

@@ -73,5 +73,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn comb_matches_sympy() {
-    run_partial("comb", 40, dispatch);
+    run_partial("comb", 17, dispatch);
 }

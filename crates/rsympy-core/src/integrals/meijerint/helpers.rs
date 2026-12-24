@@ -15,6 +15,7 @@ use crate::facts::Fact;
 use crate::functions::complexes::{polarify, unpolarify};
 use crate::functions::piecewise::piecewise_fold;
 use crate::generated::{ClassId as C, Tag};
+use crate::integrals::hooks;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -26,9 +27,10 @@ pub(super) fn has_free(e: &Expr, x: &Expr) -> bool {
     e.free_symbols().contains(x)
 }
 
-/// `_has(res, *f)` for classes given by name: whether `res` has one of
+/// `_has(res, *f)`: whether `res` has one of
 /// them; in the case of Piecewise, whether *all* pieces do.
-pub(super) fn has(res: &Expr, f: &[&str]) -> bool {
+pub(super) fn has(res: &Expr, f: &[C]) -> bool {
+    let f: Vec<_> = f.iter().copied().map(Pattern::Class).collect();
     let res = piecewise_fold(res, Some(true));
     if res.is_Piecewise() {
         // (each piece is an ExprCondPair)
@@ -36,10 +38,10 @@ pub(super) fn has(res: &Expr, f: &[&str]) -> bool {
             if i.has_cls(C::Piecewise) {
                 not_ported("meijerint._has of a nested Piecewise");
             }
-            super::gfun::has_named(i, f)
+            crate::basic::has(i, &f)
         });
     }
-    super::gfun::has_named(&res, f)
+    crate::basic::has(&res, &f)
 }
 
 /// `_mytype(f, x)`: a hashable entity describing the type of f.
@@ -431,7 +433,7 @@ pub(super) fn collect_exps(e: &Expr) -> Expr {
     if exps.is_empty() {
         return crate::simptools::collect(&terms, &[], None, false);
     }
-    let result = super::super::pending::collect_exps(&terms, &exps);
+    let result = hooks::collect_exps(&terms, &exps);
     let n = exps.len();
     if n > 1 {
         // every order of up to three; else the rotations, both ways round
@@ -445,7 +447,7 @@ pub(super) fn collect_exps(e: &Expr) -> Expr {
         }
         let mut seen: HashSet<Vec<Expr>> = HashSet::from([exps]);
         for o in orders {
-            if seen.insert(o.clone()) && super::super::pending::collect_exps(&terms, &o) != result {
+            if seen.insert(o.clone()) && hooks::collect_exps(&terms, &o) != result {
                 not_ported("collect in an order that depends on the hash seed");
             }
         }

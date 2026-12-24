@@ -11,6 +11,7 @@
 use rsympy_num::Int;
 
 use crate::construct::raw;
+use crate::containers;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -345,6 +346,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::Method(_) => "method".into(),
         Obj::Py(o) => o.class().rsplit('.').next().expect("a name").into(),
         Obj::Iter(_) => "generator".into(),
+        Obj::SubsSet(_) => "SubsSet".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
         Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
@@ -602,7 +604,7 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `a op b` for two SymPy objects.
-fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
+pub(crate) fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
     if routes_classes::has_operators(a) || routes_classes::has_operators(b) {
         return routes_classes::operator(op, a, b);
     }
@@ -636,11 +638,11 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
 pub fn is_plain(e: &Expr) -> bool {
-    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)) && !e.is_cls(C::Order)
+    e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)
 }
 
 /// Whether the Python object `o` takes part in the operators of `e`, a
-/// container, set or `Order`, as what sympify makes of it.
+/// container or set, as what sympify makes of it.
 fn is_simple_operand(e: &Expr, o: &Obj) -> bool {
     num(o).is_some() && !matches!(o, Obj::Bool(_))
         || matches!(o, Obj::None | Obj::Str(_))
@@ -650,18 +652,19 @@ fn is_simple_operand(e: &Expr, o: &Obj) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
-    if e.is_a(Tag::Set)
-        && matches!(a, Obj::Expr(_))
-        && let Obj::Set(v) | Obj::FrozenSet(v) = o
-    {
-        // (sympify makes a FiniteSet of it)
-        let v = v.iter().map(sympify_strict).collect();
-        return Obj::Expr(expr_binop(op, e, &crate::sets::finite_set(v)));
+    let left = matches!(a, Obj::Expr(_));
+    if e.is_a(Tag::SeqBase) && !(op == Kind::Mod && !left) {
+        return super::routes_sequences::mixed_operator(op == Kind::Sub && !left, e, o);
+    }
+    if e.is_a(Tag::Set) && !e.info().area {
+        return match super::routes_sets::mixed_binop(op, e, o, matches!(a, Obj::Expr(_))) {
+            Some(r) => Obj::Expr(r),
+            None => unsupported(op, a, b),
+        };
     }
     if !is_plain(e) && !is_simple_operand(e, o) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
-    let left = matches!(a, Obj::Expr(_));
     if routes_classes::has_operators(e) && num(o).is_some() {
         let o = sympify_strict(o);
         return Obj::Expr(if left {
@@ -1006,7 +1009,10 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
         return polyobj::unary(op, a);
     }
     if let Obj::Expr(e) = a {
-        if !is_plain(e) && !matches!(e.cls(), C::AccumulationBounds | C::Order) {
+        if e.is_a(Tag::SeqBase) && op == Kind::USub {
+            return Obj::Expr(ops::neg(e)); // (it has no other)
+        }
+        if !is_plain(e) && !e.is_a(Tag::SeqBase) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
         }
         return Obj::Expr(match op {
@@ -1081,7 +1087,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 v
             }
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
-                if !is_plain(e) {
+                if !is_plain(e) && !e.is_a(Tag::SeqBase) {
                     not_ported(format!("{} == a Python number", e.class_name()));
                 }
                 numbers::py_eq(e, &sympify_strict(o))
@@ -1089,7 +1095,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             Obj::PyRange(..) => !e.is_cls(C::Tuple) && numbers::py_eq(e, &sympify_strict(o)),
             // Equal to nothing that sympify makes no expression of.
             Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Ellipsis | Obj::UndefFunction(_)
-                if is_plain(e) =>
+                if is_plain(e) || e.is_a(Tag::SeqBase) =>
             {
                 false
             }
@@ -1099,13 +1105,22 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             // Tuple.__eq__: self.args == other
-            Obj::Tuple(t) if e.is_cls(C::Tuple) => {
+            Obj::Tuple(t) if matches!(e.cls(), C::Tuple | C::ExprCondPair) => {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
+            }
+            // a Tuple, or what cannot be sympified: no Set
+            Obj::Tuple(_) if e.is_a(Tag::Set) => false,
+            // FiniteSet.__eq__: self._args_set == other
+            Obj::Set(v) if e.is_cls(C::FiniteSet) => {
+                let has = |x: &Expr| v.iter().any(|y| py_eq(&Obj::Expr(x.clone()), y));
+                e.args().len() == v.len() && e.args().iter().all(has)
             }
             // no converter for the class of a class
             Obj::None => false,
             Obj::Entry(en) if en.kind == NsKind::Type => false,
+            // Dict.__eq__: self == Dict(other)
+            Obj::Dict(_) if e.is_cls(C::Dict) => *e == sympify_strict(o),
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         _ => match (num(a), num(b)) {
@@ -1232,6 +1247,14 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             _ => type_error("'in <string>' requires string as left operand"),
         },
         Obj::Expr(e) if e.is_cls(C::MatrixSet) => routes_matrices::contained(e, item),
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) => super::dispatch::iterate(container)
+            .iter()
+            .any(|x| py_eq(x, item)),
+        Obj::Expr(e) if crate::accumbounds::is_bounds(e) => {
+            crate::accumbounds::contains(e, &sympify_strict(item))
+        }
+        Obj::Expr(e) if e.is_Order() => crate::order::is_in(&sympify_expr(item), e),
+        Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::is_in(&sympify_strict(item), e),
         Obj::Dict(d) => {
             check_hashable(item);
             d.borrow().iter().any(|(k, _)| py_eq(k, item))
@@ -1257,6 +1280,16 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             type_name(container)
         )),
     }
+}
+
+/// What `e.__ge__(other)` or another ordering method returns, given its
+/// answer as a SymPy object: `frac.__ge__` and `frac.__gt__` end in
+/// `return not(res)`, which is Python's `False`.
+fn python_false(e: &Expr, op: CmpOp, answer: Expr) -> Obj {
+    if e.is_cls(C::Frac) && matches!(op, CmpOp::Ge | CmpOp::Gt) && answer.is_cls(C::BooleanFalse) {
+        return Obj::Bool(false);
+    }
+    Obj::Expr(answer)
 }
 
 /// `a < b` and the other orderings.
@@ -1444,6 +1477,22 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::Entry(e)
+            if name == "make_args"
+                && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if super::routes_hooks::class_attribute(e, name).is_some() => {
+            super::routes_hooks::class_attribute(e, name).expect("just tested")
+        }
+        Obj::Entry(e) if e.target.ends_with(".global_parameters") => {
+            super::routes_hooks::global_parameter(name)
+                .unwrap_or_else(|| not_ported(format!("global_parameters.{name}")))
+        }
+        Obj::Entry(e) if name == "inverse" && super::routes_trig::has_inverse(e) => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
@@ -1508,6 +1557,7 @@ fn singleton(name: &str) -> Obj {
         "true" | "BooleanTrue" => s::true_(),
         "false" | "BooleanFalse" => s::false_(),
         "EmptySet" => s::empty_set(),
+        "EmptySequence" => crate::series::sequences::empty_sequence(),
         "IdentityFunction" => functions::misc::identity_function(),
         "UniversalSet" | "Naturals" | "Naturals0" | "Integers" | "Rationals" | "Reals"
         | "Complexes" => crate::sets::singleton(
@@ -1519,7 +1569,7 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
-fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
         (!matches!(o, Obj::None)).then(|| {
@@ -1604,6 +1654,10 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) || e.is_a(Tag::SeriesBase) => {
+            super::routes_sequences::subscript(e, idx)
+        }
+        Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::subscript(e, idx),
         Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
             Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
@@ -1645,7 +1699,7 @@ pub struct Args {
 
 impl Args {
     /// Arguments for a constructor called from here.
-    pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
+    pub(crate) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
         Args {
             name: String::new(),
             pos,
@@ -1761,6 +1815,20 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
+        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "inverse" => {
+            super::routes_trig::class_inverse(&m.0, args)
+        }
+        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
+            // AssocOp.make_args(expr)
+            let mut args = args;
+            let [e] = args.bind(["expr"], 1);
+            let Some(Obj::Expr(e)) = e else {
+                not_ported("make_args of what is no SymPy object")
+            };
+            let is_add = matches!(&m.0, Obj::Entry(c) if c.target == "sympy.core.add.Add");
+            let args = if is_add { e.add_args() } else { e.mul_args() };
+            Obj::tuple(args.into_iter().map(Obj::Expr).collect())
+        }
         Obj::Method(m)
             if matobj::is_matrix(&m.0)
                 || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) =>
@@ -1777,11 +1845,14 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
+            let Some((left, right)) = calls::interval_method(&m.1) else {
+                return calls::call_method(&m.0, &m.1, args);
+            };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
-            let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(l) if l.is_cls(C::Lambda) => call_lambda(l, args),
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
@@ -1793,6 +1864,31 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
+}
+
+/// `Lambda.__call__(self, *args)`: `xreplace` puts the arguments in as they
+/// are, and every class but the ones that keep Python objects sympifies
+/// them when it is rebuilt.
+fn call_lambda(l: &Expr, args: Args) -> Obj {
+    args.no_more_keywords();
+    let plain =
+        |o: &Obj| matches!(o, Obj::Expr(_)) || num(o).is_some() && !matches!(o, Obj::Bool(_));
+    if !args.pos.iter().all(plain) {
+        return Obj::Expr(functions::lambda::call(l, &args.sympify()));
+    }
+    let exprs: Vec<Expr> = args.pos.iter().map(sympify_strict).collect();
+    let r = functions::lambda::call(l, &exprs);
+    // Lambda(x, x)(1) is the int
+    let body = functions::lambda::expr(l);
+    if body.is_symbol()
+        && let Some(i) = functions::lambda::signature(l)
+            .args()
+            .iter()
+            .rposition(|p| *p == body)
+    {
+        return args.pos[i].clone();
+    }
+    Obj::Expr(r)
 }
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
@@ -2060,7 +2156,31 @@ fn new_node(cls: C, args: Args) -> Expr {
             return raw(cls, a);
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
+        // Dict({k: v, ...}) and Dict((k1, v1), ...)
+        C::Dict if evaluate.is_none() && !unknown => {
+            let pair = |o: &Obj| match o {
+                Obj::Tuple(t) => containers::tuple(t.iter().map(sympify_expr).collect()),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => e.clone(),
+                o => not_ported(format!("Dict of a {}", type_name(o))),
+            };
+            return match args.pos.as_slice() {
+                [d @ Obj::Dict(_)] => sympify_strict(d),
+                [Obj::Expr(d)] if d.is_cls(C::Dict) => d.clone(),
+                v => containers::dict(v.iter().map(pair).collect()),
+            };
+        }
+        C::ExprCondPair if evaluate.is_none() && !unknown => {
+            if let Some(o) = args
+                .pos
+                .iter()
+                .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
+            {
+                not_ported(format!("ExprCondPair of a {}", type_name(o)));
+            }
+            return functions::piecewise::expr_cond_pair_args(&args.sympify());
+        }
         C::Limit if evaluate.is_none() => return new_limit(args),
+        C::Subs if evaluate.is_none() && !unknown => return new_subs(args),
         C::Interval if evaluate.is_none() => {
             let ends = args.bind(["start", "end", "left_open", "right_open"], 2);
             let [start, end, left, right] = ends.map(|o| o.unwrap_or(Obj::Bool(false)));
@@ -2092,13 +2212,15 @@ fn new_node(cls: C, args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
-        C::Integral | C::Sum | C::Product
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
             if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
         {
             let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();
             return crate::concrete::new(cls, &sympify_expr(&args.pos[0]), &limits);
         }
-        C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
+        C::Derivative | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product | C::Order
+            if !unknown =>
+        {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();
             let Some((first, rest)) = a.split_first() else {
@@ -2151,6 +2273,35 @@ fn new_node(cls: C, args: Args) -> Expr {
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
 }
 
+/// `Subs(expr, variables, point)`: a sequence of variables, or one.
+fn new_subs(mut args: Args) -> Expr {
+    let [e, variables, point] = args
+        .bind(["expr", "variables", "point"], 3)
+        .map(|a| a.expect("required"));
+    let sequence = |o: &Obj| match o {
+        Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Expr(t) if t.is_cls(C::Tuple) => t.args().to_vec(),
+        Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) => vec![sympify_expr(o)],
+        o => not_ported(format!("Subs with a {}", type_name(o))),
+    };
+    let (variables, point) = (sequence(&variables), sequence(&point));
+    crate::subs_node::subs_seq(&sympify_expr(&e), variables, point)
+}
+
+/// The `dir` argument of a limit as `Limit.__new__` sees it: a str is the
+/// Symbol of that name, and what is neither a str nor a Symbol becomes an
+/// Integer, to be refused there (with a TypeError, unless `z0` is an
+/// infinity, which has just one direction).
+pub(super) fn direction(dir: Option<Obj>) -> Expr {
+    match dir {
+        None => crate::symbol::symbol("+"),
+        Some(Obj::Str(dir)) => crate::symbol::symbol(&dir),
+        Some(Obj::Expr(dir)) => dir,
+        Some(_) => s::zero(),
+    }
+}
+
 /// One of the `*symbols` of `Integral(function, *symbols)`: a Python tuple
 /// or list may hold `None`.
 pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
@@ -2172,12 +2323,7 @@ pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
 fn new_limit(mut args: Args) -> Expr {
     let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 3);
     let [e, z, z0] = [e, z, z0].map(|a| sympify_expr(&a.expect("required")));
-    match dir {
-        None => crate::limit::limit(&e, &z, &z0, "+"),
-        Some(Obj::Str(dir)) => crate::limit::limit(&e, &z, &z0, &dir),
-        Some(Obj::Expr(dir)) if dir.is_Symbol() => crate::limit::new(&e, &z, &z0, &dir),
-        Some(other) => not_ported(format!("Limit with a {} as dir", type_name(&other))),
-    }
+    crate::limit::new(&e, &z, &z0, &direction(dir))
 }
 
 /// `Symbol(name, **assumptions)`.

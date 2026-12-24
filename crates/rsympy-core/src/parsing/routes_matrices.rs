@@ -344,7 +344,7 @@ fn slice_key(o: &Obj, size: &Expr) -> others::Key {
 }
 
 /// `e[key]` of a matrix expression.
-pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
+pub(crate) fn subscript(e: &Expr, key: &Obj) -> Obj {
     let slices = |k: &Obj| matches!(k, Obj::Slice(_));
     let sliced = slices(key) || matches!(key, Obj::Tuple(t) if t.iter().any(slices));
     let (rows, cols) = if e.is_cls(C::DiagonalOf) && !sliced {
@@ -521,7 +521,7 @@ pub(super) fn contained(set: &Expr, other: &Obj) -> bool {
 }
 
 /// `e.name`, or `None` where the ordinary rules apply.
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if !is_ours(e) {
         return None;
     }
@@ -606,7 +606,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
 
 /// `e.name(...)` of a matrix expression; gives the arguments back where
 /// the ordinary rules apply.
-pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
+pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     if !is_ours(e) || !METHODS.contains(&name) {
         return Err(args);
     }
@@ -774,7 +774,7 @@ pub(super) fn kind_attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (Obj::Expr(e), "kind") => Some(kind_obj(kind::kind(e))),
         (Obj::Matrix(m), "kind") => Some(kind_obj(kind::matrix_kind(&m.borrow()))),
         (Obj::Kind(k), "element_kind") => Some(match &**k {
-            Kind::Matrix(k) | Kind::Set(Some(k)) => kind_obj((**k).clone()),
+            Kind::Matrix(k) | Kind::Vector(k) | Kind::Set(Some(k)) => kind_obj((**k).clone()),
             Kind::Set(None) => Obj::None,
             Kind::Tuple(v) => Obj::tuple(v.iter().cloned().map(kind_obj).collect()),
             _ => raise(ErrorKind::AttributeError, "element_kind"),
@@ -787,6 +787,7 @@ pub(super) fn kind_attribute(obj: &Obj, name: &str) -> Option<Obj> {
 pub(super) fn kind_call(target: &str, args: &Args) -> Option<Obj> {
     let name = match target {
         "sympy.matrices.kind.MatrixKind" => "MatrixKind",
+        "sympy.vector.kind.VectorKind" => "VectorKind",
         "sympy.core.containers.TupleKind" => "TupleKind",
         "sympy.sets.sets.SetKind" => "SetKind",
         _ => return None,
@@ -807,6 +808,8 @@ pub(super) fn kind_call(target: &str, args: &Args) -> Option<Obj> {
         ("TupleKind", _) => Kind::Tuple(kinds),
         ("MatrixKind", []) => Kind::Matrix(Box::new(Kind::Number)),
         ("MatrixKind", [k]) => Kind::Matrix(Box::new(k.clone())),
+        ("VectorKind", []) => Kind::Vector(Box::new(Kind::Number)),
+        ("VectorKind", [k]) => Kind::Vector(Box::new(k.clone())),
         ("SetKind", []) => Kind::Set(None),
         ("SetKind", [k]) => Kind::Set(Some(Box::new(k.clone()))),
         _ => type_error("takes from 1 to 2 positional arguments"),
@@ -825,6 +828,7 @@ pub(super) fn kind_isinstance(o: &Obj, target: &str) -> Option<bool> {
     Some(match name {
         "Kind" => true,
         "MatrixKind" => matches!(**k, Kind::Matrix(_)),
+        "VectorKind" => matches!(**k, Kind::Vector(_)),
         "TupleKind" => matches!(**k, Kind::Tuple(_)),
         "SetKind" => matches!(**k, Kind::Set(_)),
         _ => not_ported(format!("isinstance with {name}")),

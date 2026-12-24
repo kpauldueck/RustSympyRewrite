@@ -145,6 +145,20 @@ pub enum ErrorKind {
     /// `sympy.integrals.transforms.MellinTransformStripError` (a
     /// `ValueError` subclass).
     MellinTransformStripError,
+    /// `sympy.integrals.risch.NonElementaryIntegralException`, a plain
+    /// `Exception` subclass.
+    NonElementaryIntegralException,
+    // sympy.holonomic.holonomicerrors
+    NotPowerSeriesError,
+    NotHolonomicError,
+    SingularityError,
+    NotHyperSeriesError,
+    /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
+    PoleError,
+    /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
+    GeometryError,
+    /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
+    Undecidable,
     NotPortedYet,
 }
 
@@ -232,6 +246,14 @@ impl ErrorKind {
             ErrorKind::InfeasibleLPError => "InfeasibleLPError",
             ErrorKind::IntegralTransformError => "IntegralTransformError",
             ErrorKind::MellinTransformStripError => "MellinTransformStripError",
+            ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
+            ErrorKind::NotPowerSeriesError => "NotPowerSeriesError",
+            ErrorKind::NotHolonomicError => "NotHolonomicError",
+            ErrorKind::SingularityError => "SingularityError",
+            ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
+            ErrorKind::PoleError => "PoleError",
+            ErrorKind::GeometryError => "GeometryError",
+            ErrorKind::Undecidable => "Undecidable",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -256,9 +278,11 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::Undecidable, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
                     | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
-                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
                     | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
@@ -464,10 +488,12 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>()
-                && !p.is::<rsympy_mpf::ExponentRange>()
-                && !p.is::<rsympy_poly::error::PolyError>()
-            {
+            let quiet = p.is::<SympyError>()
+                || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_poly::error::PolyError>();
+            // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error
+            // is raised.
+            if !quiet || std::env::var_os("RSYMPY_TRACE").is_some() {
                 previous(info);
             }
         }));

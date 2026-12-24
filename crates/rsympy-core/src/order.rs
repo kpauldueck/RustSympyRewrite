@@ -1,21 +1,27 @@
 //! `sympy.series.order.Order`, the `O(...)` of series.
 //!
 //! `Order(expr, ...)` keeps the leading term of `expr`, which in general
-//! takes series expansions and limits. Ported is what a monomial needs: a
-//! product of powers of the variables, with exponents free of them, and
-//! anything without them. The rest raises `NotPortedYet`.
+//! takes series expansions, and `contains` takes limits. A monomial (a
+//! product of powers of the variables, with exponents free of them) needs
+//! neither, and `leading_monomial` and `exponents` say so at once.
 
-use rsympy_num::{Int, Rational};
+use rsympy_num::Rational;
 
+use crate::add::add;
 use crate::basic::{Pattern, SubsArgs, has, subs};
 use crate::compare::{default_sort_key, key_eq, key_lt, py_sort_by};
 use crate::derivative::{pair, unpack2};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::expand::{expand_log, expand_power_base};
 use crate::expr::Expr;
+use crate::functions::{Hints, exp, log};
 use crate::generated::{ClassId as C, Tag};
+use crate::limit::compute_limit;
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
+use crate::series::protocol;
+use crate::sets;
 use crate::symbol::dummy;
 
 /// `Order(expr, *args)`: each of `args` a Tuple `(variable, point)`, or all
@@ -76,7 +82,7 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
         if new_vp.len() == before {
             return expr;
         }
-        not_ported("Order of an Order in more variables");
+        vp = new_vp.into_iter().collect();
     }
 
     if expr.is_cls(C::NaN) {
@@ -118,7 +124,7 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
             }
         };
         let mut args: Vec<Expr> = vp.iter().map(|(v, _)| v.clone()).collect();
-        let mut undo = None;
+        let mut undo = vec![];
         if let [x] = args.as_slice()
             && p0 != s::zero()
             && p0.is_finite() != Some(false)
@@ -136,14 +142,13 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
                 args.iter().zip(&ds).map(|(v, d)| to_zero(v, d)).unzip();
             expr = subs(&expr, SubsArgs::Unordered(there), false);
             args = ds;
-            undo = Some(back);
-            expr = leading_monomial(&expr, &args);
-        } else {
-            expr = leading_monomial(&expr, &args);
+            undo = back;
         }
-        if let Some(back) = undo {
-            expr = subs(&expr, SubsArgs::Unordered(back), false);
-        }
+        expr = match leading_monomial(&expr, &args) {
+            Some(e) => e,
+            None => leading_expr(expr, &args),
+        };
+        expr = subs(&expr, SubsArgs::Unordered(undo), false);
     }
 
     if expr.is_Order() {
@@ -171,11 +176,12 @@ fn free(e: &Expr, args: &[Expr]) -> bool {
     !e.free_symbols().iter().any(|x| args.contains(x))
 }
 
-/// The leading term of `expr` at `args` -> 0 without its constant factor,
-/// for a monomial.
-fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
+/// What the loop in `Order.__new__` gives for a monomial at `args` -> 0:
+/// the leading term without its constant factor. `None` for what is not a
+/// monomial.
+fn leading_monomial(expr: &Expr, args: &[Expr]) -> Option<Expr> {
     if expr == &s::zero() {
-        return expr.clone();
+        return Some(expr.clone());
     }
     if let Some(f) = expr.mul_args().iter().find(|f| !f.is_a(Tag::Expr)) {
         raise(
@@ -193,109 +199,240 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
         && expr.arg(1).is_real() == Some(true)
         && free(expr.arg(1), args)
     {
-        return ops::pow(x, expr.arg(1));
+        return Some(ops::pow(x, expr.arg(1)));
     }
     let free = |e: &Expr| free(e, args);
     if !expr.is_Add() && free(expr) {
         // as_independent(*args)[1]
-        return if expr.is_zero() == Some(true) {
+        return Some(if expr.is_zero() == Some(true) {
             s::zero()
         } else {
             s::one()
-        };
+        });
     }
     let depend: Vec<Expr> = expr.mul_args().into_iter().filter(|f| !free(f)).collect();
     let power = |f: &Expr| {
         args.contains(f)
-            || args.len() == 1 && undefined(f)
             || f.is_Pow()
                 && args.contains(f.arg(0))
                 && free(f.arg(1))
                 && (f.is_commutative() == Some(true) || !expr.is_Mul())
     };
     if expr.is_Add() || depend.is_empty() || !depend.iter().all(power) {
-        if let [x] = args
-            && let Some(power) = leading_power(expr, x)
-        {
-            return power;
-        }
-        not_ported("Order of what is not a monomial (as_leading_term)");
+        return None;
     }
     if expr.is_zero() == Some(true) {
-        return s::zero();
+        return Some(s::zero());
     }
     // (what Expr.as_leading_term does to each result)
-    crate::powsimp::powsimp_deep_exp(&crate::mul::mul(depend))
+    Some(crate::powsimp::powsimp_deep_exp(&crate::mul::mul(depend)))
 }
 
-/// The exponent and the coefficient of the leading term at `x` -> 0 of a sum
-/// of integer powers of `x`, times powers of exp, sin and cos of such sums
-/// that vanish at 0. The coefficients are polynomials in other symbols (for
-/// them, "expands to zero" decides whether they vanish). SymPy factors a
-/// sum and multiplies the leading terms, which gives the same power.
-fn leading(expr: &Expr, x: &Expr) -> Option<(Int, Expr)> {
-    let plain = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
-    let mut lowest: Option<(Int, Vec<Expr>)> = None;
-    for term in plain(expr).add_args() {
-        let mut n = Int::from(0);
-        let mut coeff = Vec::new();
-        for f in term.mul_args() {
-            let (base, k) = if f.is_Pow() && f.arg(1).is_Integer() {
-                (f.arg(0).clone(), f.arg(1).p())
-            } else {
-                (f.clone(), Int::from(1))
+/// Whether a sum has one term for each monomial in `args` (with Rational
+/// exponents), times numbers and powers of symbols that are not zero.
+fn is_sum_of_monomials(expr: &Expr, args: &[Expr]) -> bool {
+    let simple = |f: &Expr| {
+        let b = if f.is_Pow() && f.arg(1).is_Rational() {
+            f.arg(0)
+        } else {
+            f
+        };
+        (b.is_symbol() || b.is_Rational() || b.is_NumberSymbol() || b.is_cls(C::ImaginaryUnit))
+            && b.is_commutative() == Some(true)
+            && b.is_zero() != Some(true)
+    };
+    let mut seen: Vec<Vec<Rational>> = Vec::new();
+    expr.args().iter().all(|t| {
+        let (coeff, monomial): (Vec<Expr>, Vec<Expr>) =
+            t.mul_args().into_iter().partition(|f| free(f, args));
+        let exps = exponents(&crate::mul::mul(monomial), args);
+        coeff.iter().all(simple)
+            && exps.is_some_and(|x| {
+                let new = !seen.contains(&x);
+                seen.push(x);
+                new
+            })
+    })
+}
+
+/// `expr.factor()` for a sum. Of a sum of monomials it is not needed: for
+/// one variable, the leading term is that of the lowest power however the
+/// sum is factored, and for several, `expand` undoes the factoring.
+fn factor_sum(expr: &Expr, args: &[Expr]) -> Expr {
+    if is_sum_of_monomials(expr, args) {
+        return expr.clone();
+    }
+    crate::polyhooks::factor(expr)
+}
+
+/// `expr.as_leading_term(*args)`.
+fn as_leading_term(expr: &Expr, args: &[Expr]) -> Expr {
+    let mut c = expr.clone();
+    for x in args {
+        c = protocol::as_leading_term(&c, x, None, &s::zero());
+    }
+    c
+}
+
+/// `Order.__new__` from the substitution of the point on: the expression
+/// for `O(expr)` at `args` -> 0.
+fn leading_expr(mut expr: Expr, args: &[Expr]) -> Expr {
+    if expr.is_Add() {
+        expr = factor_sum(&expr, args);
+    }
+    if args.len() > 1 {
+        // XXX: better way?  We need this expand() to
+        // workaround e.g: expr = x*(x + y).
+        // (x*(x + y)).as_leading_term(x, y) currently returns
+        // x*y (wrong order term!).  That's why we want to deal with
+        // expand()'ed expr (handled in "if expr.is_Add" branch below).
+        expr = expr.expand(true, &Hints::default());
+    }
+    loop {
+        let old_expr = expr.clone();
+        if expr.is_Add() {
+            let lst = extract_leading_order(&expr, args, None);
+            expr = add(lst.iter().map(|(_, f)| f.arg(0).clone()).collect());
+        } else if expr.truthy() {
+            expr = match catch_kind(ErrorKind::PoleError, || as_leading_term(&expr, args)) {
+                Some(lt) => lt,
+                None => leading_of_parts(&expr, args),
             };
-            if base == *x {
-                n = &n + &k;
-            } else if matches!(base.cls(), C::Exp | C::Sin | C::Cos) {
-                let (m, c) = leading(base.arg(0), x)?;
-                if m < Int::from(1) {
-                    return None;
-                }
-                if base.is_cls(C::Sin) {
-                    n = &n + &(&m * &k);
-                    coeff.push(ops::pow(&c, &Expr::integer(k)));
-                }
-            } else if f.is_commutative() == Some(true)
-                && !f.free_symbols().contains(x)
-                && f.is_polynomial(&[]) == Some(true)
-            {
-                coeff.push(f);
-            } else {
-                return None;
-            }
+            expr = normalize(&expr, args);
         }
-        let c = crate::mul::mul(coeff);
-        match &mut lowest {
-            Some((m, cs)) if *m == n => cs.push(c),
-            Some((m, _)) if *m < n => {}
-            _ => lowest = Some((n, vec![c])),
+        if expr == old_expr {
+            return expr;
         }
     }
-    let (n, cs) = lowest?;
-    let c = plain(&crate::add::add(cs));
-    // (a symbol can be known to be zero)
-    (c != s::zero() && c.is_zero() != Some(true)).then_some((n, c))
 }
 
-/// The leading power of `x` in `expr`: Rational powers of `x` times what
-/// [`leading`] takes.
-fn leading_power(expr: &Expr, x: &Expr) -> Option<Expr> {
-    let (powers, rest): (Vec<Expr>, Vec<Expr>) = expr
+/// The part of `Order.__new__` for an expression that has no leading term
+/// (`as_leading_term` raises `PoleError`).
+fn leading_of_parts(expr: &Expr, args: &[Expr]) -> Expr {
+    if expr.is_Function() || expr.args().iter().all(Expr::is_Function) {
+        // It is not possible to simplify an expression
+        // containing only functions (which raise error on
+        // call to leading term) further
+        return expr.clone();
+    }
+    let at_zero = || -> Vec<Expr> { args.iter().map(|x| pair(x, &s::zero())).collect() };
+    let orders: Vec<Expr> = expr
+        .args()
+        .iter()
+        .map(|arg| {
+            let lt = catch_kind(ErrorKind::PoleError, || as_leading_term(arg, args))
+                .unwrap_or_else(|| arg.clone());
+            if args.contains(&lt) {
+                order(&lt, &at_zero())
+            } else {
+                order(&lt, &[])
+            }
+        })
+        .collect();
+    // (expr is no Add here)
+    if expr.is_Mul() {
+        crate::mul::mul(orders.iter().map(|a| a.arg(0).clone()).collect())
+    } else if expr.is_Pow() {
+        exp(&ops::mul(expr.arg(1), &log(expr.arg(0))))
+    } else {
+        expr.clone()
+    }
+}
+
+/// What `Order.__new__` does to each leading term: the constant factor
+/// and the signs of the variable go.
+fn normalize(expr: &Expr, args: &[Expr]) -> Expr {
+    // It would probably be better to handle this somewhere
+    // else. This is needed for a testcase in which there is a
+    // symbol with the assumptions zero=True.
+    let mut expr = if expr.is_zero() == Some(true) {
+        s::zero()
+    } else {
+        let deps: Vec<Pattern> = args.iter().cloned().map(Pattern::Expr).collect();
+        expr.as_independent(&deps, Some(false)).1
+    };
+    expr = expand_power_base(&expr, true, false);
+    expr = expand_log(&expr, true, false, false);
+
+    let [x] = args else {
+        return expr;
+    };
+    // The definition of O(f(x)) symbol explicitly stated that
+    // the argument of f(x) is irrelevant.  That's why we can
+    // combine some power exponents (only "on top" of the
+    // expression tree for f(x)), e.g.:
+    // x**p * (-x)**q -> x**(p+q) for real p, q.
+    let minus_x = ops::neg(x);
+    let is_x = |b: &Expr| b == x || *b == minus_x;
+    let real = |q: &Expr| q.is_real() == Some(true);
+    // (b**r)**q -> x**(r*q)
+    let nested = |b: &Expr, q: &Expr| -> Option<Expr> {
+        let (b, r) = (b.arg(0), b.arg(1));
+        (is_x(b) && real(r)).then(|| ops::pow(x, &ops::mul(r, q)))
+    };
+    let margs = expr
+        .as_independent(&[Pattern::Expr(x.clone())], Some(false))
+        .1
         .mul_args()
         .into_iter()
-        .partition(|f| f.is_Pow() && f.arg(0) == x && f.arg(1).is_Rational());
-    let (n, _) = leading(&crate::mul::mul(rest), x)?;
-    let mut all = powers;
-    all.push(ops::pow(x, &Expr::integer(n)));
-    Some(crate::mul::mul(all))
+        .map(|t| {
+            if !t.is_Pow() {
+                return t;
+            }
+            let (b, q) = (t.arg(0), t.arg(1));
+            let new = if is_x(b) && real(q) && !q.has(x) {
+                Some(ops::pow(x, q))
+            } else if b.is_Pow() && !b.arg(1).has(x) {
+                nested(b, q)
+            } else if b.is_Mul() && b.arg(0).is_cls(C::NegativeOne) {
+                let b = ops::neg(b);
+                if b.is_Pow() && !b.arg(1).has(x) {
+                    nested(&b, q)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            new.unwrap_or(t)
+        })
+        .collect();
+    crate::mul::mul(margs)
 }
 
-/// Whether `f` is a function with an undefined class, or an integer power
-/// of one: it is its own leading term, and has no limits.
-fn undefined(f: &Expr) -> bool {
-    let is_undef = |e: &Expr| e.is_a(Tag::AppliedUndef);
-    is_undef(f) || f.is_Pow() && is_undef(f.arg(0)) && f.arg(1).is_Integer()
+/// `Add.extract_leading_order(symbols, point)`: the terms no other term
+/// dominates, each with its Order.
+pub fn extract_leading_order(
+    e: &Expr,
+    symbols: &[Expr],
+    point: Option<&[Expr]>,
+) -> Vec<(Expr, Expr)> {
+    let zeros = vec![s::zero(); symbols.len()];
+    let point = point.filter(|p| !p.is_empty()).unwrap_or(&zeros);
+    let vp: Vec<Expr> = symbols.iter().zip(point).map(|(v, p)| pair(v, p)).collect();
+    let seq: Vec<(Expr, Expr)> = e
+        .args()
+        .iter()
+        .map(|f| (f.clone(), order(f, &vp)))
+        .collect();
+    let mut lst: Vec<(Expr, Expr)> = Vec::new();
+    for (ef, of) in seq {
+        if lst
+            .iter()
+            .any(|(_, o)| contains(o, &of) == Some(true) && *o != of)
+        {
+            continue;
+        }
+        let mut new_lst = vec![(ef, of.clone())];
+        for (e, o) in lst {
+            if contains(&of, &o) == Some(true) && o != of {
+                continue;
+            }
+            new_lst.push((e, o));
+        }
+        lst = new_lst;
+    }
+    lst
 }
 
 /// The exponents of a monomial with Rational exponents in `vars`, times a
@@ -321,7 +458,62 @@ fn exponents(e: &Expr, vars: &[Expr]) -> Option<Vec<Rational>> {
     Some(out)
 }
 
-/// `o.contains(expr)`: whether `expr` is in `O(...)`.
+/// Whether `O(symbol**p)` at `point` contains `O(other)`, for `other` a
+/// power of the same symbol times a constant; `None` when that is not what
+/// they are or the exponents do not decide.
+fn contains_power(slf: &Expr, symbol: &Expr, point: &Expr, other: &Expr) -> Option<bool> {
+    if !slf.is_Pow() {
+        return None;
+    }
+    let other = other
+        .as_independent(&[Pattern::Expr(symbol.clone())], Some(false))
+        .1;
+    if !(other.is_Pow() && other.arg(0) == symbol && slf.arg(0) == symbol) {
+        return None;
+    }
+    let d = ops::sub(slf.arg(1), other.arg(1));
+    if point.is_infinite() == Some(true) {
+        d.is_nonnegative()
+    } else if point.is_zero() == Some(true) {
+        d.is_nonpositive()
+    } else {
+        raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 'rv' where it is not associated with a value",
+        )
+    }
+}
+
+/// `Limit(ratio, symbol, point).doit(heuristics=False) != 0`, `None` when
+/// the limit is not found.
+fn limit_is_nonzero(ratio: &Expr, symbol: &Expr, point: &Expr, all: &[Expr]) -> Option<bool> {
+    // a monomial needs no series
+    if (*point == s::zero() || *point == s::infinity())
+        && *ratio != s::zero()
+        && let Some(exps) = exponents(ratio, all)
+    {
+        let i = all
+            .iter()
+            .position(|w| w == symbol)
+            .expect("a common symbol");
+        let zero = Rational::from(0);
+        if exps[i] != zero && ratio != symbol {
+            // the limit would use a Dummy, which counts for the names of later ones
+            crate::ctx::next_dummy_index();
+        }
+        return Some(if *point == s::zero() {
+            exps[i] <= zero
+        } else {
+            exps[i] >= zero
+        });
+    }
+    let l = crate::limit::limit(ratio, symbol, point, "+")
+        .doit(&Hints::flags(&[("heuristics", false)]));
+    (!l.is_cls(C::Limit)).then(|| l != s::zero())
+}
+
+/// `o.contains(expr)`: whether `expr` is in `O(...)`; `None` when that
+/// cannot be told (for example when they have different symbols).
 pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
     if expr.is_zero() == Some(true) {
         return Some(true);
@@ -342,8 +534,15 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
             // O(1) + O(1), O(1) + O(1, x), etc.
             return Some(expr.args()[1..].iter().all(|x| o.args()[1..].contains(x)));
         }
-        if other.is_Add() || slf.is_Add() {
-            not_ported("Order.contains of a sum");
+        if other.is_Add() {
+            return Some(other.args().iter().all(|x| contains(o, x) == Some(true)));
+        }
+        if slf.is_Add() && point.is_zero() == Some(true) {
+            return Some(
+                slf.args()
+                    .iter()
+                    .any(|x| contains(&order(x, &o.args()[1..]), expr) == Some(true)),
+            );
         }
         let common: Vec<Expr> = if !vp.is_empty() && !evp.is_empty() {
             vp.iter()
@@ -356,85 +555,42 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
         if common.is_empty() {
             return None;
         }
-        // sign of the exponents that tend to infinity at the point
-        let up = if point == s::zero() {
-            false
-        } else if point == s::infinity() {
-            true
-        } else {
-            not_ported("Order.contains at this point (needs limits)")
-        };
         if let [(symbol, _)] = vp.as_slice()
-            && slf.is_Pow()
             && vp == evp
+            && let Some(rv) = contains_power(slf, symbol, &point, other)
         {
-            let other = other
-                .as_independent(&[Pattern::Expr(symbol.clone())], Some(false))
-                .1;
-            if other.is_Pow() && other.arg(0) == symbol && slf.arg(0) == symbol {
-                let d = ops::sub(slf.arg(1), other.arg(1));
-                let rv = if up {
-                    d.is_nonnegative()
-                } else {
-                    d.is_nonpositive()
-                };
-                if rv.is_some() {
-                    return rv;
-                }
-            }
+            return Some(rv);
         }
-        // Limit(ratio, s, point) != 0 for each common symbol
         let all: Vec<Expr> = vp
             .iter()
             .chain(evp.iter().filter(|x| !vp.contains(x)))
             .map(|(v, _)| v.clone())
             .collect();
         let ratio = crate::powsimp::powsimp_deep_exp(&ops::div(slf, other));
-        if ratio == s::zero() {
-            return Some(false);
+        let mut r: Option<bool> = None;
+        for symbol in &common {
+            let l = limit_is_nonzero(&ratio, symbol, &point, &all);
+            if r.is_none() {
+                r = l;
+            } else if r != l {
+                return None;
+            }
         }
-        if let [x] = all.as_slice()
-            && ratio.mul_args().iter().any(undefined)
-            && ratio.mul_args().iter().all(|f| {
-                undefined(f) || exponents(f, &all).is_some() || !f.free_symbols().contains(x)
-            })
-        {
-            // the Limit stays unevaluated
-            return None;
-        }
-        let Some(exps) = exponents(&ratio, &all) else {
-            not_ported("Order.contains (needs limits)")
-        };
-        let nonzero = |v: &Expr| {
-            let i = all.iter().position(|w| w == v).expect("a variable");
-            let zero = Rational::from(0);
-            if up { exps[i] >= zero } else { exps[i] <= zero }
-        };
-        let r = nonzero(&common[0]);
-        return common.iter().all(|v| nonzero(v) == r).then_some(r);
+        return r;
     }
 
     if let [(symbol, _)] = vp.as_slice()
-        && slf.is_Pow()
+        && let Some(rv) = contains_power(slf, symbol, &point, expr)
     {
-        let other = expr
-            .as_independent(&[Pattern::Expr(symbol.clone())], Some(false))
-            .1;
-        if other.is_Pow() && other.arg(0) == symbol && slf.arg(0) == symbol {
-            let d = ops::sub(slf.arg(1), other.arg(1));
-            let rv = if point.is_zero() == Some(true) {
-                d.is_nonpositive()
-            } else if point.is_infinite() == Some(true) {
-                d.is_nonnegative()
-            } else {
-                not_ported("Order.contains at a finite point")
-            };
-            if rv.is_some() {
-                return rv;
-            }
-        }
+        return Some(rv);
     }
     contains(o, &order(expr, &o.args()[1..]))
+}
+
+/// `expr in o`: raises when that cannot be told.
+pub fn is_in(expr: &Expr, o: &Expr) -> bool {
+    contains(o, expr)
+        .unwrap_or_else(|| raise(ErrorKind::TypeError, "contains did not evaluate to a bool"))
 }
 
 /// `Order._eval_subs(old, new)`.
@@ -452,12 +608,21 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             // First, try to substitute self.point in the "new"
             // expr to see if this is a fixed point.
             // E.g.  O(y).subs(y, sin(x))
-            if new.has_cls(C::Order) {
-                not_ported("Order._eval_subs: a value with an Order");
+            if new.has_cls(C::Order)
+                && let Some(o) = protocol::get_o(new)
+            {
+                let to = variables(&o).first().map(|(_, p)| p.clone());
+                let to =
+                    to.unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"));
+                if compute_limit(o.arg(0), &var, &to, "+") == vp[i].1 {
+                    return Some(order_at(&newexpr, vec![(var, to)]));
+                }
             }
-            let point = new.subs(&var, &vp[i].1);
+            let mut point = new.subs(&var, &vp[i].1);
             if point != vp[i].1 {
-                not_ported("Order._eval_subs: solveset for the new point");
+                let d = dummy(None, &[]);
+                let sol = first_solution(&ops::sub(old, &new.subs(&var, &d)), &d);
+                point = compute_limit(&sol, old, &vp[i].1, "+");
             }
             vp[i] = (var, point);
         } else {
@@ -469,6 +634,29 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         return Some(order(&newexpr, &[]));
     }
     Some(order_at(&newexpr, vp))
+}
+
+/// `d.subs(dict(zip((d,), solveset(f, d))))`: the first solution of `f`, or
+/// `d` when there is none.
+fn first_solution(f: &Expr, d: &Expr) -> Expr {
+    if let Some(x) = crate::polyhooks::only_solution(f, d) {
+        return x;
+    }
+    let sol = crate::polyhooks::solveset(f, Some(d), &sets::complexes());
+    let mut items = if sol.is_cls(C::Complement) {
+        // set(e1) - set(e2)
+        let without: Vec<Expr> = sets::iter::iter(sol.arg(1)).collect();
+        let left: Vec<Expr> = sets::iter::iter(sol.arg(0))
+            .filter(|x| !without.contains(x))
+            .collect();
+        if left.len() > 1 {
+            not_ported("the first item of a Python set");
+        }
+        Box::new(left.into_iter())
+    } else {
+        sets::iter::iter(&sol)
+    };
+    items.next().unwrap_or_else(|| d.clone())
 }
 
 /// `Order._eval_derivative(x)`.

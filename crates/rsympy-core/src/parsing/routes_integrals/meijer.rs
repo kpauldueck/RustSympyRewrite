@@ -2,16 +2,18 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::eval::Args;
+use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
+use crate::generated::Tag;
+use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::Obj;
 
 use crate::integrals::meijerint::{self, Cond, Definite, Term};
-use crate::parsing::routes::{basic, expr, flag, pair, sympified};
+use crate::parsing::routes::{basic, expr, flag, given, pair, sympified};
 use crate::simplify::gammasimp;
 
 use super::Method;
 
-pub(super) const METHODS: &[Method] = &[];
+pub(super) const METHODS: &[Method] = &[("gammasimp", |e| e.is_a(Tag::Expr))];
 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
@@ -19,10 +21,44 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             expr(gammasimp::gammasimp(&basic(e, "gammasimp")))
         }
+        "sympy.simplify.combsimp.combsimp" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(crate::simplify::combsimp::combsimp(&basic(e, "combsimp")))
+        }
         "sympy.simplify.gammasimp._gammasimp" => {
             let [e, as_comb] = args.bind(["expr", "as_comb"], 2);
             let e = basic(e, "_gammasimp");
             expr(gammasimp::gammasimp_(&e, flag(as_comb, false)))
+        }
+        "sympy.functions.elementary.complexes.polarify" => {
+            let [e, subs, lift] = args.bind(["eq", "subs", "lift"], 1);
+            let (subs, lift) = (flag(subs, true), flag(lift, false));
+            match polarify(&sympified(e), subs, lift) {
+                (e, None) => expr(e),
+                (e, Some(reps)) => {
+                    let reps = reps.into_iter().map(|(r, s)| (expr(r), expr(s))).collect();
+                    Obj::tuple(vec![
+                        expr(e),
+                        Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(reps))),
+                    ])
+                }
+            }
+        }
+        "sympy.functions.elementary.complexes.unpolarify" => {
+            let [e, subs, exponents_only] = args.bind(["eq", "subs", "exponents_only"], 1);
+            let e = match e {
+                Some(Obj::Bool(b)) => return Ok(Obj::Bool(b)),
+                e => sympified(e),
+            };
+            expr(match given(subs) {
+                None => unpolarify(&e, flag(exponents_only, false)),
+                Some(Obj::Dict(d)) => {
+                    let d = d.borrow();
+                    let pairs = d.iter().map(|(k, v)| (sympify_expr(k), sympify_expr(v)));
+                    unpolarify_subs(&e, pairs.collect())
+                }
+                Some(_) => not_ported("unpolarify with subs that are no dict"),
+            })
         }
         _ => {
             let Some(name) = target.strip_prefix("sympy.integrals.meijerint.") else {
@@ -168,7 +204,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_condsimp" => {
             let [c, first] = args.bind(["cond", "first"], 1);
             if !flag(first, true) {
-                not_ported("_condsimp(first=False)");
+                return Ok(expr(meijerint::condsimp_node(&basic(c, name))));
             }
             expr(meijerint::condsimp(&basic(c, name)))
         }
@@ -246,8 +282,14 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        "gammasimp" => {
+            args.bind::<0>([], 0);
+            expr(gammasimp::gammasimp(e))
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 pub(super) fn attribute(_e: &Expr, _name: &str) -> Option<Obj> {

@@ -31,7 +31,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         C::DotProduct,
         C::MatrixElement,
     ];
-    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+    if e.is_a(Tag::MatrixExpr) && !e.info().area || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
     let deep = crate::derivative::is_deep(hints);
@@ -90,6 +90,15 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "ImageSet" => crate::sets::arith::doit(e),
+        "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
+            crate::stats::symbolic_probability::doit(e, hints)
+        }
+        "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
+        "Gradient" | "Divergence" | "Curl" | "Laplacian" => {
+            crate::vector::operators::operator_doit(e)
+        }
+        "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
+        "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

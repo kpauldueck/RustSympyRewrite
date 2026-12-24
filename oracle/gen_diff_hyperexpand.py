@@ -6,7 +6,7 @@ Writes oracle/diff/core_hyperexpand.json, replayed by
 crates/rsympy-core/tests/diff_hyperexpand.rs: the residue classes and
 invariants of the function descriptors, the order reduction, the plans, the
 search for an origin with the formula it finds, every formula of the
-collections, and the recognised special sums.
+collections, the recognised special sums, and whole expansions.
 
 A Hyper_Function is written as `(ap, bq)`, a G_Function as
 `(an, ap, bm, bq)`, and an operator as `(class name, arguments)`: they are
@@ -16,7 +16,8 @@ recorded while SymPy makes them. The module's own Dummies become Symbols.
 import itertools
 import sys
 
-from sympy import Dummy, Float, I, Matrix, Rational, S, Symbol, pi, sqrt, symbols
+from sympy import (Dummy, Float, I, Matrix, Rational, S, Symbol, cos, exp_polar, log, pi,
+                   simplify, sin, sqrt, symbols)
 from sympy.functions.special import hyper as special
 
 import exprenc
@@ -25,7 +26,7 @@ from exprenc import vector, write
 H = sys.modules["sympy.simplify.hyperexpand"]
 # classes of the formulae that `from sympy import *` does not have
 exprenc._RAW_NS.update({k: exprenc._raw(v) for k, v in vars(special).items()
-                        if k.startswith("HyperRep_")})
+                        if k.startswith("HyperRep_") or k == "TupleArg"})
 HF, GF = H.Hyper_Function, H.G_Function
 a, b, c, x, y, z = symbols("a b c x y z")
 n = Symbol("n", integer=True)
@@ -184,6 +185,139 @@ def buckets(g):
 
 
 # ---------------------------------------------------------------------------
+# whole expansions: (upper, lower) parameters and the argument
+
+F0 = third / 2
+WHOLE = [
+    # 1F0 and 2F1 with elementary answers
+    (((third,), ()), z), (((-half,), ()), x * y), (((x + 1,), ()), z**2),
+    (((1, 1), (2,)), z**3), (((1, 1), (3,)), z), (((1, 2), (4,)), z), (((2, 2), (3,)), z),
+    (((half, 1), (half + 1,)), z**2), (((half, 1), (half + 2,)), z),
+    (((half, 2), (half + 2,)), z), (((half, half), (half + 1,)), z),
+    (((half, half), (half + 2,)), -z), (((-half, half), (half + 1,)), z),
+    (((1, 1), (half,)), z), (((1, 1), (half + 1,)), z), (((1, 2), (half,)), z),
+    (((third, -third), (half,)), z), (((third, 1 - third), (half,)), z),
+    (((third, 2 - third), (half + 1,)), z), (((third, third + half), (half,)), z),
+    (((third, third + half), (2 * third,)), z), (((third, third + half), (2 * third + 1,)), z),
+    (((third, third + half), (half + 1,)), z), (((F0, F0 + half), (2 * F0 + 2,)), z),
+    (((x, x + half), (half,)), z), (((x, x + half), (2 * x,)), z),
+    (((x, x + half), (2 * x + 1,)), z**2), (((x, 1 - x), (half,)), z),
+    (((x, -x), (half,)), z), (((-x, x + 1), (half + 1,)), z),
+    (((half, half), (1,)), z), (((-half, half), (1,)), z), (((-half, -half), (1,)), z),
+    (((half, half + 1), (1,)), z), (((half, half), (2,)), z), (((half + 1, half + 1), (1,)), z),
+    # 3F2 and more
+    (((1, 1, 1), (2, 2)), z), (((1, 1, 1, 1), (2, 2, 2)), z), (((1, 1, 2), (3, 3)), z),
+    (((1, half, half), (half + 1, half + 1)), z), (((1, x), (x + 1,)), z),
+    (((1, x, x), (x + 1, x + 1)), z), (((1, x, y), (x + 1, y + 1)), z),
+    (((2, x), (x + 1,)), z), (((1, third), (third + 1,)), z), (((1, third), (third + 2,)), z),
+    (((2, 2), (1,)), z), (((2, 3), (1,)), z), (((x + 1, 2), (x, 1)), z),
+    (((-half, 1, half), (half + 1, 2)), z), (((half, 1, 1), (half + 1, 2)), z),
+    (((x, y), (a,)), z), (((third, half), (half + third,)), z), (((x, y, 3), (a, 1)), z),
+    (((third,), (half - third, F0)), z), (((x, 2), (y, 1)), z),
+    # 0F1, 1F1
+    (((), ()), -z), (((), (half,)), z), (((), (half + 1,)), -z**2 / 4), (((), (half + 2,)), z),
+    (((), (-half,)), z), (((), (1,)), -z), (((), (2,)), z), (((), (3,)), z**2),
+    (((), (x,)), z), (((), (x + 1,)), -z), (((), (x - 1,)), z), (((), (third,)), z),
+    (((1,), (2,)), z), (((1,), (3,)), z), (((half,), (half + 1,)), -z**2),
+    (((half,), (half + 2,)), z), (((1,), (half,)), z), (((1,), (half + 1,)), -z),
+    (((half,), (1,)), z), (((half,), (2,)), z), (((half,), (3,)), z), (((half + 1,), (2,)), z),
+    (((x,), (x + 1,)), z), (((x,), (x + 2,)), -z), (((x,), (2 * x,)), z), (((1,), (x,)), z),
+    (((2,), (x,)), z), (((x + 1,), (x,)), z), (((x + 2,), (x,)), z), (((x,), (y,)), z),
+    (((third,), (third + 1,)), z), (((third,), (2 * third,)), z), (((third,), (2 * third + 1,)), z),
+    # 0F2 ... 2F3
+    (((), (half, 1)), z), (((), (1, 1)), z), (((), (x, x + half)), z),
+    (((), (half, x, x + half)), z), (((), (S(1) / 4, half, S(3) / 4)), z),
+    (((), (half, S(3) / 4, S(5) / 4)), z), (((), (S(5) / 4, half + 1, S(7) / 4)), z**4),
+    (((1,), (S(3) / 4, S(5) / 4)), z), (((1,), (half, half)), z), (((1,), (2, 2)), z),
+    (((half,), (half + 1, 1)), z), (((half,), (1, 1)), z), (((half,), (half + 1, half + 1)), z),
+    (((S(1) / 4,), (half, S(5) / 4)), z), (((S(3) / 4,), (half + 1, S(7) / 4)), -z**2),
+    (((x,), (x + 1, half)), z), (((x,), (x + half, 2 * x)), z), (((half,), (x, 1 - x)), z),
+    (((half,), (x, 2 - x)), z), (((half,), (x, -x)), z),
+    (((1, 1), (2, 2)), z), (((1, 1), (2, 2, half + 1)), z), (((1, 1), (2, 2, 2)), z),
+    (((1, x), (2, x + 1)), z), (((1, 1), (2, 3)), z), (((2, 2), (1, 1)), z),
+    (((2,), (1,)), z), (((3,), (1, 1)), z), (((x, 1), (x + 1, 2, 2)), z),
+    # Floats, complex parameters, arguments that are special
+    (((Float("0.5"),), (Float("1.5"),)), z), (((Float("0.5"), 1), (Float("1.5"),)), z),
+    (((1 + I,), (2 + I,)), z), (((I, 1), (1 + I,)), z), (((1 + I,), ()), z),
+    (((x, y), (a,)), S(1)), (((1, 2), (5,)), S(1)), (((half, third), (2,)), S(1)),
+    (((half, half), (half + 1,)), S(1)), (((1, 1), (half + 2,)), S(1)), (((x, 1), (y,)), S(1)),
+    (((x,), (y,)), S(0)), (((1, 1), (2,)), half), (((1, 1), (2,)), S(2)), (((1, 1), (2,)), I),
+    (((half, 1), (half + 1,)), S(1) / 4), (((), (half,)), S(-4)), (((1,), ()), S(3)),
+    (((half, half), (1,)), half), (((1, 1, 1), (2, 2)), half), (((1, 1, 1), (2, 2)), S(1)),
+    (((1, 1), (2,)), exp_polar(I * pi) * z), (((third,), ()), exp_polar(2 * I * pi) * z),
+    (((half,), (half + 1,)), exp_polar(I * pi) * z**2), (((x,), (x + 1,)), exp_polar(-I * pi) * z),
+    # polynomials, shifted sums: these simplify
+    (((-2,), (half,)), z), (((-1, x), (y,)), z), (((-3, 2), (1,)), z), (((0, x), (y,)), z),
+    (((), (-1,)), z), (((3, x), (2, y)), z), (((2, half), (3, half + 1)), z),
+    (((1, half), (3, half + 1)), z), (((2,), (3, half + 1)), z), (((x, y), (1 + x - y,)), S(-1)),
+]
+
+GWHOLE = [
+    ([], [], [0], []), ([], [], [x], []), ([1, 1], [], [1], [0]), ([1, 1], [], [1], [1]),
+    ([], [], [half], [0]), ([], [], [0], [half]), ([], [], [x], [-x]), ([], [], [x], [y]),
+    ([], [], [0], [0]), ([], [], [1], [0]), ([1], [], [], [0]), ([], [1], [0], []),
+    ([half], [], [0], []), ([x], [], [0], []), ([x], [], [y], []),
+    ([0], [], [0], []), ([1], [], [half], [0]), ([1], [], [1], [0]), ([1], [], [x], [0]),
+    ([half], [], [0], [-half]), ([1, half], [], [half], [0]),
+    ([half, 1], [], [half], [half]), ([1, 1], [], [half], [0]),
+    ([], [half], [0], [0]), ([], [half + 1], [0], []), ([], [2], [0], []), ([], [x], [0], []),
+    ([], [x + 1], [x], []), ([], [x + 2], [x], []), ([], [x], [half], [0]),
+    ([], [], [0, half], []), ([], [], [x, x + half], []), ([], [], [x, y], []),
+    ([], [], [third, -third], []), ([], [], [third, 0], []), ([], [], [0, third], [half]),
+    ([], [], [0], [third, 2 * third]), ([], [], [third], [0, half]),
+    ([half], [], [0], [third, -third]), ([half], [], [third, -third], []),
+    ([], [half], [third, -third], []), ([1], [], [half], [0, 0]), ([1], [], [x], [0, 0]),
+    ([1], [], [half], [-half, 0]),
+    ([0, 1], [], [half], [0]), ([0, 2], [], [], [-1, 1]),
+    ([0], [1], [0], [0]), ([1], [half], [half], [0]),
+    ([third], [1], [0], [half]), ([1, 1], [2], [1], [0]), ([1, 1], [2, 2], [1], [0]),
+    ([half, half], [], [0], [0]), ([half, half], [], [0], [half]), ([0, half], [], [0], [-half]),
+    ([half], [half], [0], [0]),
+    # the direct formulae
+    ([x], [], [y, x], []), ([half], [], [0, half], []), ([1], [], [1, half], []),
+    ([0], [], [0, 0], []), ([x], [], [x, x, x - half], []), ([half], [], [0, half, half], []),
+    ([1], [], [1, half, 1], []),
+    # confluent ones: these need residues
+    ([], [1, 1], [0, 0], []), ([], [3, 1], [0, 0], []), ([1, 1], [], [], [0, 0]),
+    ([], [2], [0, 0], []), ([], [], [0, 0], []), ([], [], [0, 1], []),
+]
+
+
+def whole(v):
+    """Whole expansions, and the ways to ask for them."""
+    def add(e, *kw):
+        def call(e, allow, rewrite, place):
+            H._collection = H._meijercollection = None
+            return H.hyperexpand(e, allow_hyper=allow, rewrite=rewrite, place=place)
+        v.append(vector("hyperexpand", [S(e), *kw], call))
+
+    default = (False, "default", None)
+    for (ap, bq), arg in WHOLE:
+        add(special.hyper([S(e) for e in ap], [S(e) for e in bq], arg), *default)
+    for g in GWHOLE:
+        g = [[S(e) for e in p] for p in g]
+        add(special.meijerg(*g, z), *default)
+    few = [((half,), (half + 1,)), ((1, 1), (2,)), ((half, half), (half + 1,)), ((), (half,)),
+             ((third, third + half), (half,)), ((half, 1), (half + 1,)), ((x, x + half), (2 * x,))]
+    for (ap, bq), rewrite in itertools.product(few, (None, "nonrep", "nonrepsmall", "exp")):
+        add(special.hyper([S(e) for e in ap], [S(e) for e in bq], z), False, rewrite, None)
+    for g in ([[1, 1], [], [1], [0]], [[1], [], [], [0]], [[0, 1], [], [half], [0]],
+              [[0, 2], [], [], [-1, 1]], [[x, y], [], [a], [b]],
+              [[1], [], [x], [0, 0]], [[third], [1], [0], [half]]):
+        g = special.meijerg(*[[S(e) for e in p] for p in g], z)
+        for allow, place in ((True, None), (False, S(0)), (False, S.ComplexInfinity)):
+            add(g, allow, "default", place)
+        add(g, True, "nonrep", None)
+    h = special.hyper([half], [half + 1], -z)
+    k = special.hyper([1, 1], [2], z)
+    for e in (h * k, h**2 + 1, sin(h) + k * x, k / h, Matrix([[1]])[0], x, special.hyper([1], [2], h),
+              k * 2, special.meijerg([], [], [0], [], z**2), special.meijerg([], [], [0], [], 1 / z),
+              special.meijerg([1, 1], [], [1], [0], 2), special.meijerg([], [], [half], [0], z**2 / 4),
+              special.meijerg([], [], [half], [0], (z / 2)**2), special.meijerg([1], [], [1], [0], S(1)),
+              special.meijerg([half], [], [0], [0], exp_polar(I * pi) * z),
+              special.meijerg([x], [y], [a], [b], S(1))):
+        add(e, *default)
+
 
 NUMBERS = [S(0), S(1), S(-1), S(5), half, -half, Rational(7, 2), third, Rational(-5, 3),
            Float("1.0"), Float("0.25"), Float("-1.5"), I, 1 + I, 2 * I + Rational(7, 3)]
@@ -245,7 +379,7 @@ GPLANS = [
     (([0], [], [2], []), ([3], [], [1], [])),
     (([1], [], [0], []), ([half], [], [0], [])),
     (([x], [y], [x + third], [y + half]),
-     ([x + 2], [y - 1], [x + third - 1], [y + half + 2])),
+    ([x + 2], [y - 1], [x + third - 1], [y + half + 2])),
     (([x, y], [], [a, b], []), ([x + 1, y - 1], [], [a + 1, b - 2], [])),
     (([1, half], [2], [0, third], [5]), ([-1, half + 1], [1], [1, third], [7])),
     (([half, half], [], [0, 0], []), ([half + 1, half], [], [-1, 1], [])),
@@ -362,6 +496,29 @@ def main():
         p, q = [[S(e) for e in r] for r in p], [[S(e) for e in r] for r in q]
         add("matmul", [p, q], lambda p, q: list(Matrix(p) * Matrix(q)))
         add("matadd", [p, q, x], lambda p, q, x: list(x * Matrix(p) + Matrix(q)))
+    # formulae made for one function
+    def made(f):
+        return None if f is None else formula(f)
+
+    for f in hs + targets:
+        add("build", [f], lambda f: formula(H.build_hypergeometric_formula(F(f))))
+        if len(f[0]) == len(f[1]) + 1:
+            add("try_lerchphi", [f], lambda f: made(H.try_lerchphi(F(f))))
+    for f in [((1, x), (x + 1,)), ((1, 1, 1), (2, 2)), ((2, 2, 2), (1, 1)), ((1, x, x), (x + 1, x + 1)),
+              ((1, x, half + 1), (x + 1, half)), ((1, half, x), (half + 1, x + 1)), ((3, 2), (1,))]:
+        f = tuple([S(e) for e in p] for p in f)
+        add("try_lerchphi", [f], lambda f: made(H.try_lerchphi(F(f))))
+    for f, res in [(((1, 1), (2,)), -log(1 - z) / z), (((), (half,)), cos(2 * z)),
+                   (((x, 2), (y,)), z**x), (((1, 2, half), (3, Rational(5, 2))), special.hyper(
+                       [1, 2, half], [3, Rational(5, 2)], z))]:
+        f = tuple([S(e) for e in p] for p in f)
+        add("closed_form", [f, z, res, [x, a]],
+            lambda f, z, res, l: formula(H.Formula(F(f), z, res, l)))
+    # what the expansion simplifies, as far as that changes nothing
+    for c, e in itertools.product((S(1), S(-1), Rational(3, 2), Rational(-945, 32)), (
+            1, -1, -3, 4, half, Rational(-3, 2), x, 1 - x, x / 2 - 3, x + y)):
+        add("simplify", [c * z**e], simplify)
+    whole(v)
     write("hyperexpand", v, __doc__.split("\n\n")[0])
 
 

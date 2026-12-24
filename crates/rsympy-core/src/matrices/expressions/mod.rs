@@ -113,6 +113,11 @@ pub(crate) fn diagonal_length(arg: &Expr) -> Option<Expr> {
 
 /// `e.shape`.
 pub fn shape(e: &Expr) -> (Expr, Expr) {
+    if e.info().area
+        && let Some(s) = crate::stats::matrix::shape(e)
+    {
+        return s;
+    }
     e.check_own("shape");
     if let Some(m) = e.as_mat() {
         return (number(m.rows()), number(m.cols()));
@@ -183,6 +188,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             (n.clone(), n)
         }
         C::CompanionMatrix => not_ported("CompanionMatrix.shape: Poly"),
+        _ if e.info().area => not_ported(format!("{}.shape", e.class_name())),
         _ if is_matrix(e) => raise(ErrorKind::NotImplementedError, ""),
         _ => raise(
             ErrorKind::AttributeError,
@@ -979,7 +985,7 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
     }
     let delta = |v: Vec<Expr>| crate::functions::call(C::KroneckerDelta, v);
     match e.cls() {
-        C::MatrixSymbol => matrix_element(e, i, j),
+        C::MatrixSymbol | C::RandomMatrixSymbol => matrix_element(e, i, j),
         C::ZeroMatrix | C::GenericZeroMatrix => s::zero(),
         C::OneMatrix => s::one(),
         C::Identity => {
@@ -1139,9 +1145,9 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
         _ => return e,
     };
     for a in e.args() {
-        // the classes in Basic._constructor_postprocessor_mapping
-        const OTHERS: [&str; 5] = [
-            "sympy.vector.vector.Vector",
+        // the classes in Basic._constructor_postprocessor_mapping; sums of
+        // vectors are done in add.rs
+        const OTHERS: [&str; 4] = [
             "sympy.tensor.tensor.TensExpr",
             "sympy.physics.quantum.state.StateBase",
             "sympy.physics.quantum.tensorproduct.TensorProduct",

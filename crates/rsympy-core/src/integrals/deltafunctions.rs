@@ -23,7 +23,7 @@ fn expand_wrt(f: &Expr, x: &Expr) -> Expr {
 
 /// `DiracDelta(...).is_simple(x)`: whether the argument is linear in `x`.
 pub fn is_simple(delta: &Expr, x: &Expr) -> bool {
-    needs::as_poly(delta.arg(0), x).is_some_and(|p| p.degree() == 1)
+    needs::as_poly(delta.arg(0), x).is_some_and(|p| p.degree(0) == Some(1))
 }
 
 /// `change_mul(node, x)`: the DiracDelta to integrate, linear in `x`, and
@@ -100,10 +100,7 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
         return Some(match f.args().get(1) {
             Some(k) if !k.is_cls(C::Zero) => {
                 // f.args[0].as_poly().LC()
-                if arg.free_symbols() != [x.clone()] {
-                    not_ported("DiracDelta(arg, k).args[0].as_poly() in several variables");
-                }
-                let lc = needs::as_poly(arg, x).expect("is_simple").lc();
+                let lc = crate::polys::poly::Poly::with_gens(arg, &[]).lc();
                 let k = ops::sub(k, &s::one());
                 ops::div(&call(C::DiracDelta, vec![arg.clone(), k]), &lc)
             }
@@ -119,7 +116,7 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
     if *f != g {
         // the expansion worked
         let fh = integrate(&g);
-        return (!fh.is_cls(C::Integral)).then_some(fh);
+        return (!fh.is_integral()).then_some(fh);
     }
     // no expansion performed, try to extract a simple DiracDelta term
     let (deltaterm, rest_mult) = change_mul(f, x);
@@ -142,7 +139,10 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
         deltaterm = d;
         rest_mult = ops::mul(&rest_mult, &rest_mult_2);
     }
-    let point = needs::solve(deltaterm.arg(0), x, true)
+    let Some(arg) = deltaterm.args().first() else {
+        raise(ErrorKind::IndexError, "tuple index out of range")
+    };
+    let point = needs::solve(arg, x, true)
         .into_iter()
         .next()
         .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"));

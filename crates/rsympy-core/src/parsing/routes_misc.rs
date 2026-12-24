@@ -10,7 +10,6 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools;
 use crate::facts::Fact;
-use crate::fu;
 use crate::functions::Nargs;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
@@ -60,7 +59,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "normal" => {
             args.bind::<0>([], 0);
-            expr(crate::radsimp::normal(e))
+            expr(e.normal())
         }
         "collect" => {
             // collect(self, syms, func, evaluate, exact, distribute_order_term)
@@ -179,116 +178,8 @@ pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
     }))
 }
 
-/// Calls the function of `sympy.simplify.fu` called `name`.
-fn trigonometric(name: &str, mut args: Args) -> Result<Obj, Args> {
-    let one = |args: &mut Args| {
-        let [rv] = args.bind(["rv"], 1);
-        sympify_expr(&required(rv))
-    };
-    let powers = |args: &mut Args| {
-        let [rv, max, pow] = args.bind(["rv", "max", "pow"], 1);
-        let max = max.map_or(Expr::integer(4), |m| sympify_expr(&m));
-        (sympify_expr(&required(rv)), max, flag(pow, false))
-    };
-    let first = |args: &mut Args| {
-        let [rv, first] = args.bind(["rv", "first"], 1);
-        (sympify_expr(&required(rv)), flag(first, true))
-    };
-    Ok(expr(match name {
-        "TR0" => not_ported("TR0 (factor)"),
-        "TR1" => fu::tr1(&one(&mut args)),
-        "TR2" => fu::tr2(&one(&mut args)),
-        "TR2i" => {
-            let [rv, half] = args.bind(["rv", "half"], 1);
-            fu::tr2i(&sympify_expr(&required(rv)), flag(half, false))
-        }
-        "TR3" => fu::tr3(&one(&mut args)),
-        "TR4" => fu::tr4(&one(&mut args)),
-        "TR5" | "TR6" | "TR15" | "TR16" | "TR22" => {
-            let (rv, max, pow) = powers(&mut args);
-            let f = match name {
-                "TR5" => fu::tr5,
-                "TR6" => fu::tr6,
-                "TR15" => fu::tr15,
-                "TR16" => fu::tr16,
-                _ => fu::tr22,
-            };
-            f(&rv, &max, pow)
-        }
-        "TR7" => fu::tr7(&one(&mut args)),
-        "TR8" | "TR10" | "TR12" | "TR14" => {
-            let (rv, first) = first(&mut args);
-            let f = match name {
-                "TR8" => fu::tr8,
-                "TR10" => fu::tr10,
-                "TR12" => fu::tr12,
-                _ => fu::tr14,
-            };
-            f(&rv, first)
-        }
-        "TR9" => fu::tr9(&one(&mut args)),
-        "TR10i" => fu::tr10i(&one(&mut args)),
-        "TR11" => {
-            let [rv, base] = args.bind(["rv", "base"], 1);
-            let base = given(base).map(|b| sympify_expr(&b));
-            fu::tr11(&sympify_expr(&required(rv)), base.as_ref())
-        }
-        "_TR11" => fu::tr11_ratio(&one(&mut args)),
-        "TR12i" => fu::tr12i(&one(&mut args)),
-        "TR13" => fu::tr13(&one(&mut args)),
-        "TR111" => fu::tr111(&one(&mut args)),
-        "TRmorrie" => fu::tr_morrie(&one(&mut args)),
-        "TRpower" => fu::tr_power(&one(&mut args)),
-        "L" => Expr::integer(fu::length(&one(&mut args)) as i64),
-        "fu" if args.kw.is_empty() && args.pos.len() == 1 => fu::fu(&one(&mut args)),
-        "sincos_to_sum" => fu::sincos_to_sum(&one(&mut args)),
-        "_osborne" | "_osbornei" => {
-            let [e, d] = args.bind(["e", "d"], 2);
-            let (e, d) = (sympify_expr(&required(e)), sympify_expr(&required(d)));
-            if name == "_osborne" {
-                fu::osborne(&e, &d)
-            } else {
-                fu::osbornei(&e, &d)
-            }
-        }
-        "trig_split" => {
-            let [a, b, two] = args.bind(["a", "b", "two"], 2);
-            let (a, b) = (sympify_expr(&required(a)), sympify_expr(&required(b)));
-            let Some(t) = fu::trig_split(&a, &b, flag(two, false)) else {
-                return Ok(Obj::None);
-            };
-            return Ok(Obj::tuple(vec![
-                expr(t.gcd),
-                int(t.n1),
-                int(t.n2),
-                expr(t.a),
-                expr(t.b),
-                Obj::Bool(t.flag),
-            ]));
-        }
-        "as_f_sign_1" => {
-            let [e] = args.bind(["e"], 1);
-            return Ok(match fu::as_f_sign_1(&sympify_expr(&required(e))) {
-                None => Obj::None,
-                Some((g, f, sign)) => Obj::tuple(vec![
-                    expr(g),
-                    expr(f),
-                    match sign {
-                        fu::Sign::Integer(i) => expr(Expr::integer(i)),
-                        fu::Sign::Int(i) => int(i),
-                    },
-                ]),
-            });
-        }
-        _ => return Err(args),
-    }))
-}
-
 /// Calls the SymPy function called `target`.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
-    if let Some(name) = target.strip_prefix("sympy.simplify.fu.") {
-        return trigonometric(name, args);
-    }
     Ok(match target {
         // -------------------------------------------------- sympy.printing
         "sympy.printing.latex.latex_escape" => {
@@ -319,6 +210,23 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // ------------------------------------------------------ sympy.core
+        "math.isclose" => {
+            let [a, b, rel_tol, abs_tol] = args.bind(["a", "b", "rel_tol", "abs_tol"], 2);
+            let float = |o: Option<Obj>, default: f64| match o {
+                None => default,
+                Some(Obj::Float(x)) => x,
+                Some(Obj::Expr(e)) if e.is_Number() => crate::numbers::number_float(&e),
+                Some(x) => not_ported(format!("math.isclose of a {}", eval::type_name(&x))),
+            };
+            let (a, b) = (float(a, 0.0), float(b, 0.0));
+            let (rel, abs) = (float(rel_tol, 1e-9), float(abs_tol, 0.0));
+            if rel < 0.0 || abs < 0.0 {
+                raise(ErrorKind::ValueError, "tolerances must be non-negative");
+            }
+            let diff = (b - a).abs();
+            let close = diff <= (rel * b).abs() || diff <= (rel * a).abs() || diff <= abs;
+            Obj::Bool(a == b || a.is_finite() && b.is_finite() && close)
+        }
         "math.trunc" => {
             let [x] = args.bind(["x"], 1);
             match required(x) {
@@ -442,7 +350,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.simplify.sqrtdenest._sqrt_numeric_denest" => {
             let [a, b, r, d2] = args.bind(["a", "b", "r", "d2"], 4);
             let [a, b, r, d2] = [a, b, r, d2].map(|o| sympify_expr(&required(o)));
-            crate::sqrtdenest::numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
+            crate::sqrtdenest::sqrt_numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
         }
         _ => return Err(args),
     })

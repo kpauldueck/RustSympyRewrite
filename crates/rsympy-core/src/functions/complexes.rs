@@ -7,6 +7,7 @@
 //! are not ported, nor are results that need `Piecewise`, `Heaviside` or
 //! `DiracDelta`.
 
+mod series;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -310,6 +311,10 @@ impl Head for SignHead {
         let two_da = ops::mul(&Expr::integer(2), &a.diff(x));
         Some(ops::mul(&two_da, &call(C::DiracDelta, vec![at])))
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, _, _, cdir| series::sign_nseries(e, x, cdir);
+    }
 }
 
 /// `sign.eval(arg)`.
@@ -483,6 +488,10 @@ impl Head for AbsHead {
         let term = |part: &Expr| ops::mul(part, &part.diff(x));
         let sum = ops::add(&term(&re(a)), &term(&im(a)));
         Some(ops::div(&sum, &abs(a)).rewrite("sign"))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::abs_nseries(e, x, n, logx);
     }
 }
 
@@ -721,6 +730,11 @@ impl Head for ArgHead {
         let two = Expr::integer(2);
         let den = ops::add(&ops::pow(&x, &two), &ops::pow(&y, &two));
         Some(ops::div(&num, &den))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, _, cdir| series::arg_nseries(e, x, n, cdir);
+        leading_term = |e, x, _, cdir| series::arg_leading_term(e, x, cdir);
     }
 }
 
@@ -1237,7 +1251,7 @@ fn polarify_node(eq: &Expr, lift: bool, pause: bool) -> Expr {
                 .map(|a| polarify_node(a, lift, false))
                 .collect(),
         );
-    } else if eq.is_cls(C::Integral) {
+    } else if eq.is_integral() {
         not_ported("_polarify of an Integral");
     }
     eq.func(

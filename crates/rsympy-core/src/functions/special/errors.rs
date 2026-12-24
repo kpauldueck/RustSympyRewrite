@@ -1,12 +1,10 @@
 //! `sympy.functions.special.error_functions`.
-//!
-//! Not ported: the series methods, and the `tractable` rewrites of `erf`
-//! with a `limitvar` (which take a limit).
+
+mod series;
 
 use super::hyper::{hyper, meijerg};
 use super::*;
 use crate::assume::fuzzy_or;
-use crate::error::not_ported;
 use crate::facts::Fact;
 use crate::functions::factorials::{factorial, minus_one_to};
 use crate::functions::{FunctionClass, Head, conjugate, cos, default_eval_is, exp, log, sin};
@@ -231,8 +229,11 @@ fn fresnel_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
 /// `erf._eval_rewrite_as_tractable(z, limitvar)`.
 fn erf_rewrite_tractable(_e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
     let z = &args[0];
-    if h.is_set("limitvar") {
-        not_ported("erf._eval_rewrite_as_tractable: a limit");
+    if let Some(HintValue::Expr(limitvar)) = h.get("limitvar") {
+        let lim = crate::limit::compute_limit(z, limitvar, &s::infinity(), "+");
+        if lim.is_cls(C::NegativeInfinity) {
+            return Some(s::negative_one() + erfs(&-z) * exp(&-z.powi(2)));
+        }
     }
     Some(s::one() - erfs(z) * exp(&-z.powi(2)))
 }
@@ -281,6 +282,12 @@ pub struct ErfHead;
 impl Head for ErfHead {
     fn class_id(&self) -> C {
         C::Erf
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::erf_leading_term;
+        aseries = series::erf_aseries;
+        taylor_term = super::taylor::taylor_term;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
@@ -449,6 +456,12 @@ impl Head for ErfcHead {
         C::Erfc
     }
 
+    crate::series::hooks::series_hooks! {
+        leading_term = series::erf_leading_term;
+        aseries = series::erfc_aseries;
+        taylor_term = super::taylor::taylor_term;
+    }
+
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
         if argindex == 1 {
             int(-2) * exp(&-e.arg(0).powi(2)) / sqrt(&pi())
@@ -595,6 +608,12 @@ pub struct ErfiHead;
 impl Head for ErfiHead {
     fn class_id(&self) -> C {
         C::Erfi
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::erf_leading_term;
+        aseries = series::erfi_aseries;
+        taylor_term = super::taylor::taylor_term;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
@@ -1069,6 +1088,12 @@ impl Head for EiHead {
         C::Ei
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::ei_nseries;
+        leading_term = series::ei_leading_term;
+        aseries = series::ei_aseries;
+    }
+
     /// `Ei._eval_evalf(prec)`.
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         let v = crate::functions::application::function_eval_evalf(self, e, prec);
@@ -1159,6 +1184,11 @@ pub struct ExpintHead;
 impl Head for ExpintHead {
     fn class_id(&self) -> C {
         C::Expint
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::expint_nseries;
+        aseries = series::expint_aseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -1283,6 +1313,10 @@ impl Head for LiHead {
         C::Li
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::li_nseries;
+    }
+
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         let z = &args[0];
         if yes(z.is_zero()) {
@@ -1398,6 +1432,10 @@ impl Head for LiOffsetHead {
         C::LiOffset
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::li_offset_nseries;
+    }
+
     /// `Li._eval_evalf(prec)`: `self.rewrite(li).evalf(prec)`.
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         Some(crate::evalf::evalf(&e.rewrite("li"), prec))
@@ -1438,6 +1476,12 @@ pub struct SiHead;
 impl Head for SiHead {
     fn class_id(&self) -> C {
         C::Si
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::trigonometric_nseries;
+        leading_term = series::trigonometric_leading_term;
+        aseries = series::trigonometric_aseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -1513,6 +1557,12 @@ impl Head for CiHead {
         C::Ci
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::trigonometric_nseries;
+        leading_term = series::trigonometric_leading_term;
+        aseries = series::trigonometric_aseries;
+    }
+
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         let limits = Limits {
             atzero: s::complex_infinity,
@@ -1571,6 +1621,11 @@ pub struct ShiHead;
 impl Head for ShiHead {
     fn class_id(&self) -> C {
         C::Shi
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::trigonometric_nseries;
+        leading_term = series::trigonometric_leading_term;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -1639,6 +1694,11 @@ impl Head for ChiHead {
         C::Chi
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::trigonometric_nseries;
+        leading_term = series::trigonometric_leading_term;
+    }
+
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         let limits = Limits {
             atzero: s::complex_infinity,
@@ -1690,6 +1750,12 @@ pub struct FresnelsHead;
 impl Head for FresnelsHead {
     fn class_id(&self) -> C {
         C::Fresnels
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::fresnel_leading_term;
+        aseries = series::fresnel_aseries;
+        taylor_term = super::taylor::taylor_term;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -1772,6 +1838,12 @@ impl Head for FresnelcHead {
         C::Fresnelc
     }
 
+    crate::series::hooks::series_hooks! {
+        leading_term = series::fresnel_leading_term;
+        aseries = series::fresnel_aseries;
+        taylor_term = super::taylor::taylor_term;
+    }
+
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         fresnel_eval(C::Fresnelc, &args[0])
     }
@@ -1848,6 +1920,10 @@ impl Head for ErfsHead {
         C::Erfs
     }
 
+    crate::series::hooks::series_hooks! {
+        aseries = series::erfs_aseries;
+    }
+
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         let arg = &args[0];
         if yes(arg.is_zero()) {
@@ -1881,6 +1957,12 @@ pub struct EisHead;
 impl Head for EisHead {
     fn class_id(&self) -> C {
         C::Eis
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::eis_nseries;
+        leading_term = series::eis_leading_term;
+        aseries = series::eis_aseries;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {

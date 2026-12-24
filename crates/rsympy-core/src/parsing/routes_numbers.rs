@@ -11,6 +11,7 @@ use crate::facts::Fact;
 use crate::functions::{self, combnumbers};
 use crate::generated::{ClassId as C, Tag};
 use crate::number_methods::{self as nm, Comp};
+use crate::simplify::constant::{Constancy, ConstantFlags, is_constant_with};
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
@@ -348,9 +349,14 @@ fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
     {
         return Some(true);
     }
-    let args = std::iter::once(e).chain(wrt).cloned().collect();
-    let kw = vec![("simplify".to_string(), Obj::Bool(simplify))];
-    crate::rounding::by_name("is_constant", args, kw)
+    let flags = ConstantFlags {
+        simplify,
+        failing_number: false,
+    };
+    match is_constant_with(e, wrt, flags) {
+        Constancy::Known(v) => v,
+        Constancy::Number(_) => unreachable!("only for failing_number"),
+    }
 }
 
 /// A Python argument as `fuzzy_bool` reads it.

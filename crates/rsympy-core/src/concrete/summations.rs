@@ -127,7 +127,35 @@ pub(super) fn with_matching_dummies(e: &Expr, hints: &Hints) -> Option<Expr> {
         return None;
     }
     let undo = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
-    Some(e.xreplace(&reps).doit(hints).xreplace(&undo))
+    let new = e.xreplace(&reps);
+    if new.is_cls(C::Sum) && new.arg(0).is_Matrix() {
+        return Some(matrix_doit(&new).map_or_else(|| e.clone(), |did| did.xreplace(&undo)));
+    }
+    Some(new.doit(hints).xreplace(&undo))
+}
+
+/// What `Sum.doit` does with a sum of matrices, `None` where it gives
+/// `None`: the limits have no matching assumptions to add.
+fn matrix_doit(e: &Expr) -> Option<Expr> {
+    let expanded = e.expand(true, &Hints::default());
+    if *e != expanded {
+        return Some(expanded.doit(&Hints::default()));
+    }
+    // _eval_matrix_sum(self)
+    for limit in limits(e) {
+        let (i, a, b) = (limit.arg(0), limit.arg(1), limit.arg(2));
+        let dif = b - a;
+        if !dif.is_Integer() {
+            continue;
+        }
+        let newf = if dif.p().is_negative() {
+            eval_sum_direct(&-e.arg(0), &limit3(i, &(b + 1), &(a - 1)))
+        } else {
+            eval_sum_direct(e.arg(0), limit)
+        };
+        return Some(newf.doit(&Hints::default()));
+    }
+    None
 }
 
 /// `Sum.doit(**hints)`.
@@ -146,7 +174,7 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     }
 
     if function.is_Matrix() {
-        not_ported("_eval_matrix_sum");
+        return matrix_doit(e).unwrap_or_else(|| not_ported("Sum.doit() that gives None"));
     }
 
     for (n, limit) in limits(e).iter().enumerate() {
@@ -174,6 +202,14 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     // result with Piecewise.  In this case we won't
     // doit() recursively.
     if is_deep(hints) && !f.is_cls(C::Piecewise) {
+        if f == *e {
+            // the hypergeometric series diverges, which leaves the sum as
+            // the only piece, and SymPy asks it again until Python gives up
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
         return f.doit(hints);
     }
     f
@@ -222,45 +258,6 @@ pub fn eval_difference_delta(e: &Expr, n: &Expr, step: &Expr) -> Expr {
         with_limits(C::Sum, e.arg(0), inner)
     };
     sum3(&f, k, &(upper + 1), &new_upper).doit(&Hints::default())
-}
-
-/// `Sum._eval_simplify(**kwargs)`.
-pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
-    let mut function = e.arg(0).clone();
-    if is_deep(hints) {
-        function = hooks::simplify(&function);
-    }
-
-    // split the function into adds
-    let (mut s_t, mut o_t) = (Vec::new(), Vec::new());
-    for term in function.expand(true, &Hints::default()).add_args() {
-        if term.has_cls(C::Sum) {
-            // if there is an embedded sum here
-            // it is of the form x * (Sum(whatever))
-            // hence we make a Mul out of it, and simplify all interior sum terms
-            let out_terms = term
-                .expand(true, &Hints::default())
-                .mul_args()
-                .iter()
-                .map(|t| {
-                    if t.is_cls(C::Sum) {
-                        eval_simplify(t, hints)
-                    } else {
-                        t.clone()
-                    }
-                })
-                .collect();
-            // turn it back into a Mul
-            s_t.push(crate::mul::mul(out_terms));
-        } else {
-            o_t.push(term);
-        }
-    }
-
-    // next try to combine any interior sums for further simplification
-    let mut terms = vec![hooks::sum_combine(&s_t)];
-    terms.extend(o_t);
-    hooks::factor_sum(&crate::add::add(terms), limits(e))
 }
 
 /// `Sum.reverse_order(*indices)`.

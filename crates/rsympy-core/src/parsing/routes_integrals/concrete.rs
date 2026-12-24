@@ -13,7 +13,6 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, sympify_expr, type_name};
-use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{dict, expr, exprs, flag, fuzzy, given, small, string};
 
@@ -36,14 +35,12 @@ pub(super) const METHODS: &[Method] = &[
     ("change_index", sum_or_product),
     ("doit", sum_or_product),
     ("euler_maclaurin", is_sum),
-    ("factor", is_sum),
     ("index", sum_or_product),
     ("is_absolutely_convergent", is_sum),
     ("is_convergent", sum_or_product),
     ("reorder", sum_or_product),
     ("reorder_limit", sum_or_product),
     ("reverse_order", sum_or_product),
-    ("rewrite", sum_or_product),
 ];
 
 /// A limit given to `Sum(f, *symbols)`: a Python list or tuple may hold
@@ -122,7 +119,29 @@ fn hints(args: &mut Args) -> Hints {
     hints
 }
 
+fn rational_interpolate(mut args: Args) -> Obj {
+    let [data, degnum, x] = args.bind(["data", "degnum", "X"], 2);
+    let data: Vec<(Expr, Expr)> = dispatch::iterate(&data.expect("required"))
+        .iter()
+        .map(|p| match dispatch::iterate(p).as_slice() {
+            [x, y] => (sympify_expr(x), sympify_expr(y)),
+            _ => not_ported("rational_interpolate of points that are no pairs"),
+        })
+        .collect();
+    let degnum: i64 = small(&degnum.expect("required"), "degnum");
+    let Ok(degnum) = usize::try_from(degnum) else {
+        not_ported("rational_interpolate of negative degree");
+    };
+    let x = symbol_or(x, "x");
+    expr(crate::polys::polyfuncs::rational_interpolate(
+        &data, degnum, &x,
+    ))
+}
+
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target == "sympy.polys.polyfuncs.rational_interpolate" {
+        return Ok(rational_interpolate(args));
+    }
     let Some(name) = target.strip_prefix("sympy.concrete.") else {
         return Err(args);
     };
@@ -159,6 +178,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 l.arg(2),
                 ints,
             ))
+        }
+        "delta._simplify_delta" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(delta::simplify_delta(&expression(e)))
         }
         "delta._extract_delta" => {
             let [e, index] = args.bind(["expr", "index"], 2);
@@ -205,10 +228,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "gosper.gosper_normal" => {
             let [f, g, n, polys] = args.bind(["f", "g", "n", "polys"], 3);
-            if flag(polys, true) {
-                not_ported("gosper_normal answering with Poly (sympy.polys)");
-            }
             let [f, g, n] = [f, g, n].map(expression);
+            if flag(polys, true) {
+                let (a, b, c) = gosper::gosper_normal_polys(&f, &g, &n);
+                return Ok(Obj::tuple(vec![
+                    expr(a.expr()),
+                    expr(b.expr()),
+                    expr(c.expr()),
+                ]));
+            }
             let (a, b, c) = gosper::gosper_normal(&f, &g, &n);
             Obj::tuple(exprs(vec![a, b, c]))
         }
@@ -298,18 +326,6 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             args.bind::<0>([], 0);
             expr(e.doit(&hints))
         }
-        "factor" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("factor with arguments");
-            }
-            expr(concrete::eval_factor(e))
-        }
-        "rewrite" => match (args.pos.as_slice(), args.kw.is_empty()) {
-            ([Obj::Entry(rule)], true) if rule.kind == NsKind::Type => {
-                expr(e.rewrite(rule.target.rsplit('.').next().expect("a name")))
-            }
-            _ => not_ported("rewrite with these arguments"),
-        },
         "change_index" => {
             let [var, trafo, newvar] = args.bind(["var", "trafo", "newvar"], 2);
             let newvar = given(newvar).map(|v| sympify_expr(&v));

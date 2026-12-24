@@ -895,6 +895,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))
@@ -1250,7 +1254,7 @@ fn sorted_args(e: &Expr) -> Vec<Expr> {
     match info(e).sorted_args {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))
-        "Add._sorted_args" => {
+        "Add._sorted_args" | "Dict._sorted_args" => {
             let mut v = e.args().to_vec();
             sorted_default(&mut v);
             v
@@ -1810,4 +1814,29 @@ pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>,
     .flat_map(|g| group_and_sort(g, key, key_eq, key_lt))
     .flatten()
     .collect()
+}
+
+/// `list(ordered(rows))` for tuples of one length; `items` gives the items
+/// of a row as SymPy objects (a Python int or bool sympified, as
+/// `default_sort_key` does).
+pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> Vec<T> {
+    let size = |row: &T| items(row).iter().map(nodes).sum::<f64>();
+    let key = |row: &T| -> Vec<SortKey> {
+        items(row)
+            .iter()
+            .map(|e| default_sort_key(e, None))
+            .collect()
+    };
+    let eq = |a: &Vec<SortKey>, b: &Vec<SortKey>| a.iter().zip(b).all(|(x, y)| key_eq(x, y));
+    let lt = |a: &Vec<SortKey>, b: &Vec<SortKey>| {
+        a.iter()
+            .zip(b)
+            .find(|(x, y)| !key_eq(x, y))
+            .is_some_and(|(x, y)| key_lt(x, y))
+    };
+    group_and_sort(rows, size, |a, b| a == b, |a, b| a < b)
+        .into_iter()
+        .flat_map(|group| group_and_sort(group, key, eq, lt))
+        .flatten()
+        .collect()
 }

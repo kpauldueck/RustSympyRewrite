@@ -13,7 +13,7 @@ use rsympy_core::functions::Hints;
 use rsympy_core::integrals::engine::{IntegrateHints, integrate};
 use rsympy_core::integrals::interval::piecewise_integrate;
 use rsympy_core::integrals::quadrature::{Rule, gauss_chebyshev_t, gauss_chebyshev_u};
-use rsympy_core::integrals::{deltafunctions, methods, trigonometry};
+use rsympy_core::integrals::{deltafunctions, methods, singularityfunctions, trigonometry};
 
 fn opt(e: Option<Expr>) -> Value {
     e.map_or(Value::None, Value::Expr)
@@ -31,7 +31,7 @@ fn rule((x, w): Rule) -> Value {
 #[test]
 fn integrals_match_sympy() {
     let hints = IntegrateHints::default();
-    run_partial("integrals", 476, |v| match v.op.as_str() {
+    run_partial("integrals", 83, |v| match v.op.as_str() {
         "integrate" => {
             let limits: Vec<Limit> = (1..v.args.len()).map(|i| v.expr(i).into()).collect();
             Value::Expr(integrate(&v.expr(0), &limits, &hints))
@@ -69,6 +69,11 @@ fn integrals_match_sympy() {
             Value::Tuple(vec![opt(a), opt(b)])
         }
         "deltaintegrate" => opt(deltafunctions::deltaintegrate(&v.expr(0), &v.expr(1))),
+        "rewrite_singularity" => Value::Expr(v.expr(0).rewrite("SingularityFunction")),
+        "singularityintegrate" => opt(singularityfunctions::singularityintegrate(
+            &v.expr(0),
+            &v.expr(1),
+        )),
         "evalf" => Value::Expr(evalf(&v.expr(0), small(v, 1))),
         "chebyshev_t" => rule(gauss_chebyshev_t(small(v, 0), small(v, 1))),
         "chebyshev_u" => rule(gauss_chebyshev_u(small(v, 0), small(v, 1))),

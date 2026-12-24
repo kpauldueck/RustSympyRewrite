@@ -236,6 +236,7 @@ fn union_sets(a: &Expr, b: &Expr) -> Option<Vec<Expr>> {
         | "Reals, Rationals"
         | "UniversalSet, Set" => one(a),
         "EmptySet, Set" => one(b),
+        "GeometrySet, Set" => crate::geometry::entity::union_sets(a, b).map(|x| vec![x]),
         "Interval, UniversalSet" => Some(vec![super::universal_set()]),
         "Integers, Set" => {
             let i = intersection(vec![a.clone(), b.clone()]);
@@ -364,6 +365,7 @@ pub(crate) fn intersection_sets(a: &Expr, b: &Expr) -> Option<Expr> {
         "Naturals, Naturals" => Some(if a.is_cls(C::Naturals) { a } else { b }.clone()),
         "UniversalSet, Set" => Some(b.clone()),
         "EmptySet, Set" => Some(s::empty_set()),
+        "GeometrySet, Set" => crate::geometry::entity::intersection_sets(a, b),
         "Interval, Naturals" => intersection_sets(b, a),
         "ComplexRegion, Set" => {
             if is_complex_region(b) && !is_polar(a) && !is_polar(b) {

@@ -18,9 +18,12 @@ mod concrete;
 mod holonomic;
 mod hyper;
 mod integrals;
+mod intpoly;
 mod manual;
 mod meijer;
 mod quad;
+mod rational;
+mod rde;
 mod risch;
 mod transforms;
 
@@ -68,6 +71,12 @@ const GROUPS: &[Group] = &[
         attribute: integrals::attribute,
     },
     Group {
+        functions: intpoly::call_function,
+        methods: intpoly::METHODS,
+        call_method: intpoly::call_method,
+        attribute: intpoly::attribute,
+    },
+    Group {
         functions: manual::call_function,
         methods: manual::METHODS,
         call_method: manual::call_method,
@@ -84,6 +93,18 @@ const GROUPS: &[Group] = &[
         methods: quad::METHODS,
         call_method: quad::call_method,
         attribute: quad::attribute,
+    },
+    Group {
+        functions: rational::call_function,
+        methods: rational::METHODS,
+        call_method: rational::call_method,
+        attribute: rational::attribute,
+    },
+    Group {
+        functions: rde::call_function,
+        methods: rde::METHODS,
+        call_method: rde::call_method,
+        attribute: rde::attribute,
     },
     Group {
         functions: risch::call_function,
@@ -114,7 +135,10 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
-        _ => manual::object_method(obj, name, args),
+        _ => holonomic::object_method(obj, name, args)
+            .or_else(|args| manual::object_method(obj, name, args))
+            .or_else(|args| risch::object_method(obj, name, args))
+            .or_else(|args| rde::object_method(obj, name, args)),
     }
 }
 
@@ -122,7 +146,16 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = match obj {
         Obj::Expr(e) => e,
         Obj::Entry(c) => return hyper::class_method(c.target, name),
-        _ => return None,
+        _ => {
+            let hyper = match obj {
+                Obj::Inst(i) => hyper::objects::attribute(i, name),
+                _ => None,
+            };
+            return hyper
+                .or_else(|| holonomic::object_attribute(obj, name))
+                .or_else(|| risch::object_attribute(obj, name))
+                .or_else(|| rde::object_attribute(obj, name));
+        }
     };
     if area_of(e, name).is_some() {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
@@ -133,8 +166,23 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
 fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
     match obj {
         Obj::Expr(e) => hyper::call_object(e, &args).ok_or(args),
+        Obj::Inst(_) => holonomic::call_object(obj, args),
         _ => Err(args),
     }
+}
+
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    holonomic::object_eq(a, b)
+        .or_else(|| manual::object_eq(a, b))
+        .or_else(|| risch::object_eq(a, b))
+        .or_else(|| rde::object_eq(a, b))
+}
+
+/// Whether objects of the class `path` can be read from a recording.
+pub(super) fn known_object(path: &str) -> bool {
+    let rule = path.strip_prefix("sympy.integrals.manualintegrate.");
+    hyper::objects::known(path)
+        || rule.is_some_and(|name| crate::integrals::manual::RuleClass::by_name(name).is_some())
 }
 
 /// The hooks of these packages, for [`super::areas`].
@@ -142,7 +190,10 @@ pub(crate) const AREA: Area = Area {
     call: call_function,
     method: call_method,
     attribute,
-    eq: manual::object_eq,
+    eq,
+    binop: |op, a, b| holonomic::binop(op, a, b).or_else(|| rde::object_binop(op, a, b)),
+    unary: |op, a| holonomic::unary(op, a).or_else(|| rde::object_unary(op, a)),
+    subscript: rde::object_subscript,
     call_object,
     ..Area::NONE
 };

@@ -49,7 +49,7 @@ pub(crate) fn factor_deep(e: &Expr) -> Expr {
 
 /// `TR11(e, base)`
 pub(crate) fn tr11_base(e: &Expr, base: &Expr) -> Expr {
-    rsympy_core::fu::tr11(e, Some(base))
+    rsympy_core::fu::tr11_base(e, base)
 }
 
 /// `simplify(e, ratio=2, measure=lambda x: 1)` through `e._eval_simplify`,

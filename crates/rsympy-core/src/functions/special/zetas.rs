@@ -4,6 +4,8 @@
 //!
 //! Not ported: the series methods.
 
+mod series;
+
 use super::*;
 use crate::add::add;
 use crate::error::not_ported;
@@ -226,6 +228,10 @@ fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
     {
         return None;
     }
+    if *z == crate::functions::complexes::exp_polar(&s::zero()) {
+        // (it is a number, but not known to be one with a value)
+        return None;
+    }
     let explicit = yes(s_.is_zero()) || s_.is_cls(C::NegativeOne);
     if !explicit && z.has_a(Tag::AppliedUndef) {
         // Only `True` matters here, which it is not where some values of
@@ -235,11 +241,17 @@ fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
             .into_iter()
             .map(|f| (f, crate::symbol::dummy(None, &[])))
             .collect();
-        if crate::relational::takes_nonzero_value(&(z.xreplace(&rule) - 1)) {
+        if crate::simplify::constant::takes_nonzero_value(&(z.xreplace(&rule) - 1)) {
             return None;
         }
     }
-    crate::relational::expr_equals(z, &s::one())
+    if !explicit && has_class(z, C::ExpPolar) {
+        // Likewise: nor is it where the values on the main sheet differ.
+        if crate::simplify::constant::takes_nonzero_value(&(unpol(z) - 1)) {
+            return None;
+        }
+    }
+    crate::relational::equals(z, &s::one())
 }
 
 /// The head of `polylog`.
@@ -248,6 +260,10 @@ pub struct PolylogHead;
 impl Head for PolylogHead {
     fn class_id(&self) -> C {
         C::Polylog
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::polylog_nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {

@@ -958,7 +958,7 @@ pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         C::ImaginaryUnit => imaginary_unit_eval_power(expt),
         C::Exp1 => {
             if ctx::exp_is_pow() {
-                return exp1_eval_power_exp_is_pow(expt);
+                return crate::functions::exponential::eval_power_exp_is_pow(expt);
             }
             Some(crate::functions::exp(expt))
         }

@@ -12,21 +12,22 @@ Dummy, or that take SymPy longer than a few seconds, are left out.
 """
 
 import random
-import signal
 
-from sympy import (Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
+from sympy import (E, Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
                    Heaviside, I, Integer, Integral, Max, Min, Mul, Piecewise,
-                   Pow, Rational, S, Symbol, Tuple, cos, cot, csc, exp, log,
+                   Pow, Rational, S, SingularityFunction, Symbol, Tuple, cos, cot, csc, exp, log,
                    oo, pi, sec, sin, sqrt, symbols, tan)
 from sympy.core.relational import Relational
 from sympy.functions.elementary.piecewise import ExprCondPair
 from sympy.integrals.deltafunctions import change_mul, deltaintegrate
 from sympy.integrals.integrals import integrate
 from sympy.integrals.quadrature import gauss_chebyshev_t, gauss_chebyshev_u
+from sympy.integrals.singularityfunctions import singularityintegrate
 from sympy.integrals.trigonometry import trigintegrate
 from sympy.solvers.inequalities import _solve_inequality
 
 from exprenc import vector, write
+from slow import Slow, SlowList, text
 
 rng = random.Random(20)
 x, y, z, t, a, b, c = symbols("x y z t a b c")
@@ -37,15 +38,7 @@ f, g = Function("f"), Function("g")
 half = Rational(1, 2)
 
 
-class Slow(Exception):
-    pass
-
-
-def alarm(signum, frame):
-    raise Slow
-
-
-signal.signal(signal.SIGALRM, alarm)
+slow = SlowList("integrals")
 
 
 def dummies(v):
@@ -57,20 +50,18 @@ def dummies(v):
 vectors = []
 
 
-def add(op, args, fn, **params):
-    signal.alarm(3)
+def add(op, args, fn, seconds=3, **params):
     try:
         out = []
 
         def run(*args):
             out.append(fn(*args))
             return out[0]
-        v = vector(op, args, run, **params)
+        with slow.limit(text([op, args, params]), seconds):
+            v = vector(op, args, run, **params)
     except (Slow, AssertionError, NameError):
         return  # (hyper holds a class the encoding does not have)
-    finally:
-        signal.alarm(0)
-    if v["out"].get("error") in ("Slow", "NotImplementedError"):
+    if v["out"].get("error") == "NotImplementedError":
         return
     if out and dummies(out[0]):
         return
@@ -238,15 +229,65 @@ def numeric():
               Integral(x, (x, 0, Float("0.3")))):
         for digits in (15, 4, 25):
             add("evalf", [e, digits], lambda e, digits: e.evalf(digits))
+    for e in (x, x**2, exp(x), sin(x), 1/(x + 2), S.One, sqrt(x + 3), x*I,
+              cos(x)*x, exp(I*x)):
+        for lim in ((0, I), (-I, I), (1 + I, 2), (I, pi*I), (I, I),
+                    (0, 1 - 2*I)):
+            add("evalf", [Integral(e, (x, *lim)), rng.choice((15, 15, 6))],
+                lambda e, digits: e.evalf(digits))
     for k in (1, 2, 3, 4, 5, 7):
         for digits in (17, 5, 40):
             add("chebyshev_t", [k, digits], gauss_chebyshev_t)
             add("chebyshev_u", [k, digits], gauss_chebyshev_u)
 
 
+def general():
+    """Integrands of every method: ratint, risch, heurisch, manual, G."""
+    u = Symbol("u", integer=True, nonzero=True)
+    for v in (y, n, p, u, r):
+        for e in (sin(v*x), x*sin(v*x), x*cos(v*x), exp(v*x), x*exp(v*x),
+                  x**2*exp(v*x), exp(-v*x**2), 1/(x**2 + v**2), 1/(x + v),
+                  x/(x**2 - v**2), x**v*log(x), log(v*x), log(x + v),
+                  sin(v*sqrt(x)), sqrt(x + v), x/(v*x + 1), sin(x)*exp(v*x)):
+            add("integrate", [e, Tuple(x)], integrate, 1)
+    parts = [x, exp(x), log(x), sin(x), cos(x), 1/x, x + 1, 1/(x + 1),
+             1/(x**2 + 1), sqrt(x), exp(-x), tan(x), 1/(x**2 - 1), exp(2*x),
+             x**2, 1/(exp(x) + 1), exp(x**2), 1/log(x)]
+    for i, e in enumerate(parts):
+        for e1 in parts[:i + 1]:
+            if rng.random() < 0.75:
+                add("integrate", [e*e1, Tuple(x)], integrate, 1)
+    # RootSum of quadratic factors, and roots counted over ZZ[E]
+    q3 = Symbol("q3", real=True, nonzero=True)
+    for v in (x, q3):
+        for e in (1/(1 + I*v**2), -a/(a**2 + v**2), 1/(v**2 + a*v + b),
+                  v/(I + v**2), (v + a)/(v**2 + 2), s/(s**2 + v**2),
+                  v/(v + E), (v**2 + exp(5))/v, 1/(v**2 + E), 1/(v**2 - E),
+                  v**5/(v + E), 1/(v**3 + E), v/(v**2 + pi),
+                  1/(v**4 + 4*pi**2), log(v + exp(5)/v), 1/(v**2 + E*pi)):
+            add("integrate", [e, Tuple(v)], integrate)
+    for e in (exp(-x), x*exp(-x), 1/(x + 1)**2, 1/x**2, x**2, 1/(1 + x**2)):
+        for lim in ((0, 1), (0, oo), (1, 2), (1, oo), (y, z), (0, p)):
+            add("integrate", [e, Tuple(x, *lim)], integrate)
+
+
+def singularity():
+    for e in (DiracDelta(x), DiracDelta(2*x - 3, 1), Heaviside(3*x - 1),
+              Heaviside(x), Heaviside(x - y), DiracDelta(x - y),
+              Heaviside(p + 1), DiracDelta(p + 1, 2), DiracDelta(x - 2, 3),
+              x*Heaviside(x - 1) + DiracDelta(x), Heaviside(r - 1, 0)):
+        add("rewrite_singularity", [e],
+            lambda e: e.rewrite(SingularityFunction))
+    for k in range(-4, 4):
+        for e in (S.One, S(5), y, x, x - 1, f(x), x**2):
+            for at in (0, 1, a):
+                add("singularityintegrate",
+                    [e*SingularityFunction(x, at, k), x], singularityintegrate)
+
+
 def main():
     for part in (integrals, pieces, transforms, trigonometric, deltas,
-                 numeric):
+                 numeric, general, singularity):
         before = len(vectors)
         part()
         print(part.__name__, len(vectors) - before)

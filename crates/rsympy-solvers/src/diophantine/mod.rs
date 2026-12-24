@@ -40,7 +40,7 @@ use value::{TupleSet, V, items, tuple, type_error};
 
 /// `_mexpand(e)`
 fn mexpand(e: &V) -> V {
-    expand::mexpand(&e.s(), false).into()
+    expand::mexpand(&e.s()).into()
 }
 
 /// `symbols(names, integer=True)`

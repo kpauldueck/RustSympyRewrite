@@ -1,8 +1,9 @@
 //! `sympy.functions.special.hyper`: `hyper`, `meijerg`, `appellf1` and
 //! the `HyperRep` classes.
 //!
-//! Not ported: the series methods, `hyperexpand` (what expanding with
-//! `func` and simplifying call) and `limit`.
+//! Not ported: the series methods and `limit`.
+
+mod series;
 
 use std::collections::HashMap;
 
@@ -14,6 +15,7 @@ use crate::functions::piecewise::piecewise;
 use crate::functions::{Head, cos, exp, log, mod_, re, sin};
 use crate::generated::ALL_CLASSES;
 use crate::ops;
+use crate::simplify::hyperexpand::hyperexpand;
 use crate::symbol::dummy;
 use rsympy_num::Int;
 
@@ -43,6 +45,18 @@ pub(super) fn head(cls: C) -> Option<&'static dyn Head> {
 /// `TupleArg(*args)`.
 pub(crate) fn tuple_arg(args: Vec<Expr>) -> Expr {
     crate::construct::raw(C::TupleArg, args)
+}
+
+/// The items of a parameter list as `Tuple(*v)` and `ordered(v)` iterate it.
+fn listed(v: &Expr) -> Vec<Expr> {
+    match v.cls() {
+        C::Tuple | C::TupleArg | C::FiniteSet => v.args().to_vec(),
+        _ if v.is_a(Tag::Expr) && !v.is_cls(C::Indexed) && !v.is_cls(C::IndexedBase) => raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not iterable", v.class_name()),
+        ),
+        _ => not_ported(format!("the items of a {}", v.class_name())),
+    }
 }
 
 /// `_prep_tuple(v)`.
@@ -143,6 +157,11 @@ impl Head for HyperHead {
         C::Hyper
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::hyper_nseries;
+        leading_term = series::hyper_leading_term;
+    }
+
     /// `hyper.__new__(ap, bq, z, evaluate=...)`.
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
         let [ap, bq, z] = &args[..] else {
@@ -154,7 +173,7 @@ impl Head for HyperHead {
                 ),
             )
         };
-        let (mut ap, mut bq) = (ap.args().to_vec(), bq.args().to_vec());
+        let (mut ap, mut bq) = (listed(ap), listed(bq));
         if evaluate.unwrap_or_else(crate::ctx::evaluate) {
             // use Counter to cancel parameters
             let ((oa, ca), (ob, cb)) = (counter(&ap), counter(&bq));
@@ -235,7 +254,7 @@ impl Head for HyperHead {
     }
 }
 
-/// `hyper._eval_expand_func`.
+/// `hyper._eval_expand_func` (`hyperexpand`).
 fn hyper_expand_func(e: &Expr, _h: &Hints) -> Expr {
     let (ap, bq) = (e.arg(0).args(), e.arg(1).args());
     if let ([a, b], [c]) = (ap, bq)
@@ -243,7 +262,7 @@ fn hyper_expand_func(e: &Expr, _h: &Hints) -> Expr {
     {
         return gamma(c) * gamma(&(c - a - b)) / gamma(&(c - a)) / gamma(&(c - b));
     }
-    not_ported("hyper._eval_expand_func: hyperexpand")
+    hyperexpand(e, false, Some("default"), None)
 }
 
 /// `hyper._eval_rewrite_as_Sum`.
@@ -403,6 +422,10 @@ impl Head for MeijergHead {
         C::Meijerg
     }
 
+    crate::series::hooks::series_hooks! {
+        leading_term = series::meijerg_leading_term;
+    }
+
     /// `meijerg.__new__(*args)`: `an, ap, bm, bq, z` or
     /// `(an, ap), (bm, bq), z`.
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
@@ -418,7 +441,7 @@ impl Head for MeijergHead {
             let [first, second] = p[..] else {
                 raise(ErrorKind::TypeError, "wrong argument")
             };
-            let part = |t: &Expr| crate::compare::ordered(t.args().to_vec());
+            let part = |t: &Expr| crate::compare::ordered(listed(t));
             [part(first), part(second)]
         };
         let ([an, ap], [bm, bq]) = (tr(a), tr(b));
@@ -613,8 +636,8 @@ pub fn get_period(e: &Expr) -> Expr {
 }
 
 /// `meijerg._eval_expand_func` (`hyperexpand`).
-fn meijerg_expand_func(_e: &Expr, _h: &Hints) -> Expr {
-    not_ported("meijerg._eval_expand_func: hyperexpand")
+fn meijerg_expand_func(e: &Expr, _h: &Hints) -> Expr {
+    hyperexpand(e, false, Some("default"), None)
 }
 
 /// `meijerg.integrand(s)`.

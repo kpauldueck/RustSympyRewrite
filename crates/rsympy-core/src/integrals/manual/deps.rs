@@ -1,80 +1,57 @@
 //! What `manualintegrate` uses of `sympy.polys`, `simplify`, `solvers` and
-//! the special functions: one function for each, with the inputs that need
-//! none of these packages answered here, and `NotPortedYet` for the rest
-//! until those packages are in the crate.
+//! the special functions.
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
 use crate::generated::Tag;
 use crate::numbers::{number_gcd, number_lcm, s};
+use crate::parsing::Obj;
+use crate::polys::partfrac::Apart;
+use crate::polys::poly::{self, Poly};
+use crate::polys::{polytools, rationaltools};
 
-use super::missing::missing;
-
-fn one(mut answers: Vec<Expr>) -> Expr {
-    answers.pop().expect("one answer")
-}
-
-/// `f.cancel()`.
-pub fn cancel(f: &Expr) -> Expr {
-    if f.is_Number() {
-        return f.clone();
-    }
-    one(missing("cancel", std::slice::from_ref(f)))
-}
+pub use super::super::needs::{as_poly, simplifies_to_zero, simplify, trigsimp};
+pub use polytools::{cancel, degree};
 
 /// `f.together()`.
 pub fn together(f: &Expr) -> Expr {
-    if f.is_Atom() {
-        return f.clone();
-    }
-    one(missing("together", std::slice::from_ref(f)))
+    rationaltools::together(f, false, true)
 }
 
 /// `f.apart(x)`.
 pub fn apart(f: &Expr, x: &Expr) -> Expr {
-    one(missing("apart", &[f.clone(), x.clone()]))
-}
-
-/// `simplify(f)`.
-pub fn simplify(f: &Expr) -> Expr {
-    if f.is_Atom() || !f.is_a(Tag::Expr) || f.is_zero() == Some(true) {
-        return crate::logic::simplify::simplify(f);
+    let x = Some(Obj::Expr(x.clone()));
+    Apart {
+        x,
+        full: false,
+        options: vec![],
     }
-    one(missing("simplify", std::slice::from_ref(f)))
-}
-
-/// `f.trigsimp()`.
-pub fn trigsimp(f: &Expr) -> Expr {
-    one(missing("trigsimp", std::slice::from_ref(f)))
+    .apart(f)
 }
 
 /// `solve(f, x)`.
 pub fn solve(f: &Expr, x: &Expr) -> Vec<Expr> {
-    missing("solve", &[f.clone(), x.clone()])
+    super::super::needs::solve(f, x, true)
 }
 
-/// `f.equals(g)`.
+/// `f.equals(g)`, for `f` and `g` that are not both constant.
 pub fn equals(f: &Expr, g: &Expr) -> Option<bool> {
-    if f == g {
+    if crate::numbers::py_eq(f, g) {
         return Some(true);
     }
-    match missing("Expr.equals", &[f.clone(), g.clone()]).as_slice() {
-        [v] => Some(v.truthy()),
-        _ => None,
+    // (what differs at a point is not equal)
+    let diff = f - g;
+    let at = |v: Expr| {
+        let rule = diff.free_symbols().into_iter().map(|x| (x, v.clone()));
+        let d = diff.xreplace(&rule.collect());
+        let d = crate::evalf::n_with(&crate::ops::abs(&d), 15, &Default::default());
+        d.is_Float() && crate::ops::gt(&d, &Expr::rational(1, 1000)).truthy()
+    };
+    if at(Expr::rational(7, 19)) || at(Expr::rational(13, 9)) {
+        return Some(false);
     }
-}
-
-/// `degree(f, x)`.
-pub fn degree(f: &Expr, x: &Expr) -> Expr {
-    if f.is_Number() {
-        return if f.truthy() {
-            s::zero()
-        } else {
-            s::negative_infinity()
-        };
-    }
-    one(missing("degree", &[f.clone(), x.clone()]))
+    not_ported("Expr.equals")
 }
 
 /// `gcd_list(seq)` for Integers.
@@ -99,36 +76,18 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
     result
 }
 
-/// A univariate `Poly` as `sqrt_quadratic_rule` uses it: `all_coeffs()`,
-/// highest degree first.
-pub struct Poly(pub Vec<Expr>);
-
-impl Poly {
-    /// `poly.degree()`, for a polynomial that is not zero.
-    pub fn degree(&self) -> usize {
-        self.0.len() - 1
-    }
-}
-
-/// `f.as_poly(x)`.
-pub fn as_poly(f: &Expr, x: &Expr) -> Option<Poly> {
-    let coeffs = missing("Expr.as_poly", &[f.clone(), x.clone()]);
-    (!coeffs.is_empty()).then_some(Poly(coeffs))
-}
-
-/// `(f_poly*g).as_expr()` and `f_poly*g`, for `f_poly = f.as_poly(x)` and a
-/// polynomial `g`.
-pub fn poly_times(f: &Expr, g: &Expr, x: &Expr) -> (Expr, Poly) {
-    let mut out = missing("Poly.__mul__", &[f.clone(), g.clone(), x.clone()]);
-    let e = out.remove(0);
-    (e, Poly(out))
+/// `f_poly*g`, for a polynomial `g`.
+pub fn poly_times(f_poly: &Poly, g: &Expr) -> Poly {
+    let p = poly::binary('*', f_poly, g, false);
+    let p = Poly::of(&p).cloned();
+    p.unwrap_or_else(|| not_ported("sqrt_quadratic_rule: a product that is no Poly"))
 }
 
 /// `name(*args)` for a special function.
 pub fn special(name: &str, args: Vec<Expr>) -> Expr {
     match crate::testing::class_by_name(name) {
         Some(c) => call(c, args),
-        None => one(missing(name, &args)),
+        None => not_ported(name),
     }
 }
 

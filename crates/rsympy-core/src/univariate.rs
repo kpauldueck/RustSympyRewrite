@@ -81,6 +81,79 @@ pub(crate) fn coeffs(e: &Expr, x: &Expr) -> Option<Coeffs> {
     }
 }
 
+/// Why [`poly_coeffs`] has no answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NoCoeffs {
+    /// `PolynomialError`: `x` occurs in what is no power of it.
+    NotPolynomial,
+    /// A polynomial whose coefficients are not all rational.
+    Domain,
+}
+
+/// The coefficients of `poly(e, x)`.
+pub(crate) fn poly_coeffs(e: &Expr, x: &Expr) -> Result<Coeffs, NoCoeffs> {
+    let (coeffs, rational) = poly_terms(e, x)?;
+    if rational {
+        Ok(coeffs)
+    } else {
+        Err(NoCoeffs::Domain)
+    }
+}
+
+/// [`poly_coeffs`] with a 1 for a coefficient that is not rational, and
+/// whether there was none of these.
+fn poly_terms(e: &Expr, x: &Expr) -> Result<(Coeffs, bool), NoCoeffs> {
+    let mut rational = true;
+    let mut out: Coeffs = vec![];
+    for term in e.add_args() {
+        let mut product: Coeffs = vec![Rational::from(1)];
+        for factor in term.mul_args() {
+            let (base, exp) = crate::exprtools::decompose_power_int(&factor);
+            let next = if factor.is_Rational() {
+                trim(vec![
+                    Rational::new(factor.p(), factor.q()).expect("a nonzero denominator"),
+                ])
+            } else if factor.is_Add() {
+                let (c, r) = poly_terms(&factor, x)?;
+                rational &= r;
+                c
+            } else if factor.is_Pow()
+                && factor.arg(0).is_Add()
+                && factor.arg(1).is_Integer()
+                && !factor.arg(1).p().is_negative()
+            {
+                let (c, r) = poly_terms(factor.arg(0), x)?;
+                rational &= r;
+                power(&c, &exp)
+            } else if base == *x && exp.is_positive() {
+                power(&vec![Rational::from(0), Rational::from(1)], &exp)
+            } else if factor.free_symbols().contains(x) {
+                return Err(NoCoeffs::NotPolynomial);
+            } else {
+                rational = false;
+                vec![Rational::from(1)]
+            };
+            product = mul_coeffs(&product, &next);
+        }
+        if out.len() < product.len() {
+            out.resize(product.len(), Rational::from(0));
+        }
+        for (o, v) in out.iter_mut().zip(&product) {
+            *o = &*o + v;
+        }
+    }
+    Ok((trim(out), rational))
+}
+
+/// `base**n`.
+fn power(base: &Coeffs, n: &Int) -> Coeffs {
+    let n = n
+        .as_u64()
+        .filter(|&n| n <= 1000)
+        .unwrap_or_else(|| not_ported("a polynomial of a large degree"));
+    (0..n).fold(vec![Rational::from(1)], |acc, _| mul_coeffs(&acc, base))
+}
+
 fn derivative(p: &Coeffs) -> Coeffs {
     p.iter()
         .enumerate()
@@ -174,6 +247,17 @@ fn sign_at(p: &Coeffs, at: &Rational) -> i32 {
         .rev()
         .fold(Rational::from(0), |acc, c| &(&acc * at) + c)
         .signum()
+}
+
+/// The number of distinct real roots of the nonzero `p`.
+pub(crate) fn count_real_roots(p: &Coeffs) -> usize {
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let at_neg_inf = sign_changes(
+        seq.iter()
+            .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+    );
+    at_neg_inf - sign_changes(seq.iter().map(lead))
 }
 
 /// Where the real roots of a polynomial lie relative to a point.

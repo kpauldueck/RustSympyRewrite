@@ -17,18 +17,14 @@ use rsympy_core::polys::options::Options;
 use rsympy_core::polys::poly::Poly;
 use rsympy_core::polys::polyroots::{self, RootsOptions};
 use rsympy_core::polys::polytools;
+use rsympy_core::simplify::separate::{self, SeparateBy, VarKey};
 
-pub(crate) mod besselsimp;
-pub(crate) mod combsimp;
 pub(crate) mod matrix;
-pub(crate) mod piecewise;
-pub(crate) mod simplify;
-pub(crate) mod trigsimp;
 
 use crate::recorded;
 use crate::solvers::{self, Eqs, Syms};
 
-pub(crate) use combsimp::{hypersimilar, hypersimp};
+pub(crate) use rsympy_core::simplify::special::{hypersimilar, hypersimp};
 
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
@@ -72,7 +68,7 @@ pub(crate) fn roots_options(flags: Opts) -> RootsOptions<'static> {
 
 /// `simplify(e)`
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    recorded::or("simplify", &[e], || simplify::simplify(e))
+    recorded::or("simplify", &[e], || rsympy_core::simplify::simplify(e))
 }
 
 /// `together(e)`
@@ -101,7 +97,7 @@ pub(crate) fn radsimp(e: &Expr) -> Expr {
 
 /// `ratsimp(e)`
 pub(crate) fn ratsimp(e: &Expr) -> Expr {
-    recorded::or("ratsimp", &[e], || polytools::ratsimp(e))
+    recorded::or("ratsimp", &[e], || rsympy_core::simplify::ratsimp::ratsimp(e))
 }
 
 /// `nsimplify(e)`
@@ -120,7 +116,9 @@ pub(crate) fn sqrtdenest(e: &Expr) -> Expr {
 
 /// `besselsimp(e)`
 pub(crate) fn besselsimp(e: &Expr) -> Expr {
-    recorded::or("besselsimp", &[e], || besselsimp::besselsimp(e))
+    recorded::or("besselsimp", &[e], || {
+        rsympy_core::simplify::bessel::besselsimp(e)
+    })
 }
 
 /// `hyperexpand(e)`
@@ -132,7 +130,7 @@ pub(crate) fn hyperexpand(e: &Expr) -> Expr {
 
 /// `trigsimp(e)`
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    recorded::or("trigsimp", &[e], || trigsimp::trigsimp(e))
+    recorded::or("trigsimp", &[e], || rsympy_core::trigsimp::trigsimp(e))
 }
 
 /// `TR1(e)`
@@ -142,17 +140,17 @@ pub(crate) fn tr1(e: &Expr) -> Expr {
 
 /// `TR2i(e)`
 pub(crate) fn tr2i(e: &Expr) -> Expr {
-    rsympy_core::fu::tr2i(e, false)
+    rsympy_core::fu::tr2i(e)
 }
 
 /// `TR10(e)`
 pub(crate) fn tr10(e: &Expr) -> Expr {
-    rsympy_core::fu::tr10(e, true)
+    rsympy_core::fu::tr10(e)
 }
 
 /// `TR11(e)`
 pub(crate) fn tr11(e: &Expr) -> Expr {
-    rsympy_core::fu::tr11(e, None)
+    rsympy_core::fu::tr11(e)
 }
 
 /// `factor(e, *gens, **opts)`
@@ -174,11 +172,7 @@ pub(crate) fn factor_gens(e: &Expr, gens: &[Expr], opts: Opts) -> Expr {
 pub(crate) fn powdenest(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
     recorded::or_flags("powdenest", &[e], flags, || {
-        if force {
-            rsympy_core::powsimp::powdenest_force(e)
-        } else {
-            rsympy_core::powsimp::powdenest(e)
-        }
+        rsympy_core::powsimp::powdenest_with(e, force, false)
     })
 }
 
@@ -199,22 +193,27 @@ pub(crate) fn separatevars(
     if !dict {
         not_ported("separatevars without dict=True: see separatevars_expr");
     }
-    let sep = simplify::separatevars(e, force);
-    simplify::separatevars_dict(&sep, symbols)
+    let by = SeparateBy::Symbols(symbols.to_vec());
+    let parts = separate::separatevars_dict(e, &by, force)?;
+    let key = |k: &VarKey| match k {
+        VarKey::Symbol(x) => x.clone(),
+        VarKey::Coeff => rsympy_core::symbol::symbol("coeff"),
+    };
+    Some(parts.iter().map(|(k, v)| (key(k), v.clone())).collect())
 }
 
 /// `separatevars(e, force=force)`
 pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
     recorded::or_flags("separatevars of an expression", &[e], flags, || {
-        simplify::separatevars(e, force)
+        separate::separatevars(e, force)
     })
 }
 
 /// `posify(e)`
 pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
     if !recorded::active() {
-        return rsympy_core::powsimp::posify(e);
+        return rsympy_core::simplify::posify(e);
     }
     let rows = recorded::rows("posify", &[e], "");
     let reps = recorded::pairs(&rows[1]).into_iter().collect();

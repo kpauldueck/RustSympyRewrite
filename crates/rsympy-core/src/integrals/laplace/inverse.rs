@@ -12,7 +12,7 @@ use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::facts::Fact;
 use crate::functions::{Hints, abs, call, exp, log, re};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::logic::boolalg::and;
 use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::s;
@@ -21,7 +21,7 @@ use crate::parsing::pyobj::Obj;
 use crate::relational::{gts, lts};
 use crate::symbol::{dummy, dummy_with_index, symbol, wild};
 
-use super::super::meijerint::meijerint_inversion;
+use super::super::meijerint::{get_coeff_exp, meijerint_inversion};
 use super::super::transforms::{
     Answer, TransformHints, doit, has_undefined_of, inverse_laplace, inverse_mellin, simplify_,
 };
@@ -99,7 +99,7 @@ fn transform_integration(f: &Expr, sv: &Expr, t_: &Expr, simplify: bool) -> Opti
             let f = meijerint_inversion(&big_f, sv, &t)?;
             let (f, cond) = if f.is_Piecewise() {
                 let first = f.arg(0);
-                if first.arg(0).has_cls(C::Integral) {
+                if first.arg(0).has_integral() {
                     return None;
                 }
                 (first.arg(0).clone(), first.arg(1).clone())
@@ -151,13 +151,13 @@ fn pw_simp(args: &[Expr], t: &Expr) -> Expr {
         return call(C::Piecewise, args.to_vec());
     }
     let g = args[2].arg(0);
-    if !hooks::is_named(g, "meijerg") {
+    if !g.is_cls(C::Meijerg) {
         raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute 'argument'", g.class_name()),
         );
     }
-    let (coeff, exponent) = hooks::get_coeff_exp(g.arg(2), t);
+    let (coeff, exponent) = get_coeff_exp(g.arg(2), t);
     let edge = s::one() / abs(&coeff);
     let tn = t.pow(&exponent);
     heaviside(&edge - &tn) * args[0].arg(0) + heaviside(tn - edge) * args[1].arg(0)
@@ -485,7 +485,7 @@ fn rational(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>, simplify: bool)
             [_, d1] => terms_t.push(step() * (&nc[0] * exp(&(-d1 * t)))),
             [_, d1, d2] => {
                 let a = d1 / 2;
-                let mut b = hooks::factor(&(d2 - a.powi(2)), None);
+                let mut b = hooks::factor(&(d2 - a.powi(2)));
                 if nc.len() == 1 {
                     nc.insert(0, s::zero());
                 }
@@ -617,8 +617,6 @@ pub fn fast_inverse_laplace(e: &Expr, sv: &Expr, t: &Expr) -> Expr {
         }
         fail()
     }
-    if e.is_a(Tag::Expr) && hooks::is_named(e, "RootSum") {
-        crate::error::not_ported("_fast_inverse_laplace of a RootSum");
-    }
+    // (a RootSum is the one more case)
     fail()
 }

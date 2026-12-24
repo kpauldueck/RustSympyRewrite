@@ -172,6 +172,8 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
+const SUBS_SET: &str = "sympy.series.gruntz.SubsSet";
+
 /// The object of a recorded value. Making it is no Python call.
 fn decode(j: &Json) -> Obj {
     ctx::without_warnings(|| decode_value(j))
@@ -235,6 +237,10 @@ fn decode_value(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
+        "obj" if v[0] == SUBS_SET => {
+            let text = v[1].as_str().expect("text");
+            Obj::SubsSet(Rc::new(testing::parse_subs_set(text)))
+        }
         "obj"
             if v[0]
                 .as_str()
@@ -305,9 +311,14 @@ fn range(text: &str) -> Obj {
     Obj::PyRange(v[0], v[1], v.get(2).copied().unwrap_or(1))
 }
 
+/// How codec.py writes `VectorKind()`: it has no form of its own there.
+const VECTOR_KIND: &str =
+    "New_(1, 'sympy.vector.kind.VectorKind', None, {'element_kind': sympy.core.NumberKind})";
+
 /// A `Kind` as codec.py writes it, if `text` is one.
 fn kind_from(text: &str) -> Option<Kind> {
     match text {
+        VECTOR_KIND => return Some(Kind::Vector(Box::new(Kind::Number))),
         "sympy.core.NumberKind" => return Some(Kind::Number),
         "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
         "sympy.core.BooleanKind" => return Some(Kind::Boolean),
@@ -350,6 +361,7 @@ fn kind_text(k: &Kind) -> String {
     match k {
         Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
         Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Vector(_) => VECTOR_KIND.to_string(),
         Kind::Set(None) => "SetKind_(None)".to_string(),
         Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
         Kind::Tuple(v) => {
@@ -415,6 +427,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Kind(k) => {
             let class = match &**k {
                 Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Vector(_) => "sympy.vector.kind.VectorKind",
                 Kind::Tuple(_) => "sympy.core.containers.TupleKind",
                 Kind::Set(_) => "sympy.sets.sets.SetKind",
                 k => return json!({"global": kind_text(k)}),
@@ -422,6 +435,7 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [class, kind_text(k)]})
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
+        Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",

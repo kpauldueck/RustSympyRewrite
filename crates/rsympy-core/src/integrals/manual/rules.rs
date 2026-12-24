@@ -14,6 +14,7 @@ use crate::matching::{Repl, ReplaceQuery};
 use crate::mul::{mul, mul_with};
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 use crate::py::PyDict;
 use crate::relational::{equality, unequality};
 use crate::symbol::{dummy, dummy_with_index, wild_with};
@@ -177,7 +178,7 @@ fn power_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     let (base, expt) = integrand.as_base_exp();
 
     if !has_symbol(&expt, symbol) && base.is_a(Tag::Symbol) {
-        if deps::simplify(&(&expt + &s::one())) == s::zero() {
+        if deps::simplifies_to_zero(&(&expt + &s::one())) {
             return Some(Rule::new(
                 R::ReciprocalRule,
                 integrand,
@@ -475,7 +476,7 @@ pub(super) fn inverse_trig_rule(
     };
 
     let fields = || vec![a.into(), b.into(), c.into()];
-    if deps::simplify(&(&int(2) * &exp + s::one())) == *zero {
+    if deps::simplifies_to_zero(&(&int(2) * &exp + s::one())) {
         // rewrite base to k + c*(symbol-h)**2
         let h = &(-b / (&int(2) * c));
         let k = &(a - &(b.powi(2) / (&int(4) * c)));
@@ -775,7 +776,7 @@ fn parts_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     };
 
     let first = parts_rule_step(integrand, symbol)?;
-    if first.v.is_cls(C::Integral) {
+    if first.v.is_integral() {
         return None;
     }
 
@@ -1043,7 +1044,7 @@ fn sqrt_linear_rule(integrand: &Expr, x: &Expr) -> Option<RuleRef> {
 /// `sqrt_quadratic_denom_rule(numer_poly, integrand)` in
 /// `sqrt_quadratic_rule`: `integrand` is `numer_poly/sqrt(a+b*x+c*x**2)`.
 fn sqrt_quadratic_denom_rule(
-    numer_poly: &deps::Poly,
+    numer_poly: &Poly,
     integrand: &Expr,
     x: &Expr,
     [a, b, c]: &[Expr; 3],
@@ -1053,13 +1054,13 @@ fn sqrt_quadratic_denom_rule(
     let two = &int(2);
     let quadratic = &(a + &(b * x) + c * &x.powi(2));
     let denom = &sqrt(quadratic);
-    if numer_poly.degree() > 1 {
-        let coeffs = Field::Exprs(numer_poly.0.clone());
+    if numer_poly.degree(0) > Some(1) {
+        let coeffs = Field::Exprs(numer_poly.all_coeffs());
         let fields = vec![a.into(), b.into(), c.into(), coeffs];
         return Some(Rule::new(R::SqrtQuadraticDenomRule, integrand, x, fields));
     }
     // integrand == (d+e*x)/sqrt(a+b*x+c*x**2)
-    let (e, d) = match numer_poly.0.as_slice() {
+    let (e, d) = match numer_poly.all_coeffs().as_slice() {
         [e, d] => (e.clone(), d.clone()),
         [d] => (zero.clone(), d.clone()),
         _ => unreachable!("degree at most 1"),
@@ -1134,8 +1135,8 @@ pub(super) fn sqrt_quadratic_rule(integrand: &Expr, x: &Expr, degenerate: bool) 
     let generic_step = if ops::gt(&n, zero).truthy() {
         // rewrite poly * sqrt(s)**(2*k-1) to poly*s**k / sqrt(s)
         let k = (&n + one) / int(2);
-        let (numer, numer_poly) = deps::poly_times(&f, &quadratic.pow(&k), x);
-        let rewritten = &(numer / sqrt(quadratic));
+        let numer_poly = deps::poly_times(&f_poly, &quadratic.pow(&k));
+        let rewritten = &(numer_poly.as_expr() / sqrt(quadratic));
         let Some(substep) = sqrt_quadratic_denom_rule(&numer_poly, rewritten, x, abc) else {
             not_ported("sqrt_quadratic_rule: a RewriteRule without a substep");
         };
@@ -1205,7 +1206,7 @@ fn substitution_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
             continue;
         }
 
-        if deps::simplify(&(&c - &one)) != zero {
+        if !deps::simplifies_to_zero(&(&c - &one)) {
             let (_, denom) = c.as_numer_denom();
             subrule = constant_times(&c * &substituted, u_var, &c, &substituted, subrule);
 

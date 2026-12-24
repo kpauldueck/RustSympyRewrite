@@ -1,233 +1,66 @@
-//! The calls of `sympy.concrete` into packages that are not in this crate
-//! yet: polys, solvers, series, `simplify`, `hyperexpand`. Each is one
+//! The calls of `sympy.concrete` into polys, and those into packages that
+//! are not in this crate yet: solvers, series, `simplify`. Each is one
 //! function with SymPy's name, so connecting the real one changes one place.
 //!
-//! Until then some of them answer the inputs for which SymPy's answer is
-//! known without the machinery behind it (a polynomial with plain
-//! coefficients, a linear equation), and raise `NotPortedYet` for the rest.
-//! `oracle/gen_diff_concrete.py` holds each of those shortcuts to SymPy.
+//! Until then `solve` and `telescopic_shift` answer the inputs for which
+//! SymPy's answer is known without the machinery behind it, and raise
+//! `NotPortedYet` for the rest. `oracle/gen_diff_concrete.py` holds each of
+//! those shortcuts to SymPy.
 
-use rsympy_num::{Int, Rational};
+use rsympy_num::Rational;
 
 use crate::assume::fuzzy_and;
-use crate::basic::{Pattern, has_free};
 use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{Hints, piecewise::piecewise_fold};
 use crate::generated::{ClassId as C, Tag};
-use crate::numbers::{py_eq, s};
+use crate::numbers::s;
+use crate::parsing::Obj;
+use crate::polys::partfrac::Apart;
 use crate::polys::poly::Poly;
+use crate::polys::polyroots::RootsOptions;
 use crate::py::PyDict;
 
-/// An expression as a polynomial in one symbol.
-pub(crate) enum InPoly {
-    /// `Poly(e, x)` raises `PolynomialError` (and `e.as_poly(x)` is `None`).
-    Error,
-    /// The coefficients, constant term first, without zeros at the end.
-    Coeffs(Vec<Expr>),
-    /// It takes the polys to know.
-    Unknown,
+/// `e.as_poly(x)`.
+pub(crate) fn as_poly(e: &Expr, x: &Expr) -> Option<Poly> {
+    if !e.is_a(Tag::Expr) {
+        not_ported(format!("{}.as_poly", e.class_name()));
+    }
+    let kinds = [ErrorKind::PolynomialError, ErrorKind::GeneratorsNeeded];
+    catch_any(&kinds, || Poly::with_gens(e, std::slice::from_ref(x))).ok()
 }
 
-fn posint(e: &Expr) -> Option<usize> {
-    e.as_int().filter(|n| n.is_positive())?.as_usize()
+/// The coefficients of `p`, constant term first.
+pub(crate) fn ascending(p: &Poly) -> Vec<Expr> {
+    let mut c = p.all_coeffs();
+    c.reverse();
+    c
 }
 
-/// `Poly(e, x)`, for coefficients that are polynomials with rational
-/// coefficients in symbols.
-pub(crate) fn poly(e: &Expr, x: &Expr) -> InPoly {
-    if !e.is_a(Tag::Expr) || !x.is_Symbol() {
-        return InPoly::Unknown;
-    }
-    if e.is_commutative() == Some(false) {
-        return InPoly::Error;
-    }
-    let mut out: Vec<Vec<Expr>> = Vec::new();
-    let mut unknown = false;
-    for term in e.expand(true, &Hints::default()).add_args() {
-        let mut degree = 0;
-        let mut coeff = Vec::new();
-        for f in term.mul_args() {
-            let (base, n) = match f.args() {
-                [b, n] if f.is_Pow() => (b.clone(), posint(n)),
-                _ => (f.clone(), Some(1)),
-            };
-            if let Some(n) = n.filter(|_| base == *x) {
-                degree += n;
-            } else if has_free(&f, &[Pattern::Expr(x.clone())]) {
-                return InPoly::Error;
-            } else {
-                let plain = f.is_Rational()
-                    || base.is_Symbol() && n.is_some() && base.is_commutative() == Some(true);
-                unknown |= !plain;
-                coeff.push(f);
-            }
-        }
-        if degree > 10_000 {
-            return InPoly::Unknown;
-        }
-        if out.len() <= degree {
-            out.resize(degree + 1, vec![]);
-        }
-        out[degree].push(crate::mul::mul(coeff));
-    }
-    if unknown {
-        return InPoly::Unknown;
-    }
-    let mut out: Vec<Expr> = out.into_iter().map(crate::add::add).collect();
-    while out.last().is_some_and(|c| c.is_cls(C::Zero)) {
-        out.pop();
-    }
-    InPoly::Coeffs(out)
-}
-
-/// `e.as_poly(x)`: its coefficients, or `None`.
-pub(crate) fn as_poly(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
-    match poly(e, x) {
-        InPoly::Error => None,
-        InPoly::Coeffs(c) => Some(c),
-        InPoly::Unknown => {
-            let errors = [ErrorKind::PolynomialError, ErrorKind::GeneratorsNeeded];
-            let p = catch_any(&errors, || Poly::with_gens(e, std::slice::from_ref(x))).ok()?;
-            let mut c = p.all_coeffs();
-            c.reverse();
-            while c.last().is_some_and(|c| c.is_cls(C::Zero)) {
-                c.pop();
-            }
-            Some(c)
-        }
-    }
-}
-
-/// [`as_poly`] for rational coefficients.
+/// The coefficients of `e.as_poly(x)`, constant term first, if they are
+/// rational.
 pub(crate) fn as_rational_poly(e: &Expr, x: &Expr) -> Option<Vec<Rational>> {
-    let c = as_poly(e, x)?;
-    Some(
-        c.iter()
-            .map(|c| {
-                c.as_rational()
-                    .unwrap_or_else(|| not_ported("Poly over this domain (sympy.polys)"))
-            })
-            .collect(),
-    )
-}
-
-/// `poly.as_expr()`.
-pub(crate) fn poly_expr(coeffs: &[Expr], x: &Expr) -> Expr {
-    crate::add::add(
-        coeffs
-            .iter()
-            .enumerate()
-            .rev()
-            .map(|(n, c)| c * &x.powi(n as i64))
-            .collect(),
-    )
+    ascending(&as_poly(e, x)?)
+        .iter()
+        .map(Expr::as_rational)
+        .collect()
 }
 
 /// `apart` raised `PolynomialError`.
 pub(crate) struct PolynomialError;
 
-/// `apart(f, x)`, with the quick answers for polynomials and monomials in
-/// `1/x` first.
+/// `apart(f, x)`.
 pub(crate) fn apart(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
-    if f.is_Atom() {
-        return Ok(f.clone());
-    }
-    let (p, q) = f.as_numer_denom();
-    let (p, q) = match (poly(&p, x), poly(&q, x)) {
-        (InPoly::Error, _) | (_, InPoly::Error) => {
-            if f.is_commutative() == Some(true) {
-                return Err(PolynomialError);
-            }
-            return apart_nc(f, x);
-        }
-        (InPoly::Coeffs(p), InPoly::Coeffs(q)) => (p, q),
-        _ => return apart_by_polys(f, x),
+    let apart = Apart {
+        x: Some(Obj::Expr(x.clone())),
+        full: false,
+        options: vec![],
     };
-    let rational = |c: &[Expr]| c.iter().all(Expr::is_Rational);
-    let monomial = |c: &[Expr]| c.iter().filter(|c| !c.is_cls(C::Zero)).count() == 1;
-    if let [q0] = q.as_slice() {
-        if rational(&p) && q0.is_Rational() || q0.is_cls(C::One) && !p.iter().any(Expr::is_Add) {
-            let p: Vec<Expr> = p.iter().map(|c| c / q0).collect();
-            return Ok(poly_expr(&p, x));
-        }
-    } else if rational(&p) && p.len() == 1 && rational(&q) && monomial(&q) {
-        return Ok(f.clone());
-    }
-    apart_by_polys(f, x)
+    catch_any(&[ErrorKind::PolynomialError], || apart.apart(f)).map_err(|_| PolynomialError)
 }
 
-fn apart_by_polys(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
-    let apart = || crate::polys::partfrac::apart(f, x);
-    crate::error::catch_kind(ErrorKind::PolynomialError, apart).ok_or(PolynomialError)
-}
-
-/// `apart`'s branch for a non-commutative `f`.
-fn apart_nc(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
-    use crate::error::{ErrorKind, catch_kind};
-    if f.is_Mul() {
-        let (c, nc) = f.args_cnc(false);
-        let nc = crate::mul::mul(nc);
-        if c.is_empty() {
-            return Ok(nc);
-        }
-        return Ok(apart(&crate::mul::from_args(c, None), x)? * nc);
-    }
-    if f.is_Add() {
-        let (mut c, mut nc) = (Vec::new(), Vec::new());
-        for i in f.args() {
-            if i.is_commutative() == Some(true) {
-                c.push(i.clone());
-            } else {
-                match catch_kind(ErrorKind::NotImplementedError, || apart(i, x)) {
-                    Some(r) => nc.push(r?),
-                    None => nc.push(i.clone()),
-                }
-            }
-        }
-        return Ok(apart(&crate::add::add(c), x)? + crate::add::add(nc));
-    }
-    // (the args, and below those that raise NotImplementedError)
-    fn walk(e: &Expr, x: &Expr, reps: &mut PyDict<Expr, Expr>) -> Result<(), PolynomialError> {
-        for a in e.args() {
-            match catch_kind(ErrorKind::NotImplementedError, || apart(a, x)) {
-                Some(r) => {
-                    reps.insert(a.clone(), r?);
-                }
-                None => walk(a, x, reps)?,
-            }
-        }
-        Ok(())
-    }
-    let mut reps = PyDict::new();
-    walk(f, x, &mut reps)?;
-    Ok(f.xreplace(&reps))
-}
-
-/// `factor(e)`, which is also `e.factor()`.
-pub fn factor(e: &Expr) -> Expr {
-    // _symbolic_factor: hasattr(expr, '_eval_factor')
-    if matches!(e.cls(), C::Sum | C::Integral) {
-        return super::eval_factor(e);
-    }
-    if e.is_Atom() {
-        return e.clone();
-    }
-    if e.is_commutative() == Some(false) {
-        // except PolynomialError
-        return crate::exprtools::factor_nc(e);
-    }
-    // one factor that is a generator of its own, or a product of such powers
-    let gen_power = |f: &Expr| match f.args() {
-        [b, n] if f.is_Pow() => b.is_Symbol() && n.is_Integer(),
-        _ => f.is_Symbol() || f.is_Rational() || f.is_a(Tag::AppliedUndef),
-    };
-    if e.mul_args().iter().all(gen_power) {
-        return e.clone();
-    }
-    crate::polys::polytools::factor(e)
-}
+pub use crate::polys::polytools::factor;
 
 /// `together(e)`.
 pub(crate) fn together(e: &Expr) -> Expr {
@@ -237,14 +70,11 @@ pub(crate) fn together(e: &Expr) -> Expr {
 /// `check_assumptions(e, **like.assumptions0)`.
 fn check_assumptions(e: &Expr, like: &Expr) -> Option<bool> {
     let mut known = Some(true);
-    let Some(like) = like.symbol_data() else {
-        if matches!(like.cls(), C::Indexed | C::IndexedBase) {
-            not_ported("assumptions0 of an Indexed");
-        }
-        // Basic.assumptions0 (of an Idx) is empty
+    // (an Idx has the assumptions0 of Basic, which are empty)
+    let Some(data) = like.symbol_data() else {
         return known;
     };
-    let wanted = &like.assumptions0;
+    let wanted = &data.assumptions0;
     for (fact, v) in wanted.items(false) {
         let Some(v) = v else { continue };
         match e.is(fact) {
@@ -370,49 +200,63 @@ pub(crate) fn solve_dict(eqs: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
 
 /// The one integer `s` among `solve(L.subs(i, i + m) + R, m)` for which
 /// `L.subs(i, i + s) + R` is zero, if there is just one. Known without
-/// `solve`: that there is none, when `L(i + s) = -R(i)` cannot hold.
+/// `solve` for rational functions, whose integer solutions are roots of
+/// linear factors, and where `L(i + s) = -R(i)` cannot hold.
 pub(crate) fn telescopic_shift(l: &Expr, r: &Expr, i: &Expr) -> Option<Expr> {
     let unknown = || -> ! { not_ported("telescopic: solve (sympy.solvers)") };
     if l.is_commutative() != Some(true) || r.is_commutative() != Some(true) {
         unknown();
     }
-    match (poly(l, i), poly(r, i)) {
-        (InPoly::Coeffs(l), InPoly::Coeffs(r)) => {
-            if l.len() != r.len() {
-                return None;
-            }
-            let (Some(a), Some(b)) = (l.last(), r.last()) else {
-                unknown()
-            };
-            if !(a + b).expand(true, &Hints::default()).is_cls(C::Zero) {
-                return None;
-            }
-            // L(i + s) = a*i**n + (l1 + n*a*s)*i**(n - 1) + ..., so s is
-            // (-r1 - l1)/(n*a)
-            let n = l.len() - 1;
-            if n > 0 {
-                let num = -(&l[n - 1] + &r[n - 1]);
-                let den = a * n as i64;
-                if let (Some(num), Some(den)) = (num.as_rational(), den.as_rational())
-                    && !num.div(&den).expect("nonzero").is_integer()
-                {
-                    return None;
-                }
-            }
-            unknown()
+    let symbols: Vec<Expr> = (l + r).free_symbols();
+    let rational = |e: &Expr| {
+        e.is_rational_function(&symbols) == Some(true)
+            && e.preorder()
+                .iter()
+                .all(|a| !a.is_Atom() || a.is_Symbol() || a.is_Rational())
+    };
+    if !rational(l) || !rational(r) {
+        if as_poly(l, i).is_some() != as_poly(r, i).is_some() {
+            return None;
         }
-        (InPoly::Coeffs(_), InPoly::Error) | (InPoly::Error, InPoly::Coeffs(_)) => None,
-        _ => unknown(),
+        unknown();
     }
+    let m = crate::symbol::dummy(Some("m"), &[]);
+    let (n, _) = together(&(l.subs(i, &(i + &m)) + r)).as_numer_denom();
+    let n = as_poly(&n, &m)?;
+    if n.rep.is_zero() {
+        unknown();
+    }
+    let factors = n.factor_list().1;
+    let degree = |p: &Poly| p.degree(0).unwrap_or(0);
+    let found: Vec<Expr> = factors
+        .iter()
+        .filter(|(p, _)| degree(p) == 1)
+        .map(|(p, _)| crate::polys::polytools::cancel(&(-p.nth(&[0]) / p.nth(&[1]))))
+        .filter(|s_| {
+            s_.is_Integer()
+                && (l.subs(i, &(i + s_)) + r)
+                    .expand(true, &Hints::default())
+                    .is_zero()
+                    == Some(true)
+        })
+        .collect();
+    let [s_] = &found[..] else {
+        return None;
+    };
+    // (with a factor that has no roots in radicals solve gives up)
+    if factors.iter().any(|(p, _)| degree(p) > 4) {
+        unknown();
+    }
+    Some(s_.clone())
 }
 
-/// `hypersimp(f, k)`: ported for terms that are not hypergeometric.
-pub(crate) fn hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let g = hypersimp_ratio(f, k)?;
-    if py_eq(&g, &s::one()) || g.is_Rational() {
-        return Some(g);
+/// `factor(hypersimp(f, k))`, with a Float made rational first.
+pub(crate) fn factored_hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
+    let mut hs = crate::simplify::special::hypersimp(f, k)?;
+    if hs.is_Float() {
+        hs = nsimplify(&hs);
     }
-    Some(simplify_ratio_inf(&g))
+    Some(factor(&hs))
 }
 
 /// The rational function `f(k + 1)/f(k)` that `hypersimp` simplifies;
@@ -438,65 +282,71 @@ pub(crate) fn is_hypergeometric(e: &Expr, k: &Expr) -> Option<bool> {
 }
 
 /// `simplify(e, ratio=S.Infinity)`.
-fn simplify_ratio_inf(_e: &Expr) -> Expr {
-    not_ported("simplify (sympy.simplify)")
+pub(crate) fn simplify_ratio_inf(e: &Expr) -> Expr {
+    let options = crate::simplify::SimplifyOptions {
+        ratio: f64::INFINITY,
+        ..Default::default()
+    };
+    crate::simplify::simplify_with(e, &options)
 }
 
-/// `simplify(e)`.
-pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_Atom() {
-        return e.clone();
-    }
-    crate::polyhooks::simplify(e)
-}
+pub(crate) use crate::simplify::simplify;
 
 /// `simplify(e) == 0`.
 pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
     match e.is_zero() {
         Some(true) => true,
         Some(false) => false,
+        None if is_somewhere_nonzero(e) => false,
         None => simplify(e).is_cls(C::Zero),
     }
 }
 
-/// `nsimplify(e)`.
-pub(crate) fn nsimplify(e: &Expr) -> Expr {
-    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
+/// Whether `e` has a value that is not zero where its symbols are small
+/// numbers.
+fn is_somewhere_nonzero(e: &Expr) -> bool {
+    let mut values = PyDict::new();
+    for (i, v) in e.free_symbols().iter().enumerate() {
+        let n = Expr::integer(i as i64 + 2);
+        let q = Expr::rational(2 * i as i64 + 3, 7);
+        let positive = if v.is_integer() == Some(true) { n } else { q };
+        let value = if v.is_extended_positive() == Some(false) {
+            -positive
+        } else {
+            positive
+        };
+        if check_assumptions(&value, v) != Some(true) {
+            return false;
+        }
+        values.insert(v.clone(), value);
+    }
+    let value = crate::evalf::evalf(&e.xreplace(&values), 15);
+    value.is_Float()
+        && crate::ops::gt(&crate::ops::abs(&value), &Expr::rational(1, 1_000_000)) == s::true_()
 }
 
-/// `combsimp(e)`.
-pub(crate) fn combsimp(_e: &Expr) -> Expr {
-    not_ported("combsimp (sympy.simplify)")
-}
+pub(crate) use crate::polyhooks::nsimplify;
+
+pub(crate) use crate::simplify::combsimp::combsimp;
 
 /// `hyper(ap, bq, x)`, as `(hyperexpand(h), h.convergence_statement)`.
-pub(crate) fn hyper_sum(_ap: &[Expr], _bq: &[Expr], _x: &Expr) -> (Expr, Expr) {
-    not_ported("hyper, hyperexpand and hyper.convergence_statement")
-}
-
-/// `sum_combine(terms)`.
-pub(crate) fn sum_combine(_terms: &[Expr]) -> Expr {
-    not_ported("sum_combine (sympy.simplify)")
-}
-
-/// `factor_sum(e, limits=limits)`.
-pub(crate) fn factor_sum(_e: &Expr, _limits: &[Expr]) -> Expr {
-    not_ported("factor_sum (sympy.simplify)")
-}
-
-/// `product_simplify(e, **hints)`.
-pub(crate) fn product_simplify(_e: &Expr, _hints: &Hints) -> Expr {
-    not_ported("product_simplify (sympy.simplify)")
+pub(crate) fn hyper_sum(ap: &[Expr], bq: &[Expr], x: &Expr) -> (Expr, Expr) {
+    let h = crate::functions::special::hyper::hyper(ap, bq, x);
+    let value = crate::simplify::hyperexpand::hyperexpand(&h, false, Some("default"), None);
+    (
+        value,
+        crate::functions::special::hyper::convergence_statement(&h),
+    )
 }
 
 /// `limit_seq(e, n)`.
-pub(crate) fn limit_seq(_e: &Expr, _n: &Expr) -> Option<Expr> {
-    not_ported("limit_seq (sympy.series)")
+pub(crate) fn limit_seq(e: &Expr, n: &Expr) -> Option<Expr> {
+    crate::series::limitseq::limit_seq(e, Some(n), 5)
 }
 
 /// `is_decreasing(e, interval)`.
-pub(crate) fn is_decreasing(_e: &Expr, _interval: &Expr) -> Option<bool> {
-    not_ported("is_decreasing (sympy.calculus)")
+pub(crate) fn is_decreasing(e: &Expr, interval: &Expr) -> Option<bool> {
+    crate::calculus::singularities::is_decreasing(e, interval, None)
 }
 
 /// `solveset(e, x, domain)`.
@@ -504,72 +354,16 @@ pub(crate) fn solveset(e: &Expr, x: &Expr, domain: &Expr) -> Expr {
     crate::polyhooks::solveset(e, Some(x), domain)
 }
 
-/// `residue(e, x, x0)`.
-pub(crate) fn residue(_e: &Expr, _x: &Expr, _x0: &Expr) -> Expr {
-    not_ported("residue (sympy.series)")
-}
+pub(crate) use crate::series::residues::residue;
 
 /// `poly.sqf_part().all_roots()`.
-pub(crate) fn all_roots_of_sqf_part(_p: &[Rational]) -> Vec<Expr> {
+pub(crate) fn all_roots_of_sqf_part(_p: &Poly) -> Vec<Expr> {
     not_ported("Poly.all_roots (sympy.polys)")
 }
 
-/// `roots(poly)`: ported for rational coefficients when every root is
-/// rational. (The order is not SymPy's.)
-pub(crate) fn roots(p: &[Expr]) -> Vec<(Expr, u64)> {
-    let unknown = || -> ! { not_ported("roots (sympy.polys)") };
-    if let [b, a] = p
-        && a.is_Rational()
-        && !b.is_Add()
-    {
-        return vec![(-b / a, 1)];
-    }
-    let c: Option<Vec<Rational>> = p.iter().map(Expr::as_rational).collect();
-    let Some(mut c) = c else { unknown() };
-    let mut out: Vec<(Expr, u64)> = Vec::new();
-    let zeros = c.iter().take_while(|v| v.is_zero()).count();
-    if zeros > 0 {
-        out.push((s::zero(), zeros as u64));
-        c.drain(..zeros);
-    }
-    while c.len() > 1 {
-        // over the integers: q divides the leading coefficient, p the last
-        let den = c.iter().fold(Int::ONE, |d, v| Int::lcm(&d, v.denom()));
-        let ints: Vec<Int> = c
-            .iter()
-            .map(|v| (&Rational::from_int(den.clone()) * v).numer().clone())
-            .collect();
-        let bound = |v: &Int| v.abs().as_i64().filter(|v| *v <= 10_000);
-        let (Some(last), Some(lead)) = (bound(&ints[0]), bound(ints.last().expect("nonempty")))
-        else {
-            unknown()
-        };
-        let divisors = |n: i64| (1..=n).filter(move |d| n % d == 0);
-        let value = |x: &Rational| {
-            c.iter()
-                .rev()
-                .fold(Rational::from(0), |acc, v| &(&acc * x) + v)
-        };
-        let found = divisors(lead)
-            .flat_map(|q| divisors(last).flat_map(move |p| [(p, q), (-p, q)]))
-            .map(|(p, q)| Rational::new(Int::from(p), Int::from(q)).expect("nonzero"))
-            .find(|x| value(x).is_zero());
-        let Some(root) = found else { unknown() };
-        // divide by x - root
-        let mut quotient = vec![Rational::from(0); c.len() - 1];
-        let mut carry = Rational::from(0);
-        for n in (0..quotient.len()).rev() {
-            carry = &(&carry * &root) + &c[n + 1];
-            quotient[n] = carry.clone();
-        }
-        c = quotient;
-        let root = Expr::from_rational(&root);
-        match out.iter_mut().find(|(r, _)| *r == root) {
-            Some((_, m)) => *m += 1,
-            None => out.push((root, 1)),
-        }
-    }
-    out
+/// `roots(poly)`.
+pub(crate) fn roots(p: &Poly) -> PyDict<Expr, i64> {
+    crate::polys::polyroots::roots(&p.expr(), &[], &RootsOptions::default())
 }
 
 /// `e.limit(x, x0)`.

@@ -433,7 +433,7 @@ pub fn rsolve_hyper(coeffs: &[Expr], f: &Expr, n: &Expr) -> Option<Solution> {
 
                 let known = similar
                     .keys()
-                    .find(|h| need::hypersimilar(g, h, n))
+                    .find(|h| need::hypersimilar(g, h, n) == Some(true))
                     .cloned();
                 match known {
                     Some(h) => {

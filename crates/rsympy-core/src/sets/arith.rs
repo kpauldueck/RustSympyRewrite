@@ -33,6 +33,12 @@ use rsympy_num::Rational;
 /// The coefficients of `e` as a polynomial in `v`, constant first, when
 /// they are Rationals and `e` has no Float.
 pub(crate) fn rational_coeffs(e: &Expr, v: &Expr) -> Option<Vec<Rational>> {
+    if v.has_cls(C::Float) {
+        // (a random variable whose space has Floats)
+        let x = dummy(Some("x"), &[]);
+        let e = e.xreplace(&std::iter::once((v.clone(), x.clone())).collect());
+        return rational_coeffs(&e, &x);
+    }
     if e.has_cls(C::Float) {
         return None;
     }

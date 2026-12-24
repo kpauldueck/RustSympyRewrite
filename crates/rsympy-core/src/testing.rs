@@ -31,6 +31,8 @@ use crate::expr::{AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::py::PyDict;
+use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
@@ -51,6 +53,44 @@ pub fn parse(text: &str) -> Expr {
         p.fail("trailing text");
     }
     v
+}
+
+const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
+
+/// Parses the recorded form of a `gruntz.SubsSet`:
+/// `New_(1, 'sympy.series.gruntz.SubsSet', {...}, {'rewrites': {...}})`.
+pub fn parse_subs_set(text: &str) -> SubsSet {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    p.literal("New_(");
+    p.int();
+    p.literal(",");
+    p.literal(SUBS_SET);
+    p.literal(",");
+    let vars = p.expr_dict();
+    p.literal(",");
+    p.literal("{'rewrites':");
+    let rewrites = p.expr_dict();
+    p.literal("})");
+    SubsSet { vars, rewrites }
+}
+
+/// The text [`parse_subs_set`] reads.
+pub fn encode_subs_set(s: &SubsSet) -> String {
+    let dict = |d: &PyDict<Expr, Expr>| {
+        let items: Vec<String> = d
+            .iter()
+            .map(|(k, v)| format!("{}: {}", encode(k), encode(v)))
+            .collect();
+        format!("{{{}}}", items.join(", "))
+    };
+    format!(
+        "New_(1, {SUBS_SET}, {}, {{'rewrites': {}}})",
+        dict(&s.vars),
+        dict(&s.rewrites)
+    )
 }
 
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
@@ -168,9 +208,9 @@ fn constant(c: C) -> bool {
     ) || number_set(c)
 }
 
-/// A set that is a singleton and prints as its name.
+/// A set (or `EmptySequence`) that is a singleton and prints as its name.
 fn number_set(c: C) -> bool {
-    crate::sets::singleton(c).is_some()
+    crate::sets::singleton(c).is_some() || c == C::EmptySequence
 }
 
 /// The functions `oracle/exprenc.py` can put in a Wild's `properties`
@@ -250,6 +290,27 @@ impl Parser<'_> {
         if !self.eat(c) {
             self.fail(&format!("expected '{}'", c as char));
         }
+    }
+
+    fn literal(&mut self, text: &str) {
+        self.skip_ws();
+        if !self.src[self.pos..].starts_with(text.as_bytes()) {
+            self.fail(&format!("expected {text}"));
+        }
+        self.pos += text.len();
+    }
+
+    /// `{expr: expr, ...}`.
+    fn expr_dict(&mut self) -> PyDict<Expr, Expr> {
+        let mut out = PyDict::new();
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.expr();
+            self.expect(b':');
+            out.insert(k, self.expr());
+            self.eat(b',');
+        }
+        out
     }
 
     fn ident(&mut self) -> String {
@@ -502,7 +563,7 @@ impl Parser<'_> {
             _ => {}
         }
         if self.src.get(self.pos) == Some(&b'.') {
-            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // sympy.series.sequences.SeqExpr(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut path = name;
             while self.eat(b'.') {
@@ -527,6 +588,9 @@ impl Parser<'_> {
             }
         }
         if self.peek() != Some(b'(') {
+            if name == "EmptySequence" {
+                return crate::series::sequences::empty_sequence();
+            }
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
@@ -638,6 +702,21 @@ impl Parser<'_> {
                 let kb = f.assumptions;
                 Expr::make_with_kb(C::AppliedUndef, Data::Undef(f), applied, kb)
             }
+            // TEMPORARY (vector::tmp_matrix)
+            "ImmutableDenseMatrix" => {
+                let mut vals = args.into_iter().map(|a| a.val);
+                let (Some(Val::Int(r)), Some(Val::Int(c)), Some(Val::Tuple(flat))) =
+                    (vals.next(), vals.next(), vals.next())
+                else {
+                    self.fail("ImmutableDenseMatrix(rows, cols, (...))")
+                };
+                let flat = flat.into_iter().map(|v| match v {
+                    Val::Expr(e) => e,
+                    _ => not_ported("a Python object in an encoded matrix"),
+                });
+                let size = |i: Int| i.as_i64().unwrap_or_else(|| self.fail("a size")) as usize;
+                crate::vector::tmp_matrix::matrix(size(r), size(c), flat.collect())
+            }
             _ => {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
@@ -719,7 +798,7 @@ impl Parser<'_> {
                 _ => not_ported(format!("an object written with {k}=")),
             });
         }
-        Expr::make_with_attrs(cls, exprs, attrs)
+        crate::vector::raw_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -954,6 +1033,10 @@ fn write_expr(out: &mut String, e: &Expr) {
 
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
+    if !crate::vector::given_by_args(e) {
+        // (codec.py writes `New_(...)`)
+        not_ported("encoding an object that its args do not give back");
+    }
     out.push_str(e.info().path);
     out.push('(');
     let mut items: Vec<String> = e.args().iter().map(encode).collect();

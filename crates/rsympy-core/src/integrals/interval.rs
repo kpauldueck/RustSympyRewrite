@@ -3,8 +3,7 @@
 //! `_eval_interval`), which SymPy has in `functions.elementary.piecewise`.
 
 use crate::basic::{Pattern, has, is_illegal};
-use crate::concrete;
-use crate::containers::tuple;
+use crate::concrete::Limit;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
@@ -33,23 +32,21 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
     match (e.cls(), a, b) {
         // (with a missing bound it is just simple substitution)
         (C::Piecewise, Some(a), Some(b)) => piecewise_eval_interval(e, x, a, b, true),
-        // ExprWithLimits._eval_interval
-        (C::Integral | C::Sum | C::Product, _, Some(b)) => {
-            let mut limit = vec![x.clone()];
-            limit.extend(a.cloned());
-            limit.push(b.clone());
-            let limit = tuple(limit);
-            let of = |i: &Expr| {
-                if i.arg(0) == x {
-                    limit.clone()
-                } else {
-                    i.clone()
-                }
-            };
-            let limits: Vec<Expr> = concrete::limits(e).iter().map(of).collect();
-            concrete::with_limits(e.cls(), e.arg(0), &limits)
+        _ if e.is_a(Tag::ExprWithLimits) => {
+            // ExprWithLimits._eval_interval
+            let bounds = || Limit::Seq(vec![Some(x.clone()), a.cloned(), b.cloned()]);
+            let limits: Vec<Limit> = crate::concrete::limits(e)
+                .iter()
+                .map(|i| {
+                    if i.arg(0) == x {
+                        bounds()
+                    } else {
+                        Limit::Expr(i.clone())
+                    }
+                })
+                .collect();
+            crate::concrete::new(e.cls(), e.arg(0), &limits)
         }
-        (C::Integral, ..) => limits_eval_interval(e, x, a, b),
         _ => expr_eval_interval(e, x, a, b),
     }
 }

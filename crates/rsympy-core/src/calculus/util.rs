@@ -67,9 +67,9 @@ const IMPLEMENTED: [C; 27] = [
     C::Acsch,
 ];
 
-/// Whether `e` is a `frac(x)`. (By name: the class is not in the tables yet.)
+/// Whether `e` is a `frac(x)`.
 fn is_frac(e: &Expr) -> bool {
-    e.class_name() == "frac" && !e.is_a(Tag::AppliedUndef)
+    e.is_cls(C::Frac)
 }
 
 /// The relations that the argument `x` of a function must satisfy: all of
@@ -162,23 +162,27 @@ pub fn continuous_domain(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
     complement(&cont_domain, &singularities(f, symbol, Some(domain)))
 }
 
-/// `iterable(set)`: whether `iter(set)` works. (It does for every Union,
-/// ImageSet and Intersection, whose iterators are generators.)
+/// `iterable(set)`: whether `iter(set)` works. It asks the arguments of a
+/// Union for their iterators at once; the other iterators are generators,
+/// which fail later.
 fn iterable(set: &Expr) -> bool {
-    matches!(
-        set.cls(),
+    match set.cls() {
+        C::Union => set.args().iter().all(iterable),
         C::EmptySet
-            | C::FiniteSet
-            | C::Union
-            | C::Intersection
-            | C::ImageSet
-            | C::ProductSet
-            | C::PowerSet
-            | C::Range
-            | C::Integers
-            | C::Naturals
-            | C::Naturals0
-    )
+        | C::FiniteSet
+        | C::Intersection
+        | C::Complement
+        | C::SymmetricDifference
+        | C::ImageSet
+        | C::ProductSet
+        | C::PowerSet
+        | C::Range
+        | C::Integers
+        | C::Naturals
+        | C::Naturals0
+        | C::Rationals => true,
+        _ => false,
+    }
 }
 
 /// `function_range(f, symbol, domain)`.
@@ -354,7 +358,6 @@ pub fn not_empty_in(finset_intersection: &Expr, syms: &[Expr]) -> Option<Expr> {
 /// `periodicity(f, symbol, check)`: a period of `f`, zero for a constant,
 /// `None` when it is aperiodic or has a complex period.
 pub fn periodicity(f: &Expr, symbol: &Expr, check: bool) -> Option<Expr> {
-    // symbol.kind is NumberKind
     if crate::kind::kind(symbol) != crate::kind::Kind::Number {
         not_implemented("Cannot use symbol of this kind");
     }

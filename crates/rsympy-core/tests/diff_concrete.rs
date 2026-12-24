@@ -8,6 +8,7 @@ use common::{Value, Vector, run_partial};
 use rsympy_core::concrete::with_int_limits::{self, LimitRef};
 use rsympy_core::concrete::{self, Limit, delta, gosper, guess, products, summations};
 use rsympy_core::functions::{HintValue, Hints, undefined_function};
+use rsympy_core::simplify::sums;
 use rsympy_core::symbol::symbol;
 use rsympy_core::{ClassId as C, Expr, basic, evalf};
 use rsympy_num::Rational;
@@ -127,6 +128,31 @@ fn dispatch(v: &Vector) -> Value {
                 .flat_map(|(k, e)| [Value::Str(k.clone()), Value::Expr(e.clone())]);
             return Value::Tuple(flat.collect());
         }
+        "combsimp" => rsympy_core::simplify::combsimp::combsimp(&e()),
+        "factor_sum" => sums::factor_sum(&e(), &[]),
+        "sum_add" => sums::sum_add(&e(), &v.expr(1), small(v, 2) as u8),
+        "sum_combine" => {
+            let s_t: Vec<Expr> = (0..v.args.len()).map(|i| v.expr(i)).collect();
+            sums::sum_combine(&s_t)
+        }
+        "guess" => {
+            let flags = &v.params["flags"];
+            let flag = |k: &str, default| flags[k].as_bool().unwrap_or(default);
+            let found = guess::guess(
+                &numbers_of(v),
+                flag("all", false),
+                flag("evaluate", true),
+                flags["niter"].as_i64().unwrap_or(2),
+                None,
+            );
+            return Value::Tuple(found.into_iter().map(Value::Expr).collect());
+        }
+        "rational_interpolate" => {
+            let data: Vec<(Expr, Expr)> = (1..v.args.len())
+                .map(|i| (Expr::integer(i as i64), v.expr(i)))
+                .collect();
+            rsympy_core::polys::polyfuncs::rational_interpolate(&data, small(v, 0) as usize, &x())
+        }
         "rationalize" => guess::rationalize(&e(), &v.expr(1)),
         _ => return v.unknown_op(),
     })
@@ -134,5 +160,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn concrete_matches_sympy() {
-    run_partial("concrete", 114, dispatch);
+    run_partial("concrete", 178, dispatch);
 }

@@ -2,17 +2,20 @@
 //! function or method here with SymPy's name, so connecting the real one
 //! changes one place.
 //!
-//! A class is looked up in the class table by its SymPy name. While `hyper`
-//! is not in the table no expression can contain one.
+//! A class is looked up in the class table by its SymPy name.
 
 use crate::basic::{Pattern, SubsArgs, subs};
 use crate::containers::tuple;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions;
+use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::matching::{ReplaceQuery, ReplaceValue};
+use crate::parsing::pyobj::Obj;
 use crate::polys::options::Options;
-use crate::polys::poly;
+use crate::polys::partfrac::Apart;
+use crate::polys::poly::{Poly, coefficients};
+use crate::polys::polytools::poly;
 use crate::testing::class_by_name;
 
 use super::functions::GFunction;
@@ -68,31 +71,60 @@ pub(super) fn replace_class(e: &Expr, name: &str, f: &dyn Fn(&[Expr]) -> Option<
     }
 }
 
-/// `simplify(e)`.
-pub(super) fn simplify(e: &Expr) -> Expr {
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    crate::polyhooks::simplify(e)
+/// `c` or `c*x` for a rational `c` and a symbol `x`.
+fn is_linear_term(t: &Expr) -> bool {
+    let (c, r) = t.as_coeff_mul();
+    c.is_Rational() && matches!(&r[..], [] | [_]) && r.iter().all(Expr::is_Symbol)
 }
 
-/// `e.simplify()`.
-pub(super) fn simplify_method(e: &Expr) -> Expr {
+/// A linear combination of symbols, or a number.
+fn is_linear(e: &Expr) -> bool {
+    e.add_args().iter().all(is_linear_term)
+}
+
+/// `c*x` or `c*x**n` for a rational `c`, a symbol `x` and a linear `n`:
+/// what `simplify` gives back as it is.
+fn is_monomial(e: &Expr) -> bool {
+    let (c, r) = e.as_coeff_mul();
+    let power = |f: &Expr| f.is_Pow() && f.arg(0).is_Symbol() && is_linear(f.arg(1));
+    c.is_Rational() && matches!(&r[..], [f] if f.is_Symbol() || power(f))
+}
+
+pub use crate::simplify::simplify;
+
+/// Stands for `simplify(e)` where only a number in the answer matters: a
+/// linear combination of symbols comes back as it is, since `simplify`
+/// changes its form at most.
+pub(super) fn simplify_to_number(e: &Expr) -> Expr {
+    if is_linear(e) {
+        return e.clone();
+    }
     simplify(e)
 }
 
 /// `apart(e, x)`.
 pub(super) fn apart(e: &Expr, x: &Expr) -> Expr {
-    crate::polys::partfrac::apart(e, x)
+    Apart {
+        x: Some(Obj::Expr(x.clone())),
+        full: false,
+        options: vec![],
+    }
+    .apart(e)
 }
 
 /// `residue(e, x, x0)`.
-pub(super) fn residue(_e: &Expr, _x: &Expr, _x0: &Expr) -> Expr {
-    not_ported("residue (sympy.series)")
+pub(super) fn residue(e: &Expr, x: &Expr, x0: &Expr) -> Expr {
+    crate::series::residues::residue(e, x, x0)
 }
 
 /// `powdenest(eq, polar=True)`.
-pub(super) use crate::powsimp::powdenest_polar;
+pub(super) fn powdenest_polar(eq: &Expr) -> Expr {
+    let (eq, rep) = polarify(eq, true, false);
+    unpolarify_subs(
+        &crate::powsimp::powdenest(&unpolarify(&eq, true)),
+        rep.unwrap_or_default(),
+    )
+}
 
 /// `make_simp(z)(expr)`: simplifies a rational function in `z`.
 pub(super) fn simp_rational(expr: &Expr, z: &Expr) -> Expr {
@@ -103,7 +135,8 @@ pub(super) fn simp_rational(expr: &Expr, z: &Expr) -> Expr {
     let (numer, denom) = expr.as_numer_denom();
     let numer = numer.expand(true, &functions::Hints::default());
     // denom = denom.expand()  # is this needed?
-    let (c, numer, denom) = Poly::new(&numer, z).cancel(&Poly::new(&denom, z));
+    let opt = Options::with_gens(std::slice::from_ref(z));
+    let (c, numer, denom) = poly(&numer, &opt).cancel(&poly(&denom, &opt));
     c * numer.as_expr() / denom.as_expr()
 }
 
@@ -112,70 +145,20 @@ pub(super) fn subs_dict(e: &Expr, pairs: &[(Expr, Expr)]) -> Expr {
     subs(e, SubsArgs::Unordered(pairs.to_vec()), false)
 }
 
-/// A `Poly` in one generator, as far as `hyperexpand` uses it.
-#[derive(Clone, Debug)]
-pub struct Poly(poly::Poly);
+/// `Poly(e, x)`.
+pub(super) fn poly_of(e: &Expr, x: &Expr) -> Poly {
+    Poly::with_gens(e, std::slice::from_ref(x))
+}
 
-impl Poly {
-    /// `Poly(e, x)`.
-    pub(super) fn new(e: &Expr, x: &Expr) -> Poly {
-        Poly(poly::Poly::with_gens(e, std::slice::from_ref(x)))
-    }
+/// `Poly(coeffs, x)`.
+pub(super) fn poly_from_list(coeffs: &[Expr], x: &Expr) -> Poly {
+    let opt = Options::with_gens(std::slice::from_ref(x));
+    let (dom, coeffs) = coefficients(coeffs.iter(), &opt);
+    Poly::from_list(coeffs, &dom, &opt)
+}
 
-    /// `Poly(coeffs, x)`.
-    pub(super) fn from_list(coeffs: &[Expr], x: &Expr) -> Poly {
-        let opt = Options::with_gens(std::slice::from_ref(x));
-        let (dom, v) = poly::coefficients(coeffs.iter(), &opt);
-        Poly(poly::Poly::from_list(v, &dom, &opt))
-    }
-
-    /// `self*other`.
-    pub(super) fn times(&self, other: &Poly) -> Poly {
-        Poly(self.0.mul(&other.0))
-    }
-
-    /// `(self - other)/c`, an expression.
-    pub(super) fn minus_over(&self, other: &Poly, c: &Expr) -> Expr {
-        self.0.sub(&other.0).as_expr() / c
-    }
-
-    /// `self.nth(0)`.
-    pub(super) fn constant(&self) -> Expr {
-        self.0.nth(&[0])
-    }
-
-    /// `self.degree()`.
-    pub(super) fn degree(&self) -> usize {
-        match self.0.degree(0) {
-            Some(n) => n as usize,
-            None => not_ported("hyperexpand: the degree of the zero polynomial"),
-        }
-    }
-
-    /// `self.all_coeffs()`.
-    pub(super) fn all_coeffs(&self) -> Vec<Expr> {
-        self.0.all_coeffs()
-    }
-
-    /// `self.as_expr()`.
-    pub(super) fn as_expr(&self) -> Expr {
-        self.0.as_expr()
-    }
-
-    /// `self.cancel(other)`.
-    pub(super) fn cancel(&self, other: &Poly) -> (Expr, Poly, Poly) {
-        let (c, p, q) = self.0.cancel(&other.0);
-        (c, Poly(p), Poly(q))
-    }
-
-    /// `self.is_monomial`.
-    pub(super) fn is_monomial(&self) -> bool {
-        self.0.terms(None).len() <= 1
-    }
-
-    /// `self.LT()`: the exponent and the coefficient.
-    pub(super) fn leading_term(&self) -> (i64, Expr) {
-        let (m, c) = self.0.terms(None).swap_remove(0);
-        (m[0], c)
-    }
+/// `f + e` and `f - e` for a `Poly` in one generator and an expression
+/// without it.
+pub(super) fn poly_plus(f: &Poly, e: &Expr) -> Poly {
+    f.add(&poly_of(e, f.generator()))
 }

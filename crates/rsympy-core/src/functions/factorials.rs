@@ -1,9 +1,11 @@
 //! `sympy.functions.combinatorial.factorials`: `factorial`, `subfactorial`,
 //! `factorial2`, `RisingFactorial`, `FallingFactorial` and `binomial`.
 //!
-//! Not ported: `_eval_simplify` (`combsimp`), the leading terms, the
+//! Not ported: `_eval_simplify` (`combsimp`), the
 //! rewrites to `Product` and `Sum` (a Dummy index), and `Poly` arguments.
 //! The rewrites that build a `Piecewise` call its constructor.
+
+mod series;
 
 use rsympy_num::Int;
 
@@ -145,6 +147,10 @@ impl Head for FactorialHead {
 
     fn eval_mod(&self, e: &Expr, q: &Expr) -> Option<Expr> {
         factorial_eval_mod(e.arg(0), q)
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, _, _| series::factorial_leading_term(e, x);
     }
 }
 
@@ -792,6 +798,10 @@ impl Head for BinomialHead {
 
     fn eval_mod(&self, e: &Expr, q: &Expr) -> Option<Expr> {
         binomial_eval_mod(e.arg(0), e.arg(1), q)
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::binomial_leading_term;
     }
 }
 

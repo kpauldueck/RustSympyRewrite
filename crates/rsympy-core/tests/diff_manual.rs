@@ -6,6 +6,8 @@ mod common;
 
 use common::{Value, Vector, run_partial};
 use rsympy_core::integrals::manual;
+use rsympy_core::parsing::{Obj, dispatch, instance};
+use rsympy_core::testing::number_objects;
 
 /// Numbers the Dummies of a rule's text 1000000, 1000001, ... in the order
 /// they appear, as the generator does.
@@ -30,8 +32,15 @@ fn dispatch(v: &Vector) -> Value {
     let (f, x) = (v.expr(0), v.expr(1));
     match v.op.as_str() {
         "steps" => {
-            let text = manual::encode(&manual::integral_steps(&f, &x));
-            assert_eq!(manual::encode(&manual::decode(&text)), text);
+            let steps = dispatch::object("sympy.integrals.manualintegrate.integral_steps", false);
+            let rule = dispatch::call(&steps, vec![Obj::Expr(f), Obj::Expr(x)], vec![]);
+            let text = number_objects(&instance::text(&rule));
+            instance::forget();
+            assert_eq!(
+                number_objects(&instance::text(&instance::parse(&text))),
+                text
+            );
+            instance::forget();
             Value::Str(number_dummies(&text))
         }
         "manualintegrate" => Value::Expr(manual::manualintegrate(&f, &x)),
@@ -50,5 +59,5 @@ fn dispatch(v: &Vector) -> Value {
 /// functions of `manual/deps.rs`.
 #[test]
 fn manual() {
-    run_partial("manual", 646, dispatch);
+    run_partial("manual", 50, dispatch);
 }
