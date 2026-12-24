@@ -981,6 +981,11 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .iter()
                 .map(|o| match o {
                     Obj::Expr(e) if operators::is_symbolic(e) => mex::as_explicit(e),
+                    // dat = [i.rows for i in b]
+                    Obj::Int(_) => raise(
+                        ErrorKind::AttributeError,
+                        "'int' object has no attribute 'rows'",
+                    ),
                     o => mat_arg(o, name),
                 })
                 .collect();

@@ -1288,6 +1288,15 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
 
 /// `p.nroots(n=15, maxsteps=50, cleanup=True)`.
 pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -> Obj {
+    if let Some(Obj::Expr(n)) = &n
+        && !n.free_symbols().is_empty()
+    {
+        // Its first use as a number is after these checks.
+        if !p.is_univariate() || p.degree(0).is_none_or(|d| d <= 0) {
+            return numerical_roots(p, [None, steps, cleanup]);
+        }
+        type_error("Cannot convert symbols to int");
+    }
     let int = |o: Option<Obj>, default: i64| match o {
         None => default,
         Some(o) => match sympify_expr(&o).as_rational() {

@@ -80,10 +80,10 @@ pub fn roots(f: &Expr, x: &Expr) -> Vec<(Expr, i64)> {
 // ---------------------------------------------------------------------------
 // singularities
 
-/// The points of `solveset(self.cancel().as_numer_denom()[1], x, domain)`
+/// The set of `solveset(self.cancel().as_numer_denom()[1], x, domain)`
 /// and of `solveset(log's argument, x, domain)` for every log in `e`, with
-/// the Interval from `a` to `b`: those `Expr._eval_interval` looks at.
-pub fn singularities_between(e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Vec<Expr> {
+/// the Interval from `a` to `b`: the points `Expr._eval_interval` looks at.
+pub fn singularities_between(e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Expr {
     let domain = crate::sets::interval(a, b, &s::false_(), &s::false_());
     let logs = e.atoms_where(|l| l.is_cls(C::Log)).into_iter();
     let of = std::iter::once(polytools::cancel(e).as_numer_denom().1)
@@ -96,11 +96,7 @@ pub fn singularities_between(e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Vec<Expr
             Some(p) => crate::sets::union(vec![p, found]),
         });
     }
-    let points = points.expect("the denominator");
-    // if singularities is a ConditionSet (not iterable), catch the exception
-    // and pass
-    let kinds = [ErrorKind::TypeError];
-    catch_any(&kinds, || elements(&points)).unwrap_or_default()
+    points.expect("the denominator")
 }
 
 /// `list(set)`.
