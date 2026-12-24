@@ -91,7 +91,7 @@ fn factor_list(e: &Expr, gens: &[Expr], dom: Option<&Dom>) -> Vec<Poly> {
 }
 
 /// `_choose_factor(factors, x, v, dom)`: the factor that has the root `v`.
-fn choose_factor(factors: &[Poly], x: &Expr, v: &Expr, dom: &Dom) -> Poly {
+pub fn choose_factor(factors: &[Poly], x: &Expr, v: &Expr, dom: &Dom) -> Poly {
     if let [f] = factors {
         return f.clone();
     }
@@ -178,7 +178,7 @@ pub(crate) fn is_sum_surds(p: &Expr) -> bool {
 
 /// `_separate_sq(p)`: the square roots of `p` halved; None where `p` is
 /// returned as it is.
-fn separate_sq(p: &Expr) -> Option<Expr> {
+pub fn separate_sq(p: &Expr) -> Option<Expr> {
     let is_sqrt = |e: &Expr| e.is_Pow() && *e.arg(1) == s::half();
     let mut a: Vec<(Expr, Expr)> = vec![];
     for y in p.args() {
@@ -252,7 +252,7 @@ pub(crate) fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr
 
 /// The operation of `_minpoly_op_algebraic_element`.
 #[derive(Clone, Copy, PartialEq)]
-enum Op {
+pub enum Op {
     Add,
     Mul,
 }
@@ -268,7 +268,7 @@ fn resultant(f: &Expr, g: &Expr, y: &Expr, x: &Expr) -> Expr {
 }
 
 /// `_minpoly_op_algebraic_element(op, ex1, ex2, x, dom, mp1, mp2)`.
-fn minpoly_op(
+pub fn minpoly_op(
     op: Op,
     ex1: &Expr,
     ex2: &Expr,

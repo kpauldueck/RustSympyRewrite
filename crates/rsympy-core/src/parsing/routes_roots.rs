@@ -1190,8 +1190,29 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `d[k]` for a `_pure_key_dict`; `None` for its `KeyError`.
 fn pure_get(d: &Instance, k: &Obj) -> Option<Obj> {
+    let key = pure_key(k)?;
+    let Obj::Dict(d) = d.get("_dict") else {
+        return None;
+    };
+    let d = d.borrow();
+    d.iter()
+        .find(|(k, _)| same_key(k, &key))
+        .map(|(_, v)| v.clone())
+}
+
+/// Whether the key is this PurePoly, whatever their generators.
+fn same_key(k: &Obj, key: &Poly) -> bool {
+    match k {
+        Obj::Expr(k) => Poly::of(k).is_some_and(|k| k.gens.len() == 1 && k.rep == key.rep),
+        _ => false,
+    }
+}
+
+/// The PurePoly that a `_pure_key_dict` has for `k`; `None` for what is no
+/// univariate expression.
+fn pure_key(k: &Obj) -> Option<Poly> {
     let Obj::Expr(e) = k else { return None };
-    let key = match Poly::of(e) {
+    Some(match Poly::of(e) {
         Some(p) if p.pure => p.clone(),
         _ if e.is_a(crate::generated::Tag::Expr) && e.free_symbols().len() == 1 => {
             let opt = Options {
@@ -1202,17 +1223,27 @@ fn pure_get(d: &Instance, k: &Obj) -> Option<Obj> {
             Poly { pure: true, ..p }
         }
         _ => return None,
+    })
+}
+
+/// `d[k] = v` for a `_pure_key_dict`; `false` for another object.
+pub(super) fn set_subscript(o: &Obj, k: &Obj, v: &Obj) -> bool {
+    let Some(d) = pure_keys(o) else { return false };
+    let Some(key) = pure_key(k) else {
+        raise(ErrorKind::ValueError, "expecting univariate expression")
     };
-    let Obj::Dict(d) = d.get("_dict") else {
-        return None;
+    let Obj::Dict(old) = d.get("_dict") else {
+        return false;
     };
-    let d = d.borrow();
-    d.iter()
-        .find(|(k, _)| match k {
-            Obj::Expr(k) => Poly::of(k).is_some_and(|k| k.gens.len() == 1 && k.rep == key.rep),
-            _ => false,
-        })
-        .map(|(_, v)| v.clone())
+    let mut items: Vec<(Obj, Obj)> = (old.borrow().iter())
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    match items.iter_mut().find(|(k, _)| same_key(k, &key)) {
+        Some(item) => item.1 = v.clone(),
+        None => items.push((Obj::Expr(key.expr()), v.clone())),
+    }
+    d.set("_dict", dict_obj(items));
+    true
 }
 
 fn pure_keys(o: &Obj) -> Option<&Rc<Instance>> {
@@ -1233,6 +1264,13 @@ fn subscript(o: &Obj, k: &Obj) -> Option<Obj> {
 /// `==` where a root or a sum over roots stands: `Basic.__eq__`, by their
 /// `_hashable_content`.
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
+        && (x.is(REAL) && y.is(REAL) || x.is(COMPLEX) && y.is(COMPLEX))
+    {
+        // self.args == other.args
+        let same = |(k, v): &(String, Obj)| super::eval::py_eq(v, &y.get(k));
+        return Some(x.attributes().iter().all(same));
+    }
     let ours =
         |o: &Obj| matches!(o, Obj::Expr(e) if RootOf::of(e).is_some() || RootSum::of(e).is_some());
     if !ours(a) && !ours(b) {

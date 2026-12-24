@@ -39,6 +39,7 @@ mod routes_isolation;
 mod routes_limits;
 mod routes_matrices;
 mod routes_misc;
+mod routes_monomials;
 mod routes_numbers;
 mod routes_poly;
 mod routes_polys;
