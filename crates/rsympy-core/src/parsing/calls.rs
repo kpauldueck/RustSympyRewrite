@@ -769,8 +769,9 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         "multiple",
     ];
     let [n, limit, trial, rho, pm1, ecm, verbose, visual, multiple] = args.bind(names, 1);
-    if verbose.is_some_and(|v| v.truthy()) {
-        not_ported("factorint(verbose=True)");
+    let verbose = verbose.is_some_and(|v| v.truthy());
+    if verbose && !matches!(n, Some(Obj::Int(_))) {
+        not_ported("factorint(verbose=True) of other than an int");
     }
     let flag = |o: Option<Obj>| o.is_none_or(|v| v.truthy());
     let opts = FactorOpts {
@@ -819,7 +820,14 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
-    let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
+    let (factors, printed) = ctx::with_nt(|nt| {
+        nt.log = verbose.then(String::new);
+        let factors = factorint(nt, &n, &opts);
+        (factors, nt.log.take())
+    });
+    if let Some(text) = printed {
+        super::pyrun::print(&text);
+    }
     if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {

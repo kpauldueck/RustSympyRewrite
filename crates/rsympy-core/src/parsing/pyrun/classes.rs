@@ -326,6 +326,7 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
+        None if e.target == derived::HYPER_REP && name == "rewrite" => true,
         None => not_ported(format!(
             "the attribute {name} of a class derived from {}",
             e.name

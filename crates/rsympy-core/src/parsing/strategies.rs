@@ -507,6 +507,14 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         }
         return eval::call(&get("method"), args.pos, args.kw);
     }
+    if f.name == "DEBUG_WRAP.<locals>.wrap" {
+        // (sympy.integrals.laplace, with SYMPY_DEBUG off)
+        return eval::call(&get("func"), args.pos, args.kw);
+    }
+    if (f.module.as_str(), f.name.as_str()) == ("sympy.integrals.laplace", "_laplace_deep_collect") {
+        let f = dispatch::object("sympy.integrals.laplace._laplace_deep_collect", false);
+        return eval::call(&f, args.pos, args.kw);
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),

@@ -159,7 +159,32 @@ impl FactorCache {
 pub struct NtCtx {
     pub rng: PyRandom,
     pub factor_cache: FactorCache,
+    /// What `verbose=True` prints; `None` without it.
+    pub log: Option<String>,
 }
+
+impl NtCtx {
+    /// `if verbose: print(line)`.
+    fn say(&mut self, line: impl FnOnce() -> String) {
+        if let Some(log) = &mut self.log {
+            log.push_str(&line());
+            log.push('\n');
+        }
+    }
+
+    /// `print(factor_msg % (p, e))` for the factors not in `known`.
+    fn say_factors(&mut self, factors: &Factors, known: &[Int]) {
+        if self.log.is_some() {
+            for (p, e) in factors.sorted() {
+                if !known.contains(&p) {
+                    self.say(|| format!("\t{p} ** {e}"));
+                }
+            }
+        }
+    }
+}
+
+const COMPLETE: &str = "Factorization is complete.";
 
 impl Default for NtCtx {
     /// The state the oracle records SymPy in: `sympy.core.random.seed(0)`
@@ -168,6 +193,7 @@ impl Default for NtCtx {
         NtCtx {
             rng: PyRandom::new(&Int::ZERO),
             factor_cache: FactorCache::default(),
+            log: None,
         }
     }
 }
@@ -441,6 +467,10 @@ impl FactorOpts {
 /// `_trial(factors, n, candidates)`.
 fn trial(nt: &mut NtCtx, factors: &mut Factors, n: &Int, candidates: &[Int]) -> (Int, bool) {
     let before = factors.len();
+    let known: Vec<Int> = match nt.log {
+        Some(_) => factors.keys().cloned().collect(),
+        None => Vec::new(),
+    };
     let mut n = n.clone();
     for d in candidates {
         if md(&n, d).is_zero() {
@@ -452,8 +482,17 @@ fn trial(nt: &mut NtCtx, factors: &mut Factors, n: &Int, candidates: &[Int]) -> 
             factors.set(d.clone(), m + 1);
         }
     }
+    nt.say_factors(factors, &known);
     let changed = factors.len() != before;
     (n, changed)
+}
+
+/// `_trial(factors, n, candidates, verbose=False)`: the rest of `n`.
+fn quiet_trial(nt: &mut NtCtx, factors: &mut Factors, n: &Int, candidates: &[Int]) -> Int {
+    let log = nt.log.take();
+    let (rest, _) = trial(nt, factors, n, candidates);
+    nt.log = log;
+    rest
 }
 
 /// `_check_termination(...)`.
@@ -464,12 +503,15 @@ fn check_termination(
     opts: &FactorOpts,
     next_p: &Int,
 ) -> bool {
+    nt.say(|| "Check for termination".into());
     if n.is_one() {
+        nt.say(|| COMPLETE.into());
         return true;
     }
     if *n < next_p * next_p || isprime(n) {
         nt.factor_cache.set(n, n);
         factors.set(n.clone(), 1);
+        nt.say(|| COMPLETE.into());
         return true;
     }
     let np = next_p.as_u64().unwrap_or(u64::MAX);
@@ -484,11 +526,15 @@ fn check_termination(
             use_ecm: true,
             ..opts.clone()
         };
+        let log = nt.log.take();
         let facs = factorint(nt, &base, &sub);
+        nt.log = log;
         for (b, e) in facs.iter() {
+            nt.say(|| format!("\t{b} ** {e}"));
             factors.set(b.clone(), exp * e);
         }
     }
+    nt.say(|| COMPLETE.into());
     true
 }
 
@@ -696,17 +742,29 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     }
 
     let mut factors = Factors::new();
+    nt.say(|| {
+        let text = n.to_string();
+        if text.len() > 50 {
+            let (start, end) = (&text[..5], &text[text.len() - 5..]);
+            format!("Factoring {start}..({} other digits)..{end}", text.len() - 10)
+        } else {
+            format!("Factoring {text}")
+        }
+    });
     let small: u64 = 1 << 15;
     let fail_max = 600;
     let small = match &limit {
         Some(l) if *l < Int::from(small) => l.as_u64().expect("small limit"),
         _ => small,
     };
+    nt.say(|| format!("Trial division with ints [2 ... {small}] and fail_max={fail_max}"));
     let (mut n, next_p) = factorint_small(&mut factors, n, small, fail_max, 2);
+    nt.say_factors(&factors, &[]);
     if next_p == 0 {
         if n > 1 {
             factors.set(n, 1);
         }
+        nt.say(|| COMPLETE.into());
         return factors;
     }
     let mut next_p = Int::from(next_p);
@@ -718,6 +776,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     if let Some(l) = &limit
         && next_p > *l
     {
+        nt.say(|| format!("Exceeded limit: {l}"));
         if check_termination(nt, &mut factors, &n, &opts, &next_p) {
             return factors;
         }
@@ -747,6 +806,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 use_ecm: true,
                 ..opts.clone()
             };
+            nt.say(|| "Close factors satisfying Fermat condition found.".into());
             for r in [&a - &b, &a + &b] {
                 let facs = factorint(nt, &r, &sub);
                 for (k, v) in facs.iter() {
@@ -756,6 +816,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 let keys: Vec<Int> = facs.keys().cloned().collect();
                 nt.factor_cache.add(&n, &keys);
             }
+            nt.say(|| COMPLETE.into());
             return factors;
         }
         b2 = &b2 + &((&a + 1) << 2);
@@ -769,6 +830,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     loop {
         let high_ = high.clone().min(lim.clone());
         let found_trial = if opts.use_trial {
+            nt.say(|| format!("Trial division with primes [{low} ... {high_}]"));
             let ps = primerange(&low, &high_);
             let (rest, found) = trial(nt, &mut factors, &n, &ps);
             n = rest;
@@ -782,13 +844,18 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
         };
 
         if high > lim {
+            nt.say(|| format!("Exceeded limit: {lim}"));
             if n > 1 {
                 factors.set(n, 1);
             }
+            nt.say(|| COMPLETE.into());
             return factors;
         }
 
         if !found_trial {
+            if opts.use_pm1 {
+                nt.say(|| format!("Pollard's p-1 with smoothness bound {low} and seed {high_}"));
+            }
             if opts.use_pm1
                 && let Ok(Some(c)) = pollard_pm1(nt, &n, &low, &high_)
             {
@@ -797,10 +864,15 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 } else {
                     factorint(nt, &c, &opts).keys().cloned().collect()
                 };
-                n = trial(nt, &mut factors, &n, &ps).0;
+                n = quiet_trial(nt, &mut factors, &n, &ps);
                 if check_termination(nt, &mut factors, &n, &opts, &next_p) {
                     return factors;
                 }
+            }
+            if opts.use_rho {
+                nt.say(|| {
+                    format!("Pollard's rho with retries 1, max_steps {low} and seed {high_}")
+                });
             }
             if opts.use_rho
                 && let Ok(Some(c)) = pollard_rho(nt, &n, 1, &high_, Some(&low))
@@ -810,7 +882,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 } else {
                     factorint(nt, &c, &opts).keys().cloned().collect()
                 };
-                n = trial(nt, &mut factors, &n, &ps).0;
+                n = quiet_trial(nt, &mut factors, &n, &ps);
                 if check_termination(nt, &mut factors, &n, &opts, &next_p) {
                     return factors;
                 }
@@ -828,6 +900,11 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     let mut b2 = &b1 * 100;
     let mut num_curves = Int::from(50);
     loop {
+        nt.say(|| {
+            format!(
+                "Elliptic Curve with B1 bound {b1}, B2 bound {b2}, num_curves {num_curves}"
+            )
+        });
         let found = ecm_one_factor(nt, &n, &b1, &b2, &num_curves, &b1);
         if let Some(factor) = found {
             let ps = if factor < &next_p * &next_p || isprime(&factor) {
@@ -835,7 +912,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
             } else {
                 factorint(nt, &factor, &opts).keys().cloned().collect()
             };
-            n = trial(nt, &mut factors, &n, &ps).0;
+            n = quiet_trial(nt, &mut factors, &n, &ps);
             if check_termination(nt, &mut factors, &n, &opts, &next_p) {
                 return factors;
             }
