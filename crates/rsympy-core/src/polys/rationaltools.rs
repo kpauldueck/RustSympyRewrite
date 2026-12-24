@@ -2,12 +2,11 @@
 
 use crate::expr::Expr;
 use crate::exprtools::gcd_terms_seq;
-use crate::generated::Tag;
 
 /// `together(expr, deep, fraction)`.
 pub fn together(e: &Expr, deep: bool, fraction: bool) -> Expr {
     let again = |a: &Expr| together(a, deep, fraction);
-    if e.is_Atom() || e.is_a(Tag::Function) && !deep {
+    if e.is_Atom() || e.is_Function() && !deep {
         e.clone()
     } else if e.is_Add() {
         let args: Vec<Expr> = e.args().iter().map(again).collect();

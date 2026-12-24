@@ -81,7 +81,9 @@ impl PyClass {
                     || e.target.starts_with("sympy.core.operations.")
                     || matches!(
                         e.target,
-                        "sympy.core.function.Function" | "sympy.core.function.Application"
+                        "sympy.core.function.Function"
+                            | "sympy.core.function.Application"
+                            | "sympy.assumptions.assume.Predicate"
                     )
             }
             _ => false,

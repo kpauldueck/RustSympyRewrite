@@ -2074,6 +2074,7 @@ fn write_expr(out: &mut String, e: &Expr) {
                             | C::Dimension
                             | C::PhysicalConstant
                             | C::Prefix
+                            | C::ArrayComprehensionMap
                     ) =>
                 {
                     // its args alone do not rebuild it
@@ -2116,6 +2117,10 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             out.push_str(&encode_matrix(e.as_mat().expect("a matrix")));
+            return;
+        }
+        C::IndexedBase if let Some(attrs) = crate::tensor::indexed::state(e) => {
+            instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
             return;
         }
         C::Poly | C::PurePoly => {

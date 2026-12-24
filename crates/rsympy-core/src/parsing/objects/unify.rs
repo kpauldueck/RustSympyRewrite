@@ -387,6 +387,10 @@ pub(in crate::parsing) fn call_closure(f: &Closure, args: &mut Args) -> Option<O
                 return None;
             }
         }
+        // (a number of Python has nothing to replace in it)
+        if matches!(target, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) {
+            return Some(target.clone());
+        }
         let new = Obj::Expr(crate::strategies::tools::subs(&m)(&sympify_expr(&target)));
         Some(match &new {
             Obj::Expr(e) if e.is_a(Tag::Expr) => construct(&deconstruct(&new, &[])),

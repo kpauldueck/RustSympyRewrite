@@ -408,7 +408,10 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
         // (the indices follow from the args)
         ("sympy.tensor.tensor.TensMul", _) => {
             let canonical = matches!(get("_is_canon_bp"), Some(Obj::Bool(true)));
-            let e = crate::tensor::tensor::tens_mul(args.clone(), canonical);
+            let Some(Obj::Expr(coeff)) = get("_coeff") else {
+                unknown()
+            };
+            let e = crate::tensor::tensor::tens_mul_with(args.clone(), canonical, coeff.clone());
             if e.args() == args { e } else { unknown() }
         }
         // (its assumptions are its base's)

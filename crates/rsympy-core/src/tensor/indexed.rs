@@ -252,6 +252,35 @@ fn new(label: Expr, options: Options) -> Expr {
     Expr::make_with_kb(C::IndexedBase, Data::IndexedBase(Arc::new(data)), args, kb)
 }
 
+/// The attributes of an `IndexedBase` whose assumptions are not its label's.
+pub(crate) fn state(b: &Expr) -> Option<Vec<(&'static str, Obj)>> {
+    let Data::IndexedBase(d) = b.data() else {
+        return None;
+    };
+    let facts = d.assumptions0.as_ref()?.items(false);
+    let known = facts
+        .iter()
+        .filter_map(|(f, v)| Some((Obj::str(f.name()), Obj::Bool((*v)?))));
+    let name = b.arg(0).name().map_or_else(|| b.arg(0).to_string(), String::from);
+    Some(vec![
+        (
+            "_shape",
+            base_shape(b).map_or(Obj::None, |s| Obj::Expr(s.clone())),
+        ),
+        ("_offset", Obj::Expr(d.offset.clone())),
+        (
+            "_strides",
+            match &d.strides {
+                Strides::None => Obj::None,
+                Strides::Str(s) => Obj::str(s),
+                Strides::Tuple(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+            },
+        ),
+        ("_name", Obj::str(&name)),
+        ("_generator", Obj::dict(known.collect())),
+    ])
+}
+
 /// An `IndexedBase` from its args and its attributes: the assumptions it
 /// was given need not be its label's.
 pub(crate) fn with_state(args: Vec<Expr>, attrs: &[(String, Obj)]) -> Option<Expr> {

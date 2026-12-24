@@ -47,7 +47,8 @@ pub(crate) fn name_of(arg: &Obj) -> Expr {
         if let Some(n) = ast::field(e, "name") {
             return n.clone();
         }
-        if e.name().is_some() || calls::class_has_attribute(e, "name") {
+        let string = matches!(e.cls(), C::StringToken | C::QuotedString | C::Comment);
+        if !string && (e.name().is_some() || calls::class_has_attribute(e, "name")) {
             // (a Python string, which a Token takes as it is)
             not_ported("a Token that holds a Python string");
         }
