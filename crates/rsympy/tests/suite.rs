@@ -783,7 +783,15 @@ fn same_text(x: &str, y: &str) -> bool {
         instance::forget();
         testing::parse_object(text)
     };
+    // (written again, since a function has more than one spelling)
+    let rewritten = |text: &str| {
+        let o = read(text);
+        instance::begin_answer();
+        testing::with_sorted_terms(|| encode(&o))
+    };
     same_but_floats(x, y)
+        || instance::is_instance(x)
+            && catch(|| (rewritten(x), rewritten(y))).is_ok_and(|(p, q)| p == q)
         || (instance::is_instance(x) || x.starts_with("Function("))
             && catch(|| {
                 let (x, y) = (read(x), read(y));
