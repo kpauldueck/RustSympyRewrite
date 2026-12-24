@@ -89,7 +89,9 @@ impl PyClass {
                     || e.target.starts_with("sympy.core.operations.")
                     || matches!(
                         e.target,
-                        "sympy.core.function.Function" | "sympy.core.function.Application"
+                        "sympy.core.function.Function"
+                            | "sympy.core.function.Application"
+                            | "sympy.assumptions.assume.Predicate"
                     )
             }
             _ => false,
@@ -323,6 +325,28 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     let adds: Option<(bool, &[&str])> = match e.target {
         "sympy.core.expr.Expr" => Some((true, &[])),
         "sympy.core.function.Application" => Some((false, &["_nargs", "eval"])),
+        "sympy.assumptions.assume.Predicate" => Some((
+            false,
+            &[
+                "__and__",
+                "__call__",
+                "__invert__",
+                "__lshift__",
+                "__or__",
+                "__rshift__",
+                "__xor__",
+                "_eval_refine",
+                "as_set",
+                "binary_symbols",
+                "equals",
+                "eval",
+                "handler",
+                "name",
+                "register",
+                "register_many",
+                "to_nnf",
+            ],
+        )),
         "sympy.core.function.Function" => Some((
             true,
             &[
@@ -532,6 +556,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 _ => unreachable!("a Basic"),
             },
             Found::Outside(_) if name == "func" && c.is_basic() => class,
+            Found::Outside(b) if let Some(v) = derived::attribute(&c, &b, name) => v,
             Found::Outside(b) if let Some(v) = values::attribute(o, &b, name) => v,
             Found::Outside(b) => match super::nodes::node(o) {
                 Some(e) => eval::getattr(&Obj::Expr(e), name),
@@ -680,7 +705,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
-        o if let Some(i) = protocol::handles(o) => protocol::setattr(i, name, v),
+        Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)

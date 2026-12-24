@@ -135,18 +135,13 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
         Kind::JoinedStr => skip("an f-string"),
-        Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
-            skip("a dict display with **");
-        }
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
             for k in &keywords {
                 let k = k.borrow();
                 let Some(arg) = k.get("arg").str() else {
-                    skip("**kwargs");
                     continue;
                 };
                 if seen.iter().any(|s| s == arg) {

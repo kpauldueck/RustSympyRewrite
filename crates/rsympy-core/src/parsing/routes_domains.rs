@@ -1277,6 +1277,28 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
         "mul_ground" => poly_elem(p.mul_ground(&own(k, one(pos)))),
         "quo_ground" => poly_elem(p.quo_ground(&own(k, one(pos)))),
         "trunc_ground" | "rem_ground" => poly_elem(p.trunc_ground(&own(k, one(pos)))),
+        // These change the polynomial itself, unless it is a generator.
+        "imul_num" | "_iadd_monom" | "_iadd_poly_monom" if !r.gens().contains(p) => {
+            not_ported(format!("PolyElement.{name}, which changes its object"))
+        }
+        "imul_num" => poly_elem(p.mul_ground(&own(k, one(pos)))),
+        "_iadd_monom" | "_iadd_poly_monom" => {
+            let (q, term) = match (name, &pos[..]) {
+                ("_iadd_monom", [t]) => (r.one(), t),
+                ("_iadd_poly_monom", [q, t]) => (
+                    match q {
+                        Obj::Elem(e) if e.0.is_poly() => e.1.as_poly().clone(),
+                        _ => not_ported("_iadd_poly_monom of another object"),
+                    },
+                    t,
+                ),
+                _ => type_error(format!("PolyElement.{name}() takes other arguments")),
+            };
+            match items(term).as_deref() {
+                Some([m, a]) => poly_elem(p.add(&q.mul_term(&monom(m), &own(k, a)))),
+                _ => not_ported(format!("PolyElement.{name} of this term")),
+            }
+        }
         "mul_monom" => {
             let m = monom(one(pos));
             if m.len() != r.ngens() && !p.is_zero() {

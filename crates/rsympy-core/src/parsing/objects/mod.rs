@@ -21,7 +21,7 @@ mod random;
 mod small;
 pub(crate) mod stringpict;
 pub(crate) mod tableform;
-mod unify;
+pub(super) mod unify;
 
 pub(super) use factors::divmod;
 pub(super) use logic::{clauses, to_encoded};
@@ -160,6 +160,7 @@ const STATEFUL: &[&str] = &[
     logic::PROP_KB,
     unify::COMPOUND,
     unify::VARIABLE,
+    unify::COND_VARIABLE,
     "sympy.ntheory.ecm.Point",
     "sympy.ntheory.qs.FactorBaseElem",
     "sympy.ntheory.qs.SievePolynomial",
@@ -626,6 +627,11 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     {
         return facts::item(d, i);
     }
+    if let Obj::Inst(r) = o
+        && r.is(logic::CLASS_FACT_REGISTRY)
+    {
+        return logic::facts_of_class(r, i);
+    }
     if groups::is_group(o) {
         return super::eval::subscript(&Obj::list(items(o)), i);
     }
@@ -768,7 +774,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Inst(x) = x
             && unify::ours(x)
-            && !matches!(y, Obj::Inst(_))
+            && !matches!(y, Obj::Inst(y) if !unify::ours(y) || x.path() == y.path())
         {
             return false;
         }
@@ -1052,8 +1058,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         return t;
     }
     if let Obj::Inst(i) = o
-        && let Some(t) =
-            super::core::lra::repr(i).or_else(|| super::routes_integrals::text(i, repr))
+        && let Some(t) = (super::core::lra::repr(i)
+            .or_else(|| super::routes_integrals::text(i, repr)))
+        .or_else(|| super::routes_roots::text(i))
     {
         return t;
     }

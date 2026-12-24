@@ -72,6 +72,7 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         } else if is_class
             || crate::testing::class_by_path(name).is_some()
             || super::instance::class_row(name).is_some()
+            || super::members::is_class(name)
         {
             NsKind::Type
         } else {

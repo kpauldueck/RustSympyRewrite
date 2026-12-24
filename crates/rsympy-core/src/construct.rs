@@ -237,7 +237,11 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
             crate::tensor::array::rebuild(e.cls(), &args)
         }
-        C::ArrayComprehension => crate::tensor::array::comprehension::rebuild(&args),
+        C::ArrayComprehension | C::ArrayComprehensionMap => {
+            crate::tensor::array::comprehension::rebuild(e, &args)
+        }
+        // Tuple.__new__
+        C::CodegenList | C::PyList => raw(e.cls(), args),
         C::ArraySymbol
         | C::ArrayElement
         | C::ZeroArray
@@ -449,6 +453,13 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             let expr = |o: &Obj| o.as_expr().cloned().unwrap_or_else(|| unknown());
             let pairs = d.borrow().iter().map(|(k, v)| (expr(k), expr(v))).collect();
             crate::containers::with_dict(args, pairs)
+        }
+        ("sympy.tensor.indexed.IndexedBase", _) => {
+            crate::tensor::indexed::with_state(args, attrs).unwrap_or_else(|| unknown())
+        }
+        // (its assumptions are its base's)
+        ("sympy.tensor.indexed.Indexed", _) if args.len() > 1 => {
+            crate::tensor::indexed::indexed(&args[0], &args[1..])
         }
         // (`_args_set` is the set of the args)
         ("sympy.sets.sets.FiniteSet", _) => raw(C::FiniteSet, args),

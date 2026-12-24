@@ -76,7 +76,7 @@ pub fn shape(e: &Expr) -> Vec<Expr> {
     }
     match e.cls() {
         C::TensorProduct => e.args().iter().flat_map(arg_shape).collect(),
-        C::ArrayComprehension => super::array::comprehension::shape(e),
+        C::ArrayComprehension | C::ArrayComprehensionMap => super::array::comprehension::shape(e),
         C::ArrayDerivative => super::array::derivatives::shape(e)
             .iter()
             .map(sympify_expr)
