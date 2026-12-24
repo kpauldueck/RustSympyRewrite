@@ -314,10 +314,15 @@ def vector(op, args, fn, **params):
     return vec
 
 
-def write(area, vectors, doc):
-    """Writes oracle/diff/core_<area>.json; `doc` says what it tests."""
+def write(area, vectors, doc, names=None):
+    """Writes oracle/diff/core_<area>.json; `doc` says what it tests.
+
+    `names` maps names to texts that the vectors hold as `@name@` (the later
+    ones may hold earlier ones)."""
     path = DIFF / f"core_{area}.json"
     body = {"doc": doc, "sympy": sp.__version__, "vectors": vectors}
+    if names:
+        body = {**body, "names": names}
     path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {path} ({len(vectors)} vectors)")
 

@@ -55,11 +55,12 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 5] = [
+static AREAS: [&Area; 6] = [
     &crate::categories::routes::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::strategies::routes::AREA,
+    &crate::tensor::routes::AREA,
     &crate::vector::routes::AREA,
 ];
 

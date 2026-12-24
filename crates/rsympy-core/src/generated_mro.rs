@@ -544,6 +544,19 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
     &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
     &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["TensorIndexType", "Basic", "Printable", "object"], // TensorIndexType
+    &["TensorIndex", "Basic", "Printable", "object"], // TensorIndex
+    &["WildTensorIndex", "TensorIndex", "Basic", "Printable", "object"], // WildTensorIndex
+    &["TensorSymmetry", "Basic", "Printable", "object"], // TensorSymmetry
+    &["TensorHead", "Basic", "Printable", "object"], // TensorHead
+    &["WildTensorHead", "TensorHead", "Basic", "Printable", "object"], // WildTensorHead
+    &["Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // Tensor
+    &["WildTensor", "Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // WildTensor
+    &["TensMul", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensMul
+    &["TensAdd", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensAdd
+    &["TensorElement", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensorElement
+    &["_WildTensExpr", "Basic", "Printable", "object"], // WildTensExpr
+    &["PartialDerivative", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // PartialDerivative
     &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
     &["Del", "Basic", "Printable", "object"], // Del
     &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic

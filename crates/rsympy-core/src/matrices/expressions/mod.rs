@@ -1140,9 +1140,8 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
     };
     for a in e.args() {
         // the classes in Basic._constructor_postprocessor_mapping
-        const OTHERS: [&str; 5] = [
+        const OTHERS: [&str; 4] = [
             "sympy.vector.vector.Vector",
-            "sympy.tensor.tensor.TensExpr",
             "sympy.physics.quantum.state.StateBase",
             "sympy.physics.quantum.tensorproduct.TensorProduct",
             "sympy.physics.quantum.operator.Operator",
@@ -1151,8 +1150,17 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
             not_ported(format!("an Add or Mul with a {}", a.class_name()));
         }
     }
+    // (only Mul has a postprocessor for tensors)
+    let tensor = is_mul && e.args().iter().any(crate::tensor::tensor::is_tens_expr);
     if !e.args().iter().any(is_matrix) {
-        return e;
+        return if tensor {
+            crate::tensor::tensor::tens_mul(e.args().to_vec(), false)
+        } else {
+            e
+        };
+    }
+    if tensor {
+        not_ported("a Mul of a matrix and a tensor");
     }
     let (mut matrices, mut rest): (Vec<Expr>, Vec<Expr>) =
         e.args().iter().cloned().partition(is_matrix);
