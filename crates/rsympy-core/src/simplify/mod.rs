@@ -31,7 +31,6 @@ pub mod sums;
 
 pub use pipeline::{Measure, SimplifyOptions, simplify, simplify_with};
 
-
 use crate::add::add;
 use crate::basic::SubsArgs;
 use crate::expr::Expr;

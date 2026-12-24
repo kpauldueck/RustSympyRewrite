@@ -152,19 +152,8 @@ fn solve_recurrence(a: &Poly, b: &Poly, c: &Poly, n: &Expr, d: i64) -> Option<Ex
 /// `f(n) = g(n + 1)*f(n + 1) - g(n)*f(n)`; `None` when there is none.
 pub fn gosper_term(f: &Expr, n: &Expr) -> Option<Expr> {
     // (None: 'f' is *not* a hypergeometric term)
-    let ratio = hooks::hypersimp_ratio(f, n)?;
-    let normal_form = |r: &Expr| {
-        let (p, q) = r.as_numer_denom();
-        gosper_normal_polys(&p, &q, n)
-    };
-    let mut form = normal_form(&ratio);
-    if !is_canonical(form.0.dom()) {
-        form = normal_form(&crate::polys::polytools::cancel(&ratio));
-    }
-    if !is_canonical(form.0.dom()) {
-        form = normal_form(&hooks::simplify_ratio_inf(&ratio));
-    }
-    let (a, b, c) = form;
+    let (p, q) = hooks::hypersimp(f, n)?.as_numer_denom();
+    let (a, b, c) = gosper_normal_polys(&p, &q, n);
     if !is_canonical(a.dom()) {
         not_ported("gosper_term: solve over this domain (sympy.solvers)");
     }

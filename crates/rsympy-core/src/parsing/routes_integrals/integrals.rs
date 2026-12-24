@@ -30,7 +30,10 @@ fn is_piecewise(e: &Expr) -> bool {
 
 pub(super) const METHODS: &[Method] = &[
     ("doit", integral),
-    ("integrate", |e| is_expr(e) || e.is_cls(C::Equality)),
+    ("integrate", |e| {
+        // (a series has a method of its own)
+        is_expr(e) && !e.is_a(Tag::SeriesBase) || e.is_cls(C::Equality)
+    }),
     ("transform", integral),
     ("as_sum", integral),
     ("principal_value", integral),
@@ -95,6 +98,13 @@ fn integrate(mut args: Args) -> Obj {
     let Some((f, limits)) = args.pos.split_first() else {
         type_error("Integral.__new__() missing 1 required positional argument: 'function'");
     };
+    if let Obj::Expr(e) = f
+        && e.is_a(Tag::SeriesBase)
+    {
+        // the method of the series, for the Integral that its function gives
+        let args = Args::new(limits.to_vec(), vec![]);
+        return crate::parsing::routes::call_method(e, "integrate", args);
+    }
     let limits: Vec<Limit> = limits.iter().map(limit_arg).collect();
     integrated(integrate_separate(&sympify_expr(f), &limits, &h))
 }

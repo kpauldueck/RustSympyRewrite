@@ -103,7 +103,7 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
     if !start.is_zero() {
         expr = expr.subs(n, &(n + Expr::integer(start.clone())));
     }
-    let Some(hs) = hooks::hypersimp_ratio(&expr, n) else {
+    let Some(hs) = hooks::hypersimp(&expr, n) else {
         raise(
             ErrorKind::NotImplementedError,
             "a hypergeometric series is required",

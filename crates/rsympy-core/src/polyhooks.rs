@@ -193,11 +193,8 @@ pub fn lcm(a: &Expr, b: &Expr) -> Expr {
 }
 
 /// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
-pub fn integrate(f: &Expr, _limits: &Expr) -> Expr {
-    if f.is_cls(C::Zero) {
-        return f.clone();
-    }
-    not_ported("integrate (sympy.integrals)")
+pub fn integrate(f: &Expr, limits: &Expr) -> Expr {
+    crate::integrals::engine::integrate_1(f, limits, &Default::default())
 }
 
 /// `apart(e, x)`.
