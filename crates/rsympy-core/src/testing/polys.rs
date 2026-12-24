@@ -31,6 +31,9 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
     p.pos = 0;
     let o = match name.as_str() {
         "PolyRing_" => Obj::Ring(p.ring("PolyRing_")),
+        "MutableDenseNDimArray" | "MutableSparseNDimArray" => {
+            return Some(super::parse_array(text).into_obj());
+        }
         "FracField_" => Obj::Field(p.ring("FracField_")),
         "DMP_" => {
             p.ident();
@@ -551,6 +554,11 @@ pub(super) fn write_poly(out: &mut String, e: &Expr) {
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
     let mut out = String::new();
     let kind = match o {
+        Obj::Array(a) => {
+            let a = a.borrow();
+            out.push_str(&super::encode_array(&a));
+            a.class().path()
+        }
         Obj::Domain(k) => {
             write_domain(&mut out, k);
             domain_type(k)

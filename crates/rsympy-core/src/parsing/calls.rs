@@ -25,6 +25,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_array;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
@@ -46,6 +47,7 @@ const METHODS: [&str; 11] = [
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes_array::METHODS.contains(&name)
         || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
 }
@@ -92,7 +94,8 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    // (what an array has of its own was asked for before)
+    if !is_plain(e) && !crate::tensor::is_array(e) && !e.is_cls(C::ArrayComprehension) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {

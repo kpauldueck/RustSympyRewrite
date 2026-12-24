@@ -236,7 +236,6 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["UnitaryPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnitaryPredicate
     &["UpperTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UpperTriangularPredicate
     &["ZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ZeroPredicate
-    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
     &["AssumptionsWrapper", "Basic", "Printable", "object"], // AssumptionsWrapper
     &["TypeCast", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TypeCast
     &["float_floor", "floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FloatFloor
@@ -373,6 +372,23 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["ImmutableDenseNDimArray", "DenseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableDenseNDimArray
+    &["ImmutableSparseNDimArray", "SparseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableSparseNDimArray
+    &["ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehension
+    &["ArrayComprehensionMap", "ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehensionMap
+    &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
+    &["ArraySymbol", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArraySymbol
+    &["ArrayElement", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayElement
+    &["ZeroArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZeroArray
+    &["OneArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OneArray
+    &["ArrayTensorProduct", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayTensorProduct
+    &["ArrayAdd", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayAdd
+    &["PermuteDims", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // PermuteDims
+    &["ArrayDiagonal", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayDiagonal
+    &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
+    &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
+    &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
     &["expm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Expm1
     &["log1p", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Log1p
     &["exp2", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Exp2

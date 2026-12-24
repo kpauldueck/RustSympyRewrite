@@ -62,6 +62,8 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
+    NoShapeError,
     /// `sympy.logic.algorithms.lra_theory.UnhandledInput`.
     UnhandledInput,
     /// `sympy.tensor.indexed.IndexException`.
@@ -159,6 +161,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::UnhandledInput => "UnhandledInput",
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",

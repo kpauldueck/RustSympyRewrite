@@ -354,6 +354,9 @@ impl StrPrinter {
             "Type._sympystr" => crate::codegen::ast::text(e.arg(0)).to_string(),
             "Attribute._sympystr" => codegen::attribute_str(self, e),
             "Extent._sympystr" => codegen::extent_str(e),
+            "NDimArray._sympystr" => crate::tensor::array::NDimArray::of_expr(e)
+                .expect("an array")
+                .text(&|o| self.print_obj(&super::obj_from_py(o))),
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
             "_print_TensorIndex" | "_print_TensorHead" | "_print_Tensor" | "_print_TensAdd" => {
                 crate::tensor::printing::own_str(e)
@@ -365,6 +368,7 @@ impl StrPrinter {
             }
             m => self
                 .print_matrix_expr(m, e)
+                .or_else(|| self.print_array_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }

@@ -204,7 +204,7 @@ fn dimensions(e: &Expr) -> Vec<(Expr, Expr)> {
             let (rows, cols) = shape(e);
             vec![upper(&rows), upper(&cols)]
         }
-        false => tensor::shape(e).args().iter().map(upper).collect(),
+        false => tensor::indexed::shape(e).args().iter().map(upper).collect(),
     }
 }
 
@@ -622,7 +622,7 @@ impl CodeGen {
             if var.is_cls(C::Indexed) {
                 symbol = var.arg(0).arg(0).clone();
                 if self.language != Language::Octave {
-                    let shape = tensor::shape(var);
+                    let shape = tensor::indexed::shape(var);
                     let dims = shape.args().iter().map(|dim| (s::one(), dim.clone()));
                     outputs.push(output(
                         true,

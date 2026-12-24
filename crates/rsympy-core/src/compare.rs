@@ -817,21 +817,23 @@ enum Hc {
 
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
-fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
-    let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
+/// `tuple(sorted(assumptions0.items()))`.
+fn fact_items(kb: crate::facts::Kb) -> impl Iterator<Item = Hc> {
+    let mut items: Vec<(&str, bool)> = kb
         .items(false)
         .into_iter()
         .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
         .collect();
     items.sort();
+    items
+        .into_iter()
+        .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
+}
+
+fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
+    let d = e.symbol_data().expect("a Symbol");
     let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(
-        items
-            .into_iter()
-            .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
-    );
+    out.extend(fact_items(d.assumptions0));
     out
 }
 
@@ -857,13 +859,6 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
-        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
-            let args = e.args().iter().cloned().map(Hc::Basic);
-            let facts = crate::tensor::sorted_assumptions(e)
-                .into_iter()
-                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
-            args.chain(facts).collect()
-        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");
@@ -897,6 +892,12 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            out.extend(fact_items(e.assumptions_kb()));
+            out
+        }
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))

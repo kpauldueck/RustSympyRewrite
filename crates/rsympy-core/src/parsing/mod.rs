@@ -25,6 +25,7 @@ pub(crate) mod objects;
 mod poly_dense;
 mod polyobj;
 pub(crate) mod routes;
+pub(crate) mod routes_array;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;
@@ -47,7 +48,6 @@ mod routes_series;
 mod routes_simp;
 mod routes_simplify;
 mod routes_special;
-mod routes_tensor;
 mod routes_trig;
 mod routes_util;
 

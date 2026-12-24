@@ -30,6 +30,13 @@ impl Expr {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                "NDimArray" => {
+                    crate::tensor::array::NDimArray::of_expr(self).is_some_and(|a| !a.is_empty())
+                }
+                "ArrayComprehension" => {
+                    let n = crate::tensor::array::comprehension::len(self);
+                    n != rsympy_num::Int::ZERO
+                }
                 "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,

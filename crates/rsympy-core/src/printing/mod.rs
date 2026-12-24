@@ -14,6 +14,7 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+mod arrays;
 mod c;
 mod code_matrices;
 mod codegen_nodes;
