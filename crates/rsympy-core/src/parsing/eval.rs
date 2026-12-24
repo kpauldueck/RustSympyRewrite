@@ -1304,6 +1304,8 @@ pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
             }
             x == y
         }
+        // (there is one object of a Kind for each value)
+        (Obj::Kind(_), _) | (_, Obj::Kind(_)) => py_eq(a, b),
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),

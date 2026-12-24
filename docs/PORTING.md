@@ -222,8 +222,11 @@ SymPy again, alone, from a fresh state and under two other hash seeds. If
 SymPy then answers differently because of what the test did before (its
 caches, random numbers, Dummy counts), the test runs once more with that
 event from a fresh state, and the answer it gives there is the one recorded.
-What still differs is marked `unstable` ("hash order" or "history") and is
-not held against rsympy.
+Then a third hash seed is asked, since two items of a set come in the same
+order half of the time. If only the order in which SymPy fills its dicts hangs
+on hash values, the event keeps its answer and says so (`"u":true`), and the
+order in dicts is not compared. What still differs is marked `unstable`
+("hash order" or "history") and is not held against rsympy.
 All others are proven to be complete: the recording holds everything the
 answer depends on. The Rust program also checks itself on made-up events
 before each run, including changed answers that it must reject.
@@ -232,6 +235,10 @@ before each run, including changed answers that it must reject.
 In an event's inputs the Dummies are numbered 1, 2, ... in the order of
 their indices; new ones in an answer get 1000000, 1000001, ... in the order
 they appear. Both sides are numbered the same way before comparing.
+A name that `codegen.py` makes from `hash(expr)` (`result_5397460570204848505`)
+is written `result_1`, and a name with ten digits or more in rsympy's answer is
+numbered the same way. The tuples that SymPy makes in hash order (the args of
+`sympy.core.logic.And`; `_HASH_ORDER` in `codec.py`) are written sorted.
 Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
 written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
 
@@ -247,7 +254,8 @@ an object for a method, the class's own method is asked first; the parts of
 SymPy that know such objects are in `pyrun/derived.rs`, everything else is
 `NotPortedYet`. `Closure_(...)` is a function that SymPy itself made (the
 result of `strategies.chain(...)`, a decorator); the ones that are ported are
-in `pyrun::Native`. An event's `m` is the object afterwards, if the call
+in `pyrun::Native`. Of a generator that gives more than 2,000 items the first
+2,000 are recorded. An event's `m` is the object afterwards, if the call
 changed it, and `ma` the lists and dicts among the arguments that it changed.
 
 **Working with it.**

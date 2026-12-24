@@ -555,7 +555,8 @@ class Recorder:
             r = f(a, b)
             if not (self.is_sympy(a) and self.is_sympy(b)):
                 return r  # `x.is_real is None`: the event is x.is_real
-            fixed = any(isinstance(v, type) or isinstance(type(v), Singleton_)
+            # (there is one object of a Kind for each value)
+            fixed = any(isinstance(v, (type, Kind)) or isinstance(type(v), Singleton_)
                         for v in (a, b))
             return self.event("cmp", sign, (a, b), {}, lambda: r,
                               unportable=None if fixed else "object identity")
@@ -988,7 +989,7 @@ def finished(rel):
 
 
 def setup():
-    global codec, exprenc, pysource, REC, Basic_, Singleton_
+    global codec, exprenc, pysource, REC, Basic_, Singleton_, Kind
     import codec as codec_
     import exprenc as exprenc_
     import instrument
@@ -997,7 +998,7 @@ def setup():
     from sympy.core.singleton import Singleton
     from sympy.utilities.exceptions import SymPyDeprecationWarning
     codec, exprenc, pysource = codec_, exprenc_, pysource_
-    Basic_, Singleton_ = sympy.Basic, Singleton
+    Basic_, Singleton_, Kind = sympy.Basic, Singleton, sympy.core.kind.Kind
     warnings.simplefilter("ignore")
     REC = Recorder()
     instrument.install(REC)

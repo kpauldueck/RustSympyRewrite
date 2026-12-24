@@ -1349,7 +1349,14 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             sets::power_set(&strict(a))
         }
         C::ProductSet => {
-            if !args.kw.is_empty() || args.pos.len() == 1 && !matches!(args.pos[0], Obj::Expr(_)) {
+            if let [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_))] = args.pos.as_slice() {
+                // ProductSet(iterable) is deprecated
+                crate::ctx::warn_deprecated();
+                args.pos = super::dispatch::iterate(o);
+            } else if args.pos.len() == 1 && !matches!(args.pos[0], Obj::Expr(_)) {
+                return Err(args);
+            }
+            if !args.kw.is_empty() {
                 return Err(args);
             }
             sets::product_set(args.sympify())
