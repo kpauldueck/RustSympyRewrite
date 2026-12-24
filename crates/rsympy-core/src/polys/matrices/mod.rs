@@ -8,6 +8,8 @@
 //! SymPy has a third form (`DFM`) that needs python-flint; the answers here
 //! are those of SymPy without it, and `to_dfm_or_ddm` gives the `DDM`.
 
+#![allow(clippy::needless_range_loop)] // (the loops of SymPy's code)
+
 use std::borrow::Cow;
 
 use rsympy_poly::densearith::{dup_mul, dup_mul_ground, dup_quo_ground};
@@ -35,15 +37,12 @@ fn shape_text(s: Shape) -> String {
 }
 
 /// `DDM._check` and the first half of `DomainMatrix._check`.
-fn check(
-    a: &Dom,
-    op: &str,
-    b: &Dom,
-    same_shape: bool,
-    shapes: impl FnOnce() -> (String, String),
-) {
+fn check(a: &Dom, op: &str, b: &Dom, same_shape: bool, shapes: impl FnOnce() -> (String, String)) {
     if a != b {
-        let (a, b) = (crate::polys::domains::name(a), crate::polys::domains::name(b));
+        let (a, b) = (
+            crate::polys::domains::name(a),
+            crate::polys::domains::name(b),
+        );
         raise(
             ErrorKind::DMDomainError,
             format!("Domain mismatch: {a} {op} {b}"),
@@ -316,10 +315,9 @@ impl DomainMatrix {
     ) -> Vec<Cow<'a, DomainMatrix>> {
         let all = DomainMatrix::unify_domain(matrices);
         match fmt {
-            Some(fmt) if all.iter().any(|m| m.fmt() != all[0].fmt()) => all
-                .iter()
-                .map(|m| Cow::Owned(m.to_fmt(fmt)))
-                .collect(),
+            Some(fmt) if all.iter().any(|m| m.fmt() != all[0].fmt()) => {
+                all.iter().map(|m| Cow::Owned(m.to_fmt(fmt))).collect()
+            }
             _ => all,
         }
     }
@@ -337,7 +335,11 @@ impl DomainMatrix {
             };
             raise(
                 ErrorKind::DMFormatError,
-                format!("Format mismatch: {} {op} {}", name(self.fmt()), name(b.fmt())),
+                format!(
+                    "Format mismatch: {} {op} {}",
+                    name(self.fmt()),
+                    name(b.fmt())
+                ),
             );
         }
     }
@@ -788,10 +790,7 @@ impl DomainMatrix {
 
     pub fn solve_den(&self, b: &Self, method: Option<&str>) -> (Self, El) {
         if self.shape().0 != b.shape().0 {
-            raise(
-                ErrorKind::DMShapeError,
-                "Matrix equation shape mismatch.",
-            );
+            raise(ErrorKind::DMShapeError, "Matrix equation shape mismatch.");
         }
         match method.unwrap_or("rref") {
             "rref" => self.solve_den_rref(b),
@@ -809,16 +808,10 @@ impl DomainMatrix {
     pub fn solve_den_rref(&self, b: &Self) -> (Self, El) {
         let (m, n) = self.shape();
         if m != b.shape().0 {
-            raise(
-                ErrorKind::DMShapeError,
-                "Matrix equation shape mismatch.",
-            );
+            raise(ErrorKind::DMShapeError, "Matrix equation shape mismatch.");
         }
         if m < n {
-            raise(
-                ErrorKind::DMShapeError,
-                "Underdetermined matrix equation.",
-            );
+            raise(ErrorKind::DMShapeError, "Underdetermined matrix equation.");
         }
         let (rref, den, pivots) = self.hstack(&[b]).rref_den();
         if pivots.len() != n || pivots.last().is_some_and(|p| *p >= n) {

@@ -166,7 +166,9 @@ impl Sdm {
     pub fn items(&self) -> Vec<((usize, usize), El)> {
         let row = |(i, r): (&usize, &Row)| {
             let i = *i;
-            r.iter().map(move |(j, e)| ((i, *j), e.clone())).collect::<Vec<_>>()
+            r.iter()
+                .map(move |(j, e)| ((i, *j), e.clone()))
+                .collect::<Vec<_>>()
         };
         self.map.iter().flat_map(row).collect()
     }
@@ -181,7 +183,11 @@ impl Sdm {
 
     pub fn ones(shape: Shape, domain: &Dom) -> Sdm {
         let row: Row = (0..shape.1).map(|j| (j, domain.one())).collect();
-        Sdm::new((0..shape.0).map(|i| (i, row.clone())).collect(), shape, domain)
+        Sdm::new(
+            (0..shape.0).map(|i| (i, row.clone())).collect(),
+            shape,
+            domain,
+        )
     }
 
     pub fn eye(shape: Shape, domain: &Dom) -> Sdm {
@@ -313,11 +319,7 @@ impl Sdm {
         if *k == self.domain {
             return self.clone();
         }
-        Sdm::new(
-            self.map(|e| k.convert_from(e, &self.domain)),
-            self.shape,
-            k,
-        )
+        Sdm::new(self.map(|e| k.convert_from(e, &self.domain)), self.shape, k)
     }
 
     pub fn neg(&self) -> Sdm {
@@ -435,7 +437,11 @@ impl Sdm {
             raise(ErrorKind::AssertionError, "");
         }
         let edges: Vec<Vec<usize>> = (0..rows)
-            .map(|v| self.map.get(&v).map_or(vec![], |r| r.keys().copied().collect()))
+            .map(|v| {
+                self.map
+                    .get(&v)
+                    .map_or(vec![], |r| r.keys().copied().collect())
+            })
             .collect();
         crate::parsing::utilities::iterables::strongly_connected(&edges)
     }
@@ -590,10 +596,7 @@ impl Sdm {
 
 /// `sdm_dotvec(A, B, K)`.
 fn dotvec(a: &Row, b: &Row, k: &Dom) -> El {
-    let items: Vec<El> = common(a, b)
-        .iter()
-        .map(|j| k.mul(&a[j], &b[j]))
-        .collect();
+    let items: Vec<El> = common(a, b).iter().map(|j| k.mul(&a[j], &b[j])).collect();
     k.sum(&items)
 }
 
@@ -835,7 +838,11 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
         }
         // (`denom or K.one`)
         let d = denom.clone().filter(El::truthy).unwrap_or_else(|| k.one());
-        let (new, old, both) = (minus(&cancel, &ai), minus(&ai, &cancel), common(&cancel, &ai));
+        let (new, old, both) = (
+            minus(&cancel, &ai),
+            minus(&ai, &cancel),
+            common(&cancel, &ai),
+        );
         for c in new {
             ai.insert(c, k.neg(&cancel[&c]));
         }

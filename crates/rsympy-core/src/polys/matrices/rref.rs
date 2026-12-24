@@ -148,7 +148,11 @@ fn choose_qq(m: &DomainMatrix) -> &'static str {
         _ => unreachable!("an element of QQ"),
     });
     let bits = |n: &Int| n.bit_length();
-    let numer_bits = rationals.clone().map(|q| bits(q.numer())).max().unwrap_or(1);
+    let numer_bits = rationals
+        .clone()
+        .map(|q| bits(q.numer()))
+        .max()
+        .unwrap_or(1);
     let mut lcm = El::Int(Int::ONE);
     let size = |e: &El| match e {
         El::Int(n) => bits(n),

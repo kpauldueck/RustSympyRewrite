@@ -42,12 +42,7 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
             x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| alike(p, q)))
         }
         (
-            Obj::Elem(_)
-            | Obj::Domain(_)
-            | Obj::Ring(_)
-            | Obj::Field(_)
-            | Obj::Dmp(_)
-            | Obj::Py(_),
+            Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Dmp(_) | Obj::Py(_),
             _,
         ) => {
             let text =

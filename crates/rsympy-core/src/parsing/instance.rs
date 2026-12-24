@@ -28,12 +28,11 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 
-use super::{dispatch, domainmatrix};
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
+use super::{dispatch, domainmatrix};
 use crate::testing::class_by_name;
-
 
 /// An object by its class, contents and attributes.
 pub struct Instance {

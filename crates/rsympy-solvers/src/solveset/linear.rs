@@ -202,7 +202,12 @@ pub(crate) fn linsolve_matrix(
 pub fn linsolve_dict(eqs: &[Expr], syms: &[Expr]) -> Option<PyDict<Expr, Expr>> {
     let split = |e: &Expr| {
         catch_any(&[ErrorKind::NonlinearError], || linear_eq_to_dict(e, syms)).unwrap_or_else(
-            |_| raise(ErrorKind::PolyNonlinearError, format!("nonlinear term: {e}")),
+            |_| {
+                raise(
+                    ErrorKind::PolyNonlinearError,
+                    format!("nonlinear term: {e}"),
+                )
+            },
         )
     };
     let sol = need::linsolve_sparse(&eqs.iter().map(split).collect::<Vec<_>>(), syms)?;
