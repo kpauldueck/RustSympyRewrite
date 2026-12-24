@@ -842,7 +842,9 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             e.args().iter().cloned().map(Hc::Basic).collect()
         }
         // (its args are no args of Basic's)
-        "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
+        "Hyper_Function._hashable_content" | "G_Function._hashable_content" => {
+            e.args().iter().cloned().map(Hc::Basic).collect()
+        }
         "Pauli._hashable_content" => {
             let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
             vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]

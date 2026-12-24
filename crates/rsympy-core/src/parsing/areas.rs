@@ -85,6 +85,8 @@ impl Area {
 
 static AREAS: &[&Area] = &[
     &super::ext::AREA,
+    &super::routes_algebraic::AREA,
+    &super::routes_core::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
@@ -118,6 +120,7 @@ static AREAS: &[&Area] = &[
     &crate::physics::wigner::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
+    &super::routes_integrals::indexed::AREA,
     &super::routes_integrals::AREA,
 ];
 

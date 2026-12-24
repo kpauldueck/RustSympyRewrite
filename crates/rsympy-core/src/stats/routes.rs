@@ -9,10 +9,10 @@ use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_name};
+use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error, type_name};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::routes::{expr, exprs, flag, fuzzy, given};
+use crate::parsing::routes::{basic, expr, exprs, flag, fuzzy, given};
 use crate::symbol::symbol;
 use crate::testing::class_by_path;
 use crate::{containers, sets};
@@ -73,8 +73,14 @@ pub(crate) static AREA: Area = Area {
     unary: |op: Kind, a| first(|m| (m.unary)(op, a)),
     eq: |a, b| first(|m| (m.eq)(a, b)),
     subscript: |a, b| first(|m| (m.subscript)(a, b)),
-    contains: |a, b| first(|m| (m.contains)(a, b)),
-    iterate: |a| first(|m| (m.iterate)(a)),
+    contains: |a, b| first(|m| (m.contains)(a, b)).or_else(|| contains(a.as_expr()?, b)),
+    iterate: |a| {
+        first(|m| (m.iterate)(a)).or_else(|| {
+            // RandomDomain has no __iter__
+            let abstract_ = a.as_expr().is_some_and(is_abstract_domain);
+            abstract_.then(|| type_error(format!("'{}' object is not iterable", type_name(a))))
+        })
+    },
     call_object: |obj, args| {
         chain(
             args,
@@ -482,6 +488,43 @@ fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympify_strict(&e.expect("required"));
             expr(rv::density_node(&e, condition(c).as_ref()))
         }
+        // symbols = FiniteSet(*symbols), of any iterable
+        C::RandomDomain | C::ContinuousDomain | C::DiscreteDomain | C::FiniteDomain => {
+            args.no_more_keywords();
+            let mut pos = std::mem::take(&mut args.pos).into_iter();
+            let Some(symbols) = pos.next() else {
+                type_error("__new__() missing 1 required positional argument: 'symbols'")
+            };
+            let symbols = dispatch::iterate(&symbols);
+            let symbols = sets::finite_set(symbols.iter().map(sympify_expr).collect());
+            let rest = pos.map(|o| basic(Some(o), target));
+            expr(crate::construct::raw(
+                cls,
+                std::iter::once(symbols).chain(rest).collect(),
+            ))
+        }
+        C::SingleDomain => {
+            let [symbol, set] = args.bind(["symbol", "set"], 2);
+            if !matches!(symbol, Some(Obj::Expr(_))) {
+                raise(ErrorKind::AttributeError, "no attribute 'is_Symbol'");
+            }
+            let v = [symbol, set].map(|o| basic(o, target));
+            expr(rv::new(cls, &v).expect("a class with a port"))
+        }
+        C::MatrixDomain => {
+            let [symbol, set] = args.bind(["symbol", "set"], 2);
+            let symbol = symbol_arg(&symbol.expect("required"));
+            let set = sympify_strict(&set.expect("required"));
+            expr(crate::construct::raw(cls, vec![symbol, set]))
+        }
+        C::ConditionalDomain => {
+            let [domain, condition] = args.bind(["fulldomain", "condition"], 2);
+            if !matches!(condition, Some(Obj::Expr(_))) {
+                raise(ErrorKind::AttributeError, "no attribute 'xreplace'");
+            }
+            let v = [domain, condition].map(|o| basic(o, target));
+            expr(rv::conditional_domain(cls, &v[0], &v[1]))
+        }
         C::PSpace
         | C::SingleFiniteDomain
         | C::ConditionalFiniteDomain
@@ -501,7 +544,10 @@ fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
                     Obj::Expr(e) => e.clone(),
                     // (a set that is no FiniteSet yet is made one)
                     o @ Obj::Set(_) if cls == C::SingleFiniteDomain => sympify_strict(o),
-                    o @ Obj::Dict(_) if cls == C::FinitePSpace => sympify_strict(o),
+                    o @ Obj::Dict(_) if cls == C::FinitePSpace => sympify_dict(o),
+                    _ if cls == C::FinitePSpace => {
+                        raise(ErrorKind::AttributeError, "no attribute 'items'")
+                    }
                     o => not_ported(format!("{target} of a {}", type_name(o))),
                 })
                 .collect();
@@ -592,7 +638,7 @@ fn interface(name: &str, mut args: Args) -> Result<Obj, Args> {
 /// The (symbol, value) pairs of an item of a domain.
 pub(crate) fn item(o: &Obj) -> Vec<(Expr, Expr)> {
     let items: Vec<Obj> = match o {
-        Obj::Set(v) => v.to_vec(),
+        Obj::Set(v) | Obj::FrozenSet(v) => v.to_vec(),
         Obj::Tuple(v) => v.to_vec(),
         Obj::List(v) => v.borrow().clone(),
         Obj::Expr(e) if e.is_cls(C::FiniteSet) || e.is_cls(C::Tuple) => {
@@ -630,6 +676,15 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(expr(
             crv::domain_expectation(e, &x, variables.as_deref(), &kw).expr(),
         ));
+    }
+    if rv::is_domain(e)
+        && name == "compute_expectation"
+        && !e.is_instance("sympy.stats.crv.ContinuousDomain")
+        && !e.is_instance("sympy.stats.rv.ProductDomain")
+        || e.is_cls(C::ContinuousDomain) && name == "compute_expectation"
+    {
+        args.bind(["expr"], 1);
+        raise(ErrorKind::NotImplementedError, "");
     }
     if rv::is_domain(e) && name == "as_boolean" {
         args.bind::<0>([], 0);
@@ -715,6 +770,32 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         // these override nothing the core gets wrong
         _ => Err(args),
     }
+}
+
+/// `other in domain`, for the domains that `routes_frv` leaves.
+fn contains(d: &Expr, other: &Obj) -> Option<bool> {
+    if d.is_instance("sympy.stats.rv.SingleDomain") {
+        // SingleDomain.__contains__: len(other) != 1
+        if dispatch::iterate(other).len() != 1 {
+            return Some(false);
+        }
+        return Some(crv::single_domain_contains(d, &item(other)));
+    }
+    is_abstract_domain(d).then(|| raise(ErrorKind::NotImplementedError, ""))
+}
+
+/// The domains without `__iter__`, and but for `SingleDomain` without
+/// `__contains__`.
+fn is_abstract_domain(d: &Expr) -> bool {
+    matches!(
+        d.cls(),
+        C::RandomDomain
+            | C::SingleDomain
+            | C::MatrixDomain
+            | C::ConditionalDomain
+            | C::ContinuousDomain
+            | C::DiscreteDomain
+    )
 }
 
 fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {

@@ -3690,6 +3690,22 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // AlgebraicNumber
+    PrintInfo {
+        repr_print: "_print_AlgebraicNumber",
+        latex_print: "_print_AlgebraicNumber",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IndexedIntegral
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Integral",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CharacteristicCurveFunction
     PrintInfo {
         repr_print: "_print_Function",
@@ -6434,7 +6450,23 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // ConditionalDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // ContinuousDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiscreteDomain
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_RandomDomain",
@@ -6450,10 +6482,18 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // ConditionalDomain
+    // MatrixDistribution
     PrintInfo {
         repr_print: "emptyPrinter",
-        latex_print: "_print_RandomDomain",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RandomMatrixEnsembleModel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,
@@ -6491,22 +6531,6 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // CountingProcess
-    PrintInfo {
-        repr_print: "emptyPrinter",
-        latex_print: "_print_Basic",
-        latex_exp: false,
-        precedence: Precedence::Default,
-        traditional: None,
-    },
-    // RandomMatrixEnsembleModel
-    PrintInfo {
-        repr_print: "emptyPrinter",
-        latex_print: "_print_Basic",
-        latex_exp: false,
-        precedence: Precedence::Default,
-        traditional: None,
-    },
-    // MatrixDistribution
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",

@@ -17,6 +17,7 @@ use super::pyobj::Obj;
 mod concrete;
 mod holonomic;
 pub(super) mod hyper;
+pub(crate) mod indexed;
 mod integrals;
 mod intpoly;
 mod manual;

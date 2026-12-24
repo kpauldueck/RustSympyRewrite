@@ -216,7 +216,10 @@ pub(crate) fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64)
 
 /// Whether the class is a Sum or a Product, not an Integral.
 fn discrete(cls: C) -> bool {
-    !matches!(cls, C::Integral | C::NonElementaryIntegral)
+    !matches!(
+        cls,
+        C::Integral | C::NonElementaryIntegral | C::IndexedIntegral
+    )
 }
 
 /// `_common_new(cls, function, *symbols, discrete=...)`: the special value

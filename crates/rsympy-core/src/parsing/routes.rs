@@ -1783,6 +1783,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
                 Obj::Bool(f.implementation.is_some())
             }
+            // (set on the functions that `deprecated` makes, never on a class)
+            [Obj::Entry(c), Obj::Str(name)]
+                if c.kind == NsKind::Type && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
+            }
             _ => not_ported("hasattr of this object"),
         },
         "sum" => {

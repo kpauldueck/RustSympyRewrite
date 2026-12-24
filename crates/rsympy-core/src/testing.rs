@@ -885,7 +885,7 @@ impl Parser<'_> {
             }
             name = path.rsplit('.').next().expect("a name").to_string();
             match class_by_path(&path) {
-                Some(c) if c != C::AppliedUndef => {
+                Some(c) => {
                     if self.peek() != Some(b'(') {
                         not_ported(format!("the class {name} in an encoded expression"));
                     }
@@ -893,7 +893,7 @@ impl Parser<'_> {
                         let args = self.args();
                         return self.area_node(c, args);
                     }
-                    if class_by_name(&name) != Some(c) {
+                    if class_by_name(&name) != Some(c) || c == C::AppliedUndef {
                         let args = self.args();
                         return crate::construct::raw(c, self.exprs(args));
                     }
@@ -1029,6 +1029,16 @@ impl Parser<'_> {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
                 };
+                if cls == C::AlgebraicNumber {
+                    // (its coefficients are a list)
+                    let mut v = args.into_iter().map(|a| self.object(a.val));
+                    let (Some(Obj::Expr(root)), Some(coeffs), None) =
+                        (v.next(), v.next(), v.next())
+                    else {
+                        self.fail("AlgebraicNumber(root, [...])")
+                    };
+                    return crate::parsing::routes_algebraic::of_text(root, &coeffs);
+                }
                 let args = self.exprs(args);
                 if matches!(cls, C::Add | C::Mul) {
                     // `is_commutative` as flatten() finds it: an Order term,
@@ -1857,6 +1867,11 @@ fn write_expr(out: &mut String, e: &Expr) {
             write_args(out, e.args());
             return;
         }
+        C::AppliedUndef if e.undef_data().is_none() => {
+            out.push_str(e.info().path);
+            write_args(out, e.args());
+            return;
+        }
         C::AppliedUndef => {
             let u = e.undef_data().expect("AppliedUndef has its function");
             write_undef(out, u);
@@ -1898,6 +1913,7 @@ fn write_expr(out: &mut String, e: &Expr) {
                             | C::Dimension
                             | C::PhysicalConstant
                             | C::Prefix
+                            | C::IndexedIntegral
                     ) =>
                 {
                     // its args alone do not rebuild it
@@ -1925,6 +1941,21 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ("auto", Obj::Bool(false)),
             ];
             instance::write_expr_state(out, identity(e), e.info().path, &[], &attrs);
+            return;
+        }
+        C::AlgebraicNumber => {
+            let a = crate::polys::algebraic::AlgebraicNumber::of(e).expect("an AlgebraicNumber");
+            // (the recordings leave the alias and the rest out, too)
+            out.push_str("AlgebraicNumber(");
+            write_expr(out, &a.root);
+            out.push_str(", [");
+            for (i, c) in a.coeffs().iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                write_expr(out, c);
+            }
+            out.push_str("])");
             return;
         }
         C::GroebnerBasis
@@ -2058,6 +2089,7 @@ fn needs_state(e: &Expr) -> bool {
             | C::PhysicalConstant
             | C::Prefix
             | C::Dict
+            | C::IndexedIntegral
     );
     let attrs = e
         .attrs()
@@ -2065,7 +2097,10 @@ fn needs_state(e: &Expr) -> bool {
     e.symbol_data().is_some_and(|d| d.extra.is_some())
         || e.python().is_some()
         || attrs && !silent
-        || matches!(e.cls(), C::CoordinateSym | C::Pauli)
+        || matches!(
+            e.cls(),
+            C::CoordinateSym | C::Pauli | C::OracleGateFunction
+        )
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
         || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()
         || e.args().iter().any(needs_state)

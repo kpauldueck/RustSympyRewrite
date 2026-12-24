@@ -13,6 +13,7 @@ use rsympy_poly::densearith::dup_rem;
 use rsympy_poly::densebasic::dup_strip;
 use rsympy_poly::{Dom, El};
 
+use super::algebraic::AlgebraicNumber;
 use super::dmp::DMP;
 use super::domains::{self, add_args, mul_args};
 use super::options::Options;
@@ -628,6 +629,7 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
     } else {
         ex.clone()
     };
+    let compose = compose && !has_algebraic_number(ex);
     let domain = domain.cloned().unwrap_or_else(|| {
         let free = ex.free_symbols();
         if free.is_empty() {
@@ -657,6 +659,11 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
         );
     }
     minpoly_groebner(ex, x)
+}
+
+/// Whether `preorder_traversal(ex)` finds an AlgebraicNumber.
+fn has_algebraic_number(ex: &Expr) -> bool {
+    ex.is_cls(C::AlgebraicNumber) || ex.args().iter().any(has_algebraic_number)
 }
 
 /// The relations between the numbers in an expression, each of which
@@ -695,6 +702,16 @@ impl Scan<'_> {
         if ex.is_Mul() {
             return mul(ex.args().iter().map(|g| self.up(g)).collect());
         }
+        if let Some(n) = AlgebraicNumber::of(ex) {
+            if let Some((_, a, _)) = self.mapping.iter().find(|m| m.0 == *ex) {
+                return a.clone();
+            }
+            let a = dummy(Some(&format!("a{}", self.mapping.len())), &[]);
+            let relation = n.minpoly_of_element();
+            let relation = relation.as_expr_in(std::slice::from_ref(&a));
+            self.mapping.push((ex.clone(), a.clone(), relation));
+            return a;
+        }
         if !ex.is_Pow() || !ex.arg(1).is_Rational() {
             not_algebraic(ex);
         }
@@ -728,8 +745,11 @@ impl Scan<'_> {
 }
 
 /// `_minpoly_groebner(ex, x, cls)`.
-fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
+pub fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     let mut ex = expand_multinomial(ex, true);
+    if let Some(n) = AlgebraicNumber::of(&ex) {
+        return n.minpoly_of_element().as_expr_in(std::slice::from_ref(x));
+    }
     if ex.is_Rational() {
         return int(ex.q()) * x - int(ex.p());
     }

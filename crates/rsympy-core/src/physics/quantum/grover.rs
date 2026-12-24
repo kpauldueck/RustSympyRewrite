@@ -65,7 +65,7 @@ pub(super) static MODULE: Module = Module {
 };
 
 /// `OracleGateFunction(function)`.
-fn oracle_function(f: &Obj) -> Expr {
+pub(crate) fn oracle_function(f: &Obj) -> Expr {
     if !f.callable() {
         type_error("Callable expected");
     }

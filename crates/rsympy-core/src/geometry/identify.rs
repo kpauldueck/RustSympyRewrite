@@ -29,11 +29,21 @@ fn round_fixed(x: &Int, prec: i64) -> Int {
 
 type Matrix = Vec<Vec<Int>>;
 
-/// `pslq(x, tol, maxcoeff, maxsteps=100)`: integers `c` with
-/// `|sum(c_i*x_i)| < tol`. (Indices start at 1, as they do there.)
 fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
+    pslq_at(v, tol, PREC, &Int::from(M), 100)
+}
+
+/// `pslq(x, tol, maxcoeff, maxsteps)` at `mp.prec = prec`: integers `c` with
+/// `|sum(c_i*x_i)| < tol`. (Indices start at 1, as they do there.)
+pub(crate) fn pslq_at(
+    v: &[Mpf],
+    tol: &Mpf,
+    prec: i64,
+    maxcoeff: &Int,
+    maxsteps: usize,
+) -> Option<Vec<Int>> {
     let n = v.len();
-    let prec = PREC + 60;
+    let prec = prec + 60;
     let one = shl(&Int::ONE, prec);
     let tol = mp::to_fixed(tol, prec);
     let mut x = vec![Int::ZERO];
@@ -95,7 +105,7 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
             }
         }
     }
-    for _ in 0..100 {
+    for _ in 0..maxsteps {
         // step 1
         let mut m = 0;
         let mut szmax = Int::from(-1);
@@ -139,7 +149,7 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
                 let vec: Vec<Int> = (1..=n)
                     .map(|j| shr(&round_fixed(&b[j][i], prec), prec))
                     .collect();
-                if vec.iter().all(|c| c.abs() < M) {
+                if vec.iter().all(|c| c.abs() < *maxcoeff) {
                     return Some(vec);
                 }
             }
@@ -149,7 +159,7 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
             || div(
                 &shr(&div(&shl(&Int::ONE, 2 * prec), &largest), prec),
                 &Int::from(100),
-            ) >= M
+            ) >= *maxcoeff
         {
             break;
         }

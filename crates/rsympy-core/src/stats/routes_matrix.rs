@@ -125,6 +125,7 @@ fn matrix_call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "WishartDistribution" => C::WishartDistribution,
         "MatrixNormalDistribution" => C::MatrixNormalDistribution,
         "MatrixStudentTDistribution" => C::MatrixStudentTDistribution,
+        "MatrixDistribution" => C::MatrixDistribution,
         "MatrixPSpace" => {
             let [sym, dist, n, m] = args.bind(["sym", "distribution", "dim_n", "dim_m"], 4);
             let sym = symbol_converter(&sym.expect("required"));
@@ -194,6 +195,7 @@ fn ensemble_call(name: &str, mut args: Args) -> Result<Obj, Args> {
         None => (name, false),
     };
     let cls = match base {
+        "RandomMatrixEnsemble" if is_model => C::RandomMatrixEnsembleModel,
         "GaussianEnsemble" => C::GaussianEnsembleModel,
         "GaussianUnitaryEnsemble" => C::GaussianUnitaryEnsembleModel,
         "GaussianOrthogonalEnsemble" => C::GaussianOrthogonalEnsembleModel,
@@ -204,9 +206,10 @@ fn ensemble_call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "CircularSymplecticEnsemble" => C::CircularSymplecticEnsembleModel,
         _ => return Err(args),
     };
-    let [sym, dim] = args.bind(["sym", "dim"], 2);
+    // (dim=None is a SympifyError)
+    let [sym, dim] = args.bind(["sym", "dim"], if is_model { 1 } else { 2 });
     let sym = symbol_converter(&sym.expect("required"));
-    let dim = sympify_strict(&dim.expect("required"));
+    let dim = sympify_strict(&dim.unwrap_or(Obj::None));
     Ok(expr(if is_model {
         ensembles::model(cls, &sym, &dim)
     } else {
@@ -218,11 +221,25 @@ fn is_dist(e: &Expr) -> bool {
     e.is_a(Tag::MatrixDistribution)
 }
 
+fn no_pdf() -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        "'MatrixDistribution' object has no attribute 'pdf'",
+    )
+}
+
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(e) = obj.as_expr() else {
         return Err(args);
     };
     let is_model = e.is_a(Tag::RandomMatrixEnsembleModel);
+    if e.is_cls(C::MatrixDistribution) && name == "check" {
+        args.no_more_keywords();
+        return Ok(Obj::None);
+    }
+    if e.is_cls(C::MatrixDistribution) && name == "pdf" {
+        no_pdf();
+    }
     if (name == "pdf" && is_dist(e)) || (name == "density" && is_model) {
         let [x] = args.bind([if is_model { "expr" } else { "x" }], 1);
         let x = matrix::matrix_parameter(&x.expect("required"));
@@ -294,6 +311,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (_, "normalization_constant") if e.is_a(Tag::RandomMatrixEnsembleModel) => {
             return Some(expr(ensembles::normalization_constant(e)));
         }
+        // (no such attributes, and no names of its arguments)
+        (C::MatrixDistribution, _) => return None,
         _ if is_dist(e) => {
             return Some(match name {
                 "set" => expr(matrix::distribution_set(e)),
@@ -324,5 +343,8 @@ fn call_object(obj: &Obj, mut args: Args) -> Result<Obj, Args> {
     };
     let [x] = args.bind(["expr"], 1);
     let x = matrix::matrix_parameter(&x.expect("required"));
+    if e.is_cls(C::MatrixDistribution) {
+        no_pdf();
+    }
     Ok(expr(rv::call_distribution(e, &[x])))
 }

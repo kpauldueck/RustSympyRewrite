@@ -33,6 +33,7 @@ mod poly_dense;
 pub(crate) mod polyobj;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
+pub(crate) mod routes_algebraic;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;

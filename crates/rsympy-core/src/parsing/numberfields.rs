@@ -16,11 +16,12 @@ use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
+use crate::polys::algebraic::Coeffs;
 use crate::polys::matrices::DomainMatrix;
-use crate::polys::numberfields::basis::{nilradical_mod_p, round_two};
+use crate::polys::numberfields::basis::{nilradical_mod_p, round_two, round_two_of_field};
 use crate::polys::numberfields::modules::{
-    Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, is_sq_maxrank_hnf, power,
-    to_col,
+    Element, Hnf, Module, MultTab, PowerBasis, Submodule, field_ext, find_min_poly,
+    is_sq_maxrank_hnf, power, to_col,
 };
 use crate::polys::numberfields::primes::{
     PrimeIdeal, check_maximal_order, prime_decomp, prime_valuation, two_elt_rep,
@@ -126,7 +127,7 @@ fn as_anp(o: &Obj) -> Option<&Anp> {
 }
 
 /// An `ANP` as such, or as an element of its field.
-fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
+pub(super) fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
     if let Some(a) = as_anp(o) {
         return Some((a.rep.clone(), a.modulus.clone()));
     }
@@ -377,6 +378,13 @@ fn poly_of(o: &Obj) -> Poly {
     }
 }
 
+fn domain_of(o: &Obj) -> Dom {
+    match o {
+        Obj::Domain(k) => k.clone(),
+        o => unknown(o, "a domain"),
+    }
+}
+
 /// `is_rat(o)`: an `int` or an element of QQ.
 fn rational_of(o: &Obj) -> Option<Rational> {
     match (o, own_domain(o)) {
@@ -521,7 +529,7 @@ impl Instances {
         match m {
             Module::Power(p) => self.made(place(p), |_| {
                 let attributes = vec![
-                    ("K", Obj::None),
+                    ("K", option(&p.field, |k| Obj::Domain(k.clone()))),
                     ("T", poly(&p.t)),
                     ("_n", size(p.n)),
                     ("_mult_tab", tab(&p.tab)),
@@ -592,10 +600,7 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
     object(match path {
         MODULE => Field::Abstract,
         POWER_BASIS => {
-            if maybe("K").is_some() {
-                not_ported("a PowerBasis with its field");
-            }
-            let p = PowerBasis::new(&poly_of(&get("T")));
+            let p = PowerBasis::make(&poly_of(&get("T")), maybe("K").map(|k| domain_of(&k)));
             *p.tab.borrow_mut() = maybe("_mult_tab").map(|t| tab_of(&t));
             Field::Module(Module::Power(p))
         }
@@ -699,7 +704,9 @@ fn module_attribute(m: &Module, name: &str) -> Option<Obj> {
     Some(match (name, m) {
         ("n", _) => size(m.n()),
         ("parent", _) => m.parent().map_or(Obj::None, module),
-        ("number_field", _) | ("K", Module::Power(_)) => Obj::None,
+        ("number_field", _) | ("K", Module::Power(_)) => {
+            option(&m.power_basis().field, |k| Obj::Domain(k.clone()))
+        }
         ("T", Module::Power(p)) => poly(&p.t),
         ("matrix", Module::Sub(s)) => wrap(s.matrix.clone()),
         ("coeffs", Module::Sub(s)) => ints(&s.coeffs()),
@@ -862,7 +869,7 @@ fn element_attribute(e: &Element, name: &str) -> Option<Obj> {
         "QQ_col" => wrap(e.qq_col()),
         "T" if e.power => poly(&e.module.power_basis().t),
         "is_rational" if e.power => Obj::Bool(e.is_rational()),
-        "generator" if e.power => Obj::Expr(e.module.power_basis().t.gens[0].clone()),
+        "generator" if e.power => Obj::Expr(e.generator()),
         _ => return None,
     })
 }
@@ -914,7 +921,7 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "as_expr" if e.power => {
             let [x] = args.bind(["x"], 0);
-            Obj::Expr(e.poly(expr_of(x).as_ref()).as_expr())
+            Obj::Expr(e.as_expr(expr_of(x).as_ref()))
         }
         "norm" if e.power => {
             let [t] = args.bind(["T"], 0);
@@ -931,7 +938,11 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "to_alg_num" if e.power => {
             no_arguments(args);
-            raise(ErrorKind::StructureError, "No associated AlgebraicField")
+            let Some(k) = &e.module.power_basis().field else {
+                raise(ErrorKind::StructureError, "No associated AlgebraicField")
+            };
+            let (rep, _) = e.to_anp();
+            Obj::Expr(field_ext(k).field_element(Coeffs::Anp(rep)).expr())
         }
         _ => not_ported(format!("the method {name} of a ModuleElement")),
     }
@@ -1256,7 +1267,10 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "modules.PowerBasis" => {
             let t = one(args, "T");
-            module(&Module::Power(PowerBasis::new(&poly_of(&t))))
+            module(&Module::Power(match &t {
+                Obj::Domain(k) if k.is_alg() => PowerBasis::of_field(k),
+                t => PowerBasis::new(&poly_of(t)),
+            }))
         }
         "modules.Submodule" => {
             let [parent, matrix, denom, tab] =
@@ -1300,7 +1314,10 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "basis.round_two" => {
             let [t, radicals] = args.bind(["T", "radicals"], 1);
-            let found = round_two(&poly_of(&need(t)));
+            let found = match &need(t) {
+                Obj::Domain(k) if k.is_alg() => round_two_of_field(k),
+                t => round_two(&poly_of(t)),
+            };
             if let (Some((p, m)), Some(Obj::Dict(d))) = (found.radical, radicals) {
                 let mut d = d.borrow_mut();
                 let (p, m) = (Obj::Int(p), sub(m));
@@ -1389,6 +1406,57 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// What an `AlgebraicField` gets from its ring of integers.
+pub(super) fn field_method(k: &Dom, name: &str, mut args: Args) -> Obj {
+    match name {
+        "maximal_order" => {
+            no_arguments(args);
+            sub(round_two_of_field(k).order)
+        }
+        "discriminant" => {
+            no_arguments(args);
+            Obj::Expr(Expr::integer(round_two_of_field(k).discriminant))
+        }
+        "integral_basis" => {
+            let [fmt] = args.bind(["fmt"], 0);
+            let m = round_two_of_field(k).order.qq_matrix();
+            let columns = m.to_list();
+            let n = columns.first().map_or(0, Vec::len);
+            let basis = (0..n).map(|j| {
+                let rep = columns.iter().rev().map(|row| row[j].clone()).collect();
+                El::Alg(dup_strip(rep))
+            });
+            let form = |b: El| match &fmt {
+                Some(Obj::Str(f)) if &**f == "sympy" => {
+                    Obj::Expr(crate::polys::domains::to_sympy(k, &b))
+                }
+                Some(Obj::Str(f)) if &**f == "alg" => {
+                    let El::Alg(b) = b else {
+                        unreachable!("made above")
+                    };
+                    Obj::Expr(field_ext(k).field_element(Coeffs::Anp(b)).expr())
+                }
+                _ => super::polyobj::elem(k, b),
+            };
+            Obj::list(basis.map(form).collect())
+        }
+        _ => {
+            // primes_above(p)
+            let p = int_of(&one(args, "p"));
+            let found = round_two_of_field(k);
+            let radical = found.radical.as_ref().filter(|(q, _)| *q == p);
+            let primes = prime_decomp(
+                &p,
+                None,
+                Some(&found.order),
+                Some(&found.discriminant),
+                radical.map(|(_, m)| m),
+            );
+            Obj::list(primes.into_iter().map(ideal).collect())
+        }
+    }
 }
 
 /// `Class.method(obj, ...)`, and `ModuleElement.from_int_list`.

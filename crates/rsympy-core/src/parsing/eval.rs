@@ -501,7 +501,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
         // lambda x: FiniteSet(*x)
-        Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
+        Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
             _ => unreachable!("FiniteSet makes a set"),
         },

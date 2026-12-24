@@ -504,7 +504,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => None,
             };
         }
-        (C::Integral | C::NonElementaryIntegral | C::Sum | C::Product, _) => {
+        (C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product, _) => {
             let discrete = !e.is_integral();
             return Some(match name {
                 "function" => return arg(0),
@@ -1001,7 +1001,7 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             functions::piecewise::expr_cond_pair_args(&args.sympify())
         }
-        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => {
+        C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product => {
             // a None or a list among the limits
             args.no_more_keywords();
             let Some((f, rest)) = args.pos.split_first() else {

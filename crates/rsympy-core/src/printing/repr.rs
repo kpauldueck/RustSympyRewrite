@@ -99,6 +99,12 @@ impl ReprPrinter {
                 format!("Float('{r}', precision={prec})")
             }
             "_print_NaN" => "nan".to_string(),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraic::AlgebraicNumber::of(e).expect("its class");
+                let coeffs: Vec<String> = a.coeffs().iter().map(|c| self.print(c)).collect();
+                let root = self.print(&a.root);
+                format!("{}({root}, [{}])", e.class_name(), coeffs.join(", "))
+            }
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
             "_print_BooleanTrue" => "true".to_string(),
             "_print_BooleanFalse" => "false".to_string(),

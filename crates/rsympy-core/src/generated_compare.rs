@@ -5051,6 +5051,28 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Integral",
     },
+    // AlgebraicNumber
+    CompareInfo {
+        class_key: (5, 0, "AlgebraicNumber"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_AlgebraicNumber",
+    },
+    // IndexedIntegral
+    CompareInfo {
+        class_key: (5, 0, "IndexedIntegral"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Integral",
+    },
     // CharacteristicCurveFunction
     CompareInfo {
         class_key: (4, 10000, "CharacteristicCurveFunction"),
@@ -8824,9 +8846,31 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Basic",
     },
+    // ConditionalDomain
+    CompareInfo {
+        class_key: (5, 0, "ConditionalDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
     // ContinuousDomain
     CompareInfo {
         class_key: (5, 0, "ContinuousDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
+    // DiscreteDomain
+    CompareInfo {
+        class_key: (5, 0, "DiscreteDomain"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",
@@ -8846,16 +8890,27 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_RandomDomain",
     },
-    // ConditionalDomain
+    // MatrixDistribution
     CompareInfo {
-        class_key: (5, 0, "ConditionalDomain"),
+        class_key: (5, 0, "MatrixDistribution"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",
         sorted_args: "Basic._sorted_args",
         as_ordered_factors: "",
         as_ordered_terms: "",
-        str_print: "_print_RandomDomain",
+        str_print: "_print_Basic",
+    },
+    // RandomMatrixEnsembleModel
+    CompareInfo {
+        class_key: (5, 0, "RandomMatrixEnsembleModel"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
     },
     // StochasticProcess
     CompareInfo {
@@ -8904,28 +8959,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // CountingProcess
     CompareInfo {
         class_key: (5, 0, "CountingProcess"),
-        sort_key: "Basic.sort_key",
-        hashable_content: "Basic._hashable_content",
-        compare: "Basic.compare",
-        sorted_args: "Basic._sorted_args",
-        as_ordered_factors: "",
-        as_ordered_terms: "",
-        str_print: "_print_Basic",
-    },
-    // RandomMatrixEnsembleModel
-    CompareInfo {
-        class_key: (5, 0, "RandomMatrixEnsembleModel"),
-        sort_key: "Basic.sort_key",
-        hashable_content: "Basic._hashable_content",
-        compare: "Basic.compare",
-        sorted_args: "Basic._sorted_args",
-        as_ordered_factors: "",
-        as_ordered_terms: "",
-        str_print: "_print_Basic",
-    },
-    // MatrixDistribution
-    CompareInfo {
-        class_key: (5, 0, "MatrixDistribution"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",
