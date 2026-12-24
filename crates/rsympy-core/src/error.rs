@@ -28,6 +28,8 @@ pub enum ErrorKind {
     UnboundLocalError,
     /// `mpmath.libmp.NoConvergence`.
     NoConvergence,
+    /// `sympy.testing.pytest.Failed`: `raises` or `warns` that found nothing.
+    Failed,
     SyntaxError,
     /// `IndentationError` (a `SyntaxError` subclass).
     IndentationError,
@@ -218,6 +220,7 @@ impl ErrorKind {
         ErrorKind::NameError,
         ErrorKind::UnboundLocalError,
         ErrorKind::NoConvergence,
+        ErrorKind::Failed,
         ErrorKind::SyntaxError,
         ErrorKind::IndentationError,
         ErrorKind::TabError,
@@ -345,6 +348,7 @@ impl ErrorKind {
             ErrorKind::NameError => "NameError",
             ErrorKind::UnboundLocalError => "UnboundLocalError",
             ErrorKind::NoConvergence => "NoConvergence",
+            ErrorKind::Failed => "Failed",
             ErrorKind::SyntaxError => "SyntaxError",
             ErrorKind::IndentationError => "IndentationError",
             ErrorKind::TabError => "TabError",

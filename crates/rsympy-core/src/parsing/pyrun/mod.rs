@@ -25,7 +25,7 @@ mod values;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
-pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
+pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -68,6 +68,7 @@ pub(crate) static AREA: Area = Area {
 pub(crate) fn reset() {
     classes::reset();
     multidispatch::reset();
+    predicates::reset();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
@@ -580,6 +581,35 @@ impl Function {
         found.map(|(_, v)| v.clone())
     }
 
+    /// The docstring as the compiler keeps it: without the spaces that all
+    /// lines after the first start with.
+    pub fn docstring(&self) -> Option<String> {
+        let Body::Block(body) = &self.body else {
+            return None;
+        };
+        let first = body.first()?.borrow();
+        if first.kind != Kind::ExprStmt {
+            return None;
+        }
+        let value = first.child("value");
+        let value = value.borrow();
+        let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
+            return None;
+        };
+        let margin = (text.split('\n').skip(1))
+            .filter(|l| !l.trim_start_matches(' ').is_empty())
+            .map(|l| l.len() - l.trim_start_matches(' ').len())
+            .min()
+            .unwrap_or(0);
+        let mut lines = text.split('\n');
+        let mut out = lines.next()?.trim_start_matches(' ').to_string();
+        for l in lines {
+            out.push('\n');
+            out.push_str(l.get(margin..).unwrap_or(""));
+        }
+        Some(out)
+    }
+
     /// How many positional arguments it needs and how many more it takes;
     /// None with `*args`.
     pub fn argument_counts(&self) -> Option<(usize, usize)> {
@@ -768,7 +798,10 @@ impl Scope {
         let own = names.iter().find(|(n, _)| n == name);
         match own {
             Some((_, v)) => Some(v.clone()),
-            None if self.star.get() => namespace::default_global_obj(name),
+            // (`parse_expr` puts `Max` and `Min` in the place of these two)
+            None if self.star.get() && !matches!(name, "max" | "min") => {
+                namespace::default_global_obj(name)
+            }
             None => None,
         }
     }
@@ -1774,7 +1807,11 @@ impl Code {
                 l.borrow_mut().extend(more);
                 old.clone()
             }
-            // (matrices have no operators of this kind)
+            // (neither matrices nor the words of a free group have
+            // operators of this kind)
+            (Obj::Inst(_), _) if crate::parsing::objects::is_word(&old) => {
+                eval::binop(op, &old, &v)
+            }
             (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
@@ -1805,6 +1842,16 @@ impl Code {
                 let o = self.eval(&node.child("value"));
                 let index = self.eval(&node.child("slice"));
                 methods::delete_item(&o, &index);
+            }
+            Kind::Attribute => {
+                let o = self.eval(&node.child("value"));
+                let name = node.get("attr").str().expect("Attribute.attr");
+                match &o {
+                    Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+                        predicates::delete_q_attribute(name);
+                    }
+                    o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+                }
             }
             k => not_ported(format!("deleting {}", k.name())),
         }
@@ -1870,7 +1917,13 @@ impl Code {
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
-                crate::assumptions::assuming(facts, run)
+                let look = crate::parsing::objects::global_context;
+                let flow = crate::assumptions::assuming(facts, || {
+                    look();
+                    run()
+                });
+                look();
+                flow
             }
             "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
             "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
@@ -1881,7 +1934,7 @@ impl Code {
             // (rsympy has no warnings)
             "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
-                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
                 Err(e) if is_caught(&e, &args[0]) => Flow::Next,
                 Err(e) => reraise(e),
             },
@@ -1920,7 +1973,10 @@ impl Code {
                 continue;
             }
             const HANDLED: &str = "<the exception being handled>";
-            let path = format!("builtins.{}", e.kind.python_name());
+            let path = match e.kind {
+                ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
+                kind => format!("builtins.{}", kind.python_name()),
+            };
             let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));

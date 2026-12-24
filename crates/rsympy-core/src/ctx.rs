@@ -137,6 +137,31 @@ pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
     (answer, printed.expect("open until here"))
 }
 
+thread_local! {
+    static PRINT_CYCLIC: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+/// `Permutation.print_cyclic`.
+pub fn print_cyclic() -> Option<bool> {
+    PRINT_CYCLIC.get()
+}
+
+/// `Permutation.print_cyclic = v`.
+pub fn set_print_cyclic(v: Option<bool>) {
+    PRINT_CYCLIC.set(v);
+}
+
+/// How a printer with this setting writes permutations.
+pub fn perm_cyclic(setting: bool) -> bool {
+    match PRINT_CYCLIC.get() {
+        Some(v) => {
+            warn_deprecated();
+            v
+        }
+        None => setting,
+    }
+}
+
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.
 pub fn warn_deprecated() {
     WARNED.with(|w| w.set(true));
@@ -205,6 +230,8 @@ pub fn reset() {
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
+    crate::combinatorics::coset::set_max_stack(100);
+    set_print_cyclic(None);
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
     crate::physics::vector::functions::reset();

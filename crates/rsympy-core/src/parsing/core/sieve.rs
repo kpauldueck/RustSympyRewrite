@@ -281,6 +281,49 @@ fn cycle_length(f: &Obj, x0: &Obj, nmax: i64, values: bool) -> Obj {
     }))))
 }
 
+thread_local! {
+    /// What of `sympy.sieve` can be seen: how far `extend` and the like have
+    /// made it grow. (The primes that rsympy works with are kept elsewhere.)
+    static SHARED: Rc<Instance> = match new(Args::new(vec![], vec![])) {
+        Obj::Inst(i) => i,
+        _ => unreachable!("it makes an instance"),
+    };
+}
+
+/// A method of `sympy.sieve` that shows or changes how far it has grown.
+pub(in crate::parsing) fn shared_method(name: &str, args: Args) -> Option<Obj> {
+    let o = Obj::Inst(SHARED.with(Rc::clone));
+    method(&o, name, args).ok()
+}
+
+/// An attribute of `sympy.sieve`.
+pub(in crate::parsing) fn shared_attribute(name: &str) -> Option<Obj> {
+    SHARED.with(|s| s.find(name))
+}
+
+/// As `sympy.sieve` in a new process.
+pub(in crate::parsing) fn reset() {
+    shared_method("_reset", Args::new(vec![], vec![]));
+}
+
+/// `repr(sympy.sieve)`.
+pub(in crate::parsing) fn shared_text() -> String {
+    let part = |(kind, name): (&str, &str)| {
+        let v = SHARED.with(|s| numbers(s, name));
+        let n = v.len();
+        format!(
+            "{kind} sieve ({n}): {}, {}, {}, ... {}, {}",
+            v[0],
+            v[1],
+            v[2],
+            v[n - 2],
+            v[n - 1]
+        )
+    };
+    let parts = [("prime", "_list"), ("totient", "_tlist"), ("mobius", "_mlist")].map(part);
+    format!("<{}>", parts.join("\n"))
+}
+
 fn of(o: &Obj) -> Option<&Rc<Instance>> {
     match o {
         Obj::Inst(i) if i.is(SIEVE) => Some(i),

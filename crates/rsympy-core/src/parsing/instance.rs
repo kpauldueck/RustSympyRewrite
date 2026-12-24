@@ -445,9 +445,14 @@ pub fn class_path(cls: &Obj) -> String {
 // reading
 
 /// The numbers in the texts that follow are for other objects.
-pub fn forget() {
+pub fn forget_numbers() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop(decoded);
+}
+
+/// The same, and what goes with the objects made so far.
+pub fn forget() {
+    forget_numbers();
     super::objects::forget();
     super::pyrun::nodes::forget();
 }

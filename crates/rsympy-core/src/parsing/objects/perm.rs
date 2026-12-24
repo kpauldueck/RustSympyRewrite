@@ -424,6 +424,11 @@ fn runs(a: &[usize]) -> Vec<Vec<usize>> {
     out
 }
 
+/// `Permutation.print_cyclic`.
+pub(super) fn print_cyclic() -> Obj {
+    crate::ctx::print_cyclic().map_or(Obj::None, Obj::Bool)
+}
+
 /// An attribute of a `Permutation` that is no attribute of every `Basic`.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let a = e.permutation()?;
@@ -433,7 +438,8 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "size" | "_size" => point_obj(a.len()),
         "cyclic_form" => lists(pm::cyclic_form(a)),
         "full_cyclic_form" => lists(pm::full_cyclic_form(a)),
-        "_cyclic_form" | "_cycle_structure" | "_rank" | "print_cyclic" => Obj::None,
+        "_cyclic_form" | "_cycle_structure" | "_rank" => Obj::None,
+        "print_cyclic" => print_cyclic(),
         "is_Permutation" => Obj::Bool(true),
         "is_even" => Obj::Bool(!odd()),
         "is_odd" => Obj::Bool(odd()),
@@ -451,7 +457,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     })
 }
 
-const STATIC: &[&str] = &[
+pub(super) const STATIC: &[&str] = &[
     "rmul",
     "rmul_with_af",
     "from_sequence",
@@ -591,6 +597,10 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "apply" => {
             let [i] = args.bind(["i"], 1);
             apply(e, &required(i))
+        }
+        "_hashable_content" => {
+            args.bind([], 0);
+            Obj::tuple(ints(a.iter().map(|&i| i as i64)))
         }
         "next_lex" => maybe_perm(pm::next_lex(a)),
         "rank_nonlex" => {

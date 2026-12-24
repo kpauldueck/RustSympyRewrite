@@ -49,6 +49,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.Q" => super::namespace::default_global("Q"),
         "builtins.NotImplemented" => super::namespace::builtin("NotImplemented"),
         "builtins.Ellipsis" => return Obj::Ellipsis,
+        "sympy.assumptions.assume.global_assumptions" => {
+            return super::objects::global_context();
+        }
         "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
         | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
         _ => BY_TARGET.get(target).copied(),

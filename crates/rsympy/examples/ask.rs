@@ -147,7 +147,11 @@ fn session(steps: &[Json]) -> Vec<Json> {
         };
         next();
         match (kind, code) {
-            ("value", name) => match attempt(|| decode::decode(&step[2])) {
+            // (each value counts its objects from 1)
+            ("value", name) => match attempt(|| {
+                instance::forget_numbers();
+                decode::decode(&step[2])
+            }) {
                 Ok(object) => session.bind(name, object),
                 Err(e) => out.push(e),
             },

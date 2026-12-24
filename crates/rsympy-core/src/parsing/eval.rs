@@ -1932,9 +1932,6 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                     super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
                 }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
-                None if super::pyrun::nodes::is_registered(name) => {
-                    not_ported("a predicate that register_handler made")
-                }
                 None => raise(
                     ErrorKind::AttributeError,
                     format!("'AssumptionKeys' object has no attribute '{name}'"),

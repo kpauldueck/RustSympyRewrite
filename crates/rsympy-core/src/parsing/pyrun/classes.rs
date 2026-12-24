@@ -713,6 +713,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
+                    None if name == "__doc__" && f.source.is_none() => {
+                        f.docstring().map_or(Obj::None, |s| Obj::str(&s))
+                    }
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }
@@ -786,6 +789,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             predicates::set_q_attribute(name, v);
         }
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
+        o if crate::parsing::objects::set_shared_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }

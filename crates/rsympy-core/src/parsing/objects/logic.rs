@@ -554,6 +554,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                 add(&mut v, a);
             }
             i.set_base(set(v));
+            publish(i);
             Obj::None
         }
         (CONTEXT, "remove" | "discard") => {
@@ -565,11 +566,13 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                 None => {}
             }
             i.set_base(set(v));
+            publish(i);
             Obj::None
         }
         (CONTEXT, "clear") => {
             args.bind([], 0);
             i.set_base(set(vec![]));
+            publish(i);
             Obj::None
         }
         // (decorators)
@@ -635,6 +638,27 @@ fn str_of(o: &Obj) -> String {
     match crate::parsing::dispatch::call(&f, vec![o.clone()], vec![]) {
         Obj::Str(s) => s.to_string(),
         _ => type_error("__str__ returned non-string"),
+    }
+}
+
+thread_local! {
+    /// `sympy.assumptions.assume.global_assumptions`.
+    static GLOBAL: Rc<Instance> = Instance::new(CONTEXT, set(vec![]), vec![]);
+}
+
+/// The one context that `ask` looks at, as it is now.
+pub(in crate::parsing) fn global_context() -> Obj {
+    let facts = crate::assumptions::global_assumptions();
+    let facts = facts.into_iter().map(Obj::Expr).collect();
+    let i = GLOBAL.with(Rc::clone);
+    i.set_base(set(facts));
+    Obj::Inst(i)
+}
+
+/// Lets `ask` see what a method did to `i`.
+fn publish(i: &Rc<Instance>) {
+    if GLOBAL.with(|g| Rc::ptr_eq(g, i)) {
+        crate::assumptions::set_global_assumptions(exprs(&items(&i.base())));
     }
 }
 

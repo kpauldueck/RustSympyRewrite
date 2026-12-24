@@ -23,6 +23,7 @@ use super::super::eval::{
     Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name,
 };
 use super::super::instance::Instance;
+use super::super::pyobj::PyIter;
 use super::super::routes::{as_int, expr, flag, given};
 use super::*;
 
@@ -96,10 +97,15 @@ fn set(v: Vec<Int>) -> Obj {
 
 /// `sorted(rv)`, or `rv` if a generator is asked for.
 fn listed(mut v: Vec<Int>, generator: Option<Obj>) -> Obj {
-    if !flag(generator, false) {
-        v.sort();
+    if flag(generator, false) {
+        return int_iter(v.into_iter());
     }
+    v.sort();
     int_list(v)
+}
+
+fn int_iter(it: impl Iterator<Item = Int> + 'static) -> Obj {
+    Obj::Iter(Rc::new(PyIter::new(it.map(Obj::Int))))
 }
 
 /// `as_int(abs(n))`.
@@ -700,20 +706,8 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
 /// A method of `sympy.sieve` or `sympy.factor_cache`.
 pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<Obj> {
     Some(match (class, name) {
-        ("Sieve", "_reset") => {
-            let _ = args.bind(["prime", "totient", "mobius"], 0);
-            Obj::None
-        }
-        // (the sieve grows by itself when it is asked for more)
-        ("Sieve", "extend") => {
-            let [n] = args.bind(["n"], 1);
-            whole(n);
-            Obj::None
-        }
-        ("Sieve", "extend_to_no") => {
-            let [i] = args.bind(["i"], 1);
-            need(i);
-            Obj::None
+        ("Sieve", "_reset" | "extend" | "extend_to_no" | "_primerange") => {
+            return super::super::core::sieve::shared_method(name, args);
         }
         ("Sieve", "primerange") => {
             let [a, b] = args.bind(["a", "b"], 1);
@@ -750,6 +744,9 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
             };
             pair((b, next))
         }
+        ("FactorCache", "maxsize") => with_nt(|c| {
+            (c.factor_cache.maxsize()).map_or(Obj::None, |n| Obj::Int(Int::from(n as i64)))
+        }),
         ("FactorCache", "cache_clear") => {
             let [] = args.bind([], 0);
             with_nt(|c| c.factor_cache.clear());
@@ -786,6 +783,15 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
         }
         _ => return None,
     })
+}
+
+/// `factor_cache.maxsize = n`.
+pub(super) fn set_cache_size(n: &Obj) {
+    let n = (!is_none(n)).then(|| small(n));
+    if n.is_some_and(|n| n <= 0) {
+        value_error("maxsize must be None or a non-negative integer.");
+    }
+    with_nt(|c| c.factor_cache.set_maxsize(n.map(|n| n as usize)));
 }
 
 pub(super) fn cache_set(n: &Obj, f: &Obj) {
@@ -1521,7 +1527,7 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             raise(ErrorKind::ZeroDivisionError, "integer modulo by zero");
         }
     };
-    let lazy = |v: Box<dyn Iterator<Item = Int>>| int_list(v.take(4000));
+    let lazy = |v: Box<dyn Iterator<Item = Int>>| int_iter(v);
     Ok(match name {
         "n_order" => {
             let [a, n] = args.bind(["a", "n"], 2).map(need);

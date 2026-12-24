@@ -19,7 +19,7 @@ mod pyhash;
 pub(crate) mod registry;
 mod rules;
 mod sandbox;
-mod sieve;
+pub(super) mod sieve;
 mod small;
 mod textplot;
 pub(crate) mod views;
