@@ -1036,7 +1036,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("paths", nargs="*", help="e.g. core, core/tests/test_add.py")
     p.add_argument("-j", type=int, default=2)
-    p.add_argument("--limit", type=float, default=60, help="CPU seconds per test")
+    p.add_argument("--limit", type=float, default=120, help="CPU seconds per test")
     p.add_argument("--force", action="store_true", help="record again")
     p.add_argument("--one", help=argparse.SUPPRESS)
     args = p.parse_args()

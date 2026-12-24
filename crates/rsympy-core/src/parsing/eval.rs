@@ -1473,6 +1473,13 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
             }
+            // (they convert only ints)
+            if matches!(e.cls(), C::Ordinal | C::OmegaPower | C::OrdinalZero | C::OrdinalOmega)
+                && matches!(o, Obj::Float(_) | Obj::None | Obj::Str(_))
+                && !matches!(o, Obj::Float(x) if *x == 0.0)
+            {
+                fail();
+            }
             // FiniteSet.__lt__ raises it, and no other set has an order
             if e.is_a(Tag::Set) && (num(o).is_some() || matches!(o, Obj::None | Obj::Str(_))) {
                 fail();
@@ -1609,6 +1616,8 @@ pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        // (a property of the metaclass)
+        Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
     }

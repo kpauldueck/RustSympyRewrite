@@ -210,7 +210,12 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
             (None, None) => None,
         };
         if let Some(v) = value {
-            return v;
+            // `_sympify(result)`, in Function's __new__ and not Application's
+            let of_function = target == FUNCTION || function_class(target).is_some();
+            return match of_function && !classes::is_basic_object(&v) {
+                true => Obj::Expr(eval::sympify_strict(&v)),
+                false => v,
+            };
         }
     }
     let nargs = nargs_set(nargs);

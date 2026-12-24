@@ -10,7 +10,7 @@ mod crypto;
 mod discrete;
 mod fp;
 mod free;
-mod groups;
+pub(crate) mod groups;
 mod lie;
 mod logic;
 mod nt;

@@ -1592,7 +1592,8 @@ const METHODS: [&str; 120] = [
 ];
 
 /// More methods (the array above got long).
-const MORE: [&str; 21] = [
+const MORE: [&str; 22] = [
+    "print_nonzero",
     "solve",
     "solve_least_squares",
     "strongly_connected_components",
@@ -1703,6 +1704,10 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         ));
     }
     let mut args = args;
+    if let ("subs", [o @ (Obj::Iter(_) | Obj::PyRange(..))]) = (name, args.pos.as_slice()) {
+        // (the entries would share a generator)
+        args.pos = vec![Obj::list(super::dispatch::iterate(o))];
+    }
     if let ("xreplace", [Obj::Dict(rule)]) = (name, args.pos.as_slice()) {
         // the ints of Python equal the Integers, and the new matrix
         // sympifies its entries
