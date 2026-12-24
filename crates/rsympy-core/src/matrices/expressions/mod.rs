@@ -214,7 +214,8 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
         C::MatPow | C::MatInverse | C::HadamardPower | C::MatAdd | C::HadamardProduct => {
             int_shape(e.arg(0))
         }
-        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
+        C::ElementwiseApplyFunction | C::MatrixSolve => int_shape(e.arg(1)),
+        c if factorizations::is_factorization(c) => int_shape(e.arg(0)),
         C::MatMul => {
             let mut m = e.args().iter().filter(|a| is_matrix(a));
             let first = m.next().expect("a matrix");
@@ -1097,7 +1098,7 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
             crate::functions::lambda::call(e.arg(0), &[entry(e.arg(1), i, j, o)])
         }
         C::DFT | C::IDFT => fourier::entry(e, i, j),
-        c if factorizations::is_factorization(c) => raise(
+        c if c == C::MatrixSolve || factorizations::is_factorization(c) => raise(
             ErrorKind::NotImplementedError,
             format!("Indexing not implemented for {}", e.class_name()),
         ),

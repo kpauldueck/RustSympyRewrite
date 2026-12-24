@@ -542,8 +542,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "func" if ast::is_string(e) => return bound(),
         "func" | "__class__" => return Some(routes::class_of(e)),
         "shape" if e.is_cls(C::MatrixSolve) => {
-            let (rows, cols) = crate::matrices::expressions::shape(e);
-            return Some(Obj::tuple(vec![Obj::Expr(rows), Obj::Expr(cols)]));
+            let (rows, cols) = crate::parsing::routes_matrices::dims(e);
+            return Some(Obj::tuple(vec![rows, cols]));
         }
         "text" if ast::is_string(e) => return Some(Obj::str(ast::text(e))),
         // Token.is_Atom: len(self._fields) == 0

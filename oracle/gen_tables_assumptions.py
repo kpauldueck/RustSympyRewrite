@@ -92,7 +92,7 @@ def lines():
     out += ["", "/// `get_known_facts_dict()`: what a predicate implies and what it rejects.",
             "#[rustfmt::skip]",
             f"pub(crate) static KNOWN_DICT: [(C, &[C], &[C]); {len(known)}] = ["]
-    for key in sorted(known, key=c):
+    for key in known:
         implied, rejected = ("&[" + ", ".join(sorted(map(c, s))) + "]" for s in known[key])
         out.append(f"    ({c(key)}, {implied}, {rejected}),")
     keys = get_known_facts_keys()

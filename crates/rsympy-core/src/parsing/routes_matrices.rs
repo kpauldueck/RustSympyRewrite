@@ -485,7 +485,7 @@ fn size(e: Expr) -> Obj {
 }
 
 /// `(e.rows, e.cols)`.
-fn dims(e: &Expr) -> (Obj, Obj) {
+pub(crate) fn dims(e: &Expr) -> (Obj, Obj) {
     let (r, c) = mex::shape(e);
     let (a, b) = mex::int_shape(e);
     let dim = |e: Expr, int: bool| match e.as_int() {

@@ -265,7 +265,11 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ if CLASSES[cls as usize].area => {
+        _ if CLASSES[cls as usize].area
+            || CLASSES[cls as usize]
+                .path
+                .starts_with("sympy.matrices.expressions.") =>
+        {
             super::dispatch::object(CLASSES[cls as usize].path, true)
         }
         _ => dispatch::hidden_class(name)
