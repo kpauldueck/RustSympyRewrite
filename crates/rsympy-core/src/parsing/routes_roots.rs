@@ -689,7 +689,7 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             return Ok(match polyroots::torational_factor_list(&p, &x) {
                 None => Obj::None,
                 Some((c, v)) => {
-                    let factor = |(f, k)| tuple2(Obj::Expr(f), int(k));
+                    let factor = |(f, k)| tuple2(Obj::Expr(f), super::routes_polys::exponent(k));
                     tuple2(Obj::Expr(c), Obj::list(v.into_iter().map(factor).collect()))
                 }
             });

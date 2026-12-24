@@ -2482,6 +2482,63 @@
    "op": "code",
    "args": [
     {
+     "str": "int 2 as int_2\nint 0 as int_0\nPoly(Symbol('x') + int_2, Symbol('x')).revert(int_0)"
+    }
+   ],
+   "out": {
+    "error": "NotReversible"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 0 as int_0\nPoly(Symbol('x') + int_1, Symbol('x')).revert(int_0)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polytools._torational_factor_list as _torational_factor_list\nint 2 as int_2\n_torational_factor_list(expand((Symbol('x') ** int_2 * (Symbol('x') - int_2)).subs({Symbol('x'): Symbol('x') - sqrt(int_2)})), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(Integer(1), [(Add(Integer(-2), Symbol('x'), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), 1), (Add(Symbol('x'), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), Integer(2))])"
+     },
+     {
+      "str": "(1, [(x - 2 - sqrt(2), 1), (x - sqrt(2), 2)])"
+     },
+     {
+      "str": "\\left( 1, \\  \\left[ \\left( x - 2 - \\sqrt{2}, \\  1\\right), \\  \\left( x - \\sqrt{2}, \\  2\\right)\\right]\\right)"
+     },
+     {
+      "str": "(1, [(x - 2 - √2, 1), (x - √2, 2)])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polytools._torational_factor_list as _torational_factor_list\nint 2 as int_2\nint 1 as int_1\n_torational_factor_list(expand((Symbol('x') ** int_2 - int_1).subs({Symbol('x'): int_1 + Symbol('x') * (int_1 + sqrt(int_2))})), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
      "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 4 as int_4\nint 2 as int_2\ndmp_degree_list([[[int_4], [int_4, int_4]]], int_2)"
     }
    ],

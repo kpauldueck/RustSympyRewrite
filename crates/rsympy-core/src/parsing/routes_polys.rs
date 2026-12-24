@@ -356,15 +356,17 @@ fn gcd_or_lcm(name: &str, mut args: Args) -> Obj {
 fn factors(v: Vec<(Poly, pt::Exp)>, opt: &Options) -> Obj {
     Obj::list(
         v.into_iter()
-            .map(|(p, k)| {
-                let k = match k.is_int {
-                    true => Obj::Int(k.value.p().clone()),
-                    false => Obj::Expr(k.value),
-                };
-                Obj::tuple(vec![out(p, opt), k])
-            })
+            .map(|(p, k)| Obj::tuple(vec![out(p, opt), exponent(k)]))
             .collect(),
     )
+}
+
+/// The exponent of a factor as Python holds it.
+pub(super) fn exponent(k: pt::Exp) -> Obj {
+    match k.is_int {
+        true => Obj::Int(k.value.p().clone()),
+        false => Obj::Expr(k.value),
+    }
 }
 
 fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {

@@ -34,6 +34,7 @@ from sympy.polys.numberfields.basis import round_two
 from sympy.polys.numberfields.minpoly import _minimal_polynomial_sq, _minpoly_pow
 from sympy.polys.polyclasses import DMP
 from sympy.polys.polyroots import _integer_basis, _inv_totient_estimate, _roots_quartic_euler
+from sympy.polys.polytools import _torational_factor_list
 from sympy.polys.puiseux import puiseux_ring
 from sympy.polys.ring_series import rs_cot, rs_exp, rs_puiseux, rs_series_inversion
 from sympy.polys.rings import vring
@@ -167,6 +168,10 @@ dup_zz_irreducible_p([], ZZ)
 dup_sign_variations([], GF(5))
 dup_sign_variations([ZZ(1), ZZ(-2), ZZ(0), ZZ(3)], ZZ)
 dmp_eval_tail([], [ZZ(2)], 0, ZZ)
+Poly(x + 2, x).revert(0)
+Poly(x + 1, x).revert(0)
+_torational_factor_list(expand(((x**2)*(x - 2)).subs({x: x - sqrt(2)})), x)
+_torational_factor_list(expand((x**2 - 1).subs({x: 1 + x*(1 + sqrt(2))})), x)
 """
 
 ONE = ("ground_LC", "degree", "degree_list", "degree_in", "zero_p", "one_p",

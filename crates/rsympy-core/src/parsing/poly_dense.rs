@@ -344,6 +344,9 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         {
             not_ported("a function for several variables at level 0")
         }
+        // (0 for a zero polynomial, whatever the domain)
+        "qq_collins_resultant"
+            if k.is_zz() || db::dmp_zero_p(&x.p(0), u) || db::dmp_zero_p(&x.p(1), u) => {}
         "qq_collins_resultant" | "qq_heu_gcd" if !k.is_qq() => {
             not_ported("a function for QQ over another domain")
         }
