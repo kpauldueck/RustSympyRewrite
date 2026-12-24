@@ -623,7 +623,7 @@ fn at<T>(v: &[T], n: i64) -> usize {
 }
 
 /// `sorted(n1 + n2)`.
-fn joined(n1: &[i64], n2: &[i64]) -> Vec<i64> {
+pub(super) fn joined(n1: &[i64], n2: &[i64]) -> Vec<i64> {
     let mut v = [n1, n2].concat();
     v.sort_unstable();
     v
@@ -658,7 +658,7 @@ fn triples(jcoupling: &Expr) -> Vec<(i64, i64, Expr)> {
 }
 
 /// `state.coupled_n` and `state.coupled_jn`.
-fn couplings(e: &Expr) -> (Vec<Coupling>, Vec<Expr>) {
+pub(super) fn couplings(e: &Expr) -> (Vec<Coupling>, Vec<Expr>) {
     build_coupled(&triples(e.arg(3)), e.arg(2).args().len())
 }
 

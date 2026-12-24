@@ -144,8 +144,8 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
         _ => unreachable!("a sort key is a tuple"),
     };
     let with = |index: i64, args: K, name: &str| {
-        K::Tuple(vec![
-            K::Tuple(vec![K::Int(index), K::Int(0), K::Str(name.to_string())]),
+        K::tuple(vec![
+            K::tuple(vec![K::Int(index), K::Int(0), K::Str(name.to_string())]),
             args,
             one(),
             K::Num(crate::numbers::s::one()),
@@ -154,7 +154,7 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
     let sequence = |v: Vec<K>, name: &str| {
         with(
             10,
-            K::Tuple(vec![K::Int(v.len() as i64), K::Tuple(v)]),
+            K::tuple(vec![K::Int(v.len() as i64), K::tuple(v)]),
             name,
         )
     };
@@ -188,7 +188,7 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
             };
             with(
                 0,
-                K::Tuple(vec![K::Int(1), K::Tuple(vec![K::Str(text)])]),
+                K::tuple(vec![K::Int(1), K::tuple(vec![K::Str(text)])]),
                 &type_name(o),
             )
         }
@@ -256,8 +256,13 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
 }
 
 /// `iterable(o)`, with the default exclude of strings and dicts.
-pub(super) fn iterable(o: &Obj) -> bool {
+pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
+        // a `Force` is a tuple
+        Obj::Inst(i) if matches!(i.base(), Obj::Tuple(_) | Obj::List(_)) => true,
+        Obj::Inst(i) if super::protocol::handles(o).is_some() => ["__iter__", "__getitem__"]
+            .iter()
+            .any(|n| i.class.lookup(n).is_some()),
         Obj::List(_)
         | Obj::Tuple(_)
         | Obj::Set(_)

@@ -6,6 +6,7 @@
 //! Python class defines is asked first, as Python would; what no arm here
 //! knows is `NotPortedYet`.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -17,7 +18,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::instance::Instance;
-use crate::parsing::pyobj::Obj;
+use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
 use super::{Native, PyObj};
@@ -458,7 +459,11 @@ fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String>
         let Obj::Entry(entry) = dispatch::object(&module, true) else {
             return None;
         };
-        let p = Obj::Printer(Rc::new((entry.target, settings)));
+        let p = Obj::Printer(Rc::new(PrinterObj {
+            class: entry.target,
+            settings,
+            mangled: RefCell::default(),
+        }));
         return match dispatch::method(o, method, vec![p], vec![]) {
             Obj::Str(t) => Some(t.to_string()),
             _ => not_ported("a print method that returns no str"),
@@ -555,8 +560,8 @@ pub(super) fn doprint(printer: &Obj, args: &Args) -> Option<Obj> {
     if !args.kw.is_empty() || !classes::is_basic_object(o) {
         return None;
     }
-    let class = p.0.rsplit('.').next()?;
-    let t = print(class, p.1.clone(), o)?;
+    let class = p.class.rsplit('.').next()?;
+    let t = print(class, p.settings.clone(), o)?;
     if t.contains(['\n', '{', '}']) || class == "FCodePrinter" {
         return None;
     }
@@ -753,6 +758,17 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 classes::set_attribute(me, &name, v.clone());
                 v
             })
+        }
+        (Native::SOLVER, [method]) => {
+            // Matrix.solve(A, b, method=linear_solver)
+            given(2, &args);
+            let (a, b) = (args.pos.remove(0), args.pos.remove(0));
+            dispatch::method(
+                &a,
+                "solve",
+                vec![b],
+                vec![("method".into(), method.clone())],
+            )
         }
         _ => not_ported(format!("{} with these arguments", n.target)),
     }

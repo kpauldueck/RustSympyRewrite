@@ -48,14 +48,14 @@ pub(crate) fn sort_key_dict(d: &PyDict<Expr, Expr>) -> SortKey {
 }
 
 fn container_key(class: &str, keys: Vec<SortKey>) -> SortKey {
-    let cls = SortKey::Tuple(vec![
+    let cls = SortKey::tuple(vec![
         SortKey::Int(10),
         SortKey::Int(0),
         SortKey::Str(class.to_string()),
     ]);
-    let args = SortKey::Tuple(vec![SortKey::Int(keys.len() as i64), SortKey::Tuple(keys)]);
+    let args = SortKey::tuple(vec![SortKey::Int(keys.len() as i64), SortKey::tuple(keys)]);
     let one = s::one();
-    SortKey::Tuple(vec![
+    SortKey::tuple(vec![
         cls,
         args,
         default_sort_key(&one, None),

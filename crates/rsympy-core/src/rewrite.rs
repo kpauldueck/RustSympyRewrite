@@ -94,7 +94,10 @@ fn rewrite_node(e: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: &H
     if args.is_empty() || (e.is_cls(C::Quantity) && args == e.args()) {
         return e.clone();
     }
-    e.func(args)
+    // SymPy's cache of these constructors finds the old object again, with
+    // all that the parts have besides their args (a prefixed Quantity)
+    let new = e.func(args);
+    if new == *e { e.clone() } else { new }
 }
 
 // ---------------------------------------------------------------------------

@@ -109,7 +109,7 @@ the recordings (`sympy.vector.point.Point(...)`) and found by that path.
 Python attributes that are neither args nor part of the hash are `Data::Attrs`
 (`Expr::make_with_attrs`, `Expr::attr`).
 
-The printers ask the hooks `sympystr`, `sympyrepr` and `latex` first;
+The printers ask the hooks `sympystr`, `sympyrepr`, `latex` and `pretty` first;
 `text` answers `str()`/`repr()` for a class with its own `__str__`. What SymPy
 registers in `Basic._constructor_postprocessor_mapping` goes in `MAPPING` of
 `postprocess.rs`.
@@ -132,6 +132,8 @@ texts and `instance::encode` writes them.
   on. The code of a method comes from the package's `ObjectArea`
   (`physics::vector::OBJECTS` is one): `method(owner, name, self, args)` where `owner` is
   the class that defines it, `property`, `class_method`, `function`, ....
+  `print` and `pretty` are `_sympystr`, `_latex` and `_pretty`; `str()` and
+  `evalf()` of a class that is no `Basic` come from `parsing/mixins.rs`.
   Anything not matched there is `NotPortedYet`.
   (`parsing/objects/` has the classes of the core's own packages, such as
   `FreeGroup`; it asks `protocol` first.)
@@ -242,6 +244,18 @@ numbered the same way. The tuples that SymPy makes in hash order (the args of
 `sympy.core.logic.And`; `_HASH_ORDER` in `codec.py`) are written sorted.
 Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
 written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
+An open text file is written as all that is left to read of it (`{"file": text}`).
+
+**Numbers of numpy's.** The tests of `sympy.plotting` and
+`physics/control/tests/test_control_plots.py` compute with numpy, so they are
+recorded with `oracle/suite/requirements-extra.txt` installed. Their arrays,
+lambdas and functions made by `lambdify` are written as text
+(`oracle/suite/numeric.py`), and `plotting/numeric.rs` computes the printed
+code operation by operation. Floats are compared to the last bit. numpy picks
+its own vector code by the processor, so `codec.py` tells it to use the C
+library's functions. What samples at random points cannot be replayed.
+`oracle/gen_tables_numpy.py` and `oracle/gen_diff_numeric.py` need numpy too,
+and leave their files as they are without it.
 
 **Functions and classes of a test.** A lambda, a local function or a class
 that the test defines is written as its source with the values of the names

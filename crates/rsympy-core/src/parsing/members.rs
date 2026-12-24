@@ -62,7 +62,7 @@ fn path_of(o: &Obj) -> Option<String> {
     Some(match o {
         Obj::Expr(e) => CLASSES[e.cls() as usize].path.to_string(),
         Obj::Inst(i) => i.path().to_string(),
-        Obj::Printer(p) => p.0.to_string(),
+        Obj::Printer(p) => p.class.to_string(),
         Obj::Matrix(m) => {
             let cls = m.borrow().cls;
             let module = if cls.is_sparse() { "sparse" } else { "dense" };

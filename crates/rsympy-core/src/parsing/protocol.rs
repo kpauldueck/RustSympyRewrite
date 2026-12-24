@@ -14,6 +14,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::printing::pretty::PrettyPrinter;
+use crate::printing::stringpict::Pict;
 
 use super::eval::{Args, py_eq, type_error, type_name};
 use super::instance::{Inst, Member, class_row, int, keep};
@@ -37,7 +39,15 @@ pub(crate) struct ObjectArea {
     pub class_value: fn(owner: &str, name: &str) -> Option<Obj>,
     /// A module's function, by its dotted path.
     pub function: fn(path: &str, args: &mut Args) -> Option<Obj>,
+    /// `obj._sympystr(printer)` or `obj._latex(printer)` of `owner` (the
+    /// method's name is given), `print` being `printer._print`.
+    pub print: fn(owner: &str, name: &str, obj: &Obj, print: &Print) -> Option<String>,
+    /// `obj._pretty(printer)` of `owner`.
+    pub pretty: fn(owner: &str, obj: &Obj, printer: &PrettyPrinter) -> Option<Pict>,
 }
+
+/// The `_print` of a printer that gives text.
+pub(crate) type Print<'a> = dyn Fn(&Obj) -> String + 'a;
 
 impl ObjectArea {
     /// Knows nothing.
@@ -49,13 +59,14 @@ impl ObjectArea {
         class_method: |_, _, _, _| None,
         class_value: |_, _| None,
         function: |_, _| None,
+        print: |_, _, _, _| None,
+        pretty: |_, _, _| None,
     };
 }
 
 /// The areas; the first whose `prefix` fits is asked.
 const AREAS: &[&ObjectArea] = &[
     &crate::pyclasses::ELLIPTIC_CURVE,
-    &crate::pyclasses::INTERVALMATH,
     &crate::physics::biomechanics::OBJECTS,
     &crate::physics::continuum_mechanics::OBJECTS,
     &crate::physics::control::OBJECTS,
@@ -69,10 +80,31 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &super::frontends::ast_parser::OBJECTS,
+    &super::frontends::mathematica::OBJECTS,
+    &super::frontends::maxima::OBJECTS,
+    &super::frontends::sym_expr::OBJECTS,
+    &crate::plotting::experimental_lambdify::OBJECTS,
+    &crate::plotting::intervalmath::OBJECTS,
+    &crate::plotting::textplot::OBJECTS,
+    &crate::plotting::utils::OBJECTS,
+    &crate::plotting::series::OBJECTS,
+    &super::mixins::PRINTABLE,
+    &super::mixins::EVALF,
+    &super::mixins::LATEX,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
+}
+
+/// [`area`] for the class that defines a member: a class of a package can
+/// have a matrix class as its base.
+fn owner_area(path: &str) -> Option<&'static ObjectArea> {
+    if path.starts_with("sympy.matrices.") {
+        return Some(&super::matobj::SUBCLASSES);
+    }
+    area(path)
 }
 
 /// Whether this is an object of a class that an area ports. ([`super::objects`]
@@ -206,10 +238,10 @@ pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
         return super::eval::call(&f, args.pos, args.kw);
     };
     match member {
-        Member::Method => area(owner)
+        Member::Method => owner_area(owner)
             .and_then(|a| (a.method)(owner, name, obj, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
-        Member::Static | Member::Class => area(owner)
+        Member::Static | Member::Class => owner_area(owner)
             .and_then(|a| (a.class_method)(owner, name, obj.path(), &mut args))
             .unwrap_or_else(|| missing(owner, name)),
         _ => {
@@ -225,7 +257,7 @@ pub(super) fn call_on_class(path: &str, name: &str, mut args: Args) -> Obj {
     let class = super::instance::ObjClass::Known(row);
     args.name = name.to_string();
     match class.lookup(name) {
-        Some((owner, Member::Static | Member::Class)) => area(owner)
+        Some((owner, Member::Static | Member::Class)) => owner_area(owner)
             .and_then(|a| (a.class_method)(owner, name, path, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
         Some((owner, Member::Method)) => {
@@ -234,7 +266,7 @@ pub(super) fn call_on_class(path: &str, name: &str, mut args: Args) -> Obj {
                 type_error(format!("{name}() missing 1 required positional argument"));
             }
             match args.pos.remove(0) {
-                Obj::Inst(i) => area(owner)
+                Obj::Inst(i) => owner_area(owner)
                     .and_then(|a| (a.method)(owner, name, &i, &mut args))
                     .unwrap_or_else(|| missing(owner, name)),
                 _ => missing(owner, name),
@@ -252,7 +284,7 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
     }
     let mut args = arguments(name, args);
     Some(
-        area(owner)
+        owner_area(owner)
             .and_then(|a| (a.method)(owner, name, obj, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
     )
@@ -267,7 +299,7 @@ pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
     if let Some((owner, member)) = found {
         match member {
             Member::Property => {
-                return area(owner)
+                return owner_area(owner)
                     .and_then(|a| (a.property)(owner, name, obj))
                     .unwrap_or_else(|| missing(owner, name));
             }
@@ -315,7 +347,7 @@ fn value(owner: &str, name: &str, m: Member) -> Obj {
         Member::Bool(b) => Obj::Bool(b),
         Member::Int(i) => int(i),
         Member::Str(s) => Obj::str(s),
-        _ => area(owner)
+        _ => owner_area(owner)
             .and_then(|a| (a.class_value)(owner, name))
             .unwrap_or_else(|| missing(owner, name)),
     }
@@ -337,7 +369,7 @@ pub(super) fn class_attribute(class: &Obj, path: &str, name: &str) -> Option<Obj
 /// `obj.name = value`.
 pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
-        area(owner)
+        owner_area(owner)
             .and_then(|a| (a.set_property)(owner, name, obj, &value))
             .unwrap_or_else(|| missing(owner, &format!("{name} = ...")));
         return;
@@ -429,6 +461,16 @@ pub(super) fn unary(name: &str, a: &Rc<Inst>) -> Obj {
     })
 }
 
+/// `a.name(b)`, or `b.name(a)` if that gives `NotImplemented`: `__eq__` or
+/// `__ne__`, which need not give a `bool` (an `interval` answers with an
+/// `intervalMembership`).
+fn rich(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
+    [(a, b), (b, a)].into_iter().find_map(|(o, other)| match o {
+        Obj::Inst(i) => special(i, name, vec![other.clone()]).filter(|v| !is_not_implemented(v)),
+        _ => None,
+    })
+}
+
 /// The matrix that an object of a subclass of `MutableDenseMatrix` is.
 pub(crate) fn matrix_of(i: &Inst) -> Option<Obj> {
     if !i.is_instance("sympy.matrices.dense.MutableDenseMatrix") {
@@ -450,17 +492,22 @@ pub(super) fn equality(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
 
 /// `a == b` where at least one is an [`Inst`].
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    eq_value(a, b).truthy()
+}
+
+/// What `a == b` gives.
+pub(super) fn eq_value(a: &Obj, b: &Obj) -> Obj {
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
         && Rc::ptr_eq(x, y)
         && x.class.lookup("__eq__").is_none()
     {
-        return true;
+        return Obj::Bool(true);
     }
     for (o, other) in [(a, b), (b, a)] {
         if let Obj::Inst(i) = o {
             if let Some(v) = special(i, "__eq__", vec![other.clone()]) {
                 if !is_not_implemented(&v) {
-                    return v.truthy();
+                    return v;
                 }
                 continue;
             }
@@ -471,16 +518,17 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             };
             let base = plain(o);
             if !matches!(base, Obj::None) {
-                return py_eq(&base, &plain(other));
+                return Obj::Bool(py_eq(&base, &plain(other)));
             }
         }
     }
-    false
+    // identity
+    Obj::Bool(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
 }
 
 /// `a != b` where at least one is an [`Inst`].
-pub(super) fn ne(a: &Obj, b: &Obj) -> bool {
-    equality("__ne__", a, b).map_or_else(|| !eq(a, b), |v| v.truthy())
+pub(super) fn ne(a: &Obj, b: &Obj) -> Obj {
+    rich("__ne__", a, b).unwrap_or_else(|| Obj::Bool(!eq(a, b)))
 }
 
 /// `a <sign> b` for an ordering, or `None` if neither side has one.
@@ -541,7 +589,9 @@ pub fn setitem(obj: &Obj, index: &Obj, value: Obj) {
                 None => not_ported("list assignment with this index"),
             }
         }
-        o => not_ported(format!("item assignment to a {}", type_name(o))),
+        o => {
+            super::dispatch::set_subscript(o, index, &value);
+        }
     }
 }
 
@@ -583,6 +633,29 @@ pub(super) fn text(obj: &Rc<Inst>, name: &str) -> Obj {
             .flatten()
     });
     own.unwrap_or_else(|| not_ported(format!("{name} of a {}", obj.class.name())))
+}
+
+/// `obj.name(printer)` for the printing method `name` (`_sympystr`,
+/// `_latex`), if the class has one.
+pub(crate) fn print(obj: &Rc<Inst>, name: &str, print: &Print) -> Option<String> {
+    let (owner, _) = obj.class.lookup(name)?;
+    let o = &Obj::Inst(obj.clone());
+    Some(
+        area(owner)
+            .and_then(|a| (a.print)(owner, name, o, print))
+            .unwrap_or_else(|| missing(owner, name)),
+    )
+}
+
+/// `obj._pretty(printer)`, if the class has it.
+pub(crate) fn pretty(obj: &Rc<Inst>, printer: &PrettyPrinter) -> Option<Pict> {
+    let (owner, _) = obj.class.lookup("_pretty")?;
+    let o = &Obj::Inst(obj.clone());
+    Some(
+        area(owner)
+            .and_then(|a| (a.pretty)(owner, o, printer))
+            .unwrap_or_else(|| missing(owner, "_pretty")),
+    )
 }
 
 // ---------------------------------------------------------------------------

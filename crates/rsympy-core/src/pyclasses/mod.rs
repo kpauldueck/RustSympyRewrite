@@ -2,7 +2,5 @@
 //! ported member by member ([`crate::parsing::protocol`]).
 
 mod elliptic_curve;
-mod intervalmath;
 
 pub(crate) use elliptic_curve::OBJECTS as ELLIPTIC_CURVE;
-pub(crate) use intervalmath::OBJECTS as INTERVALMATH;

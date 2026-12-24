@@ -42,6 +42,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use rsympy::core::assumptions::set_global_assumptions;
+use rsympy::core::expr::Expr;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::{alike, alike_unordered};
@@ -177,6 +178,11 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
+thread_local! {
+    /// The place in the source of the last panic.
+    static PANICKED_AT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
 const SUBS_SET: &str = "sympy.series.gruntz.SubsSet";
 
 /// The object of a recorded value. Making it is no Python call.
@@ -216,6 +222,7 @@ fn decode_value(j: &Json) -> Obj {
             float(v[1].as_str().expect("text")),
         ),
         "str" => Obj::str(text()),
+        "file" => Obj::TextFile(Rc::new(std::cell::RefCell::new(text().to_string()))),
         "tuple" => Obj::tuple(items()),
         "list" => Obj::list(items()),
         "set" => Obj::Set(Rc::new(items())),
@@ -260,7 +267,13 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
-                text if instance::is_instance(text) => testing::parse_object(text),
+                text if instance::is_instance(text)
+                    || ["PyFunction_(", "Closure_(", "Pattern_("]
+                        .iter()
+                        .any(|p| text.starts_with(p)) =>
+                {
+                    testing::parse_object(text)
+                }
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
         _ => panic!("unknown value tag {tag}"),
@@ -292,7 +305,7 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 /// them, or (`module_imports`) does not change what it prints.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") {
+    if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
         return None;
     }
     let text = v[1].as_str().expect("text");
@@ -302,26 +315,35 @@ fn printer(v: &Json) -> Option<Obj> {
     }
     // (the constructor takes these out of the settings)
     if let Some(aliases) = attribute(text, "type_aliases") {
-        const DEFAULT: [&str; 6] = [
-            "real",
-            "float64",
-            "complex",
-            "complex128",
-            "integer",
-            "intc",
-        ];
+        const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
+        let integer = match target {
+            "sympy.printing.fortran.FCodePrinter" => "int32",
+            _ => "intc",
+        };
+        let default = |n: &str| DEFAULT.contains(&n) || n == integer;
         let mut names = aliases.split("'text': '").skip(1);
-        if !names.all(|n| DEFAULT.contains(&n.split('\'').next().unwrap_or_default())) {
+        if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
             return None;
         }
     }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    match dispatch::call(&dispatch::object(target, true), vec![settings], vec![]) {
-        p @ Obj::Printer(_) => Some(p),
-        _ => None,
+    let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
+    else {
+        return None;
+    };
+    if let Some(mangled) = attribute(text, "mangled_symbols") {
+        if mangled.contains("New_(") || mangled.contains("Ref_(") {
+            return None;
+        }
+        let Obj::Dict(d) = parsing::parse_expr_with(mangled, None, &[], None, true) else {
+            return None;
+        };
+        let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
+        *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
     }
+    Some(Obj::Printer(p))
 }
 
 /// `hash(a) == hash(b)`. Equal objects have to have the same hash value here
@@ -458,15 +480,16 @@ fn encode(o: &Obj) -> Json {
             json!({"global": path})
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
-        Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
-        Obj::MadeClass(_) | Obj::Run(_) => {
+        Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::Run(p) => {
             let text = instance::encode(o);
-            let class = if text.starts_with("Closure_(") {
-                "builtins.function"
-            } else {
+            let kind = if p.class().is_some() && !text.starts_with("Closure_(") {
                 "builtins.type"
+            } else {
+                "builtins.function"
             };
-            json!({ "obj": [class, text] })
+            json!({ "obj": [kind, text] })
         }
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
@@ -497,8 +520,18 @@ fn encode(o: &Obj) -> Json {
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
         Obj::Printer(p) => {
-            let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
-            json!({"obj": [p.0, settings]})
+            let settings: Vec<Json> = p
+                .settings
+                .iter()
+                .map(|(k, v)| json!([k, encode(v)]))
+                .collect();
+            let expr = |e: &Expr| encode(&Obj::Expr(e.clone()));
+            let mangled = p.mangled.borrow();
+            let mangled: Vec<Json> = mangled
+                .iter()
+                .map(|(k, v)| json!([expr(k), expr(v)]))
+                .collect();
+            json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         o => match testing::encode_obj(o) {
@@ -939,7 +972,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = testing::number_objects(&encode(&args[0]).to_string());
+        // (the numbers of new Dummies and frames go on from the answer)
+        let both = number_all(&json!([answer, encode(&args[0])]).to_string(), ev);
+        let both: Json = serde_json::from_str(&both).expect("JSON");
+        let after = testing::number_objects(&both[1].to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");
         let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {
@@ -1005,7 +1041,9 @@ fn replay(line: &str) -> Outcome {
                 .map(String::as_str)
                 .or_else(|| payload.downcast_ref::<&str>().copied())
                 .unwrap_or("?");
-            return Outcome::Wrong(format!("Rust panic: {msg}"));
+            let at = PANICKED_AT.with(|p| p.borrow_mut().take());
+            let at = at.unwrap_or_default();
+            return Outcome::Wrong(format!("Rust panic: {msg} at {at}"));
         }
     };
     if got.get("set").is_some() && want.get("fset").is_some() {
@@ -1066,7 +1104,10 @@ fn flush(mut answers: std::sync::MutexGuard<Vec<u8>>) {
 fn worker() {
     // how many events have started and ended: odd while one runs
     static COUNT: AtomicU64 = AtomicU64::new(0);
-    std::panic::set_hook(Box::new(|_| {}));
+    std::panic::set_hook(Box::new(|p| {
+        let at = p.location().map(ToString::to_string);
+        PANICKED_AT.with(|v| *v.borrow_mut() = at);
+    }));
     std::thread::spawn(|| {
         let clock = Instant::now();
         let mut seen = 0;

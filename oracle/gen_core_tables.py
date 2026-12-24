@@ -748,7 +748,8 @@ def own_names(cls):
             if m in _FLAGS_AND_FACTS and not (
                     isinstance(v, property) and v.fget.__name__ == m):
                 continue
-            found[m] = klass.__name__ not in COMMON
+            # (`Application.func` is the class, as `Basic.func`)
+            found[m] = klass.__name__ not in COMMON and (klass.__name__, m) != ("Application", "func")
     return sorted(m for m, own in found.items() if own and m not in PYTHON)
 
 

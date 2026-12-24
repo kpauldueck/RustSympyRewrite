@@ -57,7 +57,11 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
     }
     match name {
         "__new__" => {
-            if a.pos.first().is_some_and(|o| matrix(o).is_some()) {
+            // (a sparse matrix is an expression like any other)
+            if a.pos
+                .first()
+                .is_some_and(|o| matrix(o).is_some_and(|m| !m.cls.is_sparse()))
+            {
                 let v: Vec<_> = a.pos.iter().map(matrixutils::to_mat).collect();
                 return Some(wrap(matrixutils::tensor_product(&v)));
             }
@@ -147,7 +151,7 @@ fn expand(e: &Expr) -> Expr {
 
 /// Whether all args are `Ket`s or all are `Bra`s, and are to be printed as
 /// one.
-fn is_combined(e: &Expr) -> bool {
+pub(super) fn is_combined(e: &Expr) -> bool {
     COMBINED_PRINTING.with(Cell::get)
         && (e.args().iter().all(|x| is(x, "state.Ket"))
             || e.args().iter().all(|x| is(x, "state.Bra")))
