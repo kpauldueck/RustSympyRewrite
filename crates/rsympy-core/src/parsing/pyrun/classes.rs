@@ -16,6 +16,7 @@ use crate::parsing::calls;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
@@ -1013,6 +1014,15 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     }))
 }
 
+/// [`foreign_operand`] for `==`.
+fn compared(o: &Obj, other: &Obj) -> Option<Obj> {
+    match matobj::matrix(o) {
+        // (what is no matrix then is unequal, as for `NotImplemented`)
+        Some(_) => converted(other).filter(|v| matobj::matrix(v).is_some()),
+        None => foreign_operand(o, other),
+    }
+}
+
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let same = |a: &Obj, b: &Obj| match (a, b) {
         (Obj::Lambda(x), Obj::Lambda(y)) => Some(Rc::ptr_eq(x, y)),
@@ -1039,14 +1049,14 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         if let Some(v) = special(a, "__eq__", vec![b.clone()]) {
             return Some(v.truthy());
         }
-    } else if let Some(b) = foreign_operand(a, b) {
+    } else if let Some(b) = compared(a, b) {
         return Some(eval::py_eq(a, &b));
     }
     if class_of(b).is_some() {
         if let Some(v) = special(b, "__eq__", vec![a.clone()]) {
             return Some(v.truthy());
         }
-    } else if let Some(a) = foreign_operand(b, a) {
+    } else if let Some(a) = compared(b, a) {
         return Some(eval::py_eq(&a, b));
     }
     Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
@@ -1207,4 +1217,10 @@ pub(super) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
         }
         _ => type_error(format!("{name}() of a {}", c.name)),
     }
+}
+
+/// Whether an object of Python code's class can be indexed and iterated.
+pub(in crate::parsing) fn is_sequence(o: &Obj) -> bool {
+    let has = |c: &Rc<PyClass>, n: &str| !matches!(find(c, n, None), Found::Nothing);
+    class_of(o).is_some_and(|c| !c.is_basic() && has(&c, "__getitem__") && has(&c, "__iter__"))
 }

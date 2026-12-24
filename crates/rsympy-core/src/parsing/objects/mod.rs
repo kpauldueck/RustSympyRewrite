@@ -108,6 +108,9 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
 
+/// Python's random numbers: the state, `(3, words, None)`, as the base.
+pub(crate) const RANDOM: &str = "random.Random";
+
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
 /// Read as `Obj::Options`.
@@ -128,6 +131,7 @@ const STATEFUL: &[&str] = &[
     factors::TERM,
     "collections.defaultdict",
     ARRAY,
+    RANDOM,
     EXCEPTION_INFO,
     // (what an ExceptionInfo holds)
     "builtins.NotImplementedError",

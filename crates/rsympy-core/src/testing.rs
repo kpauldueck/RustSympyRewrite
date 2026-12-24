@@ -661,6 +661,14 @@ impl Parser<'_> {
                                 vec![("typecode", typecode)],
                             )));
                         }
+                        "Random_" => {
+                            // (`getstate()`)
+                            self.expect(b'(');
+                            let state = self.value();
+                            let state = self.object(state);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Inst(Inst::with_base(objects::RANDOM, state)));
+                        }
                         "numbered_symbols_" => {
                             // (prefix, cls, start, exclude, args, assumptions)
                             let args = self.objects();

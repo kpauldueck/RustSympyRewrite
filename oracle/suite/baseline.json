@@ -796,8 +796,8 @@
     79
   ],
   "matrices/tests/test_commonmatrix.py": [
-    72,
-    1087
+    74,
+    1090
   ],
   "matrices/tests/test_decompositions.py": [
     12,
@@ -809,7 +809,7 @@
   ],
   "matrices/tests/test_domains.py": [
     0,
-    113
+    114
   ],
   "matrices/tests/test_eigen.py": [
     17,
@@ -828,16 +828,16 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    181,
-    4193
+    184,
+    4214
   ],
   "matrices/tests/test_matrixbase.py": [
-    202,
-    4246
+    204,
+    4256
   ],
   "matrices/tests/test_normalforms.py": [
     2,
-    2566
+    2818
   ],
   "matrices/tests/test_reductions.py": [
     11,
@@ -1452,8 +1452,8 @@
     118
   ],
   "polys/matrices/tests/test_domainmatrix.py": [
-    80,
-    1044
+    82,
+    1046
   ],
   "polys/matrices/tests/test_domainscalar.py": [
     20,

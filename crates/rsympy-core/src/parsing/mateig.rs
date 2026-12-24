@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::calls::chop_option;
 use super::eval::{Args, sympify_expr, type_error};
 use super::matobj::{matrix, wrap};
 use super::pyobj::Obj;
@@ -177,13 +178,12 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             })
         }
         "eigenvects" | "left_eigenvects" => {
-            if flag(args.take("chop"), false) {
-                not_ported("eigenvects with chop");
-            }
+            let chop = chop_option(args.take("chop"));
             args.take("multiple");
             with_options(&mut args, |args, o| {
                 let [complete, z] = args.bind(["error_when_incomplete", "iszerofunc"], 0);
                 plain(z);
+                o.chop = chop;
                 o.error_when_incomplete = flag(complete, true);
                 triples(if name == "eigenvects" {
                     m.eigenvects(o)
@@ -208,19 +208,18 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             pair(p, d)
         }
         "jordan_form" => {
-            if flag(args.take("chop"), false) {
-                not_ported("jordan_form with chop");
-            }
+            let chop = chop_option(args.take("chop"));
             let [transform] = args.bind(["calc_transform"], 0);
             if flag(transform, true) {
-                let (p, j) = m.jordan_form();
+                let (p, j) = m.jordan_form_with(true, chop);
+                let p = p.expect("asked for");
                 if m.has_float_inside() {
                     // `restore_floats` returns its list
                     return Obj::list(vec![wrap(p), wrap(j)]);
                 }
                 pair(p, j)
             } else {
-                wrap(m.jordan_matrix())
+                wrap(m.jordan_form_with(false, chop).1)
             }
         }
         "jordan_cells" => {

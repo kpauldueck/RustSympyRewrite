@@ -203,7 +203,7 @@ fn is_mixin(c: &PyClass) -> bool {
 }
 
 /// Whether `o` is an object of a class derived from the parts.
-pub(super) fn is_matrix(o: &Obj) -> bool {
+pub(in crate::parsing) fn is_matrix(o: &Obj) -> bool {
     classes::class_of(o).is_some_and(|c| is_mixin(&c))
 }
 
@@ -344,7 +344,7 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         Some(c) => classes::object(&c),
         None => me.clone(),
     };
-    let mut args = Args {
+    let args = Args {
         name: name.to_string(),
         ..args
     };
@@ -392,16 +392,11 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         }
         _ => {}
     }
-    if let Some(at) = args.kw.iter().position(|(k, _)| k == "cls") {
-        // (`klass = kwargs.get('cls', kls)`: the class only makes the result)
-        let makes = matches!(name, "eye" | "ones" | "zeros" | "diag");
-        if makes
-            && matches!(&args.kw[at].1, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
-        {
-            let (_, class) = args.kw.remove(at);
-            return dispatch::method(&class, name, args.pos, args.kw);
-        }
-        not_ported(format!("{name} with cls"));
+    if args.kw.iter().any(|(k, _)| k == "cls") {
+        // klass = kwargs.get('cls', kls): all that they do is on klass
+        let mut args = args;
+        let cls = args.take("cls").expect("given");
+        return dispatch::method(&cls, name, args.pos, args.kw);
     }
     // of two matrices, `classof` prefers the dense one; the methods that
     // ask it are the joins and the sum
@@ -410,7 +405,9 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
     let is_other = |x: &Obj| matobj::matrix(x).is_some();
     let keep = (sum || join) && args.pos.iter().any(is_other);
     let special = name.starts_with("__") && !sum;
-    if special && args.pos.iter().any(is_other) {
+    // self._eval_matrix_mul(other) is a self._new(...)
+    let product = matches!(name, "__mul__" | "__matmul__");
+    if special && !product && args.pos.iter().any(is_other) {
         not_ported(format!("{name} of matrices of different classes"));
     }
     if sum && !args.pos.iter().all(|x| is_other(x) || is_matrix(x)) {
@@ -639,4 +636,26 @@ fn eq(me: &Obj, other: &Obj) -> bool {
 /// compare the entries.
 pub(super) fn eq_reflected(a: &Obj, b: &Obj) -> Option<bool> {
     (is_matrix(b) && matobj::matrix(a).is_some()).then(|| eq(b, a))
+}
+
+/// `Matrix.hstack(*args)` or `vstack` of matrices of one of our classes:
+/// `reduce(row_join, args)`.
+pub(in crate::parsing) fn joined(name: &str, args: &[Obj]) -> Option<Obj> {
+    let first = args.first().filter(|o| is_matrix(o))?;
+    let join = match name {
+        "hstack" => "row_join",
+        _ => "col_join",
+    };
+    let next = |a: Obj, b: &Obj| {
+        if !is_matrix(&a) {
+            not_ported(format!("{name} of matrices of different classes"));
+        }
+        let args = Args {
+            name: join.to_string(),
+            pos: vec![b.clone()],
+            kw: vec![],
+        };
+        call(join, &a, args)
+    };
+    Some(args[1..].iter().fold(first.clone(), next))
 }

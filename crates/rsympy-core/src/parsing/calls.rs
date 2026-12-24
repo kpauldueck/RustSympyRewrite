@@ -416,16 +416,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let options = EvalfOptions {
                 subs,
                 maxn: small(maxn, 100),
-                chop: match chop {
-                    None | Some(Obj::Bool(false)) => Chop::No,
-                    Some(Obj::Bool(true)) => Chop::Yes,
-                    Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
-                    Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
-                        i.to_f64()
-                            .unwrap_or_else(|| not_ported("evalf with this chop")),
-                    ),
-                    _ => not_ported("evalf with this chop in evaluated code"),
-                },
+                chop: chop_option(chop),
                 quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
             };
@@ -1033,5 +1024,19 @@ pub(crate) fn interval_method(name: &str) -> Option<(bool, bool)> {
         "Lopen" => Some((true, false)),
         "Ropen" => Some((false, true)),
         _ => None,
+    }
+}
+
+/// The option `chop=` of `evalf`.
+pub fn chop_option(o: Option<Obj>) -> Chop {
+    match o {
+        None | Some(Obj::Bool(false)) => Chop::No,
+        Some(Obj::Bool(true)) => Chop::Yes,
+        Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
+        Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
+            i.to_f64()
+                .unwrap_or_else(|| not_ported("evalf with this chop")),
+        ),
+        _ => not_ported("evalf with this chop in evaluated code"),
     }
 }
