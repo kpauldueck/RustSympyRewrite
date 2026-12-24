@@ -72,10 +72,10 @@ impl PyLambda {
         for (k, v) in globals {
             names.insert(k, v);
         }
-        PyLambda::new(Some(source.to_string()), &n, names, PyDict::new())
+        PyLambda::object(Some(source.to_string()), &n, names, PyDict::new())
     }
 
-    fn new(
+    fn object(
         source: Option<String>,
         n: &N,
         globals: PyDict<String, Obj>,
@@ -269,7 +269,7 @@ impl Evaluator<'_> {
                 let Globals::Custom(globals) = &self.ns.global else {
                     unreachable!("check() lets no Lambda through here")
                 };
-                PyLambda::new(None, n, globals.clone(), self.ns.local.clone())
+                PyLambda::object(None, n, globals.clone(), self.ns.local.clone())
             }
             Kind::IfExp => {
                 let branch = if self.eval(&node.child("test")).truthy() {
