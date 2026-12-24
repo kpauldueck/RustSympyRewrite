@@ -387,6 +387,26 @@ pub(crate) fn unary(op: Option<Kind>, o: &Obj) -> Option<Obj> {
     }))
 }
 
+/// `str(o)` and `repr(o)` of an mpf or mpc.
+pub(crate) fn py_str(o: &Obj, repr: bool) -> Option<String> {
+    let prec = rsympy_mpf::ctx::prec();
+    let mpf = |m: &Mpf, dps| rsympy_mpf::to_str(m, dps, true, None, None, false);
+    let quoted = |m: &Mpf| format!("'{}'", mpf(m, rsympy_mpf::repr_dps(prec)));
+    // (`mp.dps`, however the precision was set)
+    let dps = rsympy_mpf::prec_to_dps(prec);
+    Some(match (value(o)?, repr) {
+        (Value::Mpf(m), true) => format!("mpf({})", quoted(&m)),
+        (Value::Mpf(m), false) => mpf(&m, dps),
+        (Value::Mpc((re, im)), true) => {
+            format!("mpc(real={}, imag={})", quoted(&re), quoted(&im))
+        }
+        (Value::Mpc(z), false) => {
+            let t = rsympy_mpf::mpc_to_str(&z, dps, true, None, None, false);
+            format!("({t})")
+        }
+    })
+}
+
 /// `o.name`.
 pub(crate) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     let v = value(o)?;

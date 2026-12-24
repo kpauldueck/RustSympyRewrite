@@ -38749,6 +38749,53 @@
    "op": "run",
    "args": [
     {
+     "str": "return [hasattr(Function('f'), '_imp_'), hasattr(implemented_function('f', lambda v: v), '_imp_'), getattr(Function('f'), '_imp_', 3)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [abs(3 + 4j), abs(complex(0.1, -0.7)), at(abs, complex(1.7e308, 1.7e308)), at(lambdify(x, abs(x)), 1 + 1j)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "float": "5.0"
+     },
+     {
+      "float": "0.7071067811865475"
+     },
+     {
+      "str": "OverflowError"
+     },
+     {
+      "float": "1.4142135623730951"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return implemented_function('f', lambda v: v) == implemented_function('f', lambda v: v)"
     }
    ],
@@ -47927,6 +47974,656 @@
    "op": "run",
    "args": [
     {
+     "str": "return [at(mpmath.log1p, mpmath.mpf('0.3')), at(mpmath.log1p, 2), at(mpmath.log1p, -1.5), at(mpmath.log1p, mpmath.mpc(1, 2)), at(mpmath.log1p, mpmath.mpf(2)**-60), at(mpmath.log1p, mpmath.mpf(2)**-300), at(mpmath.log1p, -1), at(mpmath.log1p, 1e-9)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 1181583603691127, -52, 51)"
+     },
+     {
+      "str": "mpf (0, 4947709893870347, -52, 53)"
+     },
+     {
+      "str": "mpc ((1, 6243314768165359, -53, 53), (0, 884279719003555, -48, 50))"
+     },
+     {
+      "str": "mpc ((0, 4682486076124019, -52, 53), (0, 884279719003555, -50, 50))"
+     },
+     {
+      "str": "mpf (0, 1, -60, 1)"
+     },
+     {
+      "str": "mpf (0, 1, -300, 1)"
+     },
+     {
+      "str": "mpf (1, 0, -789, -3)"
+     },
+     {
+      "str": "mpf (0, 4835703276040665, -82, 53)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.expm1, mpmath.mpf('0.3')), at(mpmath.expm1, 2), at(mpmath.expm1, -1.5), at(mpmath.expm1, mpmath.mpc(1, 2)), at(mpmath.expm1, mpmath.mpf(2)**-60), at(mpmath.expm1, mpmath.mpf(2)**-300), at(mpmath.expm1, -1), at(mpmath.expm1, 1e-9)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 3151247990863147, -53, 52)"
+     },
+     {
+      "str": "mpf (0, 3596718833299159, -49, 52)"
+     },
+     {
+      "str": "mpf (1, 6997421442541817, -53, 53)"
+     },
+     {
+      "str": "mpc ((1, 4799045634268777, -51, 53), (0, 5565833659501309, -51, 53))"
+     },
+     {
+      "str": "mpf (0, 1, -60, 1)"
+     },
+     {
+      "str": "mpf (0, 1, -300, 1)"
+     },
+     {
+      "str": "mpf (1, 1423408956596761, -51, 51)"
+     },
+     {
+      "str": "mpf (0, 4835703280876369, -82, 53)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpf('1.25'), 2), at(mpmath.powm1, mpmath.mpf('1.25'), 0), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpf('1.25'), 4), at(mpmath.powm1, mpmath.mpf('1.25'), -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 9, -4, 4)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 1247219674885839, -54, 51)"
+     },
+     {
+      "str": "mpf (0, 4019796858195217, -124, 52)"
+     },
+     {
+      "str": "mpf (0, 5384058665870613, -1051, 53)"
+     },
+     {
+      "str": "mpf (0, 369, -8, 9)"
+     },
+     {
+      "str": "mpf (1, 3602879701896397, -54, 52)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 2), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 0), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 4), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 2199023255553, -80, 42)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 5404319552842875, -94, 53)"
+     },
+     {
+      "str": "mpf (0, 2199023255551, -151, 41)"
+     },
+     {
+      "str": "mpf (0, 3016028602528849, -1088, 52)"
+     },
+     {
+      "str": "mpf (0, 2199023255555, -79, 42)"
+     },
+     {
+      "str": "mpf (1, 1099511627775, -80, 40)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1, 2), at(mpmath.powm1, 1, 0), at(mpmath.powm1, 1, mpmath.mpf('0.3')), at(mpmath.powm1, 1, mpmath.mpf(2)**-70), at(mpmath.powm1, 1, mpmath.mpf('1e-300')), at(mpmath.powm1, 1, 4), at(mpmath.powm1, 1, -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, -1, 2), at(mpmath.powm1, -1, 0), at(mpmath.powm1, -1, mpmath.mpf('0.3')), at(mpmath.powm1, -1, mpmath.mpf(2)**-70), at(mpmath.powm1, -1, mpmath.mpf('1e-300')), at(mpmath.powm1, -1, 4), at(mpmath.powm1, -1, -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpc ((1, 1856450184172241, -52, 51), (0, 910872158600853, -50, 50))"
+     },
+     {
+      "str": "mpc ((1, 2778046668940015, -189, 52), (0, 884279719003555, -118, 50))"
+     },
+     {
+      "str": "mpc ((1, 1245922130279073, -2041, 51), (0, 74024478911919, -1041, 47))"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (1, 1, 1, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpc(1, 2), 2), at(mpmath.powm1, mpmath.mpc(1, 2), 0), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpc(1, 2), 4), at(mpmath.powm1, mpmath.mpc(1, 2), -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpc ((1, 1, 2, 1), (0, 1, 2, 1))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((0, 3665422857785675, -54, 52), (0, 467366626275147, -50, 49))"
+     },
+     {
+      "str": "mpc ((0, 7248263982714163, -123, 53), (0, 1246538638225297, -120, 51))"
+     },
+     {
+      "str": "mpc ((0, 4854110777897775, -1049, 53), (0, 6678384400243273, -1049, 53))"
+     },
+     {
+      "str": "mpc ((1, 1, 3, 1), (1, 3, 3, 2))"
+     },
+     {
+      "str": "mpc ((1, 3602879701896397, -52, 52), (1, 3602879701896397, -53, 52))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1j, 2), at(mpmath.powm1, 1j, 0), at(mpmath.powm1, 1j, mpmath.mpf('0.3')), at(mpmath.powm1, 1j, mpmath.mpf(2)**-70), at(mpmath.powm1, 1j, mpmath.mpf('1e-300')), at(mpmath.powm1, 1j, 4), at(mpmath.powm1, 1j, -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpc ((1, 1, 1, 1), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((1, 3926903816408653, -55, 52), (0, 15973370667631, -45, 44))"
+     },
+     {
+      "str": "mpc ((1, 2778046668940015, -191, 52), (0, 884279719003555, -119, 50))"
+     },
+     {
+      "str": "mpc ((1, 1245922130279073, -2043, 51), (0, 74024478911919, -1042, 47))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((1, 1, 0, 1), (1, 1, 0, 1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1e300, 2), at(mpmath.powm1, 1e300, 0), at(mpmath.powm1, 1e300, mpmath.mpf('0.3')), at(mpmath.powm1, 1e300, mpmath.mpf(2)**-70), at(mpmath.powm1, 1e300, mpmath.mpf('1e-300')), at(mpmath.powm1, 1e300, 4), at(mpmath.powm1, 1e300, -1)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 156901984971135, 1946, 48)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 2210859150104161, 248, 51)"
+     },
+     {
+      "str": "mpf (0, 6076125800857525, -113, 53)"
+     },
+     {
+      "str": "mpf (0, 4069138183728369, -1039, 52)"
+     },
+     {
+      "str": "mpf (0, 5597538094635245, 3934, 53)"
+     },
+     {
+      "str": "mpf (1, 1, 0, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [str(mpmath.mpf('0.1')), repr(mpmath.mpf('0.1')), str(mpmath.mpf(3)), repr(mpmath.mpf(3)), str(mpmath.mpf('1e-30')), repr(mpmath.mpf('1e-30')), str(mpmath.mpf('-1.5e40')), repr(mpmath.mpf('-1.5e40')), str(mpmath.mpf(2)**-5), repr(mpmath.mpf(2)**-5), str(mpmath.mpc(1, 2)), repr(mpmath.mpc(1, 2)), str(mpmath.mpc('0.1', '-1e-20')), repr(mpmath.mpc('0.1', '-1e-20')), str(mpmath.inf), repr(mpmath.inf), str(mpmath.nan), repr(mpmath.nan), str(mpmath.mpf(0)), repr(mpmath.mpf(0)), str(1/mpmath.mpf(3)), repr(1/mpmath.mpf(3))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0.1"
+     },
+     {
+      "str": "mpf('0.10000000000000001')"
+     },
+     {
+      "str": "3.0"
+     },
+     {
+      "str": "mpf('3.0')"
+     },
+     {
+      "str": "1.0e-30"
+     },
+     {
+      "str": "mpf('1.0000000000000001e-30')"
+     },
+     {
+      "str": "-1.5e+40"
+     },
+     {
+      "str": "mpf('-1.5000000000000001e+40')"
+     },
+     {
+      "str": "0.03125"
+     },
+     {
+      "str": "mpf('0.03125')"
+     },
+     {
+      "str": "(1.0 + 2.0j)"
+     },
+     {
+      "str": "mpc(real='1.0', imag='2.0')"
+     },
+     {
+      "str": "(0.1 - 1.0e-20j)"
+     },
+     {
+      "str": "mpc(real='0.10000000000000001', imag='-9.9999999999999995e-21')"
+     },
+     {
+      "str": "+inf"
+     },
+     {
+      "str": "mpf('+inf')"
+     },
+     {
+      "str": "nan"
+     },
+     {
+      "str": "mpf('nan')"
+     },
+     {
+      "str": "0.0"
+     },
+     {
+      "str": "mpf('0.0')"
+     },
+     {
+      "str": "0.333333333333333"
+     },
+     {
+      "str": "mpf('0.33333333333333331')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (-oo, 0))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 0))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -49, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 1.5))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 5750173598913587, -51, 53)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (-oo, oo))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -48, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (-float('inf'), mpmath.inf))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -48, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (-oo, mpmath.inf))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -48, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (0, oo))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (oo, 0))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.inf, 1))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 884279719003555, -50, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (1, mpmath.mpf('-inf')))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 2652839157010665, -50, 52)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.inf, mpmath.mpf('-inf')))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 3537118874819471, -50, 52)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (0, 1, mpmath.inf))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -49, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), mpmath.inf, 3))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 175787564848171, -46, 48)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (0, 0))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 0, mpmath.inf))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 884279719003555, -48, 50)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [mpmath.quad(lambda x: mpmath.exp(-x**2), (mpmath.mpf('-inf'), mpmath.inf)), mpmath.quad(lambda x: mpmath.exp(-x), (0, 3))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 7982422502469483, -52, 53)"
+     },
+     {
+      "str": "mpf (0, 8558757209642229, -53, 53)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return [+mpmath.pi, -mpmath.e, abs(-mpmath.pi), +mpmath.euler, +mpmath.catalan, +mpmath.phi, +mpmath.ln2, mpmath.inf, mpmath.j]"
     }
    ],
@@ -47959,6 +48656,54 @@
      },
      {
       "str": "mpc ((0, 0, 0, 0), (0, 1, 0, 1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [mpmath.quad(lambda x, y: 1/(1 - x**2*y**2), (0, 1), (0, 1))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 2778046668940015, -51, 52)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [mpmath.quad(lambda x, y: x*y + 1, (0, 1), (1, 3))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 1, 2, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [mpmath.quad(lambda x, y: x*y + mpmath.sin(x), (0, 1, 2), (1, 0.5))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 6566578903215681, -52, 53)"
      }
     ]
    }
@@ -51137,6 +51882,546 @@
      },
      {
       "str": "mpf (0, 0, 0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.log1p, mpmath.mpf('0.3')), at(mpmath.log1p, 2), at(mpmath.log1p, -1.5), at(mpmath.log1p, mpmath.mpc(1, 2)), at(mpmath.log1p, mpmath.mpf(2)**-60), at(mpmath.log1p, mpmath.mpf(2)**-300), at(mpmath.log1p, -1), at(mpmath.log1p, 1e-9)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 665172434661305903321931893967, -101, 100)"
+     },
+     {
+      "str": "mpf (0, 87041032946764879767665216853, -96, 97)"
+     },
+     {
+      "str": "mpc ((1, 6864597183463434168892683891, -93, 93), (0, 124451306656115542615260972311, -95, 97))"
+     },
+     {
+      "str": "mpc ((0, 20593791550390302506678051673, -94, 95), (0, 124451306656115542615260972311, -97, 97))"
+     },
+     {
+      "str": "mpf (0, 2305843009213693951, -121, 61)"
+     },
+     {
+      "str": "mpf (0, 1, -300, 1)"
+     },
+     {
+      "str": "mpf (1, 0, -789, -3)"
+     },
+     {
+      "str": "mpf (0, 170141183375398650654830083459, -127, 98)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.expm1, mpmath.mpf('0.3')), at(mpmath.expm1, 2), at(mpmath.expm1, -1.5), at(mpmath.expm1, mpmath.mpc(1, 2)), at(mpmath.expm1, mpmath.mpf(2)**-60), at(mpmath.expm1, mpmath.mpf(2)**-300), at(mpmath.expm1, -1), at(mpmath.expm1, 1e-9)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 886997454837705893256554621171, -101, 100)"
+     },
+     {
+      "str": "mpf (0, 506193174918829285532911962139, -96, 99)"
+     },
+     {
+      "str": "mpf (1, 492399759393525688442496589967, -99, 99)"
+     },
+     {
+      "str": "mpc ((1, 675405629069589640954382884623, -98, 100), (0, 783321449841758153875014217783, -98, 100))"
+     },
+     {
+      "str": "mpf (0, 2305843009213693953, -121, 62)"
+     },
+     {
+      "str": "mpf (0, 1, -300, 1)"
+     },
+     {
+      "str": "mpf (1, 801308005815624934979244623831, -100, 100)"
+     },
+     {
+      "str": "mpf (0, 680564734182159336347769890095, -129, 100)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpf('1.25'), 2), at(mpmath.powm1, mpmath.mpf('1.25'), 0), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpf('1.25'), mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpf('1.25'), 4), at(mpmath.powm1, mpmath.mpf('1.25'), -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 9, -4, 4)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 351061128941563471126008482489, -102, 99)"
+     },
+     {
+      "str": "mpf (0, 1131472227042066818349260543957, -172, 100)"
+     },
+     {
+      "str": "mpf (0, 757738893792368154618060965467, -1098, 100)"
+     },
+     {
+      "str": "mpf (0, 369, -8, 9)"
+     },
+     {
+      "str": "mpf (1, 1014120480182583521197362564301, -102, 100)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 2), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 0), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, 4), at(mpmath.powm1, mpmath.mpf(1) + mpmath.mpf(2)**-40, -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 2199023255553, -80, 42)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 380295180068347763691027305071, -140, 99)"
+     },
+     {
+      "str": "mpf (0, 1267650600227652940744400131413, -210, 100)"
+     },
+     {
+      "str": "mpf (0, 848936580655480104137221008585, -1136, 100)"
+     },
+     {
+      "str": "mpf (0, 1208925819616278442147841, -118, 81)"
+     },
+     {
+      "str": "mpf (1, 1208925819613529663078401, -120, 80)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1, 2), at(mpmath.powm1, 1, 0), at(mpmath.powm1, 1, mpmath.mpf('0.3')), at(mpmath.powm1, 1, mpmath.mpf(2)**-70), at(mpmath.powm1, 1, mpmath.mpf('1e-300')), at(mpmath.powm1, 1, 4), at(mpmath.powm1, 1, -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, -1, 2), at(mpmath.powm1, -1, 0), at(mpmath.powm1, -1, mpmath.mpf('0.3')), at(mpmath.powm1, -1, mpmath.mpf(2)**-70), at(mpmath.powm1, -1, mpmath.mpf('1e-300')), at(mpmath.powm1, -1, 4), at(mpmath.powm1, -1, -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpc ((1, 1045088544708749174965631525579, -101, 100), (0, 1025550878514240191558582665987, -100, 100))"
+     },
+     {
+      "str": "mpc ((1, 177794986812160971, -195, 58), (0, 124451306656115542615260972311, -165, 97))"
+     },
+     {
+      "str": "mpc ((1, 701391805207185862381088562431, -2090, 100), (0, 166688307822006755722616202171, -1092, 98))"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (1, 1, 1, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, mpmath.mpc(1, 2), 2), at(mpmath.powm1, mpmath.mpc(1, 2), 0), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf('0.3')), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf(2)**-70), at(mpmath.powm1, mpmath.mpc(1, 2), mpmath.mpf('1e-300')), at(mpmath.powm1, mpmath.mpc(1, 2), 4), at(mpmath.powm1, mpmath.mpc(1, 2), -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpc ((1, 1, 2, 1), (0, 1, 2, 1))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((0, 128965601691241129783211333759, -99, 97), (0, 263104020492269764015673787113, -99, 98))"
+     },
+     {
+      "str": "mpc ((0, 1020102467863577925911597318011, -170, 100), (0, 701738868326796695917414558999, -169, 100))"
+     },
+     {
+      "str": "mpc ((0, 341577679539930126003638433129, -1095, 99), (0, 939899046761641709278463700887, -1096, 100))"
+     },
+     {
+      "str": "mpc ((1, 1, 3, 1), (1, 3, 3, 2))"
+     },
+     {
+      "str": "mpc ((1, 1014120480182583521197362564301, -100, 100), (1, 1014120480182583521197362564301, -101, 100))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1j, 2), at(mpmath.powm1, 1j, 0), at(mpmath.powm1, 1j, mpmath.mpf('0.3')), at(mpmath.powm1, 1j, mpmath.mpf(2)**-70), at(mpmath.powm1, 1j, mpmath.mpf('1e-300')), at(mpmath.powm1, 1j, 4), at(mpmath.powm1, 1j, -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpc ((1, 1, 1, 1), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((1, 1105325160268611856084247571029, -103, 100), (0, 575501329492750314090372558539, -100, 99))"
+     },
+     {
+      "str": "mpc ((1, 44448746703040243, -195, 56), (0, 124451306656115542615260972311, -166, 97))"
+     },
+     {
+      "str": "mpc ((1, 701391805207185862381088562431, -2092, 100), (0, 166688307822006755722616202171, -1093, 98))"
+     },
+     {
+      "str": "mpc ((0, 0, 0, 0), (0, 0, 0, 0))"
+     },
+     {
+      "str": "mpc ((1, 1, 0, 1), (1, 1, 0, 1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.powm1, 1e300, 2), at(mpmath.powm1, 1e300, 0), at(mpmath.powm1, 1e300, mpmath.mpf('0.3')), at(mpmath.powm1, 1e300, mpmath.mpf(2)**-70), at(mpmath.powm1, 1e300, mpmath.mpf('1e-300')), at(mpmath.powm1, 1e300, 4), at(mpmath.powm1, 1e300, -1)]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 176655930262423684640627099639, 1896, 98)"
+     },
+     {
+      "str": "mpf (0, 0, 0, 0)"
+     },
+     {
+      "str": "mpf (0, 622301527786114180516544162303, 200, 99)"
+     },
+     {
+      "str": "mpf (0, 427569342071846986306328386139, -159, 99)"
+     },
+     {
+      "str": "mpf (0, 1145360575497383634869033408333, -1087, 100)"
+     },
+     {
+      "str": "mpf (0, 393891726206116362213900340947, 3888, 99)"
+     },
+     {
+      "str": "mpf (1, 1, 0, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [str(mpmath.mpf('0.1')), repr(mpmath.mpf('0.1')), str(mpmath.mpf(3)), repr(mpmath.mpf(3)), str(mpmath.mpf('1e-30')), repr(mpmath.mpf('1e-30')), str(mpmath.mpf('-1.5e40')), repr(mpmath.mpf('-1.5e40')), str(mpmath.mpf(2)**-5), repr(mpmath.mpf(2)**-5), str(mpmath.mpc(1, 2)), repr(mpmath.mpc(1, 2)), str(mpmath.mpc('0.1', '-1e-20')), repr(mpmath.mpc('0.1', '-1e-20')), str(mpmath.inf), repr(mpmath.inf), str(mpmath.nan), repr(mpmath.nan), str(mpmath.mpf(0)), repr(mpmath.mpf(0)), str(1/mpmath.mpf(3)), repr(1/mpmath.mpf(3))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "0.1"
+     },
+     {
+      "str": "mpf('0.10000000000000000000000000000002')"
+     },
+     {
+      "str": "3.0"
+     },
+     {
+      "str": "mpf('3.0')"
+     },
+     {
+      "str": "1.0e-30"
+     },
+     {
+      "str": "mpf('1.0000000000000000000000000000005e-30')"
+     },
+     {
+      "str": "-1.5e+40"
+     },
+     {
+      "str": "mpf('-1.5e+40')"
+     },
+     {
+      "str": "0.03125"
+     },
+     {
+      "str": "mpf('0.03125')"
+     },
+     {
+      "str": "(1.0 + 2.0j)"
+     },
+     {
+      "str": "mpc(real='1.0', imag='2.0')"
+     },
+     {
+      "str": "(0.1 - 1.0e-20j)"
+     },
+     {
+      "str": "mpc(real='0.10000000000000000000000000000002', imag='-9.9999999999999999999999999999955e-21')"
+     },
+     {
+      "str": "+inf"
+     },
+     {
+      "str": "mpf('+inf')"
+     },
+     {
+      "str": "nan"
+     },
+     {
+      "str": "mpf('nan')"
+     },
+     {
+      "str": "0.0"
+     },
+     {
+      "str": "mpf('0.0')"
+     },
+     {
+      "str": "0.33333333333333333333333333333"
+     },
+     {
+      "str": "mpf('0.33333333333333333333333333333346')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 0))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 124451306656115542615260972311, -96, 97)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 1.5))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 809264989918215436631289221263, -98, 100)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.inf, 1))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 124451306656115542615260972311, -97, 97)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.inf, mpmath.mpf('-inf')))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (1, 497805226624462159283330938275, -97, 99)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), mpmath.inf, 3))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 791676811546589815466195430415, -98, 100)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(mpmath.quad, lambda x: 1/(1 + x**2), (mpmath.mpf('-inf'), 0, mpmath.inf))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 124451306656115542615260972311, -95, 97)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [mpmath.quad(lambda x: mpmath.exp(-x**2), (mpmath.mpf('-inf'), mpmath.inf)), mpmath.quad(lambda x: mpmath.exp(-x), (0, 3))]"
+    }
+   ],
+   "params": {
+    "prec": 100
+   },
+   "out": {
+    "list": [
+     {
+      "str": "mpf (0, 1123426093988607008443415564395, -99, 100)"
+     },
+     {
+      "str": "mpf (0, 1204537993128102780644700972771, -100, 100)"
      }
     ]
    }

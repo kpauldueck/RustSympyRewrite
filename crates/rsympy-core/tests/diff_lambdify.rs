@@ -92,7 +92,7 @@ fn ints(o: &Obj) -> String {
 
 #[test]
 fn lambdify_matches_sympy() {
-    run_partial("lambdify", 55, |v| match v.op.as_str() {
+    run_partial("lambdify", 57, |v| match v.op.as_str() {
         "run" => {
             if let Some(prec) = v.params["prec"].as_i64() {
                 ctx::set_mp_prec(prec);

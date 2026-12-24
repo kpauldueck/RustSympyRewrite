@@ -1743,6 +1743,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
             f.imp.expect("just seen").get()
         }
+        Obj::UndefFunction(_) if name == "_imp_" => raise(
+            ErrorKind::AttributeError,
+            "type object has no attribute '_imp_'",
+        ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -2245,7 +2249,15 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
                 }
-                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                // _Py_c_abs
+                Obj::Complex(re, im) => {
+                    let r = re.hypot(*im);
+                    if r.is_infinite() && re.is_finite() && im.is_finite() {
+                        raise(ErrorKind::OverflowError, "absolute value too large");
+                    }
+                    Obj::Float(r)
+                }
+                Obj::Expr(_) | Obj::Entry(_) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
                     Some(Num::F(x)) => Obj::Float(x.abs()),

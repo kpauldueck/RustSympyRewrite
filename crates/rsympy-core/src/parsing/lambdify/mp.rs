@@ -6,7 +6,7 @@ use rsympy_mpf::pynum::{self, N};
 use rsympy_mpf::{Mpf, special};
 use rsympy_num::Int;
 
-use super::super::core::mpnum::{from_value, raw_mpf, value};
+use super::super::core::mpnum::{from_value, py_float, raw_mpf, value};
 use super::super::dispatch;
 use super::super::eval::{Args, type_name};
 use super::super::pyobj::Obj;
@@ -116,28 +116,31 @@ fn numbers(o: &Obj) -> Vec<N> {
     dispatch::iterate(o).iter().map(number).collect()
 }
 
-/// `mpmath.quad(f, points)` in one variable.
-fn quad(f: &Obj, points: &Obj) -> Obj {
-    let points = dispatch::iterate(points);
+/// `mpmath.quad(f, *points)`.
+fn quad(f: &Obj, points: &[Obj]) -> Obj {
     let infinite = |o: &Obj, sign: f64| match o {
         Obj::Float(x) => *x == sign * f64::INFINITY,
         Obj::Expr(e) if sign > 0.0 => e.is_cls(C::Infinity),
         Obj::Expr(e) => e.is_cls(C::NegativeInfinity),
-        _ => false,
+        o => value(o).is_some_and(|v| mp::isinf(&v) && py_float(o) == Some(sign * f64::INFINITY)),
     };
-    let points: Vec<N> = match points.as_slice() {
-        // (looked at before they are converted)
-        [a, b] if infinite(a, -1.0) && infinite(b, 1.0) => [-f64::INFINITY, f64::INFINITY]
-            .iter()
-            .map(|x| N::V(converted(&Obj::Float(*x))))
-            .collect(),
-        v => v.iter().map(|p| N::V(converted(p))).collect(),
+    let one = |points: &Obj| -> Vec<N> {
+        let points = dispatch::iterate(points);
+        match points.as_slice() {
+            // (looked at before they are converted)
+            [a, b] if infinite(a, -1.0) && infinite(b, 1.0) => [-f64::INFINITY, f64::INFINITY]
+                .iter()
+                .map(|x| N::V(converted(&Obj::Float(*x))))
+                .collect(),
+            v => v.iter().map(|p| N::V(converted(p))).collect(),
+        }
     };
-    let at = |x: &N| -> N {
-        let v = dispatch::call(f, vec![from_value(&x.value())], vec![]);
-        number(&v)
+    let points: Vec<Vec<N>> = points.iter().map(one).collect();
+    let at = |x: &[N]| -> N {
+        let x = x.iter().map(|x| from_value(&x.value())).collect();
+        number(&dispatch::call(f, x, vec![]))
     };
-    let v = ok(pynum::attempt(|| ctx_quad::quad(&at, &points)));
+    let v = ok(pynum::attempt(|| ctx_quad::quad_nd(&at, &points)));
     from_value(&v.value())
 }
 
@@ -222,7 +225,7 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
             &converted(m),
             &converted(z),
         ))),
-        ("quad", [f, points]) => quad(f, points),
+        ("quad", [f, points @ ..]) if (1..4).contains(&points.len()) => quad(f, points),
         _ => return None,
     })
 }
@@ -274,8 +277,6 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 | "fsum"
                 | "fprod"
                 | "fdot"
-                | "expm1"
-                | "log1p"
                 | "quad"
                 | "hyper"
                 | "meijerg"

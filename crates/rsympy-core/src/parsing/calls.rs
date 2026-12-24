@@ -105,6 +105,10 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     {
         return Obj::Bool(*v);
     }
+    // (`obj._name = obj.name = system._name + ...`)
+    if name == "name" && e.class_name() == "BaseScalar" {
+        return Obj::str(&e.to_string());
+    }
     if name == "_imp_"
         && let Some(i) = e.undef_data().and_then(|u| u.imp)
     {

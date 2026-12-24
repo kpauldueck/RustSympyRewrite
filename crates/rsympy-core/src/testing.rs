@@ -490,7 +490,10 @@ impl Parser<'_> {
 
     fn arg(&mut self) -> Arg {
         let save = self.pos;
-        if self.peek().is_some_and(|c| c.is_ascii_alphabetic()) {
+        if self
+            .peek()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+        {
             let name = self.ident();
             if self.eat(b'=') {
                 let val = self.value();

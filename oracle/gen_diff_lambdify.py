@@ -216,6 +216,8 @@ return implemented_function('f', lambda v: v + 1)(3).evalf()
 return implemented_function('f', lambda v: v + 1)(Rational(1, 3)).evalf(20)
 return implemented_function('f', lambda v: 'x')(3).evalf()
 return implemented_function('f', lambda v: v + 1)._imp_(5)
+return [hasattr(Function('f'), '_imp_'), hasattr(implemented_function('f', lambda v: v), '_imp_'), getattr(Function('f'), '_imp_', 3)]
+return [abs(3 + 4j), abs(complex(0.1, -0.7)), at(abs, complex(1.7e308, 1.7e308)), at(lambdify(x, abs(x)), 1 + 1j)]
 return implemented_function('f', lambda v: v) == implemented_function('f', lambda v: v)
 return implemented_function(5, lambda v: v)
 return implemented_function(implemented_function('f', sin), cos)
@@ -286,7 +288,21 @@ def functions():
             yield mp(prec, ", ".join(o.format(a, b) for o in OPERATORS if "mpc" not in a + b or o[4] not in "<%"))
         for f in "sin cos tan exp ln log sqrt fabs re im conj isnan mpf gamma floor".split():
             yield mp(prec, ", ".join(f"at(mpmath.{f}, mpmath.{c})" for c in ("pi", "e", "phi", "catalan")))
+        for f in ("log1p", "expm1"):
+            yield mp(prec, ", ".join(f"at(mpmath.{f}, {a})" for a in [*MP_REALS, "mpmath.mpf(2)**-60", "mpmath.mpf(2)**-300", "-1", "1e-9"]))
+        for x in ("mpmath.mpf('1.25')", "mpmath.mpf(1) + mpmath.mpf(2)**-40", "1", "-1", "mpmath.mpc(1, 2)", "1j", "1e300"):
+            yield mp(prec, ", ".join(f"at(mpmath.powm1, {x}, {y})" for y in ("2", "0", "mpmath.mpf('0.3')", "mpmath.mpf(2)**-70", "mpmath.mpf('1e-300')", "4", "-1")))
+        yield mp(prec, ", ".join(f"str({x}), repr({x})" for x in ("mpmath.mpf('0.1')", "mpmath.mpf(3)", "mpmath.mpf('1e-30')", "mpmath.mpf('-1.5e40')", "mpmath.mpf(2)**-5", "mpmath.mpc(1, 2)", "mpmath.mpc('0.1', '-1e-20')", "mpmath.inf", "mpmath.nan", "mpmath.mpf(0)", "1/mpmath.mpf(3)")))
+        for r in ("(-oo, 0)", "(mpmath.mpf('-inf'), 0)", "(mpmath.mpf('-inf'), 1.5)", "(-oo, oo)", "(-float('inf'), mpmath.inf)", "(-oo, mpmath.inf)", "(0, oo)", "(oo, 0)", "(mpmath.inf, 1)",
+                  "(1, mpmath.mpf('-inf'))", "(mpmath.inf, mpmath.mpf('-inf'))", "(0, 1, mpmath.inf)", "(mpmath.mpf('-inf'), mpmath.inf, 3)", "(0, 0)", "(mpmath.mpf('-inf'), 0, mpmath.inf)"):
+            if prec == 53 or r[1] == "m":
+                yield mp(prec, f"at(mpmath.quad, lambda x: 1/(1 + x**2), {r})")
+        yield mp(prec, "mpmath.quad(lambda x: mpmath.exp(-x**2), (mpmath.mpf('-inf'), mpmath.inf)), mpmath.quad(lambda x: mpmath.exp(-x), (0, 3))")
         yield mp(prec, "+mpmath.pi, -mpmath.e, abs(-mpmath.pi), +mpmath.euler, +mpmath.catalan, +mpmath.phi, +mpmath.ln2, mpmath.inf, mpmath.j")
+        if prec == 53:
+            yield mp(prec, "mpmath.quad(lambda x, y: 1/(1 - x**2*y**2), (0, 1), (0, 1))")
+            yield mp(prec, "mpmath.quad(lambda x, y: x*y + 1, (0, 1), (1, 3))")
+            yield mp(prec, "mpmath.quad(lambda x, y: x*y + mpmath.sin(x), (0, 1, 2), (1, 0.5))")
         yield mp(prec, "mpmath.mpf((0, 123456789, -5, 27)), mpmath.mpf('1e-5'), mpmath.mpf(10**40 + 1), mpmath.mpf(0.1), mpmath.mpf()")
 
 
