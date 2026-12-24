@@ -2201,6 +2201,9 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     {
         return call(&super::dispatch::object(&path, false), args.pos, args.kw);
     }
+    if name == "set_global_settings" && super::printers::is_class(class) {
+        return super::printers::set_global_settings(args);
+    }
     if path == "builtins.str.maketrans" {
         return super::pyrun::make_translation(&args.pos);
     }
@@ -2837,6 +2840,10 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Err(args) => args,
             };
             let args = match routes::call_function(e.target, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
+            let args = match super::pyrun::exception(&Obj::Entry(e), args) {
                 Ok(v) => return v,
                 Err(args) => args,
             };

@@ -958,7 +958,7 @@ pub(super) fn put(d: &RefCell<crate::parsing::pydict::PyDict>, k: &Obj, v: Obj) 
 }
 
 /// `o[index] = v`.
-pub(super) fn set_item(o: &Obj, index: &Obj, v: Obj) {
+pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
     match o {
         Obj::List(_) if matches!(index, Obj::Slice(_)) => {
             not_ported("assignment to a slice of a list")

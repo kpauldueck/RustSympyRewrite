@@ -421,6 +421,7 @@ pub fn reset() {
     super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();
+    super::printers::reset();
     super::core::sieve::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
