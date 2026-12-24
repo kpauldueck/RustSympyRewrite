@@ -427,7 +427,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
 
-pub(super) use small::kind_dispatcher;
+pub(super) use small::{kind_dispatcher, solid};
 
 /// `f(*args)` for an object that is called.
 pub(super) fn call(f: &Obj, args: Args) -> Obj {

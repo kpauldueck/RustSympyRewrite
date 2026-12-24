@@ -11,7 +11,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::logic::{boolalg, dpll, inference};
 use crate::numbers::s;
 
-use super::eval::{Args, sympify, sympify_expr};
+use super::eval::{Args, sympify_expr};
 use super::objects::logic as objects;
 use super::pyobj::{Obj, PyIter};
 
@@ -491,8 +491,10 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "refine.refine" => {
             let [e, a] = args.bind(["expr", "assumptions"], 1);
-            match sympify(&e.expect("required")) {
+            // (what is no Basic is given back)
+            match e.expect("required") {
                 Obj::Expr(e) => Obj::Expr(refine::refine(&e, &assumed(a))),
+                o @ (Obj::Int(_) | Obj::Float(_)) => o,
                 o => o,
             }
         }

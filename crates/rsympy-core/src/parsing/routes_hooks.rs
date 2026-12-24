@@ -34,7 +34,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             match e {
                 // (what is no Basic is given back)
-                Some(Obj::None) => Obj::None,
+                Some(e) if !matches!(e, Obj::Expr(_) | Obj::Inst(_)) => e,
                 e => expr(piecewise::piecewise_fold(&basic(e, "piecewise_fold"), ev)),
             }
         }

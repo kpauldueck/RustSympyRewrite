@@ -1490,6 +1490,23 @@ fn polyhedron_attribute(i: &Instance, name: &str) -> Option<Obj> {
 type Faces = Vec<Vec<usize>>;
 
 /// `_pgroup_calcs()`.
+/// `tetrahedron`, `cube`, ... of `sympy.combinatorics.polyhedron`.
+pub(in crate::parsing) fn solid(target: &str) -> Option<Obj> {
+    const NAMES: [&str; 5] = [
+        "tetrahedron",
+        "cube",
+        "octahedron",
+        "dodecahedron",
+        "icosahedron",
+    ];
+    thread_local! {
+        static SOLIDS: Vec<Obj> = items(&pgroup_calcs());
+    }
+    let name = target.strip_prefix("sympy.combinatorics.polyhedron.")?;
+    let at = NAMES.iter().position(|n| *n == name)?;
+    SOLIDS.with(|s| s.get(at).cloned())
+}
+
 fn pgroup_calcs() -> Obj {
     let faces_obj = |f: &Faces| -> Obj {
         Obj::list(
