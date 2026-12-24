@@ -231,12 +231,6 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
                 return answer.map_or(Obj::None, Obj::Expr);
             }
         }
-        if let ("_eval_subs", [Obj::Expr(old), Obj::Expr(new)]) = (name, args.pos.as_slice())
-            && args.kw.is_empty()
-            && e.python().is_none()
-        {
-            return crate::basic::eval_subs(e, old, new).map_or(Obj::None, Obj::Expr);
-        }
         not_ported(format!("the method {name}"));
     }
     eval::call(&attribute(obj, name), args.pos, args.kw)

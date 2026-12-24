@@ -123,6 +123,10 @@ class Pattern:
     def __repr__(self):
         return 're.compile(%r)' % self.pattern
 
+def escape(pattern):
+    special = '()[]{}?*+-|^$\\\\.&~# \\t\\n\\r\\v\\f'
+    return ''.join('\\\\' + c if c in special else c for c in pattern)
+
 def compile(pattern, flags=0):
     return pattern if isinstance(pattern, Pattern) else Pattern(pattern, re._flag(flags))
 
