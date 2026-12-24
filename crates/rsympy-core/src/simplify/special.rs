@@ -1,6 +1,6 @@
 //! The functions of `sympy/simplify/simplify.py` for one kind of function
 //! or number: `hypersimp`, `hypersimilar`, `inversecombine`,
-//! `kroneckersimp`, `besselsimp` and `nthroot`.
+//! `kroneckersimp` and `nthroot`.
 
 use crate::basic::Pattern;
 use crate::compare::py_sort_by;
@@ -143,11 +143,6 @@ fn args_cancel(args1: &[Expr], args2: &[Expr]) -> bool {
                 && equality(&args1[1 - i1], &args2[1 - i2]).is_cls(C::BooleanFalse)
         })
     })
-}
-
-/// `besselsimp(expr)`.
-pub fn besselsimp(_expr: &Expr) -> Expr {
-    not_ported("besselsimp (sympy.functions.special.bessel)")
 }
 
 /// `_is_sum_surds(p)` of `sympy/polys/numberfields/minpoly.py`.
