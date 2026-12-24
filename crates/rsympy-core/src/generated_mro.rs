@@ -416,6 +416,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
     &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
     &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
+    &["AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AtomicExpr
+    &["Application", "Basic", "Printable", "object"], // Application
+    &["DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DefinedFunction
+    &["NumberSymbol", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NumberSymbol
+    &["MultiFactorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MultiFactorial
+    &["carmichael", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Carmichael
+    &["BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // BooleanFunction
     &["GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // GeometryEntity
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse

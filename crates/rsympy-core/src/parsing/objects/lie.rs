@@ -784,8 +784,18 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
     let n = c.n;
     Some(match name {
         "generators" => Obj::list((1..=n).map(|i| Obj::str(&format!("r{i}"))).collect()),
+        "group_order" if matches!(c.series, 'A' | 'B' | 'C' | 'D') => {
+            // mpmath's factorial
+            let (n, twos) = match c.series {
+                'A' => (n + 1, 0),
+                'D' => (n, n - 1),
+                _ => (n, n),
+            };
+            let f = crate::parsing::core::mpnum::factorial(n);
+            let twos = Obj::Int(Int::from(2).pow(twos as u64));
+            crate::parsing::dispatch::binary("*", &f, &twos)
+        }
         "group_order" => int(match (c.series, n) {
-            ('A' | 'B' | 'C' | 'D', _) => not_ported("a Python mpf"),
             ('E', 6) => 51_840,
             ('E', 7) => 2_903_040,
             ('E', _) => 696_729_600,

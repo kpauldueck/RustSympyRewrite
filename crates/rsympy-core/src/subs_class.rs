@@ -360,6 +360,14 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
             };
             return SubsItem::Expr(new.call(vec![arg]));
         }
+        "exp" if old.is_cls(C::Exp1) => {
+            // old = exp, for Function._eval_subs
+            let exp = FunctionClass::of(e).expect("exp");
+            let new = SubsItem::Class(new.clone());
+            if let Some(rv) = application_eval_subs(e, &exp, &new) {
+                return SubsItem::Expr(rv);
+            }
+        }
         "And" | "Or" => {
             return SubsItem::Expr(crate::logic::subs::and_or_class(
                 e,

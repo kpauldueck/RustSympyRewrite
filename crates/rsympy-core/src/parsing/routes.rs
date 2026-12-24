@@ -13,11 +13,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
+use rsympy_poly::El;
 
 use crate::basic::{self, Pattern};
 use crate::compare;
 use crate::ctx;
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand;
 use crate::expr::Expr;
 use crate::exprtools;
@@ -278,6 +279,29 @@ pub(super) fn class_named(cls: C) -> Obj {
     }
 }
 
+/// `isinstance(o, numbers.<name>)`, where SymPy registers its numbers.
+fn number_abc(o: &Obj, target: &str) -> Option<bool> {
+    // the narrowest of the abstract classes, which contain one another
+    let order = ["Integral", "Rational", "Real", "Complex", "Number"];
+    let wanted = order
+        .iter()
+        .position(|n| target.strip_prefix("numbers.") == Some(n))?;
+    let of = match o {
+        Obj::Int(_) | Obj::Bool(_) => 0,
+        Obj::Float(_) => 2,
+        Obj::Complex(..) => 3,
+        Obj::Expr(e) if e.is_Integer() => 0,
+        Obj::Expr(e) if e.is_Rational() => 1,
+        Obj::Expr(e) if e.is_cls(C::Float) => 2,
+        Obj::Expr(e) if e.is_Number() => 4,
+        Obj::Expr(_) | Obj::Str(_) | Obj::None | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) => {
+            return Some(false);
+        }
+        _ => return None,
+    };
+    Some(of <= wanted)
+}
+
 /// `isinstance(o, class)`.
 pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
@@ -294,7 +318,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
-    if let Some(v) = super::matobj::isinstance(o, e)
+    if let Some(v) = number_abc(o, e.target)
+        .or_else(|| super::matobj::isinstance(o, e))
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
@@ -345,6 +370,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             }
             !basic || super::instance::is_basic(i)
         }
+        Obj::Elem(x) if e.target == "sympy.external.pythonmpq.PythonMPQ" => x.0.is_qq(),
         o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         // A Python value is no instance of a SymPy class.
@@ -396,9 +422,8 @@ pub(super) fn str_settings(args: &mut Args) -> StrSettings {
             ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
             ("min", v) => st.min = fixed(v, "min"),
             ("max", v) => st.max = fixed(v, "max"),
-            ("order" | "full_prec" | "dps" | "symbols", _) => {
-                not_ported(format!("sstr with this {k}"))
-            }
+            ("dps", v) => st.dps = fixed(v, "dps"),
+            ("order" | "full_prec" | "symbols", _) => not_ported(format!("sstr with this {k}")),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }
@@ -468,7 +493,9 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             }
             "min" => st.min = fixed(&v, k),
             "max" => st.max = fixed(&v, k),
-            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            "mat_delim" if !v.truthy() => st.mat_delim = String::new(),
+            "mat_delim" => st.mat_delim = text(k, &v),
+            "mat_str" => st.mat_str = opt(k, &v),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }
@@ -485,12 +512,20 @@ pub(super) fn printed(args: &Args) -> crate::printing::Obj {
 
 /// `powsimp`, `expand_mul` and the like for one expression, or for the
 /// containers SymPy maps them over.
-pub(super) fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
+pub(super) fn relation(name: &str, mut args: Args) -> Obj {
     let [a, b, assumptions] = args.bind(["lhs", "rhs", "assumptions"], 2);
-    if given(assumptions).is_some() {
-        not_ported("a relation with assumptions");
-    }
-    fuzzy(f(&basic(a, "a comparison"), &basic(b, "a comparison")))
+    let assumptions = given(assumptions).map(|a| sympified(Some(a)));
+    let assumptions = assumptions.as_ref();
+    let (a, b) = (basic(a, "a comparison"), basic(b, "a comparison"));
+    let ge = |a: &Expr, b: &Expr| relational::is_ge_with(a, b, assumptions);
+    fuzzy(match name {
+        "is_ge" => ge(&a, &b).known(),
+        "is_le" => ge(&b, &a).known(),
+        "is_lt" => ge(&a, &b).fuzzy_not(),
+        "is_gt" => ge(&b, &a).fuzzy_not(),
+        "is_eq" => relational::is_eq_with(&a, &b, assumptions).known(),
+        _ => relational::is_eq_with(&a, &b, assumptions).fuzzy_not(),
+    })
 }
 
 /// `Basic.is_same(a, b, approx)`: the first pair of numbers decides.
@@ -808,6 +843,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if !n.is_positive() {
                 raise(ErrorKind::ValueError, "n must be positive");
             }
+            if n > y.bit_length() as i64 && y > Int::ONE {
+                // iroot: n > y.bit_length()
+                return Ok(Obj::tuple(vec![Obj::Int(Int::ONE), Obj::Bool(false)]));
+            }
             let Some(n) = n.as_u64() else {
                 not_ported("integer_nthroot with a huge n")
             };
@@ -896,12 +935,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::list(v.into_iter().map(Obj::Int).collect())
         }
         // -------------------------------------------- sympy.core.relational
-        "sympy.core.relational.is_ge" => relation(relational::is_ge, args),
-        "sympy.core.relational.is_gt" => relation(relational::is_gt, args),
-        "sympy.core.relational.is_le" => relation(relational::is_le, args),
-        "sympy.core.relational.is_lt" => relation(relational::is_lt, args),
-        "sympy.core.relational.is_eq" => relation(relational::is_eq, args),
-        "sympy.core.relational.is_neq" => relation(relational::is_neq, args),
+        t @ ("sympy.core.relational.is_ge"
+        | "sympy.core.relational.is_gt"
+        | "sympy.core.relational.is_le"
+        | "sympy.core.relational.is_lt"
+        | "sympy.core.relational.is_eq"
+        | "sympy.core.relational.is_neq") => relation(&t["sympy.core.relational.".len()..], args),
         "sympy.core.relational.Relational" => {
             let evaluate = args.take("evaluate");
             let [lhs, rhs, rop] = args.bind(["lhs", "rhs", "rop"], 2);
@@ -1440,6 +1479,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     StrSettings::default(),
                 )));
             }
+            if let Obj::Elem(e) = &o
+                && let El::Rat(q) = &e.1
+                && name == "repr"
+            {
+                return Ok(Obj::str(&format!("MPQ({},{})", q.numer(), q.denom())));
+            }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
@@ -1535,6 +1580,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
                 Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }
+            Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
+            Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
@@ -1551,11 +1598,26 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            Obj::Int(i) => Obj::Int(i),
+            Obj::Bool(b) => Obj::Int(Int::from(i64::from(b))),
+            o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
+                super::dispatch::attribute(&o, "val")
+            }
             // (toward zero)
             o if let Some(q) = super::polyobj::rational(&o) => {
                 Obj::Int(q.numer().div_rem_trunc(q.denom()).expect("not zero").0)
             }
             Obj::Elem(e) if let rsympy_poly::El::Ff(n) = e.1.clone() => Obj::Int(n),
+            Obj::Float(f) => match Int::from_f64_trunc(f) {
+                Some(i) => Obj::Int(i),
+                None if f.is_nan() => {
+                    raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+                }
+                None => raise(
+                    ErrorKind::OverflowError,
+                    "cannot convert float infinity to integer",
+                ),
+            },
             o => match index(&o) {
                 Some(i) => Obj::Int(i),
                 None => not_ported(format!("int() of a {}", type_name(&o))),
@@ -1580,6 +1642,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 Obj::Float(x)
             }
+            o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) => {
+                let f = match o {
+                    Obj::Float(f) => f,
+                    o => eval::int_to_float(&index(&o).expect("an int")),
+                };
+                if name == "float" {
+                    Obj::Float(f)
+                } else {
+                    Obj::Complex(f, 0.0)
+                }
+            }
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {
@@ -1593,31 +1666,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "hasattr" => match args.pos.as_slice() {
-            [Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
-                not_ported(format!("hasattr of a {}", e.class_name()))
-            }
-            [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
-                let has = catch_kind(ErrorKind::AttributeError, || {
-                    calls::check_attribute(e, name)
-                });
-                // no class has one of these as a property, which may raise
-                // an AttributeError itself
-                let method = name.starts_with("_eval_")
-                    || name.starts_with("is_")
-                    || name.starts_with("__")
-                    || calls::has_method(name)
-                    || routes_gaps::has_method(e, name);
-                let has = has.is_some()
-                    && (method
-                        || catch_kind(ErrorKind::AttributeError, || {
-                            calls::expr_attribute(e, name)
-                        })
-                        .is_some());
-                Obj::Bool(has)
+            [o @ Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
+                Obj::Bool(
+                    super::members::hasattr(o, name)
+                        .unwrap_or_else(|| not_ported(format!("hasattr of a {}", e.class_name()))),
+                )
             }
             [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
                 Obj::Bool(v)
             }
+            [o, Obj::Str(name)] if let Some(v) = super::members::hasattr(o, name) => Obj::Bool(v),
             _ => not_ported("hasattr of this object"),
         },
         "sum" => {
@@ -1697,6 +1755,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                         .into_iter()
                         .map(|o| (super::objects::default_sort_key(&o, None), o))
                         .collect::<Vec<_>>();
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
+                    compare::py_sort_by(&mut v, lt);
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
+                }
+                Some(key @ Obj::Entry(_)) => {
+                    let of = |o: Obj| (eval::call(&key, vec![o.clone()], vec![]), o);
+                    let mut v: Vec<(Obj, Obj)> = items.into_iter().map(of).collect();
                     let lt =
                         |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
                     compare::py_sort_by(&mut v, lt);
@@ -2458,6 +2524,9 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         && let Some((_, prec)) = e.as_float()
     {
         return Some(Obj::Int(Int::from(prec)));
+    }
+    if name == "_prec" && e.is_Number() {
+        return Some(Obj::Int(Int::from(-1)));
     }
     if e.is_cls(C::Pow) {
         match name {

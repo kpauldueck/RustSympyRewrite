@@ -128,6 +128,7 @@ pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
+mod pyclasses;
 pub mod radsimp;
 pub mod random;
 pub mod relational;

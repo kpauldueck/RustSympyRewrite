@@ -3,7 +3,7 @@
 use super::instance::{ClassRow, Member};
 
 /// SymPy's classes that are not `Basic`, sorted by path.
-pub(crate) static OBJECT_CLASSES: [ClassRow; 456] = [
+pub(crate) static OBJECT_CLASSES: [ClassRow; 458] = [
     ClassRow {
         path: "array.array",
         mro: &["array.array"],
@@ -5815,6 +5815,57 @@ pub(crate) static OBJECT_CLASSES: [ClassRow; 456] = [
             ("subs", Member::Method),
             ("to_matrix", Member::Method),
             ("xreplace", Member::Method),
+        ],
+    },
+    ClassRow {
+        path: "sympy.plotting.intervalmath.interval_arithmetic.interval",
+        mro: &["sympy.plotting.intervalmath.interval_arithmetic.interval"],
+        is_abstract: false,
+        members: &[
+            ("__add__", Member::Method),
+            ("__contains__", Member::Method),
+            ("__eq__", Member::Method),
+            ("__ge__", Member::Method),
+            ("__gt__", Member::Method),
+            ("__hash__", Member::Method),
+            ("__init__", Member::Method),
+            ("__le__", Member::Method),
+            ("__lt__", Member::Method),
+            ("__mul__", Member::Method),
+            ("__ne__", Member::Method),
+            ("__neg__", Member::Method),
+            ("__pow__", Member::Method),
+            ("__radd__", Member::Method),
+            ("__repr__", Member::Method),
+            ("__rmul__", Member::Method),
+            ("__rpow__", Member::Method),
+            ("__rsub__", Member::Method),
+            ("__rtruediv__", Member::Method),
+            ("__str__", Member::Method),
+            ("__sub__", Member::Method),
+            ("__truediv__", Member::Method),
+            ("mid", Member::Property),
+            ("width", Member::Property),
+        ],
+    },
+    ClassRow {
+        path: "sympy.plotting.intervalmath.interval_membership.intervalMembership",
+        mro: &["sympy.plotting.intervalmath.interval_membership.intervalMembership"],
+        is_abstract: false,
+        members: &[
+            ("__and__", Member::Method),
+            ("__eq__", Member::Method),
+            ("__getitem__", Member::Method),
+            ("__hash__", Member::None),
+            ("__init__", Member::Method),
+            ("__invert__", Member::Method),
+            ("__iter__", Member::Method),
+            ("__len__", Member::Method),
+            ("__ne__", Member::Method),
+            ("__or__", Member::Method),
+            ("__repr__", Member::Method),
+            ("__str__", Member::Method),
+            ("__xor__", Member::Method),
         ],
     },
     ClassRow {

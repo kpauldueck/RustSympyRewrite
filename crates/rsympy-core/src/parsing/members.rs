@@ -1,0 +1,160 @@
+//! `hasattr(o, name)`: what the classes of SymPy and of Python define
+//! ([`MEMBERS`]), and what an object has of its own.
+
+use crate::error::{ErrorKind, catch_kind, not_ported};
+use crate::expr::Expr;
+use crate::generated::{CLASSES, Tag};
+use crate::testing;
+
+use super::eval::{getattr, type_name};
+use super::generated_members::MEMBERS;
+use super::namespace::NsKind;
+use super::pyobj::Obj;
+
+type Row = &'static (&'static str, usize, &'static [usize], &'static str);
+
+fn row(path: &str) -> Option<Row> {
+    let i = MEMBERS.binary_search_by_key(&path, |r| r.0).ok()?;
+    Some(&MEMBERS[i])
+}
+
+/// How a class defines a name.
+#[derive(Clone, Copy, PartialEq)]
+enum Found {
+    /// A method or a value: reading it cannot fail.
+    Plain,
+    /// A property.
+    Code,
+    /// A `__slots__` attribute, which may not be set.
+    Slot,
+}
+
+/// `name` in the `__dict__` of the class or of one that it inherits from.
+fn lookup(class: Row, name: &str) -> Option<Found> {
+    let own = |r: Row| {
+        r.3.split(' ').find_map(|n| {
+            let rest = n.strip_prefix(name)?;
+            match rest {
+                "" => Some(Found::Plain),
+                "*" => Some(Found::Code),
+                "+" => Some(Found::Slot),
+                _ => None,
+            }
+        })
+    };
+    own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
+}
+
+/// The class in the MRO of `path` that defines `name`.
+pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
+    let class = row(path)?;
+    let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
+    (mro.filter(|r| {
+        r.3.split(' ')
+            .any(|n| n.trim_end_matches(['*', '+']) == name)
+    }))
+    .map(|r| r.0)
+    .next()
+}
+
+/// The path of the object's class.
+fn path_of(o: &Obj) -> Option<String> {
+    Some(match o {
+        Obj::Expr(e) => CLASSES[e.cls() as usize].path.to_string(),
+        Obj::Inst(i) => i.path().to_string(),
+        Obj::Printer(p) => p.0.to_string(),
+        Obj::Matrix(m) => {
+            let cls = m.borrow().cls;
+            let module = if cls.is_sparse() { "sparse" } else { "dense" };
+            let module = if cls.is_mutable() || !cls.is_sparse() {
+                module
+            } else {
+                "immutable"
+            };
+            format!("sympy.matrices.{module}.{}", cls.name())
+        }
+        Obj::Domain(k) => testing::domain_type(k).to_string(),
+        Obj::Elem(e) if !e.0.is_ff() && !e.0.is_ex() => testing::element_type(&e.0).to_string(),
+        Obj::Ring(_) => "sympy.polys.rings.PolyRing".to_string(),
+        Obj::Field(_) => "sympy.polys.fields.FracField".to_string(),
+        Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
+            "sympy.core.singleton.SingletonRegistry".to_string()
+        }
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            "sympy.assumptions.ask.AssumptionKeys".to_string()
+        }
+        Obj::None
+        | Obj::Bool(_)
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Complex(..)
+        | Obj::Str(_)
+        | Obj::Bytes(_)
+        | Obj::PyRange(..)
+        | Obj::Tuple(_)
+        | Obj::List(_)
+        | Obj::Dict(_)
+        | Obj::Set(_)
+        | Obj::FrozenSet(_)
+        | Obj::Slice(_) => format!("builtins.{}", type_name(o)),
+        _ => return None,
+    })
+}
+
+/// Whether reading the attribute raises no `AttributeError`.
+fn readable(o: &Obj, name: &str) -> bool {
+    catch_kind(ErrorKind::AttributeError, || getattr(o, name)).is_some()
+}
+
+/// `Basic.__new__` sets its slots.
+fn is_basic_slot(e: &Expr, name: &str) -> bool {
+    e.is_a(Tag::Basic) && matches!(name, "_args" | "_mhash" | "_assumptions")
+}
+
+/// `hasattr(o, name)`; `None` for an object of an unknown class.
+pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
+    // (an `AttributeError` of these properties is SymPy's own mistake)
+    let safe =
+        matches!(o, Obj::Expr(_)) && ["_eval_", "is_", "__"].iter().any(|p| name.starts_with(p));
+    if name == "__abstractmethods__" {
+        not_ported("hasattr of __abstractmethods__");
+    }
+    let class = match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => Some(row(e.target)?),
+        Obj::UndefFunction(_) => Some(row("sympy.core.function.AppliedUndef")?),
+        _ => None,
+    };
+    if let Some(class) = class {
+        if lookup(class, name).is_some() {
+            return Some(true);
+        }
+        let meta = match o {
+            Obj::UndefFunction(_) => row("sympy.core.function.UndefinedFunction")?,
+            _ => &MEMBERS[class.1],
+        };
+        return Some(match lookup(meta, name) {
+            Some(Found::Plain) => true,
+            Some(_) => readable(o, name),
+            None if matches!(o, Obj::UndefFunction(_)) => readable(o, name),
+            None => false,
+        });
+    }
+    let class = row(&path_of(o)?)?;
+    let set = match o {
+        Obj::Inst(i) => i.find(name).is_some(),
+        Obj::Expr(e) => is_basic_slot(e, name),
+        _ => false,
+    };
+    Some(match lookup(class, name) {
+        Some(Found::Plain) => true,
+        Some(_) if safe => true,
+        Some(Found::Slot) if set => true,
+        Some(_) => readable(o, name),
+        None if set => true,
+        None if lookup(class, "__getattr__").is_some() || lookup(class, "__dict__").is_some() => {
+            readable(o, name)
+        }
+        None => false,
+    })
+}

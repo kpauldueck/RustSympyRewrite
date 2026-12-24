@@ -8,7 +8,7 @@ use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::{
-    Hints, call_with, eval_rewrite_as_of, eval_rewrite_of, exp, exponential, log,
+    HintValue, Hints, call_with, eval_rewrite_as_of, eval_rewrite_of, exp, exponential, log,
 };
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
@@ -88,7 +88,10 @@ fn rewrite_node(e: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: &H
             return rewritten;
         }
     }
-    if args.is_empty() {
+    // (a unit loses its `is_prefixed` in `func`, but the `Pow` or `Mul` that is
+    // made with it is equal to one in SymPy's cache, which has the unit
+    // that was there before)
+    if args.is_empty() || (e.is_cls(C::Quantity) && args == e.args()) {
         return e.clone();
     }
     e.func(args)
@@ -96,6 +99,31 @@ fn rewrite_node(e: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: &H
 
 // ---------------------------------------------------------------------------
 // the rewrites of Pow and Exp1
+
+/// `Equality._eval_rewrite_as_Add(L, R, evaluate=True)`.
+pub(crate) fn equality_rewrite_add(_e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
+    crate::ctx::warn_deprecated();
+    let (l, r) = (&args[0], &args[1]);
+    if crate::numbers::py_eq(l, &crate::numbers::s::zero()) {
+        return Some(r.clone());
+    }
+    if crate::numbers::py_eq(r, &crate::numbers::s::zero()) {
+        return Some(l.clone());
+    }
+    let all = || {
+        let mut v = l.add_args();
+        v.extend(crate::ops::neg(r).add_args());
+        v
+    };
+    Some(match h.get("evaluate") {
+        // no cancellation, but canonical
+        Some(HintValue::None) => crate::add::unevaluated_add(all()),
+        // no cancellation, not canonical
+        Some(HintValue::Bool(false)) => crate::add::from_args(all(), None),
+        // allow cancellation of args
+        _ => crate::ops::sub(l, r),
+    })
+}
 
 /// `Pow._eval_rewrite_as_exp(base, expo)`.
 pub(crate) fn pow_rewrite_exp(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {

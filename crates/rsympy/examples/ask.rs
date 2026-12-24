@@ -1,0 +1,100 @@
+//! Answers lines of SymPy code, for the comparison on random problems
+//! (`oracle/fuzz.py`).
+//!
+//! Each line on stdin is a JSON string of code, read as `sympify` reads it.
+//! For each, one line on stdout: the object `{"repr", "str", "latex",
+//! "pretty"}` of the answer, where a text that could not be made is an
+//! `{"error": class}`, `{"unported": message}` or `{"panic": message}`, or
+//! one of these for the whole answer. `"timeout"` ends the process, as a
+//! crash does; the caller starts it again behind that line.
+
+use std::panic::AssertUnwindSafe;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use rsympy::core::parsing::{Obj, instance};
+use rsympy::core::printing::latex::latex_obj;
+use rsympy::core::printing::pretty::{PrettySettings, pretty};
+use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
+use rsympy::core::printing::{obj_from_py, str::sstr_obj};
+use rsympy::core::{ErrorKind, catch, ctx, polys, testing};
+use rsympy::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
+use serde_json::{Value as Json, json};
+
+/// Seconds of real time for one line, unless set in `RSYMPY_ASK_LIMIT`.
+const LIMIT: u64 = 20;
+
+/// What `f` gives, or how it failed.
+fn attempt<T>(f: impl FnOnce() -> T) -> Result<T, Json> {
+    match std::panic::catch_unwind(AssertUnwindSafe(|| catch(f))) {
+        Ok(Ok(v)) => Ok(v),
+        Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => Err(json!({"unported": e.message})),
+        Ok(Err(e)) => Err(json!({"error": e.kind.python_name()})),
+        Err(payload) => {
+            let msg = payload
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
+                .unwrap_or("?");
+            Err(json!({"panic": msg}))
+        }
+    }
+}
+
+fn text(f: impl FnOnce() -> String) -> Json {
+    attempt(f).map_or_else(|e| e, |s| json!(testing::number_objects(&s)))
+}
+
+fn answer(code: &str) -> Json {
+    ctx::reset();
+    instance::forget();
+    polys::rootoftools::clear_cache();
+    let o: Obj = match attempt(|| sympify_str_with(code, SympifyOptions::default())) {
+        Ok(o) => o,
+        Err(e) => return e,
+    };
+    let repr = ReprSettings {
+        order: Some("none".into()),
+        ..ReprSettings::default()
+    };
+    json!({
+        "repr": text(|| srepr_obj(&obj_from_py(&o), repr)),
+        "str": text(|| sstr_obj(&obj_from_py(&o), StrSettings::default())),
+        "latex": text(|| latex_obj(&obj_from_py(&o), LatexSettings::default())),
+        "pretty": text(|| pretty(&obj_from_py(&o), PrettySettings::default())),
+    })
+}
+
+fn main() {
+    // the line that runs, from 1 (0: none), and the ticks it has had
+    static LINE: AtomicU64 = AtomicU64::new(0);
+    let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
+    std::panic::set_hook(Box::new(|_| {}));
+    rsympy::install();
+    std::thread::spawn(move || {
+        let (mut line, mut ticks) = (0, 0);
+        loop {
+            std::thread::sleep(Duration::from_millis(100));
+            let now = LINE.load(Ordering::Relaxed);
+            ticks = if now == line { ticks + 1 } else { 0 };
+            line = now;
+            if line != 0 && ticks > limit * 10 {
+                println!("\"timeout\"");
+                std::process::exit(3);
+            }
+        }
+    });
+    let main = std::thread::Builder::new()
+        .stack_size(512 << 20)
+        .spawn(|| {
+            for (i, line) in std::io::stdin().lines().enumerate() {
+                let code: String = serde_json::from_str(&line.expect("stdin")).expect("JSON");
+                LINE.store(i as u64 + 1, Ordering::Relaxed);
+                let a = answer(&code);
+                LINE.store(0, Ordering::Relaxed);
+                println!("{a}");
+            }
+        })
+        .expect("a thread");
+    main.join().expect("the thread");
+}
