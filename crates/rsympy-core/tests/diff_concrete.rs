@@ -134,5 +134,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn concrete_matches_sympy() {
-    run_partial("concrete", 191, dispatch);
+    run_partial("concrete", 137, dispatch);
 }

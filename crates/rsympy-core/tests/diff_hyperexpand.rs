@@ -211,7 +211,7 @@ fn entry_index(c: &FormulaCollection, key: &HyperFunction) -> usize {
 #[test]
 fn vectors() {
     // the 53 hold special functions that have no class here yet
-    common::run_partial("hyperexpand", 53, |v| {
+    common::run_partial("hyperexpand", 0, |v| {
         let a = |i: usize| &v.args[i];
         match v.op.as_str() {
             "mod1" => Value::Expr(mod1(&v.expr(0))),
