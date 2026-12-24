@@ -584,6 +584,9 @@ fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => {}
         }
     }
+    if e.is_cls(C::OracleGateFunction) && name == "function" {
+        return Some(grover::python_function(e));
+    }
     let (owner, m) = lookup(e.cls(), name)?;
     match m {
         Member::Method | Member::Class | Member::Static => Some(Obj::Method(std::rc::Rc::new((

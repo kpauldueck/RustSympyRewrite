@@ -61,7 +61,12 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+        C::ExprCondPair
+        | C::Integral
+        | C::NonElementaryIntegral
+        | C::IndexedIntegral
+        | C::Sum
+        | C::Product
             if !args.is_empty() =>
         {
             let c = args[0].is_commutative();
@@ -128,6 +133,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
+        C::AppliedUndef if e.undef_data().is_none() => raw(C::AppliedUndef, args),
         C::AppliedUndef => {
             let u = e
                 .undef_data()
@@ -320,6 +326,13 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 index: i.as_usize().unwrap_or_else(|| unknown()),
             }
             .expr()
+        }
+        ("sympy.physics.quantum.grover.OracleGateFunction", _) => {
+            let f = get("function").unwrap_or_else(|| unknown());
+            crate::physics::quantum::grover::oracle_function(f)
+        }
+        ("sympy.core.numbers.AlgebraicNumber", _) => {
+            crate::parsing::routes_algebraic::with_state(&args, attrs).unwrap_or_else(|| unknown())
         }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
             let (Some(Obj::Tuple(basis)), Some(Obj::Options(opt))) =

@@ -19,6 +19,8 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         // CRootOf currently only works with univariate expressions
         // whose poly attribute should be a PurePoly with no free symbols
         "ComplexRootOf" => (),
+        // (an alias is not free)
+        "AlgebraicNumber" => (),
         "RootSum" => {
             let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
             out = r.free_symbols();

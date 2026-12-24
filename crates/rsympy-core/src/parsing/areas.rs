@@ -85,6 +85,8 @@ impl Area {
 
 static AREAS: &[&Area] = &[
     &super::ext::AREA,
+    &super::routes_algebraic::AREA,
+    &super::routes_core::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
@@ -109,6 +111,7 @@ static AREAS: &[&Area] = &[
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
     &super::routes_integrals::AREA,
+    &super::routes_integrals::indexed::AREA,
 ];
 
 /// Methods of the packages' classes that take no `self`: a first argument of

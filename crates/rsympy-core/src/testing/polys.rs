@@ -243,11 +243,15 @@ impl Parser<'_> {
                 self.expect(b',');
                 let ext = self.tuple_of(Self::expr);
                 self.expect(b',');
-                if self.ident() != "None" {
-                    not_ported("an algebraic field with an alias");
-                }
+                let save = self.pos;
+                let alias = if self.ident() == "None" {
+                    None
+                } else {
+                    self.pos = save;
+                    Some(self.expr())
+                };
                 self.expect(b')');
-                return domains::algebraic_field(&ext);
+                return domains::algebraic_field_named(&ext, alias);
             }
             _ => {}
         }
@@ -474,7 +478,12 @@ fn write_domain(out: &mut String, k: &Dom) {
             write_tuple(out, &a.orig_ext, |out, e| {
                 super::write_expr(out, &unwrap(e))
             });
-            out.push_str(", None)");
+            out.push_str(", ");
+            match unwrap(&a.ext).args().get(2) {
+                Some(alias) => super::write_expr(out, alias),
+                None => out.push_str("None"),
+            }
+            out.push(')');
         }
         Dom::Poly(r) => {
             out.push_str("PolyDomain_(");

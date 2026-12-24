@@ -1037,7 +1037,10 @@ impl Expr {
     /// `isinstance(self, Integral)`: an `Integral`, or a
     /// `NonElementaryIntegral` of the Risch algorithm.
     pub fn is_integral(&self) -> bool {
-        matches!(self.cls(), C::Integral | C::NonElementaryIntegral)
+        matches!(
+            self.cls(),
+            C::Integral | C::NonElementaryIntegral | C::IndexedIntegral
+        )
     }
 
     /// `self.has(Integral)`.

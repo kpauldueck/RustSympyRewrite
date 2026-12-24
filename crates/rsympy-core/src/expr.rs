@@ -72,6 +72,8 @@ pub(crate) enum Data {
     Root(Arc<crate::polys::rootoftools::RootOf>),
     /// A `RootSum`, likewise.
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
+    /// An `AlgebraicNumber`.
+    Algebraic(Arc<crate::polys::algebraic::AlgebraicNumber>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }
@@ -780,6 +782,7 @@ impl Expr {
                 self.cls(),
                 ClassId::Integral
                     | ClassId::NonElementaryIntegral
+                    | ClassId::IndexedIntegral
                     | ClassId::Sum
                     | ClassId::Product
                     | ClassId::Meijerg

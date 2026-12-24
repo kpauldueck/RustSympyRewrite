@@ -453,6 +453,8 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["HankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HankelTransform
     &["InverseHankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseHankelTransform
     &["NonElementaryIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NonElementaryIntegral
+    &["AlgebraicNumber", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AlgebraicNumber
+    &["IndexedIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IndexedIntegral
     &["CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CharacteristicCurveFunction
     &["FiberForceLengthActiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthActiveDeGroote2016
     &["FiberForceLengthPassiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthPassiveDeGroote2016

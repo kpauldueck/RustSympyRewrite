@@ -11,7 +11,8 @@ use crate::expr::Expr;
 use crate::polys::poly::Poly;
 
 use super::modules::{
-    Hnf, Module, PowerBasis, Submodule, endo_kernel, field, hom_kernel, quo_int, represent_inner,
+    Hnf, Module, PowerBasis, Submodule, endo_kernel, field, hom_kernel, minpoly_of_field, quo_int,
+    represent_inner,
 };
 use super::utilities::{extract_fundamental_discriminant, floor, int_of};
 
@@ -100,12 +101,21 @@ pub fn round_two(t: &Poly) -> RoundTwo {
             "Round 2 requires an irreducible univariate polynomial over ZZ or QQ.",
         );
     }
+    round_two_over(t, None)
+}
+
+/// `round_two(K)` of an algebraic field.
+pub fn round_two_of_field(k: &Dom) -> RoundTwo {
+    round_two_over(&minpoly_of_field(k), Some(k))
+}
+
+fn round_two_over(t: &Poly, field: Option<&Dom>) -> RoundTwo {
     let (t, _) = t.make_monic_over_integers_by_scaling_roots();
     let n = t.degree(0).unwrap_or(0);
     let d = integer(&t.discriminant().as_expr());
     let modulus = d.abs();
     let (_, mut primes) = extract_fundamental_discriminant(&d);
-    let theta = PowerBasis::new(&t);
+    let theta = field.map_or_else(|| PowerBasis::new(&t), PowerBasis::of_field);
     let whole = Module::Power(theta.clone());
     let mut h = whole.whole_submodule();
     let mut radical = None;

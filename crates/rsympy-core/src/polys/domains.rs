@@ -24,7 +24,9 @@ use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
 
+use super::algebraic::{AlgebraicNumber, Coeffs, Source};
 use super::numberfields;
+use super::poly::Poly;
 use super::polyutils::{expr_from_dict, not_a_coeff};
 
 /// An expression as a generator or as an element of EX.
@@ -212,7 +214,7 @@ impl ExOps for CoreOps {
 
     fn below_zero(&self, k: &Dom, a: &El) -> Option<bool> {
         let supported = match k {
-            Dom::Alg(field) => unwrap(&field.ext).is_comparable(),
+            Dom::Alg(field) => alg_root(field).is_comparable(),
             Dom::Poly(r) | Dom::Frac(r) => match unwrap_all(&r.symbols).as_slice() {
                 // zero equivalence is assured for one transcendental number
                 [x] => {
@@ -279,9 +281,8 @@ pub fn name(k: &Dom) -> String {
     match k {
         Dom::Poly(r) => format!("{}[{}]", name(&r.domain), symbols(r)),
         Dom::Frac(r) => format!("{}({})", name(&r.domain), symbols(r)),
-        // (str(ext) is that of ext.as_expr(), which expands)
         Dom::Alg(a) => {
-            let ext = unwrap(&a.ext).expand(true, &Hints::default());
+            let ext = unwrap(&a.ext);
             format!("QQ<{ext}>")
         }
         k => k.name(),
@@ -400,7 +401,7 @@ fn alg_powers(k: &AlgField) -> Vec<Expr> {
     let powers = k.powers.get_or_init(|| {
         let hints = Hints::default();
         // K.ext.as_expr()
-        let gen_ = unwrap(&k.ext).expand(true, &hints);
+        let gen_ = alg_root(k).expand(true, &hints);
         let degree = k.modulus.len() - 1;
         if gen_.is_Add() {
             return wrap_all(&numberfields::powers_of_sum(&gen_, degree));
@@ -582,7 +583,7 @@ fn alg_from_sympy(k: &Dom, f: &AlgField, e: &Expr) -> El {
             e,
             k,
             &f.modulus,
-            &unwrap(&f.ext),
+            &alg_root(f),
         ))
     })
 }
@@ -763,26 +764,52 @@ fn field_rebuild(
 // ---------------------------------------------------------------------------
 // algebraic fields
 
+/// `K.ext.root`: what generates the field.
+pub fn alg_root(k: &AlgField) -> Expr {
+    unwrap(&k.ext).arg(0).clone()
+}
+
 /// `QQ.algebraic_field(*ext)`.
 pub fn algebraic_field(ext: &[Expr]) -> Dom {
+    algebraic_field_named(ext, None)
+}
+
+/// `QQ.algebraic_field(*ext, alias=alias)`.
+pub fn algebraic_field_named(ext: &[Expr], alias: Option<Expr>) -> Dom {
+    let alias = alias.or_else(|| match ext {
+        [e] => AlgebraicNumber::of(e).and_then(|a| a.alias.clone()),
+        _ => None,
+    });
     let (g, root) = numberfields::to_number_field(ext);
     let mut g = g.rep;
     if !g.dom.is_qq() {
         g = g.convert(&Dom::QQ);
     }
-    field_with(ext, &root, g.rep)
+    field_with(ext, &root, g.rep, alias)
 }
 
 /// `QQ.algebraic_field((minpoly, root))`.
 pub fn algebraic_field_of(modulus: Vec<El>, root: &Expr) -> Dom {
-    field_with(std::slice::from_ref(root), root, modulus)
+    field_with(std::slice::from_ref(root), root, modulus, None)
 }
 
-fn field_with(ext: &[Expr], root: &Expr, modulus: Vec<El>) -> Dom {
+fn field_with(ext: &[Expr], root: &Expr, modulus: Vec<El>, alias: Option<Expr>) -> Dom {
+    let minpoly = Poly {
+        rep: super::DMP::new(modulus.clone(), &Dom::QQ, 0),
+        gens: vec![crate::symbol::dummy(Some("x"), &[])],
+        pure: true,
+    };
+    let source = Source::Pair(minpoly, root.clone());
+    field_of(ext, &AlgebraicNumber::new(source, Coeffs::Root, alias))
+}
+
+/// The field with this `ext`, which came from `orig_ext`.
+pub fn field_of(orig_ext: &[Expr], ext: &AlgebraicNumber) -> Dom {
+    let modulus = ext.minpoly.rep.convert(&Dom::QQ).rep;
     Dom::Alg(Arc::new(AlgField {
         ops: &OPS,
-        orig_ext: wrap_all(ext),
-        ext: wrap(root),
+        orig_ext: wrap_all(orig_ext),
+        ext: wrap(&ext.expr()),
         modulus,
         powers: Default::default(),
     }))

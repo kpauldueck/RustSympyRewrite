@@ -45,7 +45,7 @@ pub(super) const METHODS: &[Method] = &[
 
 /// A limit given to `Sum(f, *symbols)`: a Python list or tuple may hold
 /// `None`.
-fn limit(o: &Obj) -> Limit {
+pub(super) fn limit(o: &Obj) -> Limit {
     let items = match o {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),

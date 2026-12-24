@@ -1054,3 +1054,28 @@ pub(super) fn isqrt(n: &Obj) -> Obj {
         Obj::Int,
     )
 }
+
+/// `AppliedUndef(*args)`, the class itself: an application of a function
+/// that has no name.
+fn applied_undef(target: &str, args: Args) -> Result<Obj, Args> {
+    if target != "sympy.core.function.AppliedUndef" || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let v: Vec<Obj> = args.pos.iter().map(super::eval::sympify).collect();
+    if v.iter().any(|a| matches!(a, Obj::UndefFunction(_))) {
+        type_error("Invalid argument: expecting an expression, not UndefinedFunction");
+    }
+    let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
+    if v.iter()
+        .any(|a| a.has_cls(crate::generated::ClassId::Float))
+    {
+        not_ported("AppliedUndef of a Float");
+    }
+    let class = crate::generated::ClassId::AppliedUndef;
+    Ok(Obj::Expr(crate::construct::raw(class, v)))
+}
+
+pub(super) const AREA: super::areas::Area = super::areas::Area {
+    call: applied_undef,
+    ..super::areas::Area::NONE
+};

@@ -3634,6 +3634,22 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // AlgebraicNumber
+    PrintInfo {
+        repr_print: "_print_AlgebraicNumber",
+        latex_print: "_print_AlgebraicNumber",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IndexedIntegral
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Integral",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CharacteristicCurveFunction
     PrintInfo {
         repr_print: "_print_Function",

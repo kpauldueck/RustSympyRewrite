@@ -3,6 +3,7 @@
 //! the functions of `polytools`. The algorithms are in the crate
 //! `rsympy-poly`.
 
+pub mod algebraic;
 pub mod constructor;
 pub mod dmp;
 pub mod domains;

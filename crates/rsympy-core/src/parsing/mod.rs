@@ -29,6 +29,7 @@ pub(crate) mod numberfields;
 mod poly_dense;
 mod polyobj;
 pub(crate) mod routes;
+pub(crate) mod routes_algebraic;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;

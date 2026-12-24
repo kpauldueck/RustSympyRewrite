@@ -473,6 +473,8 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "_print_Function",
     "_print_Function",
     "_print_Integral",
+    "_print_AlgebraicNumber",
+    "_print_Integral",
     "_print_Function",
     "_print_Function",
     "_print_Function",
