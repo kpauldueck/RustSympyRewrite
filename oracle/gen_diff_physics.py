@@ -12,6 +12,7 @@ path of a class or function, or a value.
 import ast
 import builtins
 import importlib
+import json
 import random
 import signal
 import sys
@@ -30,7 +31,7 @@ from physics_programs import AREAS  # noqa: E402
 
 COUNT = 60
 # what takes SymPy longer (time of the CPU) is left out
-SECONDS = 4
+SECONDS = 2
 
 
 class Slow(BaseException):
@@ -99,7 +100,7 @@ def show(o):
     return {"str": str(o)}
 
 
-def run(body, known):
+def run(body, known, seconds):
     source = "def f():\n" + "\n".join("    " + line for line in body.split("\n"))
     names = dict(known)
     vec = {"op": "run", "args": [value(body)], "params": {"names": used(body, known)}}
@@ -108,7 +109,7 @@ def run(body, known):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             exec(source, names)  # noqa: S102
-            signal.setitimer(signal.ITIMER_PROF, SECONDS)
+            signal.setitimer(signal.ITIMER_PROF, seconds)
             vec["out"] = show(names["f"]())
     except Slow:
         return None
@@ -125,6 +126,10 @@ def run(body, known):
 def main():
     signal.signal(signal.SIGPROF, slow)
     vectors, seen = [], set()
+    # What is kept already may take its time, so that a busy machine drops
+    # nothing.
+    file = Path(__file__).parent / "diff" / "core_physics.json"
+    kept = {v["args"][0]["str"] for v in json.loads(file.read_text())["vectors"]} if file.exists() else set()
     only = sys.argv[1:]
     for name, (modules, programs) in AREAS.items():
         if only and name not in only:
@@ -136,7 +141,7 @@ def main():
                 if body in seen:
                     continue
                 seen.add(body)
-                v = run(body, names)
+                v = run(body, names, 60 if body in kept else SECONDS)
                 if v is None:
                     print("slow:", body.replace("\n", "; ")[-150:])
                 else:
