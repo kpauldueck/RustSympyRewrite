@@ -375,13 +375,14 @@ impl Kane<'_> {
         nonlin_vars.extend(qdot.items());
         nonlin_vars.retain(|x| dy_syms.contains(x));
         if !nonlin_vars.is_empty() {
+            let nonlin_vars: Vec<String> = nonlin_vars.iter().map(V::str).collect();
             raise(
                 ErrorKind::ValueError,
                 format!(
-                    "The provided kinematic differential equations are nonlinear in {}. They \
+                    "The provided kinematic differential equations are nonlinear in [{}]. They \
                      must be linear in the generalized speeds and derivatives of the \
                      generalized coordinates.",
-                    v(nonlin_vars).repr()
+                    nonlin_vars.join(", ")
                 ),
             );
         }
@@ -548,11 +549,11 @@ impl Kane<'_> {
                 for j in 0..o {
                     let tmp_vel = zero_uaux(partials[0][j].clone());
                     let tmp_ang = zero_uaux(dot(&inertia, &partials[1][j]));
-                    for k in 0..o {
+                    for (k, (vel, ang)) in partials[0].iter().zip(&partials[1]).enumerate() {
                         // translational
-                        add(&mm, at(j, k), &mass * dot(&tmp_vel, &partials[0][k]));
+                        add(&mm, at(j, k), &mass * dot(&tmp_vel, vel));
                         // rotational
-                        add(&mm, at(j, k), dot(&tmp_ang, &partials[1][k]));
+                        add(&mm, at(j, k), dot(&tmp_ang, ang));
                     }
                     let j_ = v(j as i64);
                     add(&non_mm, j_.clone(), dot(&inertial_force, &partials[0][j]));
@@ -565,8 +566,8 @@ impl Kane<'_> {
                 let inertial_force = dt(&mass) * vel + &mass * acc;
                 for j in 0..o {
                     let temp = zero_uaux(partials[0][j].clone());
-                    for k in 0..o {
-                        add(&mm, at(j, k), &mass * dot(&temp, &partials[0][k]));
+                    for (k, vel) in partials[0].iter().enumerate() {
+                        add(&mm, at(j, k), &mass * dot(&temp, vel));
                     }
                     add(&non_mm, v(j as i64), dot(&inertial_force, &partials[0][j]));
                 }

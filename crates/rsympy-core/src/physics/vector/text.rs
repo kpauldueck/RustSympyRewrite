@@ -5,7 +5,8 @@ use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::V;
 
 /// Appends `" + coefficient<times>symbol"`, without a coefficient of 1 and
-/// with the sign of a negative one in front; nothing if it is 0.
+/// with the sign of a negative one in front; nothing if it is 0. `print`
+/// gives the text of a coefficient; a sum gets parentheses.
 pub(super) fn term(
     out: &mut String,
     coefficient: &V,
@@ -19,7 +20,8 @@ pub(super) fn term(
         out.push_str(&format!(" - {symbol}"));
     } else if *coefficient != 0 {
         let mut arg_str = print(&coefficient.0);
-        if matches!(&coefficient.0, Obj::Expr(e) if e.is_cls(C::Add)) {
+        // (over several lines `print` has drawn them already)
+        if !arg_str.contains('\n') && matches!(&coefficient.0, Obj::Expr(e) if e.is_cls(C::Add)) {
             arg_str = format!("({arg_str})");
         }
         let (sign, arg_str) = match arg_str.strip_prefix('-') {

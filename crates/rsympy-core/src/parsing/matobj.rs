@@ -1209,6 +1209,11 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
+                // (`scalar_mul`, for what is no `Collection`)
+                Obj::None if op == Kind::Mult => raise(
+                    ErrorKind::SympifyError,
+                    "cannot sympify object of type 'NoneType'",
+                ),
                 Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Set(_) | Obj::Dict(_) => {
                     // *: a sequence is repeated by a number only
                     type_error("unsupported operand type(s) for a matrix");
@@ -1625,8 +1630,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
     };
     if let Obj::Entry(e) = o {
         let cls = matrix_class(e.target).expect("a matrix class");
-        return class_method(cls, name, args)
-            .unwrap_or_else(|_| not_ported(format!("{}.{name}", cls.name())));
+        return class_method(cls, name, args).unwrap_or_else(|mut args| {
+            // `Matrix.solve(A, b)` is `A.solve(b)`
+            if !args.pos.first().is_some_and(is_matrix) {
+                not_ported(format!("{}.{name}", cls.name()));
+            }
+            let m = args.pos.remove(0);
+            method(&m, name, args.pos, args.kw)
+        });
     }
     let m = matrix(o).expect("a matrix");
     if is_missing(m.cls, name) {
@@ -2395,7 +2406,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if args.take("evaluate").is_some_and(|v| !v.truthy()) || !args.kw.is_empty() {
                 not_ported("diff of a matrix with options");
             }
-            let vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            let mut vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            if vars.is_empty() {
+                // by its only free symbol
+                vars = m.free_symbols();
+                if vars.len() != 1 {
+                    not_ported("diff of a matrix without variables");
+                }
+            }
             let simple = |e: &Expr| {
                 e.is_Symbol()
                     || e.is_Integer()
@@ -2403,7 +2421,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Derivative)
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
-            if vars.is_empty() || !vars.iter().all(simple) {
+            if !vars.iter().all(simple) {
                 not_ported("diff of a matrix with these variables");
             }
             wrap(m.applyfunc(&mut |e| crate::derivative::diff(e, &vars)))

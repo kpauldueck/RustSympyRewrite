@@ -3,7 +3,6 @@
 
 use std::rc::Rc;
 
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
@@ -305,12 +304,12 @@ pub(crate) fn render(o: &Obj, printer: &PrettyPrinter) -> String {
     for (a, b, c) in &ar {
         let pair = format!("{}{bar}{}", doprint(b), doprint(c));
         text::term(&mut out, a, &pair, " ", &|x| match x {
-            // (`term` adds the parentheses, as tall as one line)
+            // (`term` adds the parentheses, but not to several lines)
             Obj::Expr(e) if e.is_Add() => {
                 let sum = printer.print(e);
                 match sum.height() {
                     1 => sum.text(),
-                    _ => not_ported("Dyadic._pretty: a sum of several lines"),
+                    _ => sum.parens(printer.sym).text(),
                 }
             }
             x => doprint(&v(x)),
