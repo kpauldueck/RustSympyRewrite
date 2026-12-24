@@ -265,11 +265,7 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     } else if obj.as_expr().is_some_and(crate::tensor::is_array) {
         eval::type_error("immutable N-dim array");
     } else if let Obj::Dict(d) = obj {
-        let mut d = d.borrow_mut();
-        match d.iter_mut().find(|(k, _)| eval::py_eq(k, index)) {
-            Some((_, v)) => *v = value.clone(),
-            None => d.push((index.clone(), value.clone())),
-        }
+        super::protocol::dict_set(d, index, value.clone());
     } else if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
     } else if super::routes_roots::set_subscript(obj, index, value) {

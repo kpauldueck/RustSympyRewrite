@@ -1778,7 +1778,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                         None => d.push((k, v)),
                     }
                 }
-                Obj::Dict(Rc::new(d.into()))
+                Obj::Dict(Rc::new(RefCell::new(d.into())))
             }
             _ => type_error("dict expected at most 1 argument"),
         },

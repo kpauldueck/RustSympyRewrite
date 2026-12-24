@@ -1355,7 +1355,7 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
 }
 
 /// The items of a `dict`, which several may hold.
-type SharedDict = Rc<RefCell<Vec<(Obj, Obj)>>>;
+type SharedDict = Rc<RefCell<crate::parsing::pydict::PyDict>>;
 
 thread_local! {
     /// The dicts in which code ran `from sympy import *`.

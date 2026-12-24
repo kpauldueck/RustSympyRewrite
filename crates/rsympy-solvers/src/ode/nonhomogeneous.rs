@@ -555,5 +555,5 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         let set = set.into_iter().map(Obj::Expr).collect();
         d.push((Obj::str("trialset"), Obj::Set(Rc::new(set))));
     }
-    Ok(Obj::Dict(Rc::new(RefCell::new(d))))
+    Ok(Obj::Dict(Rc::new(RefCell::new(d.into()))))
 }
