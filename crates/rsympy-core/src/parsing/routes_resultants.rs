@@ -606,7 +606,7 @@ fn route_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         m.expect("required")
     };
     let path = r.path();
-    Ok(match (&*path, name) {
+    Ok(match (path, name) {
         (DIXON, "get_dixon_polynomial") => {
             args.bind::<0>([], 0);
             dixon_polynomial(r)
