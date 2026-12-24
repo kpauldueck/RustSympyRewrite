@@ -1369,7 +1369,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     29,
-    2374
+    2375
   ],
   "polys/domains/tests/test_polynomialring.py": [
     0,
@@ -1437,7 +1437,7 @@
   ],
   "polys/numberfields/tests/test_basis.py": [
     0,
-    177
+    180
   ],
   "polys/numberfields/tests/test_galoisgroups.py": [
     0,
@@ -1448,32 +1448,32 @@
     1132
   ],
   "polys/numberfields/tests/test_modules.py": [
-    0,
-    98
+    24,
+    433
   ],
   "polys/numberfields/tests/test_numbers.py": [
     0,
     120
   ],
   "polys/numberfields/tests/test_primes.py": [
-    0,
-    141
+    6,
+    412
   ],
   "polys/numberfields/tests/test_subfield.py": [
     1,
     198
   ],
   "polys/numberfields/tests/test_utilities.py": [
-    1,
-    102
+    7,
+    140
   ],
   "polys/tests/test_appellseqs.py": [
     5,
     223
   ],
   "polys/tests/test_constructor.py": [
-    3,
-    279
+    6,
+    284
   ],
   "polys/tests/test_densearith.py": [
     49,
@@ -1501,7 +1501,7 @@
   ],
   "polys/tests/test_factortools.py": [
     18,
-    1189
+    1259
   ],
   "polys/tests/test_fields.py": [
     17,
@@ -1525,7 +1525,7 @@
   ],
   "polys/tests/test_modulargcd.py": [
     0,
-    401
+    406
   ],
   "polys/tests/test_monomials.py": [
     10,
@@ -1549,7 +1549,7 @@
   ],
   "polys/tests/test_polyclasses.py": [
     5,
-    274
+    307
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1569,7 +1569,7 @@
   ],
   "polys/tests/test_polytools.py": [
     152,
-    5463
+    5464
   ],
   "polys/tests/test_polyutils.py": [
     9,
@@ -1589,11 +1589,11 @@
   ],
   "polys/tests/test_ring_series.py": [
     0,
-    1859
+    1862
   ],
   "polys/tests/test_rings.py": [
-    63,
-    2326
+    66,
+    2329
   ],
   "polys/tests/test_rootisolation.py": [
     23,
@@ -2197,7 +2197,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    20071
+    20073
   ],
   "utilities/tests/test_wester.py": [
     216,

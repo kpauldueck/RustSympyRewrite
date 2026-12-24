@@ -538,6 +538,10 @@ impl DMP {
 
     /// (`c` is an element of the domain.)
     pub fn sub_ground(&self, c: &El) -> DMP {
+        if self.lev == 0 && !c.truthy() {
+            // (a mistake of SymPy: `dmp_ground(0, -1)` is a list)
+            raise(ErrorKind::TypeError, "bad operand type for unary -: 'list'");
+        }
         self.per(dmp_sub_ground(&self.rep, c, self.lev, &self.dom))
     }
 

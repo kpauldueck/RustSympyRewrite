@@ -25,12 +25,13 @@ sys.path.insert(0, str(HERE / "suite"))
 import codec  # noqa: E402
 import exprenc  # noqa: E402
 from slow import Slow, SlowList  # noqa: E402
-from sympy import FF, QQ, ZZ, Poly, symbols  # noqa: E402
+from sympy import FF, QQ, ZZ, I, Integer, Poly, Rational, ring, sqrt, symbols  # noqa: E402
 from sympy.polys.matrices import DomainMatrix  # noqa: E402
 from sympy.polys.numberfields.basis import round_two  # noqa: E402
 from sympy.polys.numberfields.exceptions import ClosureFailure  # noqa: E402
 from sympy.polys.numberfields.modules import PowerBasis, to_col  # noqa: E402
 from sympy.polys.numberfields.primes import prime_decomp  # noqa: E402
+from sympy.polys.polyclasses import ANP  # noqa: E402
 
 M = "sympy.polys.matrices."
 N = "sympy.polys.numberfields."
@@ -269,7 +270,41 @@ def numbers(o):
     o.add(N + "utilities.supplement_a_subspace", a)
 
 
-AREAS = [(matrices, 12), (integers, 14), (modules, 9), (rings, 22), (numbers, 20)]
+def anps(o):
+    """The elements of a number field, alone and in a ring over the field."""
+    t = R.choice([x**2 - 2, x**2 + 1, x**2 + x + 1, x**3 - 2, x**2 - 1, x**3 - 3*x + 1])
+    mod = [QQ(int(c)) for c in Poly(t, x).all_coeffs()]
+
+    def anp():
+        rep = [QQ(R.randint(-4, 4), R.randint(1, 3)) for _ in range(R.randint(0, len(mod) - 1))]
+        return ANP(rep, mod, QQ)
+
+    a, b = anp(), anp()
+    ints = ANP(a.to_list(), [ZZ(int(c)) for c in mod], QQ)
+    c = R.choice([0, 1, -2, 7, QQ(3, 2), Integer(2), Rational(1, 3), 0.5, "1", None, x])
+    for sign in ("+", "-", "*", "/", "%", "=="):
+        o.add(sign, a, b)
+        o.add(sign, a, c)
+        o.add(sign, c, a)
+    o.add("==", a, ints)
+    o.add("+", ints, b)
+    o.add("//", a, b)
+    o.add("neg", a)
+    o.add("**", a, R.choice([0, 1, 2, 3, 5, -1, -2, Integer(2), b]))
+    o.add("==", a, ANP(a.to_list(), [*mod, QQ(1)], QQ))
+    if t in (x**2 - 2, x**2 + 1):
+        k = QQ.algebraic_field(sqrt(2) if t == x**2 - 2 else I)
+        ring_, u, v = ring("u v", k)
+        p = R.choice([ring_(a), u*a + v, u*0, u*v + 1, ring_(1)])
+        for sign in ("+", "-", "*", "=="):
+            o.add(sign, a, p)
+            o.add(sign, p, a)
+            o.add(sign, p, b)
+        o.add("sympy.polys.polytools.Poly", a, x, domain=k)
+        o.add(".convert", k, a)
+
+
+AREAS = [(anps, 25), (matrices, 12), (integers, 14), (modules, 9), (rings, 22), (numbers, 20)]
 
 
 def main():

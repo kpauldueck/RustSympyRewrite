@@ -124,6 +124,7 @@ fn of_poly(p: &Poly, opt: &Options, pure: bool) -> Poly {
 fn construct(rep: &Obj, opt: &Options, pure: bool) -> Poly {
     let domain_element = match rep {
         Obj::Dmp(_) => true,
+        Obj::Py(p) => p.class() == super::numberfields::ANP,
         Obj::Elem(e) => !matches!(e.0, Dom::QQ | Dom::RR(_) | Dom::CC(_)),
         _ => false,
     };
@@ -805,7 +806,9 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "make_monic_over_integers_by_scaling_roots" => {
             none();
             let (t, c) = p.make_monic_over_integers_by_scaling_roots();
-            pair(node(t), x(c))
+            // (a polynomial that is monic already comes with `ZZ.one`)
+            let same = p.rep.is_monic() && p.dom().is_zz();
+            pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
         _ => not_ported(format!("the method Poly.{name}")),
