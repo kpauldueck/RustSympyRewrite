@@ -1299,6 +1299,9 @@ type SharedDict = Rc<RefCell<Vec<(Obj, Obj)>>>;
 thread_local! {
     /// The dicts in which code ran `from sympy import *`.
     static STARRED: RefCell<Vec<SharedDict>> = const { RefCell::new(Vec::new()) };
+    /// What the name of a function was before the `def` whose decorators are
+    /// being called.
+    static DEFINED: std::cell::Cell<Option<Obj>> = const { std::cell::Cell::new(None) };
     /// What `var` bound since a [`Session`] looked.
     static INJECTED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
 }
@@ -1848,10 +1851,13 @@ impl Code {
         let decorators = node.children("decorator_list");
         // (they are evaluated from the first, and called from the last)
         let decorators: Vec<Obj> = decorators.iter().map(|d| self.eval(d)).collect();
+        let name = node.get("name").str().expect("a name");
         for d in decorators.iter().rev() {
+            let before = DEFINED.replace(self.0.own(name));
             v = eval::call(d, vec![v], vec![]);
+            DEFINED.set(before);
         }
-        self.assign_name(node.get("name").str().expect("a name"), v);
+        self.assign_name(name, v);
     }
 
     fn assign_name(&mut self, name: &str, v: Obj) {

@@ -119,6 +119,12 @@ pub trait PyObject {
     /// `a == b` in Python.
     fn eq(&self, other: &Obj) -> bool;
 
+    /// `a is b` of two equal objects, where that can be told.
+    fn same(&self, other: &Obj) -> Option<bool> {
+        let _ = other;
+        None
+    }
+
     /// `bool(obj)`.
     fn truthy(&self) -> bool {
         not_ported(format!("bool() of a {}", self.class()))

@@ -654,6 +654,7 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 
 /// A class attribute as `obj.name` gives it.
 pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
+    multidispatch::get(&v, me, class);
     match &v {
         Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
         Obj::Run(p) => match &**p {
@@ -669,6 +670,7 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
 
 /// A class attribute as `cls.name` gives it.
 fn unbound(v: Obj, class: &Obj) -> Obj {
+    multidispatch::get(&v, &Obj::None, class);
     match &v {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),

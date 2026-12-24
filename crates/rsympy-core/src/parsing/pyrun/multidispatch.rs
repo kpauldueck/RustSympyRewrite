@@ -457,11 +457,17 @@ pub(super) fn decorate(n: &Native, f: Obj) -> Obj {
             let Obj::Lambda(function) = &f else {
                 not_ported("dispatching this object")
             };
-            if function.parameters().iter().any(|p| p == "self") {
-                // (it looks into the class body for the method so far)
-                not_ported("dispatch() of a method");
-            }
             let name = Obj::str(&function.name);
+            if function.parameters().iter().any(|p| p == "self") {
+                // (what this name is so far where the function is defined)
+                let d = super::DEFINED.take().unwrap_or_else(|| {
+                    let args = Args::new(vec![name.clone()], vec![]);
+                    call(METHOD_DISPATCHER, &args).expect("a class of this module")
+                });
+                let on = vec![("on_ambiguity".into(), callback.clone())];
+                dispatch::method(&d, "add", vec![types.clone(), f.clone()], on);
+                return d;
+            }
             let kept = |v: &(Obj, Obj)| eval::py_eq(&v.0, &name).then(|| v.1.clone());
             let kept = namespace.borrow().iter().find_map(kept);
             let d = kept.unwrap_or_else(|| {
@@ -618,6 +624,16 @@ pub(super) fn call_of(f: &Obj, me: &Obj, args: &Args) -> Option<Obj> {
     d.set("obj", me.clone());
     d.set("cls", class);
     Some(call_method(d, args.clone()))
+}
+
+/// `MethodDispatcher.__get__(me, class)`, which returns the dispatcher.
+pub(super) fn get(f: &Obj, me: &Obj, class: &Obj) {
+    if let Some(d) = dispatcher(f)
+        && d.is(METHOD_DISPATCHER)
+    {
+        d.set("obj", me.clone());
+        d.set("cls", class.clone());
+    }
 }
 
 /// `MethodDispatcher.__call__`.

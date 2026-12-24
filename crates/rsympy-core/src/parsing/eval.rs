@@ -9,6 +9,7 @@
 //! whose result it does not know.
 
 use rsympy_num::Int;
+use rsympy_poly::Dom;
 
 use crate::construct::raw;
 use crate::containers;
@@ -385,6 +386,24 @@ impl<T: Names> Evaluator<'_, T> {
                 return answer;
             }
         }
+        let place = || {
+            let place = node.child("func").borrow().child("value");
+            let place = place.borrow();
+            (place.kind == Kind::Name).then(|| place.get("id").str().expect("Name.id").to_string())
+        };
+        // (the elements do not change here: the variable gets a new one)
+        if let Some((obj, name)) = &of
+            && kwargs.is_empty()
+            && let Some(changes) = Changes::of(obj, name)
+            && let Some(id) = place()
+        {
+            drop(func);
+            let (new, answer) = changes.made(obj, name, args);
+            if !self.names.change(&id, new) {
+                not_ported(format!("{name}() here"));
+            }
+            return answer;
+        }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
@@ -411,6 +430,62 @@ impl<T: Names> Evaluator<'_, T> {
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
+        }
+    }
+}
+
+/// A method that changes the object it belongs to, where the object is one
+/// that does not change here.
+enum Changes {
+    /// `PolyElement.imul_num` and the like.
+    Element,
+    /// `RegularPolygon.spin`.
+    Polygon,
+}
+
+impl Changes {
+    fn of(obj: &Obj, name: &str) -> Option<Changes> {
+        match (obj, name) {
+            (Obj::Elem(e), "imul_num" | "_iadd_monom" | "_iadd_poly_monom") if e.0.is_poly() => {
+                let p = e.1.as_poly();
+                // (the generators stay as they are)
+                (!p.ring.gens().contains(p)).then_some(Changes::Element)
+            }
+            (Obj::Expr(e), "spin") if e.is_cls(C::RegularPolygon) => Some(Changes::Polygon),
+            _ => None,
+        }
+    }
+
+    /// The changed object, and what the method returns. The object has no
+    /// other place than its variable and this argument.
+    fn made(&self, obj: &Obj, name: &str, mut args: Vec<Obj>) -> (Obj, Obj) {
+        let holders = match obj {
+            Obj::Elem(e) => std::rc::Rc::strong_count(e),
+            Obj::Expr(e) => e.holders(),
+            _ => unreachable!("one of these"),
+        };
+        if holders != 2 {
+            not_ported(format!("{name}() of an object with two names"));
+        }
+        match (self, obj) {
+            (Changes::Polygon, Obj::Expr(e)) => {
+                let [angle] = Args::new(std::mem::take(&mut args), vec![]).bind(["angle"], 1);
+                let angle = sympify(&angle.expect("required"));
+                let Obj::Expr(angle) = angle else {
+                    not_ported("an angle of this type");
+                };
+                (Obj::Expr(crate::geometry::polygon::spun(e, &angle)), Obj::None)
+            }
+            _ => {
+                let new = super::dispatch::method(obj, name, args, vec![]);
+                match (&new, obj) {
+                    (Obj::None, Obj::Elem(e)) => {
+                        let zero = e.1.as_poly().ring.zero();
+                        (polyobj::poly_elem(zero), Obj::None)
+                    }
+                    _ => (new.clone(), new),
+                }
+            }
         }
     }
 }
@@ -1720,6 +1795,17 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         // (SymPy has one name for each infinity, `ninf`)
         (Obj::Float(x), Obj::Float(_)) if x.is_infinite() => true,
         (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
+        (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), _) if !x.eq(b) => false,
+        (Obj::Py(x), Obj::Py(_)) => x.same(b).unwrap_or_else(|| {
+            not_ported("whether two equal Python objects are the same object")
+        }),
+        (Obj::Domain(x), Obj::Domain(y)) if x != y => false,
+        // (there is one of each)
+        (Obj::Domain(Dom::Ext(x)), Obj::Domain(Dom::Ext(y))) => std::sync::Arc::ptr_eq(x, y),
+        (Obj::Domain(Dom::ZZ | Dom::QQ | Dom::ZZI | Dom::QQI), Obj::Domain(_)) => true,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ if super::pyrun::same_class(a, b) => true,
