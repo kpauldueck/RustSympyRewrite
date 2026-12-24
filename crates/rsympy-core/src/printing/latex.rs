@@ -663,13 +663,6 @@ impl LatexPrinter {
                 }
                 format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
             }
-            "_print_frac" => with_exp(
-                format!(
-                    r"\operatorname{{frac}}{{\left({}\right)}}",
-                    self.print(arg(e, 0))
-                ),
-                exp,
-            ),
             "_print_udivisor_sigma" => {
                 let mut tex = with_exp(r"\sigma^*".to_string(), exp);
                 if let Some(k) = e.args().get(1) {

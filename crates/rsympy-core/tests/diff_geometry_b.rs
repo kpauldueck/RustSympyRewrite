@@ -103,7 +103,7 @@ fn equal(a: &Obj, b: &Obj) -> bool {
 
 #[test]
 fn geometry_b_matches_sympy() {
-    run_partial("geometry_b", 78, |v| {
+    run_partial("geometry_b", 31, |v| {
         let eval = |i| parse_expr_with(v.str(i), Some(locals()), &[], None, true);
         match v.op.as_str() {
             "eval" => value(&eval(0)),

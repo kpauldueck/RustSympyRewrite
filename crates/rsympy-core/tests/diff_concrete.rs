@@ -129,11 +129,18 @@ fn dispatch(v: &Vector) -> Value {
             return Value::Tuple(flat.collect());
         }
         "combsimp" => rsympy_core::simplify::combsimp::combsimp(&e()),
-        "factor_sum" => sums::factor_sum(&e(), &[]),
-        "sum_add" => sums::sum_add(&e(), &v.expr(1), small(v, 2) as u8),
+        "factor_sum" => sums::factor_sum(&e()),
+        "sum_add" => {
+            let by = if small(v, 2) == 0 {
+                sums::CombineBy::Limits
+            } else {
+                sums::CombineBy::Functions
+            };
+            sums::sum_add(&e(), &v.expr(1), by)
+        }
         "sum_combine" => {
             let s_t: Vec<Expr> = (0..v.args.len()).map(|i| v.expr(i)).collect();
-            sums::sum_combine(&s_t)
+            sums::sum_combine(s_t)
         }
         "guess" => {
             let flags = &v.params["flags"];
@@ -160,5 +167,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn concrete_matches_sympy() {
-    run_partial("concrete", 178, dispatch);
+    run_partial("concrete", 94, dispatch);
 }

@@ -1815,7 +1815,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "inverse" => {
+        Obj::Method(m) if matches!(m.0, Obj::Entry(_)) && m.1 == "inverse" => {
             super::routes_trig::class_inverse(&m.0, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {

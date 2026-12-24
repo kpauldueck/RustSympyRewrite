@@ -437,7 +437,7 @@ pub fn normal_lines(e: &Expr, p: &Expr, prec: Option<i64>) -> Vec<Expr> {
         );
     }
     let xsol =
-        deps::real_roots(&xeq, &x).unwrap_or_else(|| deps::nsort_real(deps::solve_one(&xeq, &x)));
+        deps::real_roots(&xeq, &x).unwrap_or_else(|| deps::nsort_real(&deps::solve_one(&xeq, &x)));
     let mut points: Vec<Expr> = xsol
         .iter()
         .map(|i| point::point2(i, &first(deps::solve_one(&eq.subs(&x, i), &y))))

@@ -136,6 +136,7 @@ pub mod sets;
 pub mod series;
 pub mod simplify;
 pub mod simptools;
+mod solver_calls;
 pub mod sqrtdenest;
 pub mod stats;
 pub mod strategies;

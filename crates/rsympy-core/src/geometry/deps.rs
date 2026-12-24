@@ -8,13 +8,15 @@
 use rsympy_num::{Int, Rational};
 
 use crate::basic::Pattern;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
+use crate::solver_calls;
+pub(crate) use crate::solver_calls::{nsort_real, solve_one, solve_tuples};
 
 /// `sqrt(x)`.
 pub(crate) fn sqrt(x: &Expr) -> Expr {
@@ -284,22 +286,34 @@ pub(crate) fn is_zero_matrix(m: &[Expr]) -> Option<bool> {
 // ---------------------------------------------------------------------------
 // solve
 
-/// The solution of equations (`== 0`) that are linear in `syms`, with
-/// rational coefficients: `None` if there is none.
+/// `solve(eqs, *syms, dict=True)[0]`, a value for each symbol; `None` if
+/// there is no solution.
 pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
-    let unknown = || -> ! { not_ported("solve: geometry") };
+    solve_simple(eqs, syms).unwrap_or_else(|| first_solution(eqs, syms))
+}
+
+fn first_solution(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
+    let sol = solver_calls::solve_dicts(eqs, syms).into_iter().next()?;
+    let value = |x: &Expr| sol.iter().find(|(k, _)| k == x).map(|(_, v)| v.clone());
+    let values: Option<Vec<Expr>> = syms.iter().map(value).collect();
+    Some(values.unwrap_or_else(|| not_ported("solve: a symbol without a value")))
+}
+
+/// [`solve_linear`] without the solvers, for equations that are linear in
+/// `syms` with rational coefficients; `None` for others.
+fn solve_simple(eqs: &[Expr], syms: &[Expr]) -> Option<Option<Vec<Expr>>> {
     if let [t] = syms
         && let Some(v) = super::conic::solve_quadratics(eqs, t)
     {
-        return v.map(|v| vec![v]);
+        return Some(v.map(|v| vec![v]));
     }
     let mut rows: Rows = Vec::new();
     for eq in eqs {
         let eq = eq.expand(true, &crate::functions::Hints::default());
-        let mut c = crate::linear::linear_coeffs(&eq, syms).unwrap_or_else(|| unknown());
+        let mut c = crate::linear::linear_coeffs(&eq, syms)?;
         let b = ops::neg(&c.pop().expect("the constant term"));
         if !c.iter().all(Expr::is_Rational) || !is_simple(&b) {
-            unknown();
+            return None;
         }
         c.push(b);
         rows.push(c);
@@ -310,36 +324,36 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     let (rows, pivots) = rref(rows);
     if pivots.contains(&n) {
         if !numbers {
-            unknown();
+            return None;
         }
-        return None;
+        return Some(None);
     }
     if pivots.len() < n {
         if pivots.is_empty() && n == 1 {
             // solve(0, t) and solve([0, 0], t) are []
-            return None;
+            return Some(None);
         }
-        unknown();
+        return None;
     }
     let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
-    Some((0..n).map(|i| expand(&rows[i][n])).collect())
+    Some(Some((0..n).map(|i| expand(&rows[i][n])).collect()))
 }
 
 /// [`solve_linear`] for equations with Floats: `solve` makes them fractions
 /// first, and the solution's numbers Floats again.
 pub(crate) fn solve_floats(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
-    let floats = eqs.iter().any(|e| e.has_cls(C::Float));
-    let eqs: Vec<Expr> = eqs.iter().map(rationalize).collect();
-    let nfloat = |v: Expr| {
-        if !floats {
-            return v;
+    if !eqs.iter().any(|e| e.has_cls(C::Float)) {
+        return solve_linear(eqs, syms);
+    }
+    let rational: Vec<Expr> = eqs.iter().map(rationalize).collect();
+    match solve_simple(&rational, syms) {
+        Some(None) => None,
+        Some(Some(v)) if v.iter().all(Expr::is_Number) => {
+            let nfloat = |v: &Expr| crate::numbers::float_of_number(v, rsympy_mpf::dps_to_prec(15));
+            Some(v.iter().map(nfloat).collect())
         }
-        if !v.is_Number() {
-            not_ported("nfloat: geometry");
-        }
-        crate::numbers::float_of_number(&v, rsympy_mpf::dps_to_prec(15))
-    };
-    Some(solve_linear(&eqs, syms)?.into_iter().map(nfloat).collect())
+        _ => first_solution(eqs, syms),
+    }
 }
 
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s. A
@@ -352,10 +366,11 @@ pub(crate) fn solve_dict(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)
             false => vec![e.clone()],
         })
         .collect();
-    solve_linear(&eqs, symbols)
-        .map(|v| symbols.iter().cloned().zip(v).collect())
-        .into_iter()
-        .collect()
+    match solve_simple(&eqs, symbols) {
+        Some(None) => vec![],
+        Some(Some(v)) => vec![symbols.iter().cloned().zip(v).collect()],
+        None => solver_calls::solve_dicts(&eqs, symbols),
+    }
 }
 
 /// `cancel(a/b).is_constant()` for two linear forms: whether one is a
@@ -388,28 +403,18 @@ pub(crate) fn solve_set(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<Expr>> {
     {
         return points;
     }
-    not_ported("solve: geometry")
-}
-
-/// `solve(eqs, symbols)` for two or more equations: a list of tuples.
-pub(crate) fn solve_tuples(_eqs: &[Expr], _symbols: &[Expr]) -> Vec<Vec<Expr>> {
-    not_ported("solve: geometry")
-}
-
-/// `solve(eq, symbol)`: the list of solutions.
-pub(crate) fn solve_one(_eq: &Expr, _symbol: &Expr) -> Vec<Expr> {
-    not_ported("solve: geometry")
+    solver_calls::solve_set(eqs, symbols)
 }
 
 /// `Poly(eq, x).real_roots()`; `None` where that raises `DomainError`,
 /// `PolynomialError` or `NotImplementedError`.
-pub(crate) fn real_roots(_eq: &Expr, _x: &Expr) -> Option<Vec<Expr>> {
-    not_ported("Poly.real_roots: geometry")
-}
-
-/// `polyutils._nsort(roots, separated=True)[0]`: the real roots, sorted.
-pub(crate) fn nsort_real(_roots: Vec<Expr>) -> Vec<Expr> {
-    not_ported("_nsort: geometry")
+pub(crate) fn real_roots(eq: &Expr, x: &Expr) -> Option<Vec<Expr>> {
+    let kinds = [
+        ErrorKind::DomainError,
+        ErrorKind::PolynomialError,
+        ErrorKind::NotImplementedError,
+    ];
+    catch_any(&kinds, || solver_calls::real_roots(eq, x)).ok()
 }
 
 /// `elliptic_e(m)`.

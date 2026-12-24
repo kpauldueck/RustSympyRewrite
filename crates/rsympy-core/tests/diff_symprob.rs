@@ -38,5 +38,5 @@ fn dispatch_vector(v: &Vector) -> Value {
 
 #[test]
 fn symbolic_probabilities_match_sympy() {
-    run_partial("symprob", 52, dispatch_vector);
+    run_partial("symprob", 0, dispatch_vector);
 }

@@ -483,5 +483,9 @@ fn eapply(func: fn(&Expr) -> Expr, e: &Expr, only_trigs: bool) -> Expr {
             ei.clone()
         }
     };
+    if let (C::BaseScalar, [index, system]) = (e.cls(), e.args()) {
+        // The rebuilt one loses its names.
+        return crate::vector::scalar::base_scalar(index, system, None, None);
+    }
     e.func(e.args().iter().map(apply).collect())
 }
