@@ -3,6 +3,8 @@
 //! `Function.class_key`, `Function._eval_evalf`, `UndefinedFunction` and
 //! `AppliedUndef`, and `WildFunction`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -230,6 +232,39 @@ pub fn application_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Optio
 /// message of `Relational.__bool__`'s `TypeError` is a
 /// `LazyExceptionMessage`, which has no such method.
 fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
+    if !keeps_values(h.class_id(), args) {
+        return eval_checked(h, args);
+    }
+    let key = (h.class_id(), args.to_vec());
+    if let Some(v) = VALUES.with_borrow(|m| m.get(&key).cloned()) {
+        return v;
+    }
+    let v = eval_checked(h, args);
+    VALUES.with_borrow_mut(|m| {
+        if m.len() >= 1000 {
+            m.clear();
+        }
+        m.insert(key, v.clone());
+    });
+    v
+}
+
+thread_local! {
+    /// What `eval` gave for the last arguments of [`keeps_values`].
+    static VALUES: RefCell<HashMap<(C, Vec<Expr>), Option<Expr>>> = RefCell::default();
+}
+
+/// Whether to keep the value of the function for these arguments: numbers
+/// that are no atoms, whose parts, sign and angle take an evaluation, and
+/// which these functions ask for again and again as they call each other.
+fn keeps_values(cls: C, args: &[Expr]) -> bool {
+    matches!(cls, C::Abs | C::Re | C::Im | C::Arg | C::Atan2)
+        && args.iter().any(|a| a.is_Add() || a.is_Mul())
+        && args.iter().all(Expr::is_number)
+}
+
+/// [`eval_cached`] without the cache.
+fn eval_checked<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
     match crate::error::catch(|| h.eval(args)) {
         Ok(v) => v,
         Err(e)
