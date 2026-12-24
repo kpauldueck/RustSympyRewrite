@@ -1801,6 +1801,9 @@ impl Code {
                     (self.eval(&value), None)
                 };
                 let index = self.eval(&node.child("slice"));
+                if matches!(o, Obj::Elem(_)) {
+                    return self.set_term(&value, o, &index, &v);
+                }
                 methods::set_item(&o, &index, v);
                 if let Some((whole, row)) = row_of {
                     // (a row of these is made from the matrix when asked for)
@@ -1809,6 +1812,44 @@ impl Code {
             }
             k => not_ported(format!("assignment to {}", k.name())),
         }
+    }
+
+    /// `p[monom] = coeff` for an element of a ring that a name holds, or for
+    /// the `numer` or `denom` of an element of a field. The elements do not
+    /// change here: the name gets a new one, which is the same unless
+    /// something else holds the old one too.
+    fn set_term(&mut self, node: &N, p: Obj, index: &Obj, v: &Obj) {
+        let target = node.borrow();
+        let (name, part) = match target.kind {
+            Kind::Name => (None, None),
+            Kind::Attribute => (
+                Some(target.child("value")),
+                target.get("attr").str().map(str::to_string),
+            ),
+            _ => not_ported("item assignment to a PolyElement that has no name"),
+        };
+        let Some(new) = dispatch::with_item(&p, index, v) else {
+            not_ported(format!("item assignment to a {}", type_name(&p)));
+        };
+        let place = match &name {
+            None => target.get("id").str().expect("Name.id").to_string(),
+            Some(n) if ast::kind(n) == Kind::Name => {
+                n.borrow().get("id").str().expect("Name.id").to_string()
+            }
+            _ => not_ported("item assignment to a PolyElement that has no name"),
+        };
+        drop(p);
+        let old = self.name(&place);
+        // (the name and `old` itself)
+        if !matches!(&old, Obj::Elem(e) if Rc::strong_count(e) == 2) {
+            not_ported("item assignment to a PolyElement that has two names");
+        }
+        let new = match part.as_deref() {
+            None => new,
+            Some(part) => crate::parsing::polyobj::with_part(&old, part, &new)
+                .unwrap_or_else(|| not_ported("item assignment to this attribute")),
+        };
+        self.assign(name.as_ref().unwrap_or(node), new);
     }
 
     fn augmented(&mut self, n: &N) {

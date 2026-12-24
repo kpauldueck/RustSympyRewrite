@@ -233,6 +233,10 @@ fn isolate(mut args: Args) -> Obj {
         );
     }
     let p = P(node(an::pure_minpoly(&a)));
+    // (`lambdify` for mpmath does not know this name)
+    if a.has_cls(crate::generated::ClassId::GoldenRatio) {
+        raise(ErrorKind::NameError, "name 'GoldenRatio' is not defined");
+    }
     let yes = P(Obj::Bool(true));
     let found = p.m_with("intervals", &[], &[("sqf", &yes)]);
     // the interval that mpmath's interval arithmetic puts the number in, once

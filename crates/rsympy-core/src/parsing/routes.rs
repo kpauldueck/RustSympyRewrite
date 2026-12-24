@@ -1803,6 +1803,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            // (an element of a ring is a dict of its terms)
+            Obj::Elem(e) if e.0.is_poly() => Obj::Int(Int::from(e.1.as_poly().d.len() as i64)),
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {

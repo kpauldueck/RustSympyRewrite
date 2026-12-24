@@ -418,6 +418,9 @@ const MOVES: &[&str] = &[
     "to_sdm",
 ];
 
+/// Methods of `DDM`, `SDM` or `Matrix` that `DomainMatrix` does not have.
+const ONLY_RAW: &[&str] = &["extract_slice", "getitem", "particular", "setitem", "trace"];
+
 /// The methods that work the same with the `int`s in a matrix over QQ.
 const WITHOUT_DIVISION: &[&str] = &[
     "add",
@@ -1208,6 +1211,12 @@ impl PyObject for MatrixObj {
         {
             return Obj::Bool(self.eq(other));
         }
+        if !self.raw() && ONLY_RAW.contains(&name) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'DomainMatrix' object has no attribute '{name}'"),
+            );
+        }
         let tried = if !self.m.borrow().is_pure() && self.moves(name) {
             let m = self.m.borrow();
             match name {
@@ -1462,6 +1471,12 @@ fn matrix_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     match op {
         Kind::Mult if in_domain(k, other) => {
             let e = factor(k, other);
+            // (these numbers of the domain are not equal to an int)
+            let unequal =
+                matches!(other, Obj::Int(_)) && matches!(k, Dom::ZZI | Dom::QQI | Dom::Alg(_));
+            if unequal && !raw && (e == k.zero() || e == k.one()) {
+                return Some(m.wrap(if reverse { p.rmul(&e) } else { p.mul(&e) }));
+            }
             Some(m.wrap(match (raw, reverse) {
                 (false, false) => p.scalarmul(&e),
                 (false, true) => p.rscalarmul(&e),

@@ -75,6 +75,24 @@ pub(crate) fn poly_elem(p: PolyElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Poly(p.ring.clone()), El::Poly(Box::new(p)))))
 }
 
+/// The element of a field `f` with another `numer` or `denom`, as it is after
+/// a change of that element of the ring: nothing is cancelled.
+pub(super) fn with_part(f: &Obj, part: &str, new: &Obj) -> Option<Obj> {
+    let (Obj::Elem(f), Obj::Elem(new)) = (f, new) else {
+        return None;
+    };
+    let (El::Frac(f), El::Poly(new)) = (&f.1, &new.1) else {
+        return None;
+    };
+    let mut f = (**f).clone();
+    match part {
+        "numer" => f.numer = (**new).clone(),
+        "denom" => f.denom = (**new).clone(),
+        _ => return None,
+    }
+    Some(frac_elem(f))
+}
+
 pub(super) fn frac_elem(f: FracElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Frac(f.ring.clone()), El::Frac(Box::new(f)))))
 }

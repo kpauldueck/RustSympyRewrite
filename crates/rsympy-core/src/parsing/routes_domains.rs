@@ -263,6 +263,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// An argument that is an element of `k` already, or an `int` that the
+/// elements of `k` compute with as if it were one.
+fn number(k: &Dom, o: &Obj) -> El {
+    match (k, o) {
+        (Dom::FF(_) | Dom::ZZI | Dom::QQI | Dom::Alg(_), Obj::Int(_)) => convert(k, o),
+        _ => own(k, o),
+    }
+}
+
 /// An argument that is an element of `k` already.
 pub(super) fn own(k: &Dom, o: &Obj) -> El {
     if k.is_exraw() {
@@ -1023,7 +1032,7 @@ fn field_method(r: &Arc<PolyRing>, name: &str, args: Args) -> Obj {
 fn frac_poly(o: &Obj) -> PolyElem {
     match o {
         Obj::Elem(e) => match &e.1 {
-            El::Frac(f) if f.denom.is_one() => f.numer.clone(),
+            El::Frac(f) if f.denom_is_one() => f.numer.clone(),
             El::Frac(_) => raise(ErrorKind::ValueError, "f.denom should be 1"),
             _ => not_ported("to_poly of this object"),
         },
@@ -1217,7 +1226,7 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
             };
             Obj::Expr(e)
         }
-        "copy" => o.clone(),
+        "copy" => poly_elem((*p).clone()),
         "parent" => Obj::Domain(Dom::Poly(r.clone())),
         "set_ring" => match one(pos) {
             Obj::Ring(new) => poly_elem(p.set_ring(new)),
@@ -1320,9 +1329,17 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
         }
         "monic" => poly_elem(p.monic()),
         "canonical_unit" => c(k.canonical_unit(&p.lc())),
-        "mul_ground" => poly_elem(p.mul_ground(&own(k, one(pos)))),
-        "quo_ground" => poly_elem(p.quo_ground(&own(k, one(pos)))),
-        "trunc_ground" | "rem_ground" => poly_elem(p.trunc_ground(&own(k, one(pos)))),
+        "mul_ground" => poly_elem(p.mul_ground(&number(k, one(pos)))),
+        "quo_ground" => poly_elem(p.quo_ground(&number(k, one(pos)))),
+        "trunc_ground" | "rem_ground" => {
+            if matches!((k, one(pos)), (Dom::Alg(_), Obj::Int(_))) && !p.is_zero() {
+                raise(
+                    ErrorKind::UnificationFailed,
+                    "Cannot unify an ANP with an int",
+                );
+            }
+            poly_elem(p.trunc_ground(&number(k, one(pos))))
+        }
         // These change the polynomial itself, unless it is a generator.
         "imul_num" | "_iadd_monom" | "_iadd_poly_monom" if !r.gens().contains(p) => {
             not_ported(format!("PolyElement.{name}, which changes its object"))
@@ -1473,6 +1490,10 @@ fn frac_method(o: &Obj, f: &rsympy_poly::FracElem, name: &str, mut args: Args) -
             }
             return evaluate_frac(f, &v);
         }
+        "compose" => {
+            args.bind(["x", "a"], 1);
+            raise(ErrorKind::NotImplementedError, "");
+        }
         _ => args.no_more_keywords(),
     }
     let pos = &args.pos;
@@ -1494,7 +1515,7 @@ fn frac_method(o: &Obj, f: &rsympy_poly::FracElem, name: &str, mut args: Args) -
                 if s.is_empty() { None } else { Some(&s) },
             ))
         }
-        "copy" => o.clone(),
+        "copy" => frac_elem((*f).clone()),
         "parent" => Obj::Domain(Dom::Frac(r.clone())),
         "to_poly" => poly_elem(frac_poly(o)),
         "diff" => frac_elem(f.diff(at(one(pos)))),
@@ -1520,7 +1541,10 @@ pub(super) fn evaluate_frac(f: &rsympy_poly::FracElem, at: &[(usize, Obj)]) -> O
             left.remove(i);
             match p.evaluate(i, &convert(k, a)) {
                 Value::Poly(q) => p = q,
-                Value::Ground(_) => not_ported("evaluating all generators of a fraction"),
+                Value::Ground(_) => raise(
+                    ErrorKind::AttributeError,
+                    "an element of the domain has no attribute 'ring'",
+                ),
             }
         }
         p
