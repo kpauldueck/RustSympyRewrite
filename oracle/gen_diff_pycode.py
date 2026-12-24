@@ -93,6 +93,10 @@ def objects():
         yield f"return CodePrinter().doprint({e})"
     yield "return (CodePrinter().reserved_words == set(), CodePrinter().printmethod)"
     yield "return CodePrinter()._print(x + y)"
+    for e in ["IndexedBase('A')[n, m]", "IndexedBase('A')", "Idx('i', 3)", "IndexedBase('A')[Idx('i', 3)]*x"]:
+        for name in ["CodePrinter", "PythonCodePrinter", "OctaveCodePrinter", "JuliaCodePrinter", "MapleCodePrinter"]:
+            yield f"return {name}()._print({e})"
+            yield f"return {name}().doprint({e})"
 
 
 FUNCTIONS = {

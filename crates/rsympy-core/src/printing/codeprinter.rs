@@ -1210,6 +1210,20 @@ impl Derived for CodePrinter {
             }
             not_ported(format!("{}.{}", e.class_name(), self.info.printmethod));
         }
+        if self.info.name == "CodePrinter"
+            && let Some(first) = match e.cls() {
+                C::Indexed => Some(e.arg(1)),
+                C::IndexedBase | C::Idx => Some(e.arg(0)),
+                _ => None,
+            }
+        {
+            // Their _sympystr calls self.doprint, which ends in _format_code.
+            self.print(first);
+            raise(
+                ErrorKind::NotImplementedError,
+                "This function must be implemented by subclass of CodePrinter.",
+            );
+        }
         // An undefined function's own class comes first; it is named by the
         // user but only looked for from `AppliedUndef` on.
         match names.iter().find_map(|n| self.find_method(n)) {

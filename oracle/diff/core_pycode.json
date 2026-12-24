@@ -28093,6 +28093,486 @@
    "op": "run",
    "args": [
     {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter()._print(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter().doprint(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter()._print(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A[n, m]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter().doprint(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A[n, m]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter()._print(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A(n, m)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter().doprint(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A(n, m)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter()._print(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A[n,m]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter().doprint(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A[n,m]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter()._print(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter().doprint(IndexedBase('A')[n, m])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter()._print(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter().doprint(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter()._print(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter().doprint(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "A"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter()._print(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter().doprint(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter()._print(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter().doprint(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter()._print(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter().doprint(IndexedBase('A'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter()._print(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter().doprint(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter()._print(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter().doprint(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter()._print(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter().doprint(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter()._print(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter().doprint(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter()._print(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter().doprint(Idx('i', 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "i"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter()._print(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn CodePrinter().doprint(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter()._print(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*A[i]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn PythonCodePrinter().doprint(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*A[i]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter()._print(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x.*A(i)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn OctaveCodePrinter().doprint(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x.*A(i)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter()._print(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x .* A[i]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn JuliaCodePrinter().doprint(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x .* A[i]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter()._print(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn MapleCodePrinter().doprint(IndexedBase('A')[Idx('i', 3)]*x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "PrintMethodNotImplementedError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "x, y, z = symbols('x y z')\nn, m = symbols('n m', integer=True)\nreturn pycode([x, y**2])"
     }
    ],
