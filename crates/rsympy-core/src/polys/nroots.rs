@@ -1,221 +1,114 @@
 //! `Poly.nroots`, with `mpmath.polyroots`; and `to_rational_coeffs`
 //! (`sympy.polys.polytools`).
 
-use rsympy_mpf::ctx::Value;
-use rsympy_mpf::{FZERO, dps_to_prec, from_float, from_int, mpf_sign};
-use rsympy_mpf::{
-    Mpc, Mpf, Rnd, from_man_exp, mpc_abs, mpc_add, mpc_div, mpc_mul, mpc_pos, mpc_sub, mpf_abs,
-    mpf_cmp, mpf_div, mpf_pos,
-};
+use rsympy_mpf::ctx as mp;
+use rsympy_mpf::polynomials::{polyroots, sort_by_lt};
+use rsympy_mpf::pynum::{self, N};
 use rsympy_num::Int;
 
 use super::domains::{convert_expr, ex_domain};
 use super::poly::Poly;
 use crate::add::add;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch, not_ported, raise, raise_ctx, reraise};
 use crate::evalf::{evalf, from_mpmath};
 use crate::expr::Expr;
 use crate::exprtools::{Exponent, Factors};
+use crate::functions::special::mpmath_args;
 use crate::numbers::s;
 use crate::ops;
 use crate::polyhooks::simplify;
 
-const N: Rnd = Rnd::Nearest;
+/// The key of the real roots first, then the complex ones.
+fn before(a: &N, b: &N) -> bool {
+    let kind = |r: &N| i64::from(r.im().truthy());
+    if kind(a) != kind(b) {
+        return kind(a) < kind(b);
+    }
+    let sign = |x: &N| pynum::sign(&x.im());
+    let keys = [
+        (a.re(), b.re()),
+        (a.im().abs(), b.im().abs()),
+        (sign(a), sign(b)),
+    ];
+    match keys.iter().find(|(x, y)| x != y) {
+        Some((x, y)) => x < y,
+        None => false,
+    }
+}
 
-/// `Poly.nroots(n=n, maxsteps=maxsteps, cleanup=cleanup)`.
+/// `f.nroots(n=n, maxsteps=maxsteps, cleanup=cleanup)`.
 pub fn nroots(f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Vec<Expr> {
-    if !f.is_univariate() {
+    if f.gens.len() != 1 {
         raise(
             ErrorKind::MultivariatePolynomialError,
             format!("Cannot compute numerical roots of {}", f.expr()),
         );
     }
-    let degree = f.degree(0).unwrap_or(-1);
-    if degree <= 0 {
-        return vec![];
-    }
+    let degree = match f.degree(0) {
+        Some(d) if d > 0 => d,
+        _ => return vec![],
+    };
     // For integer and rational coefficients, convert them to integers only
     // (for accuracy). Otherwise just try to convert the coefficients to
     // mpmath.mpc and raise an exception if the conversion fails.
-    let coeffs = f.all_coeffs();
-    let coeffs: Vec<Mpc> = if f.dom().is_zz() || f.dom().is_qq() {
-        let parts: Vec<(Int, Int)> = coeffs
-            .iter()
+    let all = f.all_coeffs();
+    let coeffs: Vec<N> = if f.dom().is_zz() || f.dom().is_qq() {
+        let fac = all.iter().fold(Int::ONE, |l, c| l.lcm(&c.q()));
+        all.iter()
             .map(|c| {
-                let q = c.as_rational().expect("a rational coefficient");
-                (q.numer().clone(), q.denom().clone())
-            })
-            .collect();
-        let fac = parts.iter().fold(Int::from(1), |l, (_, q)| l.lcm(q));
-        let int = |(p, q): &(Int, Int)| from_int(&(p * &fac.div_exact(q)), 0, Rnd::Floor);
-        parts.iter().map(|c| (int(c), FZERO)).collect()
-    } else {
-        coeffs
-            .iter()
-            .map(|c| {
-                let (re, im) = evalf(c, n).as_real_imag();
-                (real(&re, f), real(&im, f))
+                let q = fac.floor_div(&c.q()).expect("a denominator");
+                N::I(&c.p() * &q)
             })
             .collect()
-    };
-    let prec = dps_to_prec(n);
-    // We need to add extra precision to guard against losing accuracy.
-    // 10 times the degree of the polynomial seems to work well.
-    // If roots did not converge try again with more extra precision.
-    let roots = polyroots(&coeffs, maxsteps, cleanup, prec, degree * 10)
-        .or_else(|| polyroots(&coeffs, maxsteps, cleanup, prec, degree * 15));
-    let Some(mut roots) = roots else {
-        raise(
-            ErrorKind::NoConvergence,
-            format!("convergence to root failed; try n < {n} or maxsteps > {maxsteps}"),
-        )
-    };
-    // Mpmath puts real roots first, then complex ones (as does all_roots)
-    // so we make sure this convention holds here, too.
-    roots.sort_by(|(a, b), (c, d)| {
-        let abs = |x: &Mpf| mpf_abs(x, prec, N);
-        (*b != FZERO)
-            .cmp(&(*d != FZERO))
-            .then_with(|| mpf_cmp(a, c).cmp(&0))
-            .then_with(|| mpf_cmp(&abs(b), &abs(d)).cmp(&0))
-            .then_with(|| mpf_sign(b).cmp(&mpf_sign(d)))
-    });
-    let expr = |(re, im): Mpc| {
-        let value = if im == FZERO {
-            Value::Mpf(re)
-        } else {
-            Value::Mpc((re, im))
-        };
-        from_mpmath(&value, prec)
-    };
-    roots.into_iter().map(expr).collect()
-}
-
-/// What `mpmath.mpc` takes: a number.
-fn real(e: &Expr, f: &Poly) -> Mpf {
-    if let Some((m, _)) = e.as_float() {
-        return m.clone();
-    }
-    if e.is_Integer() {
-        let q = e.as_rational().expect("an integer");
-        return from_int(q.numer(), 0, Rnd::Floor);
-    }
-    if e.is_number() {
-        not_ported(format!("mpmath's conversion of {e}"));
-    }
-    raise(
-        ErrorKind::DomainError,
-        format!(
-            "Numerical domain expected, got {}",
-            super::domains::name(f.dom())
-        ),
-    )
-}
-
-/// `complex(0.4, 0.9)**n` as CPython computes it for a small `n`.
-fn start(n: usize) -> Mpc {
-    if n > 100 {
-        not_ported("nroots of a polynomial of this degree");
-    }
-    let prod = |a: (f64, f64), b: (f64, f64)| (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0);
-    let (mut r, mut p, mut mask) = ((1.0, 0.0), (0.4, 0.9), 1);
-    while mask <= n {
-        if n & mask != 0 {
-            r = prod(r, p);
-        }
-        mask <<= 1;
-        p = prod(p, p);
-    }
-    let exact = |x: f64| from_float(x, 53, N);
-    (exact(r.0), exact(r.1))
-}
-
-/// `mpmath.polyroots(coeffs, maxsteps, cleanup, error=False, extraprec)`:
-/// the Durand-Kerner method. `None` for `NoConvergence`. A real root has
-/// the imaginary part 0.
-///
-/// (A real number is a complex one here: with the imaginary part 0 the
-/// operations round alike.)
-fn polyroots(
-    coeffs: &[Mpc],
-    maxsteps: usize,
-    cleanup: bool,
-    orig: i64,
-    extraprec: i64,
-) -> Option<Vec<Mpc>> {
-    let tol = from_man_exp(&Int::from(1), 1 - orig, orig, N); // eps
-    let prec = orig + extraprec;
-    let small = |x: &Mpf| mpf_cmp(x, &tol) < 0;
-    let deg = coeffs.len() - 1;
-    // Must be monic
-    let lead = &coeffs[0];
-    let one = from_int(&Int::from(1), 0, Rnd::Floor);
-    let real = coeffs.iter().all(|c| c.1 == FZERO);
-    let coeffs: Vec<Mpc> = if *lead == (one.clone(), FZERO) {
-        coeffs.to_vec()
-    } else if real {
-        let div = |c: &Mpc| mpf_div(&c.0, &lead.0, prec, N).expect("not zero");
-        coeffs.iter().map(|c| (div(c), FZERO)).collect()
     } else {
-        let div = |c: &Mpc| mpc_div(c, lead, prec, N).expect("not zero");
-        coeffs.iter().map(div).collect()
-    };
-    let f = |x: &Mpc| {
-        let rest = coeffs[1..].iter();
-        rest.fold(coeffs[0].clone(), |p, c| {
-            mpc_add(c, &mpc_mul(x, &p, prec, N), prec, N)
+        let parts: Vec<(Expr, Expr)> = all.iter().map(|c| evalf(c, n).as_real_imag()).collect();
+        if parts.iter().any(|(a, b)| !a.is_Number() || !b.is_Number()) {
+            raise(
+                ErrorKind::DomainError,
+                format!("Numerical domain expected, got {:?}", f.dom()),
+            );
+        }
+        mp::workdps(n, || {
+            let part = |x: &Expr| {
+                let v = mpmath_args(std::slice::from_ref(x), mp::prec()).remove(0);
+                v.value().real()
+            };
+            parts
+                .iter()
+                .map(|(a, b)| (part(a), part(b)).into())
+                .collect()
         })
     };
-    let mut roots: Vec<Mpc> = (0..deg).map(start).collect();
-    let mut err = vec![one; deg];
-    let converged = |err: &[Mpf]| {
-        // (max: the first of equals)
-        let first = err[0].clone();
-        let max = err[1..]
+    mp::workdps(n, || {
+        // We need to add extra precision to guard against losing accuracy.
+        // 10 times the degree of the polynomial seems to work well.
+        let run = |extra: i64| {
+            catch(|| {
+                pynum::attempt(|| polyroots(&coeffs, maxsteps as i64, cleanup, degree * extra))
+                    .unwrap_or_else(|e| raise_ctx(e))
+            })
+        };
+        // If roots did not converge try again with more extra precision.
+        let roots = run(10).or_else(|e| match e.kind {
+            ErrorKind::NoConvergence => run(15),
+            _ => Err(e),
+        });
+        let mut roots = match roots {
+            Ok(v) => v,
+            Err(e) if e.kind == ErrorKind::NoConvergence => raise(
+                ErrorKind::NoConvergence,
+                format!("convergence to root failed; try n < {n} or maxsteps > {maxsteps}"),
+            ),
+            Err(e) => reraise(e),
+        };
+        // Mpmath puts real roots first, then complex ones (as does
+        // all_roots) so we make sure this convention holds here, too.
+        sort_by_lt(&mut roots, before);
+        roots
             .iter()
-            .fold(first, |m, e| if mpf_cmp(e, &m) > 0 { e.clone() } else { m });
-        small(&max)
-    };
-    // Durand-Kerner iteration until convergence
-    for _ in 0..maxsteps {
-        if converged(&err) {
-            break;
-        }
-        for i in 0..deg {
-            let p = roots[i].clone();
-            let mut x = f(&p);
-            for (j, r) in roots.iter().enumerate() {
-                let d = mpc_sub(&p, r, prec, N);
-                if i != j && d != (FZERO, FZERO) {
-                    // (a ZeroDivisionError is skipped)
-                    x = mpc_div(&x, &d, prec, N).expect("not zero");
-                }
-            }
-            roots[i] = mpc_sub(&p, &x, prec, N);
-            err[i] = mpc_abs(&x, prec, N);
-        }
-    }
-    if !converged(&err) {
-        return None;
-    }
-    let abs = |x: &Mpf| mpf_abs(x, prec, N);
-    // Remove small real or imaginary parts
-    if cleanup {
-        for r in &mut roots {
-            if small(&mpc_abs(r, prec, N)) {
-                *r = (FZERO, FZERO);
-            } else if small(&abs(&r.1)) {
-                r.1 = FZERO;
-            } else if small(&abs(&r.0)) {
-                *r = (FZERO, mpf_pos(&r.1, prec, N));
-            }
-        }
-    }
-    roots.sort_by(|a, b| {
-        let im = mpf_cmp(&abs(&a.1), &abs(&b.1)).cmp(&0);
-        im.then_with(|| mpf_cmp(&a.0, &b.0).cmp(&0))
-    });
-    Some(roots.iter().map(|r| mpc_pos(r, orig, N)).collect())
+            .map(|r| from_mpmath(&r.value(), mp::prec()))
+            .collect()
+    })
 }
 
 /// What [`to_rational_coeffs`] finds: `f(x) = lc*alpha**n * g(y)` for

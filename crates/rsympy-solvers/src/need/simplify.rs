@@ -18,10 +18,10 @@ use rsympy_core::functions::piecewise::piecewise_fold;
 use rsympy_core::functions::{HintValue, Hints, call, exp};
 use rsympy_core::matching::replace_filter;
 use rsympy_core::mul::mul;
-use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
+use rsympy_core::nsimplify::{NsimplifyOptions, RationalConversion, Tolerance, nsimplify};
 use rsympy_core::numbers::s;
-use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::Args;
+use rsympy_core::parsing::eval::{Args, sympify_expr};
+use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::polys::polytools::cancel;
 use rsympy_core::polys::rationaltools::together;
 use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
@@ -574,25 +574,55 @@ pub(crate) fn separatevars_dict(expr: &Expr, symbols: &[Expr]) -> Option<PyDict<
     Some(ret.into_iter().map(|(k, v)| (k, mul(v))).collect())
 }
 
+/// The keywords of `nsimplify(expr, constants=(), tolerance=None, full=False,
+/// rational=None, rational_conversion='base10')`.
+fn nsimplify_options(mut args: Args) -> NsimplifyOptions {
+    let names = [
+        "expr",
+        "constants",
+        "tolerance",
+        "full",
+        "rational",
+        "rational_conversion",
+    ];
+    let [_, constants, tolerance, full, rational, conversion] = args.bind(names, 1);
+    let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
+    NsimplifyOptions {
+        constants: constants.map_or_else(Vec::new, |c| {
+            dispatch::iterate(&c).iter().map(sympify_expr).collect()
+        }),
+        tolerance: given(tolerance).map(|t| match t {
+            Obj::Float(x) => Tolerance::Float(x),
+            o => Tolerance::Number(sympify_expr(&o)),
+        }),
+        full: full.is_some_and(|f| f.truthy()),
+        rational: given(rational).map(|r| r.truthy()),
+        rational_conversion: match conversion {
+            None => RationalConversion::Base10,
+            Some(Obj::Str(t)) if &*t == "base10" => RationalConversion::Base10,
+            Some(Obj::Str(t)) if &*t == "exact" => RationalConversion::Exact,
+            Some(_) => not_ported("nsimplify with an unknown rational_conversion"),
+        },
+    }
+}
+
 /// The functions of this file by name, for calls that they can answer.
 pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
     let one = args.kw.is_empty() && args.pos.len() == 1;
     let flag = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
     let e = match args.pos.first() {
         Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => e.clone(),
-        Some(Obj::Expr(e)) if name == "simplify" => e.clone(),
+        Some(Obj::Expr(e)) if matches!(name, "simplify" | "trigsimp" | "separatevars") => e.clone(),
+        Some(o @ (Obj::Int(_) | Obj::Float(_))) if name == "nsimplify" => sympify_expr(o),
         _ => return Err(args),
     };
     Ok(Obj::Expr(match name {
         "simplify" if one => simplify(&e),
         "exptrigsimp" if one => exptrigsimp(&e),
-        "nsimplify" if one => nsimplify(&e, &NsimplifyOptions::default()),
-        "nsimplify" if args.pos.len() == 1 && args.kw.len() == 1 && flag("rational") => {
-            let options = NsimplifyOptions {
-                rational: Some(true),
-                ..NsimplifyOptions::default()
-            };
-            nsimplify(&e, &options)
+        "nsimplify" => {
+            let mut args = args;
+            args.pos[0] = Obj::Expr(e.clone());
+            nsimplify(&e, &nsimplify_options(args))
         }
         "besselsimp" if one => super::besselsimp(&e),
         "trigsimp" if one => trigsimp(&e),
