@@ -177,6 +177,21 @@ fn call_transformation(name: &str, t: Transformation, args: &mut Args) -> Obj {
             "not enough values to unpack (expected 2, got 1)",
         );
     }
+    // One character has no second item that anything would ask for, and is
+    // not a name, a number or an operator: it comes back as it is.
+    if let Obj::Str(s) = &tokens
+        && s.chars().count() == 1
+        && matches!(
+            name,
+            "implicit_multiplication"
+                | "implicit_application"
+                | "implicit_multiplication_application"
+                | "function_exponentiation"
+                | "convert_equals_signs"
+        )
+    {
+        return Obj::list(vec![tokens.clone()]);
+    }
     let mut ns = namespace(Some(local.clone()), Some(global));
     let result = transform::apply(t, tokens_from(&tokens), &mut ns);
     if let (Transformation::AutoSymbol, Obj::List(l)) = (t, &tokens) {
@@ -204,6 +219,14 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             match name {
                 Some(Obj::Str(s)) => Obj::Bool(transform::token_splittable(&s)),
                 _ => type_error("argument is not iterable"),
+            }
+        }
+        "eval_expr" => {
+            let [code, local, global] = args.bind(["code", "local_dict", "global_dict"], 3);
+            let mut ns = namespace(local, global);
+            match code {
+                Some(Obj::Str(code)) => super::evaluate_code(&code, &mut ns, true),
+                _ => return None,
             }
         }
         "stringify_expr" => {

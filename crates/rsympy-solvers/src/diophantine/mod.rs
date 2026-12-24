@@ -567,7 +567,12 @@ pub fn is_solution_quad(var: &[V], coeff: &DefaultDict, u: &V, v: &V) -> bool {
     let reps = var.iter().map(V::s).zip([u.s(), v.s()]).collect();
     let terms = coeff.0.borrow();
     let terms = terms.iter().map(|(i, j)| {
-        let i = i.as_expr().expect("a term").xreplace(&reps);
+        let Some(i) = i.as_expr() else {
+            let ty = i.type_name();
+            let message = format!("'{ty}' object has no attribute 'xreplace'");
+            raise(ErrorKind::AttributeError, message);
+        };
+        let i = i.xreplace(&reps);
         (V(j.clone()) * V::from(i)).s()
     });
     mexpand(&add::add(terms.collect()).into()).equals(0)

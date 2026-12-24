@@ -851,8 +851,14 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         "construct_c" => {
             let [num, den, x, poles, muls] = args.bind(["num", "den", "x", "poles", "muls"], 5);
             let (num, den) = (poly_arg(num), poly_arg(den));
-            let c = construct_c(&num, &den, &expr_arg(x, name), &exprs(poles), &ints(muls));
-            Obj::list(c.into_iter().map(vectors_obj).collect())
+            let muls = ints(muls);
+            let c = construct_c(&num, &den, &expr_arg(x, name), &exprs(poles), &muls);
+            // (the one choice of a simple pole is a Python 1)
+            let vectors = |(c, mul): (_, &_)| match mul {
+                1 => Obj::list(vec![Obj::list(vec![Obj::Int(1.into())])]),
+                _ => vectors_obj(c),
+            };
+            Obj::list(c.into_iter().zip(&muls).map(vectors).collect())
         }
         "construct_d" => {
             let [num, den, x, val_inf] = args.bind(["num", "den", "x", "val_inf"], 4);
