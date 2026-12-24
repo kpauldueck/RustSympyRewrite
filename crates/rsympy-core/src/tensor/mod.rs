@@ -6,10 +6,11 @@
 //! | [`index_methods`] | `tensor.index_methods`: `get_indices`, `get_contraction_structure` |
 //! | [`array`] | `tensor.array`: N-dimensional arrays |
 //! | [`functions`] | `tensor.functions`: `TensorProduct`, `shape` |
-//! | [`tensor`], [`wild`] | `tensor.tensor`: abstract tensors |
+//! | [`tensor`], [`wild`] | `tensor.tensor`: abstract tensors; [`components`] is their `replace_with_arrays` |
 //! | [`toperators`] | `tensor.toperators`: `PartialDerivative` |
 
 pub mod array;
+pub mod components;
 pub mod functions;
 pub mod index_methods;
 pub mod indexed;

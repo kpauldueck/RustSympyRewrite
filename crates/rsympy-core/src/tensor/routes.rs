@@ -76,6 +76,16 @@ fn items(o: &Obj) -> Vec<Expr> {
     }
 }
 
+/// The items of a `replacement_dict`.
+fn replacements(o: &Obj) -> Vec<(Expr, Obj)> {
+    match o {
+        Obj::Dict(d) => (d.borrow().iter())
+            .map(|(k, v)| (basic(k), v.clone()))
+            .collect(),
+        o => not_ported(format!("a {} as a replacement_dict", type_name(o))),
+    }
+}
+
 /// `[x.name for x in symbols(s, seq=True)]`.
 fn names(o: &Obj) -> Vec<Expr> {
     if !matches!(o, Obj::Str(_)) {
@@ -709,6 +719,21 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 return Err(args);
             }
             comm(t::head_commutes_with(e.arg(0), other.arg(0)))
+        }
+        "replace_with_arrays" => {
+            let [d, indices] = args.bind(["replacement_dict", "indices"], 1);
+            let d = replacements(&d.expect("required"));
+            let indices = match indices {
+                None | Some(Obj::None) => vec![],
+                Some(o) => items(&o),
+            };
+            super::components::replace_with_arrays(e, &d, &indices)
+        }
+        "_extract_data" => {
+            let [d] = args.bind(["replacement_dict"], 1);
+            let d = replacements(&d.expect("required"));
+            let (indices, data) = super::components::extract_data(e, &d);
+            Obj::tuple(vec![Obj::list(exprs(indices)), data])
         }
         "_expand_partial_derivative" => {
             none(&mut args);
