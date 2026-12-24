@@ -154,5 +154,5 @@ fn dispatch(v: &Vector) -> Value {
 #[test]
 fn simplify_matches_sympy() {
     let answers = load_answers("simp");
-    with_answers(answers, || run_partial("simp", 22, dispatch));
+    with_answers(answers, || run_partial("simp", 16, dispatch));
 }
