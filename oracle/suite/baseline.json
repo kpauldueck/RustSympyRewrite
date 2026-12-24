@@ -48,16 +48,16 @@
     112
   ],
   "calculus/tests/test_finite_diff.py": [
-    3,
-    292
+    4,
+    294
   ],
   "calculus/tests/test_singularities.py": [
     7,
     187
   ],
   "calculus/tests/test_util.py": [
-    13,
-    1049
+    14,
+    1051
   ],
   "categories/tests/test_baseclasses.py": [
     0,
@@ -220,12 +220,12 @@
     592
   ],
   "concrete/tests/test_sums_products.py": [
-    88,
-    4096
+    89,
+    4097
   ],
   "core/tests/test_args.py": [
     356,
-    4487
+    4488
   ],
   "core/tests/test_arit.py": [
     94,
@@ -808,8 +808,8 @@
     113
   ],
   "matrices/tests/test_eigen.py": [
-    1,
-    639
+    2,
+    680
   ],
   "matrices/tests/test_graph.py": [
     0,
@@ -1620,8 +1620,8 @@
     157
   ],
   "printing/pretty/tests/test_pretty.py": [
-    111,
-    2365
+    112,
+    2393
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1676,8 +1676,8 @@
     89
   ],
   "printing/tests/test_latex.py": [
-    126,
-    3028
+    133,
+    3178
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1808,8 +1808,8 @@
     197
   ],
   "series/tests/test_sequences.py": [
-    15,
-    402
+    16,
+    414
   ],
   "series/tests/test_series.py": [
     39,
@@ -1852,8 +1852,8 @@
     1165
   ],
   "simplify/tests/test_cse_diff.py": [
-    0,
-    217
+    9,
+    251
   ],
   "simplify/tests/test_epathtools.py": [
     1,
@@ -1864,8 +1864,8 @@
     1587
   ],
   "simplify/tests/test_function.py": [
-    4,
-    60
+    5,
+    61
   ],
   "simplify/tests/test_gammasimp.py": [
     2,
@@ -1892,8 +1892,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    55,
-    3097
+    56,
+    3102
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -2201,7 +2201,7 @@
   ],
   "utilities/tests/test_wester.py": [
     216,
-    4067
+    4068
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
