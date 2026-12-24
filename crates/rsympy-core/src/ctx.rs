@@ -102,7 +102,8 @@ pub fn adjoint_is_dagger() -> bool {
     ADJOINT_IS_DAGGER.with(Cell::get)
 }
 
-/// `import sympy.physics.quantum`.
+/// `import sympy.physics.quantum`, which counts until the end of the
+/// [`with_adjoint_is_dagger`] around it.
 pub(crate) fn import_quantum() {
     ADJOINT_IS_DAGGER.with(|c| c.set(true));
 }
@@ -164,7 +165,6 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
-    ADJOINT_IS_DAGGER.with(|c| c.set(false));
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();

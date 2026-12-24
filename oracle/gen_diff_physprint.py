@@ -26,7 +26,8 @@ from exprenc import vector, write
 MODULES = """
 sympy.printing.str sympy.printing.repr sympy.printing.pretty.pretty
 sympy.printing.pretty.pretty_symbology
-sympy.printing.pycode sympy.printing.tableform sympy.printing.dot
+sympy.printing.pycode sympy.printing.numpy sympy.printing.lambdarepr
+sympy.printing.tableform sympy.printing.dot
 sympy.printing.tree sympy.printing.mathml sympy.printing.latex
 sympy.printing.python sympy.printing.codeprinter sympy.printing.maple
 sympy.plotting.textplot sympy.integrals.laplace sympy.core.exprtools
@@ -103,6 +104,14 @@ PythonCodePrinter()._hprint_Pow(sqrt(x), rational=True)
 PythonCodePrinter()._hprint_Pow(sqrt(x), sqrt='numpy.sqrt')
 PythonCodePrinter()._hprint_Pow(1/sqrt(x), rational=False)
 PythonCodePrinter()._hprint_Pow(exp(x), rational=True)
+PythonCodePrinter()._print_Pow(sqrt(x), rational=True)
+NumPyPrinter()._print_Pow(x**(-2))
+NumPyPrinter()._print_Pow(sqrt(x), rational=True)
+NumPyPrinter()._hprint_Pow(x**(-2))
+SciPyPrinter()._print_Pow(1/sqrt(x), rational=True)
+LambdaPrinter()._print_Pow(sqrt(x), rational=True)
+LambdaPrinter()._print_Pow(sqrt(x))
+MpmathPrinter()._print_Pow(sqrt(x), rational=True)
 PythonCodePrinter()._hprint_Pow(cosh(x), rational=True)
 PythonCodePrinter()._hprint_Pow(Integer(0), rational=True)
 PythonCodePrinter()._hprint_Pow(3/sqrt(x), rational=True)

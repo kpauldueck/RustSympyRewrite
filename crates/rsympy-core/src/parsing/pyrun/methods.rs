@@ -10,8 +10,8 @@ use rsympy_num::Int;
 use crate::compare;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::parsing::dispatch;
-use crate::parsing::objects::facts::pairs_of;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
+use crate::parsing::objects::facts::pairs_of;
 use crate::parsing::pyobj::{Obj, PyIter};
 use crate::relational::CmpOp;
 

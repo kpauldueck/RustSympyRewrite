@@ -171,16 +171,34 @@ impl CodePrinter {
         }
     }
 
-    /// The module whose `sqrt` the printer's `_print_Pow(expr, rational)`
-    /// uses, for those that have this method.
-    pub(crate) fn pow_module(&self) -> Option<&'static str> {
-        match self.find_method("Pow")?.split_once('.')?.0 {
-            "PythonCodePrinter" => Some("math"),
-            "CmathPrinter" => Some("cmath"),
-            "MpmathPrinter" => Some("mpmath"),
-            "SymPyPrinter" => Some("sympy"),
-            _ => None,
+    /// `self._print_Pow(e, rational=rational)`, for the printers whose method
+    /// takes `rational`.
+    pub(crate) fn print_Pow_rational(&self, e: &Expr, rational: bool) -> Option<String> {
+        let sqrt = match self.find_method("Pow")?.split_once('.')?.0 {
+            "PythonCodePrinter" => "math.sqrt",
+            "CmathPrinter" => "cmath.sqrt",
+            "MpmathPrinter" => "mpmath.sqrt",
+            "SymPyPrinter" => "sympy.sqrt",
+            "NumPyPrinter" | "SciPyPrinter" | "JaxPrinter" => {
+                return Some(self.print_numpy_Pow(e, rational));
+            }
+            "LambdaPrinter" | "StrPrinter" => return Some(self.base.print_Pow(e, rational)),
+            _ => return None,
+        };
+        Some(self.print_python_Pow(e, rational, sqrt))
+    }
+
+    /// `NumPyPrinter._print_Pow(expr, rational)`.
+    fn print_numpy_Pow(&self, e: &Expr, rational: bool) -> String {
+        // XXX Workaround for negative integer power error
+        let (base, exp) = &super::base_exp(e);
+        let sqrt = format!("{}.sqrt", self.info.module);
+        if exp.is_integer() == Some(true) && exp.is_negative() == Some(true) {
+            let exp = crate::evalf::evalf(exp, 15);
+            let e = crate::power::pow_with(base, &exp, false);
+            return self.print_python_Pow(&e, rational, &sqrt);
         }
+        self.print_python_Pow(e, rational, &sqrt)
     }
 
     /// `AbstractPythonCodePrinter._hprint_Pow(expr, rational, sqrt)`: this
@@ -366,17 +384,7 @@ impl CodePrinter {
             "_print_And" => junction("all", "logical_and"),
             "_print_Or" => junction("any", "logical_or"),
             "_print_Not" => of("logical_not"),
-            "_print_Pow" => {
-                // XXX Workaround for negative integer power error
-                let exp = e.arg(1);
-                let sqrt = format!("{}.sqrt", self.info.module);
-                if exp.is_integer() == Some(true) && exp.is_negative() == Some(true) {
-                    let exp = crate::evalf::evalf(exp, 15);
-                    let e = crate::power::pow_with(e.arg(0), &exp, false);
-                    return self.print_python_Pow(&e, false, &sqrt);
-                }
-                self.print_python_Pow(e, false, &sqrt)
-            }
+            "_print_Pow" => self.print_numpy_Pow(e, false),
             "_print_Min" => self.print_minimum_maximum("minimum", e),
             "_print_Max" => self.print_minimum_maximum("maximum", e),
             "_print_arg" => of("angle"),

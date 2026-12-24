@@ -9,6 +9,7 @@ use std::cell::RefCell;
 
 use common::{Value, run};
 use rsympy_core::ErrorKind;
+use rsympy_core::ctx::with_adjoint_is_dagger;
 use rsympy_core::error::{catch, reraise};
 use rsympy_core::parsing::{Obj, dispatch, pyrun};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};
@@ -69,7 +70,7 @@ fn physics_and_printing_match_sympy() {
     pyrun::set_terminal(|text| PRINTED.with_borrow_mut(|p| p.push_str(text)));
     run("physprint", |v| {
         PRINTED.take();
-        let mut out = answer(v.str(0));
+        let mut out = with_adjoint_is_dagger(false, || answer(v.str(0)));
         out["printed"] = json!(PRINTED.take());
         // (as a string, so that a difference shows)
         let Value::Str(want) = v.expected() else {

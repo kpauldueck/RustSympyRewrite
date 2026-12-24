@@ -196,23 +196,27 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
             let assign_to = assign_to.unwrap_or(Obj::None);
             return doprint_with(&printer, &expr.expect("required"), &assign_to);
         }
-        if let "_hprint_Pow" | "_print_Pow" = name
-            && let Some(module) = printer.pow_module()
-        {
-            // AbstractPythonCodePrinter._hprint_Pow
+        if name == "_hprint_Pow" {
             let [expr, rational, sqrt] = args.bind(["expr", "rational", "sqrt"], 1);
-            let sqrt = match sqrt {
-                None if name == "_print_Pow" => format!("{module}.sqrt"),
-                None => "math.sqrt".to_string(),
-                Some(s) => printed_text(&s),
-            };
+            let sqrt = sqrt.map_or("math.sqrt".to_string(), |s| printed_text(&s));
+            let rational = rational.is_some_and(|r| r.truthy());
             return match expr.expect("required") {
-                Obj::Expr(e) => {
-                    let rational = rational.is_some_and(|r| r.truthy());
+                Obj::Expr(e) if is_python(class) => {
                     Obj::str(&printer.print_python_Pow(&e, rational, &sqrt))
                 }
-                o => not_ported(format!("{name} of {o:?}")),
+                o => not_ported(format!("{class}.{name} of {o:?}")),
             };
+        }
+        if name == "_print_Pow"
+            && let [Obj::Expr(e)] = args.pos.as_slice()
+            && args.kw.iter().all(|(k, _)| k == "rational")
+        {
+            let rational = args.kw.iter().any(|(_, v)| v.truthy());
+            match printer.print_Pow_rational(e, rational) {
+                Some(text) => return Obj::str(&text),
+                None if args.kw.is_empty() => {}
+                None => not_ported(format!("{class}.{name}")),
+            }
         }
         let [expr] = args.bind(["expr"], 1);
         match expr.expect("required") {
@@ -224,6 +228,26 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
             o => not_ported(format!("_print of {o:?}")),
         }
     })
+}
+
+/// Whether the printer class derives from `AbstractPythonCodePrinter`.
+fn is_python(class: &str) -> bool {
+    matches!(
+        class,
+        "PythonCodePrinter"
+            | "CmathPrinter"
+            | "MpmathPrinter"
+            | "SymPyPrinter"
+            | "LambdaPrinter"
+            | "NumExprPrinter"
+            | "IntervalPrinter"
+            | "NumPyPrinter"
+            | "SciPyPrinter"
+            | "CuPyPrinter"
+            | "JaxPrinter"
+            | "TensorflowPrinter"
+            | "TorchPrinter"
+    )
 }
 
 /// The assignments of the items of `expr` to those of the list (or tuple)

@@ -110,7 +110,8 @@ fn main() {
             for (i, line) in std::io::stdin().lines().enumerate() {
                 let code: String = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 LINE.store(i as u64 + 1, Ordering::Relaxed);
-                let a = answer(&code);
+                // (a line that names nothing of physics.quantum has not imported it)
+                let a = ctx::with_adjoint_is_dagger(false, || answer(&code));
                 LINE.store(0, Ordering::Relaxed);
                 println!("{a}");
             }

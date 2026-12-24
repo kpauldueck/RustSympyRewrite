@@ -666,6 +666,94 @@
    "op": "run",
    "args": [
     {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._print_Pow(x**(-2))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-2.00000000000000)}}\", \"pretty\": \"x**(-2.00000000000000)\", \"printed\": \"\", \"repr\": \"'x**(-2.00000000000000)'\", \"str\": \"x**(-2.00000000000000)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._hprint_Pow(x**(-2))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-2)}}\", \"pretty\": \"x**(-2)\", \"printed\": \"\", \"repr\": \"'x**(-2)'\", \"str\": \"x**(-2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.SciPyPrinter as SciPyPrinter\nSciPyPrinter()._print_Pow(1/sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-1/2)}}\", \"pretty\": \"x**(-1/2)\", \"printed\": \"\", \"repr\": \"'x**(-1/2)'\", \"str\": \"x**(-1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.lambdarepr.LambdaPrinter as LambdaPrinter\nLambdaPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.lambdarepr.LambdaPrinter as LambdaPrinter\nLambdaPrinter()._print_Pow(sqrt(x))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{sqrt(x)}}\", \"pretty\": \"sqrt(x)\", \"printed\": \"\", \"repr\": \"'sqrt(x)'\", \"str\": \"sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.MpmathPrinter as MpmathPrinter\nMpmathPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(mpmath.mpf(1)/mpmath.mpf(2))}}\", \"pretty\": \"x**(mpmath.mpf(1)/mpmath.mpf(2))\", \"printed\": \"\", \"repr\": \"'x**(mpmath.mpf(1)/mpmath.mpf(2))'\", \"str\": \"x**(mpmath.mpf(1)/mpmath.mpf(2))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(cosh(x), rational=True)"
     }
    ],
