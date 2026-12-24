@@ -123,6 +123,8 @@ const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
+    super::utilities::PART,
+    super::utilities::TRAVERSER,
     facts::DEFAULT_DICT,
     facts::AND,
     facts::OR,

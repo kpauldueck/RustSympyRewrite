@@ -268,20 +268,22 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
-                text if instance::is_instance(text)
-                    || [
-                        "PyFunction_(",
-                        "Closure_(",
-                        "Pattern_(",
-                        "Keys_(",
-                        "Values_(",
-                        "ItemsView_(",
-                    ]
-                    .iter()
-                    .any(|p| text.starts_with(p)) =>
+                // (the view of a dict as an argument is a list of its items: a
+                // test that compares one with a set would show as wrong)
+                text if [
+                    "PyFunction_(",
+                    "Closure_(",
+                    "Pattern_(",
+                    "Keys_(",
+                    "Values_(",
+                    "ItemsView_(",
+                ]
+                .iter()
+                .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
+                text if instance::is_instance(text) => testing::parse_object(text),
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
         _ => panic!("unknown value tag {tag}"),
@@ -700,7 +702,7 @@ fn same(got: &Json, want: &Json) -> bool {
     }
     if let (Some(x), Some(y)) = (got.get("iter"), want.get("iter")) {
         return got["done"] == want["done"]
-            && want.get("error").is_none()
+            && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
     // (a view of a dict is a list of its items here)
@@ -1004,7 +1006,18 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;
-            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+            // (a generator may go on to change what it gave)
+            let items = (0..n).map_while(|_| it.next().map(|x| encode(&x)));
+            let mut answer = json!({"list": items.collect::<Vec<_>>()});
+            if ev["r"].get("error").is_some()
+                && let Err(e) = catch(|| it.next())
+            {
+                if e.kind == ErrorKind::NotPortedYet {
+                    unported(e.message);
+                }
+                answer["error"] = json!(e.kind.python_name());
+            }
+            answer
         }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
@@ -1045,10 +1058,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let Some(items) = answer.get("list").and_then(Json::as_array) else {
         return answer;
     };
-    json!({
+    let mut out = json!({
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
-    })
+    });
+    if let Some(e) = answer.get("error") {
+        out["error"] = e.clone();
+    }
+    out
 }
 
 fn replay(line: &str) -> Outcome {

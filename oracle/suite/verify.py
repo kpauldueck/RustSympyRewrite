@@ -125,11 +125,14 @@ def perform(ev):
         params.evaluate, params.distribute, params.exp_is_pow = True, True, False
         codec.apply_settings({})
         Warned.unhook(init)
-    if watch is not None and "error" not in out.get("r", {}):
+    # (record.py keeps what a call changes, not what the generator it gave
+    # changes later)
+    lazy = "iter" in ev.get("r", {})
+    if watch is not None and "error" not in out.get("r", {}) and not lazy:
         after = c.encode(watch)
         if after != before:
             out["m"] = after
-    if "error" not in out.get("r", {}):
+    if "error" not in out.get("r", {}) and not lazy:
         changed = codec.changed_arguments(c, ev, args)
         if changed:
             out["ma"] = changed

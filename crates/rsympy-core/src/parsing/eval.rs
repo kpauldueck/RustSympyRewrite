@@ -1358,8 +1358,14 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             Obj::Entry(en) if is_plain(e) && is_opaque(en) => false,
-            Obj::Tuple(_) if is_plain(e) => {
-                sympify_strict(o);
+            Obj::Tuple(v) if is_plain(e) => {
+                // (only strings can be such that sympify fails)
+                if !v
+                    .iter()
+                    .all(|x| matches!(x, Obj::List(_) | Obj::Dict(_)) || num(x).is_some())
+                {
+                    sympify_strict(o);
+                }
                 false
             }
             // a Tuple, or what cannot be sympified: no Set
@@ -1411,6 +1417,21 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     x.len() == y.len()
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                }
+                (Obj::Dict(_), o) | (o, Obj::Dict(_))
+                    if num(o).is_some()
+                        || matches!(
+                            o,
+                            Obj::None
+                                | Obj::Str(_)
+                                | Obj::Bytes(_)
+                                | Obj::Tuple(_)
+                                | Obj::List(_)
+                                | Obj::Set(_)
+                                | Obj::FrozenSet(_)
+                        ) =>
+                {
+                    false
                 }
                 (
                     Obj::Dict(_)
@@ -1707,6 +1728,16 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::List(x), Obj::List(y)) => order_seq(op, &x.borrow(), &y.borrow()),
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
+        }
+        // (dicts have no order)
+        (Obj::Dict(_), o) | (o, Obj::Dict(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)
+                ) =>
+        {
+            fail()
         }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {

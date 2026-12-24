@@ -76,6 +76,7 @@ fn dispatch(v: &Vector) -> Value {
                 recursive: flag(v, "recursive"),
                 compare: flag(v, "compare"),
                 first: flag(v, "first"),
+                measure: None,
                 groebner: groebner(v),
             },
         ),

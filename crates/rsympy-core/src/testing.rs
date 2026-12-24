@@ -757,9 +757,20 @@ impl Parser<'_> {
                             let Obj::List(items) = self.list() else {
                                 unreachable!("a list")
                             };
+                            // the first items of an iterator that goes on
+                            let more = self.eat(b',');
+                            if more {
+                                self.ident();
+                            }
                             self.expect(b')');
                             let items = items.borrow().clone().into_iter();
-                            return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
+                            let end = std::iter::from_fn(move || {
+                                if more {
+                                    not_ported("more items than the recording has");
+                                }
+                                None
+                            });
+                            return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items.chain(end)))));
                         }
                         "sympy" | "builtins" | "numpy" | "math" | "cmath"
                             if self.src.get(self.pos) == Some(&b'.') =>

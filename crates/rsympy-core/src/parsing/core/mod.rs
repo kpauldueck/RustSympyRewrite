@@ -132,7 +132,6 @@ pub(super) fn known(path: &str) -> bool {
     [
         args::CLASSES,
         extras::CLASSES,
-        iters::CLASSES,
         rules::CLASSES,
         sieve::CLASSES,
         small::CLASSES,

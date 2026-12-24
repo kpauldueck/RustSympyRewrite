@@ -207,10 +207,13 @@ pub(crate) fn translate(s: &Obj, a: &Obj, b: Option<Obj>, c: Option<Obj>) -> Obj
             };
             (String::new(), String::new(), Some(b))
         }
-        Obj::Dict(_) => {
+        Obj::Dict(d) => {
             // (one-character replacements leave the caller's dict)
+            let one = |o: &Obj| matches!(o, Obj::Str(s) if s.chars().count() == 1);
+            let pairs = str_pairs(a);
+            d.borrow_mut().retain(|(k, v)| !(one(k) && one(v)));
             let (mut from, mut to) = (String::new(), String::new());
-            for (k, v) in str_pairs(a) {
+            for (k, v) in pairs {
                 if k.chars().count() == 1 && v.chars().count() == 1 {
                     from.push_str(&k);
                     to.push_str(&v);
@@ -250,12 +253,78 @@ pub(crate) fn translate(s: &Obj, a: &Obj, b: Option<Obj>, c: Option<Obj>) -> Obj
     )
 }
 
+/// `get_mod_func(callback)`.
+fn get_mod_func(callback: &str) -> (&str, &str) {
+    callback.rsplit_once('.').unwrap_or((callback, ""))
+}
+
+/// `sympy.utilities.source.<name>`.
+pub(super) fn source(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "get_mod_func" => {
+            let [callback] = args.bind(["callback"], 1);
+            let callback = callback.expect("required");
+            let (module, name) = get_mod_func(match &callback {
+                Obj::Str(s) => s,
+                o => not_ported(format!("get_mod_func of a {}", type_name(o))),
+            });
+            Obj::tuple(vec![Obj::str(module), Obj::str(name)])
+        }
+        "get_class" => {
+            let [lookup_view] = args.bind(["lookup_view"], 1);
+            let view = lookup_view.expect("required");
+            let Obj::Str(path) = &view else {
+                return Ok(view);
+            };
+            if get_mod_func(path).1.is_empty() {
+                return Ok(view.clone());
+            }
+            // (Python imports the module; here only the classes that the
+            // tables name by the module that defines them are known)
+            if !crate::parsing::members::is_class(path) {
+                not_ported(format!("importing {path}"));
+            }
+            dispatch::object(path, true)
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `find_executable(executable, path=None)` on a POSIX system.
+fn find_executable(executable: &str, path: Option<String>) -> Option<String> {
+    let file = |p: &str| std::path::Path::new(p).is_file();
+    if file(executable) {
+        return Some(executable.to_string());
+    }
+    let path = path
+        .or_else(|| std::env::var("PATH").ok())
+        .unwrap_or_else(|| raise(ErrorKind::KeyError, "'PATH'"));
+    path.split(':')
+        .map(|p| match p {
+            // os.path.join(p, executable)
+            _ if executable.starts_with('/') => executable.to_string(),
+            "" => executable.to_string(),
+            p if p.ends_with('/') => format!("{p}{executable}"),
+            p => format!("{p}/{executable}"),
+        })
+        .find(|f| file(f))
+}
+
 pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "as_int" => {
             let [n, strict] = args.bind(["n", "strict"], 1);
             let strict = strict.is_none_or(|s| s.truthy());
             Obj::Int(as_int(&n.expect("required"), strict))
+        }
+        "find_executable" => {
+            crate::ctx::warn_deprecated();
+            let [executable, path] = args.bind(["executable", "path"], 1);
+            let path = path
+                .filter(|p| !matches!(p, Obj::None))
+                .map(|p| text(&p, "a path"));
+            let executable = text(&executable.expect("required"), "find_executable");
+            find_executable(&executable, path).map_or(Obj::None, |f| Obj::str(&f))
         }
         "ordinal" => {
             let [n] = args.bind(["num"], 1);

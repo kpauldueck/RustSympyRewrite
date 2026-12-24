@@ -1017,27 +1017,22 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            let seq = seq.expect("required");
-            let (default, warn) = (flag(default, true), flag(warn, false));
-            let keys = given(keys).filter(Obj::truthy);
-            if keys.is_some() || !default {
-                let keys = match keys {
-                    None => vec![],
-                    Some(Obj::List(l)) => l.borrow().clone(),
-                    Some(Obj::Tuple(t)) => t.to_vec(),
-                    Some(f) => vec![f],
-                };
-                let items = dispatch::iterate(&seq);
-                return Ok(Obj::list(super::routes_core::ordered_by(
-                    items, &keys, default, warn,
-                )));
+            // (what an iterator has left is looked at more than once here)
+            let seq = match seq.expect("required") {
+                Obj::Iter(i) => Obj::list(dispatch::iterate(&Obj::Iter(i))),
+                o => o,
+            };
+            let warn = flag(warn, false);
+            let default = flag(default, true);
+            if given(keys.clone()).is_some() || !default || warn {
+                let keys = keys.unwrap_or(Obj::None);
+                return Ok(super::utilities::ordered_with(seq, keys, default, warn));
             }
-            if warn
-                || dispatch::iterate(&seq)
-                    .iter()
-                    .any(|o| o.as_expr().is_none())
+            if dispatch::iterate(&seq)
+                .iter()
+                .any(|o| o.as_expr().is_none())
             {
-                return Ok(super::routes_core::ordered(&seq, warn));
+                return Ok(super::routes_core::ordered(&seq));
             }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),
