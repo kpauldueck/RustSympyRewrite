@@ -15,7 +15,7 @@ use source::{eval, text};
 
 #[test]
 fn matrices_match_sympy() {
-    run_partial("matrices", 156, |v| {
+    run_partial("matrices", 152, |v| {
         let o = eval(v, &[]);
         let printed = || obj_from_py(&o);
         match v.op.as_str() {

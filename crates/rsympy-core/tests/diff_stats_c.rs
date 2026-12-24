@@ -84,7 +84,7 @@ fn eval(source: &str, names: &PyDict<String, Obj>) -> Obj {
 #[test]
 fn stats_c_matches_sympy() {
     let table = RefCell::new(Json::Null);
-    run_partial("stats_c", 137, |v| match v.op.as_str() {
+    run_partial("stats_c", 133, |v| match v.op.as_str() {
         "names" => {
             *table.borrow_mut() = v.params.clone();
             Value::None

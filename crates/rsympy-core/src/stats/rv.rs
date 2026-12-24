@@ -1324,6 +1324,15 @@ pub(crate) fn density_doit(d: &Expr, evaluate: bool, kwargs: &Kwargs) -> Answer 
             return Answer::Expr(dist);
         }
     }
+    let rms = atoms(&expr, &[Pattern::Class(C::RandomMatrixSymbol)]);
+    if rms.len() > 1 && rms.iter().all(|r| pspace_of(r).is_cls(C::MatrixPSpace)) {
+        // MatrixPSpace.compute_density, whichever the first one is
+        raise(
+            ErrorKind::NotImplementedError,
+            "Currently, no algorithm has been implemented to handle general expressions \
+             containing multiple matrix distributions.",
+        );
+    }
     let ps = pspace(&expr);
     let mut kwargs = kwargs.clone();
     if ps.is_cls(C::CompoundPSpace) {

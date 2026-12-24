@@ -5,7 +5,7 @@
 //! again and changes it in between, every item here is a list of its own.
 
 pub mod enumerative;
-mod iterables;
+pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
 

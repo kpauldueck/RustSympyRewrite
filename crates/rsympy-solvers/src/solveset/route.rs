@@ -135,6 +135,25 @@ fn call_solveset(f: &Obj, symbol: Option<Obj>, domain: Option<Obj>) -> Obj {
     Obj::Expr(solveset(&f, symbol.as_ref(), &domain))
 }
 
+/// `sympy.polys.matrices.linsolve`.
+pub(crate) fn linsolve_route(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name != "_linsolve" {
+        return Err(args);
+    }
+    let [eqs, syms] = args.bind(["eqs", "syms"], 2);
+    let list = |o: Option<Obj>| -> Vec<Expr> {
+        let v = iterate(&o.expect("required"));
+        v.iter().map(sympify_expr).collect()
+    };
+    Ok(match linsolve_dict(&list(eqs), &list(syms)) {
+        None => Obj::None,
+        Some(d) => {
+            let items = d.into_iter().map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)));
+            Obj::Dict(std::rc::Rc::new(items.collect::<Vec<_>>().into()))
+        }
+    })
+}
+
 /// The functions of this module, by the name after `sympy.solvers.solveset.`.
 pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {

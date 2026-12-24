@@ -48,16 +48,16 @@
     112
   ],
   "calculus/tests/test_finite_diff.py": [
-    4,
-    294
+    3,
+    292
   ],
   "calculus/tests/test_singularities.py": [
     7,
     187
   ],
   "calculus/tests/test_util.py": [
-    14,
-    1051
+    13,
+    1049
   ],
   "categories/tests/test_baseclasses.py": [
     0,
@@ -220,12 +220,12 @@
     592
   ],
   "concrete/tests/test_sums_products.py": [
-    89,
-    4097
+    88,
+    4096
   ],
   "core/tests/test_args.py": [
-    350,
-    4482
+    356,
+    4487
   ],
   "core/tests/test_arit.py": [
     94,
@@ -517,11 +517,11 @@
   ],
   "geometry/tests/test_ellipse.py": [
     18,
-    1088
+    1089
   ],
   "geometry/tests/test_entity.py": [
-    5,
-    173
+    6,
+    175
   ],
   "geometry/tests/test_geometrysets.py": [
     1,
@@ -580,8 +580,8 @@
     403
   ],
   "integrals/tests/test_laplace.py": [
-    2,
-    2252
+    3,
+    2253
   ],
   "integrals/tests/test_lineintegrals.py": [
     1,
@@ -756,8 +756,8 @@
     61
   ],
   "matrices/expressions/tests/test_matexpr.py": [
-    35,
-    818
+    37,
+    825
   ],
   "matrices/expressions/tests/test_matmul.py": [
     24,
@@ -765,7 +765,7 @@
   ],
   "matrices/expressions/tests/test_matpow.py": [
     16,
-    348
+    349
   ],
   "matrices/expressions/tests/test_permutation.py": [
     0,
@@ -805,11 +805,11 @@
   ],
   "matrices/tests/test_domains.py": [
     0,
-    44
+    113
   ],
   "matrices/tests/test_eigen.py": [
-    2,
-    679
+    1,
+    639
   ],
   "matrices/tests/test_graph.py": [
     0,
@@ -824,16 +824,16 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    115,
-    3703
+    117,
+    3718
   ],
   "matrices/tests/test_matrixbase.py": [
-    137,
-    3992
+    140,
+    4008
   ],
   "matrices/tests/test_normalforms.py": [
     0,
-    1604
+    1900
   ],
   "matrices/tests/test_reductions.py": [
     11,
@@ -1009,7 +1009,7 @@
   ],
   "physics/mechanics/tests/test_kane.py": [
     0,
-    291
+    295
   ],
   "physics/mechanics/tests/test_kane2.py": [
     0,
@@ -1380,64 +1380,64 @@
     20
   ],
   "polys/matrices/tests/test_ddm.py": [
-    0,
-    49
+    33,
+    372
   ],
   "polys/matrices/tests/test_dense.py": [
-    0,
-    58
+    13,
+    118
   ],
   "polys/matrices/tests/test_domainmatrix.py": [
-    0,
-    111
+    80,
+    1044
   ],
   "polys/matrices/tests/test_domainscalar.py": [
-    0,
-    22
+    20,
+    96
   ],
   "polys/matrices/tests/test_eigen.py": [
-    0,
-    76
+    1,
+    84
   ],
   "polys/matrices/tests/test_fflu.py": [
-    0,
-    5
+    7,
+    1509
   ],
   "polys/matrices/tests/test_inverse.py": [
-    0,
-    169
+    9,
+    310
   ],
   "polys/matrices/tests/test_linsolve.py": [
-    0,
-    124
+    2,
+    138
   ],
   "polys/matrices/tests/test_lll.py": [
-    0,
-    6
+    5,
+    200
   ],
   "polys/matrices/tests/test_normalforms.py": [
-    0,
-    15
+    2,
+    145
   ],
   "polys/matrices/tests/test_nullspace.py": [
-    0,
-    21
+    6,
+    415
   ],
   "polys/matrices/tests/test_rref.py": [
     0,
-    387
+    3485
   ],
   "polys/matrices/tests/test_sdm.py": [
-    0,
-    103
+    41,
+    1824
   ],
   "polys/matrices/tests/test_xxm.py": [
-    0,
-    54
+    4,
+    1079
   ],
   "polys/numberfields/tests/test_basis.py": [
     0,
-    104
+    177
   ],
   "polys/numberfields/tests/test_galoisgroups.py": [
     0,
@@ -1449,7 +1449,7 @@
   ],
   "polys/numberfields/tests/test_modules.py": [
     0,
-    38
+    98
   ],
   "polys/numberfields/tests/test_numbers.py": [
     0,
@@ -1457,7 +1457,7 @@
   ],
   "polys/numberfields/tests/test_primes.py": [
     0,
-    137
+    141
   ],
   "polys/numberfields/tests/test_subfield.py": [
     1,
@@ -1465,7 +1465,7 @@
   ],
   "polys/numberfields/tests/test_utilities.py": [
     1,
-    83
+    102
   ],
   "polys/tests/test_appellseqs.py": [
     5,
@@ -1605,7 +1605,7 @@
   ],
   "polys/tests/test_solvers.py": [
     9,
-    849
+    850
   ],
   "polys/tests/test_specialpolys.py": [
     3,
@@ -1620,8 +1620,8 @@
     157
   ],
   "printing/pretty/tests/test_pretty.py": [
-    112,
-    2393
+    111,
+    2365
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1808,8 +1808,8 @@
     197
   ],
   "series/tests/test_sequences.py": [
-    16,
-    414
+    15,
+    402
   ],
   "series/tests/test_series.py": [
     39,
@@ -1852,8 +1852,8 @@
     1165
   ],
   "simplify/tests/test_cse_diff.py": [
-    9,
-    251
+    0,
+    217
   ],
   "simplify/tests/test_epathtools.py": [
     1,
@@ -1864,8 +1864,8 @@
     1587
   ],
   "simplify/tests/test_function.py": [
-    5,
-    61
+    4,
+    60
   ],
   "simplify/tests/test_gammasimp.py": [
     2,
@@ -1893,7 +1893,7 @@
   ],
   "simplify/tests/test_simplify.py": [
     55,
-    3101
+    3097
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -1984,12 +1984,12 @@
     15
   ],
   "stats/tests/test_compound_rv.py": [
-    5,
-    211
+    6,
+    215
   ],
   "stats/tests/test_continuous_rv.py": [
-    82,
-    3336
+    84,
+    3338
   ],
   "stats/tests/test_discrete_rv.py": [
     15,
@@ -2000,16 +2000,16 @@
     90
   ],
   "stats/tests/test_finite_rv.py": [
-    17,
-    2977
+    21,
+    2993
   ],
   "stats/tests/test_joint_rv.py": [
-    8,
-    492
+    11,
+    495
   ],
   "stats/tests/test_matrix_distributions.py": [
-    4,
-    312
+    5,
+    313
   ],
   "stats/tests/test_mix.py": [
     3,
@@ -2025,15 +2025,15 @@
   ],
   "stats/tests/test_stochastic_process.py": [
     5,
-    1764
+    1765
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     3,
     226
   ],
   "stats/tests/test_symbolic_probability.py": [
-    2,
-    521
+    4,
+    525
   ],
   "strategies/branch/tests/test_tools.py": [
     0,
@@ -2197,15 +2197,15 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    20067
+    20071
   ],
   "utilities/tests/test_wester.py": [
     216,
     4067
   ],
   "vector/tests/test_coordsysrect.py": [
-    10,
-    717
+    11,
+    718
   ],
   "vector/tests/test_dyadic.py": [
     2,

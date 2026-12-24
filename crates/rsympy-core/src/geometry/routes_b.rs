@@ -21,6 +21,11 @@ pub(crate) static AREA: Area = Area {
     attribute,
     eq,
     contains: |obj, item| {
+        if let (Obj::Expr(e), Obj::Expr(o)) = (obj, item)
+            && e.is_cls(C::GeometryEntity)
+        {
+            return Some(entity::default_contains(e, o));
+        }
         let e = ours(obj)?;
         Some(match item {
             Obj::Expr(o) => entity::contains(e, o),

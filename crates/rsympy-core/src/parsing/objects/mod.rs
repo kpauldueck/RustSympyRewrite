@@ -25,6 +25,7 @@ pub(super) use factors::divmod;
 pub(super) use logic::to_encoded;
 pub(super) use nt::{factor_product, visual_factors};
 
+use crate::stats::routes::FINITE_DENSITY;
 use rsympy_ntheory::{NtError, NtResult};
 use rsympy_num::Int;
 use std::rc::Rc;
@@ -101,6 +102,7 @@ pub(super) fn known(path: &str) -> bool {
         || lie::OURS.contains(&path)
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
+        || path == FINITE_DENSITY
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -650,13 +652,16 @@ pub(super) fn len(o: &Obj) -> Obj {
             Obj::Inst(i) => int(items(&i.base()).len() as i64),
             _ => unreachable!(),
         },
+        _ if matches!(o, Obj::Inst(i) if i.is(FINITE_DENSITY)) => {
+            int(super::dispatch::iterate(o).len() as i64)
+        }
         _ => not_ported(format!("len() of a {}", type_name(o))),
     }
 }
 
 pub(super) fn truthy(o: &Obj) -> bool {
     match o {
-        Obj::Inst(i) if holds_set(o) => return i.base().truthy(),
+        Obj::Inst(i) if holds_set(o) || i.is(FINITE_DENSITY) => return i.base().truthy(),
         // (they have no `__bool__` and no `__len__`)
         Obj::Inst(i)
             if [
