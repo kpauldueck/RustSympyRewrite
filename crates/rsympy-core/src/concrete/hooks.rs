@@ -307,8 +307,8 @@ pub(crate) fn is_decreasing(e: &Expr, interval: &Expr) -> Option<bool> {
 }
 
 /// `solveset(e, x, domain)`.
-pub(crate) fn solveset(_e: &Expr, _x: &Expr, _domain: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
+pub(crate) fn solveset(e: &Expr, x: &Expr, domain: &Expr) -> Expr {
+    crate::polyhooks::solveset(e, Some(x), domain)
 }
 
 /// `residue(e, x, x0)`.

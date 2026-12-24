@@ -464,6 +464,11 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::latex(self, e)
+        {
+            return t;
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
@@ -481,6 +486,29 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_RandomSymbol" => {
+                if let Some(name) = self.settings.symbol_names.get(e) {
+                    return name.clone();
+                }
+                self.print(e.arg(0))
+            }
+            "_print_RandomDomain" => format!(
+                r"\text{{Domain: }}{}",
+                self.print(&crate::stats::rv::as_boolean(e))
+            ),
+            "_print_Expectation" => {
+                format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
+            }
+            "_print_Variance" => {
+                format!(r"\operatorname{{Var}}\left({}\right)", self.print(e.arg(0)))
+            }
+            "_print_Covariance" => format!(
+                r"\operatorname{{Cov}}\left({}\right)",
+                self.print_all(e.args()).join(", ")
+            ),
+            "_print_Probability" => {
+                format!(r"\operatorname{{P}}\left({}\right)", self.print(e.arg(0)))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 if self.settings.perm_cyclic {

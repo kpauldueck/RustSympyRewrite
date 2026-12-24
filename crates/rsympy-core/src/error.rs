@@ -123,6 +123,22 @@ pub enum ErrorKind {
     NonInvertibleMatrixError,
     /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
     NonPositiveDefiniteMatrixError,
+    /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
+    /// subclass).
+    ODEMatchError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+    /// `sympy.solvers.ode.systems.ODENonlinearError` (a `NonlinearError`
+    /// subclass).
+    ODENonlinearError,
+    /// `sympy.solvers.ode.systems.ODEOrderError` (a `ValueError` subclass).
+    ODEOrderError,
+    /// `sympy.solvers.polysys.SolveFailed`.
+    SolveFailed,
+    /// `sympy.solvers.simplex.UnboundedLPError`.
+    UnboundedLPError,
+    /// `sympy.solvers.simplex.InfeasibleLPError`.
+    InfeasibleLPError,
     /// `sympy.integrals.transforms.IntegralTransformError` (a
     /// `NotImplementedError` subclass).
     IntegralTransformError,
@@ -139,6 +155,10 @@ pub enum ErrorKind {
     NotHyperSeriesError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
+    GeometryError,
+    /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
+    Undecidable,
     NotPortedYet,
 }
 
@@ -217,6 +237,13 @@ impl ErrorKind {
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
+            ErrorKind::ODEMatchError => "ODEMatchError",
+            ErrorKind::NonlinearError => "NonlinearError",
+            ErrorKind::ODENonlinearError => "ODENonlinearError",
+            ErrorKind::ODEOrderError => "ODEOrderError",
+            ErrorKind::SolveFailed => "SolveFailed",
+            ErrorKind::UnboundedLPError => "UnboundedLPError",
+            ErrorKind::InfeasibleLPError => "InfeasibleLPError",
             ErrorKind::IntegralTransformError => "IntegralTransformError",
             ErrorKind::MellinTransformStripError => "MellinTransformStripError",
             ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
@@ -225,6 +252,8 @@ impl ErrorKind {
             ErrorKind::SingularityError => "SingularityError",
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::GeometryError => "GeometryError",
+            ErrorKind::Undecidable => "Undecidable",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -249,7 +278,14 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::Undecidable, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
+                    | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
                         ErrorKind::PrintMethodNotImplementedError,
                         ErrorKind::NotImplementedError
@@ -452,10 +488,12 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>()
-                && !p.is::<rsympy_mpf::ExponentRange>()
-                && !p.is::<rsympy_poly::error::PolyError>()
-            {
+            let quiet = p.is::<SympyError>()
+                || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_poly::error::PolyError>();
+            // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error
+            // is raised.
+            if !quiet || std::env::var_os("RSYMPY_TRACE").is_some() {
                 previous(info);
             }
         }));

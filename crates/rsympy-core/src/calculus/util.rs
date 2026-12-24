@@ -385,6 +385,11 @@ pub fn periodicity(f: &Expr, symbol: &Expr, check: bool) -> Option<Expr> {
     if f.is_a(Tag::Relational) {
         f = ops::sub(&lhs(&f), &rhs(&f));
     }
+    match crate::polyhooks::never_periodic(&f, symbol) {
+        Some(true) => return None,
+        Some(false) => return Some(s::zero()),
+        None => {}
+    }
     f = simplify(&f);
     if !f.free_symbols().contains(symbol) {
         return Some(s::zero());

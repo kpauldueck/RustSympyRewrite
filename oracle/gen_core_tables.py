@@ -724,6 +724,7 @@ PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__fi
 def own_names(cls):
     """The names of `cls` that a class other than Basic, Expr, ... defines."""
     found = {}
+    computed = set()
     for klass in reversed(cls.__mro__):
         for m, v in vars(klass).items():
             # (`is_foo` are facts and flags, which are in the tables, unless

@@ -4270,6 +4270,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_ElementwiseApplyFunction",
     },
+    // GeometryEntity
+    CompareInfo {
+        class_key: (5, 0, "GeometryEntity"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
     // Curve
     CompareInfo {
         class_key: (5, 0, "Curve"),
@@ -4295,6 +4306,39 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // Circle
     CompareInfo {
         class_key: (5, 0, "Circle"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Line
+    CompareInfo {
+        class_key: (5, 0, "Line"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Ray
+    CompareInfo {
+        class_key: (5, 0, "Ray"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Segment
+    CompareInfo {
+        class_key: (5, 0, "Segment"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",
@@ -5879,6 +5923,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // GaussianSymplecticEnsembleModel
     CompareInfo {
         class_key: (5, 0, "GaussianSymplecticEnsembleModel"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // CircularEnsembleModel
+    CompareInfo {
+        class_key: (5, 0, "CircularEnsembleModel"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",

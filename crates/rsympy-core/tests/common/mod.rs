@@ -147,7 +147,16 @@ fn load_field(area: &str, field: &str) -> Vec<Json> {
     let path = dir.join(format!("core_{area}.json"));
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}; run oracle/gen_diff_{area}.py", path.display()));
-    let body: Json = serde_json::from_str(&text).expect("valid JSON");
+    let mut body: Json = serde_json::from_str(&text).expect("valid JSON");
+    // names that stand for long texts (oracle/areaenc.py)
+    if let Some(short) = body["short"].as_object() {
+        let (_, vectors) = text.split_once("\"vectors\":").expect("vectors");
+        let mut vectors = vectors.trim_end().strip_suffix('}').expect("}").to_string();
+        for (name, long) in short {
+            vectors = vectors.replace(name, long.as_str().expect("a text"));
+        }
+        body["vectors"] = serde_json::from_str(&vectors).expect("valid JSON");
+    }
     body[field].as_array().expect("a list").clone()
 }
 

@@ -24,6 +24,7 @@ use crate::polys::poly::Poly;
 use crate::power::pow;
 use crate::py::PyDict;
 use crate::relational::unequality;
+use crate::series::formal;
 use crate::symbol::{dummy, wild_with};
 
 use super::interval::{eval_interval, piecewise_eval_integral, piecewise_integrate};
@@ -63,7 +64,7 @@ impl IntegrateHints {
         self.conds.as_deref().unwrap_or("piecewise")
     }
 
-    fn from_hints(hints: &Hints) -> IntegrateHints {
+    pub(crate) fn from_hints(hints: &Hints) -> IntegrateHints {
         let flag = |k: &str| match hints.get(k) {
             None | Some(HintValue::None) => None,
             Some(_) => Some(hints.is_set(k)),
@@ -244,6 +245,17 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
     }
     if function.is_zero() == Some(true) {
         return done(s::zero());
+    }
+    if formal::is_formal(&function) {
+        if limits.len() > 1 {
+            raise(ErrorKind::NotImplementedError, "");
+        }
+        let xab = &limits[0];
+        return done(match xab.args() {
+            [x] => formal::integrate(&function, x),
+            // `integrate(self.function, x)`
+            _ => crate::polyhooks::integrate(&formal::function(&function), xab),
+        });
     }
     if let Some(m) = function.as_mat() {
         let each = |f: &Expr| doit(&concrete::with_limits(e.cls(), f, limits), hints);

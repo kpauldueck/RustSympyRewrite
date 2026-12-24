@@ -3,7 +3,7 @@
 //!
 //! `Relational._eval_as_set` asks `solve_univariate_inequality`. The
 //! polynomial relations of degree one and two with rational coefficients
-//! are solved here with the same case analysis; the others are not ported.
+//! are solved here with the same case analysis; the others ask it by name.
 
 use super::arith::{quadratic_roots, rational_coeffs};
 use super::{
@@ -59,7 +59,7 @@ pub fn as_set(e: &Expr) -> Expr {
             }
             raise(
                 ErrorKind::NotImplementedError,
-                "as_set is not implemented for relationals with periodic solutions",
+                "\nas_set is not implemented for relationals with periodic solutions",
             );
         }
         if !reps.is_empty() {

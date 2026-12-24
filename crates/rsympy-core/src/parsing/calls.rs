@@ -13,10 +13,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::functions::{HintValue, Hints};
+use crate::functions::{FunctionClass, HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers;
 use crate::py::PyDict;
+use crate::subs_class::SubsItem;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
 use super::eval::{
@@ -74,7 +75,8 @@ pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
-    if !has && e.info().area {
+    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -114,7 +116,18 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return v;
     }
     let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
-    if !known && !(e.is_cls(C::Indexed) && name == "subs") {
+    if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
+        // What Basic gives the classes of an area that have none of their own
+        // (areas::attribute has looked).
+        if e.info().area {
+            match name {
+                "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+                "subs" | "has" | "xreplace" | "atoms" => {
+                    return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+                }
+                _ => {}
+            }
+        }
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -224,6 +237,24 @@ pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options 
     options
 }
 
+/// The pair `(old, new)` of `subs`, if one of them is a function class and
+/// the other a function class or a SymPy object.
+fn class_pair(old: &Obj, new: &Obj) -> Option<(SubsItem, SubsItem)> {
+    let class = |o: &Obj| match o {
+        Obj::UndefFunction(f) => Some(FunctionClass::Undefined(f.clone())),
+        o => super::eval::application_class(o).map(FunctionClass::Defined),
+    };
+    if class(old).is_none() && class(new).is_none() {
+        return None;
+    }
+    let item = |o: &Obj| match class(o) {
+        Some(c) => Some(SubsItem::Class(c)),
+        None if matches!(o, Obj::Str(_)) => None,
+        None => convert(o).map(SubsItem::Expr),
+    };
+    Some((item(old)?, item(new)?))
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
@@ -260,7 +291,19 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         "subs" => {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
-                not_ported("subs called with other than (old, new) or (pairs)");
+                if args.kw.is_empty() {
+                    type_error("Basic.subs() takes from 2 to 3 positional arguments");
+                }
+                not_ported("subs with a keyword other than simultaneous");
+            }
+            if let [o, n] = args.pos.as_slice()
+                && let Some(pair) = class_pair(o, n)
+            {
+                return match crate::subs_class::subs(e, vec![pair], false, simultaneous) {
+                    SubsItem::Expr(e) => Obj::Expr(e),
+                    // the class took the place of the whole expression
+                    SubsItem::Class(_) => n.clone(),
+                };
             }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
@@ -291,6 +334,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
                 }
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Expr(d)] if d.is_cls(C::Dict) => SubsArgs::Unordered(
                     d.args()
                         .iter()

@@ -104,8 +104,10 @@ pub fn indexed(base: &Expr, indices: Vec<Expr>) -> Expr {
                 _ => not_ported("such an index of a Range"),
             };
         }
-        C::Tuple | C::Range => base.clone(),
-        _ if (base.is_a(Tag::Expr) || base.is_a(Tag::Boolean))
+        // (a JointRandomSymbol has a __getitem__, but is no Iterable)
+        C::Tuple | C::Range | C::JointRandomSymbol => base.clone(),
+        _ if !base.is_Matrix()
+            && (base.is_a(Tag::Expr) || base.is_a(Tag::Boolean))
             && !matches!(base.cls(), C::TensorProduct | C::Subs) =>
         {
             type_error(

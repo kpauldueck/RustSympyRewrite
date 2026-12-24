@@ -6,6 +6,7 @@
 pub mod constructor;
 pub mod dmp;
 pub mod domains;
+pub mod nroots;
 pub mod numberfields;
 pub mod options;
 pub mod partfrac;
@@ -14,6 +15,7 @@ pub mod polyfuncs;
 pub mod polyroots;
 pub mod polytools;
 pub mod polyutils;
+mod quintic;
 pub mod rationaltools;
 pub mod solvers;
 pub mod specialpolys;

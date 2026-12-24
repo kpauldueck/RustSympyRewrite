@@ -118,6 +118,7 @@ dependencies = [
  "rsympy-core",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-solvers",
  "serde",
  "serde_json",
 ]
@@ -164,6 +165,18 @@ dependencies = [
  "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
+ "serde_json",
+]
+
+[[package]]
+name = "rsympy-solvers"
+version = "0.0.0"
+dependencies = [
+ "rsympy-core",
+ "rsympy-mpf",
+ "rsympy-ntheory",
+ "rsympy-num",
+ "rsympy-poly",
  "serde_json",
 ]
 

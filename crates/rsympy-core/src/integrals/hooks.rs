@@ -5,7 +5,6 @@
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::polys::options::Options;
@@ -92,9 +91,7 @@ pub fn simplify(e: &Expr, doit: bool) -> Expr {
 
 /// `powdenest(e, polar=True)`.
 pub fn powdenest_polar(e: &Expr) -> Expr {
-    let (e, rep) = polarify(e, true, false);
-    let new = crate::powsimp::powdenest(&unpolarify(&e, true));
-    unpolarify_subs(&new, rep.unwrap_or_default())
+    crate::powsimp::powdenest_with(e, false, true)
 }
 
 /// `collect(e, exps)` for a list of exponentials.

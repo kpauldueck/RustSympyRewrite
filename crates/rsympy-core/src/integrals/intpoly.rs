@@ -291,14 +291,7 @@ fn polygon(p: Vec<Obj>) -> Obj {
 /// `nsimplify(e)` for what it does not change: monomials without Floats,
 /// and small fractions.
 fn nsimplify(e: &Expr) -> Expr {
-    let small = |i: &rsympy_num::Int| i.as_i64().is_some_and(|i| i.abs() <= 100);
-    if e.is_Integer() || (!e.free_symbols().is_empty() && !e.has_cls(C::Float)) {
-        return e.clone();
-    }
-    match e.as_rational() {
-        Some(q) if small(q.numer()) && small(q.denom()) => e.clone(),
-        _ => not_ported("nsimplify"),
-    }
+    crate::polyhooks::nsimplify(e)
 }
 
 /// `strip(monom)`: its coefficient, and the rest.

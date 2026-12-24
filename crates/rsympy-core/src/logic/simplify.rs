@@ -34,6 +34,17 @@ pub fn simplify(e: &Expr) -> Expr {
     crate::simplify::simplify(e)
 }
 
+/// `e._eval_simplify(ratio=2, measure=lambda x: 1)` of a Relational or a
+/// Boolean function.
+pub fn simplify_unmeasured(e: &Expr) -> Expr {
+    let opts = SimplifyOptions {
+        ratio: 2.0,
+        measure: Some(std::rc::Rc::new(|_| 1.0)),
+        ..SimplifyOptions::default()
+    };
+    eval_simplify(e, &opts)
+}
+
 /// `e._eval_simplify(**kwargs)` for a Relational or a Boolean function.
 pub(crate) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     match e.cls() {

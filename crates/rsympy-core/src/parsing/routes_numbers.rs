@@ -14,6 +14,7 @@ use crate::number_methods as nm;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
+use crate::simplify::constant::{Constancy, ConstantFlags, is_constant_with};
 
 use super::calls;
 use super::eval::{Args, index, sympify, sympify_expr, sympify_strict, type_error, type_name};
@@ -343,16 +344,19 @@ fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
     if e.is_a(Tag::Symbol) {
         return Some(!wrt.is_empty() && !wrt.contains(e));
     }
-    if e.is_Pow() {
-        not_ported("Pow.is_constant (needs simplify)");
-    }
     let free = e.free_symbols();
     if e.is_number() || free.is_empty() || !wrt.is_empty() && !wrt.iter().any(|x| free.contains(x))
     {
         return Some(true);
     }
-    let _ = simplify;
-    not_ported("Expr.is_constant (needs simplify)")
+    let flags = ConstantFlags {
+        simplify,
+        failing_number: false,
+    };
+    match is_constant_with(e, wrt, flags) {
+        Constancy::Known(v) => v,
+        Constancy::Number(_) => unreachable!("only for failing_number"),
+    }
 }
 
 /// A Python argument as `fuzzy_bool` reads it.
@@ -387,7 +391,10 @@ fn nfloat(e: &Expr, n: i64, exponent: bool, dkeys: bool) -> Expr {
         });
         return crate::containers::dict(pairs.collect());
     }
-    if matches!(e.cls(), C::Tuple | C::FiniteSet | C::EmptySet) {
+    if matches!(
+        e.cls(),
+        C::Tuple | C::FiniteSet | C::EmptySet | C::ExprCondPair
+    ) {
         return e.func(e.args().iter().map(again).collect());
     }
     if e.is_a(Tag::Set) {

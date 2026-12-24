@@ -78,6 +78,13 @@ fn yes(b: Option<bool>) -> bool {
     b == Some(true)
 }
 
+/// `powdenest(eq, polar=True)`.
+pub fn powdenest_polar(eq: &Expr) -> Expr {
+    use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
+    let (eq, rep) = polarify(eq, true, false);
+    unpolarify_subs(&powdenest(&unpolarify(&eq, true)), rep.unwrap_or_default())
+}
+
 /// `powdenest(eq)`.
 pub fn powdenest(eq: &Expr) -> Expr {
     let new = powsimp(eq, Combine::All);

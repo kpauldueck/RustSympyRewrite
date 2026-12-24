@@ -77,6 +77,11 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args() {
             out.extend(count(i));
         }
+    } else if expr.is_cls(C::CoordSys3D) {
+        // iterable too: its base vectors
+        for i in &crate::vector::coordsys::base_vectors(expr) {
+            out.extend(count(i));
+        }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
     } else if expr.is_Relational() || expr.is_a(Tag::BooleanFunction) {
@@ -220,5 +225,22 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
         if !a.is_Symbol() {
             args.extend(a.args().iter().cloned());
         }
+    }
+}
+
+/// The `func` of `collect`.
+pub type CoeffFunc<'a> = &'a dyn Fn(&Expr) -> Expr;
+
+/// `collect(expr, syms, func=func, evaluate=True)`: `func` is applied to
+/// each collected coefficient.
+pub fn collect_func(expr: &Expr, syms: &[Expr], func: CoeffFunc<'_>) -> Expr {
+    let options = crate::radsimp::CollectOptions {
+        func: Some(func),
+        evaluate: Some(true),
+        ..Default::default()
+    };
+    match crate::radsimp::collect_with(expr, syms, &options) {
+        crate::radsimp::Collected::Expr(e) => e,
+        crate::radsimp::Collected::Dict(_) => unreachable!("evaluate=True gives an expression"),
     }
 }

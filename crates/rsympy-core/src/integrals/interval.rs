@@ -51,6 +51,21 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
     }
 }
 
+/// `ExprWithLimits._eval_interval(self, x, a, b)`: the bounds become the
+/// limits of `x`. (A bound that is None is dropped.)
+fn limits_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
+    let limits = crate::concrete::limits(e).iter().map(|i| {
+        if i.arg(0) == x {
+            let bounds = [Some(x), a, b].into_iter().flatten().cloned();
+            crate::containers::tuple(bounds.collect())
+        } else {
+            i.clone()
+        }
+    });
+    let args = std::iter::once(e.arg(0).clone()).chain(limits);
+    e.func(args.collect())
+}
+
 /// `Expr._eval_interval(self, x, a, b)`.
 fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
     if a.is_none() && b.is_none() {

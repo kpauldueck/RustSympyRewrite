@@ -289,6 +289,13 @@ pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
 /// `b` are the same tree, node by node, including each node's class (so
 /// `S.Half` and `Float(0.5)` differ).
 pub fn is_same(a: &Expr, b: &Expr) -> bool {
+    if a.ptr_eq(b) {
+        return true;
+    }
+    // the last pair is the trees themselves
+    if !node_same(a, b) {
+        return false;
+    }
     let pa = postorder_traversal(a, Keys::None);
     let pb = postorder_traversal(b, Keys::None);
     // zip_longest: a missing node (`None in t`) means the trees differ
@@ -582,6 +589,9 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         }
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
+        _ if e.is_a(Tag::GeometryEntity) => {
+            crate::geometry::entity::class(e).eval_subs(e, old, new)
+        }
         o => not_ported(format!("{o}._eval_subs")),
     }
 }

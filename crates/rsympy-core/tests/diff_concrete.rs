@@ -131,11 +131,12 @@ fn dispatch(v: &Vector) -> Value {
         "combsimp" => rsympy_core::simplify::combsimp::combsimp(&e()),
         "factor_sum" => sums::factor_sum(&e()),
         "sum_add" => {
-            let method = match small(v, 2) {
-                0 => sums::CombineBy::Limits,
-                _ => sums::CombineBy::Functions,
+            let by = if small(v, 2) == 0 {
+                sums::CombineBy::Limits
+            } else {
+                sums::CombineBy::Functions
             };
-            sums::sum_add(&e(), &v.expr(1), method)
+            sums::sum_add(&e(), &v.expr(1), by)
         }
         "sum_combine" => {
             let s_t: Vec<Expr> = (0..v.args.len()).map(|i| v.expr(i)).collect();

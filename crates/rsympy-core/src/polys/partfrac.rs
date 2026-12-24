@@ -23,6 +23,16 @@ pub struct Apart {
     pub options: Keywords,
 }
 
+/// `apart(f, x)`.
+pub fn apart(f: &Expr, x: &Expr) -> Expr {
+    let args = Apart {
+        x: Some(Obj::Expr(x.clone())),
+        full: false,
+        options: vec![],
+    };
+    args.apart(f)
+}
+
 impl Apart {
     /// `apart(f, x, full, **options)`.
     pub fn apart(&self, f: &Expr) -> Expr {

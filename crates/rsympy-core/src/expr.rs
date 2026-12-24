@@ -255,6 +255,11 @@ impl Node {
         }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
+        if matches!(cls, ClassId::Polygon | ClassId::Triangle) {
+            // the same for every order of the vertices that is equal
+            h.write_u64(crate::geometry::polygon::ring_hash(args));
+            return h.finish();
+        }
         data.hash(&mut h);
         if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
             for a in args {
@@ -295,7 +300,7 @@ impl Expr {
         Expr::make_full(cls, Data::None, args, kb, Some(commutative))
     }
 
-    fn make_full(
+    pub(crate) fn make_full(
         cls: ClassId,
         data: Data,
         args: Vec<Expr>,
@@ -660,6 +665,8 @@ impl PartialEq for Expr {
                 || a.args == b.args
                     && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
                         || a.facts.load().items(false) == b.facts.load().items(false))
+                || matches!(a.cls, ClassId::Polygon | ClassId::Triangle)
+                    && crate::geometry::polygon::same_ring(&a.args, &b.args)
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

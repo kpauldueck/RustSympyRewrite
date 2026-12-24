@@ -821,6 +821,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
         }
         Some("Piecewise.<lambda>") => None,
         Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
+        Some(owner) if e.info().area => crate::stats::rv::eval_is(owner, e),
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
@@ -1172,6 +1173,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
     ("floor", "frac", integers::frac::floor_as_frac),
@@ -1466,6 +1468,7 @@ pub fn default_eval_rewrite_as(
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
         hyperbolic::REWRITES,
+        crate::stats::symbolic_probability::REWRITES,
         crate::rewrite_sums::REWRITES,
     ];
     let found = lookup(builtin, &EXTRA_REWRITES, owner, target);

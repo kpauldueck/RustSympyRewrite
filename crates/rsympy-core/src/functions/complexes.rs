@@ -8,11 +8,14 @@
 //! `DiracDelta`.
 
 mod series;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use crate::add::add;
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::basic::{Pattern, SubsArgs, atoms, has};
 use crate::complexparts::RealImag;
+use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
@@ -59,6 +62,43 @@ pub struct ReHead;
 
 /// The head of `im`.
 pub struct ImHead;
+
+/// An argument, whether of `im`, and the state `eval` can depend on.
+type PartKey = (Expr, bool, bool, bool);
+
+thread_local! {
+    static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::new());
+}
+
+/// How many values the cache holds before it starts anew.
+const PARTS_MAX: usize = 2000;
+
+/// `clear_cache()`, for the values of `re` and `im`.
+pub(crate) fn clear_parts() {
+    PARTS.with(|c| c.borrow_mut().clear());
+}
+
+/// [`re_im_eval`] under the `@cacheit` of `Application.__new__`. The parts
+/// of nested sums and powers ask for each other again and again, so without
+/// the cache the work grows exponentially.
+fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+    if arg.is_Atom() || !ctx::evaluate() {
+        return re_im_eval(arg, imag);
+    }
+    let key = (arg.clone(), imag, ctx::exp_is_pow(), ctx::distribute());
+    if let Some(v) = PARTS.with(|c| c.borrow().get(&key).cloned()) {
+        return v;
+    }
+    let v = re_im_eval(arg, imag);
+    PARTS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= PARTS_MAX {
+            c.clear();
+        }
+        c.insert(key, v.clone());
+    });
+    v
+}
 
 /// `re.eval(arg)` (`imag` false) and `im.eval(arg)`, which differ in what
 /// they do with each term.
@@ -167,7 +207,7 @@ impl Head for ReHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], false)
+        re_im_cached(&args[0], false)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
@@ -190,7 +230,7 @@ impl Head for ImHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], true)
+        re_im_cached(&args[0], true)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {

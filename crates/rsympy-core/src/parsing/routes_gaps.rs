@@ -257,6 +257,14 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let [deep] = args.bind(["deep"], 0);
             expr(crate::logic::boolalg::to_anf_method(e, flag(deep, true)))
         }
+        // (SetExpr's)
+        "_eval_func" => {
+            let [f] = args.bind(["func"], 1);
+            let f = sympify_expr(&f.expect("required"));
+            let set = sets::arith::set_function(&f, e.arg(0));
+            let set = set.unwrap_or_else(|| sets::image_set(&f, vec![e.arg(0).clone()]));
+            expr(crate::construct::raw(C::SetExpr, vec![set]))
+        }
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("simplify with options");
@@ -488,6 +496,9 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     let Obj::Entry(entry) = obj else {
         return Err(args);
     };
+    if name == "from_real" && entry.target == "sympy.sets.fancysets.ComplexRegion" {
+        return routes_misc::class_method(C::CartesianComplexRegion, name, args);
+    }
     let Some(cls) = eval::basic_class(entry) else {
         return Err(args);
     };
@@ -504,6 +515,12 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             } else {
                 vec![e]
             }))
+        }
+        (C::Intersection, "_handle_finite_sets") => {
+            let [v] = args.bind(["args"], 1);
+            let v = dispatch::iterate(&v.expect("required"));
+            let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
+            sets::handlers::handle_finite_sets(&v).map_or(Obj::None, expr)
         }
         (C::And | C::Or, "make_args") => {
             let [e] = args.bind(["expr"], 1);
@@ -816,6 +833,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             match args.pos.as_slice() {
                 [Obj::Dict(_)] => eval::convert(&args.pos[0]).expect("a dict"),
+                // (a defaultdict is a dict)
+                [Obj::Py(o)]
+                    if let Some(d) = o.as_any().downcast_ref::<super::ext::DefaultDict>() =>
+                {
+                    let items = d.0.borrow().clone();
+                    eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
+                }
                 _ => containers::dict(args.sympify()),
             }
         }

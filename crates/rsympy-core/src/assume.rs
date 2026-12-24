@@ -58,6 +58,7 @@ thread_local! {
 /// Forgets the nodes that share their facts.
 pub(crate) fn clear_shared_nodes() {
     NODES.with(|n| n.borrow_mut().clear());
+    crate::functions::complexes::clear_parts();
 }
 
 /// The node, equal to `e` but not `e` itself, whose KB holds what is known
@@ -130,8 +131,8 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
             crate::numbers::rational_handler(obj, fact)
         }
         C::Float => crate::numbers::float_handler(obj, fact),
-        C::Add | C::MatAdd => crate::add::handler(obj, fact),
-        C::Mul | C::MatMul => crate::mul::handler(obj, fact),
+        C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => crate::add::handler(obj, fact),
+        C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
         C::Symbol | C::Dummy | C::Wild => None,
         C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),

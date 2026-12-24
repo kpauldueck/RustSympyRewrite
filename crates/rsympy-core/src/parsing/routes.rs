@@ -254,8 +254,8 @@ pub(crate) fn pattern(o: &Obj) -> Pattern {
 
 /// `type(e)`.
 pub(crate) fn class_of(e: &Expr) -> Obj {
-    if e.is_a(Tag::AppliedUndef) {
-        return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
+    if let Some(f) = e.undef_data() {
+        return Obj::UndefFunction(f.clone());
     }
     class_named(e.cls())
 }
@@ -612,6 +612,16 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
+        "sympy.core.function._mexpand" => {
+            let [e, recursive] = args.bind(["expr", "recursive"], 1);
+            match e.expect("required") {
+                Obj::None => Obj::None,
+                e => expr(expand::mexpand_with(
+                    &sympify_expr(&e),
+                    flag(recursive, false),
+                )),
+            }
+        }
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
         "sympy.core.function.expand_func" => deep(expand::expand_func, args),
         "sympy.core.function.expand_trig" => deep(expand::expand_trig, args),
@@ -871,6 +881,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Set(v) => v.to_vec(),
+                Obj::Expr(e) if e.is_a(Tag::Set) => dispatch::iterate(&seq),
                 _ => not_ported(format!("ordered of a {}", type_name(&seq))),
             };
             let items = items
@@ -1336,8 +1347,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Int(Int::from(m.len() as i64))
             }
             o if super::objects::involved(&o) => super::objects::len(&o),
+            Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
+            Obj::Expr(e) if e.is_cls(C::Dict) => {
+                Obj::Int(Int::from(crate::containers::dict_items(&e).len() as i64))
+            }
             Obj::Expr(e) if e.is_a(Tag::Set) => Obj::Int(crate::sets::iter::len(&e)),
             Obj::Expr(e) if matches!(e.cls(), C::Tuple | C::Dict) => {
+                Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
+            }
+            // (a Point: `__len__`)
+            Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__len__").is_ok() => {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
@@ -1690,6 +1709,7 @@ pub(crate) const METHODS: &[&str] = &[
     "as_coeff_exponent",
     "as_coeff_mul",
     "as_coefficient",
+    "as_coefficients_dict",
     "as_content_primitive",
     "as_independent",
     "as_ordered_factors",
@@ -1711,6 +1731,7 @@ pub(crate) const METHODS: &[&str] = &[
     "find",
     "has_free",
     "has_xfree",
+    "is_hypergeometric",
     "is_rational_function",
     "match",
     "matches",
@@ -1896,6 +1917,13 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let (c, p) = e.as_content_primitive(flag(radical, false), flag(clear, true));
             pair(c, p)
         }
+        "as_coefficients_dict" => {
+            args.no_more_keywords();
+            let syms: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            let items = e.as_coefficients_dict(&syms);
+            let items = items.into_iter().map(|(k, v)| (expr(k), expr(v)));
+            Obj::Py(Rc::new(super::ext::DefaultDict::new(items.collect())))
+        }
         "as_independent" => {
             let as_add = args.take("as_Add");
             args.take("strict"); // (a hint nothing reads)
@@ -2014,6 +2042,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 }
                 _ => type_error("expecting a set argument"),
             }
+        }
+        "is_hypergeometric" => {
+            let [k] = args.bind(["k"], 1);
+            let k = sympify_expr(&k.expect("required"));
+            fuzzy(crate::concrete::hooks::is_hypergeometric(e, &k))
         }
         "is_rational_function" => {
             args.no_more_keywords();

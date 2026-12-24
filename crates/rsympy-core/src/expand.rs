@@ -193,11 +193,6 @@ pub fn expand_mul(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "mul")
 }
 
-/// `_mexpand(expr)`: multinomials expanded, and then products.
-pub fn mexpand(expr: &Expr) -> Expr {
-    expand_mul(&expand_multinomial(expr, true), true)
-}
-
 /// `expand_multinomial(expr, deep)`.
 pub fn expand_multinomial(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "multinomial")
@@ -625,4 +620,22 @@ pub fn multinomial_coefficients(m: usize, n: i64) -> PyDict<Vec<i64>, Int> {
     rsympy_ntheory::multinomial_coefficients(m, n)
         .into_iter()
         .collect()
+}
+
+/// `_mexpand(expr)`: multinomials expanded, and then products.
+pub fn mexpand(expr: &Expr) -> Expr {
+    mexpand_with(expr, false)
+}
+
+/// `_mexpand(expr, recursive)` (`sympy.core.function`): multinomials, then
+/// products; with `recursive` until nothing changes.
+pub fn mexpand_with(expr: &Expr, recursive: bool) -> Expr {
+    let mut expr = expr.clone();
+    loop {
+        let was = expr;
+        expr = expand_mul(&expand_multinomial(&was, true), true);
+        if !recursive || crate::numbers::py_eq(&was, &expr) {
+            return expr;
+        }
+    }
 }

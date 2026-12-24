@@ -8321,6 +8321,7 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "GaussianUnitaryEnsembleModel",
     "GaussianOrthogonalEnsembleModel",
     "GaussianSymplecticEnsembleModel",
+    "CircularEnsembleModel",
     "CircularUnitaryEnsembleModel",
     "CircularOrthogonalEnsembleModel",
     "CircularSymplecticEnsembleModel",
