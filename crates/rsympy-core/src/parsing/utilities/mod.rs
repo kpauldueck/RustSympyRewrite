@@ -233,6 +233,12 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
             items(o).iter().map(default_sort_key).collect(),
             &type_name(o),
         ),
+        // (it is iterable, and no Basic)
+        Obj::Matrix(m) => {
+            let v = m.borrow().flat();
+            let v = v.iter().map(|e| compare::default_sort_key(e, None));
+            sequence(v.collect(), &type_name(o))
+        }
         Obj::Set(_) | Obj::Dict(_) => {
             let v = match o {
                 Obj::Set(v) => v.to_vec(),
