@@ -607,6 +607,7 @@ fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
+        Obj::Lambda(f) => out.push_str(&f.text()),
         Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
             // a class or function in an attribute: its name, dotted unless
             // `from sympy import *` has it
@@ -655,6 +656,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
             [n] => format!(", ({n},))"),
             v => format!(", ({}))", v.join(", ")),
         });
+        return;
+    }
+    if let Some(text) = super::frontends::pattern::text(i) {
+        out.push_str(&text);
         return;
     }
     if i.plain {

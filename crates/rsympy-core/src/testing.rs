@@ -32,7 +32,9 @@ use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
+use crate::parsing::pyfunc::PyLambda;
 use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
 use crate::symbol;
 
@@ -486,6 +488,41 @@ impl Parser<'_> {
                             self.expect(b')');
                             let x = x.parse().unwrap_or_else(|_| self.fail("a float"));
                             return Val::Obj(Obj::Float(x));
+                        }
+                        "Pattern_" => {
+                            self.expect(b'(');
+                            let text = self.string();
+                            self.expect(b',');
+                            let flags = self.int().as_i64();
+                            self.expect(b')');
+                            let flags = flags.unwrap_or_else(|| self.fail("flags"));
+                            return Val::Obj(pattern::with_flags(&text, flags));
+                        }
+                        name @ ("PyFunction_" | "Closure_") => {
+                            self.expect(b'(');
+                            let text = self.string();
+                            self.expect(b',');
+                            let more = self.value();
+                            let more = self.object(more);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Lambda(Rc::new(match (name, &more) {
+                                ("Closure_", Obj::Tuple(args)) => PyLambda::Closure {
+                                    make: text,
+                                    args: args.to_vec(),
+                                },
+                                ("PyFunction_", Obj::Dict(names)) => PyLambda::Source {
+                                    source: text,
+                                    names: names
+                                        .borrow()
+                                        .iter()
+                                        .map(|(k, v)| match k {
+                                            Obj::Str(k) => (k.to_string(), v.clone()),
+                                            _ => self.fail("a name"),
+                                        })
+                                        .collect(),
+                                },
+                                _ => self.fail("a function"),
+                            })));
                         }
                         "Count_" => {
                             self.expect(b'(');

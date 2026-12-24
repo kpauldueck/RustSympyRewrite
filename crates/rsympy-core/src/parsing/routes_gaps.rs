@@ -23,7 +23,6 @@ use crate::functions::{self, HintValue, Hints, lambda};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
-use crate::py::PyDict;
 use crate::sets;
 
 use super::calls;
@@ -901,7 +900,15 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
             };
             expr(derivative::diff_function(&f, &variables(v), options))
         }
-        "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
+        path if path.starts_with("sympy.parsing.sympy_parser.") => {
+            let mut args = args;
+            let (pos, kw) = (args.pos.clone(), args.kw.clone());
+            return super::pyfunc::function(path, &mut args).ok_or(Args {
+                name: args.name,
+                pos,
+                kw,
+            });
+        }
         "sympy.functions.elementary.piecewise.piecewise_fold" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = match evaluate {
@@ -1103,65 +1110,6 @@ fn imageset(args: Args) -> Result<Obj, Args> {
         );
     }
     Ok(expr(sets::arith::imageset(&f, sets)))
-}
-
-/// `parse_expr(s, local_dict, transformations, global_dict, evaluate)`.
-fn parse_expr(mut args: Args) -> Result<Obj, Args> {
-    let [text, local, transformations, global, evaluate] = args.bind(
-        [
-            "s",
-            "local_dict",
-            "transformations",
-            "global_dict",
-            "evaluate",
-        ],
-        1,
-    );
-    if given(global).is_some() {
-        not_ported("parse_expr with a global_dict");
-    }
-    let Some(Obj::Str(text)) = text else {
-        not_ported("parse_expr of what is no string");
-    };
-    let locals = match given(local) {
-        None => None,
-        Some(Obj::Dict(d)) => {
-            let mut out = PyDict::new();
-            for (k, v) in d.borrow().iter() {
-                let Obj::Str(k) = k else {
-                    not_ported("parse_expr with locals not named by strings");
-                };
-                out.insert(k.to_string(), v.clone());
-            }
-            Some(out)
-        }
-        Some(_) => type_error("expecting local_dict to be a dict"),
-    };
-    let list = match transformations {
-        None => super::STANDARD_TRANSFORMATIONS.to_vec(),
-        Some(o @ Obj::Tuple(_)) => items(&o, "parse_expr")
-            .iter()
-            .map(|t| match t {
-                Obj::Entry(e) => e
-                    .target
-                    .rsplit('.')
-                    .next()
-                    .and_then(super::transformation)
-                    .unwrap_or_else(|| not_ported(format!("the transformation {}", e.target))),
-                _ => not_ported("a transformation of this kind"),
-            })
-            .collect(),
-        Some(Obj::Str(t)) if &*t == "all" => super::transformation_group("all").to_vec(),
-        Some(Obj::Str(t)) if &*t == "implicit" => super::transformation_group("implicit").to_vec(),
-        Some(_) => not_ported("parse_expr with these transformations"),
-    };
-    Ok(super::parse_expr_with(
-        &text,
-        locals,
-        &list,
-        None,
-        flag(evaluate, true),
-    ))
 }
 
 /// Python's own functions on SymPy objects.

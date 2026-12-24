@@ -37,10 +37,6 @@ use super::routes_gaps;
 use super::routes_matrices;
 use crate::matrices::operators;
 
-/// A Python `lambda` object. The evaluator makes none yet: SymPy's
-/// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
-pub struct PyLambda;
-
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
 
@@ -1628,6 +1624,11 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             _ => {}
         }
     }
+    if let Obj::Entry(e) = obj
+        && e.target == "sympy.parsing.sympy_parser.T"
+    {
+        return super::pyfunc::pick(idx);
+    }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
         Obj::List(l) => {
@@ -1837,7 +1838,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
-        Obj::Lambda(_) => not_ported("calling a Python lambda"),
+        Obj::Lambda(f) => f.call(args),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
 }

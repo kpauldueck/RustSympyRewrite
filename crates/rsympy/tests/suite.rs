@@ -251,7 +251,13 @@ fn decode_value(j: &Json) -> Obj {
         "obj" => printer(v)
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
-                text if instance::is_instance(text) => testing::parse_object(text),
+                text if instance::is_instance(text)
+                    || ["PyFunction_(", "Closure_(", "Pattern_("]
+                        .iter()
+                        .any(|p| text.starts_with(p)) =>
+                {
+                    testing::parse_object(text)
+                }
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
         _ => panic!("unknown value tag {tag}"),
@@ -420,6 +426,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
             let module = if m.cls.is_sparse() { "sparse" } else { "dense" };

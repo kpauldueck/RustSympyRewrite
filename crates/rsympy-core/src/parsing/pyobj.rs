@@ -65,8 +65,8 @@ pub enum Obj {
     /// An object of the default namespace or of `builtins` without a
     /// richer model, by identity.
     Entry(&'static NsEntry),
-    /// A function made by a `lambda` in the evaluated code.
-    Lambda(Rc<super::eval::PyLambda>),
+    /// A Python function that is no part of SymPy.
+    Lambda(Rc<super::pyfunc::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
     /// A `frozenset`.
