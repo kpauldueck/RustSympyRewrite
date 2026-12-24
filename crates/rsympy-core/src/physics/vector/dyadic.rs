@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
@@ -10,6 +11,9 @@ use crate::parsing::instance::{Inst, int};
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, class, f, v};
+
+use crate::printing::obj_from_py;
+use crate::printing::pretty::PrettyPrinter;
 
 use super::functions::{express, time_derivative};
 use super::text;
@@ -246,6 +250,17 @@ pub(crate) fn method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj>
     Some(out.0)
 }
 
+/// The functions of the module.
+pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
+    if name != "_check_dyadic" {
+        return None;
+    }
+    let [other] = args.bind(["other"], 1);
+    let other = other.expect("required");
+    check_dyadic(&other);
+    Some(other)
+}
+
 pub(crate) fn property(name: &str) -> Option<Obj> {
     (name == "func").then(|| class(DYADIC).0)
 }
@@ -274,6 +289,32 @@ pub(crate) fn latex(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
     for (a, b, c) in &ar {
         let pair = format!(r"{}\otimes {}", print(&b.0), print(&c.0));
         text::term(&mut out, a, &pair, "", print);
+    }
+    text::without_plus(out)
+}
+
+/// `self._pretty(printer).render()`.
+pub(crate) fn render(o: &Obj, printer: &PrettyPrinter) -> String {
+    let ar = parts(o);
+    if ar.is_empty() {
+        return "0".to_string();
+    }
+    let bar = if printer.unicode() { "\u{2297}" } else { "|" };
+    let doprint = |x: &V| printer.doprint(&obj_from_py(&x.0));
+    let mut out = String::new();
+    for (a, b, c) in &ar {
+        let pair = format!("{}{bar}{}", doprint(b), doprint(c));
+        text::term(&mut out, a, &pair, " ", &|x| match x {
+            // (`term` adds the parentheses, as tall as one line)
+            Obj::Expr(e) if e.is_Add() => {
+                let sum = printer.print(e);
+                match sum.height() {
+                    1 => sum.text(),
+                    _ => not_ported("Dyadic._pretty: a sum of several lines"),
+                }
+            }
+            x => doprint(&v(x)),
+        });
     }
     text::without_plus(out)
 }

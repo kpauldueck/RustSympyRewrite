@@ -795,7 +795,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = testing::number_objects(&encode(&args[0]).to_string());
+        // (the numbers of new Dummies and frames go on from the answer)
+        let both = number_all(&json!([answer, encode(&args[0])]).to_string(), ev);
+        let both: Json = serde_json::from_str(&both).expect("JSON");
+        let after = testing::number_objects(&both[1].to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");
         let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {

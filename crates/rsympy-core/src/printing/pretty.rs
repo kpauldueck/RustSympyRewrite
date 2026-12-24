@@ -67,6 +67,9 @@ pub struct PrettyPrinter {
     pub(crate) sym: Symbology,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
+    /// Whether this is a `VectorPrettyPrinter` (see
+    /// [`crate::physics::vector::printing`]).
+    vector: bool,
 }
 
 /// An item of a sequence `_print_seq` prints.
@@ -159,11 +162,26 @@ impl PrettyPrinter {
             settings,
             sym,
             print_level: Cell::new(0),
+            vector: false,
+        }
+    }
+
+    /// `VectorPrettyPrinter(settings)`.
+    pub(crate) fn vector(settings: PrettySettings) -> PrettyPrinter {
+        PrettyPrinter {
+            vector: true,
+            ..PrettyPrinter::new(settings)
         }
     }
 
     /// `self.doprint(expr)`.
     pub fn doprint(&self, o: &Obj) -> String {
+        if let Obj::Other(o) = o
+            && crate::physics::vector::dyadic::is_dyadic(o)
+        {
+            // (its `_pretty` gives an object that only has a `render`)
+            return crate::physics::vector::dyadic::render(o, self);
+        }
         self.print_obj(o)
             .render(self.sym, self.settings.wrap_line, self.settings.num_columns)
     }
@@ -242,6 +260,11 @@ impl PrettyPrinter {
             return p;
         }
         let sym = self.sym;
+        if self.vector
+            && let Some(p) = crate::physics::vector::printing::pretty(self, e)
+        {
+            return p;
+        }
         match PRETTY_PRINT[e.cls() as usize] {
             "_print_Symbol" | "_print_RandomSymbol" => {
                 Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false))

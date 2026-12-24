@@ -16,6 +16,8 @@ use super::frame::COORDINATE;
 pub(crate) use super::frame::check_frame;
 use super::vector::{self, is_vector};
 
+pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
+
 /// `dynamicsymbols._t`.
 pub(crate) fn time() -> Obj {
     Obj::Expr(symbol("t"))
