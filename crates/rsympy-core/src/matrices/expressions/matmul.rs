@@ -231,7 +231,9 @@ pub fn canonicalize(e: &Expr) -> Expr {
         combine_permutations,
     ];
     let mut e = e.clone();
+    let mut rounds = crate::error::Rounds::default();
     while e.is_cls(C::MatMul) {
+        rounds.next();
         match rules.iter().map(|r| r(&e)).find(|r| *r != e) {
             Some(r) => e = r,
             None => break,

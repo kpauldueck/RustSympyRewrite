@@ -93,6 +93,11 @@ pub(super) fn function(path: &str, a: &mut Args) -> Option<Obj> {
             let [line] = a.bind(["line"], 1);
             Obj::str(trim(&text(&line?)))
         }
+        "nonblank" => {
+            let [lines] = a.bind(["args"], 1);
+            let lines = nonblank(&dispatch::iterate(&lines?));
+            Obj::list(lines.iter().map(|l| Obj::str(l)).collect())
+        }
         "get_index" => {
             let [target, labels] = a.bind(["target", "labels"], 2);
             get_index(&target?, &items(&labels?))

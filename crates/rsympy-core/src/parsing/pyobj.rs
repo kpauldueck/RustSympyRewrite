@@ -20,6 +20,17 @@ use super::generated_namespace::CALLABLE_CLASSES;
 use super::instance::Inst;
 use super::namespace::{NsEntry, NsKind, Truth};
 
+/// A printer of `sympy.printing` (or `LatexPrinter`) as an object.
+pub struct PrinterObj {
+    /// Its class, by the dotted path.
+    pub class: &'static str,
+    /// `_settings`, all of them.
+    pub settings: Vec<(String, Obj)>,
+    /// `mangled_symbols` of an `FCodePrinter`: what it has printed so far
+    /// decides the names of the next symbols.
+    pub mangled: RefCell<Vec<(Expr, Expr)>>,
+}
+
 /// A Python object.
 #[derive(Clone)]
 pub enum Obj {
@@ -31,6 +42,8 @@ pub enum Obj {
     Complex(f64, f64),
     Str(Rc<str>),
     Bytes(Rc<[u8]>),
+    /// A text file open for reading: what is left to read.
+    TextFile(Rc<RefCell<String>>),
     /// `range(start, stop, step)`.
     PyRange(i64, i64, i64),
     Ellipsis,
@@ -76,7 +89,7 @@ pub enum Obj {
     MadeClass(Rc<super::instance::MadeClass>),
     /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
     /// settings.
-    Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
+    Printer(Rc<PrinterObj>),
     /// A `Domain` of `sympy.polys`.
     Domain(Dom),
     /// A `PolyRing` of `sympy.polys.rings`.
@@ -120,6 +133,7 @@ impl fmt::Debug for Obj {
             Obj::Complex(r, i) => write!(f, "complex({r}, {i})"),
             Obj::Str(s) => write!(f, "{}", super::pyrepr::str_repr(s)),
             Obj::Bytes(b) => write!(f, "bytes({b:?})"),
+            Obj::TextFile(_) => f.write_str("<_io.TextIOWrapper>"),
             Obj::PyRange(a, b, 1) => write!(f, "range({a}, {b})"),
             Obj::PyRange(a, b, c) => write!(f, "range({a}, {b}, {c})"),
             Obj::Ellipsis => f.write_str("Ellipsis"),
@@ -144,7 +158,7 @@ impl fmt::Debug for Obj {
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
-            Obj::Printer(p) => write!(f, "<{}>", p.0),
+            Obj::Printer(p) => write!(f, "<{}>", p.class),
             Obj::Domain(d) => write!(f, "{d:?}"),
             Obj::Ring(r) => write!(f, "{r:?}"),
             Obj::Field(r) => write!(f, "field {r:?}"),
@@ -213,7 +227,7 @@ impl Obj {
             Obj::Str(s) => !s.is_empty(),
             Obj::Bytes(b) => !b.is_empty(),
             Obj::PyRange(a, b, c) => py_range(*a, *b, *c).next().is_some(),
-            Obj::Ellipsis => true,
+            Obj::Ellipsis | Obj::TextFile(_) => true,
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
             Obj::Dict(d) => !d.borrow().is_empty(),
@@ -257,6 +271,10 @@ impl Obj {
             Obj::Run(p) => p.callable(),
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
             Obj::Elem(e) => e.0.is_composite(),
+            Obj::Inst(i) => {
+                crate::plotting::numeric::is_function(i.path())
+                    || i.class.lookup("__call__").is_some()
+            }
             _ => false,
         }
     }

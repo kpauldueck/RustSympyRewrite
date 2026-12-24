@@ -33,8 +33,10 @@ use crate::facts::Fact;
 use crate::functions::implementation::Implementation;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun};
+use crate::plotting::{array, numeric};
 use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
@@ -79,6 +81,11 @@ pub fn parse_object(text: &str) -> Obj {
         p.fail("trailing text");
     }
     p.object(v)
+}
+
+/// The inverse of [`parse_object`].
+pub fn encode_object(o: &Obj) -> String {
+    instance::encode(o)
 }
 
 const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
@@ -566,6 +573,15 @@ impl Parser<'_> {
                             let x = x.parse().unwrap_or_else(|_| self.fail("a float"));
                             return Val::Obj(Obj::Float(x));
                         }
+                        "Pattern_" => {
+                            self.expect(b'(');
+                            let text = self.string();
+                            self.expect(b',');
+                            let flags = self.int().as_i64();
+                            self.expect(b')');
+                            let flags = flags.unwrap_or_else(|| self.fail("flags"));
+                            return Val::Obj(pattern::with_flags(&text, flags));
+                        }
                         "Count_" => {
                             self.expect(b'(');
                             let n = self.int();
@@ -604,6 +620,10 @@ impl Parser<'_> {
                         {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
+                        }
+                        numeric::LAMBDIFIED => {
+                            let args = self.objects();
+                            return Val::Obj(Obj::Inst(Inst::plain(numeric::LAMBDIFIED, args)));
                         }
                         "Method_" => {
                             self.expect(b'(');
@@ -688,7 +708,7 @@ impl Parser<'_> {
                             let items = items.borrow().clone().into_iter();
                             return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
                         }
-                        "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
+                        "sympy" | "builtins" | "numpy" if self.src.get(self.pos) == Some(&b'.') => {
                             // a class or function by its dotted name, unless
                             // it is called
                             while self.src.get(self.pos) == Some(&b'.') {
@@ -715,7 +735,7 @@ impl Parser<'_> {
                             }
                             let path = std::str::from_utf8(&self.src[save..self.pos]);
                             let path = path.expect("ascii").trim();
-                            if let Some(path) = objects::PLAIN.iter().find(|p| **p == path) {
+                            if objects::PLAIN.contains(&path) || numeric::is_plain(path) {
                                 let args = self.objects();
                                 return Val::Obj(Obj::Inst(Inst::plain(path, args)));
                             }
@@ -727,6 +747,30 @@ impl Parser<'_> {
                                 return Val::Class(Pattern::Undef(self.function(&args)));
                             }
                             self.pos = save;
+                        }
+                        "Lambda_" => {
+                            let args = self.objects();
+                            let [Obj::Str(source), Obj::Dict(names)] = args.as_slice() else {
+                                self.fail("Lambda_(source, {name: value})")
+                            };
+                            let names = names.borrow();
+                            let names = names.iter().map(|(k, v)| match k {
+                                Obj::Str(k) => (k.to_string(), v.clone()),
+                                _ => self.fail("a name"),
+                            });
+                            return Val::Obj(pyrun::compiled(source, names.collect()));
+                        }
+                        "Module_" => match self.objects().as_slice() {
+                            [Obj::Str(name)] => return Val::Obj(objects::module(name)),
+                            _ => self.fail("Module_(name)"),
+                        },
+                        // (it may hold Python objects)
+                        "Tuple" if self.peek() == Some(b'(') => {
+                            let args = self.objects();
+                            return match objects::tuple_of(args) {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
                         }
                         name if name.starts_with("prop_") => {
                             return Val::Property(
@@ -1015,8 +1059,9 @@ impl Parser<'_> {
     }
 
     /// `New_(...)`, `Ref_(...)`, `Shared_(...)`, `Class_(...)`,
-    /// `PyFunc_(...)`, `PyClass_(...)` or `Closure_(...)`, after the name. An object must exist before its attributes are read, since they
-    /// can refer to it.
+    /// `PyFunc_(...)`, `PyClass_(...)` or `Closure_(...)`, after the name. An
+    /// object must exist before its attributes are read, since they can refer
+    /// to it.
     fn numbered(&mut self, name: &str) -> Obj {
         self.expect(b'(');
         let n = self
@@ -1170,6 +1215,17 @@ impl Parser<'_> {
         while self.eat(b',') {
             self.value();
         }
+        let known = pyrun::Native::by_place(&module, &name, &captured).or_else(|| {
+            (captured.is_empty())
+                .then(|| pyrun::inner(&module, &name))
+                .flatten()
+        });
+        if let Some(o) = known {
+            if first {
+                instance::set_decoded(n, o.clone());
+            }
+            return o;
+        }
         if !captured.is_empty() || name.contains('<') {
             not_ported(format!("the function {name} that {module} made"));
         }
@@ -1190,7 +1246,8 @@ impl Parser<'_> {
             let k = self.string();
             self.expect(b':');
             let v = self.value();
-            out.push((k, self.object(v)));
+            let v = self.object(v);
+            out.push((k, v));
             self.eat(b',');
         }
         out
@@ -1227,6 +1284,7 @@ impl Parser<'_> {
                     None if crate::parsing::objects::known(&path)
                         || path == objects::OPTIONS
                         || crate::parsing::domainmatrix::is_class(&path)
+                        || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path) =>
                     {
                         ObjClass::of_path(&path)

@@ -49,6 +49,7 @@ pub(crate) fn geo(o: &Obj) -> Expr {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Complex(..) => sympify_expr(o),
         Obj::Str(t) => text(t),
         Obj::None => text("None"),
+        Obj::Matrix(m) => tuple(m.borrow().flat()),
         _ => not_ported(format!("geometry with a {}", type_name(o))),
     }
 }

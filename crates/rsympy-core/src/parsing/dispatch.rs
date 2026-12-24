@@ -262,6 +262,12 @@ pub fn sum(items: Vec<Obj>, start: Obj) -> Obj {
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
 /// comparisons.
 pub fn binary(sign: &str, a: &Obj, b: &Obj) -> Obj {
+    if let ("+=", Obj::List(l)) = (sign, a) {
+        // in place
+        let items = iterate(b);
+        l.borrow_mut().extend(items);
+        return a.clone();
+    }
     let op = match sign {
         "+" => Kind::Add,
         "-" => Kind::Sub,
@@ -369,6 +375,10 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
+        ),
+        Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not iterable", eval::type_name(obj)),
         ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }

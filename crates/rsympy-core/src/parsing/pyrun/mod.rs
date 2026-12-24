@@ -19,12 +19,13 @@ mod multidispatch;
 
 pub(super) use multidispatch::DISPATCHER;
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::plotting::numeric;
 
 use super::areas::Area;
 use super::ast::{self, Kind, N, V};
@@ -54,6 +55,11 @@ pub(crate) static AREA: Area = Area {
 /// neither is.
 pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(o, class)
+}
+
+/// `issubclass(a, b)` where `a` is a class of Python code.
+pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
+    classes::issubclass(a, b)
 }
 
 /// `str(o)` or `repr(o)`, as `name` says.
@@ -127,6 +133,48 @@ impl Native {
     pub const PRIORITY: &'static str = "sympy.core.decorators.call_highest_priority";
     pub const CACHED: &'static str = "sympy.core.cache.cached_property";
     pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
+    /// What it returned is a token transformation of the parser.
+    pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
+    /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
+    pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// The functions whose result holds just their argument: that result's
+    /// qualified name, and the argument's.
+    const RETURNED: [(&'static str, &'static str, &'static str); 2] = [
+        (Self::SPLIT, "_split_symbols", "predicate"),
+        (Self::SOLVER, "<lambda>", "linear_solver"),
+    ];
+
+    /// What the function `target` returned for this argument.
+    pub fn returned(target: &'static str, argument: Obj) -> Obj {
+        Obj::Run(Rc::new(PyObj::Native(Native {
+            target,
+            captured: vec![argument],
+        })))
+    }
+
+    /// The same by the module and qualified name of the result, and what it
+    /// captured.
+    pub fn by_place(module: &str, name: &str, captured: &[(String, Obj)]) -> Option<Obj> {
+        let (outer, inner) = name.split_once(".<locals>.")?;
+        let [(k, v)] = captured else {
+            return None;
+        };
+        let found = Self::RETURNED
+            .iter()
+            .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
+        Some(Self::returned(found.0, v.clone()))
+    }
+
+    /// If it is one of [`Self::returned`]: the module and qualified name, the
+    /// name of what it captured, and that.
+    pub fn place(&self) -> Option<(&'static str, String, &'static str, &Obj)> {
+        let [v] = &self.captured[..] else {
+            return None;
+        };
+        let (target, inner, k) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
+        let (module, outer) = target.rsplit_once('.').expect("a path");
+        Some((module, format!("{outer}.<locals>.{inner}"), k, v))
+    }
 
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
@@ -183,6 +231,39 @@ enum Body {
     Block(Vec<N>),
 }
 
+/// Whose function it is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Origin {
+    /// Python code's own.
+    Python,
+    /// One that SymPy compiled from its source (`Lambda_` in
+    /// oracle/suite/codec.py).
+    Compiled,
+    /// One in SymPy's own code: its module and qualified name.
+    SymPy(&'static str, &'static str),
+}
+
+/// The functions of SymPy's code that are values, by module and qualified
+/// name, and their source.
+const INNER: [(&str, &str, &str); 2] = [
+    (
+        "sympy.plotting.series",
+        "SurfaceBaseSeries.__init__.<locals>.<lambda>",
+        "lambda x, y, z: z",
+    ),
+    (
+        "sympy.plotting.series",
+        "ParametricSurfaceSeries.__init__.<locals>.<lambda>",
+        "lambda x, y, z, u, v: z",
+    ),
+];
+
+/// The function of this module and name in SymPy's own code.
+pub fn inner(module: &str, name: &str) -> Option<Obj> {
+    let (module, name, source) = INNER.iter().find(|f| (f.0, f.1) == (module, name))?;
+    Some(with_origin(source, vec![], Origin::SymPy(module, name)))
+}
+
 /// A function object.
 pub struct Function {
     pub name: String,
@@ -198,6 +279,9 @@ pub struct Function {
     pub keyword_defaults: RefCell<Vec<(String, Obj)>>,
     /// The source that [`function`] was given.
     pub source: Option<String>,
+    pub origin: Origin,
+    /// What works it out on numpy's numbers, if that can.
+    numeric: OnceCell<Option<Rc<numeric::Function>>>,
     /// `f.name = value`.
     attributes: RefCell<Vec<(String, Obj)>>,
 }
@@ -244,6 +328,44 @@ impl Function {
         let p = &self.params;
         let rest = p.vararg.iter().chain(&p.keyword).chain(&p.kwarg);
         p.names.iter().chain(rest).cloned().collect()
+    }
+
+    /// The same function for numbers of numpy's, if it is a `lambda` that uses
+    /// nothing but its arguments and numpy.
+    pub(crate) fn numeric(&self) -> Option<Rc<numeric::Function>> {
+        let simple = || {
+            let source = self.source.as_deref()?.strip_prefix("lambda")?;
+            let p = &self.params;
+            let plain = p.vararg.is_none()
+                && p.kwarg.is_none()
+                && p.keyword.is_empty()
+                && p.positional_only == 0
+                && self.defaults.borrow().is_empty();
+            let numpy = |(k, _): &(String, Obj)| k == "np";
+            (plain && self.origin != Origin::Compiled && self.captured().iter().all(numpy))
+                .then(|| Rc::new(numeric::Function::of_lambda(source)))
+        };
+        self.numeric.get_or_init(simple).clone()
+    }
+
+    /// Whether the code reads its parameter number `i`.
+    pub(in crate::parsing) fn reads(&self, i: usize) -> bool {
+        fn reads(n: &N, id: &str) -> bool {
+            let b = n.borrow();
+            b.kind == Kind::Name && b.get("id").str() == Some(id)
+                || b.fields.iter().any(|f| match f {
+                    V::Node(c) => reads(c, id),
+                    V::List(v) => v.iter().filter_map(V::node).any(|c| reads(c, id)),
+                    _ => false,
+                })
+        }
+        let Some(name) = self.params.names.get(i) else {
+            return self.takes_any();
+        };
+        match &self.body {
+            Body::Value(v) => reads(v, name),
+            Body::Block(v) => v.iter().any(|s| reads(s, name)),
+        }
     }
 
     /// Adds values for the open names (which may hold the function itself).
@@ -426,8 +548,26 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         defaults: RefCell::default(),
         keyword_defaults: RefCell::default(),
         source,
+        origin: Origin::Python,
+        numeric: OnceCell::new(),
         attributes: RefCell::default(),
     })
+}
+
+/// The function that SymPy's own code compiles from the text of a `lambda`,
+/// with these globals.
+pub fn compiled(source: &str, globals: Vec<(String, Obj)>) -> Obj {
+    let mut names = crate::py::PyDict::new();
+    for (k, v) in globals {
+        names.insert(k, v);
+    }
+    let globals = names.iter().map(|(k, v)| (k.clone(), v.clone()));
+    with_origin(source, globals.collect(), Origin::Compiled)
+}
+
+fn with_origin(source: &str, globals: Vec<(String, Obj)>, origin: Origin) -> Obj {
+    let f = Rc::into_inner(function(source, globals)).expect("a new one");
+    Obj::Lambda(Rc::new(Function { origin, ..f }))
 }
 
 /// What a function's body says about the function.

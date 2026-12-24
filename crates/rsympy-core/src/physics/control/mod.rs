@@ -1,7 +1,8 @@
 //! `sympy.physics.control`: linear time invariant systems.
 
-mod latex;
+mod control_plots;
 mod lti;
+mod printing;
 
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
@@ -12,7 +13,10 @@ use crate::parsing::pyobj::Obj;
 pub(crate) static AREA: Area = Area {
     call: |target, args| match target.strip_prefix(lti::PATH) {
         Some(name) => lti::new(name, args).or_else(|args| lti::function(name, args)),
-        None => Err(args),
+        None => match target.strip_prefix(control_plots::PATH) {
+            Some(name) => control_plots::function(name, args),
+            None => Err(args),
+        },
     },
     method: |obj, name, args| match obj {
         Obj::Expr(e) => lti::method(e, name, args),
@@ -35,7 +39,8 @@ pub(crate) static AREA: Area = Area {
         _ => None,
     },
     text: lti::text,
-    latex: |p, e, _| latex::latex(p, e),
+    latex: |p, e, _| printing::latex(p, e),
+    pretty: printing::pretty,
     ..Area::NONE
 };
 

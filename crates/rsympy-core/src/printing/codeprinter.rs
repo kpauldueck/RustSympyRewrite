@@ -810,6 +810,18 @@ impl CodePrinter {
         result
     }
 
+    /// Runs `f` with these `mangled_symbols`, which it may add to.
+    pub fn with_mangled<T>(
+        &self,
+        mangled: &RefCell<Vec<(Expr, Expr)>>,
+        f: impl FnOnce() -> T,
+    ) -> T {
+        self.mangled_symbols.swap(mangled);
+        let result = f();
+        self.mangled_symbols.swap(mangled);
+        result
+    }
+
     // ----- methods -----
 
     /// The methods of `CodePrinter`.

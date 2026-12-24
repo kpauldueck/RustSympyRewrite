@@ -26,11 +26,37 @@ use super::domainmatrix;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
 use super::matobj_more as more;
 use super::namespace::{NsEntry, NsKind};
+use super::protocol::{self, ObjectArea};
 use super::pyobj::Obj;
 use super::{dispatch, pyrun};
 
 // ---------------------------------------------------------------------------
 // objects
+
+/// What the classes that derive from `MutableDenseMatrix`
+/// (`RayTransferMatrix`) have from their base. Such an object is an instance
+/// with the attributes `rows`, `cols` and `_rep`.
+pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
+    method: |_, name, obj, args| match (name, args.pos.as_slice()) {
+        ("__eq__", [other]) => Some(Obj::Bool(eq(&protocol::matrix_of(obj)?, other))),
+        // (a slice gives an object of the subclass)
+        ("__getitem__", [key]) => {
+            let v = subscript(&protocol::matrix_of(obj)?, key);
+            (!is_matrix(&v)).then_some(v)
+        }
+        _ => None,
+    },
+    ..ObjectArea::NONE
+};
+
+/// The plain matrix in an object of [`SUBCLASSES`]; any other object as it
+/// is.
+fn plain(o: &Obj) -> Obj {
+    match o {
+        Obj::Inst(i) => protocol::matrix_of(i).unwrap_or_else(|| o.clone()),
+        o => o.clone(),
+    }
+}
 
 /// The Python object of a matrix.
 pub fn wrap(m: Mat) -> Obj {
@@ -1279,6 +1305,11 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
+                // (`scalar_mul`, for what is no `Collection`)
+                Obj::None if op == Kind::Mult => raise(
+                    ErrorKind::SympifyError,
+                    "cannot sympify object of type 'NoneType'",
+                ),
                 Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Set(_) | Obj::Dict(_) => {
                     // *: a sequence is repeated by a number only
                     type_error("unsupported operand type(s) for a matrix");
@@ -1316,6 +1347,8 @@ fn result(o: Operand) -> Obj {
 
 /// `a == b` where one is an explicit matrix.
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    // (an object of a subclass is one more matrix)
+    let (a, b) = (&plain(a), &plain(b));
     match (matrix(a), matrix(b)) {
         (Some(a), Some(b)) => a == b,
         _ => match if is_matrix(a) { b } else { a } {
@@ -1696,8 +1729,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
     };
     if let Obj::Entry(e) = o {
         let cls = matrix_class(e.target).expect("a matrix class");
-        return class_method(cls, name, args)
-            .unwrap_or_else(|_| not_ported(format!("{}.{name}", cls.name())));
+        return class_method(cls, name, args).unwrap_or_else(|mut args| {
+            // `Matrix.solve(A, b)` is `A.solve(b)`
+            if !args.pos.first().is_some_and(is_matrix) {
+                not_ported(format!("{}.{name}", cls.name()));
+            }
+            let m = args.pos.remove(0);
+            method(&m, name, args.pos, args.kw)
+        });
     }
     let m = matrix(o).expect("a matrix");
     if is_missing(m.cls, name) {
@@ -2603,7 +2642,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if args.take("evaluate").is_some_and(|v| !v.truthy()) || !args.kw.is_empty() {
                 not_ported("diff of a matrix with options");
             }
-            let vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            let mut vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            if vars.is_empty() {
+                // by its only free symbol
+                vars = m.free_symbols();
+                if vars.len() != 1 {
+                    not_ported("diff of a matrix without variables");
+                }
+            }
             let simple = |e: &Expr| {
                 e.is_Symbol()
                     || e.is_Integer()
@@ -2611,7 +2657,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Derivative)
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
-            if vars.is_empty() || !vars.iter().all(simple) {
+            if !vars.iter().all(simple) {
                 not_ported("diff of a matrix with these variables");
             }
             wrap(m.applyfunc(&mut |e| crate::derivative::diff(e, &vars)))
