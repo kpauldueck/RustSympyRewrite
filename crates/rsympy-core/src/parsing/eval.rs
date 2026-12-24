@@ -1953,6 +1953,10 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    // (`protocol::call_method` does it)
+    if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
+        return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+    }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
     }

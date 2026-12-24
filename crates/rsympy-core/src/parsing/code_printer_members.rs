@@ -136,6 +136,9 @@ fn is_ours(p: &CodePrinter) -> bool {
 /// Whether [`call`] knows the method `name` of `p`.
 pub(super) fn has_method(p: &CodePrinter, name: &str) -> bool {
     let fortran = p.language_name() == Some("Fortran");
+    if name == "indent_code" && matches!(p.language_name(), Some("Julia" | "Octave")) {
+        return true;
+    }
     is_ours(p)
         && match name {
             "_can_print"
@@ -249,7 +252,7 @@ fn list(v: Vec<String>) -> Obj {
 /// `printer.name(*args)`, or the arguments back for a method that is not
 /// here.
 pub(super) fn call(p: &CodePrinter, name: &str, mut args: Args) -> Result<Obj, Args> {
-    if !is_ours(p) {
+    if !is_ours(p) && name != "indent_code" {
         return Err(args);
     }
     let expr = |o: Option<Obj>| -> Expr {
