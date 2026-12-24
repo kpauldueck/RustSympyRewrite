@@ -29,7 +29,7 @@ use rsympy::core::{ErrorKind, catch, ctx, polys, testing};
 use rsympy::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
 use serde_json::{Value as Json, json};
 
-/// Seconds of real time for one line, unless set in `RSYMPY_ASK_LIMIT`.
+/// Seconds of real time for one line or statement, unless set in `RSYMPY_ASK_LIMIT`.
 const LIMIT: u64 = 20;
 
 fn failure(e: &SympyError) -> Json {
@@ -37,6 +37,15 @@ fn failure(e: &SympyError) -> Json {
         ErrorKind::NotPortedYet => json!({"unported": e.message}),
         kind => json!({"error": kind.python_name()}),
     }
+}
+
+/// The number of the line or statement that runs, from 1 (0: none).
+static LINE: AtomicU64 = AtomicU64::new(0);
+
+/// Another line or statement begins, with its own time.
+fn next() {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    LINE.store(LAST.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Relaxed);
 }
 
 /// What `f` gives, or how it failed.
@@ -100,6 +109,7 @@ fn session(steps: &[Json], out: &mut Vec<Json>) {
         let [Some(kind), Some(code)] = [step[0].as_str(), step[1].as_str()] else {
             panic!("a step is two strings");
         };
+        next();
         match (kind, code) {
             ("import", "*") => session.import_all(),
             ("import", line) => {
@@ -145,12 +155,11 @@ fn answer(code: &str) -> Json {
 }
 
 fn main() {
-    // the line that runs, from 1 (0: none), and the ticks it has had
-    static LINE: AtomicU64 = AtomicU64::new(0);
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
     rsympy::install();
     std::thread::spawn(move || {
+        // (the ticks that the line has had)
         let (mut line, mut ticks) = (0, 0);
         loop {
             std::thread::sleep(Duration::from_millis(100));
@@ -166,9 +175,9 @@ fn main() {
     let main = std::thread::Builder::new()
         .stack_size(512 << 20)
         .spawn(|| {
-            for (i, line) in std::io::stdin().lines().enumerate() {
+            for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
-                LINE.store(i as u64 + 1, Ordering::Relaxed);
+                next();
                 let a = match &code {
                     Json::Array(steps) => {
                         let mut out = vec![];

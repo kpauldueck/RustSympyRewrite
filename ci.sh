@@ -8,8 +8,8 @@
 #                           (needs the recordings; options: docs/PORTING.md)
 #   ./ci.sh suite-record    record SymPy's own tests (about two hours;
 #                           can be stopped and continued)
-#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and written docs, such as
-#                           those of sympy.series (all of SymPy: a minute)
+#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and pages, such
+#                           as sympy.series or doc/src/tutorials (all: two minutes)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -102,10 +102,10 @@ suite() {
 docs() {
     local py
     py="$(python_env)"
-    step "comparing the examples in SymPy's docstrings"
+    step "comparing the examples in SymPy's documentation"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/docs_examples.py "$@" \
-        || fail "SymPy's docstrings: more examples than before are not the same"
+        || fail "SymPy's documentation: more examples than before are not the same"
 }
 
 suite_record() {
