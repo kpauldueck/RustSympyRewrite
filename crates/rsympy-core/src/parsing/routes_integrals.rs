@@ -26,7 +26,6 @@ mod quad;
 mod rational;
 mod rde;
 mod risch;
-pub(crate) use risch::text;
 mod transforms;
 
 /// A method: its name and the objects that have it here.
@@ -176,6 +175,11 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     holonomic::object_eq(a, b)
         .or_else(|| manual::object_eq(a, b))
         .or_else(|| risch::object_eq(a, b))
+}
+
+/// `repr(o)` or `str(o)` for other objects of these packages.
+pub(crate) fn text(i: &crate::parsing::instance::Instance, repr: bool) -> Option<String> {
+    risch::text(i, repr).or_else(|| manual::text(i))
 }
 
 /// `str(o)` for an operator of `hyperexpand`.

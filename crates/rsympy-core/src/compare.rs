@@ -1205,6 +1205,12 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
     (a, b, n.to_string())
 }
 
+/// `cls.class_key()` for a class.
+pub(crate) fn key_of_class(c: C) -> (i32, i32, String) {
+    let (a, b, n) = COMPARE_INFO[c as usize].class_key;
+    (a, b, n.to_string())
+}
+
 fn class_key_value(e: &Expr) -> SortKey {
     let (a, b, n) = class_key(e);
     tup(vec![

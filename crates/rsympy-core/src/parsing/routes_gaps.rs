@@ -511,7 +511,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "bound_symbols") if !matches!(cls, C::Lambda | C::IdentityFunction) => {
             return crate::binding::bound_symbols(e).map(|v| Obj::list(exprs(v)));
         }
-        (C::Float, "_mpf_") => {
+        (cls, "_mpf_") if cls == C::Float || crate::codegen::fnodes::is_literal(cls) => {
             let (m, _) = e.as_float()?;
             return Some(Obj::tuple(vec![
                 int(i64::from(m.sign)),
@@ -618,6 +618,14 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             let v = dispatch::iterate(&it.expect("required"));
             expr(containers::tuple(v.iter().map(sympify_expr).collect()))
         }
+        // cls(*args, **assumptions)
+        (_, "fromiter") if !args.pos.is_empty() => {
+            let items = dispatch::iterate(&args.pos.remove(0));
+            if !args.pos.is_empty() {
+                type_error("fromiter() takes 2 positional arguments");
+            }
+            dispatch::call(obj, items, args.kw)
+        }
         (C::Derivative, "_sort_variable_count") => {
             let [vc] = args.bind(["vc"], 1);
             let vc = items(&vc.expect("required"), name)
@@ -649,6 +657,8 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
             "_imp_" => f.imp?.get(),
+            // (`fdiff` or `eval` that the class was made with)
+            _ if let Some((_, m)) = f.methods.iter().find(|(k, _)| &**k == name) => m.object(),
             _ => {
                 // the facts that follow from the given ones are values
                 let fact = crate::facts::Fact::from_name(name.strip_prefix("is_")?)?;
@@ -1085,9 +1095,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                     let items = d.0.borrow().clone();
                     eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
                 }
-                [Obj::Dict(_) | Obj::Inst(_)] => {
-                    eval::convert(&args.pos[0]).unwrap_or_else(|| not_ported("a Dict of this"))
-                }
+                [Obj::Dict(_) | Obj::Inst(_)] => match eval::convert(&args.pos[0]) {
+                    Some(e) => e,
+                    None => match super::pyrun::classes::converted(&args.pos[0]) {
+                        Some(d @ Obj::Dict(_)) => eval::sympify_strict(&d),
+                        _ => not_ported("a Dict of this"),
+                    },
+                },
                 _ => containers::dict(args.sympify()),
             }
         }

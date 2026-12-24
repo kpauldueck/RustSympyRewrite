@@ -7,6 +7,7 @@ use rsympy_core::error::not_ported;
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::eval::{Args, type_name};
 use rsympy_core::parsing::ext::DefaultDict;
+use rsympy_core::parsing::pyrun::python_value;
 use rsympy_num::Int;
 
 use super::equation::{Equation, Kind, classify};
@@ -55,6 +56,7 @@ fn coefficients(o: &Obj) -> DefaultDict {
             Some(d) => DefaultDict::new(d.0.borrow().clone()),
             None => not_ported("coefficients from this object"),
         },
+        o if let Some(Obj::Dict(d)) = python_value(o) => DefaultDict::new(d.borrow().clone()),
         o => not_ported(format!("coefficients from a {}", type_name(o))),
     }
 }

@@ -1,9 +1,5 @@
 //! Single methods and properties that give or take Python's own objects.
 
-use rsympy_mpf::Rnd;
-use rsympy_mpf::ctx::{self as mp, Value};
-use rsympy_mpf::{from_float, from_str};
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf;
 use crate::generated::ClassId as C;
@@ -12,7 +8,7 @@ use crate::parsing::eval::{Args, py_eq};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::{Closure, Native};
 use crate::parsing::routes::sympified;
-use crate::parsing::{dispatch, lambdify, matobj, utilities};
+use crate::parsing::{dispatch, matobj, utilities};
 use crate::random;
 
 use super::{expr, int, mpnum, required};
@@ -64,19 +60,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let all = utilities::iterables::permutations(&items, r);
             Ok(Obj::iter(all.into_iter().map(Obj::tuple)))
         }
-        "mpmath.ctx_mp_python.mpc" => lambdify::mpmath_function("mpc", args),
-        "mpmath.ctx_mp_python.mpf" => match args.pos.as_slice() {
-            [Obj::Float(x)] if args.kw.is_empty() => Ok(mpnum::from_value(&Value::Mpf(
-                from_float(*x, mp::prec(), Rnd::Nearest),
-            ))),
-            [Obj::Str(text)] if args.kw.is_empty() => {
-                match from_str(text, mp::prec(), Rnd::Nearest) {
-                    Ok(x) => Ok(mpnum::from_value(&Value::Mpf(x))),
-                    Err(_) => Err(args),
-                }
-            }
-            _ => Err(args),
-        },
         _ => Err(args),
     }
 }
@@ -149,7 +132,9 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     match (o, name) {
         // mpmath.mpf(self._mpf_), rounded to mpmath's precision
-        (Obj::Expr(e), "num") if e.is_cls(C::Float) => {
+        (Obj::Expr(e), "num")
+            if (e.is_cls(C::Float) || crate::codegen::fnodes::is_literal(e.cls())) =>
+        {
             let raw = mpnum::from_mpm(evalf::to_mpmath(e, evalf_prec(e), false));
             mpnum::unary(Some(Kind::UAdd), &raw)
         }

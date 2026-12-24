@@ -10,8 +10,9 @@
 //! crash does; the caller starts it again behind that line.
 //!
 //! A line that is a JSON list is a session: `["import", "class ... as X"]`,
-//! `["import", "*"]`, `["value", name, object]` (as `oracle/suite/codec.py`
-//! writes it) and `["run", statement]`, answered by a list with one
+//! `["import", "*"]`, `["orders", "any"]` (an answer may depend on the order of
+//! a set), `["value", name, value]` (as `oracle/suite/codec.py`
+//! writes it), `["missing", name]` and `["run", statement]`, answered by a list with one
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
 
@@ -33,6 +34,7 @@ use rsympy::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
 use serde_json::{Value as Json, json};
 
 #[path = "../tests/common/decode.rs"]
+#[allow(dead_code)]
 mod decode;
 
 /// Seconds of real time for one line or statement, unless set in `RSYMPY_ASK_LIMIT`.
@@ -143,19 +145,28 @@ fn session(steps: &[Json]) -> Vec<Json> {
     let mut session = Session::default();
     for step in steps {
         let [Some(kind), Some(code)] = [step[0].as_str(), step[1].as_str()] else {
-            panic!("a step is two strings");
+            panic!("a step begins with two strings");
         };
         next();
         match (kind, code) {
-            // (each value counts its objects from 1)
+            ("import", "*") => session.import_all(),
+            ("orders", "any") => ctx::allow_any_set_order(),
+            ("missing", name) => session.missing(name, format!("no {name} here")),
+            // `["value", name, what codec.py writes for it, [module, name there]]`
+            ("value", name)
+                if let [Some(module), Some(there)] = [step[3][0].as_str(), step[3][1].as_str()]
+                    && attempt(|| session.import_from(module, there, name)) == Ok(true) => {}
             ("value", name) => match attempt(|| {
+                // (each text numbers its objects from 1)
                 instance::forget_numbers();
                 decode::decode(&step[2])
             }) {
-                Ok(object) => session.bind(name, object),
-                Err(e) => out.push(e),
+                Ok(o) => session.bind(name, o),
+                Err(e) => {
+                    let why = e["unported"].as_str().map(str::to_string);
+                    session.missing(name, why.unwrap_or_else(|| format!("reading {name}")));
+                }
             },
-            ("import", "*") => session.import_all(),
             ("import", line) => {
                 let (name, object) = import(line);
                 session.bind(name, object);

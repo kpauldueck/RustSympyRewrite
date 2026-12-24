@@ -53,7 +53,7 @@ fn metric_of<'a>(d: &'a Arrays, typ: &Expr) -> &'a NDimArray {
 }
 
 /// `_TensorDataLazyEvaluator.inverse_matrix(ndarray)`.
-fn inverse_matrix(a: &NDimArray) -> NDimArray {
+pub(super) fn inverse_matrix(a: &NDimArray) -> NDimArray {
     let dims = a.dims();
     let [rows, cols] = dims.as_slice() else {
         value_error("Dimensions must be of size of 2");
@@ -68,7 +68,7 @@ fn inverse_matrix(a: &NDimArray) -> NDimArray {
 }
 
 /// `_TensorDataLazyEvaluator.data_contract_dum(ndarray_list, dum, ext_rank)`.
-fn contract_dum(arrays: &[Obj], dum: &[(usize, usize)]) -> Obj {
+pub(super) fn contract_dum(arrays: &[Obj], dum: &[(usize, usize)]) -> Obj {
     let arrays: Vec<Obj> = arrays
         .iter()
         .map(|a| NDimArray::new(Class::MUTABLE_DENSE, Some(a), None).into_obj())

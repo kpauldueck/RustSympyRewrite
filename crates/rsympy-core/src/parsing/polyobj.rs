@@ -22,6 +22,7 @@ use crate::testing;
 use super::ast::Kind;
 use super::eval::{self, Num, index, num, type_error};
 use super::pyobj::Obj;
+use super::pyrun::library::{StandardNumber, standard_number};
 
 /// The objects [`binop`] and the other operators here are for.
 pub(super) fn is_ours(o: &Obj) -> bool {
@@ -299,6 +300,11 @@ pub(super) fn mpq(args: &[Obj]) -> Obj {
                     Some(q) => q,
                     None => not_ported("PythonMPQ of this object"),
                 }
+            }
+            p if let Some(StandardNumber::Fraction(e) | StandardNumber::Decimal(Some(e), _)) =
+                standard_number(p) =>
+            {
+                e.as_rational().expect("a Rational")
             }
             _ => not_ported("PythonMPQ of this object"),
         },

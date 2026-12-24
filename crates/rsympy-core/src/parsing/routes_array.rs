@@ -238,6 +238,10 @@ pub(crate) fn variables(v: &[Obj]) -> Vec<Expr> {
         .map(|o| match o {
             Obj::List(l) => items(&l.borrow()),
             Obj::Tuple(t) => items(t),
+            Obj::UndefFunction(f) => super::eval::type_error(format!(
+                "cannot differentiate wrt UndefinedFunction: {}",
+                f.name
+            )),
             o => sympify_expr(o),
         })
         .collect()

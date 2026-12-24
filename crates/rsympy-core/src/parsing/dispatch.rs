@@ -164,6 +164,9 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if name == "__hash__" && args.is_empty() && matches!(obj, Obj::Expr(_)) {
+        return eval::call(&object("builtins.hash", false), vec![obj.clone()], vec![]);
+    }
     if matches!(obj, Obj::Printer(_)) {
         return eval::call(&eval::getattr(obj, name), args, kwargs);
     }
@@ -187,7 +190,8 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         });
     }
     if matobj::is_matrix(obj)
-        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()
+            || matobj::is_base_method(e.target, name))
     {
         return matobj::method(obj, name, args, kwargs);
     }
@@ -250,7 +254,10 @@ pub fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    if let Obj::Array(a) = obj {
+    let own = |name, args| super::pyrun::classes::special(obj, name, args);
+    if own("__setitem__", vec![index.clone(), value.clone()]).is_some() {
+        // (done)
+    } else if let Obj::Array(a) = obj {
         // (the value may be the array itself)
         let mut new = a.borrow().clone();
         new.setitem(index, value);
@@ -431,7 +438,10 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         }
         Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::items(e),
         Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
-            not_ported("iterating over a series that never ends")
+            if series_class::length(e).is_cls(C::Infinity) {
+                not_ported("iterating over a series that never ends");
+            }
+            series_class::terms(e).map(Obj::Expr).collect()
         }
         Obj::Expr(e) if e.is_a(Tag::SeqBase) => {
             sequences::terms(e).into_iter().map(Obj::Expr).collect()

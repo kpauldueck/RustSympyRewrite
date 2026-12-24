@@ -906,6 +906,24 @@ pub fn symmetry_rank(sym: &Expr) -> i64 {
     }
 }
 
+/// `TensorType(index_types, symmetry)`.
+pub fn tensor_type(types: Vec<Expr>, symmetry: Expr) -> Expr {
+    let args = vec![tuple(types), symmetry];
+    Expr::make(C::TensorType, Data::None, args)
+}
+
+/// `TensorType.types`: the index types without repetitions.
+pub fn type_types(e: &Expr) -> Vec<Expr> {
+    let mut types: Vec<Expr> = vec![];
+    for t in e.arg(0).args() {
+        if !types.contains(t) {
+            types.push(t.clone());
+        }
+    }
+    types.sort_by(|a, b| type_name(a).cmp(type_name(b)));
+    types
+}
+
 /// `TensorSymmetry.fully_symmetric(rank)`.
 pub fn fully_symmetric(rank: i64) -> Expr {
     tensor_symmetry(&if rank == 0 {
@@ -2830,6 +2848,7 @@ pub(crate) fn owns(cls: C) -> bool {
             | C::TensorIndex
             | C::WildTensorIndex
             | C::TensorSymmetry
+            | C::TensorType
             | C::TensorHead
             | C::WildTensorHead
             | C::Tensor
@@ -2911,6 +2930,10 @@ pub(crate) fn construct(cls: C, args: &[Expr]) -> Expr {
                 "bsgs required, either two separate parameters or one tuple",
             ),
         },
+        C::TensorType => {
+            count(2, 2);
+            tensor_type(types(1).to_vec(), args[1].clone())
+        }
         C::TensorHead => {
             count(2, 4);
             tensor_head(&args[0], types(1), get(2), get(3))

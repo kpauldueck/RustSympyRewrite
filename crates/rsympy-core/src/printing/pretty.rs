@@ -396,6 +396,11 @@ impl PrettyPrinter {
             }
             // emptyPrinter
             None => Pict::from(crate::physics::py::str(o)),
+            Some("_print_dict" | "_print_list" | "_print_tuple")
+                if let Some(v) = crate::parsing::pyrun::values::value(o) =>
+            {
+                self.print_obj(&super::obj_from_py(&v))
+            }
             Some(m) => not_ported(format!("PrettyPrinter.{m} for a {}", c.name)),
         }
     }

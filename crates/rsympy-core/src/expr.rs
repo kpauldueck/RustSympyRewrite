@@ -977,9 +977,13 @@ impl fmt::Display for Expr {
 
 impl fmt::Debug for Expr {
     /// The oracle's lossless encoding ([`crate::testing::encode`]): `srepr`
-    /// with args in storage order.
+    /// with args in storage order. `str(self)` for what has none, such as an
+    /// object of a class that Python code defined.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&crate::testing::encode(self))
+        match crate::error::catch(|| crate::testing::encode(self)) {
+            Ok(text) => f.write_str(&text),
+            Err(_) => fmt::Display::fmt(self, f),
+        }
     }
 }
 

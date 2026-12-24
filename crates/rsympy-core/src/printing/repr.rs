@@ -9,8 +9,9 @@ use super::str::Derived;
 use super::{Obj, obj_from_py, others, str_of, wild_function_name};
 use crate::codegen::printing::Printer;
 use crate::combinatorics::perm;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::ClassId;
 use crate::generated_printing::PRINT_INFO;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::printers::{self, Custom, PrinterObj};
@@ -141,7 +142,7 @@ impl ReprPrinter {
             "_print_Float" => {
                 let (m, prec) = e.as_float().expect("a Float");
                 let r = mlib::to_str(m, mlib::repr_dps(prec), true, None, None, false);
-                format!("Float('{r}', precision={prec})")
+                format!("{}('{r}', precision={prec})", e.class_name())
             }
             "_print_NaN" => "nan".to_string(),
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
@@ -197,6 +198,8 @@ impl ReprPrinter {
             "_print_Function" => {
                 let name = match e.undef_data() {
                     Some(u) => undefined_function(&u.name),
+                    // (the class itself, without a name of its own)
+                    None if e.is_cls(ClassId::AppliedUndef) => undefined_function(e.class_name()),
                     None => e.class_name().to_string(),
                 };
                 self.call(&name, e.args())
@@ -271,9 +274,11 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(v) => {
                 let hashes: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
-                let Some(order) = hashes.and_then(|h| crate::py::py_set_order(&h)) else {
-                    not_ported("ReprPrinter._print_set: Python's set order")
-                };
+                let order = hashes.and_then(|h| crate::py::py_set_order(&h));
+                let order = order.unwrap_or_else(|| {
+                    needs_set_order("ReprPrinter._print_set: Python's set order");
+                    (0..v.len()).collect()
+                });
                 let v: Vec<String> = order.iter().map(|i| self.print_obj(&v[*i])).collect();
                 format!("{{{}}}", v.join(", "))
             }

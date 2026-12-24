@@ -17,15 +17,16 @@ use crate::generated_codeprinters::PRINT_NAMES;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
 use crate::printing::codeprinter::CodePrinter;
-use crate::printing::latex::LatexPrinter;
+use crate::printing::latex::{LatexPrinter, latex_escape};
 use crate::printing::pretty::PrettyPrinter;
 use crate::printing::repr::{ReprPrinter, ReprSettings};
 use crate::printing::str::StrPrinter;
+use crate::printing::stringpict::Pict;
 use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
 use super::code_printers;
 use super::dispatch;
-use super::eval::{Args, type_name};
+use super::eval::{self, Args, type_name};
 use super::instance::{Member, ObjClass, class_row};
 use super::objects::stringpict;
 use super::pyobj::Obj;
@@ -764,9 +765,16 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
                 // `if hasattr(expr, "__srepr__")`, `"args"` ...
                 (Engine::Repr(e), P::Expr(x)) => Obj::str(&e.method("emptyPrinter", x)),
                 (Engine::Str(_) | Engine::Base, o) => Obj::str(&o.to_string()),
-                (Engine::Pretty(_), o) => {
-                    stringpict::object(&crate::printing::stringpict::Pict::from(o.to_string()))
-                }
+                (Engine::Pretty(_), o) => stringpict::object(&Pict::from(o.to_string())),
+                (Engine::Repr(_), P::Str(s)) => Obj::str(s),
+                (Engine::Repr(_), P::None) => Obj::str("None"),
+                (Engine::Latex(_), o) => Obj::str(&format!(
+                    r"\mathtt{{\text{{{}}}}}",
+                    latex_escape(&match o {
+                        P::Str(s) => s.to_string(),
+                        o => o.to_string(),
+                    })
+                )),
                 _ => not_ported(format!("{}.emptyPrinter", p.name())),
             };
         }
@@ -836,6 +844,35 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             Some(_) => not_ported("doprint of a class derived from Printer"),
             None => Obj::str(&expr(&mut args).to_string()),
         },
+        ("parenthesize", Engine::Latex(e)) => {
+            let names = ["item", "level", "is_neg", "strict"];
+            let [item, level, is_neg, strict] = args.bind(names, 2);
+            let is = |o: Option<Obj>| o.is_some_and(|o| o.truthy());
+            let level = eval::index(&level.expect("required"))
+                .and_then(|n| i32::try_from(n.as_i64()?).ok())
+                .unwrap_or_else(|| not_ported("parenthesize with this level"));
+            match obj_from_py(&item.expect("required")) {
+                P::Expr(x) => Obj::str(&e.parenthesize_neg(&x, level, is(is_neg), is(strict))),
+                _ => not_ported("parenthesize of this object"),
+            }
+        }
+        ("parenthesize_super", Engine::Latex(e)) => {
+            let [s] = args.bind(["s"], 1);
+            Obj::str(&e.parenthesize_super(as_text(s.expect("required"))))
+        }
+        ("join", Engine::Pretty(_)) => {
+            let [delimiter, items] = args.bind(["delimiter", "args"], 2);
+            let delimiter = as_text(delimiter.expect("required"));
+            let mut out: Option<Pict> = None;
+            for o in dispatch::iterate(&items.expect("required")) {
+                let next = stringpict::picture(&o);
+                out = Some(match out {
+                    None => next,
+                    Some(p) => p.right(delimiter.as_str()).right(next),
+                });
+            }
+            stringpict::object(&out.unwrap_or_else(|| Pict::from("")))
+        }
         ("parenthesize", Engine::Str(e)) => {
             let [item, level, strict] = args.bind(["item", "level", "strict"], 2);
             let strict = strict.is_some_and(|s| s.truthy());
@@ -1196,6 +1233,11 @@ pub(crate) fn text(
             let v: Vec<String> = v.into_iter().map(print).collect();
             format!("{}({})", c.name, v.join(", "))
         }
+        Some("_print_dict" | "_print_list" | "_print_tuple")
+            if let Some(v) = super::pyrun::values::value(o) =>
+        {
+            print(&obj_from_py(&v))
+        }
         // (its name, as the class is an attribute of no module)
         Some("_print_Function") if p.class == REPR && own_name => {
             format!("{}({})", c.name, comma())
@@ -1210,11 +1252,19 @@ pub(crate) fn text(
             format!("{}({})", c.name, comma())
         }
         // `emptyPrinter`
-        None if (is_str || p.class == LATEX) && !c.is_basic() => match classes::builtin("str", o) {
-            Some(Obj::Str(s)) if is_str => s.to_string(),
-            Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
-            _ => unreachable!("str() gives a string"),
-        },
+        None if (is_str || p.class == LATEX || p.class == REPR)
+            && !c.is_basic()
+            && (p.class != REPR
+                || ["args", "__srepr__"]
+                    .iter()
+                    .all(|n| classes::own_attribute(&c, n).is_none())) =>
+        {
+            match classes::builtin("str", o) {
+                Some(Obj::Str(s)) if p.class != LATEX => s.to_string(),
+                Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
+                _ => unreachable!("str() gives a string"),
+            }
+        }
         m => not_ported(format!(
             "{}{} for a {}",
             p.name(),

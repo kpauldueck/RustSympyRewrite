@@ -29,6 +29,10 @@ pub struct SumApprox {
 }
 
 impl Optimization for SumApprox {
+    fn value(&self, add: &Expr) -> Option<Expr> {
+        Some(SumApprox::value(self, add))
+    }
+
     fn apply(&self, expr: &Expr) -> Expr {
         replace_where(&super::factor(expr), &Expr::is_Add, &|arg| self.value(arg))
     }
@@ -39,7 +43,7 @@ impl SumApprox {
         self.bounds.borrow().get(e).cloned()
     }
 
-    fn value(&self, add: &Expr) -> Expr {
+    pub fn value(&self, add: &Expr) -> Expr {
         for term in add.args() {
             if term.is_number() || self.bound(term).is_some() {
                 continue;
@@ -177,6 +181,10 @@ impl SeriesApprox {
 }
 
 impl Optimization for SeriesApprox {
+    fn value(&self, fexpr: &Expr) -> Option<Expr> {
+        Some(SeriesApprox::value(self, fexpr))
+    }
+
     fn apply(&self, expr: &Expr) -> Expr {
         // (isinstance(expr, UndefinedFunction) is false for every
         // expression)

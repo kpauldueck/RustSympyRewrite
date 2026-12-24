@@ -6,6 +6,7 @@
 //! one finds the submodule by the dotted name of the class or function.
 
 mod arrays;
+mod atom;
 mod elliptic;
 mod factors;
 pub(in crate::parsing) mod facts;
@@ -24,6 +25,7 @@ mod small;
 pub(crate) mod stringpict;
 pub(crate) mod tableform;
 pub(super) mod unify;
+pub(super) use unify::assoc;
 
 pub(super) use factors::divmod;
 pub(super) use logic::{clauses, to_encoded};
@@ -96,6 +98,17 @@ pub(crate) fn module(name: &str) -> Obj {
     Obj::Inst(Instance::with_base(MODULE, Obj::str(name)))
 }
 
+/// The path of a module.
+pub(crate) fn module_name(o: &Obj) -> Option<Rc<str>> {
+    match o {
+        Obj::Inst(i) if i.is(MODULE) => match i.base() {
+            Obj::Str(path) => Some(path),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// `module.name`
 fn module_attribute(module: &str, name: &str) -> Obj {
     match (module, name) {
@@ -106,7 +119,7 @@ fn module_attribute(module: &str, name: &str) -> Obj {
             &format!("sympy.plotting.intervalmath.lib_interval.{name}"),
             false,
         ),
-        _ => not_ported(format!("{module}.{name}")),
+        _ => super::modules::attribute(module, name),
     }
 }
 
@@ -131,7 +144,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
 const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
-const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
+pub(super) const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
@@ -522,6 +535,12 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
             let mut args = args;
+            if is_basic(i.path()) {
+                match atom::method(o, i, name, args) {
+                    Ok(v) => return v,
+                    Err(back) => args = back,
+                }
+            }
             let v = lie::method(i, name, &mut args);
             args.no_more_keywords();
             v
@@ -596,6 +615,13 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Entry(e) = o
+        && e.kind == NsKind::Type
+        && !name.starts_with("__")
+        && super::members::is_function(e.target, name)
+    {
+        return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
+    }
+    if let Obj::Entry(e) = o
         && is_galois(o)
         && let Some(class) = e.target.split('.').nth(3)
         && crate::combinatorics::named::galois(class, name).is_some()
@@ -630,6 +656,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             () if arrays::ours(i) => arrays::attribute(i, name),
             () if printers::ours(i) => printers::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
+            () if lie::ours(i) && is_basic(i.path()) => atom::attribute(name),
             () => None,
         }
     {
@@ -765,6 +792,18 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if op == Kind::Mult && (groups::is_group(a) || groups::is_group(b)) {
         return Some(groups::mul(a, b));
     }
+    // (a set does not take `object()`, and neither does it a set)
+    let nothing = |o: &Obj| matches!(o, Obj::Inst(i) if i.is("builtins.object"));
+    let set = |o: &Obj| {
+        matches!(o, Obj::Set(_) | Obj::FrozenSet(_)) || o.as_expr().is_some_and(crate::sets::is_set)
+    };
+    if nothing(a) && set(b) || nothing(b) && set(a) {
+        type_error(format!(
+            "unsupported operand type(s): '{}' and '{}'",
+            type_name(a),
+            type_name(b)
+        ));
+    }
     let dicts = |o: &Obj| matches!(o, Obj::Dict(_)) || matches!(o, Obj::Inst(i) if i.is(CYCLE));
     if dicts(a) && dicts(b) && op != Kind::BitOr {
         type_error("unsupported operand type(s): 'Cycle' and 'dict'");
@@ -867,7 +906,13 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         && is_basic(i.path())
         && matches!(
             o,
-            Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
+            Obj::None
+                | Obj::Bool(_)
+                | Obj::Int(_)
+                | Obj::Float(_)
+                | Obj::Str(_)
+                | Obj::Expr(_)
+                | Obj::Matrix(_)
         )
     {
         return false;
@@ -1023,7 +1068,16 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
             &Int::from(10_000),
         ));
     }
-    not_ported(format!("iterating over a {}", type_name(o)))
+    match o {
+        // (derived from `tuple`)
+        Obj::Inst(i)
+            if matches!(i.base(), Obj::Tuple(_))
+                && super::members::derives(i.path(), "builtins.tuple") == Some(true) =>
+        {
+            super::dispatch::iterate(&i.base())
+        }
+        _ => not_ported(format!("iterating over a {}", type_name(o))),
+    }
 }
 
 pub(super) fn len(o: &Obj) -> Obj {
@@ -1076,6 +1130,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         Obj::Inst(i)
             if [
                 EXCEPTION_INFO,
+                RANDOM,
                 logic::CNF,
                 logic::ENCODED_CNF,
                 logic::LITERAL,
@@ -1229,6 +1284,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if !repr && let Some(t) = unify::py_str(i) => return t,
+        // (Atoms without args)
+        Obj::Inst(i) if lie::ours(i) => return format!("{}()", i.class_name()),
         Obj::Inst(i) if factors::py_str(i).is_some() => {
             return factors::py_str(i).unwrap_or_default();
         }
@@ -1274,6 +1332,13 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
+        Obj::Inst(i) if lie::is_type(i) => format!("{}()", i.class_name()),
+        Obj::Inst(i)
+            if i.path().starts_with("sympy.physics.quantum.kind.")
+                && let Some(k) = crate::kind::Kind::from_obj(o) =>
+        {
+            k.to_string()
+        }
         Obj::Inst(i) if i.path() == "sympy.tensor.tensor._IndexStructure" => {
             let [free, dum] = ["free", "dum"].map(|name| py_str(&i.get(name), false));
             // (the types by their name, as in `repr`)

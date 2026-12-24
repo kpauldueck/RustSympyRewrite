@@ -139,10 +139,11 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
         "berkowitz_charpoly" => {
             // (without `x`: a Dummy made when SymPy was imported)
             let [x, _] = args.bind(["x", "simplify"], 0);
-            let Some(x) = x else {
-                not_ported("the Dummy of berkowitz_charpoly");
-            };
-            Obj::Expr(m.charpoly(&sympify_expr(&x), None).expr())
+            thread_local! {
+                static LAMBDA: Expr = crate::symbol::dummy(Some("lambda"), &[]);
+            }
+            let x = x.map_or_else(|| LAMBDA.with(Expr::clone), |x| sympify_expr(&x));
+            Obj::Expr(m.charpoly(&x, None).expr())
         }
         "singular_value_decomposition" => {
             none(&mut args);

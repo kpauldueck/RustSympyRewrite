@@ -92,6 +92,7 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 not_ported("random.seed of anything but an int");
             };
             crate::ctx::with_nt(|nt| nt.rng.seed(&seed));
+            super::core::basics::seed_assumptions(&seed);
             Obj::None
         }
         "sympy.core.random.random_complex_number" => {

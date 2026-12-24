@@ -9,7 +9,7 @@ use super::pyobj::Obj;
 use super::routes::flag;
 use super::routes_domains::items;
 use super::routes_poly::small;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::polys::ring_series as rs;
 
 pub(super) const AREA: Area = Area { call, ..Area::NONE };
@@ -48,7 +48,7 @@ fn known(p: &PolyElem, x: &Obj) -> Symbol {
 fn series<T>(f: impl FnOnce() -> T, out: impl FnOnce(T) -> Obj) -> Obj {
     let (v, unordered) = rs::with_order(f);
     if unordered {
-        not_ported("a ring with the order of a set of symbols");
+        needs_set_order("a ring with the order of a set of symbols");
     }
     out(v)
 }

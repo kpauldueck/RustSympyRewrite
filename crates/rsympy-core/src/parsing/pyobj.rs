@@ -136,6 +136,16 @@ pub struct PyIter {
     numbered: Option<Box<dyn Fn() -> [Obj; 6]>>,
     /// Of `preorder_traversal(...)`: set by its method `skip`.
     skips: Option<Rc<Cell<bool>>>,
+    /// Of a generator function: runs it on.
+    resume: Option<Rc<dyn Fn(Resume) -> Option<Obj>>>,
+    /// Not a generator, but an iterator of Python's own, such as `iter([1])`.
+    pub(crate) builtin: bool,
+}
+
+/// How a generator goes on after its last `yield`.
+pub(crate) enum Resume {
+    Send(Obj),
+    Throw(crate::error::SympyError),
 }
 
 impl PyIter {
@@ -144,6 +154,31 @@ impl PyIter {
             items: RefCell::new(Box::new(it)),
             numbered: None,
             skips: None,
+            resume: None,
+            builtin: false,
+        }
+    }
+
+    /// A generator with `send` and `throw`.
+    pub(crate) fn resumed(resume: impl Fn(Resume) -> Option<Obj> + 'static) -> PyIter {
+        let resume = Rc::new(resume);
+        let next = resume.clone();
+        PyIter {
+            resume: Some(resume),
+            ..PyIter::new(std::iter::from_fn(move || next(Resume::Send(Obj::None))))
+        }
+    }
+
+    /// `it.send(v)` and `it.throw(e)`; `None` without such a method.
+    pub(crate) fn resume(&self, how: Resume) -> Option<Option<Obj>> {
+        self.resume.as_ref().map(|f| f(how))
+    }
+
+    /// `iter([1, 2])`, `map(...)`, `zip(...)` and the others.
+    pub(crate) fn builtin(it: impl Iterator<Item = Obj> + 'static) -> PyIter {
+        PyIter {
+            builtin: true,
+            ..PyIter::new(it)
         }
     }
 
