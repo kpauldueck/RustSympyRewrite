@@ -70,6 +70,7 @@ fn answer(o: &Obj) -> Value {
             }
         }
         Obj::Complex(r, i) => Value::Str(format!("complex {r:?} {i:?}")),
+        Obj::Lambda(f) => Value::Str(format!("global {}", f.name)),
         Obj::Set(_) => Value::Str("a set".into()),
         Obj::UndefFunction(f) => Value::Str(format!("function {}", f.name)),
         Obj::Entry(e) => Value::Str(format!(
@@ -206,5 +207,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn mathematica_matches_sympy() {
-    run_partial("mathematica", 25, replay);
+    run_partial("mathematica", 17, replay);
 }

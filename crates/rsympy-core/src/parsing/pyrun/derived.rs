@@ -22,7 +22,7 @@ use crate::parsing::routes_printing;
 use crate::printing::codeprinter::CodePrinter;
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj, class_nodes, multidispatch};
+use super::{Native, PyObj, class_nodes, multidispatch, nodes};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
@@ -532,6 +532,14 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
         return None;
     };
     match (name, args) {
+        ("__sub__" | "__pow__", [other]) if base(&c) == Some(INTEGER) => {
+            let op = if name == "__sub__" {
+                Kind::Sub
+            } else {
+                Kind::Pow
+            };
+            nodes::held_binop(op, o, other).map(Some)
+        }
         // isinstance(other, self.__class__), and the fields
         ("__eq__", [other]) if matches!(b.target, TOKEN | STRING) => {
             let same = match (o, classes::known_instance(other, &classes::object(&c))) {
@@ -788,6 +796,22 @@ fn kept_in_sum(op: Kind, number_is_left: bool, other: &Obj) -> bool {
     }
 }
 
+/// The value of an object of a class derived from `Integer` that leaves
+/// `==` to it.
+pub(super) fn integer_value(o: &Obj) -> Option<Int> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    let c = classes::class_of(o)?;
+    if base(&c) != Some(INTEGER) || classes::own_attribute(&c, "__eq__").is_some() {
+        return None;
+    }
+    match i.find("p") {
+        Some(Obj::Int(p)) => Some(p),
+        _ => None,
+    }
+}
+
 /// What the operator `op` of a plain expression makes of an object of a
 /// class derived from `Integer`: `None` if its reflected operator is asked.
 /// (`Err`: not known.)
@@ -803,6 +827,16 @@ pub(super) fn operand(op: Kind, o: &Obj, other: &Obj) -> Result<Option<Obj>, ()>
         return Err(());
     }
     integer(op, o).map(Some).ok_or(())
+}
+
+/// `x**number` with an object of a class derived from `Integer` that does
+/// not come first by its priority.
+pub(super) fn power_operand(a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = classes::class_of(b)?;
+    let first = classes::class_of(a).is_some() || base(&c) != Some(INTEGER) || priority(&c) > 10.0;
+    (!first)
+        .then(|| nodes::held_binop(Kind::Pow, a, b))
+        .flatten()
 }
 
 /// The number: the arithmetic of `Integer` makes a plain one of it, except
@@ -854,6 +888,13 @@ fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
                         .iter()
                         .find(|(n, _)| *n == name)
                         .unwrap_or_else(|| not_ported(format!("{name} by priority")));
+                    let (left, right) = match name.starts_with("__r") {
+                        true => (me, other),
+                        false => (other, me),
+                    };
+                    if let Some(v) = nodes::held_binop(*op, left, right) {
+                        return v;
+                    }
                     if kept_in_sum(*op, name.starts_with("__r"), other) {
                         not_ported("a sum that holds a number of Python code's class");
                     }

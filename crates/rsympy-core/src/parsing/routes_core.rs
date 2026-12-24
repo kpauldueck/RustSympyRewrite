@@ -384,6 +384,8 @@ fn iterable(o: &Obj) -> Option<Vec<Obj>> {
         | Obj::Dict(_)
         | Obj::UndefFunction(_) => None,
         Obj::Entry(e) if eval::basic_class(e).is_some() => None,
+        o if let Some(v) = super::core::held::parts(o) => Some(v),
+        o if super::objects::as_finite_set(o).is_some() => Some(dispatch::iterate(o)),
         o => not_ported(format!("the items of a {}", type_name(o))),
     }
 }
@@ -1040,6 +1042,10 @@ pub(super) fn isqrt(n: &Obj) -> Obj {
             }
             e.p().floor_div(&e.q()).expect("a denominator")
         }
+        Obj::Str(_) => raise(
+            ErrorKind::TypeError,
+            "'<' not supported between instances of 'str' and 'int'",
+        ),
         _ => not_ported("isqrt of this object"),
     };
     n.isqrt().map_or_else(

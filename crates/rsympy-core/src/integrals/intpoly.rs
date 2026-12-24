@@ -1127,6 +1127,19 @@ pub(crate) fn call(name: &str, args: &[Obj]) -> Option<Obj> {
         ("polygon_integrate", [facet, hp, _, _, v, e, degree]) => {
             polygon_integrate(facet, &items(hp)[0], &items(v), e, degree)
         }
+        ("left_integral2D", [m, i, facets, x0, e, vars]) => {
+            let (m, facets, vars) = (index(m), items(facets), items(vars));
+            let usual = vars.iter().zip(gens()).all(|(v, x)| sym(v) == x);
+            let e = sym(e);
+            if m != facets.len() as i64 || !(usual || e.is_number()) {
+                not_ported("left_integral2D with other generators or fewer facets");
+            }
+            left_integral2d(place(i), &facets, &coordinates(x0), &e)
+        }
+        ("left_integral3D", [facets, i, e, v, hp, degree]) => {
+            let facet = at(&items(facets), i);
+            left_integral3d(&facet, e, &items(v), &items(hp)[0], degree)
+        }
         ("distance_to_side", [p, l, a]) => distance_to_side(p, &line(l), a),
         ("lineseg_integrate", [_, _, l, e, degree]) => lineseg_integrate(&line(l), e, degree),
         ("integration_reduction", [facets, i, _, _, e, dims, degree]) if len(dims) == 2 => {

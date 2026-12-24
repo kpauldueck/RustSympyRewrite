@@ -827,6 +827,15 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if let Some(v) = small::order(op, a, b) {
         return v;
     }
+    // (neither side knows the other)
+    let nothing = |o: &Obj| matches!(o, Obj::Inst(i) if i.is("builtins.object"));
+    if (nothing(a) && matches!(b, Obj::Expr(_))) || (nothing(b) && matches!(a, Obj::Expr(_))) {
+        type_error(format!(
+            "'{op:?}' not supported between instances of '{}' and '{}'",
+            type_name(a),
+            type_name(b)
+        ))
+    }
     not_ported(format!(
         "{op:?} of a {} and a {}",
         type_name(a),
@@ -893,6 +902,9 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
         && holds_set(o)
     {
         return super::dispatch::iterate(&i.base());
+    }
+    if let Some(set) = as_finite_set(o) {
+        return super::dispatch::iterate(&Obj::Expr(set));
     }
     if let Some(a) = perm::array_form(o) {
         return ints(a.iter().map(|&i| i as i64));
@@ -1098,6 +1110,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if i.is(super::routes_monomials::MONOMIAL) && !repr => {
             return super::routes_monomials::py_str(i);
         }
+        Obj::Inst(i) if i.is(factors::FACTORS) => return factors::py_str(i),
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();

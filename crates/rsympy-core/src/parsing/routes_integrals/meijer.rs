@@ -256,7 +256,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_rewrite_saxena" => {
             let [fac, po, g1, g2, x, full_pb] =
                 args.bind(["fac", "po", "g1", "g2", "x", "full_pb"], 5);
-            let (fac, po) = (basic(fac, name), basic(po, name));
+            let (fac, po) = (sympified(fac), sympified(po));
             let (g1, g2, x) = (basic(g1, name), basic(g2, name), basic(x, name));
             match meijerint::rewrite_saxena(&fac, &po, &g1, &g2, &x, flag(full_pb, false)) {
                 Some((c, f1, f2)) => Obj::tuple(vec![expr(c), expr(f1), expr(f2)]),
