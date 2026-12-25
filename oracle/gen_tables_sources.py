@@ -28,8 +28,7 @@ HELPERS = {
     "sympy.assumptions.assume": "assuming",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
-    "sympy.assumptions.lra_satask":
-        "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.lra_satask": "WHITE_LIST _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.wrapper": "make_eval_method",
     "sympy.combinatorics.fp_groups": "vfp_group xfp_group",
@@ -54,7 +53,7 @@ HELPERS = {
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
-    "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp_bool dotprodsimp",
+    "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.multipledispatch.dispatcher": "warning_text",
@@ -87,7 +86,7 @@ HELPERS = {
     "sympy.polys.sqfreetools": "_dup_check_degrees dmp_gf_sqf_list dmp_gf_sqf_part dup_gf_sqf_list dup_gf_sqf_part",
     "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
     "sympy.printing.pretty.pretty_symbology": "U",
-    "sympy.printing.printer": "print_function printer_context",
+    "sympy.printing.printer": "_PrintFunction print_function printer_context",
     "sympy.series.fourier": "fourier_cos_seq fourier_sin_seq",
     "sympy.series.gruntz": "SubsSet build_expression_tree mrv_max1 mrv_max3",
     "sympy.sets.sets": "is_function_invertible_in_set",
@@ -124,7 +123,8 @@ PARTS = {
     "sympy.core.operations": "AssocOp.flatten",
     "sympy.diffgeom.diffgeom": "CoordSystem.coord_tuple_transform_to",
     "sympy.functions.elementary.trigonometric":
-        "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction.fdiff",
+        "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction._call_reciprocal"
+        " ReciprocalTrigonometricFunction.fdiff",
     "sympy.geometry.entity": "GeometryEntity.bounds GeometryEntity.intersection GeometryEntity.is_similar",
     "sympy.geometry.line": "LinearEntity.contains",
     "sympy.holonomic.holonomicerrors": "BaseHolonomicError.new",
@@ -155,15 +155,18 @@ PARTS = {
     "sympy.polys.fields": "FracElement.compose",
     "sympy.polys.matrices.ddm": "DDM.flatiter",
     "sympy.polys.monomials": "Monomial.rebuild",
-    "sympy.polys.numberfields.utilities": "AlgIntPowers.compute_up_through",
     "sympy.polys.polyclasses": "DMF.frac_unify DMF.poly_unify",
     "sympy.polys.rings": "PolyElement.new PolyElement.str",
-    "sympy.series.sequences": "SeqAdd.reduce SeqMul.reduce",
+    "sympy.series.sequences": "SeqAdd.reduce SeqFormula._add SeqFormula._mul SeqMul.reduce SeqPer._add SeqPer._mul",
     "sympy.sets.sets": "Complement.reduce SymmetricDifference.reduce",
     "sympy.simplify.hyperexpand": "MeijerFormulaCollection.lookup_origin",
     "sympy.solvers.ode.single":
         "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
     "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
+    "sympy.stats.crv":
+        "ContinuousPSpace.compute_cdf ContinuousPSpace.compute_characteristic_function"
+        " ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function"
+        " ContinuousPSpace.compute_quantile",
     "sympy.stats.drv": "DiscretePSpace.eval_prob",
     "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items",
     "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",

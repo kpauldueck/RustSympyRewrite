@@ -268,9 +268,7 @@ impl Obj {
                 o @ (crate::parsing::Obj::Inst(_)
                 | crate::parsing::Obj::Py(_)
                 | crate::parsing::Obj::Dmp(_)),
-            ) => {
-                crate::physics::py::repr(o)
-            }
+            ) => crate::physics::py::repr(o),
             o => o.py_str(),
         }
     }

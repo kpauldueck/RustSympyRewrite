@@ -490,6 +490,8 @@ impl<T: Names> Evaluator<'_, T> {
         }
         let (args, kwargs) = match &of {
             None | Some((Obj::Printer(_), _)) => (args, kwargs),
+            // (it is bound already)
+            Some((obj, name)) if super::members::embedded(obj, name).is_some() => (args, kwargs),
             Some((obj, name)) => {
                 let args = Args {
                     name: name.clone(),
@@ -992,9 +994,9 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if [a, b]
         .iter()
-        .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_)))
+        .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_)))
     {
-        if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
+        if let (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) = (a, b) {
             let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
                 let w = Keys::new(w);
                 v.iter().filter(|o| !w.has(o)).cloned().collect()
@@ -1010,7 +1012,11 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
                 Kind::BitXor => only(x, y).into_iter().chain(only(y, x)).collect(),
                 _ => unsupported(op, a, b),
             };
-            return Obj::Set(std::rc::Rc::new(v));
+            // (of the class of the first)
+            return match a {
+                Obj::Set(_) => Obj::Set(std::rc::Rc::new(v)),
+                _ => Obj::FrozenSet(std::rc::Rc::new(v)),
+            };
         }
         not_ported("operators on two dicts or sets");
     }

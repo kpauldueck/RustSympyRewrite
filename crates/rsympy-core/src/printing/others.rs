@@ -212,7 +212,10 @@ fn python_text(o: &Obj) -> String {
         Obj::Entry(_) => not_ported("printing a function"),
         o if let Some((class, name, me)) = crate::parsing::bound_method(o) => {
             let class = class.rsplit('.').next().expect("a name");
-            format!("<bound method {class}.{name} of {}>", crate::physics::py::repr(&me))
+            format!(
+                "<bound method {class}.{name} of {}>",
+                crate::physics::py::repr(&me)
+            )
         }
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         Obj::PyRange(a, b, 1) => format!("range({a}, {b})"),

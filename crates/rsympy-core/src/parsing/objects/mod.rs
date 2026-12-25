@@ -1411,13 +1411,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         {
             crate::printing::obj_from_py(o).py_str()
         }
-        Obj::Inst(i) if [
-                facts::AND,
-                facts::OR,
-                facts::NOT,
-                "sympy.core.logic.Logic",
-            ]
-            .contains(&i.path()) => {
+        Obj::Inst(i)
+            if [facts::AND, facts::OR, facts::NOT, "sympy.core.logic.Logic"]
+                .contains(&i.path()) =>
+        {
             let args: Vec<String> = items(&i.get("args"))
                 .iter()
                 .map(|a| match a {

@@ -33310,17 +33310,17 @@
 "sympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.lie_group.lie_heuristic_linear as lie_heuristic_linear\ndo x = Symbol('x')\ndo f = Function('f')\ndo xi, eta = (Function('xi'), Function('eta'))\ndo y = Symbol('y')\ndo h = x + y\ndo m = {'h': h, 'func': f(x), 'hx': h.diff(x), 'hy': h.diff(y), 'hxy': h.diff(x, y), 'hinv': 1 / h, 'y': y}\nlie_heuristic_linear(m) or 0"
 ],
 "sympy.solvers.ode.ode.check_linear_2eq_order1": [
-"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_linear_2eq_order1 as check_linear_2eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [f(t).diff(t) - f(t), g(t).diff(t) - g(t)]\ndo c = classify_sysode(q)\nstr(check_linear_2eq_order1(q, [f, g], c['func_coeff']))"
+"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_linear_2eq_order1 as check_linear_2eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [f(t).diff(t) - f(t), g(t).diff(t) - g(t)]\ndo c = classify_sysode(q)\nstr(check_linear_2eq_order1(q, c['func'], c['func_coeff']))"
 ],
 "sympy.solvers.ode.ode.check_nonlinear_2eq_order1": [
-"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_nonlinear_2eq_order1 as check_nonlinear_2eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [f(t).diff(t) - f(t) * g(t) ** 3, g(t).diff(t) - g(t) ** 5]\ndo c = classify_sysode(q)\nstr(check_nonlinear_2eq_order1(q, [f, g], c['func_coeff']))"
+"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_nonlinear_2eq_order1 as check_nonlinear_2eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [f(t).diff(t) - f(t) * g(t) ** 3, g(t).diff(t) - g(t) ** 5]\ndo c = classify_sysode(q)\nstr(check_nonlinear_2eq_order1(q, c['func'], c['func_coeff']))"
 ],
 "sympy.solvers.ode.ode.check_nonlinear_2eq_order2": [
 "function sympy.solvers.ode.ode.check_nonlinear_2eq_order2 as check_nonlinear_2eq_order2\ncheck_nonlinear_2eq_order2(Symbol('x'), Symbol('x'), Symbol('x'))",
 "function sympy.solvers.ode.ode.check_nonlinear_2eq_order2 as check_nonlinear_2eq_order2\ncheck_nonlinear_2eq_order2(x**2 + 2*x, x**2 + 2*x, x)"
 ],
 "sympy.solvers.ode.ode.check_nonlinear_3eq_order1": [
-"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_nonlinear_3eq_order1 as check_nonlinear_3eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [4 * f(t).diff(t) + 2 * g(t) * h(t), 3 * g(t).diff(t) - h(t) * f(t), 5 * h(t).diff(t) - f(t) * g(t)]\ndo c = classify_sysode(q)\nstr(check_nonlinear_3eq_order1(q, [f, g, h], c['func_coeff']))"
+"sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nfunction sympy.solvers.ode.ode.check_nonlinear_3eq_order1 as check_nonlinear_3eq_order1\ndo f, g, h = symbols('f, g, h', cls=Function)\ndo t = Symbol('t')\ndo q = [4 * f(t).diff(t) + 2 * g(t) * h(t), 3 * g(t).diff(t) - h(t) * f(t), 5 * h(t).diff(t) - f(t) * g(t)]\ndo c = classify_sysode(q)\nstr(check_nonlinear_3eq_order1(q, c['func'], c['func_coeff']))"
 ],
 "sympy.solvers.ode.ode.check_nonlinear_3eq_order2": [
 "function sympy.solvers.ode.ode.check_nonlinear_3eq_order2 as check_nonlinear_3eq_order2\ncheck_nonlinear_3eq_order2(x**2 + 2*x, x**2 + 2*x, x)"
@@ -36967,7 +36967,7 @@
 "class builtins.list as list\nfunction sympy.strategies.branch.core.chain as core_chain\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_chain(core_yieldify(sin), core_yieldify(cos))(x))"
 ],
 "sympy.strategies.branch.core.condition": [
-"do pass\nsympy strategies as strategies\nlist(strategies.branch.core.condition(lambda e: e > 1, lambda e: iter([e + 1, e]))(3))"
+"do pass\nfunction sympy.strategies.branch.core.condition as core_condition\nlist(core_condition(lambda e: e > 1, lambda e: [e + 1, e + 2])(3))"
 ],
 "sympy.strategies.branch.core.debug": [
 "class builtins.list as list\nfunction sympy.strategies.branch.core.debug as core_debug\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_debug(core_yieldify(sin))(x))"
@@ -36989,7 +36989,7 @@
 "class builtins.list as list\nfunction sympy.strategies.branch.core.notempty as core_notempty\nlist(core_notempty(list)(()))"
 ],
 "sympy.strategies.branch.core.onaction": [
-"class builtins.list as list\nfunction sympy.strategies.branch.core.onaction as core_onaction\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nfunction builtins.print as print\nlist(core_onaction(core_yieldify(sin), print)(x))"
+"do pass\nfunction sympy.strategies.branch.core.onaction as core_onaction\ndo q = []\ndo v = list(core_onaction(lambda e: [e + 1], lambda b, e, r: q.append((e, r)))(3))\n(v, q)"
 ],
 "sympy.strategies.branch.core.sfilter": [
 "do pass\nfunction sympy.strategies.branch.core.sfilter as sfilter\nlist(sfilter(lambda e: e > 1, lambda e: iter([e + 1, 0]))(3))"
@@ -37010,7 +37010,7 @@
 "function sympy.strategies.core.chain as chain\nchain(sin, cos)(x)"
 ],
 "sympy.strategies.core.condition": [
-"do pass\nsympy strategies as strategies\nstrategies.core.condition(lambda e: e > 1, lambda e: e + 1)(3)"
+"do pass\nfunction sympy.strategies.core.condition as core_condition\ncore_condition(lambda e: e > 1, lambda e: e + 1)(3)"
 ],
 "sympy.strategies.core.debug": [
 "function sympy.strategies.core.debug as core_debug\ncore_debug(sin)(x)"
@@ -38325,10 +38325,10 @@
 "class sympy.utilities.codegen.CCodeGen as CCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nCCodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
 ],
 "sympy.utilities.codegen.CCodeGen.dump_c": [
-"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_c([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_c([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.CCodeGen.dump_h": [
-"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_h([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_h([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.CCodeGen.get_prototype": [
 "class sympy.utilities.codegen.CCodeGen as CCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nCCodeGen().get_prototype(make_routine('f', Symbol('x') ** int_2 + Symbol('y')))"
@@ -38339,7 +38339,7 @@
 "function builtins.issubclass as issubclass\nclass sympy.utilities.codegen.RustCodeGen as RustCodeGen\nclass sympy.utilities.codegen.CodeGen as CodeGen\nissubclass(RustCodeGen, CodeGen)"
 ],
 "sympy.utilities.codegen.CodeGen.dump_code": [
-"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_code([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.CCodeGen as CCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = CCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_code([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.CodeGen.routine": [
 "class sympy.utilities.codegen.CodeGen as CodeGen\nint 2 as int_2\nCodeGen().routine('f', Symbol('x') ** int_2 + Symbol('y'), None, None).arguments"
@@ -38358,10 +38358,10 @@
 "class sympy.utilities.codegen.FCodeGen as FCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nFCodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
 ],
 "sympy.utilities.codegen.FCodeGen.dump_f95": [
-"class sympy.utilities.codegen.FCodeGen as FCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = FCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_f95([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.FCodeGen as FCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = FCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_f95([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.FCodeGen.dump_h": [
-"class sympy.utilities.codegen.FCodeGen as FCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = FCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_h([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.FCodeGen as FCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = FCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_h([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.FCodeGen.get_interface": [
 "class sympy.utilities.codegen.FCodeGen as FCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nFCodeGen().get_interface(make_routine('f', Symbol('x') ** int_2 + Symbol('y')))"
@@ -38378,7 +38378,7 @@
 "class sympy.utilities.codegen.JuliaCodeGen as JuliaCodeGen\nJuliaCodeGen().write([JuliaCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None)], 'p')"
 ],
 "sympy.utilities.codegen.JuliaCodeGen.dump_jl": [
-"class sympy.utilities.codegen.JuliaCodeGen as JuliaCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = JuliaCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_jl([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.JuliaCodeGen as JuliaCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = JuliaCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_jl([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.JuliaCodeGen.routine": [
 "class sympy.utilities.codegen.JuliaCodeGen as JuliaCodeGen\n(JuliaCodeGen('project', None)).routine('test', Pow(pi, Catalan), None, None)",
@@ -38389,7 +38389,7 @@
 "class builtins.type as type\nclass sympy.utilities.codegen.OctaveCodeGen as OctaveCodeGen\ntype(OctaveCodeGen('project', None))"
 ],
 "sympy.utilities.codegen.OctaveCodeGen.dump_m": [
-"class sympy.utilities.codegen.OctaveCodeGen as OctaveCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = OctaveCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_m([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.OctaveCodeGen as OctaveCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = OctaveCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_m([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.OctaveCodeGen.routine": [
 "class sympy.utilities.codegen.OctaveCodeGen as OctaveCodeGen\n(OctaveCodeGen('project', None)).routine('test', Pow(pi, Catalan), None, None)",
@@ -38422,7 +38422,7 @@
 "class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nRustCodeGen().write([RustCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None)], 'p')"
 ],
 "sympy.utilities.codegen.RustCodeGen.dump_rs": [
-"class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nsympy Symbol as Symbol\nclass io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = RustCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_rs([r], s, 'f')\ns.getvalue()"
+"class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nsympy Symbol as Symbol\nclass _io.StringIO as StringIO\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo g = RustCodeGen(project='p')\ndo r = g.routine('f', x + y, None, None)\ndo s = StringIO()\ndo g.dump_rs([r], s, 'f')\ns.getvalue()"
 ],
 "sympy.utilities.codegen.RustCodeGen.get_prototype": [
 "class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nRustCodeGen().get_prototype(RustCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None))"

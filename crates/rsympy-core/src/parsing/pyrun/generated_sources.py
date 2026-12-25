@@ -356,12 +356,13 @@ def MS_elements(predicate, expr, assumptions):
 #: sympy.assumptions.lra_satask
 from sympy.logic.algorithms.lra_theory import ALLOWED_PRED
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
+from sympy.assumptions.cnf import EncodedCNF as EncodedCNF
 from sympy.matrices.kind import MatrixKind as MatrixKind
 from sympy.assumptions.lra_satask import NumberKind
 from sympy.assumptions.lra_satask import Q
 from sympy.assumptions.lra_satask import S
 from sympy.logic.algorithms.lra_theory import UnhandledInput as UnhandledInput
-from sympy.assumptions.lra_satask import _preprocess
+from sympy.assumptions.lra_satask import _pred_to_binrel
 from sympy.assumptions.lra_satask import extract_pred_from_old_assum
 from sympy.logic.inference import satisfiable as satisfiable
 WHITE_LIST = ALLOWED_PRED | {Q.positive, Q.negative, Q.zero, Q.nonzero, Q.nonpositive, Q.nonnegative, Q.extended_positive, Q.extended_negative, Q.extended_nonpositive, Q.extended_negative, Q.extended_nonzero, Q.negative_infinite, Q.positive_infinite}
@@ -400,6 +401,62 @@ def check_satisfiability(prop, _prop, factbase):
         return False
     if not can_be_true and (not can_be_false):
         raise ValueError('Inconsistent assumptions')
+def _preprocess(enc_cnf):
+    enc_cnf = enc_cnf.copy()
+    cur_enc = 1
+    rev_encoding = {value: key for key, value in enc_cnf.encoding.items()}
+    new_encoding = {}
+    new_data = []
+    for clause in enc_cnf.data:
+        new_clause = []
+        for lit in clause:
+            if lit == 0:
+                new_clause.append(lit)
+                new_encoding[lit] = False
+                continue
+            prop = rev_encoding[abs(lit)]
+            negated = lit < 0
+            sign = (lit > 0) - (lit < 0)
+            prop = _pred_to_binrel(prop)
+            if not isinstance(prop, AppliedPredicate):
+                if prop not in new_encoding:
+                    new_encoding[prop] = cur_enc
+                    cur_enc += 1
+                lit = new_encoding[prop]
+                new_clause.append(sign * lit)
+                continue
+            if negated and prop.function == Q.eq:
+                negated = False
+                prop = Q.ne(*prop.arguments)
+            if prop.function == Q.ne:
+                arg1, arg2 = prop.arguments
+                if negated:
+                    new_prop = Q.eq(arg1, arg2)
+                    if new_prop not in new_encoding:
+                        new_encoding[new_prop] = cur_enc
+                        cur_enc += 1
+                    new_enc = new_encoding[new_prop]
+                    new_clause.append(new_enc)
+                    continue
+                else:
+                    new_props = (Q.gt(arg1, arg2), Q.lt(arg1, arg2))
+                    for new_prop in new_props:
+                        if new_prop not in new_encoding:
+                            new_encoding[new_prop] = cur_enc
+                            cur_enc += 1
+                        new_enc = new_encoding[new_prop]
+                        new_clause.append(new_enc)
+                    continue
+            if prop.function == Q.eq and negated:
+                assert False
+            if prop not in new_encoding:
+                new_encoding[prop] = cur_enc
+                cur_enc += 1
+            new_clause.append(new_encoding[prop] * sign)
+        new_data.append(new_clause)
+    assert len(new_encoding) >= cur_enc - 1
+    enc_cnf = EncodedCNF(new_data, new_encoding)
+    return enc_cnf
 def get_all_pred_and_expr_from_enc_cnf(enc_cnf):
     all_exprs = set()
     all_pred = set()
@@ -1300,6 +1357,9 @@ def CoordSystem__coord_tuple_transform_to(self, to_sys, coords):
 def ReciprocalTrigonometricFunction___calculate_reciprocal(self, method_name, *args, **kwargs):
     t = self._call_reciprocal(method_name, *args, **kwargs)
     return 1 / t if t is not None else t
+def ReciprocalTrigonometricFunction___call_reciprocal(self, method_name, *args, **kwargs):
+    o = self._reciprocal_of(self.args[0])
+    return getattr(o, method_name)(*args, **kwargs)
 def ReciprocalTrigonometricFunction__fdiff(self, argindex=1):
     return -self._calculate_reciprocal('fdiff', argindex) / self ** 2
 #: sympy.geometry.entity
@@ -2044,8 +2104,8 @@ def MatrixBase__key2bounds(self, keys):
         chi = clo + 1
     return (rlo, rhi, clo, chi)
 #: sympy.matrices.utilities
+from sympy.matrices.utilities import _dotprodsimp
 from sympy.matrices.utilities import _dotprodsimp_state
-from sympy.matrices.utilities import _get_intermediate_simp
 from contextlib import contextmanager as contextmanager
 from _thread import _local as local
 class DotProdSimpState(local):
@@ -2060,6 +2120,12 @@ def dotprodsimp(x):
         yield
     finally:
         _dotprodsimp_state.state = old
+def _get_intermediate_simp(deffunc=lambda x: x, offfunc=lambda x: x, onfunc=_dotprodsimp, dotprodsimp=None):
+    if dotprodsimp is False or _dotprodsimp_state.state is False:
+        return offfunc
+    if dotprodsimp is True or _dotprodsimp_state.state is True:
+        return onfunc
+    return deffunc
 def _get_intermediate_simp_bool(default=False, dotprodsimp=None):
     return _get_intermediate_simp(default, False, True, dotprodsimp)
 #: sympy.multipledispatch.conflict
@@ -3027,18 +3093,6 @@ from sympy.ntheory.primetest import is_square as is_square
 def has_square_disc(T):
     d = T.discriminant() if isinstance(T, Poly) else dup_discriminant(T, ZZ)
     return is_square(d)
-#: sympy.polys.numberfields.utilities
-def AlgIntPowers__compute_up_through(self, e):
-    m = self.max_so_far
-    if e <= m:
-        return
-    n = self.n
-    r = self.powers_n_and_up
-    c = r[0]
-    for k in range(m + 1, e + 1):
-        b = r[k - 1 - n][n - 1]
-        r.append([c[0] * b % self] + [(r[k - 1 - n][i - 1] + c[i] * b) % self for i in range(1, n)])
-    self.max_so_far = e
 #: sympy.polys.partfrac
 from sympy.core.symbol import Dummy as Dummy
 from sympy.core.function import Function as Function
@@ -3545,9 +3599,10 @@ def U(name):
         unicode_warnings += "No '%s' in unicodedata\n" % name
         return None
 #: sympy.printing.printer
-from sympy.printing.printer import _PrintFunction
 from contextlib import contextmanager as contextmanager
+import inspect as inspect
 import sys as sys
+from functools import update_wrapper as update_wrapper
 @contextmanager
 def printer_context(printer, **kwargs):
     original = printer._context.copy()
@@ -3556,6 +3611,25 @@ def printer_context(printer, **kwargs):
         yield
     finally:
         printer._context = original
+class _PrintFunction:
+
+    def __init__(self, f, print_cls):
+        params = list(inspect.signature(f).parameters.values())
+        assert params.pop(-1).kind == inspect.Parameter.VAR_KEYWORD
+        self.__other_params = params
+        self.__print_cls = print_cls
+        update_wrapper(self, f)
+
+    def __reduce__(self):
+        return self.__wrapped__.__qualname__
+
+    def __call__(self, *args, **kwargs):
+        return self.__wrapped__(*args, **kwargs)
+
+    @property
+    def __signature__(self):
+        settings = self.__print_cls._get_initial_settings()
+        return inspect.Signature(parameters=self.__other_params + [inspect.Parameter(k, inspect.Parameter.KEYWORD_ONLY, default=v) for k, v in settings.items()], return_annotation=self.__wrapped__.__annotations__.get('return', inspect.Signature.empty))
 def print_function(print_cls):
 
     def decorator(f):
@@ -3679,7 +3753,10 @@ def build_expression_tree(Omega, rewrites):
     return nodes
 #: sympy.series.sequences
 from sympy.series.sequences import SeqAdd
+from sympy.series.sequences import SeqFormula
 from sympy.series.sequences import SeqMul
+from sympy.series.sequences import SeqPer
+from sympy.polys.polytools import lcm as lcm
 def SeqAdd__static__reduce(args):
     new_args = True
     while new_args:
@@ -3700,6 +3777,20 @@ def SeqAdd__static__reduce(args):
         return args.pop()
     else:
         return SeqAdd(args, evaluate=False)
+def SeqFormula___add(self, other):
+    if isinstance(other, SeqFormula):
+        form1, v1 = (self.formula, self.variables[0])
+        form2, v2 = (other.formula, other.variables[0])
+        formula = form1 + form2.subs(v2, v1)
+        start, stop = self._intersect_interval(other)
+        return SeqFormula(formula, (v1, start, stop))
+def SeqFormula___mul(self, other):
+    if isinstance(other, SeqFormula):
+        form1, v1 = (self.formula, self.variables[0])
+        form2, v2 = (other.formula, other.variables[0])
+        formula = form1 * form2.subs(v2, v1)
+        start, stop = self._intersect_interval(other)
+        return SeqFormula(formula, (v1, start, stop))
 def SeqMul__static__reduce(args):
     new_args = True
     while new_args:
@@ -3720,6 +3811,30 @@ def SeqMul__static__reduce(args):
         return args.pop()
     else:
         return SeqMul(args, evaluate=False)
+def SeqPer___add(self, other):
+    if isinstance(other, SeqPer):
+        per1, lper1 = (self.periodical, self.period)
+        per2, lper2 = (other.periodical, other.period)
+        per_length = lcm(lper1, lper2)
+        new_per = []
+        for x in range(per_length):
+            ele1 = per1[x % lper1]
+            ele2 = per2[x % lper2]
+            new_per.append(ele1 + ele2)
+        start, stop = self._intersect_interval(other)
+        return SeqPer(new_per, (self.variables[0], start, stop))
+def SeqPer___mul(self, other):
+    if isinstance(other, SeqPer):
+        per1, lper1 = (self.periodical, self.period)
+        per2, lper2 = (other.periodical, other.period)
+        per_length = lcm(lper1, lper2)
+        new_per = []
+        for x in range(per_length):
+            ele1 = per1[x % lper1]
+            ele2 = per2[x % lper2]
+            new_per.append(ele1 * ele2)
+        start, stop = self._intersect_interval(other)
+        return SeqPer(new_per, (self.variables[0], start, stop))
 #: sympy.sets.sets
 from sympy.sets.sets import Complement
 from sympy.core.symbol import Dummy as Dummy
@@ -4444,6 +4559,56 @@ def CompoundPSpace__set(self):
     return self.distribution.set
 def CompoundPSpace__symbol(self):
     return self.args[0]
+#: sympy.stats.crv
+from sympy.functions.special.delta_functions import DiracDelta as DiracDelta
+from sympy.core.symbol import Dummy as Dummy
+from sympy.stats.crv import I
+from sympy.core.function import Lambda as Lambda
+from sympy.functions.elementary.piecewise import Piecewise as Piecewise
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.integrals.integrals import integrate as integrate
+from sympy.stats.crv import oo
+from sympy.solvers.solveset import solveset as solveset
+from sympy.core.symbol import symbols as symbols
+def ContinuousPSpace__compute_cdf(self, expr, **kwargs):
+    if not self.domain.set.is_Interval:
+        raise ValueError('CDF not well defined on multivariate expressions')
+    d = self.compute_density(expr, **kwargs)
+    x, z = symbols('x, z', real=True, cls=Dummy)
+    left_bound = self.domain.set.start
+    cdf = integrate(d(x), (x, left_bound, z), **kwargs)
+    cdf = Piecewise((cdf, z >= left_bound), (0, True))
+    return Lambda(z, cdf)
+def ContinuousPSpace__compute_characteristic_function(self, expr, **kwargs):
+    if not self.domain.set.is_Interval:
+        raise NotImplementedError('Characteristic function of multivariate expressions not implemented')
+    d = self.compute_density(expr, **kwargs)
+    x, t = symbols('x, t', real=True, cls=Dummy)
+    cf = integrate(exp(I * t * x) * d(x), (x, -oo, oo), **kwargs)
+    return Lambda(t, cf)
+def ContinuousPSpace__compute_density(self, expr, **kwargs):
+    if expr in self.values:
+        randomsymbols = tuple(set(self.values) - frozenset([expr]))
+        symbols = tuple((rs.symbol for rs in randomsymbols))
+        pdf = self.domain.compute_expectation(self.pdf, symbols, **kwargs)
+        return Lambda(expr.symbol, pdf)
+    z = Dummy('z', real=True)
+    return Lambda(z, self.compute_expectation(DiracDelta(expr - z), **kwargs))
+def ContinuousPSpace__compute_moment_generating_function(self, expr, **kwargs):
+    if not self.domain.set.is_Interval:
+        raise NotImplementedError('Moment generating function of multivariate expressions not implemented')
+    d = self.compute_density(expr, **kwargs)
+    x, t = symbols('x, t', real=True, cls=Dummy)
+    mgf = integrate(exp(t * x) * d(x), (x, -oo, oo), **kwargs)
+    return Lambda(t, mgf)
+def ContinuousPSpace__compute_quantile(self, expr, **kwargs):
+    if not self.domain.set.is_Interval:
+        raise ValueError('Quantile not well defined on multivariate expressions')
+    d = self.compute_cdf(expr, **kwargs)
+    x = Dummy('x', real=True)
+    p = Dummy('p', positive=True)
+    quantile = solveset(d(x) - p, x, self.set)
+    return Lambda(p, quantile)
 #: sympy.stats.drv
 from sympy.sets.sets import FiniteSet as FiniteSet
 from sympy.core.function import Lambda as Lambda

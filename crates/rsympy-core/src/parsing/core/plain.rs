@@ -82,13 +82,9 @@ fn type_name_error(o: &Obj, name: &str) -> ! {
 }
 
 /// `GMPYIntegerRing().from_X(a, K0)`: `a` as an integer, or None.
-fn whole(name: &str, a: &Obj) -> Obj {
+fn whole(name: &str, a: &Obj, k: &Obj) -> Obj {
     if name.starts_with("from_FF") {
-        return dispatch::call(
-            &dispatch::object("builtins.int", true),
-            vec![a.clone()],
-            vec![],
-        );
+        return dispatch::method(k, "to_int", vec![a.clone()], vec![]);
     }
     let (test, value, one) = match name {
         "from_GaussianIntegerRing" => ("y", "x", 0),
@@ -122,11 +118,15 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
             {
                 type_error("a number of gmpy takes no arguments")
             }
-            "from_FF_gmpy" | "from_FF_python" | "from_GaussianIntegerRing" | "from_QQ"
-            | "from_QQ_gmpy" | "from_QQ_python"
-                if let ([a, _], []) = (&args.pos[..], &args.kw[..]) =>
+            "from_FF_gmpy"
+            | "from_FF_python"
+            | "from_GaussianIntegerRing"
+            | "from_QQ"
+            | "from_QQ_gmpy"
+            | "from_QQ_python"
+                if let ([a, k], []) = (&args.pos[..], &args.kw[..]) =>
             {
-                return Ok(whole(name, a));
+                return Ok(whole(name, a, k));
             }
             _ => return Err(args),
         }

@@ -269,6 +269,9 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
 
 /// `mpmath.<name>(*args, **kwargs)`.
 pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name.ends_with(".to_rational") {
+        return Err(args);
+    }
     if let Some(v) = constant(&format!("mpmath.{name}")) {
         return match args.pos.is_empty() && args.kw.is_empty() {
             true => Ok(from_value(&v)),

@@ -78,7 +78,11 @@ impl PyObject for Module {
             },
             ("sys", "version_info") => {
                 let numbers = [3, 13, 16].map(|n: i64| Obj::Int(n.into())).into_iter();
-                Obj::tuple(numbers.chain([Obj::str("final"), Obj::Int(0.into())]).collect())
+                Obj::tuple(
+                    numbers
+                        .chain([Obj::str("final"), Obj::Int(0.into())])
+                        .collect(),
+                )
             }
             ("sys", name) => not_ported(format!("sys.{name}")),
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),

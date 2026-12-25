@@ -1781,7 +1781,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::List(_)
             | Obj::Tuple(_)
             | Obj::Dict(_)
-            | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            | Obj::Set(_)
+            | Obj::FrozenSet(_)) => {
+                super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
+            }
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             // (a class of its own for each modulus)
