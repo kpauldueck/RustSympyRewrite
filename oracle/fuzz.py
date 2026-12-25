@@ -1037,6 +1037,52 @@ class Problems:
             f"maximum({self.poly('x', 3)}, x, Interval(-1, 2))", f"continuous_domain({e}, x, S.Reals)", f"function_range({self.poly('x', 2)}, x, S.Reals)",
             f"periodicity({e}, x)", f"euler_equations(f(x).diff(x)**2/2 - {self.p('f(x)**2', 'x*f(x)', 'f(x)')}, f(x), x)")
 
+    def large(self):
+        """A problem of calculus with an expression made of two or three."""
+        parts = [self.p(self.integrand, self.integrand, self.ratio, lambda: self.poly("x", 3))() for _ in range(self.p(2, 2, 3))]
+        e = self.p(" + ", "*", "*", " - ").join(f"({p})" for p in parts)
+        inner = self.p("x", "x", "x", "x**2", "2*x + 1", "a*x", "sqrt(x)", "exp(x)", "1/x", "log(x)")
+        if inner != "x":
+            e = re.sub(r"\bx\b", f"({inner})", e)
+        at = self.p("0", "0", "oo", "oo", "-oo", "1", "a")
+        lims = self.p("(x, 0, 1)", "(x, 0, oo)", "(x, -oo, oo)", "(x, 1, 2)", "(x, 0, a)", "(x, 0, pi)")
+        return self.p(
+            f"integrate({e}, x)", f"integrate({e}, x)", f"integrate({e}, x)", f"integrate({e}, {lims})", f"integrate({e}, {lims})",
+            f"limit({e}, x, {at})", f"limit({e}, x, {at})", f"limit({e}, x, {at}{self.p(", '-'", ", '+-'")})", f"gruntz({e}, x, {at})",
+            f"series({e}, x, {self.p('0', '0', '1', 'oo')}, {self.p('3', '4', '6')})", f"({e}).as_leading_term(x)", f"({e}).nseries(x, n=4)",
+            f"manualintegrate({e}, x)", f"heurisch({e}, x)", f"residue({e}, x, {self.p('0', '1')})", f"diff({e}, x, {self.p('1', '2', '3')})",
+            f"simplify({e})", f"expand({e})", f"factor({e})", f"trigsimp({e})", f"integral_steps({e}, x)", f"integrate(diff({e}, x), x)",
+            f"singularities({e}, x)", f"periodicity({e}, x)", f"solve({e}, x)")
+
+    def homework(self):
+        """A problem as in a book of calculus for school or the first year of college."""
+        p, k = self.p, lambda: self.p("2", "3", "4", "5", "6", "7", "1/2", "3/2", "2/3")
+        n, m = self.p("2", "3", "4", "5"), self.p("1", "2", "3")
+        u = p("x", "x", "2*x", "3*x", "x/2", "x**2", "x + 1", "2*x - 1", "5*x + 2", "x**3", "1 - x", "pi*x")
+        trig = p("sin", "cos", "tan", "sec", "csc", "cot")
+        f = p(f"{trig}({u})", f"sin({u})**{n}", f"cos({u})**{n}", f"sin({u})**{m}*cos({u})**{n}", f"tan({u})**{n}", f"sec({u})**{n}",
+              f"exp({u})", f"exp(-{k()}*x)", f"x**{m}*exp({p('x', '-x', '2*x', '-x/3')})", f"x**{m}*{p('sin', 'cos')}({p('x', '2*x', '3*x')})",
+              f"exp({p('x', '2*x', '-x')})*{p('sin', 'cos')}({p('x', '3*x')})", f"log({u})", f"x**{n}*log(x)", f"log(x)**{m}/x", "1/(x*log(x))",
+              f"sqrt({u})", f"x*sqrt({p('x + 1', 'x**2 + 1', '1 - x**2', '4 - x**2', '2*x + 3')})", f"1/sqrt({p('1 - x**2', '9 - x**2', 'x**2 + 4', 'x**2 - 1')})",
+              f"1/(x**2 + {p('1', '4', '9', '2*x + 2', '4*x + 5')})", f"x/({p('x**2 + 1', 'x**2 - 4', '(x + 1)**2', 'x**2 + x + 1')})",
+              f"({self.poly('x', 2)})/({p('x**2 - 1', 'x**2 - 5*x + 6', 'x**3 - x', '(x - 1)*(x**2 + 1)', 'x*(x + 2)**2')})",
+              f"{p('asin', 'acos', 'atan')}({p('x', '2*x')})", f"x*atan(x)", f"{k()}**x", f"x**{k()}", self.poly("x", 3), f"({u} + {k()})**{n}", "Abs(x - 1)",
+              f"exp(sqrt(x))", f"exp(x)/(1 + exp(x))", f"sin(x)/(1 + cos(x))", f"x*exp(-x**2)", f"sinh({u})", f"1/(1 + sqrt(x))")
+        g = p(f"{p('sin', 'cos')}(x)", "exp(x)", "x**2 + 1", "log(x)", "x", "sqrt(x)")
+        both = p(f, f, f"({f})*({g})", f"({f}) + {g}", f"({f})/({g})", f"{k()}*({f})")
+        ends = p("(x, 0, 1)", "(x, 1, 2)", "(x, 0, pi)", "(x, 0, pi/2)", "(x, -1, 1)", "(x, 1, E)", "(x, 0, oo)", "(x, 1, oo)", "(x, 0, 4)", "(x, -2, 3)", "(x, 0, pi/4)")
+        at = p("0", "0", "0", "oo", "oo", "1", "2", "pi", "-oo", "pi/2")
+        quotient = p(f"({f} - 1)/x", f"({f})/({g})", f"(sin({k()}*x))/x", f"(1 - cos({k()}*x))/x**2", f"(1 + {k()}/x)**({n}*x)", f"sqrt(x**2 + {k()}*x) - x",
+                     f"({self.poly('x', 3)})/({self.poly('x', 3)})", f"(x**{n} - 1)/(x - 1)", f"(exp({k()}*x) - 1)/sin(x)", "x*log(x)", "x**x", "(tan(x) - x)/x**3")
+        term = p(f"1/n**{n}", f"({p('1/2', '1/3', '-1/2', '2/3')})**n", f"n/{n}**n", "1/(n*(n + 1))", "x**n/factorial(n)", "(-1)**n/n", "(-1)**n/(2*n + 1)", self.poly("n", 3), "1/factorial(n)", "n*x**n", "1/(n**2 - 1)")
+        return p(
+            f"integrate({f}, x)", f"integrate({f}, x)", f"integrate({both}, x)", f"integrate({both}, x)", f"integrate({f}, {ends})", f"integrate({f}, {ends})", f"integrate({both}, {ends})",
+            f"diff({both}, x)", f"diff({both}, x, 2)", f"simplify(diff({both}, x))", f"limit({quotient}, x, {at})", f"limit({quotient}, x, {at})", f"limit({quotient}, x, {at}, '-')",
+            f"series({f}, x, 0, {p('4', '5', '6')})", f"series({both}, x, {p('0', '1')}, 4)", f"summation({term}, (n, 1, oo))", f"summation({term}, (n, 1, k))", f"summation({term}, (n, 0, {p('5', '10', '20')}))",
+            f"solve(diff({f}, x), x)", f"solve({self.poly('x', 3)}, x)", f"solve({f} - 1, x)", f"solveset({f}, x)", f"integrate({self.poly('xy', 2)}, (x, 0, 1), (y, 0, x))".replace("(y, 0, x)", "(y, 0, 2)"),
+            f"integrate({self.poly('xy', 2)}, (y, 0, x), (x, 0, 1))", f"Sum({term}, (n, 1, oo)).is_convergent()", f"dsolve(f(x).diff(x) - {p('f(x)', 'x*f(x)', 'x', 'f(x) + x', 'f(x)**2')}, f(x))",
+            f"stationary_points({self.poly('x', 3)}, x)", f"idiff(x**2 + y**2 - {k()}, y, x)", f"apart(({self.poly('x', 1)})/({p('x**2 - 1', 'x**2 + 3*x + 2', 'x**3 - x')}), x)", f"({f}).evalf(subs={{x: {k()}}})")
+
     def typed(self):
         """A problem of calculus whose symbols have assumptions."""
         line = getattr(self, self.p("integrals", "integral", "limits", "limit", "series", "sums", "summing", "transforms"))()
@@ -1251,7 +1297,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "printers": 6, "printers_exotic": 6,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {
