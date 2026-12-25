@@ -599,37 +599,57 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
     }
     if let [(symbol, _)] = vp.as_slice()
         && point == s::zero()
-        && let (Some(p), Some(q)) = (degree(slf, symbol), degree(expr, symbol))
+        && let (Some((p, m)), Some((q, n))) = (growth(slf, symbol), growth(expr, symbol))
     {
-        // what the limit of `symbol**d` at 0 says, for `d = p - q`
+        // what the limit of `symbol**d*log(symbol)**(m - n)` at 0 says, for
+        // `d = p - q`
         let d = &p - &q;
         if d != Rational::from(0) && d != Rational::from(1) {
             // (as in [`limit_is_nonzero`])
             crate::ctx::next_dummy_index();
         }
-        return Some(d <= Rational::from(0));
+        let zero = Rational::from(0);
+        return Some(d < zero || d == zero && m >= n);
     }
     contains(o, &order(expr, &o.args()[1..]))
 }
 
-/// `p`, if `e` is `x**p` times a nonzero rational number and other symbols.
-fn degree(e: &Expr, x: &Expr) -> Option<Rational> {
+/// `(p, n)`, if `e` is `x**p*log(x)**n` times nonzero constants of a simple
+/// kind: rational numbers, their logarithms, other symbols.
+fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
+    let zero = || Rational::from(0);
     if e == x {
-        return Some(Rational::from(1));
+        return Some((Rational::from(1), 0));
     }
     if e.is_Mul() {
-        let mut sum = Rational::from(0);
+        let mut sum = (zero(), 0i64);
         for a in e.args() {
-            sum = &sum + &degree(a, x)?;
+            let (p, n) = growth(a, x)?;
+            sum = (&sum.0 + &p, sum.1.checked_add(n)?);
         }
         return Some(sum);
     }
-    if e.is_Pow() && e.arg(0) == x {
-        return e.arg(1).as_rational();
+    if e.is_Pow() {
+        if e.arg(0) == x {
+            return Some((e.arg(1).as_rational()?, 0));
+        }
+        if !e.arg(0).is_cls(C::Log) || !e.arg(1).is_Integer() {
+            return None;
+        }
+        let k = e.arg(1).p().as_i64()?;
+        return Some((zero(), growth(e.arg(0), x)?.1.checked_mul(k)?));
+    }
+    if e.is_cls(C::Log) && e.args().len() == 1 {
+        let a = e.arg(0);
+        if a == x {
+            return Some((zero(), 1));
+        }
+        // (log(1) is not kept)
+        return (a.is_Rational() && a.is_positive() == Some(true)).then(|| (zero(), 0));
     }
     let constant = e.is_Rational() && *e != s::zero()
         || e.is_symbol() && e.is_commutative() == Some(true) && e.is_zero() != Some(true);
-    constant.then(|| Rational::from(0))
+    constant.then(|| (zero(), 0))
 }
 
 /// `expr in o`: raises when that cannot be told.
