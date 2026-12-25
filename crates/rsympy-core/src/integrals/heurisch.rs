@@ -46,6 +46,7 @@ use crate::traversal::iterfreeargs;
 use super::rationaltools::collect_i;
 
 mod linear;
+mod modular;
 
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;
@@ -1022,6 +1023,16 @@ impl Problem {
             ops::add(&head, &add(atans.collect()))
         };
 
+        // (a function of a variable in a derivative stays in the numerator,
+        // where `find_non_syms` refuses it below)
+        let syms: HashSet<Expr> = self.v.iter().cloned().collect();
+        let lost = self.v.iter().zip(&self.numers).any(|(v, n)| {
+            !find_non_syms(n, &syms, &mut Vec::new()) && head.monoms.iter().any(|m| m.has(v))
+        });
+        if lost {
+            return None;
+        }
+
         let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
         if angles.iter().all(|a| a.is_cls(C::Atan))
             && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
@@ -1037,6 +1048,20 @@ impl Problem {
             )
         {
             return Some(candidate(&found?));
+        }
+        if angles.iter().all(|a| a.is_cls(C::Atan))
+            && modular::unsolvable(&modular::System {
+                v: &self.v,
+                f: &self.f,
+                numers: &self.numers,
+                denom: &self.denom,
+                monoms: &head.monoms,
+                head: &head.denom,
+                logs: &logs,
+                atans: &tangents,
+            })
+        {
+            return None;
         }
 
         let candidate = candidate(poly_coeffs);
