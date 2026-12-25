@@ -617,6 +617,9 @@ mod tests {
         pub(super) static PLAIN: Cell<bool> = const { Cell::new(false) };
     }
 
+    type Dice<'a> = dyn FnMut(u64) -> u64 + 'a;
+    type Numbers<'a> = dyn FnMut(&mut Dice) -> El + 'a;
+
     #[test]
     fn as_by_remainders() {
         let mut s = 0x1234_5678_9abc_def1u64;
@@ -640,7 +643,7 @@ mod tests {
             let u = [0, 0, 1, 1, 2][round / 5 % 5];
             let d = alg_modulus(k).len() - 1;
             let size = [4, 4, 1 << 40][round / 25 % 3];
-            let mut number = |dice: &mut dyn FnMut(u64) -> u64| {
+            let mut number = |dice: &mut Dice| {
                 let mut c = || {
                     let n = if dice(3) == 0 {
                         0
@@ -657,12 +660,7 @@ mod tests {
                 }
                 El::Alg(dup_strip((0..d).map(|_| c()).collect()))
             };
-            fn poly(
-                u: usize,
-                n: u64,
-                dice: &mut dyn FnMut(u64) -> u64,
-                one: &mut dyn FnMut(&mut dyn FnMut(u64) -> u64) -> El,
-            ) -> Dmp {
+            fn poly(u: usize, n: u64, dice: &mut Dice, one: &mut Numbers) -> Dmp {
                 let mut out = Dmp::new();
                 for _ in 0..1 + dice(n) {
                     if u == 0 {
