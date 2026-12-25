@@ -24,12 +24,23 @@ pub(super) fn det(m: &Mat) -> Option<Expr> {
     if ring.symbols.is_empty() || !(ring.domain.is_zz() || ring.domain.is_qq()) {
         return None;
     }
-    let mut rows: Vec<Vec<PolyElem>> = polys.chunks(n).map(<[_]>::to_vec).collect();
+    let rows: Vec<Vec<PolyElem>> = polys.chunks(n).map(<[_]>::to_vec).collect();
+    let det = if ring.symbols.len() > n && n < 16 {
+        by_minors(&rows).or_else(|| bareiss(rows))?
+    } else {
+        bareiss(rows)?
+    };
+    Some(poly_as_expr(&det, Some(&opt.gens)))
+}
+
+/// The determinant as `_det_bareiss` computes it; `None` if a step of it
+/// might not be a polynomial.
+fn bareiss(mut rows: Vec<Vec<PolyElem>>) -> Option<PolyElem> {
     let mut last: Option<PolyElem> = None;
     let mut negative = false;
     while rows.len() > 1 {
         let Some(at) = rows.iter().position(|r| !r[0].is_zero()) else {
-            return Some(crate::numbers::s::zero());
+            return Some(rows[0][0].ring.zero());
         };
         negative ^= at % 2 == 1;
         let top = rows.remove(at);
@@ -53,8 +64,68 @@ pub(super) fn det(m: &Mat) -> Option<Expr> {
         last = top.into_iter().next();
     }
     let det = &rows[0][0];
-    let det = if negative { det.neg() } else { det.clone() };
-    Some(poly_as_expr(&det, Some(&opt.gens)))
+    Some(if negative { det.neg() } else { det.clone() })
+}
+
+/// The same from the minors of the first 1, 2, ... columns, each expanded
+/// along its last one. With many symbols that is far less work, as nothing
+/// is computed that later has to be divided out.
+fn by_minors(rows: &[Vec<PolyElem>]) -> Option<PolyElem> {
+    let n = rows.len();
+    let zero = rows[0][0].ring.zero();
+    // by the set of rows, as bits
+    let mut minors = vec![zero.clone(); 1 << n];
+    minors[0] = zero.ring.one();
+    // (without constant terms no minor is a constant but zero)
+    let constants = rows
+        .iter()
+        .flatten()
+        .any(|a| !a.ring.domain.is_zero(&a.constant()));
+    // the rows of the pivots of `_det_bareiss`
+    let mut pivots = 0_usize;
+    for k in 1..=n {
+        for set in (0..1_usize << n).filter(|s| s.count_ones() as usize == k) {
+            let (mut plus, mut minus) = (Vec::new(), Vec::new());
+            for (at, i) in (0..n).filter(|i| set >> i & 1 == 1).enumerate() {
+                let (a, m) = (&rows[i][k - 1], &minors[set & !(1 << i)]);
+                if !a.is_zero() && !m.is_zero() {
+                    let to = if (at + k) % 2 == 1 {
+                        &mut plus
+                    } else {
+                        &mut minus
+                    };
+                    to.push(a.mul(m));
+                }
+            }
+            minors[set] = sum(plus, &zero).sub(&sum(minus, &zero));
+        }
+        for set in (0..1_usize << n).filter(|s| s.count_ones() as usize == k - 1) {
+            minors[set] = zero.clone();
+        }
+        let Some(i) = (0..n)
+            .filter(|i| pivots >> i & 1 == 0)
+            .find(|i| !minors[pivots | 1 << i].is_zero())
+        else {
+            return Some(zero);
+        };
+        pivots |= 1 << i;
+        // (then an entry of a later step might stay a fraction)
+        if constants && k + 1 < n && minors[pivots].d.len() == 2 {
+            return None;
+        }
+    }
+    minors.pop()
+}
+
+/// The sum of `v`, two and two.
+fn sum(mut v: Vec<PolyElem>, zero: &PolyElem) -> PolyElem {
+    while v.len() > 1 {
+        v = v
+            .chunks(2)
+            .map(|c| c.get(1).map_or_else(|| c[0].clone(), |b| c[0].add(b)))
+            .collect();
+    }
+    v.pop().unwrap_or_else(|| zero.clone())
 }
 
 /// Whether `_dotprodsimp` might leave `q` as a fraction over `d`. It only
@@ -78,4 +149,47 @@ fn is_polynomial(e: &Expr) -> bool {
             && is_polynomial(&args[0]);
     }
     e.is_Rational() || (e.is_Symbol() && e.is_commutative() == Some(true))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{numbers::s, ops, symbol::symbol};
+
+    /// The same determinants as with expressions.
+    #[test]
+    fn like_expressions() {
+        let gens = ["x", "y", "a", "b", "c", "d", "e"].map(symbol);
+        let mut seed = 3_u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) as usize % n
+        };
+        let mut done = 0;
+        for round in 0..200 {
+            let n = 3 + round % 2;
+            let gens = &gens[..1 + round % 7];
+            let mut entry = || {
+                let x = &gens[next(gens.len())];
+                let y = &gens[next(gens.len())];
+                let c = Expr::integer(next(7) as i64 - 3);
+                match next(6) {
+                    0 => s::zero(),
+                    1 => c,
+                    2 => ops::add(x, &c),
+                    3 => ops::mul(x, y),
+                    4 => ops::mul(&ops::add(x, &c), y),
+                    _ => x.clone(),
+                }
+            };
+            let entries = (0..n * n).map(|_| entry()).collect();
+            let m = Mat::new(super::super::MatClass::Dense, n, n, entries);
+            if let Some(got) = det(&m) {
+                let want = m.det_bareiss_with(&simp::is_zero_after_expand_mul);
+                assert_eq!(got, want, "{:?}", m.flat());
+                done += 1;
+            }
+        }
+        assert!(done > 150, "{done}");
+    }
 }

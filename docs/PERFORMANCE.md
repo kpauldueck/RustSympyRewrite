@@ -53,9 +53,10 @@ subtree that need not run.
   table costs memory that no two processes share, and time at every start,
   because the system has to fill it in. So tables of names hold each text once
   and numbers of texts.
-- **PSLQ** (`rsympy-mpf`, `identification.rs`), the search behind `nsimplify`
-  of a decimal: numbers of 256 bits on the stack (`wide.rs`), and only whole
-  multiples of rows.
+- **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
+  steps of `_det_bareiss` are done in the ring of the entries, or from the
+  minors of the first columns if there are many symbols. The one case where
+  SymPy leaves a fraction in an intermediate step is left to the plain way.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 
