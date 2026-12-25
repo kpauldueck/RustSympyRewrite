@@ -21,13 +21,14 @@ use super::namespace::NsKind;
 use super::printers;
 use super::pyobj::Obj;
 use crate::expr::NameMap;
+use crate::places::{Places, places};
 
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
 
 fn row(path: &str) -> Option<Row> {
-    static PLACES: LazyLock<NameMap<&str, Row>> =
-        LazyLock::new(|| MEMBERS.iter().map(|r| (r.0, r)).collect());
-    PLACES.get(path).copied()
+    static PLACES: Places<4096> = places!(4096; i < MEMBERS.len() => MEMBERS[i].0);
+    let place = PLACES.find(path, |i| MEMBERS[i].0)?;
+    Some(&MEMBERS[place])
 }
 
 /// The names that a class has or inherits, each with the class that defines

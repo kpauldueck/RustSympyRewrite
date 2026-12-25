@@ -39,6 +39,7 @@ use crate::parsing::{
     Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, routes_agca, routes_puiseux,
     strategies,
 };
+use crate::places::{Places, places};
 use crate::plotting::{array, numeric};
 use crate::polys::algebraicnumber;
 use crate::printing::smtlib;
@@ -254,17 +255,11 @@ fn by_path_only(c: C) -> bool {
     c.area && !c.in_namespace
 }
 
-static CLASS_BY_PATH: LazyLock<crate::expr::NameMap<&'static str, C>> = LazyLock::new(|| {
-    CLASSES
-        .iter()
-        .zip(ALL_CLASSES)
-        .map(|(c, id)| (c.path, id))
-        .collect()
-});
-
 /// The class whose `module.qualname` is `path`.
 pub fn class_by_path(path: &str) -> Option<C> {
-    CLASS_BY_PATH.get(path).copied()
+    static PLACES: Places<2048> = places!(2048; i < CLASSES.len() => CLASSES[i].path);
+    let place = PLACES.find(path, |i| CLASSES[i].path)?;
+    Some(ALL_CLASSES[place])
 }
 
 /// A name, its `assumption=bool` keywords and its integer keywords.
