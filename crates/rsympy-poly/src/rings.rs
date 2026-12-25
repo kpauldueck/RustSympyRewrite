@@ -1164,6 +1164,9 @@ impl Sums {
     /// again) do not fit.
     fn new(factors: &[&PolyElem], times: i64) -> Option<Sums> {
         let ngens = factors[0].ring.ngens();
+        if ngens > 128 {
+            return None;
+        }
         let mut top = 1;
         for f in factors {
             let mut most = 0;

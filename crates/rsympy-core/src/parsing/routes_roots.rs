@@ -256,6 +256,7 @@ fn new_complex(v: &[Obj], conj: bool) -> ComplexInterval {
         a: pair_of(a),
         b: pair_of(b),
         edges: true,
+        origin: None,
         i: four(i, critical),
         q: four(q, names),
         f1: four(s1, |f| dense_of(&Dom::QQ, f)),

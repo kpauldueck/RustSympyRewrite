@@ -470,6 +470,13 @@ mod tests {
             for (a, b) in own.iter().zip(&theirs).step_by(2) {
                 let refine = |c: &iso::ComplexInterval| c.refine_size(&size, &size).as_tuple();
                 assert_eq!(refine(a), keeping_edges(|| refine(b)), "{f:?}");
+                // what is known of the edges is the same as well, when asked
+                let edges = |c: &iso::ComplexInterval| {
+                    let c = c.refine_size(&size, &size);
+                    let r = c.r.with_edges(&c.f1, &c.f2);
+                    (r.a, r.b, r.i, r.q, r.f1, r.f2)
+                };
+                assert_eq!(edges(a), keeping_edges(|| edges(b)), "{f:?}");
                 found += 1;
             }
         }

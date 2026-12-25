@@ -13,6 +13,7 @@ use rsympy_num::{Int, PyDict};
 use crate::add::add;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, Rounds, not_ported, raise};
+use crate::expand_poly::Powers;
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::functions::{HintValue, Hints, eval_expand_of};
@@ -50,6 +51,21 @@ impl Hints {
         self.pop(key);
         v
     }
+}
+
+/// Whether the hints expand a polynomial in symbols completely, whichever
+/// of those that only concern other objects are on.
+fn polynomial_hints(hints: &Hints) -> Option<Powers> {
+    const OTHERS: [&str; 6] = ["power_base", "power_exp", "log", "basic", "func", "trig"];
+    let known = |k: &str| k == "mul" || k == "multinomial" || OTHERS.contains(&k);
+    if !hints.is_set("mul") || !hints.0.iter().all(|(k, _)| known(k)) {
+        return None;
+    }
+    Some(if hints.is_set("multinomial") {
+        Powers::Expand
+    } else {
+        Powers::Refuse
+    })
 }
 
 /// `Expr._expand_hint(expr, '_eval_expand_' + hint, deep=deep, **hints)`:
@@ -118,6 +134,12 @@ impl Expr {
             C::MatMul => crate::matrices::expressions::matmul::canonicalize(&expr),
             _ => expr,
         };
+        if deep
+            && let Some(powers) = polynomial_hints(&hints)
+            && let Some(expanded) = crate::expand_poly::expand(self, powers)
+        {
+            return expanded;
+        }
         let mut expr = self.clone();
         // default matches fraction's default
         let exact = hints.is_set("exact");

@@ -1033,7 +1033,7 @@ fn reverse_intervals(v: &[Critical]) -> Vec<Critical> {
 
 /// A rectangle and what is known of the polynomial on its edges, from the
 /// lower one counterclockwise.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Rectangle {
     /// The number of roots in it.
     pub n: i64,
@@ -1043,6 +1043,9 @@ pub struct Rectangle {
     /// Whether the edges are known, which are the fields after this one;
     /// counting the roots with [`crate::rootdiscs`] leaves them empty.
     pub edges: bool,
+    /// Without edges: the rectangle whose bisections led to this one, or
+    /// none for the first. What SymPy knows of the edges depends on it.
+    pub origin: Option<Arc<Rectangle>>,
     pub i: [Vec<Critical>; 4],
     pub q: [Vec<Quadrant>; 4],
     /// The real and the imaginary part on each edge.
@@ -1095,6 +1098,7 @@ impl Rectangle {
         Rectangle {
             n: winding_number(&q, exclude),
             edges: true,
+            origin: None,
             i,
             q,
             f1: g1,
@@ -1105,12 +1109,13 @@ impl Rectangle {
     }
 
     /// With the number of its roots, and nothing about its edges.
-    fn counted(n: i64, a: Pair, b: Pair) -> Rectangle {
+    fn counted(n: i64, a: Pair, b: Pair, origin: Option<Arc<Rectangle>>) -> Rectangle {
         Rectangle {
             n,
             a,
             b,
             edges: false,
+            origin,
             i: Default::default(),
             q: Default::default(),
             f1: Default::default(),
@@ -1118,13 +1123,21 @@ impl Rectangle {
         }
     }
 
-    /// The same with its edges.
+    /// The same with its edges, from the bisections that SymPy does.
     pub fn with_edges(&self, f1: &[El], f2: &[El]) -> Rectangle {
         if self.edges {
             return self.clone();
         }
-        let (a, b) = (self.a.clone(), self.b.clone());
-        Rectangle::new(f1, f2, a, b, &Exclude::LowerRight)
+        let mut r = match &self.origin {
+            Some(first) => first.with_edges(f1, f2),
+            None => Rectangle::new(f1, f2, self.a.clone(), self.b.clone(), &Exclude::LowerRight),
+        };
+        while (&r.a, &r.b) != (&self.a, &self.b) {
+            let (lower, upper) = r.bisect_edges(f1, f2);
+            let in_lower = self.b.0 <= lower.b.0 && self.b.1 <= lower.b.1;
+            r = if in_lower { lower } else { upper };
+        }
+        r
     }
 
     fn width(&self) -> Rational {
@@ -1162,9 +1175,13 @@ impl Rectangle {
         with_discs(&polynomial_of(f1), |d| {
             let n = d.count(&self.a, &upper, false, true)?;
             let k = d.count(&lower, &self.b, false, true)?;
+            let origin = Some(match &self.origin {
+                Some(first) => first.clone(),
+                None => Arc::new(self.clone()),
+            });
             Some((
-                Rectangle::counted(n, self.a.clone(), upper),
-                Rectangle::counted(k, lower, self.b.clone()),
+                Rectangle::counted(n, self.a.clone(), upper, origin.clone()),
+                Rectangle::counted(k, lower, self.b.clone(), origin),
             ))
         })
     }
@@ -1354,7 +1371,7 @@ pub fn dup_isolate_complex_roots_sqf(
     let (f1, f2) = (Arc::new(f1), Arc::new(f2));
     let counted = || with_discs(&polynomial_of(&f1), |d| d.count(&a, &b, true, true));
     let first = match (!KEEP_EDGES.get()).then(counted).flatten() {
-        Some(n) => Rectangle::counted(n, a, b),
+        Some(n) => Rectangle::counted(n, a, b, None),
         None => Rectangle::new(&f1, &f2, a, b, &Exclude::Nothing),
     };
     if first.n == 0 {
@@ -1527,7 +1544,7 @@ impl RealInterval {
 
 /// `ComplexInterval`: a rectangle with one root. For the conjugate (`conj`)
 /// of a root the rectangle is still that of the root above the real axis.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct ComplexInterval {
     pub r: Arc<Rectangle>,
     /// The real and imaginary part of the polynomial.

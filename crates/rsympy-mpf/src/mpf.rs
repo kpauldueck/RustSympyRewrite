@@ -9,6 +9,7 @@
 use std::fmt;
 
 use rsympy_num::Int;
+use rsympy_num::limbs::{self, Cut, Odd};
 
 use crate::constants::{mpf_ln2, mpf_ln10};
 use crate::intmath::{bin_to_radix, bitcount, isqrt, numeral, sqrtrem};
@@ -41,6 +42,15 @@ impl Rnd {
             Rnd::Down => true,
             Rnd::Up => false,
             Rnd::Nearest => unreachable!("nearest is handled separately"),
+        }
+    }
+
+    /// What it does to the magnitude of a number with this sign.
+    fn cut(self, sign: u8) -> Cut {
+        match self {
+            Rnd::Nearest => Cut::Nearest,
+            _ if self.shifts_down(sign) => Cut::Down,
+            _ => Cut::Up,
         }
     }
 
@@ -266,10 +276,28 @@ fn strip_trailing(mut man: Int, mut exp: Int, mut bc: i64) -> (Int, Int, i64) {
     (man, exp, bc)
 }
 
+/// `odd * 2**exp`.
+fn from_odd(sign: u8, odd: Odd, exp: Int) -> Mpf {
+    Mpf {
+        sign,
+        man: odd.man,
+        exp: if odd.exp == 0 { exp } else { exp + odd.exp },
+        bc: odd.bits,
+    }
+}
+
 /// `normalize(sign, man, exp, bc, prec, rnd)`.
 pub fn normalize(sign: u8, man: Int, exp: impl Into<Int>, bc: i64, prec: i64, rnd: Rnd) -> Mpf {
     if man.is_zero() {
         return FZERO;
+    }
+    // (one step: the number that is only rounded never exists)
+    if bc > prec
+        && prec > 0
+        && !man.is_negative()
+        && let Some(odd) = limbs::round(&man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, exp.into());
     }
     let (mut man, mut exp, mut bc) = (man, exp.into(), bc);
     let n = bc - prec;
@@ -290,6 +318,12 @@ pub fn normalize1(sign: u8, man: Int, exp: impl Into<Int>, bc: i64, prec: i64, r
     let exp = exp.into();
     if bc <= prec {
         return Mpf { sign, man, exp, bc };
+    }
+    if prec > 0
+        && !man.is_negative()
+        && let Some(odd) = limbs::round(&man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, exp);
     }
     let n = bc - prec;
     let man = round_man(&man, n, sign, rnd);
@@ -823,6 +857,32 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
             let prec = if prec != 0 { prec } else { 128 };
             return normalize_u128(sign, man, false, exp.clone(), prec, rnd);
         }
+        // (what is far below the other is not added but only noted, further on)
+        let near = |n: &i64| {
+            let above = if *n > 0 { sbc - tbc } else { tbc - sbc };
+            let far = prec != 0 && n.abs() > 100 && above + n.abs() > prec + 4;
+            let odd = *n == 0 || sman.is_odd() && tman.is_odd();
+            n.abs() <= 1024 && prec >= 0 && odd && !far
+        };
+        if let Some(n) = offset.as_i64().filter(near) {
+            let (up, down) = (n.max(0) as u64, (-n).max(0) as u64);
+            let sign = |swapped| if swapped { tsign } else { ssign };
+            let sum = limbs::add_round(
+                (sman, up),
+                (tman, down),
+                ssign != tsign,
+                prec as u64,
+                |swapped| rnd.cut(sign(swapped)),
+            );
+            match sum {
+                Ok(None) => return FZERO,
+                Ok(Some((swapped, odd))) => {
+                    let exp = if n > 0 { texp } else { sexp };
+                    return from_odd(sign(swapped), odd, exp.clone());
+                }
+                Err(()) => {}
+            }
+        }
         if !offset.is_zero() {
             // (one past i64 is far more than any precision)
             let limit = if offset.is_negative() {
@@ -1013,6 +1073,14 @@ pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             return normalize_u128(sign, man, more, &s.exp + &t.exp + cut, prec, rnd);
         }
     }
+    if cut > 0
+        && prec > 0
+        && !s.man.is_zero()
+        && !t.man.is_zero()
+        && let Some(odd) = limbs::mul_round(&s.man, &t.man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, &s.exp + &t.exp);
+    }
     let man = &s.man * &t.man;
     if !man.is_zero() {
         let mut bc = s.bc + t.bc - 1;
@@ -1141,6 +1209,11 @@ pub fn mpf_div(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             prec,
             rnd,
         ));
+    }
+    if prec > 0
+        && let Some(odd) = limbs::div_round(&s.man, &t.man, prec as u64, rnd.cut(sign))
+    {
+        return Ok(from_odd(sign, odd, &s.exp - &t.exp));
     }
     let extra = (prec - s.bc + t.bc + 5).max(5);
     let (quot, rem) = (&s.man << extra as u64).div_mod(&t.man).expect("t.man > 0");

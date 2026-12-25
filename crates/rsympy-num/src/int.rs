@@ -95,6 +95,14 @@ impl Int {
         }
     }
 
+    /// The value, if it does not fit in an `i64`.
+    pub(crate) fn as_big(&self) -> Option<&IBig> {
+        match &self.0 {
+            Repr::Small(_) => None,
+            Repr::Big(b) => Some(b),
+        }
+    }
+
     fn to_ibig(&self) -> IBig {
         match &self.0 {
             Repr::Small(s) => IBig::from(*s),

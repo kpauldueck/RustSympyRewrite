@@ -12,6 +12,7 @@
 
 mod fx;
 mod int;
+pub mod limbs;
 mod pydict;
 mod random;
 mod rational;

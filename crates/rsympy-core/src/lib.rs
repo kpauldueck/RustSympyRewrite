@@ -86,6 +86,7 @@ pub mod epathtools;
 pub mod error;
 pub mod evalf;
 pub mod expand;
+mod expand_poly;
 pub mod expr;
 pub mod exprtools;
 mod factor_nc;

@@ -684,10 +684,16 @@ fn alg_el(v: Vec<El>) -> El {
 
 /// `PolyRing.from_expr(expr)`.
 pub fn ring_from_expr(r: &Arc<PolyRing>, e: &Expr) -> PolyElem {
-    let mapping = generators(r);
-    match catch_any(&[ErrorKind::CoercionFailed], || {
-        ring_rebuild(r, e, &mapping)
-    }) {
+    ring_from_expr_with(r, e, &generators(r))
+}
+
+/// `PolyRing.from_expr(expr)`, with the [`generators`] of the ring.
+pub(crate) fn ring_from_expr_with(
+    r: &Arc<PolyRing>,
+    e: &Expr,
+    mapping: &PyDict<Expr, usize>,
+) -> PolyElem {
+    match catch_any(&[ErrorKind::CoercionFailed], || ring_rebuild(r, e, mapping)) {
         Ok(p) => p,
         Err(_) => raise(
             ErrorKind::ValueError,
@@ -696,22 +702,23 @@ pub fn ring_from_expr(r: &Arc<PolyRing>, e: &Expr) -> PolyElem {
     }
 }
 
-fn generators(r: &Arc<PolyRing>) -> PyDict<Expr, PolyElem> {
+/// The generators of the ring, with their numbers.
+pub(crate) fn generators(r: &PolyRing) -> PyDict<Expr, usize> {
     let mut mapping = PyDict::new();
-    for (g, p) in unwrap_all(&r.symbols).into_iter().zip(r.gens()) {
-        mapping.insert(g, p);
+    for (i, g) in unwrap_all(&r.symbols).into_iter().enumerate() {
+        mapping.insert(g, i);
     }
     mapping
 }
 
-fn ring_rebuild(r: &Arc<PolyRing>, e: &Expr, mapping: &PyDict<Expr, PolyElem>) -> PolyElem {
+fn ring_rebuild(r: &Arc<PolyRing>, e: &Expr, mapping: &PyDict<Expr, usize>) -> PolyElem {
     let each = |op: fn(&PolyElem, &PolyElem) -> PolyElem| {
         let mut args = e.args().iter().map(|a| ring_rebuild(r, a, mapping));
         let first = args.next().expect("args");
         args.fold(first, |a, b| op(&a, &b))
     };
     if let Some(g) = mapping.get(e) {
-        return g.clone();
+        return r.gen_at(*g);
     }
     if e.is_Add() {
         return each(PolyElem::add);
