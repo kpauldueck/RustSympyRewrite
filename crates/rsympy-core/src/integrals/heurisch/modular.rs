@@ -14,6 +14,7 @@
 //! independent of each other. So the shortcut is only for those that are:
 //! see [`Constants::note`].
 
+use std::cell::RefCell;
 use std::cmp::Reverse;
 
 use rsympy_num::{HashMap, Int, Rational};
@@ -55,8 +56,35 @@ pub(super) struct System<'a> {
 /// is wrong about once in 2**100 systems.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
     let n = s.monoms.len() + s.logs.len() + s.atans.len();
-    n <= MAX_UNKNOWNS && (0..TESTS).all(|test| s.refuted(test) == Ok(true))
+    if n > MAX_UNKNOWNS {
+        return false;
+    }
+    // `heurisch` comes back with the same system for other orders of the
+    // functions that it replaces
+    let key = s.key();
+    if let Some(known) = KNOWN.with_borrow(|k| k.get(&key).copied()) {
+        return known;
+    }
+    let answer = (0..TESTS).all(|test| s.refuted(test) == Ok(true));
+    KNOWN.with_borrow_mut(|k| {
+        if k.len() >= MAX_KNOWN {
+            k.clear();
+        }
+        k.insert(key, answer);
+    });
+    answer
 }
+
+/// All expressions of a system, and how many of each kind.
+type Key = (Vec<usize>, Vec<Expr>);
+
+thread_local! {
+    /// The answers to the last systems.
+    static KNOWN: RefCell<HashMap<Key, bool>> = RefCell::default();
+}
+
+/// Few, since they keep their expressions alive.
+const MAX_KNOWN: usize = 16;
 
 /// Why there is no value.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -466,6 +494,13 @@ impl Values {
 }
 
 impl System<'_> {
+    fn key(&self) -> Key {
+        let lists = [self.v, self.numers, self.monoms, self.logs, self.atans];
+        let single = [self.f, self.denom, self.head];
+        let all = lists.into_iter().flatten().chain(single);
+        (lists.map(<[Expr]>::len).to_vec(), all.cloned().collect())
+    }
+
     /// Whether there is no solution modulo the prime of this test.
     fn refuted(&self, test: u64) -> Result<bool, Stop> {
         let mut constants = Constants {
@@ -608,9 +643,9 @@ fn echelon(
     let mut steps = 0;
     // the row at work: its numbers, and which columns have one
     let mut work = vec![0u64; unknowns + 1];
+    let mut there = vec![false; unknowns + 1];
+    let mut heap = std::collections::BinaryHeap::new();
     for (number, row) in rows.enumerate() {
-        let mut heap = std::collections::BinaryHeap::new();
-        let mut there = vec![false; unknowns + 1];
         for (i, c) in row? {
             work[i] = c;
             there[i] = true;
@@ -618,8 +653,8 @@ fn echelon(
         }
         while let Some(Reverse(column)) = heap.pop() {
             let lead = std::mem::take(&mut work[column]);
+            there[column] = false;
             if lead == 0 {
-                there[column] = false;
                 continue;
             }
             if column == unknowns {
@@ -630,6 +665,7 @@ fn echelon(
                 let mut out = vec![(column, f.one)];
                 while let Some(Reverse(i)) = heap.pop() {
                     let c = std::mem::take(&mut work[i]);
+                    there[i] = false;
                     if c != 0 {
                         out.push((i, f.mul(c, inverse)));
                     }
@@ -642,7 +678,6 @@ fn echelon(
             if steps > MAX_STEPS {
                 return Err(Stop::Unknown);
             }
-            there[column] = false;
             let k = f.neg(lead);
             for (i, c) in &pivot[1..] {
                 if !there[*i] {
