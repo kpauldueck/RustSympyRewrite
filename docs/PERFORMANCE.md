@@ -83,7 +83,9 @@ subtree that need not run.
   `ctx::allow_any_set_order()` and saves the second time.
 
 - **Places** (`places.rs`): where a name stands in a generated table, hashed by
-  the compiler. No map is built at the first use.
+  the compiler. No map is built at the first use: a `LazyLock` with a map of the
+  8,800 signatures of `generated_signatures.rs` made the first call of every
+  process 4 times slower.
 
 ## Start and memory of a program
 
