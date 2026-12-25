@@ -3,7 +3,6 @@
 
 use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::error::{ErrorKind, catch, not_ported, raise};
