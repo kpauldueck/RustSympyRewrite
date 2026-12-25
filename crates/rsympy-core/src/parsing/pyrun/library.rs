@@ -332,6 +332,11 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.integrals.meijerint" if matches!(name, "_create_lookup_table" | "_mytype") => {
             include_str!("meijerint.py")
         }
+        "sympy.strategies.util" | "sympy.strategies.traverse"
+            if matches!(name, "assoc" | "basic_fns" | "expr_fns") =>
+        {
+            STRATEGIES
+        }
         "sympy.utilities.memoization" => OBJECTS,
         "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
         _ => return None,
@@ -345,6 +350,22 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     (there("class ") || there("def ") || there("")).then(|| glue::defined(source, name))
 }
 
+/// `sympy.strategies.util`, whose functions of an object are data here.
+const STRATEGIES: &str = "
+from sympy.core.basic import Basic
+
+def assoc(d, k, v):
+    d = d.copy()
+    d[k] = v
+    return d
+
+basic_fns = {'op': type,
+             'new': Basic.__new__,
+             'leaf': lambda x: not isinstance(x, Basic) or x.is_Atom,
+             'children': lambda x: x.args}
+
+expr_fns = assoc(basic_fns, 'new', lambda op, *args: op(*args))
+";
 const STANDARD: &str = include_str!("standard.py");
 const OBJECTS: &str = include_str!("sympy_objects.py");
 
