@@ -267,6 +267,33 @@ impl<'a> Quick<'a> {
         Some(items)
     }
 
+    /// What stands in braces, up to and with the `}`.
+    fn dict_or_set(&mut self) -> Option<N> {
+        let (mut keys, mut values) = (Vec::new(), Vec::new());
+        while !self.eat(b'}') {
+            let key = self.expression()?;
+            if keys.is_empty() && self.peek() != b':' {
+                let items = match self.peek() {
+                    b',' => {
+                        self.skip(1);
+                        self.items(vec![V::Node(key)], b'}')?
+                    }
+                    _ => vec![V::Node(key)],
+                };
+                return (self.eat(b'}')).then(|| node(Kind::Set, vec![V::List(items)]));
+            }
+            if !self.eat(b':') {
+                return None;
+            }
+            keys.push(V::Node(key));
+            values.push(V::Node(self.expression()?));
+            if !self.eat(b',') && self.peek() != b'}' {
+                return None;
+            }
+        }
+        Some(node(Kind::Dict, vec![V::List(keys), V::List(values)]))
+    }
+
     /// The tuple that begins with `first`, at the comma behind it.
     fn rest_of_tuple(&mut self, first: N, close: u8) -> Option<N> {
         self.skip(1);
@@ -292,6 +319,10 @@ impl<'a> Quick<'a> {
                 let items = self.nested(|p| p.items(vec![], b']'))?;
                 self.skip(1);
                 Some(sequence(Kind::List, items))
+            }
+            b'{' => {
+                self.skip(1);
+                self.nested(Self::dict_or_set)
             }
             c @ (b'\'' | b'"') => self.string(c),
             b'0'..=b'9' => self.number(),
@@ -434,6 +465,12 @@ mod tests {
             "f(True == a)",
             "nota",
             "x\t+ 1",
+            "{}",
+            "{a: b}",
+            "x.subs({x: 1, 'y' : [2, {}], (a, b): f(z)**2,}, c)",
+            "{a}",
+            "{a, b + 1, }",
+            "{{a, }: {b: c}}[d]",
         ];
         for text in good {
             let own = super::parse(text).unwrap_or_else(|| panic!("{text}"));
@@ -465,7 +502,18 @@ mod tests {
             "f(None=1)",
             "a[1:2]",
             "a[]",
-            "{a: b}",
+            "{a := b}",
+            "{a: b, c}",
+            "{a, b: c}",
+            "{a:: b}",
+            "{,}",
+            "{a b}",
+            "{a: b",
+            "{a",
+            "{**a}",
+            "{*a}",
+            "{a: b for a in c}",
+            "{a for a in c}",
             "x = 1",
             "x +",
             "x y",

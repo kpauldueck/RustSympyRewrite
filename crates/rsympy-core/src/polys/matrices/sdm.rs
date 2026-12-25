@@ -817,6 +817,32 @@ fn column(m: &mut Columns, j: usize) -> &mut BTreeSet<usize> {
     m.get_mut(&j).expect("just added")
 }
 
+/// `row -= row[j]*by`, where `by[j]` is 1, without the entries that are then
+/// 0. Tells of each entry that is new (`true`) or gone, but for that at `j`.
+fn cancel_column(row: &mut Row, by: &Row, j: usize, k: &Dom, mut told: impl FnMut(usize, bool)) {
+    let factor = row[&j].clone();
+    let new = minus(by, row);
+    let mut gone = vec![];
+    for (l, y) in by.iter().filter(|(l, _)| **l != j) {
+        if let Some(x) = row.get_mut(l) {
+            *x = k.sub(x, &k.mul(&factor, y));
+            if !truthy(k, x) {
+                gone.push(*l);
+            }
+        }
+    }
+    let factor = k.neg(&factor);
+    for l in new {
+        row.insert(l, k.mul(&factor, &by[&l]));
+        told(l, true);
+    }
+    row.remove(&j);
+    for l in gone {
+        row.remove(&l);
+        told(l, false);
+    }
+}
+
 /// `sdm_irref(A)`: the reduced row echelon form, the pivots, and the rows of
 /// the nonzero elements of the other columns.
 pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
@@ -838,22 +864,7 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
             .filter(|j| ai.contains_key(j))
             .collect();
         for j in cancel {
-            let aj = &pivot_rows[&j];
-            let aij = ai[&j].clone();
-            let (new, mut both) = (minus(aj, &ai), common(aj, &ai));
-            both.retain(|x| *x != j);
-            for c in new {
-                ai.insert(c, k.mul(&k.neg(&aij), &aj[&c]));
-            }
-            ai.remove(&j);
-            for c in both {
-                let e = k.sub(&ai[&c], &k.mul(&aij, &aj[&c]));
-                if truthy(k, &e) {
-                    ai.insert(c, e);
-                } else {
-                    ai.remove(&c);
-                }
-            }
+            cancel_column(&mut ai, &pivot_rows[&j], j, k, |_, _| {});
         }
         if ai.is_empty() {
             continue;
@@ -864,23 +875,14 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
         // use the new pivot to cancel its column in the rows before
         for r in columns.remove(&j).unwrap_or_default() {
             let ar = pivot_rows.get_mut(&r).expect("a pivot row");
-            let arj = ar[&j].clone();
-            let (new, mut both) = (minus(&ai, ar), common(&ai, ar));
-            both.retain(|x| *x != j);
-            for l in new {
-                ar.insert(l, k.mul(&k.neg(&arj), &ai[&l]));
-                column(&mut columns, l).insert(r);
-            }
-            ar.remove(&j);
-            for l in both {
-                let e = k.sub(&ar[&l], &k.mul(&arj, &ai[&l]));
-                if truthy(k, &e) {
-                    ar.insert(l, e);
+            cancel_column(ar, &ai, j, k, |l, new| {
+                let rows = column(&mut columns, l);
+                if new {
+                    rows.insert(r);
                 } else {
-                    ar.remove(&l);
-                    column(&mut columns, l).remove(&r);
+                    rows.remove(&r);
                 }
-            }
+            });
             if ar.len() == 1 {
                 reduced.insert(r);
                 nonreduced.remove(&r);

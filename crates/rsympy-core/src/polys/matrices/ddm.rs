@@ -482,11 +482,8 @@ pub fn imatmul(a: &mut [Vec<El>], b: &[Vec<El>], c: &[Vec<El>], k: &Dom) {
     let ct = transpose(c);
     for (bi, ai) in b.iter().zip(a) {
         for (j, ctj) in ct.iter().enumerate() {
-            let mut s = ai[j].clone();
-            for (x, y) in bi.iter().zip(ctj) {
-                s = k.add(&s, &k.mul(x, y));
-            }
-            ai[j] = s;
+            let s = std::mem::replace(&mut ai[j], El::Int(Int::ZERO));
+            ai[j] = k.add_products(s, bi.iter().zip(ctj));
         }
     }
 }
