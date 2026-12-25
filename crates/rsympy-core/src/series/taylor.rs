@@ -275,6 +275,8 @@ impl Expansion<'_> {
     }
 
     fn function(&self, e: &Expr) -> Res<Laurent> {
+        // (not coth and csch: SymPy loses terms of theirs near a pole, for
+        // example in `series(coth(x**2)*atan(2*x), x, 0, 1)`)
         let known = [
             C::Exp,
             C::Log,
@@ -287,9 +289,7 @@ impl Expansion<'_> {
             C::Sinh,
             C::Cosh,
             C::Tanh,
-            C::Coth,
             C::Sech,
-            C::Csch,
             C::Asin,
             C::Atan,
             C::Asinh,
@@ -321,10 +321,7 @@ impl Expansion<'_> {
         }
         u.truncate(self.len.max(1));
         let half = Rational::new(Int::from(-1), Int::from(2)).expect("not zero");
-        let hyperbolic = matches!(
-            cls,
-            C::Sinh | C::Cosh | C::Tanh | C::Coth | C::Sech | C::Csch
-        );
+        let hyperbolic = matches!(cls, C::Sinh | C::Cosh | C::Tanh | C::Sech);
         match cls {
             C::Exp => return y(exponential(&u)),
             C::Asin => return y(integral(&u, &quadratic(&u, -1, &half))),
@@ -339,7 +336,7 @@ impl Expansion<'_> {
             C::Sin | C::Sinh => Ok(sin),
             C::Cos | C::Cosh => Ok(cos),
             C::Tan | C::Tanh => Ok(sin.mul(&cos.pow(&minus_one)?)),
-            C::Cot | C::Coth => Ok(cos.mul(&sin.pow(&minus_one)?)),
+            C::Cot => Ok(cos.mul(&sin.pow(&minus_one)?)),
             C::Sec | C::Sech => cos.pow(&minus_one),
             _ => sin.pow(&minus_one),
         }
@@ -373,13 +370,26 @@ fn degree(e: &Expr, x: &Expr) -> Option<i64> {
     None
 }
 
+/// Whether SymPy's expansion of `e` to the order `n` is `e` itself: for a
+/// polynomial of a smaller degree, and powers `x**-k` added to it.
+fn is_exact(e: &Expr, x: &Expr, n: i64) -> bool {
+    let is_power = |a: &Expr| {
+        a.mul_args()
+            .iter()
+            .all(|f| f.is_Rational() || f.is_Pow() && f.arg(0) == x && f.arg(1).is_Integer())
+    };
+    let terms = e.add_args();
+    terms
+        .iter()
+        .all(|a| degree(a, x).map_or_else(|| is_power(a), |d| d < n))
+}
+
 /// `e.series(x, 0, n)` for a positive `x`.
 pub(crate) fn series(e: &Expr, x: &Expr, n: i64) -> Option<Expr> {
     if !(1..=LARGEST).contains(&n) || !e.is_Add() && !e.is_Mul() && !e.is_Pow() && !e.is_Function()
     {
         return None;
     }
-    let exact = degree(e, x).filter(|d| *d < n);
     let mut found = None;
     for more in [2, 10, 40] {
         let len = n as usize + more;
@@ -410,7 +420,7 @@ pub(crate) fn series(e: &Expr, x: &Expr, n: i64) -> Option<Expr> {
     if terms.is_empty() {
         return None;
     }
-    if exact.is_none() {
+    if !is_exact(e, x, n) {
         let order = ops::pow(x, &Expr::integer(n));
         terms.push(crate::order::order(&order, std::slice::from_ref(x)));
     }
