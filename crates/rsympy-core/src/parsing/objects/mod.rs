@@ -191,6 +191,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
+const LRA_RATIONAL: &str = "sympy.logic.algorithms.lra_theory.LRARational";
 const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
 pub(super) const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
@@ -787,6 +788,10 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     match global(o) {
         Some("Sieve") => nt::sieve_item(i),
         Some(_) => nt::cache_item(i),
+        // LRARational.__getitem__
+        None if matches!(o, Obj::Inst(i) if i.is(LRA_RATIONAL)) => {
+            super::eval::subscript(&super::dispatch::attribute(o, "value"), i)
+        }
         None => not_ported(format!("indexing a {}", type_name(o))),
     }
 }
@@ -1338,7 +1343,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             };
         }
         // LRARational.__repr__
-        Obj::Inst(i) if i.is("sympy.logic.algorithms.lra_theory.LRARational") => {
+        Obj::Inst(i) if i.is(LRA_RATIONAL) => {
             return py_str(&i.get("value"), true);
         }
         // BaseException.__repr__
