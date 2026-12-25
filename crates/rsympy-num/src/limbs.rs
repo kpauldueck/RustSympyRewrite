@@ -7,6 +7,8 @@
 //! of its own. Here all of them but the last stay on the stack. The
 //! functions give `None` for numbers that are too long.
 
+use std::cmp::Ordering;
+
 use dashu_int::{IBig, UBig, Word};
 
 use crate::int::Int;
@@ -15,6 +17,9 @@ use crate::int::Int;
 const MOST: usize = 16;
 /// Room for a product, and for a sum of numbers of different size.
 const ROOM: usize = 2 * MOST + 4;
+/// The same for the usual precisions. Room costs time: all of it is cleared
+/// and copied.
+const LITTLE: usize = 8;
 
 /// How a magnitude loses its last bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,18 +42,18 @@ pub struct Odd {
 }
 
 /// A magnitude on the stack: `words[..len]`, the last of them not zero.
-struct Words {
-    words: [u64; ROOM],
+struct Words<const R: usize> {
+    words: [u64; R],
     len: usize,
 }
 
-impl Words {
-    const ZERO: Words = Words {
-        words: [0; ROOM],
+impl<const R: usize> Words<R> {
+    const ZERO: Words<R> = Words {
+        words: [0; R],
         len: 0,
     };
 
-    fn of(n: &Int, most: usize) -> Option<Words> {
+    fn of(n: &Int, most: usize) -> Option<Words<R>> {
         let mut own = Words::ZERO;
         if let Some(v) = n.as_i64() {
             own.words[0] = v.unsigned_abs();
@@ -72,7 +77,7 @@ impl Words {
     }
 
     /// Sets the length, from the words up to `most`.
-    fn trim(mut self, most: usize) -> Words {
+    fn trim(mut self, most: usize) -> Words<R> {
         self.len = self.words[..most]
             .iter()
             .rposition(|w| *w != 0)
@@ -88,12 +93,12 @@ impl Words {
     }
 
     /// The number times `2**n`, if there is room for it.
-    fn shl(&self, n: u64) -> Option<Words> {
+    fn shl(&self, n: u64) -> Option<Words<R>> {
         let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
-        if self.len + by + 1 > ROOM {
+        if self.len + by + 1 > R {
             return None;
         }
-        let mut out = Words::ZERO;
+        let mut out = Words::<R>::ZERO;
         let mut carry = 0;
         for (i, w) in self.own().iter().enumerate() {
             let wide = u128::from(*w) << bit;
@@ -139,7 +144,7 @@ impl Words {
     /// `self >> n`, with the last bit set.
     fn odd(&self, n: u64) -> (Int, i64) {
         let (by, bit) = ((n / 64) as usize, n % 64);
-        let mut out = [0; MOST * 2 + 4];
+        let mut out = [0; R];
         let len = self.len.saturating_sub(by);
         for (i, o) in out.iter_mut().enumerate().take(len) {
             let high = self.words.get(i + by + 1).copied().unwrap_or(0);
@@ -149,7 +154,7 @@ impl Words {
         out[0] |= 1;
         let len = out.iter().rposition(|w| *w != 0).map_or(0, |i| i + 1);
         let bits = len as i64 * 64 - i64::from(out[len - 1].leading_zeros());
-        (from_words(&out[..len]), bits)
+        (from_words::<R>(&out[..len]), bits)
     }
 
     /// The number, which is not zero, rounded to `prec` bits (0: all of
@@ -183,27 +188,52 @@ impl Words {
 }
 
 /// The number with these words, of which the last is not zero.
-fn from_words(words: &[u64]) -> Int {
-    if let [w] = words {
-        return Int::from(*w);
+fn from_words<const R: usize>(words: &[u64]) -> Int {
+    match words {
+        [w] => return Int::from(*w),
+        [low, high] => {
+            let wide = u128::from(*high) << 64 | u128::from(*low);
+            return Int::from_ubig(UBig::from(wide));
+        }
+        _ => {}
+    }
+    if Word::BITS == 64 {
+        let mut own = [0 as Word; R];
+        for (o, w) in own.iter_mut().zip(words) {
+            *o = *w as Word;
+        }
+        return Int::from_ubig(UBig::from_words(&own[..words.len()]));
     }
     let per = (64 / Word::BITS) as usize;
-    let mut own = [0 as Word; ROOM * 2];
-    for (i, o) in own.iter_mut().enumerate().take(words.len() * per) {
-        *o = (words[i / per] >> (i % per * Word::BITS as usize)) as Word;
-    }
-    Int::from_ubig(UBig::from_words(&own[..words.len() * per]))
+    let word = |i: usize| (words[i / per] >> (i % per * Word::BITS as usize)) as Word;
+    let own: Vec<Word> = (0..words.len() * per).map(word).collect();
+    Int::from_ubig(UBig::from_words(&own))
+}
+
+/// The words that `|n|` takes.
+fn size(n: &Int) -> usize {
+    n.words().len().div_ceil((64 / Word::BITS) as usize).max(1)
 }
 
 /// `|n|`, which is not zero, rounded to `prec` bits.
 pub fn round(n: &Int, prec: u64, cut: Cut) -> Option<Odd> {
-    Some(Words::of(n, ROOM - 1)?.round(prec, cut, false))
+    if size(n) < LITTLE {
+        return Some(Words::<LITTLE>::of(n, LITTLE - 1)?.round(prec, cut, false));
+    }
+    Some(Words::<ROOM>::of(n, ROOM - 1)?.round(prec, cut, false))
 }
 
 /// `|a*b|`, which is not zero, rounded to `prec` bits.
 pub fn mul_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
-    let (a, b) = (Words::of(a, MOST)?, Words::of(b, MOST)?);
-    let mut out = Words::ZERO;
+    if size(a) + size(b) < LITTLE {
+        return mul_in::<LITTLE>(a, b, prec, cut);
+    }
+    mul_in::<ROOM>(a, b, prec, cut)
+}
+
+fn mul_in<const R: usize>(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
+    let (a, b) = (Words::<R>::of(a, MOST)?, Words::<R>::of(b, MOST)?);
+    let mut out = Words::<R>::ZERO;
     for (i, x) in a.own().iter().enumerate() {
         let mut carry = 0;
         for (o, y) in out.words[i..].iter_mut().zip(b.own()) {
@@ -221,22 +251,36 @@ pub fn mul_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
 /// difference 0 is `Ok(None)`.
 #[allow(clippy::result_unit_err)]
 pub fn add_round(
+    a: (&Int, u64),
+    b: (&Int, u64),
+    subtract: bool,
+    prec: u64,
+    cut: impl FnOnce(bool) -> Cut,
+) -> Result<Option<(bool, Odd)>, ()> {
+    let little = |(x, n): (&Int, u64)| size(x) as u64 + n / 64 + 2 <= LITTLE as u64;
+    if little(a) && little(b) {
+        return add_in::<LITTLE>(a, b, subtract, prec, cut);
+    }
+    add_in::<ROOM>(a, b, subtract, prec, cut)
+}
+
+fn add_in<const R: usize>(
     (a, n): (&Int, u64),
     (b, m): (&Int, u64),
     subtract: bool,
     prec: u64,
     cut: impl FnOnce(bool) -> Cut,
 ) -> Result<Option<(bool, Odd)>, ()> {
-    let shifted = |x: &Int, n: u64| Words::of(x, MOST).and_then(|x| x.shl(n));
+    let shifted = |x: &Int, n: u64| Words::<R>::of(x, MOST).and_then(|x| x.shl(n));
     let (a, b) = (shifted(a, n).ok_or(())?, shifted(b, m).ok_or(())?);
     let most = a.len.max(b.len) + 1;
-    if most > ROOM {
+    if most > R {
         return Err(());
     }
     let smaller = (a.len, a.own().iter().rev().cmp(b.own().iter().rev()));
     let negative = subtract && (smaller.0 < b.len || smaller.0 == b.len && smaller.1.is_lt());
     let (a, b) = if negative { (b, a) } else { (a, b) };
-    let mut out = Words::ZERO;
+    let mut out = Words::<R>::ZERO;
     let mut carry = false;
     for i in 0..most {
         let (x, y) = (a.words[i], b.words[i]);
@@ -262,7 +306,17 @@ pub fn add_round(
 
 /// `|a|/|b|`, neither zero, rounded to `prec` bits, with the exponent.
 pub fn div_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
-    let (a, b) = (Words::of(a, MOST)?, Words::of(b, MOST)?);
+    let most = (prec / 64)
+        .saturating_add(size(b) as u64 + 1)
+        .max(size(a) as u64);
+    if most + 3 <= LITTLE as u64 {
+        return div_in::<LITTLE>(a, b, prec, cut);
+    }
+    div_in::<ROOM>(a, b, prec, cut)
+}
+
+fn div_in<const R: usize>(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
+    let (a, b) = (Words::<R>::of(a, MOST)?, Words::<R>::of(b, MOST)?);
     // (enough bits to round, and one word at least)
     let extra = (prec + b.bits() + 2).saturating_sub(a.bits());
     // the divisor's first bit is set
@@ -270,11 +324,11 @@ pub fn div_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
     let mut rest = a.shl(extra + norm)?;
     let b = b.shl(norm)?;
     let (own, m) = (b.own(), b.len);
-    let mut quotient = Words::ZERO;
+    let mut quotient = Words::<R>::ZERO;
     if rest.len < m {
         return None;
     }
-    if rest.len + 1 > ROOM {
+    if rest.len + 1 > R {
         return None;
     }
     // Knuth's algorithm D
@@ -343,7 +397,7 @@ pub struct Fixed<const N: usize> {
 
 impl<const N: usize> Fixed<N> {
     pub fn of(n: &Int) -> Option<Fixed<N>> {
-        let own = Words::of(n, N)?;
+        let own = Words::<MOST>::of(n, N)?;
         let mut words = [0; N];
         words.copy_from_slice(&own.words[..N]);
         Some(Fixed {
@@ -356,7 +410,7 @@ impl<const N: usize> Fixed<N> {
         let Some(last) = self.words.iter().rposition(|w| *w != 0) else {
             return Int::ZERO;
         };
-        let n = from_words(&self.words[..=last]);
+        let n = from_words::<N>(&self.words[..=last]);
         if self.negative { -n } else { n }
     }
 
@@ -454,6 +508,98 @@ impl<const N: usize> Fixed<N> {
         .floored(rest)
     }
 
+    /// The magnitude in machine floats.
+    pub fn size(&self) -> f64 {
+        let words = self.words.iter().rev();
+        words.fold(0.0, |size, w| size * 2f64.powi(64) + *w as f64)
+    }
+
+    /// Compares the magnitudes.
+    pub fn cmp_abs(&self, rhs: &Fixed<N>) -> Ordering {
+        self.words.iter().rev().cmp(rhs.words.iter().rev())
+    }
+
+    pub fn times(&self, k: i64) -> Option<Fixed<N>> {
+        let mut carry = 0;
+        let words = self.words.map(|w| {
+            let wide = u128::from(w) * u128::from(k.unsigned_abs()) + u128::from(carry);
+            carry = (wide >> 64) as u64;
+            wide as u64
+        });
+        let mut product = Fixed {
+            negative: self.negative != (k < 0),
+            words,
+        };
+        product.negative &= !product.is_zero();
+        (carry == 0).then_some(product)
+    }
+
+    /// `floor(self/rhs + 1/2)` for a `rhs` that is not zero.
+    pub fn nearest_quotient(&self, rhs: &Fixed<N>) -> Option<i64> {
+        let size = self.size() / rhs.size();
+        if size.is_nan() || size >= 2f64.powi(50) {
+            return None;
+        }
+        // the quotient is `up // twice`, and `twice` is positive
+        let sign = if rhs.negative { -1 } else { 1 };
+        let twice = rhs.times(2 * sign)?;
+        let up = self.times(2 * sign)?.add(&rhs.times(sign)?)?;
+        let same = self.negative == rhs.negative;
+        let mut q = (if same { size } else { -size } + 0.5).floor() as i64;
+        // (the guess is wrong by one at most)
+        for _ in 0..3 {
+            let rest = up.add(&twice.times(-q)?)?;
+            if rest.negative {
+                q -= 1;
+            } else if rest.cmp_abs(&twice).is_ge() {
+                q += 1;
+            } else {
+                return Some(q);
+            }
+        }
+        None
+    }
+
+    /// `(a*b + c*d) >> n`.
+    pub fn sum_shr(
+        (a, b): (&Fixed<N>, &Fixed<N>),
+        (c, d): (&Fixed<N>, &Fixed<N>),
+        n: u64,
+    ) -> Option<Fixed<N>> {
+        const { assert!(2 * N <= LITTLE) };
+        // (one word more, for the carry of the sum)
+        let product = |a: &Fixed<N>, b: &Fixed<N>| {
+            let mut words = [0u64; LITTLE + 1];
+            for (i, x) in a.words.iter().enumerate() {
+                let mut carry = 0;
+                for (o, y) in words[i..i + N].iter_mut().zip(&b.words) {
+                    let wide = u128::from(*x) * u128::from(*y) + u128::from(*o) + carry;
+                    (*o, carry) = (wide as u64, wide >> 64);
+                }
+                words[i + N] = carry as u64;
+            }
+            Fixed {
+                negative: a.negative != b.negative,
+                words,
+            }
+        };
+        let sum = product(a, b).add(&product(c, d))?;
+        let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
+        let word = |i: usize| sum.words.get(i).copied().unwrap_or(0);
+        let part = |i: usize| {
+            ((u128::from(word(i + by + 1)) << 64 | u128::from(word(i + by))) >> bit) as u64
+        };
+        if (N..=LITTLE).any(|i| part(i) != 0) {
+            return None;
+        }
+        let rest = (0..by).any(|i| word(i) != 0) || word(by) & ((1 << bit) - 1) != 0;
+        Fixed {
+            negative: sum.negative,
+            words: std::array::from_fn(part),
+        }
+        .floored(rest)
+    }
+
     /// `self // k` for `k > 0`.
     pub fn div_floor(mut self, k: u64) -> Option<Fixed<N>> {
         let mut rest = 0;
@@ -532,8 +678,10 @@ mod tests {
         let mut size = 7u64;
         for i in 0..60_000 {
             size = (size * 131 + 17) % 1024;
-            let a = random(&mut state, size + 1);
-            let b = random(&mut state, (size * 7 + i) % 1024 + 1);
+            // (half of them for `LITTLE`)
+            let most = if i % 4 < 2 { 1024 } else { 230 };
+            let a = random(&mut state, size % most + 1);
+            let b = random(&mut state, (size * 7 + i) % most + 1);
             let prec = match i % 5 {
                 0 => 0,
                 1 => 53,
@@ -595,6 +743,12 @@ mod tests {
             for b in numbers {
                 let Some(y) = Fixed::<N>::of(b) else { continue };
                 same(x.add(&y), a + b);
+                assert_eq!(x.cmp_abs(&y), a.abs().cmp(&b.abs()));
+                if let Some(q) = (!y.is_zero()).then(|| x.nearest_quotient(&y)).flatten() {
+                    let twice = b * &Int::from(2);
+                    let up = a * &Int::from(2) + b;
+                    assert_eq!(Int::from(q), up.floor_div(&twice).unwrap(), "{a} {b}");
+                }
                 for n in [1, 63, 64, 64 * N as u64 - 5] {
                     let z = x.mul_shr(&y, n);
                     checked += usize::from(z.is_some());
@@ -620,5 +774,40 @@ mod tests {
         fixed::<2>(&numbers);
         fixed::<4>(&numbers);
         fixed::<8>(&numbers);
+        sums::<2>(&numbers);
+        sums::<3>(&numbers);
+        sums::<4>(&numbers);
+    }
+
+    fn sums<const N: usize>(numbers: &[Int]) {
+        let numbers = numbers.iter().filter_map(|n| Some((n, Fixed::<N>::of(n)?)));
+        let numbers = numbers.collect::<Vec<_>>();
+        let mut checked = 0;
+        for (i, (a, x)) in numbers.iter().enumerate() {
+            assert!((x.size() / a.abs().to_f64().unwrap() - 1.0).abs() < 1e-15 || a.is_zero());
+            for k in [0, 1, -1, 5, -77, i64::MAX, i64::MIN] {
+                match x.times(k) {
+                    Some(v) => assert_eq!(v.int(), *a * &Int::from(k)),
+                    None => assert!((*a * &Int::from(k)).bit_length() > 64 * N as u64),
+                }
+            }
+            for (j, (b, y)) in numbers.iter().enumerate() {
+                let ((c, z), (d, w)) = (
+                    &numbers[(i * 7 + j) % numbers.len()],
+                    &numbers[(i + j * 5) % numbers.len()],
+                );
+                for n in [1, 64, 113, 163] {
+                    let exact = (*a * *b + *c * *d) >> n;
+                    match Fixed::sum_shr((x, y), (z, w), n) {
+                        Some(v) => {
+                            checked += 1;
+                            assert_eq!(v.int(), exact, "{a}*{b} + {c}*{d} >> {n}");
+                        }
+                        None => assert!(exact.bit_length() >= 64 * N as u64),
+                    }
+                }
+            }
+        }
+        assert!(checked > 1000);
     }
 }

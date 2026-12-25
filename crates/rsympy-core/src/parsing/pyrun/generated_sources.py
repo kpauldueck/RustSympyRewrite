@@ -354,7 +354,7 @@ def BM_elements(predicate, expr, assumptions):
 def MS_elements(predicate, expr, assumptions):
     return ask(predicate(expr.parent), assumptions)
 #: sympy.assumptions.lra_satask
-from sympy.logic.algorithms.lra_theory import ALLOWED_PRED
+from sympy.assumptions.lra_satask import ALLOWED_PRED
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.assumptions.cnf import EncodedCNF as EncodedCNF
 from sympy.matrices.kind import MatrixKind as MatrixKind
@@ -1039,6 +1039,7 @@ class ExprBuilder:
         return None
 #: sympy.core.facts
 from sympy.core.logic import And as And
+from sympy.core.facts import InconsistentAssumptions
 from sympy.core.logic import Logic as Logic
 from sympy.core.logic import Not as Not
 from sympy.core.logic import Or as Or
@@ -1111,11 +1112,6 @@ class Prover:
         else:
             self.proved_rules.append((a, b))
             self.proved_rules.append((Not(b), Not(a)))
-class InconsistentAssumptions(ValueError):
-
-    def __str__(self):
-        kb, fact, value = self.args
-        return '%s, %s=%s' % (kb, fact, value)
 class FactKB(dict):
 
     def __str__(self):
@@ -1328,18 +1324,6 @@ def distribute(x):
         yield
     finally:
         global_parameters.distribute = old
-#: sympy.crypto.crypto
-import warnings as warnings
-class NonInvertibleCipherWarning(RuntimeWarning):
-
-    def __init__(self, msg):
-        self.fullMessage = msg
-
-    def __str__(self):
-        return '\n\t' + self.fullMessage
-
-    def warn(self, stacklevel=3):
-        warnings.warn(self, stacklevel=stacklevel)
 #: sympy.diffgeom.diffgeom
 from sympy.matrices.immutable import ImmutableDenseMatrix as Matrix
 from sympy.core.sympify import _sympify as _sympify
@@ -2590,441 +2574,6 @@ def DifferentialExtension__reset(self):
     self.backsubs = []
     self.Tfuncs = []
     self.newf = self.f
-#: sympy.logic.algorithms.lra_theory
-from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
-from sympy.core.symbol import Dummy as Dummy
-from sympy.core.relational import Equality as Eq
-from sympy.matrices.dense import MutableDenseMatrix as Matrix
-from sympy.assumptions.assume import Predicate as Predicate
-from sympy.logic.algorithms.lra_theory import Q
-from sympy.core.numbers import Rational as Rational
-from sympy.logic.algorithms.lra_theory import S
-from sympy.logic.algorithms.lra_theory import UnhandledInput
-from sympy.logic.algorithms.lra_theory import _eval_binrel
-from sympy.logic.algorithms.lra_theory import _list_terms
-from sympy.logic.algorithms.lra_theory import _sep_const_coeff
-from sympy.logic.algorithms.lra_theory import _sep_const_terms
-from sympy.matrices.dense import eye as eye
-from sympy.solvers.solveset import linear_eq_to_matrix as linear_eq_to_matrix
-from sympy.logic.algorithms.lra_theory import oo
-ALLOWED_PRED = {Q.eq, Q.gt, Q.lt, Q.le, Q.ge}
-HANDLE_NEGATION = True
-class LRASolver:
-
-    def __init__(self, A, slack_variables, nonslack_variables, enc_to_boundary, s_subs, testing_mode):
-        self.run_checks = testing_mode
-        self.s_subs = s_subs
-        if any((not isinstance(a, Rational) for a in A)):
-            raise UnhandledInput('Non-rational numbers are not handled')
-        if any((not isinstance(b.bound, Rational) for b in enc_to_boundary.values())):
-            raise UnhandledInput('Non-rational numbers are not handled')
-        m, n = (len(slack_variables), len(slack_variables) + len(nonslack_variables))
-        if m != 0:
-            assert A.shape == (m, n)
-        if self.run_checks:
-            assert A[:, n - m:] == -eye(m)
-        self.enc_to_boundary = enc_to_boundary
-        self.boundary_to_enc = {value: key for key, value in enc_to_boundary.items()}
-        self.A = A
-        self.slack = slack_variables
-        self.nonslack = nonslack_variables
-        self.all_var = nonslack_variables + slack_variables
-        self.slack_set = set(slack_variables)
-        self.is_sat = True
-        self.result = None
-
-    @staticmethod
-    def from_encoded_cnf(encoded_cnf, testing_mode=False):
-        encoding = {}
-        A = []
-        basic = []
-        s_count = 0
-        s_subs = {}
-        nonbasic = []
-        if testing_mode:
-            encoded_cnf_items = sorted(encoded_cnf.encoding.items(), key=lambda x: str(x))
-        else:
-            encoded_cnf_items = encoded_cnf.encoding.items()
-        empty_var = Dummy()
-        var_to_lra_var = {}
-        conflicts = []
-        for prop, enc in encoded_cnf_items:
-            if isinstance(prop, Predicate):
-                prop = prop(empty_var)
-            if not isinstance(prop, AppliedPredicate):
-                if prop == True:
-                    conflicts.append([enc])
-                    continue
-                if prop == False:
-                    conflicts.append([-enc])
-                    continue
-                raise ValueError(f'Unhandled Predicate: {prop}')
-            assert prop.function in ALLOWED_PRED
-            if prop.lhs == S.NaN or prop.rhs == S.NaN:
-                raise ValueError(f'{prop} contains nan')
-            if prop.lhs.is_imaginary or prop.rhs.is_imaginary:
-                raise UnhandledInput(f'{prop} contains an imaginary component')
-            if prop.lhs == oo or prop.rhs == oo:
-                raise UnhandledInput(f'{prop} contains infinity')
-            prop = _eval_binrel(prop)
-            if prop == True:
-                conflicts.append([enc])
-                continue
-            elif prop == False:
-                conflicts.append([-enc])
-                continue
-            elif prop is None:
-                raise UnhandledInput(f'{prop} could not be simplified')
-            expr = prop.lhs - prop.rhs
-            if prop.function in [Q.ge, Q.gt]:
-                expr = -expr
-            if prop.function in [Q.le, Q.ge]:
-                bool = expr <= 0
-            elif prop.function in [Q.lt, Q.gt]:
-                bool = expr < 0
-            else:
-                assert prop.function == Q.eq
-                bool = Eq(expr, 0)
-            if bool == True:
-                conflicts.append([enc])
-                continue
-            elif bool == False:
-                conflicts.append([-enc])
-                continue
-            vars, const = _sep_const_terms(expr)
-            vars, var_coeff = _sep_const_coeff(vars)
-            const = const / var_coeff
-            terms = _list_terms(vars)
-            for term in terms:
-                term, _ = _sep_const_coeff(term)
-                assert len(term.free_symbols) > 0
-                if term not in var_to_lra_var:
-                    var_to_lra_var[term] = LRAVariable(term)
-                    nonbasic.append(term)
-            if len(terms) > 1:
-                if vars not in s_subs:
-                    s_count += 1
-                    d = Dummy(f's{s_count}')
-                    var_to_lra_var[d] = LRAVariable(d)
-                    basic.append(d)
-                    s_subs[vars] = d
-                    A.append(vars - d)
-                var = s_subs[vars]
-            else:
-                var = terms[0]
-            assert var_coeff != 0
-            equality = prop.function == Q.eq
-            upper = var_coeff > 0 if not equality else None
-            strict = prop.function in [Q.gt, Q.lt]
-            b = Boundary(var_to_lra_var[var], -const, upper, equality, strict)
-            encoding[enc] = b
-        fs = [v.free_symbols for v in nonbasic + basic]
-        assert all((len(syms) > 0 for syms in fs))
-        fs_count = sum((len(syms) for syms in fs))
-        if len(fs) > 0 and len(set.union(*fs)) < fs_count:
-            raise UnhandledInput('Nonlinearity is not handled')
-        A, _ = linear_eq_to_matrix(A, nonbasic + basic)
-        nonbasic = [var_to_lra_var[nb] for nb in nonbasic]
-        basic = [var_to_lra_var[b] for b in basic]
-        for idx, var in enumerate(nonbasic + basic):
-            var.col_idx = idx
-        return (LRASolver(A, basic, nonbasic, encoding, s_subs, testing_mode), conflicts)
-
-    def reset_bounds(self):
-        self.result = None
-        for var in self.all_var:
-            var.lower = LRARational(-float('inf'), 0)
-            var.lower_from_eq = False
-            var.lower_from_neg = False
-            var.upper = LRARational(float('inf'), 0)
-            var.upper_from_eq = False
-            var.lower_from_neg = False
-            var.assign = LRARational(0, 0)
-
-    def assert_lit(self, enc_constraint):
-        if abs(enc_constraint) not in self.enc_to_boundary:
-            return None
-        if not HANDLE_NEGATION and enc_constraint < 0:
-            return None
-        boundary = self.enc_to_boundary[abs(enc_constraint)]
-        sym, c, negated = (boundary.var, boundary.bound, enc_constraint < 0)
-        if boundary.equality and negated:
-            return None
-        upper = boundary.upper != negated
-        if boundary.strict != negated:
-            delta = -1 if upper else 1
-            c = LRARational(c, delta)
-        else:
-            c = LRARational(c, 0)
-        if boundary.equality:
-            res1 = self._assert_lower(sym, c, from_equality=True, from_neg=negated)
-            if res1 and res1[0] == False:
-                res = res1
-            else:
-                res2 = self._assert_upper(sym, c, from_equality=True, from_neg=negated)
-                res = res2
-        elif upper:
-            res = self._assert_upper(sym, c, from_neg=negated)
-        else:
-            res = self._assert_lower(sym, c, from_neg=negated)
-        if self.is_sat and sym not in self.slack_set:
-            self.is_sat = res is None
-        else:
-            self.is_sat = False
-        return res
-
-    def _assert_upper(self, xi, ci, from_equality=False, from_neg=False):
-        if self.result:
-            assert self.result[0] != False
-        self.result = None
-        if ci >= xi.upper:
-            return None
-        if ci < xi.lower:
-            assert (xi.lower[1] >= 0) is True
-            assert (ci[1] <= 0) is True
-            lit1, neg1 = Boundary.from_lower(xi)
-            lit2 = Boundary(var=xi, const=ci[0], strict=ci[1] != 0, upper=True, equality=from_equality)
-            if from_neg:
-                lit2 = lit2.get_negated()
-            neg2 = -1 if from_neg else 1
-            conflict = [-neg1 * self.boundary_to_enc[lit1], -neg2 * self.boundary_to_enc[lit2]]
-            self.result = (False, conflict)
-            return self.result
-        xi.upper = ci
-        xi.upper_from_eq = from_equality
-        xi.upper_from_neg = from_neg
-        if xi in self.nonslack and xi.assign > ci:
-            self._update(xi, ci)
-        if self.run_checks and all((v.assign[0] != float('inf') and v.assign[0] != -float('inf') for v in self.all_var)):
-            M = self.A
-            X = Matrix([v.assign[0] for v in self.all_var])
-            assert all((abs(val) < 10 ** (-10) for val in M * X))
-        return None
-
-    def _assert_lower(self, xi, ci, from_equality=False, from_neg=False):
-        if self.result:
-            assert self.result[0] != False
-        self.result = None
-        if ci <= xi.lower:
-            return None
-        if ci > xi.upper:
-            assert (xi.upper[1] <= 0) is True
-            assert (ci[1] >= 0) is True
-            lit1, neg1 = Boundary.from_upper(xi)
-            lit2 = Boundary(var=xi, const=ci[0], strict=ci[1] != 0, upper=False, equality=from_equality)
-            if from_neg:
-                lit2 = lit2.get_negated()
-            neg2 = -1 if from_neg else 1
-            conflict = [-neg1 * self.boundary_to_enc[lit1], -neg2 * self.boundary_to_enc[lit2]]
-            self.result = (False, conflict)
-            return self.result
-        xi.lower = ci
-        xi.lower_from_eq = from_equality
-        xi.lower_from_neg = from_neg
-        if xi in self.nonslack and xi.assign < ci:
-            self._update(xi, ci)
-        if self.run_checks and all((v.assign[0] != float('inf') and v.assign[0] != -float('inf') for v in self.all_var)):
-            M = self.A
-            X = Matrix([v.assign[0] for v in self.all_var])
-            assert all((abs(val) < 10 ** (-10) for val in M * X))
-        return None
-
-    def _update(self, xi, v):
-        i = xi.col_idx
-        for j, b in enumerate(self.slack):
-            aji = self.A[j, i]
-            b.assign = b.assign + (v - xi.assign) * aji
-        xi.assign = v
-
-    def check(self):
-        if self.is_sat:
-            return (True, {var: var.assign for var in self.all_var})
-        if self.result:
-            return self.result
-        from sympy.matrices.dense import Matrix
-        M = self.A.copy()
-        basic = {s: i for i, s in enumerate(self.slack)}
-        nonbasic = set(self.nonslack)
-        while True:
-            if self.run_checks:
-                assert all(((nb.assign >= nb.lower) == True and (nb.assign <= nb.upper) == True for nb in nonbasic))
-                if all((v.assign[0] != float('inf') and v.assign[0] != -float('inf') for v in self.all_var)):
-                    X = Matrix([v.assign[0] for v in self.all_var])
-                    assert all((abs(val) < 10 ** (-10) for val in M * X))
-                assert all((x.upper[1] <= 0 for x in self.all_var))
-                assert all((x.lower[1] >= 0 for x in self.all_var))
-            cand = [b for b in basic if b.assign < b.lower or b.assign > b.upper]
-            if len(cand) == 0:
-                return (True, {var: var.assign for var in self.all_var})
-            xi = min(cand, key=lambda v: v.col_idx)
-            i = basic[xi]
-            if xi.assign < xi.lower:
-                cand = [nb for nb in nonbasic if M[i, nb.col_idx] > 0 and nb.assign < nb.upper or (M[i, nb.col_idx] < 0 and nb.assign > nb.lower)]
-                if len(cand) == 0:
-                    N_plus = [nb for nb in nonbasic if M[i, nb.col_idx] > 0]
-                    N_minus = [nb for nb in nonbasic if M[i, nb.col_idx] < 0]
-                    conflict = []
-                    conflict += [Boundary.from_upper(nb) for nb in N_plus]
-                    conflict += [Boundary.from_lower(nb) for nb in N_minus]
-                    conflict.append(Boundary.from_lower(xi))
-                    conflict = [-neg * self.boundary_to_enc[c] for c, neg in conflict]
-                    return (False, conflict)
-                xj = min(cand, key=str)
-                M = self._pivot_and_update(M, basic, nonbasic, xi, xj, xi.lower)
-            if xi.assign > xi.upper:
-                cand = [nb for nb in nonbasic if M[i, nb.col_idx] < 0 and nb.assign < nb.upper or (M[i, nb.col_idx] > 0 and nb.assign > nb.lower)]
-                if len(cand) == 0:
-                    N_plus = [nb for nb in nonbasic if M[i, nb.col_idx] > 0]
-                    N_minus = [nb for nb in nonbasic if M[i, nb.col_idx] < 0]
-                    conflict = []
-                    conflict += [Boundary.from_upper(nb) for nb in N_minus]
-                    conflict += [Boundary.from_lower(nb) for nb in N_plus]
-                    conflict.append(Boundary.from_upper(xi))
-                    conflict = [-neg * self.boundary_to_enc[c] for c, neg in conflict]
-                    return (False, conflict)
-                xj = min(cand, key=lambda v: v.col_idx)
-                M = self._pivot_and_update(M, basic, nonbasic, xi, xj, xi.upper)
-
-    def _pivot_and_update(self, M, basic, nonbasic, xi, xj, v):
-        i, j = (basic[xi], xj.col_idx)
-        assert M[i, j] != 0
-        theta = (v - xi.assign) * (1 / M[i, j])
-        xi.assign = v
-        xj.assign = xj.assign + theta
-        for xk in basic:
-            if xk != xi:
-                k = basic[xk]
-                akj = M[k, j]
-                xk.assign = xk.assign + theta * akj
-        basic[xj] = basic[xi]
-        del basic[xi]
-        nonbasic.add(xi)
-        nonbasic.remove(xj)
-        return self._pivot(M, i, j)
-
-    @staticmethod
-    def _pivot(M, i, j):
-        _, _, Mij = (M[i, :], M[:, j], M[i, j])
-        if Mij == 0:
-            raise ZeroDivisionError('Tried to pivot about zero-valued entry.')
-        A = M.copy()
-        A[i, :] = -A[i, :] / Mij
-        for row in range(M.shape[0]):
-            if row != i:
-                A[row, :] = A[row, :] + A[row, j] * A[i, :]
-        return A
-class Boundary:
-
-    def __init__(self, var, const, upper, equality, strict=None):
-        if not equality in [True, False]:
-            assert equality in [True, False]
-        self.var = var
-        if isinstance(const, tuple):
-            s = const[1] != 0
-            if strict:
-                assert s == strict
-            self.bound = const[0]
-            self.strict = s
-        else:
-            self.bound = const
-            self.strict = strict
-        self.upper = upper if not equality else None
-        self.equality = equality
-        self.strict = strict
-        assert self.strict is not None
-
-    @staticmethod
-    def from_upper(var):
-        neg = -1 if var.upper_from_neg else 1
-        b = Boundary(var, var.upper[0], True, var.upper_from_eq, var.upper[1] != 0)
-        if neg < 0:
-            b = b.get_negated()
-        return (b, neg)
-
-    @staticmethod
-    def from_lower(var):
-        neg = -1 if var.lower_from_neg else 1
-        b = Boundary(var, var.lower[0], False, var.lower_from_eq, var.lower[1] != 0)
-        if neg < 0:
-            b = b.get_negated()
-        return (b, neg)
-
-    def get_negated(self):
-        return Boundary(self.var, self.bound, not self.upper, self.equality, not self.strict)
-
-    def get_inequality(self):
-        if self.equality:
-            return Eq(self.var.var, self.bound)
-        elif self.upper and self.strict:
-            return self.var.var < self.bound
-        elif not self.upper and self.strict:
-            return self.var.var > self.bound
-        elif self.upper:
-            return self.var.var <= self.bound
-        else:
-            return self.var.var >= self.bound
-
-    def __repr__(self):
-        return repr('Boundary(' + repr(self.get_inequality()) + ')')
-
-    def __eq__(self, other):
-        other = (other.var, other.bound, other.strict, other.upper, other.equality)
-        return (self.var, self.bound, self.strict, self.upper, self.equality) == other
-
-    def __hash__(self):
-        return hash((self.var, self.bound, self.strict, self.upper, self.equality))
-class LRARational:
-
-    def __init__(self, rational, delta):
-        self.value = (rational, delta)
-
-    def __lt__(self, other):
-        return self.value < other.value
-
-    def __le__(self, other):
-        return self.value <= other.value
-
-    def __eq__(self, other):
-        return self.value == other.value
-
-    def __add__(self, other):
-        return LRARational(self.value[0] + other.value[0], self.value[1] + other.value[1])
-
-    def __sub__(self, other):
-        return LRARational(self.value[0] - other.value[0], self.value[1] - other.value[1])
-
-    def __mul__(self, other):
-        assert not isinstance(other, LRARational)
-        return LRARational(self.value[0] * other, self.value[1] * other)
-
-    def __getitem__(self, index):
-        return self.value[index]
-
-    def __repr__(self):
-        return repr(self.value)
-class LRAVariable:
-
-    def __init__(self, var):
-        self.upper = LRARational(float('inf'), 0)
-        self.upper_from_eq = False
-        self.upper_from_neg = False
-        self.lower = LRARational(-float('inf'), 0)
-        self.lower_from_eq = False
-        self.lower_from_neg = False
-        self.assign = LRARational(0, 0)
-        self.var = var
-        self.col_idx = None
-
-    def __repr__(self):
-        return repr(self.var)
-
-    def __eq__(self, other):
-        if not isinstance(other, LRAVariable):
-            return False
-        return other.var == self.var
-
-    def __hash__(self):
-        return hash(self.var)
 #: sympy.logic.utilities.dimacs
 from pathlib import Path as Path
 from sympy.logic.utilities.dimacs import load
@@ -3035,23 +2584,9 @@ def load_file(location):
 from collections.abc import Iterable as Iterable
 from sympy.matrices.common import MatrixArithmetic
 from sympy.matrices.exceptions import ShapeError as ShapeError
-from sympy.matrices.common import _MatrixWrapper
 from sympy.matrices.utilities import _dotprodsimp as _dotprodsimp
 from sympy.matrices.utilities import _get_intermediate_simp_bool as _get_intermediate_simp_bool
-def _matrixify(mat):
-    if getattr(mat, 'is_Matrix', False) or getattr(mat, 'is_MatrixLike', False):
-        return mat
-    if not (getattr(mat, 'is_Matrix', True) or getattr(mat, 'is_MatrixLike', True)):
-        return mat
-    shape = None
-    if hasattr(mat, 'shape'):
-        if len(mat.shape) == 2:
-            shape = mat.shape
-    elif hasattr(mat, 'rows') and hasattr(mat, 'cols'):
-        shape = (mat.rows, mat.cols)
-    if shape:
-        return _MatrixWrapper(mat, shape)
-    return mat
+from sympy.matrices.common import _matrixify
 def MatrixArithmetic__multiply(self, other, dotprodsimp=None):
     isimpbool = _get_intermediate_simp_bool(False, dotprodsimp)
     other = _matrixify(other)
@@ -3183,20 +2718,12 @@ def MatrixBase__key2bounds(self, keys):
 #: sympy.matrices.utilities
 from sympy.matrices.utilities import _dotprodsimp
 from sympy.matrices.utilities import _dotprodsimp_state
-from contextlib import contextmanager as contextmanager
+from sympy.matrices.utilities import dotprodsimp
 from _thread import _local as local
 class DotProdSimpState(local):
 
     def __init__(self):
         self.state = None
-@contextmanager
-def dotprodsimp(x):
-    old = _dotprodsimp_state.state
-    try:
-        _dotprodsimp_state.state = x
-        yield
-    finally:
-        _dotprodsimp_state.state = old
 def _get_intermediate_simp(deffunc=lambda x: x, offfunc=lambda x: x, onfunc=_dotprodsimp, dotprodsimp=None):
     if dotprodsimp is False or _dotprodsimp_state.state is False:
         return offfunc
