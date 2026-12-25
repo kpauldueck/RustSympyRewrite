@@ -419,7 +419,7 @@ pub(crate) fn sign_rewrite_abs(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<E
     let a = &args[0];
     Some(super::piecewise::piecewise(vec![
         (s::zero(), crate::relational::equality(a, &s::zero())),
-        (ops::div(a, &ops::abs(a)), s::true_()),
+        (ops::div(a, &abs(a)), s::true_()),
     ]))
 }
 

@@ -633,6 +633,9 @@ fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
         if e.arg(0) == x {
             return Some((e.arg(1).as_rational()?, 0));
         }
+        if e.arg(1).is_Rational() && is_simple_constant(e.arg(0), x) {
+            return Some((zero(), 0));
+        }
         if !e.arg(0).is_cls(C::Log) || !e.arg(1).is_Integer() {
             return None;
         }
@@ -644,12 +647,20 @@ fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
         if a == x {
             return Some((zero(), 1));
         }
-        // (log(1) is not kept)
-        return (a.is_Rational() && a.is_positive() == Some(true)).then(|| (zero(), 0));
     }
-    let constant = e.is_Rational() && *e != s::zero()
-        || e.is_symbol() && e.is_commutative() == Some(true) && e.is_zero() != Some(true);
-    constant.then(|| (zero(), 0))
+    is_simple_constant(e, x).then(|| (zero(), 0))
+}
+
+/// Whether `e` is a commutative constant, not known to be zero, made of
+/// numbers, other symbols than `x`, and their logarithms.
+fn is_simple_constant(e: &Expr, x: &Expr) -> bool {
+    let known = e.is_Rational()
+        || e.is_cls(C::Pi)
+        || e.is_cls(C::Exp1)
+        || e.is_cls(C::ImaginaryUnit)
+        || e.is_symbol() && e != x && e.is_commutative() == Some(true)
+        || e.is_cls(C::Log) && e.args().len() == 1 && is_simple_constant(e.arg(0), x);
+    known && e.is_zero() != Some(true)
 }
 
 /// `expr in o`: raises when that cannot be told.
