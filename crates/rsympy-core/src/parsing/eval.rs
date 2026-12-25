@@ -264,9 +264,13 @@ impl<T: Names> Evaluator<'_, T> {
 
     /// The items of a display or of a call's arguments.
     fn eval_all(&mut self, nodes: &V) -> Vec<Obj> {
-        let nodes = nodes.list();
-        let mut out = Vec::with_capacity(nodes.len());
-        for n in nodes.iter().filter_map(V::node) {
+        let mut out = Vec::with_capacity(nodes.list().len());
+        self.eval_into(nodes, &mut out);
+        out
+    }
+
+    fn eval_into(&mut self, nodes: &V, out: &mut Vec<Obj>) {
+        for n in nodes.list().iter().filter_map(V::node) {
             if super::ast::kind(n) == Kind::Starred {
                 let v = self.eval(&n.borrow().child("value"));
                 out.extend(super::dispatch::iterate(&v));
@@ -274,7 +278,6 @@ impl<T: Names> Evaluator<'_, T> {
                 out.push(self.eval(n));
             }
         }
-        out
     }
 
     fn bool_op(&mut self, n: &N) -> Obj {
@@ -339,13 +342,31 @@ impl<T: Names> Evaluator<'_, T> {
                 Err(_) => unreachable!("one of its methods"),
             };
         }
+        // (a method of a script's class)
+        if let Some((obj, name)) = &of
+            && node.at(2, "keywords").list().is_empty()
+            && let Some(f) = super::pyrun::classes::own_method(obj, name)
+        {
+            let given = node.at(1, "args");
+            let mut args = Vec::with_capacity(given.list().len() + 1);
+            args.push(obj.clone());
+            self.eval_into(given, &mut args);
+            return call(&f, args, vec![]);
+        }
         // (`sympy.sin(x)` calls a function, no method)
         let in_module = matches!(&of, Some((Obj::Inst(i), _)) if i.is(super::objects::MODULE));
         let func = match &of {
             None => Ok(self.eval(func)),
             // (called at once, it need not be known whether it is a method)
-            Some((obj, name)) if areas::may_be_method(obj, name) => {
+            Some((obj, name))
+                if super::shortcuts::is_method(obj, name) || areas::may_be_method(obj, name) =>
+            {
                 Ok(Obj::Method(std::rc::Rc::new((obj.clone(), name.clone()))))
+            }
+            Some((obj, name))
+                if let Some(f) = super::pyrun::classes::plain_attribute(obj, name) =>
+            {
+                Ok(f)
             }
             Some((obj, name)) => match crate::error::catch(|| getattr(obj, name)) {
                 Err(e) if e.kind != ErrorKind::NotPortedYet => crate::error::reraise(e),
@@ -943,14 +964,30 @@ fn no_arguments() -> Args {
 
 /// `a op b`.
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
-    if let Some(v) = super::core::views::set_operation(op, a, b) {
-        return v;
-    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
     }
+    if let Some(v) = super::core::views::set_operation(op, a, b) {
+        return v;
+    }
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    // (nobody else has a say in these)
+    let builtin = |o: &Obj| {
+        matches!(
+            o,
+            Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_)
+        )
+    };
+    if builtin(a) && builtin(b) {
+        return builtin_binop(op, a, b);
+    }
+    if let (Obj::Expr(x), Obj::Expr(y)) = (a, b)
+        && super::shortcuts::is_plain(a)
+        && super::shortcuts::is_plain(b)
+    {
+        return Obj::Expr(expr_binop(op, x, y));
     }
     if let Some(v) = super::pyrun::nodes::binop(op, a, b) {
         return v;
@@ -988,6 +1025,11 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         }
         _ => {}
     }
+    builtin_binop(op, a, b)
+}
+
+/// `a op b` for objects of Python that no part of SymPy knows.
+fn builtin_binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         let bools = matches!((a, b), (Obj::Bool(_), Obj::Bool(_)));
         return num_binop(op, x, y, bools, a, b);
@@ -1526,7 +1568,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
-    if let Some(v) = areas::unary(op, a) {
+    if !super::shortcuts::is_simple(a)
+        && let Some(v) = areas::unary(op, a)
+    {
         return v;
     }
     if let Obj::Matrix(m) = a {
@@ -1663,6 +1707,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         (Obj::Int(_), Obj::Str(_)) | (Obj::Str(_), Obj::Int(_)) => return false,
         _ => {}
     }
+    if super::shortcuts::is_simple(a) && super::shortcuts::is_simple(b) {
+        return simple_eq(a, b);
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }
@@ -1688,6 +1735,11 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
     if polyobj::is_ours(a) || polyobj::is_ours(b) {
         return polyobj::py_eq(a, b);
     }
+    simple_eq(a, b)
+}
+
+/// [`py_eq`] of objects that no part of the packages has to look at.
+fn simple_eq(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Kind(a), Obj::Kind(b)) => a == b,
         (Obj::Expr(x), Obj::Expr(y)) => {
@@ -1959,7 +2011,13 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
 
 /// `item in container`.
 pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
-    if let Some(v) = areas::contains(container, item) {
+    let builtin = matches!(
+        container,
+        Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_)
+    );
+    if !(builtin && super::shortcuts::is_simple(item))
+        && let Some(v) = areas::contains(container, item)
+    {
         return v;
     }
     if let Obj::Py(o) = container
@@ -2594,7 +2652,7 @@ pub(super) fn call_class_method(
 }
 
 /// `S.<name>`.
-fn singleton(name: &str) -> Obj {
+pub(super) fn singleton(name: &str) -> Obj {
     if let Some(made) = super::pyrun::singleton(name) {
         return made;
     }
@@ -3061,7 +3119,8 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
-        Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        // (the areas were asked above)
+        Obj::Method(m) => calls::core_method(&m.0, &m.1, args),
         Obj::Expr(l) if l.is_cls(C::Lambda) => call_lambda(l, args),
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
@@ -3127,6 +3186,10 @@ pub fn application_class(o: &Obj) -> Option<C> {
 /// numbers, and `len` of a plain container: no area has objects of its own
 /// there, so none is asked. Loops spend most of their time in these.
 fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
+    let pos = match super::shortcuts::call(e, pos) {
+        Ok(v) => return Ok(v),
+        Err(pos) => pos,
+    };
     let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_));
     if !pos.iter().all(number) {
         return match (e.target, pos.as_slice()) {
@@ -3136,6 +3199,22 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
             // for a number)
             ("sympy.core.symbol.Symbol", [Obj::Str(name)]) => {
                 Ok(Obj::Expr(crate::symbol::symbol_keys(name, &[])))
+            }
+            ("builtins.hasattr", [o, Obj::Str(name)]) if super::shortcuts::is_plain(o) => {
+                super::members::hasattr(o, name).map(Obj::Bool).ok_or(pos)
+            }
+            ("builtins.getattr", [o, Obj::Str(name)]) if super::shortcuts::is_plain(o) => {
+                Ok(super::members::attribute(o, name))
+            }
+            ("builtins.sum", [Obj::List(_) | Obj::Tuple(_), ..])
+                if pos.iter().all(super::shortcuts::is_simple) =>
+            {
+                let args = Args {
+                    name: "sum".to_string(),
+                    pos,
+                    kw: vec![],
+                };
+                routes::call_function(e.target, args).map_err(|args| args.pos)
             }
             // (only the area of categories has classes of its own)
             ("builtins.isinstance", [o, class])
@@ -3482,7 +3561,7 @@ fn as_generator(target: &str, v: Obj) -> Obj {
 }
 
 /// `Pow(b, e, evaluate)`.
-fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
+pub(super) fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
     // (it rejects a Relational before it looks at evaluate)
     let evaluate = b.is_a(Tag::Relational) || e.is_a(Tag::Relational) || cached_evaluate(evaluate);
     crate::power::pow_with(b, e, evaluate)
@@ -3562,7 +3641,7 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 
 /// `cls(*args, **options)` for the classes built through a table: the
 /// Relationals, the Boolean functions and the `Function`s.
-fn new_node(cls: C, args: Args) -> Expr {
+pub(super) fn new_node(cls: C, args: Args) -> Expr {
     if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
         return super::routes_array::construct(cls, args);
     }

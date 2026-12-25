@@ -506,6 +506,25 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
 /// The class or function `path` of these modules, if it is written in
 /// Python.
 pub(crate) fn python_object(path: &str) -> Option<Obj> {
+    thread_local! {
+        /// The paths that are not. (Every call by name asks.)
+        static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
+    }
+    if OTHERS.with_borrow(|o| o.contains_key(path)) {
+        return None;
+    }
+    let source = source_of(path);
+    if source.is_none() {
+        OTHERS.with_borrow_mut(|o| o.insert(path.to_string(), ()));
+    }
+    let (module, source, name) = source?;
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+}
+
+/// The module, the source that defines it there, and the name.
+fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
@@ -576,12 +595,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         _ => helpers(module)?,
     };
-    if !names(source).contains(name) {
-        return None;
-    }
-    // (a class knows its module)
-    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    (names(source).contains(name)).then_some((module, source, name))
 }
 
 /// The names that a source defines at its top level: `class x(`, `def x(`,
@@ -659,7 +673,7 @@ const fn module_starts<const N: usize>() -> ([usize; N], usize) {
 pub(crate) fn is_method_name(name: &str) -> bool {
     static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
         let all = [SOURCES, OBJECTS].into_iter();
-        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
+        let functions = all.flat_map(|s| s.lines().filter_map(|l| l.strip_prefix("def ")));
         let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
         functions.filter_map(method).collect()
     });

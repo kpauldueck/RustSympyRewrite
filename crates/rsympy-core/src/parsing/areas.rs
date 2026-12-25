@@ -140,6 +140,52 @@ static AREAS: &[&Area] = &[
     &super::routes_integrals::AREA,
 ];
 
+/// The areas that have methods of the core's own classes, for arguments that
+/// are the core's or Python's too.
+static PLAIN: [&Area; 6] = [
+    &crate::diffgeom::routes::AREA,
+    &super::core::AREA,
+    &super::routes_algnum::AREA,
+    &super::pyrun::AREA,
+    &super::routes_integrals::indexed::AREA,
+    &super::routes_integrals::AREA,
+];
+
+/// The areas that know functions and classes of the module of `target`; `None`
+/// for a module that many do.
+fn callable(target: &str) -> Option<&'static [&'static Area]> {
+    static CORE: [&Area; 6] = [
+        &super::routes_core::AREA,
+        &super::core::AREA,
+        &super::routes_algnum::AREA,
+        &super::pyrun::AREA,
+        &crate::strategies::routes::AREA,
+        &super::routes_integrals::AREA,
+    ];
+    static SIMPLIFY: [&Area; 5] = [
+        &super::routes_roots::AREA,
+        &super::core::AREA,
+        &super::pyrun::AREA,
+        &crate::vector::routes::AREA,
+        &super::routes_integrals::AREA,
+    ];
+    // (the last has polarify)
+    static FUNCTIONS: [&Area; 3] = [
+        &super::core::AREA,
+        &super::pyrun::AREA,
+        &super::routes_integrals::AREA,
+    ];
+    static OTHERS: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
+    let module = target.strip_prefix("sympy.")?.split('.').next()?;
+    match module {
+        "core" => Some(&CORE),
+        "simplify" => Some(&SIMPLIFY),
+        "functions" => Some(&FUNCTIONS),
+        "matrices" | "ntheory" => Some(&OTHERS),
+        _ => None,
+    }
+}
+
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
 const STATIC: [&str; 20] = [
@@ -166,8 +212,21 @@ const STATIC: [&str; 20] = [
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    AREAS
-        .iter()
+    let mut args = args;
+    let simple = || {
+        (args.pos.iter())
+            .chain(args.kw.iter().map(|(_, v)| v))
+            .all(super::shortcuts::is_simple)
+    };
+    let known = callable(target).filter(|_| simple());
+    // (the functions of Python, for its own values)
+    if target.starts_with("builtins.") && simple() {
+        args = match (super::pyrun::AREA.call)(target, args) {
+            Ok(v) => return Ok(v),
+            Err(args) => args,
+        };
+    }
+    (known.unwrap_or(AREAS).iter())
         .try_fold(args, |args, a| match (a.call)(target, args) {
             Ok(v) => Err(v),
             Err(args) => Ok(args),
@@ -216,12 +275,19 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
             v => v,
         };
     }
-    let args = AREAS
-        .iter()
-        .try_fold(args, |args, a| match (a.method)(obj, name, args) {
-            Ok(v) => Err(v),
-            Err(args) => Ok(args),
-        });
+    let core = super::shortcuts::is_plain(obj)
+        && (args.pos.iter())
+            .chain(args.kw.iter().map(|(_, v)| v))
+            .all(super::shortcuts::is_simple);
+    let some = core.then_some(PLAIN.as_slice()).into_iter().flatten();
+    let all = (!core).then(|| areas(obj)).into_iter().flatten();
+    let args =
+        some.copied()
+            .chain(all)
+            .try_fold(args, |args, a| match (a.method)(obj, name, args) {
+                Ok(v) => Err(v),
+                Err(args) => Ok(args),
+            });
     if args.is_ok() {
         check(obj, name);
     }
@@ -316,18 +382,34 @@ fn check_expr(e: &Expr, name: &str) {
     }
 }
 
+/// The areas in the order in which they are asked about `obj`. (Only one knows
+/// the objects of Python code; asking the others first takes longer than a
+/// short method.)
+fn areas(obj: &Obj) -> impl Iterator<Item = &'static Area> {
+    let script = match obj {
+        Obj::Run(_) => true,
+        Obj::Inst(i) => matches!(i.class(), Obj::Run(_)),
+        Obj::Method(m) => matches!(m.0, Obj::Run(_)),
+        _ => false,
+    };
+    // (the packages have nothing to say about these)
+    let standard = matches!(obj, Obj::Inst(i) if i.path().starts_with("collections."));
+    static STANDARD: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
+    let first = script.then_some(&super::pyrun::AREA);
+    let others = if standard { &STANDARD } else { AREAS };
+    first.into_iter().chain(others.iter().copied())
+}
+
 pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
     // (a class or function of a module, or of Python code, is no area's;
     // asking all of them takes longer than a short call)
-    if matches!(obj, Obj::Entry(_) | Obj::Lambda(_)) {
+    if matches!(obj, Obj::Entry(_) | Obj::Lambda(_)) || super::shortcuts::is_plain_method(obj) {
         return Err(args);
     }
-    let args = AREAS
-        .iter()
-        .try_fold(args, |args, a| match (a.call_object)(obj, args) {
-            Ok(v) => Err(v),
-            Err(args) => Ok(args),
-        });
+    let args = areas(obj).try_fold(args, |args, a| match (a.call_object)(obj, args) {
+        Ok(v) => Err(v),
+        Err(args) => Ok(args),
+    });
     if args.is_ok() {
         check(obj, "__call__");
     }
@@ -335,7 +417,7 @@ pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
 }
 
 pub(crate) fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
-    let v = AREAS.iter().find_map(|a| (a.attribute)(obj, name));
+    let v = areas(obj).find_map(|a| (a.attribute)(obj, name));
     if v.is_none() {
         check(obj, name);
     }
@@ -351,7 +433,10 @@ pub(crate) fn may_be_method(obj: &Obj, name: &str) -> bool {
 
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_));
-    if number(a) && number(b) {
+    if number(a) && number(b)
+        || super::shortcuts::is_plain(a) && (number(b) || super::shortcuts::is_plain(b))
+        || number(a) && super::shortcuts::is_plain(b)
+    {
         return None;
     }
     let v = AREAS.iter().find_map(|r| (r.binop)(op, a, b));
@@ -487,4 +572,47 @@ pub(crate) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
 /// method is not in its table.)
 pub(crate) fn pretty(p: &PrettyPrinter, e: &Expr) -> Option<Pict> {
     AREAS.iter().find_map(|r| (r.pretty)(p, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::catch;
+
+    /// No other area answers for the functions of the modules that `callable`
+    /// names.
+    #[test]
+    fn callable_names_every_area() {
+        let test = || {
+            let functions = super::super::generated_signatures::SIGNATURES.iter();
+            let classes = crate::generated::CLASSES.iter().map(|c| c.path);
+            let x = Obj::Expr(crate::symbol::symbol("x"));
+            let given = [vec![], vec![x.clone()], vec![x, Obj::Int(1.into())]];
+            let mut wrong = vec![];
+            for target in functions.map(|(path, _)| *path).chain(classes) {
+                let Some(known) = callable(target) else {
+                    continue;
+                };
+                for (i, a) in AREAS.iter().enumerate() {
+                    if known.iter().any(|k| std::ptr::eq(*k, *a)) {
+                        continue;
+                    }
+                    for pos in &given {
+                        let args = Args {
+                            name: target.to_string(),
+                            pos: pos.clone(),
+                            kw: vec![],
+                        };
+                        if !matches!(catch(|| (a.call)(target, args)), Ok(Err(_))) {
+                            wrong.push(format!("{target}: area {i}"));
+                        }
+                    }
+                }
+            }
+            wrong.dedup();
+            assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        };
+        let thread = std::thread::Builder::new().stack_size(1 << 28);
+        thread.spawn(test).unwrap().join().unwrap();
+    }
 }

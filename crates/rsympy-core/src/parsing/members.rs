@@ -20,6 +20,7 @@ use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
 use super::printers;
 use super::pyobj::Obj;
+use super::shortcuts;
 use crate::expr::NameMap;
 use crate::places::{Places, places};
 
@@ -314,6 +315,9 @@ fn is_basic_slot(e: &Expr, name: &str) -> bool {
 
 /// `hasattr(o, name)`; `None` for an object of an unknown class.
 pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
+    if matches!(o, Obj::Expr(e) if shortcuts::lacks(e, name)) {
+        return Some(false);
+    }
     // (an `AttributeError` of these properties is SymPy's own mistake)
     let safe =
         matches!(o, Obj::Expr(_)) && ["_eval_", "is_", "__"].iter().any(|p| name.starts_with(p));
@@ -769,6 +773,19 @@ fn order_path(o: &rsympy_poly::Order) -> Option<String> {
 /// `getattr(o, name)`. Of an attribute that is not ported it says at least
 /// whose it is and whether it can be called.
 pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
+    if let Some(v) =
+        shortcuts::attribute(o, name).or_else(|| super::pyrun::classes::plain_attribute(o, name))
+    {
+        return v;
+    }
+    if let Obj::Expr(e) = o
+        && shortcuts::lacks(e, name)
+    {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", e.class_name()),
+        );
+    }
     if let Some(v) = own(o, name).or_else(|| property(o, name)) {
         return v;
     }
