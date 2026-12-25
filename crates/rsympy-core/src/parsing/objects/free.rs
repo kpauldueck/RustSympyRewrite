@@ -1,7 +1,7 @@
 //! The objects of `combinatorics.free_groups`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use rsympy_num::Int;
 

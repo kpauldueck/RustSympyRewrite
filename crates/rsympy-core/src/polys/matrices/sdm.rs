@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rsympy_num::{Int, Rational};
 use rsympy_poly::matrices::{Entries, sparse_rref_den};
 use rsympy_poly::{Dom, El};
 
@@ -612,10 +613,113 @@ fn dotvec(a: &Row, b: &Row, k: &Dom) -> El {
     k.sum(&items)
 }
 
+/// A matrix over ZZ or QQ without zeros, as `ints / den`, to multiply by
+/// without a dict for each row.
+struct FullRows {
+    ints: Vec<Vec<Int>>,
+    den: Int,
+    over_qq: bool,
+}
+
+impl FullRows {
+    /// `None` if there is a zero, or if the common denominator is so large
+    /// that fractions are better.
+    fn of(m: &Map, k: &Dom) -> Option<FullRows> {
+        if !matches!(k, Dom::ZZ | Dom::QQ) || m.len() < 3 {
+            return None;
+        }
+        let cols = m.values().next()?.len();
+        let mut rows = vec![None; m.len()];
+        let mut den = Int::ONE;
+        for (i, row) in m.iter() {
+            let in_order = row.keys().enumerate().all(|(n, j)| n == *j);
+            if row.len() != cols || !in_order {
+                return None;
+            }
+            den = common_den(row.values(), den)?;
+            *rows.get_mut(*i)? = Some(row);
+        }
+        let ints = rows
+            .into_iter()
+            .map(|row| row?.values().map(|e| times_den(e, &den)).collect())
+            .collect::<Option<_>>()?;
+        Some(FullRows {
+            ints,
+            den,
+            over_qq: matches!(k, Dom::QQ),
+        })
+    }
+
+    /// The row times this matrix. `None` where a sum is zero on the way: then
+    /// the dict that SymPy makes loses a column and may take it again, behind
+    /// the others.
+    fn times_row(&self, a: &Row) -> Option<Row> {
+        let den = common_den(a.values(), Int::ONE)?;
+        let mut sums: Vec<Int> = Vec::new();
+        for r in sorted_keys(a) {
+            let (x, b) = (times_den(&a[&r], &den)?, self.ints.get(r)?);
+            if sums.is_empty() {
+                sums = b.iter().map(|y| &x * y).collect();
+                continue;
+            }
+            for (sum, y) in sums.iter_mut().zip(b) {
+                sum.add_in_place(&(&x * y));
+                if sum.is_zero() {
+                    return None;
+                }
+            }
+        }
+        if sums.is_empty() {
+            return None;
+        }
+        let den = &den * &self.den;
+        let element = |n| match self.over_qq {
+            true => El::Rat(Rational::new(n, den.clone()).expect("a denominator")),
+            false => El::Int(n),
+        };
+        Some(sums.into_iter().map(element).enumerate().collect())
+    }
+}
+
+/// The least common multiple of `den` and the denominators of the elements,
+/// if none is zero and it stays small.
+fn common_den<'a>(elements: impl Iterator<Item = &'a El>, mut den: Int) -> Option<Int> {
+    for e in elements {
+        match e {
+            El::Int(n) if !n.is_zero() => {}
+            El::Rat(q) if !q.is_zero() => {
+                if !q.denom().is_one() && den != *q.denom() {
+                    den = den.lcm(q.denom());
+                    if den.bit_length() > 512 {
+                        return None;
+                    }
+                }
+            }
+            _ => return None,
+        }
+    }
+    Some(den)
+}
+
+/// `e * den`, an integer.
+fn times_den(e: &El, den: &Int) -> Option<Int> {
+    match e {
+        El::Int(n) => Some(n.clone()),
+        El::Rat(q) if q.denom() == den => Some(q.numer().clone()),
+        El::Rat(q) => Some(q.numer() * &den.div_exact(q.denom())),
+        _ => None,
+    }
+}
+
 /// `sdm_matmul`, for a domain whose zero times anything is zero.
 fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
+    let full = FullRows::of(b, k);
     let mut out = Map::new();
     for (i, ai) in a.iter() {
+        if let Some(ci) = full.as_ref().and_then(|b| b.times_row(ai)) {
+            out.insert(*i, ci);
+            continue;
+        }
         let mut ci = Row::new();
         for r in common(ai, b) {
             for (j, brj) in b[&r].iter() {
@@ -1093,7 +1197,66 @@ pub fn check_elements(m: &Map, k: &Dom) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rsympy_num::Int;
+
+    /// The products of `matmul`, and the order of their columns, against sums
+    /// of the products of elements.
+    #[test]
+    fn products_of_full_rows() {
+        let mut seed = 5u64;
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((seed >> 33) % n) as i64
+        };
+        let mut fast = 0;
+        for case in 0..3000 {
+            let k = if case % 2 == 0 { Dom::ZZ } else { Dom::QQ };
+            let zeros = next(3);
+            let mut matrix = |rows: usize, cols: usize| -> Map {
+                let mut m = Map::new();
+                for i in 0..rows {
+                    let mut row = Row::new();
+                    for j in 0..cols {
+                        let n = if next(8) < zeros { 0 } else { next(9) - 3 };
+                        let n =
+                            Int::from(n) * Int::from(10).pow(if case % 7 == 0 { 30 } else { 0 });
+                        let e = match k {
+                            Dom::ZZ => El::Int(n),
+                            _ => El::Rat(Rational::new(n, Int::from(1 + next(5))).unwrap()),
+                        };
+                        insert_nonzero(&k, &mut row, j, e);
+                    }
+                    insert_row(&mut m, i, row);
+                }
+                m
+            };
+            let (a, b) = (matrix(3, 4), matrix(4, 3));
+            let c = matmul(&a, &b, &k);
+            fast += usize::from(FullRows::of(&b, &k).is_some());
+            for i in 0..3 {
+                let mut by_dict = Row::new();
+                for r in 0..4 {
+                    let (Some(x), Some(row)) = (a.get(&i).and_then(|a| a.get(&r)), b.get(&r))
+                    else {
+                        continue;
+                    };
+                    for (j, y) in row.iter() {
+                        let sum = k.add(by_dict.get(j).unwrap_or(&k.zero()), &k.mul(x, y));
+                        if truthy(&k, &sum) {
+                            by_dict.insert(*j, sum);
+                        } else {
+                            by_dict.remove(j);
+                        }
+                    }
+                }
+                let empty = Row::new();
+                let row = c.get(&i).unwrap_or(&empty);
+                assert!(row.iter().eq(by_dict.iter()), "{a:?} * {b:?}: {row:?}");
+            }
+        }
+        assert!(fast > 300);
+    }
 
     /// The modular echelon form has the rows, the denominator and the order
     /// of the entries of SymPy's loop.

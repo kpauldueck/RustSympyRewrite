@@ -3,7 +3,7 @@
 //! `Expr.as_coeff_Mul`, and so on). The per-class bodies live with their
 //! class; the `Expr`/`Basic` defaults live here.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use crate::basic::{Pattern, has, has_free};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -112,7 +112,7 @@ fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
     let set: HashSet<Expr> = c.iter().cloned().collect();
     if clen > 0 && warn && set.len() != clen {
         let mut rep: Vec<String> = Vec::new();
-        let mut shown = HashSet::new();
+        let mut shown = HashSet::default();
         for ci in &c {
             if a.args().iter().filter(|x| *x == ci).count() > 1 && shown.insert(ci.clone()) {
                 rep.push(ci.to_string());
@@ -1026,7 +1026,7 @@ impl Expr {
     pub fn free_symbols(&self) -> Vec<Expr> {
         crate::stack::check();
         let mut out = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         collect_free_symbols(self, &mut out, &mut seen);
         out
     }
@@ -1417,7 +1417,7 @@ impl Expr {
     /// here in preorder (callers do not depend on the order).
     pub fn atoms_where(&self, is_type: impl Fn(&Expr) -> bool) -> Vec<Expr> {
         let mut out: Vec<Expr> = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for node in self.preorder() {
             if is_type(&node) && seen.insert(node.clone()) {
                 out.push(node);

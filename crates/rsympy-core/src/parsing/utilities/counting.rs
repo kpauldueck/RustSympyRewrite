@@ -5,7 +5,7 @@
 //! They give Python ints and SymPy `Integer`s, depending on the path taken:
 //! that is what a [`Count`] keeps.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Int;
 
@@ -167,7 +167,7 @@ fn n_p(n: &Obj, k: Option<i64>, replacement: bool) -> Count {
         Items::Number(n) => small(&n.0),
         Items::Multiset(m) => m.iter().sum(),
     };
-    let mut memo = HashMap::new();
+    let mut memo = HashMap::default();
     let one = |k: i64, memo: &mut HashMap<_, Int>| match &items {
         _ if k == 0 => Int::ONE,
         _ if k < 0 || all < 0 => not_ported("nP of a negative number"),

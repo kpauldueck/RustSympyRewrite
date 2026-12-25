@@ -6,8 +6,8 @@
 #![allow(clippy::erasing_op, clippy::cloned_ref_to_slice_refs)]
 #![allow(clippy::manual_range_contains, clippy::neg_cmp_op_on_partial_ord)]
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::ctx::{prec, set_prec, workprec};
@@ -17,7 +17,7 @@ type Nodes = Rc<Vec<(N, N)>>;
 
 thread_local! {
     /// `TanhSinh.standard_cache`: the nodes of a degree at a precision.
-    static NODES: RefCell<HashMap<(i64, i64), Nodes>> = RefCell::new(HashMap::new());
+    static NODES: RefCell<HashMap<(i64, i64), Nodes>> = RefCell::new(HashMap::default());
 }
 
 /// `ctx.log1p(x)`.

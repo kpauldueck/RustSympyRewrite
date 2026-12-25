@@ -77,9 +77,13 @@ impl Int {
     }
 
     fn from_ibig(v: IBig) -> Int {
-        match i64::try_from(&v) {
-            Ok(s) => Int(Repr::Small(s)),
-            Err(_) => Int(Repr::Big(v)),
+        let small = match v.as_sign_words().1 {
+            [] | [_] => i64::try_from(&v).ok(),
+            _ => None,
+        };
+        match small {
+            Some(s) => Int(Repr::Small(s)),
+            None => Int(Repr::Big(v)),
         }
     }
 
@@ -88,6 +92,14 @@ impl Int {
         match &self.0 {
             Repr::Small(s) => Cow::Owned(IBig::from(*s)),
             Repr::Big(b) => Cow::Borrowed(b),
+        }
+    }
+
+    /// The value, if it does not fit in an `i64`.
+    pub(crate) fn as_big(&self) -> Option<&IBig> {
+        match &self.0 {
+            Repr::Small(_) => None,
+            Repr::Big(b) => Some(b),
         }
     }
 
@@ -122,6 +134,51 @@ impl Int {
             Repr::Small(s) => u64::try_from(*s).ok(),
             Repr::Big(b) => u64::try_from(b).ok(),
         }
+    }
+
+    /// The magnitude, if it has at most 128 bits.
+    pub fn magnitude_u128(&self) -> Option<u128> {
+        match &self.0 {
+            Repr::Small(s) => Some(u128::from(s.unsigned_abs())),
+            Repr::Big(b) => match b.as_sign_words().1 {
+                [a] => Some(u128::from(*a)),
+                [a, b] => Some(u128::from(*a) | (u128::from(*b) << dashu_int::Word::BITS)),
+                _ => None,
+            },
+        }
+    }
+
+    /// The number with this magnitude, negative or not.
+    pub fn from_magnitude(negative: bool, v: u128) -> Int {
+        match i64::try_from(v) {
+            Ok(v) => Int::small(if negative { -v } else { v }),
+            Err(_) => {
+                let v = IBig::from(v);
+                Int::from_ibig(if negative { -v } else { v })
+            }
+        }
+    }
+
+    /// `(self * rhs) >> n`, as Python's: what fixed-point numbers do. Short
+    /// numbers never leave the machine's registers.
+    pub fn mul_shr(&self, rhs: &Int, n: u64) -> Int {
+        if let (Some(a), Some(b)) = (self.magnitude_u128(), rhs.magnitude_u128())
+            && let Some((v, rest)) = shr_256(mul_128(a, b), n)
+        {
+            let negative = self.is_negative() != rhs.is_negative();
+            // (a floor: what is cut off a negative number moves it down)
+            match v.checked_add(u128::from(negative && rest)) {
+                Some(v) => return Int::from_magnitude(negative, v),
+                None => return (self * rhs) >> n,
+            }
+        }
+        (self * rhs) >> n
+    }
+
+    /// `|self * rhs| >> n` and whether any bit that is cut off is set, if
+    /// all of it has at most 128 bits.
+    pub fn mul_shr_u128(&self, rhs: &Int, n: u64) -> Option<(u128, bool)> {
+        shr_256(mul_128(self.magnitude_u128()?, rhs.magnitude_u128()?), n)
     }
 
     pub fn as_usize(&self) -> Option<usize> {
@@ -178,7 +235,8 @@ impl Int {
                 Some(a) => Int::small(a),
                 None => Int::from_ibig(IBig::from(*s).abs()),
             },
-            Repr::Big(b) => Int::from_ibig(b.abs()),
+            // (the magnitude of -2**63 - 1 and less does not fit in an i64)
+            Repr::Big(b) => Int(Repr::Big(b.abs())),
         }
     }
 
@@ -186,7 +244,11 @@ impl Int {
     pub fn bit_length(&self) -> u64 {
         match &self.0 {
             Repr::Small(s) => 64 - u64::from(s.unsigned_abs().leading_zeros()),
-            Repr::Big(b) => b.unsigned_abs().bit_len() as u64,
+            Repr::Big(b) => {
+                let words = b.as_sign_words().1;
+                let high = words.last().expect("not 0").leading_zeros();
+                words.len() as u64 * u64::from(dashu_int::Word::BITS) - u64::from(high)
+            }
         }
     }
 
@@ -194,7 +256,12 @@ impl Int {
     pub fn bit(&self, n: u64) -> bool {
         match &self.0 {
             Repr::Small(s) => n < 64 && (s.unsigned_abs() >> n) & 1 == 1,
-            Repr::Big(b) => b.unsigned_abs().bit(n as usize),
+            Repr::Big(b) => {
+                let word = u64::from(dashu_int::Word::BITS);
+                let words = b.as_sign_words().1;
+                (n / word) < words.len() as u64
+                    && (words[(n / word) as usize] >> (n % word)) & 1 == 1
+            }
         }
     }
 
@@ -204,7 +271,12 @@ impl Int {
         match &self.0 {
             Repr::Small(0) => None,
             Repr::Small(s) => Some(u64::from(s.trailing_zeros())),
-            Repr::Big(b) => b.unsigned_abs().trailing_zeros().map(|z| z as u64),
+            Repr::Big(b) => {
+                let words = b.as_sign_words().1;
+                let i = words.iter().position(|w| *w != 0)?;
+                let word = u64::from(dashu_int::Word::BITS);
+                Some(i as u64 * word + u64::from(words[i].trailing_zeros()))
+            }
         }
     }
 
@@ -230,6 +302,31 @@ impl Int {
                 (Int::small(q - 1), Int::small(r + b))
             } else {
                 (Int::small(q), Int::small(r))
+            });
+        }
+        if let (Some(a), Repr::Small(b)) = (self.magnitude_u128(), &rhs.0) {
+            // (most of the divisions of a series: by its small counter)
+            let d = b.unsigned_abs();
+            let (high, low) = ((a >> 64) as u64, a as u64);
+            let (q, r) = match u32::try_from(d) {
+                Ok(_) => {
+                    let (h, r) = (high / d, high % d);
+                    let top = (r << 32) | (low >> 32);
+                    let (m, r) = (top / d, top % d);
+                    let last = (r << 32) | (low & 0xffff_ffff);
+                    let low = (u128::from(m) << 32) + u128::from(last / d);
+                    ((u128::from(h) << 64) + low, last % d)
+                }
+                Err(_) => (a / u128::from(d), (a % u128::from(d)) as u64),
+            };
+            let negative = self.is_negative() != (*b < 0);
+            let exact = r == 0;
+            let q = Int::from_magnitude(negative, q);
+            let own = Int::from_magnitude(self.is_negative(), u128::from(r));
+            return Ok(if negative && !exact {
+                (q - 1, own + rhs)
+            } else {
+                (q, own)
             });
         }
         let (a, b) = (self.big(), rhs.big());
@@ -329,26 +426,27 @@ impl Int {
     /// Non-negative gcd, as `math.gcd`.
     pub fn gcd(&self, rhs: &Int) -> Int {
         if let (Repr::Small(a), Repr::Small(b)) = (&self.0, &rhs.0) {
-            let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
-            while b != 0 {
-                (a, b) = (b, a % b);
-            }
-            return Int::from(a);
+            return Int::from(gcd_u64(a.unsigned_abs(), b.unsigned_abs()));
         }
-        let (a, b) = (self.to_ubig_abs(), rhs.to_ubig_abs());
-        if a == UBig::ZERO {
-            return Int::from_ubig(b);
+        if self.is_zero() {
+            return rhs.abs();
         }
-        if b == UBig::ZERO {
-            return Int::from_ubig(a);
+        if rhs.is_zero() {
+            return self.abs();
         }
         // (what the denominators of bisected intervals are)
-        let two_power = |x: &UBig| x.trailing_zeros().filter(|z| z + 1 == x.bit_len());
-        if two_power(&a).is_some() || two_power(&b).is_some() {
-            let zeros = a.trailing_zeros().min(b.trailing_zeros());
-            return &Int::ONE << zeros.expect("not 0") as u64;
+        let (za, zb) = (self.trailing_zeros(), rhs.trailing_zeros());
+        let two_power = |x: &Int, z: Option<u64>| z.is_some_and(|z| z + 1 == x.bit_length());
+        if two_power(self, za) || two_power(rhs, zb) {
+            return &Int::ONE << za.min(zb).expect("not 0");
         }
-        Int::from_ubig(a.gcd(b))
+        match (&self.0, &rhs.0) {
+            (Repr::Big(a), Repr::Small(b)) | (Repr::Small(b), Repr::Big(a)) => {
+                let b = b.unsigned_abs();
+                Int::from(gcd_u64(rem_u64(a.as_sign_words().1, b), b))
+            }
+            _ => Int::from_ubig(self.big().as_ref().gcd(rhs.big().as_ref())),
+        }
     }
 
     /// Non-negative lcm, as `math.lcm`.
@@ -526,6 +624,76 @@ impl Int {
     }
 }
 
+/// The high and the low half of a product.
+fn mul_128(a: u128, b: u128) -> (u128, u128) {
+    const LOW: u128 = u64::MAX as u128;
+    let ((a1, a0), (b1, b0)) = ((a >> 64, a & LOW), (b >> 64, b & LOW));
+    if a1 == 0 && b1 == 0 {
+        return (0, a0 * b0);
+    }
+    let low = a0 * b0;
+    let mid = a1 * b0 + (low >> 64);
+    let mid2 = a0 * b1 + (mid & LOW);
+    let high = a1 * b1 + (mid >> 64) + (mid2 >> 64);
+    (high, (mid2 << 64) | (low & LOW))
+}
+
+/// 256 bits shifted right by `n`, if at most 128 are left, and whether a bit
+/// that is cut off is set.
+fn shr_256((high, low): (u128, u128), n: u64) -> Option<(u128, bool)> {
+    match n {
+        0 => (high == 0).then_some((low, false)),
+        1..128 => {
+            let lost = low << (128 - n) != 0;
+            (high >> n == 0).then(|| ((high << (128 - n)) | (low >> n), lost))
+        }
+        128 => Some((high, low != 0)),
+        129..256 => {
+            let n = n - 128;
+            Some((high >> n, low != 0 || high << (128 - n) != 0))
+        }
+        _ => Some((0, (high | low) != 0)),
+    }
+}
+
+/// The gcd of two machine integers, without divisions.
+pub(crate) fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
+    if a == 0 || b == 0 {
+        return a | b;
+    }
+    if a == 1 || b == 1 {
+        return 1;
+    }
+    let shift = (a | b).trailing_zeros();
+    a >>= a.trailing_zeros();
+    b >>= b.trailing_zeros();
+    while a != b {
+        if a > b {
+            std::mem::swap(&mut a, &mut b);
+        }
+        b -= a;
+        b >>= b.trailing_zeros();
+    }
+    a << shift
+}
+
+/// A magnitude modulo `m`.
+fn rem_u64(words: &[dashu_int::Word], m: u64) -> u64 {
+    let bits = dashu_int::Word::BITS;
+    if m <= u64::from(u32::MAX) && bits == 64 {
+        // two steps of 32 bits are cheaper than a division of 128 bits
+        return words.iter().rev().fold(0, |r, &w| {
+            let w = u128::from(w) as u64;
+            let r = ((r << 32) | (w >> 32)) % m;
+            ((r << 32) | (w & 0xffff_ffff)) % m
+        });
+    }
+    let step = |r: u64, &w: &dashu_int::Word| {
+        (((u128::from(r) << bits) | u128::from(w)) % u128::from(m)) as u64
+    };
+    words.iter().rev().fold(0, step)
+}
+
 fn i64_to_f64(v: i64) -> f64 {
     // `as` rounds to nearest, ties to even, like CPython.
     v as f64
@@ -690,14 +858,14 @@ impl PartialOrd<i64> for Int {
 }
 
 macro_rules! binop {
-    ($trait:ident, $method:ident, $checked:ident, $big:expr) => {
+    ($trait:ident, $method:ident, $wide:expr, $big:expr) => {
         impl $trait<&Int> for &Int {
             type Output = Int;
             fn $method(self, rhs: &Int) -> Int {
                 if let (Repr::Small(a), Repr::Small(b)) = (&self.0, &rhs.0) {
-                    if let Some(v) = a.$checked(*b) {
-                        return Int::small(v);
-                    }
+                    // (no result of two 64-bit numbers leaves 128 bits)
+                    let f: fn(i128, i128) -> i128 = $wide;
+                    return Int::from(f(i128::from(*a), i128::from(*b)));
                 }
                 let f: fn(&IBig, &IBig) -> IBig = $big;
                 Int::from_ibig(f(&self.big(), &rhs.big()))
@@ -706,13 +874,17 @@ macro_rules! binop {
         impl $trait<Int> for Int {
             type Output = Int;
             fn $method(self, rhs: Int) -> Int {
-                (&self).$method(&rhs)
+                self.$method(&rhs)
             }
         }
         impl $trait<&Int> for Int {
             type Output = Int;
             fn $method(self, rhs: &Int) -> Int {
-                (&self).$method(rhs)
+                match self.0 {
+                    // (into the memory of the first number)
+                    Repr::Big(a) => Int::from_ibig(a.$method(rhs.big().as_ref())),
+                    _ => (&self).$method(rhs),
+                }
             }
         }
         impl $trait<Int> for &Int {
@@ -736,9 +908,9 @@ macro_rules! binop {
     };
 }
 
-binop!(Add, add, checked_add, |a, b| a + b);
-binop!(Sub, sub, checked_sub, |a, b| a - b);
-binop!(Mul, mul, checked_mul, |a, b| a * b);
+binop!(Add, add, |a, b| a + b, |a, b| a + b);
+binop!(Sub, sub, |a, b| a - b, |a, b| a - b);
+binop!(Mul, mul, |a, b| a * b, |a, b| a * b);
 
 impl Neg for &Int {
     type Output = Int;
@@ -756,7 +928,10 @@ impl Neg for &Int {
 impl Neg for Int {
     type Output = Int;
     fn neg(self) -> Int {
-        -&self
+        match self.0 {
+            Repr::Big(b) => Int::from_ibig(-b),
+            _ => -&self,
+        }
     }
 }
 
@@ -769,14 +944,17 @@ impl Shl<u64> for &Int {
         {
             return Int::small(s << n);
         }
-        Int::from_ibig(self.to_ibig() << (n as usize))
+        Int::from_ibig(self.big().as_ref() << (n as usize))
     }
 }
 
 impl Shl<u64> for Int {
     type Output = Int;
     fn shl(self, n: u64) -> Int {
-        &self << n
+        match self.0 {
+            Repr::Big(b) => Int(Repr::Big(b << (n as usize))),
+            _ => &self << n,
+        }
     }
 }
 
@@ -798,7 +976,10 @@ impl Shr<u64> for &Int {
 impl Shr<u64> for Int {
     type Output = Int;
     fn shr(self, n: u64) -> Int {
-        &self >> n
+        match self.0 {
+            Repr::Big(b) => Int::from_ibig(b >> (n as usize)),
+            _ => &self >> n,
+        }
     }
 }
 
@@ -866,6 +1047,39 @@ mod float_tests {
                 }
             }
             v = &(&v * &step) + &Int::from(i as i64);
+        }
+    }
+
+    #[test]
+    fn short_kernels_agree_with_the_long_way() {
+        let mut v: Vec<Int> = Vec::new();
+        for e in [
+            0u64, 1, 30, 31, 32, 62, 63, 64, 65, 90, 126, 127, 128, 129, 200,
+        ] {
+            for d in [-3i64, -1, 0, 1, 5] {
+                v.push((&Int::ONE << e) + d);
+                v.push(-((&Int::from(3) << e) + d));
+            }
+        }
+        for a in &v {
+            for b in &v {
+                for n in [0, 1, 5, 63, 64, 100, 127, 128, 129, 190, 255, 256, 300] {
+                    assert_eq!(a.mul_shr(b, n), (a * b) >> n, "{a} * {b} >> {n}");
+                    if let Some((q, lost)) = a.mul_shr_u128(b, n) {
+                        let p = (a * b).abs();
+                        assert_eq!(Int::from_magnitude(false, q), &p >> n);
+                        assert_eq!(lost, (Int::from_magnitude(false, q) << n) != p);
+                    }
+                }
+                if let Ok((q, r)) = a.div_mod(b) {
+                    assert_eq!(&(&q * b) + &r, *a, "{a} / {b}");
+                    assert!(r.is_zero() || r.is_negative() == b.is_negative());
+                    assert!(r.abs() < b.abs());
+                }
+                assert_eq!(&(a + b) - b, *a);
+                assert_eq!(a.clone() - b, a + &-b);
+                assert_eq!(a.gcd(b), b.gcd(&(a + b)), "gcd({a}, {b})");
+            }
         }
     }
 

@@ -3,7 +3,7 @@
 // The loops go over row and column numbers, as SymPy's do.
 #![allow(clippy::needless_range_loop)]
 
-use rsympy_num::Rational;
+use rsympy_num::{Int, Rational};
 
 use super::determinant::{IsZero, Simp, find_reasonable_pivot};
 use super::{Dom, Mat, MatClass, Sdm, simp};
@@ -251,36 +251,147 @@ impl Mat {
 }
 
 /// The reduced row echelon form in place; gives the pivots.
+///
+/// The form of a matrix is unique, so the way to it is free: rows of integers,
+/// eliminated without fractions (Bareiss), whose entries are minors of the
+/// matrix. Every pivot is the same number at the end, by which all is divided.
 fn rational_rref(m: &mut [Vec<Rational>], cols: usize) -> Vec<usize> {
+    let mut rows: Vec<Vec<Int>> = m.iter().map(|row| whole_row(row)).collect();
     let mut pivots = Vec::new();
+    let mut last = Int::ONE;
     for c in 0..cols {
         let r = pivots.len();
-        let Some(p) = (r..m.len()).find(|i| !m[*i][c].is_zero()) else {
+        // (a small pivot keeps the numbers small)
+        let Some(p) = (r..rows.len())
+            .filter(|i| !rows[*i][c].is_zero())
+            .min_by_key(|i| rows[*i][c].bit_length())
+        else {
             continue;
         };
-        m.swap(r, p);
-        let inv = m[r][c].recip().expect("not zero");
-        for e in &mut m[r][c..] {
-            *e = &*e * &inv;
-        }
-        let row = m[r].clone();
-        for (i, other) in m.iter_mut().enumerate() {
-            if i != r && !other[c].is_zero() {
-                let f = other[c].clone();
-                for (e, x) in other[c..].iter_mut().zip(&row[c..]) {
-                    if !x.is_zero() {
-                        *e = &*e - &(&f * x);
-                    }
+        rows.swap(r, p);
+        let row = std::mem::take(&mut rows[r]);
+        let pivot = &row[c];
+        for (i, other) in rows.iter_mut().enumerate() {
+            if i == r {
+                continue;
+            }
+            let f = std::mem::replace(&mut other[c], Int::ZERO);
+            // left of `c` a row above has its own pivot, and is 0 elsewhere
+            // but in the columns without one
+            let from = if i < r { pivots[i] } else { c + 1 };
+            for (k, (e, x)) in other.iter_mut().zip(&row).enumerate().skip(from) {
+                if k == c {
+                    continue;
                 }
+                let mut v = if e.is_zero() { Int::ZERO } else { &*e * pivot };
+                if !x.is_zero() && !f.is_zero() {
+                    v = v - &f * x;
+                }
+                *e = if last.is_one() { v } else { v.div_exact(&last) };
             }
         }
+        last = pivot.clone();
+        rows[r] = row;
         pivots.push(c);
     }
+    for (i, (to, row)) in m.iter_mut().zip(rows).enumerate() {
+        for (e, x) in to.iter_mut().zip(row) {
+            *e = match i < pivots.len() && !x.is_zero() {
+                true => Rational::new(x, last.clone()).expect("not zero"),
+                false => Rational::ZERO,
+            };
+        }
+    }
     pivots
+}
+
+/// The row times a number that makes all of its entries integers.
+fn whole_row(row: &[Rational]) -> Vec<Int> {
+    let den = (row.iter()).fold(Int::ONE, |d, e| {
+        if e.denom().is_one() {
+            d
+        } else {
+            d.lcm(e.denom())
+        }
+    });
+    row.iter()
+        .map(|e| match den == *e.denom() {
+            true => e.numer().clone(),
+            false => e.numer() * &den.div_exact(e.denom()),
+        })
+        .collect()
 }
 
 /// Whether an entry is a Float: such a matrix is over RR in a
 /// `DomainMatrix`.
 pub(super) fn has_float(m: &Mat) -> bool {
     m.rep.items().any(|(_, e)| e.is_cls(C::Float))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Gauss and Jordan's way with fractions, for comparison.
+    fn with_fractions(m: &mut [Vec<Rational>], cols: usize) -> Vec<usize> {
+        let mut pivots = Vec::new();
+        for c in 0..cols {
+            let r = pivots.len();
+            let Some(p) = (r..m.len()).find(|i| !m[*i][c].is_zero()) else {
+                continue;
+            };
+            m.swap(r, p);
+            let inv = m[r][c].recip().unwrap();
+            let row: Vec<Rational> = m[r].iter().map(|e| e * &inv).collect();
+            m[r] = row.clone();
+            for (i, other) in m.iter_mut().enumerate() {
+                let f = other[c].clone();
+                if i != r {
+                    for (e, x) in other.iter_mut().zip(&row) {
+                        *e = &*e - &(&f * x);
+                    }
+                }
+            }
+            pivots.push(c);
+        }
+        pivots
+    }
+
+    #[test]
+    fn rref_of_rationals() {
+        let mut seed = 1u64;
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (seed >> 33) % n
+        };
+        for case in 0..2000 {
+            let (rows, cols) = (1 + next(6) as usize, 1 + next(8) as usize);
+            let zeros = next(9);
+            let mut a: Vec<Vec<Rational>> = (0..rows)
+                .map(|_| {
+                    let entry = |_| {
+                        if next(10) < zeros {
+                            return Rational::ZERO;
+                        }
+                        let n = Int::from(next(19) as i64 - 9);
+                        let n = if case % 5 == 0 {
+                            n * Int::from(7).pow(40)
+                        } else {
+                            n
+                        };
+                        Rational::new(n, Int::from(1 + next(6) as i64)).unwrap()
+                    };
+                    (0..cols).map(entry).collect()
+                })
+                .collect();
+            if rows > 1 && case % 3 == 0 {
+                a[rows - 1] = a[0].clone();
+            }
+            let mut b = a.clone();
+            assert_eq!(rational_rref(&mut a, cols), with_fractions(&mut b, cols));
+            assert_eq!(a, b);
+        }
+    }
 }

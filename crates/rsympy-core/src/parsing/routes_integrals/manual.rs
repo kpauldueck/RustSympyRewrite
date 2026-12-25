@@ -1,6 +1,6 @@
 //! Names of the manual area.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -47,7 +47,7 @@ fn instance(r: &RuleRef, seen: &mut Seen) -> Obj {
 type Seen = HashMap<*const Rule, Obj>;
 
 fn rule_obj(r: &RuleRef) -> Obj {
-    instance(r, &mut Seen::new())
+    instance(r, &mut Seen::default())
 }
 
 fn field_obj(f: &Field, seen: &mut Seen) -> Obj {

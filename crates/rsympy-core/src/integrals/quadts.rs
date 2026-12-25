@@ -2,8 +2,8 @@
 //! the `mp` context (`mpmath/calculus/quadrature.py`), for one interval; and
 //! `quadosc`, for oscillating functions on an infinite one.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_mpf::ctx::{self, Num, Value};
@@ -18,7 +18,7 @@ type Nodes = Rc<Vec<(Value, Value)>>;
 const CACHED_NODES: usize = 64;
 
 thread_local! {
-    static NODES: RefCell<HashMap<(Rule, i64, i64), Nodes>> = RefCell::new(HashMap::new());
+    static NODES: RefCell<HashMap<(Rule, i64, i64), Nodes>> = RefCell::new(HashMap::default());
 }
 
 /// The quadrature rules.

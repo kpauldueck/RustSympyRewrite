@@ -107,7 +107,8 @@ pub(super) fn in_either_order<T: PartialEq>(f: impl Fn() -> T) -> T {
         (v, ORDER.replace(outer).1)
     };
     let (first, mixed) = run(0);
-    if matches!(&first, Err(e) if e.kind == ErrorKind::NotPortedYet) {
+    if crate::ctx::any_set_order() || matches!(&first, Err(e) if e.kind == ErrorKind::NotPortedYet)
+    {
         return first.unwrap_or_else(|e| reraise(e));
     }
     for flips in 1..1 << mixed.min(3) {

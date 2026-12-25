@@ -2893,6 +2893,11 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         return match (e.target, pos.as_slice()) {
             ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
             ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
+            // (what `sympify` writes for a name of a text, and `Integer` below
+            // for a number)
+            ("sympy.core.symbol.Symbol", [Obj::Str(name)]) => {
+                Ok(Obj::Expr(crate::symbol::symbol_keys(name, &[])))
+            }
             // (only the area of categories has classes of its own)
             ("builtins.isinstance", [o, class])
                 if match class {
@@ -2925,6 +2930,7 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         return routes::external_ntheory(name, args(pos)).map_err(|args| args.pos);
     }
     match (e.target, pos.as_slice()) {
+        ("sympy.core.numbers.Integer", [Obj::Int(i)]) => Ok(Obj::Expr(Expr::integer(i.clone()))),
         ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
             Ok(pow_mod(b, x, m))
         }

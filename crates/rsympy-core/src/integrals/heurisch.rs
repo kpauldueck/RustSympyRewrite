@@ -7,8 +7,8 @@
 //! order and in the reverse of it, and raises `NotPortedYet` when the two
 //! answers differ.
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -30,11 +30,13 @@ use crate::numbers::s;
 use crate::ops;
 use crate::polys::Poly;
 use crate::polys::constructor::construct_domain;
-use crate::polys::domains::{poly_as_expr, ring_from_expr, to_sympy, unwrap_all, wrap_all};
+use crate::polys::domains::{
+    convert_expr, generators, poly_as_expr, ring_from_expr_with, to_sympy, unwrap_all, wrap_all,
+};
 use crate::polys::options::Options;
 use crate::polys::polyroots;
 use crate::polys::polytools::{self, Method, cancel, generic_factor_list, pair_from_expr};
-use crate::polys::solvers::{Value, solve_lin_sys};
+use crate::polys::solvers::{Row, Value, solve_lin_rows, solve_lin_sys};
 use crate::py::PyDict;
 use crate::relational::{equality, unequality};
 use crate::simplify::constant::denoms;
@@ -377,7 +379,7 @@ pub fn heurisch_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<Expr> {
         )
     };
     let (result, choice) = run(false);
-    if choice {
+    if choice && !crate::ctx::any_set_order() {
         let other = run(true).0;
         if other != result && super::set_order::take_reversed("heurisch") {
             return other;
@@ -1013,9 +1015,24 @@ impl Problem {
         };
         let (ground, _) = construct_domain(&non_syms, &field);
         let coeff_ring = PolyRing::new(wrap_all(poly_coeffs), ground, Order::Lex);
+        let solution = match Linear::equations(&raw_numer, &self.v, &coeff_ring) {
+            Some(rows) => solve_lin_rows(rows, &coeff_ring)?,
+            None => self.solve_numerator(&raw_numer, &coeff_ring)?,
+        };
+        let solution = solution_exprs(&coeff_ring, solution);
+        let zeros = poly_coeffs.iter().map(|c| (c.clone(), s::zero()));
+        Some(candidate.xreplace(&solution).xreplace(&zeros.collect()))
+    }
+
+    /// Solves for the coefficients that make every term of `raw_numer` zero.
+    fn solve_numerator(
+        &self,
+        raw_numer: &Expr,
+        coeff_ring: &Arc<PolyRing>,
+    ) -> Option<Vec<(usize, Value)>> {
         let ring = PolyRing::new(wrap_all(&self.v), Dom::Poly(coeff_ring.clone()), Order::Lex);
         let numer = catch_any(&[ErrorKind::ValueError], || {
-            CoeffRebuild::new(&ring, &coeff_ring).rebuild(&raw_numer)
+            CoeffRebuild::new(&ring, coeff_ring).rebuild(raw_numer)
         })
         .unwrap_or_else(|_| raise(ErrorKind::PolynomialError, ""));
         let eqs: Vec<_> = numer
@@ -1023,19 +1040,16 @@ impl Problem {
             .into_iter()
             .map(|(_, c)| c.as_poly().clone())
             .collect();
-        let solution = solution_exprs(&coeff_ring, solve_lin_sys(&eqs, &coeff_ring)?);
-        let zeros = poly_coeffs.iter().map(|c| (c.clone(), s::zero()));
-        Some(candidate.xreplace(&solution).xreplace(&zeros.collect()))
+        solve_lin_sys(&eqs, coeff_ring)
     }
 }
 
 /// The dict that `solve_lin_sys(eqs, ring, _raw=False)` makes of its
 /// solution.
 fn solution_exprs(ring: &Arc<PolyRing>, found: Vec<(usize, Value)>) -> PyDict<Expr, Expr> {
-    let gens = ring.gens();
     let mut out = PyDict::new();
     for (i, v) in found {
-        let k = poly_as_expr(&gens[i], None);
+        let k = poly_as_expr(&ring.gen_at(i), None);
         let v = match v {
             Value::Ground(c) => to_sympy(&ring.domain, &c),
             Value::Poly(p) => to_sympy(&Dom::Poly(ring.clone()), &El::Poly(Box::new(p))),
@@ -1051,6 +1065,152 @@ fn solution_exprs(ring: &Arc<PolyRing>, found: Vec<(usize, Value)>) -> PyDict<Ex
     out
 }
 
+/// A polynomial in the variables whose coefficients are linear in the
+/// unknown ones: these by number, and the constant part behind the last.
+type LinearPoly = PyDict<Vec<i64>, Row>;
+
+/// The numerator as a polynomial in the variables with the equations for
+/// the unknown coefficients as its coefficients. They are linear, and there
+/// are hundreds of unknowns: what [`CoeffRebuild`] does with polynomials in
+/// all of them, a sum by number does at once.
+struct Linear<'a> {
+    unknowns: PyDict<Expr, usize>,
+    /// The number of unknowns, and so the place of the constant part. (The
+    /// second try lists some symbols twice, of which only the last counts.)
+    n: usize,
+    variables: &'a [Expr],
+    ground: &'a Dom,
+    constants: PyDict<Expr, El>,
+}
+
+impl Linear<'_> {
+    /// The rows for [`solve_lin_rows`]; `None` where it is not that simple.
+    fn equations(e: &Expr, variables: &[Expr], coeffs: &PolyRing) -> Option<Vec<Row>> {
+        let ground = &coeffs.domain;
+        // (sums of floats depend on their order)
+        if matches!(ground, Dom::RR(_) | Dom::CC(_)) || ground.is_ex() {
+            return None;
+        }
+        let mut linear = Linear {
+            unknowns: generators(coeffs),
+            n: coeffs.ngens(),
+            variables,
+            ground,
+            constants: PyDict::new(),
+        };
+        let all = linear.of(e)?;
+        let n = coeffs.ngens();
+        let rows = all.iter().map(|(_, row)| {
+            let mut row = row.clone();
+            if let Some(c) = row.get_mut(&n) {
+                *c = ground.neg(c);
+            }
+            row
+        });
+        Some(rows.collect())
+    }
+
+    fn of(&mut self, e: &Expr) -> Option<LinearPoly> {
+        let one = |m: Vec<i64>, i: usize, c: El| {
+            let mut p = LinearPoly::new();
+            if c.truthy() {
+                p.insert(m, Row::from([(i, c)]));
+            }
+            Some(p)
+        };
+        let mut m = vec![0; self.variables.len()];
+        if let Some(i) = self.variables.iter().position(|v| v == e) {
+            m[i] = 1;
+            return one(m, self.n, self.ground.one());
+        }
+        if let Some(i) = self.unknowns.get(e) {
+            return one(m, *i, self.ground.one());
+        }
+        if e.is_Add() {
+            let mut sum = LinearPoly::new();
+            for a in e.args() {
+                for (m, row) in self.of(a)?.iter() {
+                    self.add_row(&mut sum, m, row, None);
+                }
+            }
+            return Some(sum);
+        }
+        if e.is_Mul() {
+            let mut args = e.args().iter();
+            let mut product = self.of(args.next()?)?;
+            for a in args {
+                let factor = self.of(a)?;
+                product = self.product(&product, &factor)?;
+            }
+            return Some(product);
+        }
+        let (b, x) = e.as_base_exp();
+        if x.is_Integer() && x.p() > Int::ONE {
+            let base = self.of(&b)?;
+            let mut power = base.clone();
+            for _ in 1..x.p().as_i64().filter(|n| *n < 100)? {
+                power = self.product(&power, &base)?;
+            }
+            return Some(power);
+        }
+        let c = match self.constants.get(e) {
+            Some(c) => c.clone(),
+            None => {
+                let c = catch_any(&[ErrorKind::CoercionFailed], || {
+                    convert_expr(self.ground, e)
+                });
+                let c = c.ok()?;
+                self.constants.insert(e.clone(), c.clone());
+                c
+            }
+        };
+        one(m, self.n, c)
+    }
+
+    fn product(&self, a: &LinearPoly, b: &LinearPoly) -> Option<LinearPoly> {
+        let n = self.n;
+        let known = |p: &LinearPoly| p.values().all(|row| row.keys().all(|i| *i == n));
+        let (a, b) = match (known(a), known(b)) {
+            (_, true) => (a, b),
+            (true, false) => (b, a),
+            (false, false) => return None,
+        };
+        let mut product = LinearPoly::new();
+        for (m, row) in a.iter() {
+            for (k, by) in b.iter() {
+                let m: Vec<i64> = m.iter().zip(k).map(|(i, j)| i + j).collect();
+                self.add_row(&mut product, &m, row, by.get(&n));
+            }
+        }
+        Some(product)
+    }
+
+    /// Adds `row`, or `by*row`, to the coefficient of `m`.
+    fn add_row(&self, sum: &mut LinearPoly, m: &Vec<i64>, row: &Row, by: Option<&El>) {
+        if sum.get(m).is_none() {
+            sum.insert(m.clone(), Row::new());
+        }
+        let own = sum.get_mut(m).expect("the row put there");
+        for (i, c) in row {
+            let c = by.map_or_else(|| c.clone(), |by| self.ground.mul(by, c));
+            match own.get_mut(i) {
+                None => {
+                    own.insert(*i, c);
+                }
+                Some(old) => {
+                    *old = self.ground.add(old, &c);
+                    if !old.truthy() {
+                        own.remove(i);
+                    }
+                }
+            }
+        }
+        if own.is_empty() {
+            sum.remove(m);
+        }
+    }
+}
+
 /// `ring.from_expr(e)` for a polynomial ring over a polynomial ring in
 /// hundreds of unknown coefficients: what `polys::domains::ring_from_expr`
 /// does, with the generators made once and the sums added up in place.
@@ -1058,6 +1218,8 @@ struct CoeffRebuild<'a> {
     ring: &'a Arc<PolyRing>,
     coeffs: &'a Arc<PolyRing>,
     known: PyDict<Expr, PolyElem>,
+    /// The generators of `coeffs`.
+    generators: PyDict<Expr, usize>,
 }
 
 impl<'a> CoeffRebuild<'a> {
@@ -1073,6 +1235,7 @@ impl<'a> CoeffRebuild<'a> {
             ring,
             coeffs,
             known,
+            generators: generators(coeffs),
         }
     }
 
@@ -1098,7 +1261,11 @@ impl<'a> CoeffRebuild<'a> {
             let n = n.unwrap_or_else(|| not_ported("an exponent past 64 bits"));
             return self.rebuild(&b).pow(n);
         }
-        let c = El::Poly(Box::new(ring_from_expr(self.coeffs, e)));
+        let c = El::Poly(Box::new(ring_from_expr_with(
+            self.coeffs,
+            e,
+            &self.generators,
+        )));
         let p = self.ring.ground_new(c);
         self.known.insert(e.clone(), p.clone());
         p
@@ -1155,5 +1322,16 @@ fn find_non_syms(e: &Expr, syms: &HashSet<Expr>, out: &mut Vec<Expr>) -> bool {
         // TODO: Non-polynomial expression. This should have been filtered
         // out at an earlier stage.
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn second_try_with_the_symbols_of_the_first() {
+        for s in ["integrate(cos(x)/x, x)", "integrate(tan(1/x), x)"] {
+            let e = crate::sympify::sympify_str(s, true);
+            assert!(!e.is_zero().unwrap_or(false), "{s}");
+        }
     }
 }
