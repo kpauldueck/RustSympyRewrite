@@ -596,6 +596,62 @@ fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
     Obj::Bool(pa.len() == pb.len())
 }
 
+/// The error of a function that asks its first argument for an attribute of
+/// expressions, before it is sympified or without that, where this is a
+/// Python object that has no such attribute.
+fn no_expression(target: &str, args: &Args) -> Option<(ErrorKind, String)> {
+    let first = args.pos.first()?;
+    if !matches!(
+        first,
+        Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Bool(_)
+    ) {
+        return None;
+    }
+    let list = matches!(first, Obj::List(_));
+    let text = matches!(first, Obj::Str(_));
+    let truthy = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
+    let name = match target {
+        "sympy.simplify.gammasimp.gammasimp" | "sympy.simplify.combsimp.combsimp" => "rewrite",
+        "sympy.simplify.radsimp.radsimp" => "func",
+        "sympy.calculus.util.periodicity" => "subs",
+        // (str has a method of that name, for texts)
+        "sympy.core.function.expand_log"
+            if args.pos.len() < 4 && !args.kw.iter().any(|(n, _)| n == "factor") =>
+        {
+            "replace"
+        }
+        "sympy.simplify.simplify.besselsimp" => "replace",
+        "sympy.simplify.powsimp.powdenest" if truthy("force") => "atoms",
+        "sympy.simplify.powsimp.powdenest" if list || matches!(first, Obj::None) => "xreplace",
+        "sympy.simplify.simplify.nsimplify" if list => "xreplace",
+        "sympy.simplify.simplify.separatevars" if list => "free_symbols",
+        "sympy.simplify.sqrtdenest.sqrtdenest" if list => "expand",
+        "sympy.core.function.expand_func"
+        | "sympy.core.function.expand_trig"
+        | "sympy.core.function.expand_mul"
+        | "sympy.core.function.expand_complex"
+        | "sympy.core.function.expand"
+            if list =>
+        {
+            "expand"
+        }
+        "sympy.functions.elementary.complexes.polarify" if list => "is_polar",
+        "sympy.functions.elementary.complexes.unpolarify" if list => "subs",
+        "sympy.simplify.radsimp.collect" if list => "is_Add",
+        "sympy.simplify.simplify.simplify" if list => "replace",
+        "sympy.simplify.ratsimp.ratsimp" if list => "is_Number",
+        "sympy.core.evalf.N" if list || matches!(first, Obj::None) => "evalf",
+        _ => return None,
+    };
+    if text && name == "replace" {
+        let what = "replace() argument 1 must be str, not function";
+        return Some((ErrorKind::TypeError, what.to_string()));
+    }
+    let class = type_name(first);
+    let what = format!("'{class}' object has no attribute '{name}'");
+    Some((ErrorKind::AttributeError, what))
+}
+
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
 pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -615,6 +671,9 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     if let Some(k) = super::routes_matrices::kind_call(target, &args) {
         return Ok(k);
+    }
+    if let Some((kind, what)) = no_expression(target, &args) {
+        raise(kind, what);
     }
     if target.starts_with("sympy.matrices.") {
         return super::matobj::call_function(target, args)

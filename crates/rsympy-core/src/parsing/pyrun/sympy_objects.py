@@ -1,6 +1,7 @@
 # Objects of SymPy to which code around it adds something, or gives functions
 # of its own. `library.rs` runs this file and takes the names from it.
 import re
+from collections import OrderedDict
 from functools import wraps
 from sympy import *
 from sympy.combinatorics import Permutation
@@ -13,6 +14,93 @@ from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_register_err
 # sympy.core.power
 power = Dispatcher("power")
 power.add((object, object), Pow)
+
+
+# sympy.core.containers
+class MutableSet:
+    # (what collections.abc.MutableSet adds)
+    def _from_iterable(self, it):
+        return type(self)(it)
+
+    def __le__(self, other):
+        return len(self) <= len(other) and all(elem in other for elem in self)
+
+    def __lt__(self, other):
+        return len(self) < len(other) and self.__le__(other)
+
+    def __ge__(self, other):
+        return len(self) >= len(other) and all(elem in self for elem in other)
+
+    def __gt__(self, other):
+        return len(self) > len(other) and self.__ge__(other)
+
+    def __eq__(self, other):
+        return len(self) == len(other) and self.__le__(other)
+
+    def __and__(self, other):
+        return self._from_iterable(value for value in other if value in self)
+
+    def __or__(self, other):
+        return self._from_iterable([e for s in (self, other) for e in s])
+
+    def __sub__(self, other):
+        return self._from_iterable(value for value in self if value not in other)
+
+    def __xor__(self, other):
+        return (self - other) | (other - self)
+
+    def isdisjoint(self, other):
+        return not any(value in self for value in other)
+
+    def remove(self, value):
+        if value not in self:
+            raise KeyError(value)
+        self.discard(value)
+
+    def clear(self):
+        while len(self):
+            self.pop()
+
+
+class OrderedSet(MutableSet):
+    def __init__(self, iterable=None):
+        if iterable:
+            self.map = OrderedDict((item, None) for item in iterable)
+        else:
+            self.map = OrderedDict()
+
+    def __len__(self):
+        return len(self.map)
+
+    def __contains__(self, key):
+        return key in self.map
+
+    def add(self, key):
+        self.map[key] = None
+
+    def discard(self, key):
+        self.map.pop(key)
+
+    def pop(self, last=True):
+        return self.map.popitem(last=last)[0]
+
+    def __iter__(self):
+        yield from self.map.keys()
+
+    def __repr__(self):
+        if not self.map:
+            return '%s()' % (self.__class__.__name__,)
+        return '%s(%r)' % (self.__class__.__name__, list(self.map.keys()))
+
+    def intersection(self, other):
+        return self.__class__([val for val in self if val in other])
+
+    def difference(self, other):
+        return self.__class__([val for val in self if val not in other])
+
+    def update(self, iterable):
+        for val in iterable:
+            self.add(val)
 
 
 # sympy.core.operations

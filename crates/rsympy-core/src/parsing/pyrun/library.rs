@@ -325,6 +325,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.add" if name == "add" => OBJECTS,
         "sympy.core.mul" if name == "mul" => OBJECTS,
         "sympy.core.operations" if name == "AssocOpDispatcher" => OBJECTS,
+        "sympy.core.containers" if name == "OrderedSet" => OBJECTS,
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
         "sympy.strategies.util" | "sympy.strategies.traverse"

@@ -2196,6 +2196,7 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     if [
         "sympy.sets.sets.Set._infimum_key",
         "sympy.core.logic.Logic.fromstring",
+        "sympy.sets.ordinals.Ordinal.convert",
     ]
     .contains(&path.as_str())
     {
@@ -2245,6 +2246,10 @@ pub(super) fn call_class_method(
 fn singleton(name: &str) -> Obj {
     if let Some(made) = super::pyrun::singleton(name) {
         return made;
+    }
+    if name == "_classes_to_install" {
+        // (every class of it is made while SymPy is imported)
+        return Obj::dict(vec![]);
     }
     Obj::Expr(match name {
         "Zero" => s::zero(),
