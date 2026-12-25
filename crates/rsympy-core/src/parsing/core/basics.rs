@@ -157,7 +157,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     Obj::Str(k) => k.to_string(),
                     _ => type_error("attribute name must be string"),
                 };
-                let own = d.borrow().iter().map(|(k, v)| (name_of(k), v.clone())).collect();
+                let own = d
+                    .borrow()
+                    .iter()
+                    .map(|(k, v)| (name_of(k), v.clone()))
+                    .collect();
                 super::super::pyrun::classes::made(name, bases.to_vec(), own)
             }
             _ => return Err(args),

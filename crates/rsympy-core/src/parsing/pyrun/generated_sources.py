@@ -1365,10 +1365,6 @@ def CoordSystem__connect_to(self, to_sys, from_coords, to_exprs, inverse=True, f
         to_sys.transforms[self] = self._inv_transf(from_coords, to_exprs)
     if fill_in_gaps:
         self._fill_gaps_in_transformations()
-#: sympy.external.ntheory
-import mpmath.libmp as mlib
-def factorial(x):
-    return int(mlib.ifac(int(x)))
 #: sympy.functions.elementary.trigonometric
 def ReciprocalTrigonometricFunction___calculate_reciprocal(self, method_name, *args, **kwargs):
     t = self._call_reciprocal(method_name, *args, **kwargs)

@@ -292,7 +292,9 @@ impl ReprPrinter {
                 printers::text(&self.object(), x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class")
             }
-            Obj::Other(crate::parsing::Obj::Inst(i)) if i.path().starts_with(super::others::WILD) => {
+            Obj::Other(crate::parsing::Obj::Inst(i))
+                if i.path().starts_with(super::others::WILD) =>
+            {
                 let name = super::obj_from_py(&i.get("name")).py_repr();
                 format!("{}({name})", i.class_name())
             }

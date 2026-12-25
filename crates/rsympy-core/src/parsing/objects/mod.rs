@@ -1402,8 +1402,14 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
         // _WildAbstract.__str__
-        Obj::Inst(i) if i.path().starts_with("sympy.utilities.matchpy_connector.Wild") => {
-            py_str(&i.get("name"), false)
+        Obj::Inst(i)
+            if i.path()
+                .starts_with("sympy.utilities.matchpy_connector.Wild") =>
+        {
+            match i.get("name") {
+                Obj::Str(name) => name.to_string(),
+                _ => unreachable!("its name is a text"),
+            }
         }
         Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),

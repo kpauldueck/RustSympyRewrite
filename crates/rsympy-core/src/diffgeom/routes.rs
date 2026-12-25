@@ -438,7 +438,9 @@ fn system_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let transf = dispatch::subscript(&known.base(), &expr(sys));
             let part = |i: i64| dispatch::subscript(&transf, &Obj::Int(i.into()));
             let from = dispatch::iterate(&part(0)).into_iter();
-            let pairs = from.zip(c.flat()).map(|(a, b)| Obj::tuple(vec![a, expr(b)]));
+            let pairs = from
+                .zip(c.flat())
+                .map(|(a, b)| Obj::tuple(vec![a, expr(b)]));
             dispatch::method(&part(1), "subs", vec![Obj::list(pairs.collect())], vec![])
         }
         "jacobian" | "jacobian_matrix" | "jacobian_determinant" => {

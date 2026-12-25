@@ -1488,6 +1488,10 @@ fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
     // bit_scan1(x, n=0): abs(x >> n)
     let scan = |x: &Int, n: u64| nt::bit_scan1(&(x >> n)).map(|i| i + n);
     Ok(match (name, v.as_slice()) {
+        ("factorial", [x]) if x.as_u64().is_some_and(|n| n < 100_000) => {
+            let n = x.as_u64().expect("checked") as usize;
+            int(crate::combinatorics::perm::factorial(n))
+        }
         ("bit_scan1" | "bit_scan0", [x, rest @ ..]) if rest.len() < 2 => {
             let n = match rest.first().map_or(Some(0), Int::as_u64) {
                 Some(n) if n < 1 << 20 => n,

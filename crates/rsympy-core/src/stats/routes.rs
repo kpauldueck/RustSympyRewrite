@@ -94,6 +94,8 @@ pub(crate) static AREA: Area = Area {
     ..Area::NONE
 };
 
+const PROCESS: &str = "sympy.stats.stochastic_process_types.StochasticProcess";
+
 /// The methods of the classes of `sympy.stats`.
 const METHODS: [&str; 41] = [
     "absorbing_probabilities",
@@ -557,7 +559,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
             }
             "sample_stochastic_process"
                 if matches!(args.pos.as_slice(), [Obj::Expr(e)] if args.kw.is_empty()
-                    && !e.is_instance("sympy.stats.stochastic_process_types.StochasticProcess")) =>
+                    && !e.is_instance(PROCESS)) =>
             {
                 raise(
                     ErrorKind::ValueError,
@@ -567,8 +569,13 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
             "sample_stochastic_process" if args.pos.len() == 1 && args.kw.is_empty() => {
                 process_sample(&sympify_expr(&args.pos[0]))
             }
-            "sample" | "sample_iter" | "sampling_P" | "sampling_E" | "sampling_density"
-            | "sample_iter_lambdify" | "sample_iter_subs" => sampled(&args, name),
+            "sample"
+            | "sample_iter"
+            | "sampling_P"
+            | "sampling_E"
+            | "sampling_density"
+            | "sample_iter_lambdify"
+            | "sample_iter_subs" => sampled(&args, name),
             "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
             _ => return construct(target, args),
         });
@@ -929,6 +936,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     ops.compute_moment_generating_function(e, &x, &kw)
                 })
             }
+            "sample" if e.is_instance(PROCESS) && args.pos.is_empty() => process_sample(e),
             "sample" => sampled(&args, name),
             _ => return Err(args),
         });
@@ -937,6 +945,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         let ([evaluate], kw) = bind_kwargs(&mut args, ["evaluate"], 0);
         let a = rv::density_doit(e, flag(evaluate, true), &kw);
         return Ok(density_answer(e.arg(0), a));
+    }
+    if name == "sample" && e.is_instance(PROCESS) && args.pos.is_empty() {
+        return Ok(process_sample(e));
     }
     if rv::is_distribution(e) && name == "sample" {
         sampled(&args, name);

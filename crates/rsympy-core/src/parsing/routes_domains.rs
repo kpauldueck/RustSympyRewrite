@@ -931,6 +931,9 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Obj {
         },
         // (`IPolys` of sympy.polys.compatibility)
         "to_dense" => super::poly_dense::dense_list(r, one(pos)),
+        "from_dense" if matches!(one(pos), Obj::Int(_)) => {
+            type_error("object of type 'int' has no len()")
+        }
         "from_dense" => poly_elem(r.from_dense(&super::poly_dense::ring_poly(r, one(pos)))),
         "from_expr" => poly_elem(domains::ring_from_expr(r, &sympify_expr(one(pos)))),
         "domain_new" => elem(&r.domain, convert(&r.domain, one(pos))),

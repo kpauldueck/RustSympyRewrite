@@ -46,7 +46,6 @@ HELPERS = {
     "sympy.core.parameters": "distribute",
     "sympy.crypto.crypto": "NonInvertibleCipherWarning",
     "sympy.diffgeom.diffgeom": "dummyfy",
-    "sympy.external.ntheory": "factorial",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
     "sympy.integrals.intpoly": "plot_polynomial",
