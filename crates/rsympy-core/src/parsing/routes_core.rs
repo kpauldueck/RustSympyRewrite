@@ -386,6 +386,7 @@ fn iterable(o: &Obj) -> Option<Vec<Obj>> {
         | Obj::UndefFunction(_) => None,
         Obj::Entry(e) if eval::basic_class(e).is_some() => None,
         o if let Some(v) = super::core::held::parts(o) => Some(v),
+        o if let Some(v) = super::pyrun::classes::basic_args(o) => Some(v),
         o if super::objects::as_finite_set(o).is_some() => Some(dispatch::iterate(o)),
         o => not_ported(format!("the items of a {}", type_name(o))),
     }

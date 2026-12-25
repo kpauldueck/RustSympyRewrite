@@ -1,0 +1,13 @@
+# Programs get a fixed address. Otherwise the loader rewrites megabytes of
+# tables at every start, and the tables stay in memory for each process of its
+# own. The setting reaches macros of other crates too, which it would break: we
+# have none (`cargo tree --workspace -e all`). A program elsewhere that uses
+# these crates keeps the defaults of Rust; see docs/PERFORMANCE.md. RUSTFLAGS
+# replaces it. The examples in the documentation have to be built the same way.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-Crelocation-model=static"]
+rustdocflags = ["-Crelocation-model=static"]
+
+[target.aarch64-unknown-linux-gnu]
+rustflags = ["-Crelocation-model=static"]
+rustdocflags = ["-Crelocation-model=static"]

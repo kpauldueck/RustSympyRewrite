@@ -26,16 +26,22 @@ use super::objects;
 use super::pyobj::Obj;
 use super::routes_gaps;
 use crate::expr::NameMap;
+use crate::places::{Places, places};
 use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
-static BY_TARGET: LazyLock<NameMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
-    BUILTINS
-        .iter()
-        .chain(DEFAULT_GLOBALS)
-        .map(|e| (e.target, e))
-        .collect()
-});
+fn by_target(target: &str) -> Option<&'static NsEntry> {
+    static PLACES: Places<4096> =
+        places!(4096; i < BUILTINS.len() + DEFAULT_GLOBALS.len() => entry(i).target);
+    PLACES.find(target, |i| entry(i).target).map(entry)
+}
+
+const fn entry(i: usize) -> &'static NsEntry {
+    match i.checked_sub(BUILTINS.len()) {
+        None => &BUILTINS[i],
+        Some(i) => &DEFAULT_GLOBALS[i],
+    }
+}
 
 /// Entries made for names outside the tables; one for each name.
 static OTHERS: LazyLock<Mutex<NameMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
@@ -57,7 +63,7 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.parsing.sympy_parser.standard_transformations" => {
             return super::pyfunc::named(&super::STANDARD_TRANSFORMATIONS);
         }
-        _ => BY_TARGET.get(target).copied(),
+        _ => by_target(target),
     };
     if let Some(e) = known {
         return Obj::from_entry(e);
@@ -167,6 +173,13 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
     if name == "__hash__" && args.is_empty() && matches!(obj, Obj::Expr(_)) {
         return eval::call(&object("builtins.hash", false), vec![obj.clone()], vec![]);
     }
+    if let Obj::Entry(e) = obj
+        && name == "mro"
+        && args.is_empty()
+        && let Some(v) = super::members::line_of(e.target, name)
+    {
+        return v;
+    }
     if matches!(obj, Obj::Printer(_)) || super::members::embedded(obj, name).is_some() {
         return eval::call(&eval::getattr(obj, name), args, kwargs);
     }
@@ -176,6 +189,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
             pos: args,
             kw: kwargs,
         };
+        super::signatures::check_method(obj, name, &args);
         match areas::method(obj, name, args) {
             Ok(v) => return v,
             Err(args) => (args.pos, args.kw),
@@ -480,6 +494,11 @@ fn fixed_hash(o: &Obj) -> Option<u64> {
 /// of ints or of tuples of them; of all others the order depends on the
 /// hashes of strings, which are others in each process.
 fn set_order(items: &[Obj]) -> Vec<Obj> {
+    known_set_order(items).unwrap_or_else(|| items.to_vec())
+}
+
+/// The same, if the hashes of the items are known.
+pub(super) fn known_set_order(items: &[Obj]) -> Option<Vec<Obj>> {
     let int = |o: &Obj| match o {
         Obj::Int(i) => Some(i.clone()),
         Obj::Expr(e) if e.is_Integer() => Some(e.p()),
@@ -487,14 +506,12 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
     };
     let Some(ints) = items.iter().map(int).collect::<Option<Vec<_>>>() else {
         let hashes: Option<Vec<u64>> = items.iter().map(fixed_hash).collect();
-        return match hashes.and_then(|h| crate::py::py_set_order(&h)) {
-            Some(order) => order.into_iter().map(|i| items[i].clone()).collect(),
-            None => items.to_vec(),
-        };
+        let order = hashes.and_then(|h| crate::py::py_set_order(&h))?;
+        return Some(order.into_iter().map(|i| items[i].clone()).collect());
     };
     let set: crate::py::PyIntSet = ints.iter().cloned().collect();
     let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
-    set.iter().map(|i| items[at(i)].clone()).collect()
+    Some(set.iter().map(|i| items[at(i)].clone()).collect())
 }
 
 /// The first items of `for x in obj`, at most `limit`, and whether there

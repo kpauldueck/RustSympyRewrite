@@ -291,7 +291,7 @@ fn as_int(o: &Obj) -> i64 {
         o => index(o),
     };
     let Some(n) = n else {
-        raise(ErrorKind::ValueError, format!("{o:?} is not an integer"));
+        super::routes::not_an_integer(o);
     };
     match n.as_i64() {
         Some(i) if i.unsigned_abs() < 1 << 24 => i,
@@ -393,7 +393,10 @@ fn a2idx(o: &Obj, n: usize) -> usize {
     let i = i.as_i64().map(|i| if i < 0 { i + n as i64 } else { i });
     match i {
         Some(i) if (0..n as i64).contains(&i) => i as usize,
-        _ => raise(ErrorKind::IndexError, "Index out of range"),
+        _ => raise(
+            ErrorKind::IndexError,
+            format!("Index out of range: a[{o:?}]"),
+        ),
     }
 }
 
@@ -1329,7 +1332,7 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Obj {
     let n = n.as_i64().unwrap_or(i64::MAX);
     let len = m.len() as i64;
     if !(-len..len).contains(&n) {
-        raise(ErrorKind::IndexError, "Index out of range");
+        raise(ErrorKind::IndexError, "index out of range");
     }
     Obj::Expr(m.nth(n.rem_euclid(len) as usize))
 }

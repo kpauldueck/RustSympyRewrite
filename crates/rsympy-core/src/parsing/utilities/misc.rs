@@ -14,7 +14,7 @@ fn text(o: &Obj, what: &str) -> String {
 
 /// `as_int(n, strict=True)`.
 pub(crate) fn as_int(n: &Obj, strict: bool) -> Int {
-    let bad = || -> ! { value_error(format!("{n:?} is not an integer")) };
+    let bad = || -> ! { crate::parsing::routes::not_an_integer(n) };
     if strict {
         return match n {
             Obj::Bool(_) => bad(),

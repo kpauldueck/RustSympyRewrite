@@ -25,6 +25,7 @@ mod generated_grammar;
 mod generated_members;
 mod generated_namespace;
 mod generated_objects;
+mod generated_signatures;
 pub(crate) mod lambdify;
 mod lexer;
 mod mateig;
@@ -89,6 +90,7 @@ mod routes_special;
 mod routes_subresultants;
 mod routes_trig;
 mod routes_util;
+mod signatures;
 
 pub mod alike;
 pub mod ast;

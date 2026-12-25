@@ -189,7 +189,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }),
             }
         }
-        "sympy.core.traversal.use" | "sympy.simplify.traversaltools.use" => {
+        "sympy.core.traversal.use" => {
             let [e, func, level, more, kwargs] =
                 args.bind(["expr", "func", "level", "args", "kwargs"], 2);
             let func = func.expect("required");

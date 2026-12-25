@@ -39,11 +39,18 @@ thread_local! {
     /// Whether an expression holds an object of a class derived from
     /// `Integer`: see [`number_node`].
     static NUMBERS: Cell<bool> = const { Cell::new(false) };
+    /// The objects and the names of their methods that [`inherited`] calls.
+    static PASSED: RefCell<Vec<(u64, String)>> = const { RefCell::new(Vec::new()) };
+    /// What `_hashable_content` of Python code gave for each class: see
+    /// [`content`].
+    static CONTENTS: RefCell<HashMap<u64, Vec<Vec<Obj>>>> = RefCell::default();
 }
 
 /// Lets go of the objects of the expressions made so far.
 pub(in crate::parsing) fn forget() {
     NUMBERS.set(false);
+    let contents = CONTENTS.with(|t| std::mem::take(&mut *t.borrow_mut()));
+    drop(contents);
     predicates::forget();
     let named = NAMED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(named);
@@ -179,6 +186,11 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
     })
 }
 
+/// Whether objects of `c` have nodes.
+pub(super) fn has_node(c: &Rc<PyClass>) -> bool {
+    node_class(c).is_some()
+}
+
 /// The facts among the attributes of the class: `is_real = True`, ...
 fn class_facts(c: &Rc<PyClass>, base: C) -> Kb {
     let mut facts: Vec<(Fact, Option<bool>)> = Vec::new();
@@ -310,6 +322,24 @@ pub(super) fn held_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     Some(Obj::Expr(e))
 }
 
+/// A number for what `_hashable_content` gives, if Python code defines it:
+/// the same for equal ones.
+fn content(i: &Rc<Instance>, c: &Rc<PyClass>) -> u64 {
+    if classes::own_attribute(c, "_hashable_content").is_none() {
+        return 0;
+    }
+    let class = Rc::as_ptr(c) as *const u8 as u64;
+    let v = derived::own_content(c, &Obj::Inst(i.clone())).unwrap_or_default();
+    let known = CONTENTS.with(|t| t.borrow().get(&class).cloned().unwrap_or_default());
+    let same =
+        |x: &Vec<Obj>| x.len() == v.len() && x.iter().zip(&v).all(|(a, b)| eval::py_eq(a, b));
+    let at = known.iter().position(same).unwrap_or_else(|| {
+        CONTENTS.with(|t| t.borrow_mut().entry(class).or_default().push(v.clone()));
+        known.len()
+    });
+    at as u64 + 1
+}
+
 fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
     NAMED.with(|t| {
         t.borrow_mut().entry(i.id).or_insert_with(|| i.clone());
@@ -319,6 +349,7 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base: cls,
+        content: content(i, c),
     };
     let kb = class_facts(c, cls);
     if cls == C::Symbol {
@@ -369,6 +400,7 @@ pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base,
+        content: 0,
     })))
 }
 
@@ -388,15 +420,49 @@ pub(in crate::parsing) fn class_of_function(p: &PythonObject) -> Obj {
 
 /// What the class of the node defines in Python code under this name.
 pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
-    e.python().is_some()
+    e.python().is_some_and(|p| !is_passed(p, name))
         && object(e)
             .and_then(|o| classes::class_of(&o))
             .is_some_and(|c| classes::own_attribute(&c, name).is_some())
 }
 
+/// Whether [`inherited`] looks past what Python code defines as `name`.
+fn is_passed(p: &PythonObject, name: &str) -> bool {
+    PASSED.with(|t| {
+        t.borrow()
+            .iter()
+            .any(|(id, n)| *id == p.object && n == name)
+    })
+}
+
+/// What `f` makes of the node of the object, which has none of Python code's
+/// `name` for so long: `super().name`.
+pub(super) fn inherited(me: &Obj, name: &str, f: impl FnOnce(&Obj) -> Obj) -> Obj {
+    if let ("_hashable_content", Obj::Inst(i)) = (name, me) {
+        if classes::class_of(me).and_then(|c| node_class(&c)) == Some(C::Symbol) {
+            not_ported("Symbol._hashable_content");
+        }
+        return Obj::tuple(i.args());
+    }
+    struct Passed;
+    impl Drop for Passed {
+        fn drop(&mut self) {
+            PASSED.with(|t| t.borrow_mut().pop());
+        }
+    }
+    let e = node(me).expect("asked before");
+    let id = e.python().expect("a node of a Python object").object;
+    PASSED.with(|t| t.borrow_mut().push((id, name.to_string())));
+    let _passed = Passed;
+    let v = f(&Obj::Expr(e));
+    plain(&v).unwrap_or(v)
+}
+
 /// The attribute `name` that Python code gives the class of the node.
 pub(crate) fn own_value(e: &Expr, name: &str) -> Option<Obj> {
-    e.python()?;
+    if is_passed(e.python()?, name) {
+        return None;
+    }
     classes::own_attribute(&classes::class_of(&object(e)?)?, name)
 }
 
@@ -602,8 +668,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     };
     if let (Some(x), Some(y)) = (as_node(a), as_node(b))
         && (x.python().is_some() || y.python().is_some())
-        && !has_own(&x, "__eq__")
-        && !has_own(&y, "__eq__")
+        && !["__eq__", "_hashable_content"]
+            .iter()
+            .any(|n| has_own(&x, n) || has_own(&y, n))
     {
         return Some(x == y);
     }
@@ -710,13 +777,14 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
     if !has_own(e, "_latex") {
         return None;
     }
-    if exp.is_some() {
-        not_ported("_latex with an exponent");
-    }
     LATEX.with(|t| t.borrow_mut().push(p.clone()));
     // (without settings: `latex_printed` answers for it)
     let printer = Obj::Printer(PrinterObj::new(LATEX_PRINTER, None));
-    let v = crate::error::catch(|| own_call(e, "_latex", vec![printer]));
+    let kw = exp.map(|t| ("exp".to_string(), Obj::str(t)));
+    let v = crate::error::catch(|| {
+        let f = object(e).and_then(|o| classes::attribute(&o, "_latex"));
+        f.map(|f| eval::call(&f, vec![printer], kw.into_iter().collect()))
+    });
     LATEX.with(|t| t.borrow_mut().pop());
     match v {
         Ok(Some(Obj::Str(t))) => Some(t.to_string()),

@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use rsympy_mpf::Mpf;
 use rsympy_num::{Int, Rational};
@@ -164,11 +164,14 @@ pub struct PythonObject {
     pub object: u64,
     /// The class of SymPy that it derives from.
     pub base: ClassId,
+    /// Tells objects apart that a `_hashable_content` of Python code does; 0
+    /// if there is none.
+    pub content: u64,
 }
 
 impl PartialEq for PythonObject {
     fn eq(&self, other: &PythonObject) -> bool {
-        self.class == other.class
+        self.class == other.class && self.content == other.content
     }
 }
 
@@ -557,12 +560,16 @@ impl Node {
 const _: () = assert!(size_of::<Node>() <= 80);
 
 /// The class-level `default_assumptions` of each class, as a KB.
-static CLASS_DEFAULTS: LazyLock<[Kb; NUM_CLASSES]> = LazyLock::new(|| {
-    std::array::from_fn(|i| {
+static CLASS_DEFAULTS: [Kb; NUM_CLASSES] = {
+    let mut all = [Kb::EMPTY; NUM_CLASSES];
+    let mut i = 0;
+    while i < NUM_CLASSES {
         let c = &CLASSES[i];
-        Kb::from_masks(c.default_known, c.default_true, c.default_none)
-    })
-});
+        all[i] = Kb::from_masks(c.default_known, c.default_true, c.default_none);
+        i += 1;
+    }
+    all
+};
 
 pub(crate) fn class_defaults(cls: ClassId) -> Kb {
     CLASS_DEFAULTS[cls as usize]

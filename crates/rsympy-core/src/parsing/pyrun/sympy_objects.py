@@ -485,3 +485,50 @@ def MonomialOps__lcm(self):
 
 def MonomialOps__gcd(self):
     return lambda A, B: tuple([a if a <= b else b for a, b in zip(A, B)])
+
+
+# sympy.core.cache
+def _imported(module, name):
+    names = {}
+    exec(f"from {module} import {name}", names)
+    return names[name]
+
+
+def lazy_function(module : str, name : str):
+    func = None
+
+    def _get_function():
+        nonlocal func
+        if func is None:
+            func = _imported(module, name)
+        return func
+
+    # The metaclass is needed so that help() shows the docstring
+    class LazyFunctionMeta(type):
+        @property
+        def __doc__(self):
+            docstring = _get_function().__doc__
+            docstring += f"\n\nNote: this is a {self.__class__.__name__} wrapper of '{module}.{name}'"
+            return docstring
+
+    class LazyFunction(metaclass=LazyFunctionMeta):
+        def __call__(self, *args, **kwargs):
+            # inline get of function for performance gh-23832
+            nonlocal func
+            if func is None:
+                func = _imported(module, name)
+            return func(*args, **kwargs)
+
+        @property
+        def __doc__(self):
+            docstring = _get_function().__doc__
+            docstring += f"\n\nNote: this is a {self.__class__.__name__} wrapper of '{module}.{name}'"
+            return docstring
+
+        def __str__(self):
+            return _get_function().__str__()
+
+        def __repr__(self):
+            return f"<{__class__.__name__} object at 0x{id(self):x}>: wrapping '{module}.{name}'"
+
+    return LazyFunction()

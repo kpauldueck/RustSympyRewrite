@@ -114,6 +114,13 @@ pub fn decompogen(f: &Expr, symbol: &Expr) -> Vec<Expr> {
     if let [g] = gens.as_slice()
         && g != symbol
     {
+        if g == f {
+            // (such as a Derivative: the same call again and again)
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
         let mut out = vec![f.subs(g, symbol)];
         out.extend(decompogen(g, symbol));
         return out;
