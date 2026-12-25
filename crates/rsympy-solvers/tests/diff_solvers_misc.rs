@@ -74,7 +74,7 @@ fn text(o: &Obj) -> String {
         Obj::Int(i) => format!("Integer({i})"),
         Obj::Tuple(v) => format!("({})", join(v)),
         Obj::List(v) => format!("({})", join(&v.borrow())),
-        Obj::Set(v) => set(v),
+        Obj::Set(v) => set(&v.to_vec()),
         Obj::Dict(d) => dict(&d.borrow()),
         Obj::None => "None".to_string(),
         Obj::Bool(b) => if *b { "True" } else { "False" }.to_string(),

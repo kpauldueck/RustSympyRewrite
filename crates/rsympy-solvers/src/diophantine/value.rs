@@ -3,7 +3,6 @@
 
 use std::cmp::Ordering;
 use std::fmt;
-use std::rc::Rc;
 
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;

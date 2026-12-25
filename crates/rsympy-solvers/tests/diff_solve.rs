@@ -47,7 +47,7 @@ fn text(o: &Obj) -> String {
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
         Obj::Tuple(v) => format!("({})", all(v).join(", ")),
         Obj::Set(v) => {
-            let mut v = all(v);
+            let mut v = all(&v.to_vec());
             v.sort();
             format!("{{{}}}", v.join(", "))
         }

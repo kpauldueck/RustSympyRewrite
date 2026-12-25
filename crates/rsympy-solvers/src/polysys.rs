@@ -1,7 +1,5 @@
 //! `sympy.solvers.polysys`: systems of polynomial equations.
 
-use std::rc::Rc;
-
 use rsympy_core::compare::{SortKey, default_sort_key, key_lt, py_sort_by, py_sort_by_reverse};
 use rsympy_core::error::{ErrorKind, catch, not_ported, raise, reraise};
 use rsympy_core::expr::Expr;
