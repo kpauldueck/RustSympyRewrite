@@ -647,7 +647,7 @@ impl Parser<'_> {
                                 unreachable!("a list")
                             };
                             self.expect(b')');
-                            return Val::Obj(Obj::Set(Rc::new(items.borrow().clone())));
+                            return Val::Obj(Obj::set(items.borrow().clone()));
                         }
                         "FrozenSet_" => {
                             self.expect(b'(');
@@ -655,7 +655,7 @@ impl Parser<'_> {
                                 unreachable!("a list")
                             };
                             self.expect(b')');
-                            return Val::Obj(Obj::FrozenSet(Rc::new(items.borrow().clone())));
+                            return Val::Obj(Obj::frozenset(items.borrow().clone()));
                         }
                         "Cycle_" => {
                             self.expect(b'(');

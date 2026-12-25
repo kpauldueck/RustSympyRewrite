@@ -16,7 +16,7 @@ fn first(v: &Vector) -> Obj {
     match v.params["kind"].as_str() {
         None => to_obj(&v.args[0]),
         Some("set") => match to_obj(&v.args[0]) {
-            Obj::Tuple(items) => Obj::Set(items),
+            Obj::Tuple(items) => Obj::set(items.to_vec()),
             other => panic!("{other:?} as a set"),
         },
         Some("undef") => Obj::UndefFunction(

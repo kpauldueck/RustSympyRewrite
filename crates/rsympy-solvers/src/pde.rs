@@ -868,7 +868,8 @@ fn check_route(args: &mut Args) -> Obj {
     let sol = sol.expect("required");
     let items: Vec<Expr> = match &sol {
         Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
-        Obj::Tuple(t) | Obj::Set(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Set(t) => t.iter().map(sympify_expr).collect(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
         Obj::Expr(e) => return check_obj(checkpdesol(&pde, e, func.as_ref(), solve_for_func)),
         o => not_ported(format!("checkpdesol with a {}", type_name(o))),

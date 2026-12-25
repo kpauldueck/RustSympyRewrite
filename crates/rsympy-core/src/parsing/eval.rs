@@ -13,7 +13,7 @@ use rsympy_poly::Dom;
 
 use crate::construct::raw;
 use crate::containers;
-use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Expr};
 use crate::facts::Fact;
 use crate::functions::{self, head};
@@ -33,8 +33,8 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
-use super::pydict::{Keys, PyDict};
-use super::pyobj::Obj;
+use super::pydict::PyDict;
+use super::pyobj::{Obj, PySet};
 use super::pyrun::PyObj;
 use super::pyrun::library::{StandardNumber, standard_number};
 use super::routes;
@@ -394,70 +394,24 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
-        let mut of = of.filter(|_| !in_module);
-        if let Some((Obj::Set(items), name)) = &mut of
+        let of = of.filter(|_| !in_module);
+        // printer.reserved_words.add(...)
+        if let Some((Obj::Set(items), name)) = &of
             && kwargs.is_empty()
-            && SET_CHANGES.contains(&name.as_str())
+            && matches!(name.as_str(), "add" | "update")
         {
             let place = node.child("func").borrow().child("value");
             let place = place.borrow();
-            if place.kind == Kind::Name {
-                // (it holds the set too)
-                drop(func);
-                // the variable and `of`: nothing else sees the change
-                if std::rc::Rc::strong_count(items) != 2 {
-                    not_ported(format!("set.{name}() of a set with two names"));
-                }
-                let id = place.get("id").str().expect("Name.id");
-                let plain = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Str(_) | Obj::Expr(_));
-                if name == "add"
-                    && let [x] = args.as_slice()
-                    && plain(x)
-                    && items.iter().all(plain)
-                {
-                    if !items.iter().any(|y| py_eq(x, y)) {
-                        // (the set is `of`'s alone while it grows)
-                        if !self.names.change(id, Obj::None) {
-                            not_ported("set.add() here");
-                        }
-                        std::rc::Rc::make_mut(items).push(x.clone());
-                        self.names.change(id, Obj::Set(items.clone()));
-                    }
-                    return Obj::None;
-                }
-                let (left, answer) = change_set(items, name, &args);
-                if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
-                    return answer;
-                }
-                not_ported(format!("set.{name}() here"));
-            }
-            // self._seen.add(...)
-            if place.kind == Kind::Attribute
-                && place.child("value").borrow().kind == Kind::Name
-                && let Obj::Inst(i) = self.eval(&place.child("value"))
-                && let Some(Obj::Set(held)) = place.get("attr").str().and_then(|a| i.find(a))
-                && std::rc::Rc::ptr_eq(&held, items)
-            {
-                drop(held);
-                drop(func);
-                // the attribute and `of`
-                if std::rc::Rc::strong_count(items) != 2 {
-                    not_ported(format!("set.{name}() of a set with two names"));
-                }
-                let (left, answer) = change_set(items, name, &args);
-                let attr = place.get("attr").str().expect("Attribute.attr");
-                i.set(attr, Obj::Set(std::rc::Rc::new(left)));
-                return answer;
-            }
-            // printer.reserved_words.add(...)
             if place.kind == Kind::Attribute
                 && place.get("attr").str() == Some("reserved_words")
-                && matches!(name.as_str(), "add" | "update")
                 && place.child("value").borrow().kind == Kind::Name
                 && let Obj::Printer(p) = self.eval(&place.child("value"))
             {
-                let (all, answer) = change_set(items, name, &args);
-                let words = all.iter().filter(|w| !items.iter().any(|x| py_eq(x, w)));
+                let before = items.copy();
+                let args = Args::new(args, vec![]);
+                let answer =
+                    super::dispatch::method(&Obj::Set(items.clone()), name, args.pos, args.kw);
+                let words = items.iter().filter(|w| !before.has(w));
                 let words = words.map(|w| match w {
                     Obj::Str(w) => w.to_string(),
                     _ => not_ported("a reserved word that is no string"),
@@ -613,6 +567,7 @@ fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
             type_error("argument after ** must be a mapping")
         }
         Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
+        Obj::Py(o) if let Some(Obj::Dict(d)) = o.builtin() => d.borrow().to_vec(),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
@@ -624,6 +579,9 @@ pub fn check_hashable(o: &Obj) {
             type_error(format!("unhashable type: '{}'", type_name(o)))
         }
         Obj::Tuple(t) => t.iter().for_each(check_hashable),
+        Obj::Inst(_) if super::pyrun::unhashable(o) => {
+            type_error(format!("unhashable type: '{}'", type_name(o)))
+        }
         Obj::Entry(e) if !is_opaque(e) => not_ported(format!("hash() of {}", e.target)),
         _ => {}
     }
@@ -632,7 +590,7 @@ pub fn check_hashable(o: &Obj) {
 /// `{a, b, ...}`.
 pub fn new_set(items: Vec<Obj>) -> Obj {
     items.iter().for_each(check_hashable);
-    Obj::Set(std::rc::Rc::new(super::pydict::distinct(items)))
+    Obj::set(super::pydict::distinct(items))
 }
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
@@ -996,9 +954,8 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
-            not_ported("Python string formatting and bytes concatenation")
-        }
+        (Kind::Add, Obj::Bytes(x), Obj::Bytes(y)) => return Obj::Bytes([&**x, y].concat().into()),
+        (Kind::Mod, Obj::Bytes(_), _) => not_ported("Python string formatting of bytes"),
         (Kind::Mult, _, _) => {
             if let Some(v) = repeat_sequence(a, b) {
                 return v;
@@ -1018,12 +975,10 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_)))
     {
         if let (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) = (a, b) {
-            let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let w = Keys::new(w);
+            let only = |v: &PySet, w: &PySet| -> Vec<Obj> {
                 v.iter().filter(|o| !w.has(o)).cloned().collect()
             };
-            let both = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let w = Keys::new(w);
+            let both = |v: &PySet, w: &PySet| -> Vec<Obj> {
                 v.iter().filter(|o| w.has(o)).cloned().collect()
             };
             let v = match op {
@@ -1035,11 +990,18 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             };
             // (of the class of the first)
             return match a {
-                Obj::Set(_) => Obj::Set(std::rc::Rc::new(v)),
-                _ => Obj::FrozenSet(std::rc::Rc::new(v)),
+                Obj::Set(_) => Obj::set(v),
+                _ => Obj::frozenset(v),
             };
         }
-        not_ported("operators on two dicts or sets");
+        if let (Kind::BitOr, Obj::Dict(x), Obj::Dict(y)) = (op, a, b) {
+            let mut all = x.borrow().clone();
+            for (k, v) in y.borrow().iter() {
+                all.put(k.clone(), v.clone());
+            }
+            return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(all)));
+        }
+        unsupported(op, a, b);
     }
     for o in [a, b] {
         match o {
@@ -1725,10 +1687,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     **x == **y
                 }
                 (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-                    let all = || {
-                        let y = Keys::new(y);
-                        x.iter().all(|a| y.has(a))
-                    };
+                    let all = || x.iter().all(|a| y.has(a));
                     x.len() == y.len() && all()
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
@@ -1769,6 +1728,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 {
                     true
                 }
+                // (their `__eq__` knows nothing of the others)
+                (
+                    Obj::Dict(_) | Obj::PyRange(..),
+                    Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::None,
+                )
+                | (
+                    Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::None,
+                    Obj::Dict(_) | Obj::PyRange(..),
+                ) => false,
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
@@ -1911,7 +1879,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
-            super::pydict::set_has(v, item)
+            v.has(item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -1949,9 +1917,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
-        Obj::Bytes(_) | Obj::PyRange(..) => {
-            not_ported(format!("membership in a {}", type_name(container)))
-        }
+        Obj::Bytes(b) => match item {
+            Obj::Bytes(t) => t.is_empty() || b.windows(t.len()).any(|w| w == &**t),
+            Obj::Int(i) => match i.as_i64().and_then(|i| u8::try_from(i).ok()) {
+                Some(i) => b.contains(&i),
+                None => raise(ErrorKind::ValueError, "byte must be in range(0, 256)"),
+            },
+            _ => not_ported("membership in a bytes"),
+        },
+        Obj::PyRange(..) => not_ported(format!("membership in a {}", type_name(container))),
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
             type_name(container)
@@ -2125,10 +2099,7 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             fail()
         }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-            let within = |x: &[Obj], y: &[Obj]| {
-                let y = Keys::new(y);
-                x.iter().all(|p| y.has(p))
-            };
+            let within = |x: &PySet, y: &PySet| x.iter().all(|p| y.has(p));
             Obj::Bool(match op {
                 CmpOp::Lt => x.len() < y.len() && within(x, y),
                 CmpOp::Le => within(x, y),
@@ -2334,7 +2305,8 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             .or_else(|| match obj {
                 Obj::Entry(e)
                     if e.kind == NsKind::Type
-                        && !name.starts_with("__")
+                        && (!name.starts_with("__")
+                            || (e.target, name) == ("builtins.object", "__setattr__"))
                         && super::members::is_function(e.target, name) =>
                 {
                     Some(Obj::Method(std::rc::Rc::new((
@@ -2369,47 +2341,6 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     }
 }
 
-/// The methods that change a set.
-const SET_CHANGES: [&str; 6] = ["add", "clear", "discard", "pop", "remove", "update"];
-
-/// The items of a set after `s.name(*args)`, and what the call gives.
-fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
-    let without = |x: &Obj| -> Vec<Obj> {
-        let other = items.iter().filter(|y| !py_eq(x, y));
-        other.cloned().collect()
-    };
-    match (name, args) {
-        ("add", [x]) => {
-            let all = items.iter().chain([x]).cloned().collect();
-            (super::dispatch::iterate(&new_set(all)), Obj::None)
-        }
-        ("clear", []) => (vec![], Obj::None),
-        ("discard", [x]) => (without(x), Obj::None),
-        ("remove", [x]) => {
-            let left = without(x);
-            if left.len() == items.len() {
-                raise(ErrorKind::KeyError, format!("{x:?}"));
-            }
-            (left, Obj::None)
-        }
-        ("pop", []) => match items {
-            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
-            [x, left @ ..] => {
-                if !left.is_empty() {
-                    needs_set_order("set.pop(): Python's set order");
-                }
-                (left.to_vec(), x.clone())
-            }
-        },
-        ("update", more) => {
-            let more = more.iter().flat_map(super::dispatch::iterate);
-            let all = items.iter().cloned().chain(more).collect();
-            (super::dispatch::iterate(&new_set(all)), Obj::None)
-        }
-        _ => type_error(format!("set.{name}() with another number of arguments")),
-    }
-}
-
 /// What follows the name of a property in the "method" that is the property
 /// itself, and in its `fget`.
 pub(super) const PROPERTY: &str = ".property";
@@ -2432,6 +2363,17 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     }
     if name == "set_global_settings" && super::printers::is_class(class) {
         return super::printers::set_global_settings(args);
+    }
+    if path == "builtins.object.__setattr__"
+        && let [o, Obj::Str(name), v] = args.pos.as_slice()
+        && super::pyrun::set_plain_attribute(o, name, v)
+    {
+        return Obj::None;
+    }
+    if matches!(&*path, "builtins.int.from_bytes" | "builtins.float.fromhex")
+        && let Some(v) = super::pyrun::made_from(name, &args)
+    {
+        return v;
     }
     if path == "builtins.str.maketrans" {
         return super::pyrun::make_translation(&args.pos);
@@ -2529,6 +2471,20 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
+/// Where a slice with step 1 begins.
+pub(super) fn slice_start(s: &(Obj, Obj, Obj), len: usize) -> usize {
+    match index(&s.0) {
+        None => 0,
+        Some(i) => {
+            let n = Int::from(len as i64);
+            let i = if i.is_negative() { &i + &n } else { i };
+            i.as_i64()
+                .unwrap_or(if i.is_negative() { 0 } else { i64::MAX })
+                .clamp(0, len as i64) as usize
+        }
+    }
+}
+
 pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
@@ -2611,7 +2567,15 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
         match i {
             Some(i) if (0..len as i64).contains(&i) => i as usize,
-            _ => raise(ErrorKind::IndexError, "index out of range"),
+            _ => raise(
+                ErrorKind::IndexError,
+                match obj {
+                    Obj::List(_) => "list index out of range",
+                    Obj::Tuple(_) => "tuple index out of range",
+                    Obj::Str(_) => "string index out of range",
+                    _ => "index out of range",
+                },
+            ),
         }
     };
     if let Obj::Slice(s) = idx {
@@ -2623,6 +2587,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
                 let t: Vec<char> = t.chars().collect();
                 return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
             }
+            Obj::Bytes(b) => return Obj::Bytes(slice_places(s, b.len()).map(|i| b[i]).collect()),
             Obj::PyRange(a, _, step) => {
                 let len = py_range_len(obj);
                 let places: Vec<usize> = slice_places(s, len).collect();
@@ -2684,7 +2649,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let i = pick(py_range_len(obj)) as i64;
             Obj::Int(Int::from(a + i * step))
         }
-        Obj::Bytes(_) => not_ported(format!("indexing a {}", type_name(obj))),
+        Obj::Bytes(b) => Obj::Int(Int::from(i64::from(b[pick(b.len())]))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
             subscript(&super::printers::precedence_table(), idx)

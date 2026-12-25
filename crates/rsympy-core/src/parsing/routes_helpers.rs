@@ -244,7 +244,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let found = meijer::exponents(&e, &x).into_iter();
             // (a power never has the exponent 1, and `x` gives a Python int)
             let item = |e: Expr| if e == s::one() { int(1) } else { expr(e) };
-            Obj::Set(Rc::new(found.map(item).collect()))
+            Obj::set(found.map(item).collect())
         }
         "integrals.meijerint._find_splitting_points" => {
             let [e, x] = args.bind(["expr", "x"], 2);

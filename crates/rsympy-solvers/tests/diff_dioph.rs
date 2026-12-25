@@ -67,7 +67,7 @@ fn plain(o: &Obj) -> Value {
         Obj::Str(s) => text(s),
         Obj::Tuple(v) => Value::Tuple(all(v)),
         Obj::List(v) => Value::List(all(&v.borrow())),
-        Obj::Set(v) => in_order(v, true),
+        Obj::Set(v) => in_order(&v.to_vec(), true),
         Obj::Dict(d) => {
             let d = d.borrow();
             Value::Dict(d.iter().map(|(k, v)| (plain(k), plain(v))).collect())
@@ -120,7 +120,7 @@ fn function(name: &str, args: &Value, kwargs: Vec<(String, Obj)>) -> Value {
     let f = dispatch::object(&format!("{module}.{name}"), false);
     let permute = !kwargs.is_empty();
     match dispatch::call(&f, args.iter().map(obj).collect(), kwargs) {
-        Obj::Set(v) if permute => in_order(&v, false),
+        Obj::Set(v) if permute => in_order(&v.to_vec(), false),
         o => plain(&o),
     }
 }

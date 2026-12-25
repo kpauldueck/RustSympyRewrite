@@ -2,8 +2,6 @@
 //! the answers are not SymPy objects: `polarify`, `conjuncts`,
 //! `Intersection._handle_finite_sets`, sets of things that are no sets, ...
 
-use std::rc::Rc;
-
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -34,11 +32,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.logic.boolalg.conjuncts" | "sympy.logic.boolalg.disjuncts" => {
             let [e] = args.bind(["expr"], 1);
             let e = sympified(e);
-            Obj::FrozenSet(Rc::new(exprs(if target.ends_with("conjuncts") {
+            Obj::frozenset(exprs(if target.ends_with("conjuncts") {
                 boolalg::conjuncts(&e)
             } else {
                 boolalg::disjuncts(&e)
-            })))
+            }))
         }
         "sympy.logic.boolalg.ITE"
             if args.pos.len() == 3
@@ -215,7 +213,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         }
         "is_Union" if e.is_a(Tag::Set) => Obj::Bool(e.is_cls(C::Union)),
         "_argset" if matches!(e.cls(), C::Union | C::Intersection) => {
-            Obj::FrozenSet(Rc::new(exprs(e.args().to_vec())))
+            Obj::frozenset(exprs(e.args().to_vec()))
         }
         _ => return None,
     })
