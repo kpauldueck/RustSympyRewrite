@@ -1,6 +1,7 @@
 //! `sympy/polys/matrices/ddm.py` and `dense.py`: dense matrices over a
 //! domain, a list of rows.
 
+use rsympy_poly::matrices as kernels;
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -186,6 +187,9 @@ impl Ddm {
     pub fn matmul(&self, b: &Ddm) -> Ddm {
         self.check("*", b, self.shape.1 == b.shape.0);
         let shape = (self.shape.0, b.shape.1);
+        if let Some(rows) = kernels::mul(&self.rows, &b.rows, &self.domain) {
+            return Ddm::new(rows, shape, &self.domain);
+        }
         let mut c = Ddm::zeros(shape, &self.domain);
         imatmul(&mut c.rows, &self.rows, &b.rows, &self.domain);
         c
@@ -226,6 +230,9 @@ impl Ddm {
     }
 
     pub fn rref(&self) -> (Ddm, Vec<usize>) {
+        if let Some((rows, pivots)) = kernels::rref(&self.rows, &self.domain) {
+            return (self.with(rows), pivots);
+        }
         let mut b = self.clone();
         let k = &self.domain;
         let pivots = irref(&mut b.rows, k, k.is_rr() || k.is_cc());
@@ -233,6 +240,9 @@ impl Ddm {
     }
 
     pub fn rref_den(&self) -> (Ddm, El, Vec<usize>) {
+        if let Some((rows, den, pivots)) = kernels::rref_den(&self.rows, &self.domain) {
+            return (self.with(rows), den, pivots);
+        }
         let mut b = self.clone();
         let (den, pivots) = irref_den(&mut b.rows, &self.domain);
         (b, den, pivots)
@@ -280,6 +290,9 @@ impl Ddm {
 
     pub fn det(&self) -> El {
         self.square("Determinant of non-square matrix");
+        if let Some(d) = kernels::det(&self.rows, &self.domain) {
+            return d;
+        }
         idet(&mut self.rows.clone(), &self.domain)
     }
 
@@ -419,6 +432,9 @@ impl Ddm {
 
     pub fn charpoly(&self) -> Vec<El> {
         self.square("Charpoly of non-square matrix");
+        if let Some(f) = kernels::charpoly(&self.rows, &self.domain) {
+            return f;
+        }
         let v = berk(&self.rows, &self.domain);
         v.into_iter().map(|mut r| r.remove(0)).collect()
     }
@@ -651,7 +667,13 @@ pub fn iinv(a: &[Vec<El>], k: &Dom) -> Option<Rows> {
     for (i, row) in aug.iter_mut().enumerate() {
         row.extend((0..n).map(|j| if i == j { k.one() } else { k.zero() }));
     }
-    let pivots = irref(&mut aug, k, false);
+    let pivots = match kernels::rref(&aug, k) {
+        Some((rows, pivots)) => {
+            aug = rows;
+            pivots
+        }
+        None => irref(&mut aug, k, false),
+    };
     if !pivots.into_iter().eq(0..n) {
         raise(
             ErrorKind::DMNonInvertibleMatrixError,

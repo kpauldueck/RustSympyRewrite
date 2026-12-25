@@ -11,6 +11,7 @@ use crate::domain::Dom;
 use crate::el::{Dmp, Dup, El};
 use crate::error::{Kind, catch, raise};
 use crate::galoistools::{gf_crt, gf_int};
+use crate::zp::Zp;
 
 /// A gcd with the two cofactors.
 pub type Cofactors = (Dmp, Dmp, Dmp);
@@ -542,6 +543,17 @@ pub fn dmp_zz_heu_gcd(f: &[El], g: &[El], u: usize) -> Cofactors {
     if let Some(r) = rr_trivial_gcd(f, g, u, k) {
         return r;
     }
+    if u == 0
+        && let Some(r) = crate::heugcd::zz_gcd(f, g)
+    {
+        return r;
+    }
+    zz_heu_gcd(f, g, u)
+}
+
+/// The same for polynomials that are not 0.
+pub(crate) fn zz_heu_gcd(f: &[El], g: &[El], u: usize) -> Cofactors {
+    let k = &Dom::ZZ;
     let (gcd, f, g) = dmp_ground_extract(f, g, u, k);
     if u == 0 && (f.len() == 1 || g.len() == 1) {
         return (vec![gcd], f, g);
@@ -614,6 +626,25 @@ pub fn dmp_qq_heu_gcd(f: &[El], g: &[El], u: usize, k0: &Dom) -> Cofactors {
     (h, cff, cfg)
 }
 
+/// The monic gcd over GF(p) with its cofactors, in machine words.
+fn gfp_gcd(f: &[El], g: &[El], k: &Dom) -> Option<Cofactors> {
+    let Dom::FF(field) = k else { return None };
+    if f.is_empty() || g.is_empty() || !rsympy_ntheory::isprime(&field.modulus) {
+        return None;
+    }
+    let z = Zp::new(&field.modulus)?;
+    let word = |c: &El| match c {
+        El::Ff(c) => c.as_u64(),
+        _ => None,
+    };
+    let f: Vec<u64> = f.iter().map(word).collect::<Option<_>>()?;
+    let g: Vec<u64> = g.iter().map(word).collect::<Option<_>>()?;
+    let h = z.gcd(&f, &g);
+    let els = |f: &[u64]| f.iter().map(|&c| El::Ff(Int::from(c))).collect();
+    let (cff, cfg) = (z.div(&f, &h).0, z.div(&g, &h).0);
+    Some((els(&h), els(&cff), els(&cfg)))
+}
+
 /// `_dmp_inner_gcd(f, g, u, K)`, and `dup_inner_gcd`.
 fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
     // (in one variable SymPy converts only from RR and CC themselves: over
@@ -638,6 +669,11 @@ fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
         if k.is_qq()
             && heu
             && let Ok(r) = catch(&failed, || dmp_qq_heu_gcd(f, g, u, k))
+        {
+            return r;
+        }
+        if u == 0
+            && let Some(r) = gfp_gcd(f, g, k)
         {
             return r;
         }
