@@ -22,51 +22,147 @@ import types
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/pyrun/generated_sources.py"
 
 HELPERS = {
-    "sympy.assumptions.lra_satask": "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
-    "sympy.assumptions.satask": "check_satisfiability",
+    "sympy.assumptions.ask": "AssumptionKeys",
+    "sympy.assumptions.assume": "assuming",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
-    "sympy.combinatorics.fp_groups": "xfp_group",
+    "sympy.assumptions.lra_satask": "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.satask": "check_satisfiability",
+    "sympy.assumptions.wrapper": "make_eval_method",
+    "sympy.combinatorics.fp_groups": "vfp_group xfp_group",
     "sympy.combinatorics.rewritingsystem": "RewritingSystem",
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
-    "sympy.core.assumptions": "StdFactKB as_property",
+    "sympy.core.assumptions": "StdFactKB as_property make_property",
     "sympy.core.containers": "OrderedSet",
+    "sympy.core.coreerrors": "LazyExceptionMessage",
+    "sympy.core.evalf": "evalf_symbol",
     "sympy.core.expr": "ExprBuilder",
     "sympy.core.facts": "FactKB InconsistentAssumptions Prover TautologyDetected",
     "sympy.core.kind": "KindDispatcher",
     "sympy.core.mul": "NC_Marker",
     "sympy.core.multidimensional": "apply_on_element",
+    "sympy.core.parameters": "distribute",
     "sympy.crypto.crypto": "NonInvertibleCipherWarning",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
+    "sympy.integrals.intpoly": "plot_polynomial",
     "sympy.integrals.laplace": "DEBUG_WRAP",
+    "sympy.integrals.manualintegrate": "multiplexer rewriter uncurry",
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
+    "sympy.matrices.immutable": "sympify_mpmath_matrix",
+    "sympy.matrices.utilities": "DotProdSimpState dotprodsimp",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
+    "sympy.multipledispatch.dispatcher": "warning_text",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
+    "sympy.physics.quantum.matrixutils": "sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
+    "sympy.physics.quantum.shor": "shor",
+    "sympy.physics.secondquant": "KeyPrinter",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
     "sympy.polys.domains.realfield": "to_rational",
     "sympy.polys.euclidtools": "_collins_crt",
-    "sympy.polys.factortools": "dmp_zz_wang_lead_coeffs dmp_zz_wang_test_points",
-    "sympy.polys.groebnertools": "sig_key",
+    "sympy.polys.factortools": "dmp_gf_factor dmp_zz_wang_lead_coeffs dmp_zz_wang_test_points",
+    "sympy.polys.groebnertools": "cp_cmp lbp_cmp sig_key",
     "sympy.polys.matrices.linsolve": "sympy_dict_to_dm",
     "sympy.polys.matrices.normalforms": "add_columns",
-    "sympy.polys.matrices.sdm": "binop_dict sdm_dotvec sdm_matmul sdm_matvecmul sdm_matmul_exraw sdm_nullspace_from_rref"
-                                " sdm_particular_from_rref sdm_transpose unop_dict",
+    "sympy.polys.matrices.sdm":
+        "binop_dict sdm_dotvec sdm_matmul sdm_matvecmul sdm_matmul_exraw sdm_nullspace_from_rref"
+        " sdm_particular_from_rref sdm_transpose unop_dict",
     "sympy.polys.monomials": "monomial_pow term_div",
-    "sympy.polys.numberfields.galoisgroups": "has_square_disc",
-    "sympy.polys.polyquinticconst": "PolyQuintic",
-    "sympy.polys.polyutils": "expr_from_dict",
-    "sympy.polys.rootisolation": "dup_outer_refine_real_root",
     "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",
+    "sympy.polys.numberfields.galoisgroups": "has_square_disc",
+    "sympy.polys.partfrac": "apart_full_decomposition apart_list_full_decomposition",
+    "sympy.polys.polyclasses": "init_normal_ANP",
+    "sympy.polys.polyquinticconst": "PolyQuintic",
+    "sympy.polys.polytools": "named_poly",
+    "sympy.polys.polyutils": "expr_from_dict",
+    "sympy.polys.ring_series": "rs_min_pow",
+    "sympy.polys.rootisolation": "_mobius_from_interval dup_outer_refine_real_root",
+    "sympy.polys.solvers": "RawMatrix",
+    "sympy.polys.sqfreetools": "dmp_gf_sqf_list dmp_gf_sqf_part dup_gf_sqf_list dup_gf_sqf_part",
     "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
-    "sympy.series.gruntz": "SubsSet build_expression_tree",
+    "sympy.printing.pretty.pretty_symbology": "U",
+    "sympy.printing.printer": "print_function printer_context",
+    "sympy.series.fourier": "fourier_cos_seq fourier_sin_seq",
+    "sympy.series.gruntz": "SubsSet build_expression_tree mrv_max1 mrv_max3",
+    "sympy.sets.handlers.functions": "_set_function",
     "sympy.sets.sets": "is_function_invertible_in_set set_function",
     "sympy.simplify.cse_main": "FuncArgTracker",
+    "sympy.simplify.hyperexpand": "MeijerFormula add_formulae add_meijerg_formulae debug make_simp",
+    "sympy.solvers.ode.ode":
+        "check_linear_2eq_order1 check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1"
+        " sysode_nonlinear_2eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
+    "sympy.stats.matrix_distributions": "SampleMatrixNumpy",
+    "sympy.stats.sampling.sample_numpy": "do_sample_numpy",
+    "sympy.stats.sampling.sample_pymc": "do_sample_pymc",
+    "sympy.stats.sampling.sample_scipy": "do_sample_scipy",
+    "sympy.utilities.decorator": "doctest_depends_on",
+    "sympy.utilities.iterables": "interactive_traversal",
+    "sympy.utilities.magic": "pollute",
     "sympy.utilities.matchpy_connector": "ReplacementInfo",
+}
+
+# Methods of classes that are written in Rust: small ones that nothing else
+# asks for, and those of a base class that every object has another version of
+# (`GeometryEntity.is_similar(Point(0, 0), x)`). `GeometryEntity.is_similar`
+# becomes the function `GeometryEntity__is_similar`.
+PARTS = {
+    "sympy.assumptions.assume": "UndefinedPredicate.add_handler",
+    "sympy.assumptions.cnf": "CNF.add_clauses EncodedCNF.copy EncodedCNF.encode",
+    "sympy.combinatorics.coset_table":
+        "CosetTable.merge CosetTable.modified_merge CosetTable.process_deductions"
+        " CosetTable.process_deductions_check",
+    "sympy.core.traversal": "preorder_traversal.skip",
+    "sympy.diffgeom.diffgeom": "CoordSystem.coord_tuple_transform_to",
+    "sympy.functions.elementary.trigonometric": "ReciprocalTrigonometricFunction.fdiff",
+    "sympy.geometry.entity": "GeometryEntity.bounds GeometryEntity.intersection GeometryEntity.is_similar",
+    "sympy.geometry.line": "LinearEntity.contains",
+    "sympy.holonomic.holonomicerrors": "BaseHolonomicError.new",
+    "sympy.integrals.risch": "DifferentialExtension.reset",
+    "sympy.matrices.common": "MatrixArithmetic.multiply MatrixArithmetic.rmultiply MatrixOperations.simplify",
+    "sympy.matrices.matrixbase": "MatrixBase.key2bounds",
+    "sympy.multipledispatch.dispatcher":
+        "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help",
+    "sympy.ntheory.factor_": "FactorCache.get_external",
+    "sympy.physics.biomechanics.activation":
+        "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order"
+        " ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
+    "sympy.polys.agca.ideals": "Ideal.reduce_element",
+    "sympy.polys.domains.fractionfield": "FractionField.factorial",
+    "sympy.polys.domains.gaussiandomains": "GaussianIntegerRing.normalize",
+    "sympy.polys.domains.old_fractionfield":
+        "FractionField.factorial FractionField.from_QQ_gmpy FractionField.from_QQ_python"
+        " FractionField.from_RealField FractionField.from_ZZ FractionField.from_ZZ_gmpy"
+        " FractionField.from_ZZ_python",
+    "sympy.polys.domains.old_polynomialring":
+        "PolynomialRingBase.factorial PolynomialRingBase.from_AlgebraicField"
+        " PolynomialRingBase.from_PolynomialRing PolynomialRingBase.from_QQ PolynomialRingBase.from_QQ_gmpy"
+        " PolynomialRingBase.from_QQ_python PolynomialRingBase.from_RealField PolynomialRingBase.from_ZZ"
+        " PolynomialRingBase.from_ZZ_gmpy PolynomialRingBase.from_ZZ_python",
+    "sympy.polys.domains.realfield": "RealField.to_rational",
+    "sympy.polys.fields": "FracElement.compose",
+    "sympy.polys.matrices.ddm": "DDM.flatiter",
+    "sympy.polys.monomials": "Monomial.rebuild",
+    "sympy.polys.numberfields.utilities": "AlgIntPowers.compute_up_through",
+    "sympy.polys.polyclasses": "DMF.frac_unify DMF.poly_unify",
+    "sympy.polys.rings": "PolyElement.new PolyElement.str",
+    "sympy.simplify.hyperexpand": "MeijerFormulaCollection.lookup_origin",
+    "sympy.solvers.ode.single":
+        "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
+    "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
+    "sympy.stats.drv": "DiscretePSpace.eval_prob",
+    "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items",
+    "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",
+    "sympy.stats.rv": "ConditionalDomain.as_boolean",
+    "sympy.stats.stochastic_process": "StochasticPSpace.compute_expectation",
+    "sympy.stats.stochastic_process_types": "MarkovProcess.replace_with_index StochasticStateSpaceOf.process",
+    "sympy.tensor.array.expressions.array_expressions": "ArrayContraction.free_indices",
+    "sympy.tensor.tensor": "TensorIndexType.set_metric",
+    "sympy.utilities.codegen": "CodeGenArgumentListError.missing_args",
+    "sympy.vector.orienters": "ThreeAngleOrienter.rot_order",
 }
 
 # The only methods taken from a large class.
@@ -121,12 +217,29 @@ def imported(module, name):
     return f"from {module.__name__} import {name}"
 
 
-def section(path, names):
+def base_method(tree, name):
+    owner, name = name.split(".")
+    c = next(n for n in tree.body if getattr(n, "name", None) == owner)
+    for n in c.body:
+        if getattr(n, "name", None) == name:
+            n.name, n.decorator_list = f"{owner}__{name}", []
+            return n
+        # (`process = property(lambda self: self.args[0])`)
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == name:
+            get = n.value.args[0]
+            f = ast.parse(f"def {owner}__{name}(): pass").body[0]
+            f.args, f.body = get.args, [ast.Return(get.body)]
+            return f
+    raise ValueError(name)
+
+
+def section(path, names, methods):
     module = importlib.import_module(path)
     tree = ast.parse(inspect.getsource(module))
     found = [Bare().visit(n) for n in tree.body
              if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in names]
     assert len(found) == len(names), (path, names)
+    found += [Bare().visit(base_method(tree, m)) for m in methods]
     used = {n.id for f in found for n in ast.walk(f) if isinstance(n, ast.Name)}
     lines = [imported(module, n) for n in sorted(used - set(names)) if n in vars(module) and not hasattr(builtins, n)]
     if "namedtuple" in used and "namedtuple" not in vars(module):
@@ -135,4 +248,5 @@ def section(path, names):
 
 
 if __name__ == "__main__":
-    OUT.write_text("".join(section(p, n.split()) + "\n" for p, n in sorted(HELPERS.items())))
+    OUT.write_text("".join(section(p, HELPERS.get(p, "").split(), PARTS.get(p, "").split()) + "\n"
+                           for p in sorted({*HELPERS, *PARTS})))

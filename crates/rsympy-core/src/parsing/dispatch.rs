@@ -167,7 +167,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
     if name == "__hash__" && args.is_empty() && matches!(obj, Obj::Expr(_)) {
         return eval::call(&object("builtins.hash", false), vec![obj.clone()], vec![]);
     }
-    if matches!(obj, Obj::Printer(_)) {
+    if matches!(obj, Obj::Printer(_)) || super::members::embedded(obj, name).is_some() {
         return eval::call(&eval::getattr(obj, name), args, kwargs);
     }
     let (args, kwargs) = {

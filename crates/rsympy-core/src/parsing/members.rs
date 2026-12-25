@@ -114,11 +114,36 @@ pub(super) fn is_property(path: &str, name: &str) -> bool {
     !name.starts_with("__") && row(path).is_some_and(|r| lookup(r, name) == Some(Found::Code))
 }
 
+/// A method that `oracle/gen_tables_sources.py` copies, as a function, and
+/// whether it is a property.
+pub(super) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
+    if !super::pyrun::library::is_method_name(name) || matches!(o, Obj::Entry(_) | Obj::Run(_)) {
+        return None;
+    }
+    let class = owner(&path_of(o)?, name)?;
+    let f = super::pyrun::library::python_object(&format!("{class}__{name}"))?;
+    Some((f, is_property(class, name)))
+}
+
+/// The function of the class `path` for an object whose class has its own
+/// `name`, if it is one that `oracle/gen_tables_sources.py` copies.
+pub(super) fn overridden(path: &str, name: &str, o: &Obj) -> Option<Obj> {
+    let of = path_of(o).and_then(|p| owner(&p, name));
+    let old = path.starts_with("sympy.matrices.common.");
+    if !old && of == owner(path, name) {
+        return None;
+    }
+    super::pyrun::library::python_object(&format!("{path}__{name}"))
+}
+
 /// `class.name.fget(o)`, where `o` may be of a class with its own `name`.
 pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
     let of = path_of(o).and_then(|p| owner(&p, name));
     // (the old parts of a matrix do what `MatrixBase` does)
     let part = path.starts_with("sympy.matrices.") && super::matobj::is_matrix(o);
+    if let Some(f) = overridden(path, name, o) {
+        return super::dispatch::call(&f, vec![o.clone()], vec![]);
+    }
     if !part && (of.is_none() || of != owner(path, name)) {
         not_ported(format!("{path}.{name}.fget of a {}", type_name(o)));
     }

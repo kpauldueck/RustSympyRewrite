@@ -2,7 +2,9 @@
 //! `typing` and `io`.
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::LazyLock;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -351,6 +353,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
         "collections" => COLLECTIONS,
+        "collections.abc" if name == "SetMethods" => STANDARD,
         "re" => super::regex::SOURCE,
         "functools" | "_functools" if name == "cmp_to_key" => COMPARE,
         "fractions" | "decimal" => STANDARD,
@@ -408,6 +411,16 @@ fn helpers(module: &str) -> Option<&'static str> {
     let start = SOURCES.find(&head)? + head.len() - 1;
     let rest = &SOURCES[start..];
     Some(&rest[..rest.find("\n#: ").map_or(rest.len(), |end| end + 1)])
+}
+
+/// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
+pub(crate) fn is_method_name(name: &str) -> bool {
+    static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+        let functions = SOURCES.split("\ndef ").skip(1);
+        let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
+        functions.filter_map(method).collect()
+    });
+    NAMES.contains(name)
 }
 
 const SOURCES: &str = include_str!("generated_sources.py");

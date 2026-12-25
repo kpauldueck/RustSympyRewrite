@@ -392,6 +392,118 @@ class ChainMap(dict):
         return "ChainMap(%s)" % ", ".join([repr(m) for m in self.maps])
 
 
+# What `collections.abc.MutableSet` gives to a class with `__contains__`,
+# `__iter__`, `__len__`, `add` and `discard`.
+class SetMethods:
+    @classmethod
+    def _from_iterable(cls, it):
+        return cls(it)
+
+    def __str__(self):
+        return self.__repr__()
+
+    def __le__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) <= len(other) and all(x in other for x in self)
+
+    def __lt__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) < len(other) and self.__le__(other)
+
+    def __ge__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) >= len(other) and all(x in self for x in other)
+
+    def __gt__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) > len(other) and self.__ge__(other)
+
+    def __eq__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) == len(other) and self.__le__(other)
+
+    __hash__ = None
+
+    def __and__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        return self._from_iterable([x for x in other if x in self])
+
+    __rand__ = __and__
+
+    def isdisjoint(self, other):
+        return not any(x in self for x in other)
+
+    def __or__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        return self._from_iterable([x for s in (self, other) for x in s])
+
+    __ror__ = __or__
+
+    def __sub__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return self._from_iterable([x for x in self if x not in other])
+
+    def __rsub__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return self._from_iterable([x for x in other if x not in self])
+
+    def __xor__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return (self - other) | (other - self)
+
+    __rxor__ = __xor__
+
+    def remove(self, value):
+        if value not in self:
+            raise KeyError(value)
+        self.discard(value)
+
+    def clear(self):
+        try:
+            while True:
+                self.pop()
+        except KeyError:
+            pass
+
+    def __ior__(self, it):
+        for x in it:
+            self.add(x)
+        return self
+
+    def __iand__(self, it):
+        for x in self - it:
+            self.discard(x)
+        return self
+
+    def __isub__(self, it):
+        if it is self:
+            self.clear()
+        else:
+            for x in it:
+                self.discard(x)
+        return self
+
+
+def _set_like(o):
+    return isinstance(o, (set, frozenset, SetMethods))
+
+
 class Random:
     def __init__(self, x=None):
         import random

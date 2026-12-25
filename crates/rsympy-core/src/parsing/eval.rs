@@ -2133,6 +2133,13 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(method) = super::members::embedded(obj, name) {
+        if method.1 {
+            return call(&method.0, vec![obj.clone()], vec![]);
+        }
+        let bound = super::pyrun::PyObj::Bound(method.0, obj.clone());
+        return Obj::Run(std::rc::Rc::new(bound));
+    }
     if let Obj::Method(m) = obj
         && let Some(property) = m.1.strip_suffix(PROPERTY)
     {
@@ -2405,6 +2412,9 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     };
     if !args.pos.first().is_some_and(ours) {
         not_ported(format!("{path} of these arguments"));
+    }
+    if let Some(f) = super::members::overridden(e.target, name, &args.pos[0]) {
+        return call(&f, args.pos, args.kw);
     }
     let me = args.pos.remove(0);
     super::dispatch::method(&me, name, args.pos, args.kw)

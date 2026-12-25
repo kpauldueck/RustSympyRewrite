@@ -229,7 +229,12 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
                 bases.push(class);
             }
         } else {
-            bases.push(match code.eval(&b) {
+            let b = code.eval(&b);
+            if matches!(&b, Obj::Entry(e) if e.target == "collections.abc.MutableSet") {
+                let methods = super::library::python_object("collections.abc.SetMethods");
+                bases.push(methods.expect("it is written in Python"));
+            }
+            bases.push(match b {
                 Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
                     super::library::python_object(e.target).expect("it is written in Python")
                 }

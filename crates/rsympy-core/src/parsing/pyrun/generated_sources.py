@@ -1,3 +1,312 @@
+#: sympy.assumptions.ask
+from sympy.utilities.decorator import memoize_property as memoize_property
+class AssumptionKeys:
+
+    @memoize_property
+    def hermitian(self):
+        from .handlers.sets import HermitianPredicate
+        return HermitianPredicate()
+
+    @memoize_property
+    def antihermitian(self):
+        from .handlers.sets import AntihermitianPredicate
+        return AntihermitianPredicate()
+
+    @memoize_property
+    def real(self):
+        from .handlers.sets import RealPredicate
+        return RealPredicate()
+
+    @memoize_property
+    def extended_real(self):
+        from .handlers.sets import ExtendedRealPredicate
+        return ExtendedRealPredicate()
+
+    @memoize_property
+    def imaginary(self):
+        from .handlers.sets import ImaginaryPredicate
+        return ImaginaryPredicate()
+
+    @memoize_property
+    def complex(self):
+        from .handlers.sets import ComplexPredicate
+        return ComplexPredicate()
+
+    @memoize_property
+    def algebraic(self):
+        from .handlers.sets import AlgebraicPredicate
+        return AlgebraicPredicate()
+
+    @memoize_property
+    def transcendental(self):
+        from .predicates.sets import TranscendentalPredicate
+        return TranscendentalPredicate()
+
+    @memoize_property
+    def integer(self):
+        from .handlers.sets import IntegerPredicate
+        return IntegerPredicate()
+
+    @memoize_property
+    def noninteger(self):
+        from .predicates.sets import NonIntegerPredicate
+        return NonIntegerPredicate()
+
+    @memoize_property
+    def rational(self):
+        from .handlers.sets import RationalPredicate
+        return RationalPredicate()
+
+    @memoize_property
+    def irrational(self):
+        from .handlers.sets import IrrationalPredicate
+        return IrrationalPredicate()
+
+    @memoize_property
+    def finite(self):
+        from .handlers.calculus import FinitePredicate
+        return FinitePredicate()
+
+    @memoize_property
+    def infinite(self):
+        from .handlers.calculus import InfinitePredicate
+        return InfinitePredicate()
+
+    @memoize_property
+    def positive_infinite(self):
+        from .handlers.calculus import PositiveInfinitePredicate
+        return PositiveInfinitePredicate()
+
+    @memoize_property
+    def negative_infinite(self):
+        from .handlers.calculus import NegativeInfinitePredicate
+        return NegativeInfinitePredicate()
+
+    @memoize_property
+    def positive(self):
+        from .handlers.order import PositivePredicate
+        return PositivePredicate()
+
+    @memoize_property
+    def negative(self):
+        from .handlers.order import NegativePredicate
+        return NegativePredicate()
+
+    @memoize_property
+    def zero(self):
+        from .handlers.order import ZeroPredicate
+        return ZeroPredicate()
+
+    @memoize_property
+    def extended_positive(self):
+        from .handlers.order import ExtendedPositivePredicate
+        return ExtendedPositivePredicate()
+
+    @memoize_property
+    def extended_negative(self):
+        from .handlers.order import ExtendedNegativePredicate
+        return ExtendedNegativePredicate()
+
+    @memoize_property
+    def nonzero(self):
+        from .handlers.order import NonZeroPredicate
+        return NonZeroPredicate()
+
+    @memoize_property
+    def nonpositive(self):
+        from .handlers.order import NonPositivePredicate
+        return NonPositivePredicate()
+
+    @memoize_property
+    def nonnegative(self):
+        from .handlers.order import NonNegativePredicate
+        return NonNegativePredicate()
+
+    @memoize_property
+    def extended_nonzero(self):
+        from .handlers.order import ExtendedNonZeroPredicate
+        return ExtendedNonZeroPredicate()
+
+    @memoize_property
+    def extended_nonpositive(self):
+        from .handlers.order import ExtendedNonPositivePredicate
+        return ExtendedNonPositivePredicate()
+
+    @memoize_property
+    def extended_nonnegative(self):
+        from .handlers.order import ExtendedNonNegativePredicate
+        return ExtendedNonNegativePredicate()
+
+    @memoize_property
+    def even(self):
+        from .handlers.ntheory import EvenPredicate
+        return EvenPredicate()
+
+    @memoize_property
+    def odd(self):
+        from .handlers.ntheory import OddPredicate
+        return OddPredicate()
+
+    @memoize_property
+    def prime(self):
+        from .handlers.ntheory import PrimePredicate
+        return PrimePredicate()
+
+    @memoize_property
+    def composite(self):
+        from .handlers.ntheory import CompositePredicate
+        return CompositePredicate()
+
+    @memoize_property
+    def commutative(self):
+        from .handlers.common import CommutativePredicate
+        return CommutativePredicate()
+
+    @memoize_property
+    def is_true(self):
+        from .handlers.common import IsTruePredicate
+        return IsTruePredicate()
+
+    @memoize_property
+    def symmetric(self):
+        from .handlers.matrices import SymmetricPredicate
+        return SymmetricPredicate()
+
+    @memoize_property
+    def invertible(self):
+        from .handlers.matrices import InvertiblePredicate
+        return InvertiblePredicate()
+
+    @memoize_property
+    def orthogonal(self):
+        from .handlers.matrices import OrthogonalPredicate
+        return OrthogonalPredicate()
+
+    @memoize_property
+    def unitary(self):
+        from .handlers.matrices import UnitaryPredicate
+        return UnitaryPredicate()
+
+    @memoize_property
+    def positive_definite(self):
+        from .handlers.matrices import PositiveDefinitePredicate
+        return PositiveDefinitePredicate()
+
+    @memoize_property
+    def upper_triangular(self):
+        from .handlers.matrices import UpperTriangularPredicate
+        return UpperTriangularPredicate()
+
+    @memoize_property
+    def lower_triangular(self):
+        from .handlers.matrices import LowerTriangularPredicate
+        return LowerTriangularPredicate()
+
+    @memoize_property
+    def diagonal(self):
+        from .handlers.matrices import DiagonalPredicate
+        return DiagonalPredicate()
+
+    @memoize_property
+    def fullrank(self):
+        from .handlers.matrices import FullRankPredicate
+        return FullRankPredicate()
+
+    @memoize_property
+    def square(self):
+        from .handlers.matrices import SquarePredicate
+        return SquarePredicate()
+
+    @memoize_property
+    def integer_elements(self):
+        from .handlers.matrices import IntegerElementsPredicate
+        return IntegerElementsPredicate()
+
+    @memoize_property
+    def real_elements(self):
+        from .handlers.matrices import RealElementsPredicate
+        return RealElementsPredicate()
+
+    @memoize_property
+    def complex_elements(self):
+        from .handlers.matrices import ComplexElementsPredicate
+        return ComplexElementsPredicate()
+
+    @memoize_property
+    def singular(self):
+        from .predicates.matrices import SingularPredicate
+        return SingularPredicate()
+
+    @memoize_property
+    def normal(self):
+        from .predicates.matrices import NormalPredicate
+        return NormalPredicate()
+
+    @memoize_property
+    def triangular(self):
+        from .predicates.matrices import TriangularPredicate
+        return TriangularPredicate()
+
+    @memoize_property
+    def unit_triangular(self):
+        from .predicates.matrices import UnitTriangularPredicate
+        return UnitTriangularPredicate()
+
+    @memoize_property
+    def eq(self):
+        from .relation.equality import EqualityPredicate
+        return EqualityPredicate()
+
+    @memoize_property
+    def ne(self):
+        from .relation.equality import UnequalityPredicate
+        return UnequalityPredicate()
+
+    @memoize_property
+    def gt(self):
+        from .relation.equality import StrictGreaterThanPredicate
+        return StrictGreaterThanPredicate()
+
+    @memoize_property
+    def ge(self):
+        from .relation.equality import GreaterThanPredicate
+        return GreaterThanPredicate()
+
+    @memoize_property
+    def lt(self):
+        from .relation.equality import StrictLessThanPredicate
+        return StrictLessThanPredicate()
+
+    @memoize_property
+    def le(self):
+        from .relation.equality import LessThanPredicate
+        return LessThanPredicate()
+#: sympy.assumptions.assume
+from contextlib import contextmanager as contextmanager
+from sympy.assumptions.assume import global_assumptions
+from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
+@contextmanager
+def assuming(*assumptions):
+    old_global_assumptions = global_assumptions.copy()
+    global_assumptions.update(assumptions)
+    try:
+        yield
+    finally:
+        global_assumptions.clear()
+        global_assumptions.update(old_global_assumptions)
+def UndefinedPredicate__add_handler(self, handler):
+    sympy_deprecation_warning('\n            The AskHandler system is deprecated. Predicate.add_handler()\n            should be replaced with the multipledispatch handler of Predicate.\n            ', deprecated_since_version='1.8', active_deprecations_target='deprecated-askhandler')
+    self.handlers.append(handler)
+#: sympy.assumptions.cnf
+from sympy.assumptions.cnf import EncodedCNF
+from sympy.assumptions.cnf import S
+def CNF__add_clauses(self, clauses):
+    self.clauses |= clauses
+def EncodedCNF__copy(self):
+    new_data = [set(clause) for clause in self.data]
+    return EncodedCNF(new_data, dict(self.encoding))
+def EncodedCNF__encode(self, clause):
+    return {self.encode_arg(arg) if not arg.lit == S.false else 0 for arg in clause}
 #: sympy.assumptions.handlers.common
 from sympy.core.numbers import NaN as NaN
 from sympy.assumptions.ask import ask as ask
@@ -105,11 +414,78 @@ def check_satisfiability(prop, _prop, factbase):
         return False
     if not can_be_true and (not can_be_false):
         raise ValueError('Inconsistent assumptions')
+#: sympy.assumptions.wrapper
+from sympy.assumptions.wrapper import Q
+from sympy.assumptions.ask import ask as ask
+def make_eval_method(fact):
+
+    def getit(self):
+        pred = getattr(Q, fact)
+        ret = ask(pred(self.expr), self.assumptions)
+        return ret
+    return getit
+#: sympy.combinatorics.coset_table
+from sympy.combinatorics.coset_table import CosetTable
+def CosetTable__merge(self, k, lamda, q, w=None, modified=False):
+    p = self.p
+    rep = self.rep
+    phi = rep(k, modified=modified)
+    psi = rep(lamda, modified=modified)
+    if phi != psi:
+        mu = min(phi, psi)
+        v = max(phi, psi)
+        p[v] = mu
+        if modified:
+            if v == phi:
+                self.p_p[phi] = self.p_p[k] ** (-1) * w * self.p_p[lamda]
+            else:
+                self.p_p[psi] = self.p_p[lamda] ** (-1) * w ** (-1) * self.p_p[k]
+        q.append(v)
+def CosetTable__modified_merge(self, k, lamda, w, q):
+    self.merge(k, lamda, q, w=w, modified=True)
+def CosetTable__process_deductions(self, R_c_x, R_c_x_inv):
+    p = self.p
+    table = self.table
+    while len(self.deduction_stack) > 0:
+        if len(self.deduction_stack) >= CosetTable.max_stack_size:
+            self.look_ahead()
+            del self.deduction_stack[:]
+            continue
+        else:
+            alpha, x = self.deduction_stack.pop()
+            if p[alpha] == alpha:
+                for w in R_c_x:
+                    self.scan_c(alpha, w)
+                    if p[alpha] < alpha:
+                        break
+        beta = table[alpha][self.A_dict[x]]
+        if beta is not None and p[beta] == beta:
+            for w in R_c_x_inv:
+                self.scan_c(beta, w)
+                if p[beta] < beta:
+                    break
+def CosetTable__process_deductions_check(self, R_c_x, R_c_x_inv):
+    table = self.table
+    while len(self.deduction_stack) > 0:
+        alpha, x = self.deduction_stack.pop()
+        if not all((self.scan_check(alpha, w) for w in R_c_x)):
+            return False
+        beta = table[alpha][self.A_dict[x]]
+        if beta is not None:
+            if not all((self.scan_check(beta, w) for w in R_c_x_inv)):
+                return False
+    return True
 #: sympy.combinatorics.fp_groups
 from sympy.combinatorics.fp_groups import FpGroup
+from sympy.utilities.magic import pollute as pollute
+from sympy.core.symbol import symbols as symbols
 def xfp_group(fr_grp, relators=()):
     _fp_group = FpGroup(fr_grp, relators)
     return (_fp_group, _fp_group._generators)
+def vfp_group(fr_grpm, relators):
+    _fp_group = FpGroup(symbols, relators)
+    pollute([sym.name for sym in _fp_group.symbols], _fp_group.generators)
+    return _fp_group
 #: sympy.combinatorics.rewritingsystem
 from sympy.combinatorics.rewritingsystem_fsm import StateMachine as StateMachine
 from collections import deque as deque
@@ -431,6 +807,7 @@ class StateMachine:
         return '%s' % self.name
 #: sympy.core.assumptions
 from sympy.core.facts import FactKB as FactKB
+from sympy.core.assumptions import _ask
 from sympy.core.assumptions import _assume_rules
 class StdFactKB(FactKB):
 
@@ -453,6 +830,17 @@ class StdFactKB(FactKB):
         return self._generator.copy()
 def as_property(fact):
     return 'is_%s' % fact
+def make_property(fact):
+
+    def getit(self):
+        try:
+            return self._assumptions[fact]
+        except KeyError:
+            if self._assumptions is self.default_assumptions:
+                self._assumptions = self.default_assumptions.copy()
+            return _ask(fact, self)
+    getit.func_name = as_property(fact)
+    return property(getit)
 #: sympy.core.containers
 from collections.abc import MutableSet as MutableSet
 from collections import OrderedDict as OrderedDict
@@ -497,6 +885,35 @@ class OrderedSet(MutableSet):
     def update(self, iterable):
         for val in iterable:
             self.add(val)
+#: sympy.core.coreerrors
+class LazyExceptionMessage:
+
+    def __init__(self, callback):
+        self.callback = callback
+
+    def __str__(self):
+        return self.callback()
+#: sympy.core.evalf
+from sympy.core.evalf import MINUS_INF
+from sympy.core.evalf import evalf
+from mpmath import mpf as mpf
+from sympy.core.sympify import sympify as sympify
+def evalf_symbol(x, prec, options):
+    val = options['subs'][x]
+    if isinstance(val, mpf):
+        if not val:
+            return (None, None, None, None)
+        return (val._mpf_, None, prec, None)
+    else:
+        if '_cache' not in options:
+            options['_cache'] = {}
+        cache = options['_cache']
+        cached, cached_prec = cache.get(x, (None, MINUS_INF))
+        if cached_prec >= prec:
+            return cached
+        v = evalf(sympify(val), prec, options)
+        cache[x] = (v, prec)
+        return v
 #: sympy.core.expr
 class ExprBuilder:
 
@@ -803,6 +1220,20 @@ def apply_on_element(f, args, kwargs, n):
                 kwargs[n] = x
             return f(*args, **kwargs)
     return list(map(f_reduced, structure))
+#: sympy.core.parameters
+from contextlib import contextmanager as contextmanager
+from sympy.core.parameters import global_parameters
+@contextmanager
+def distribute(x):
+    old = global_parameters.distribute
+    try:
+        global_parameters.distribute = x
+        yield
+    finally:
+        global_parameters.distribute = old
+#: sympy.core.traversal
+def preorder_traversal__skip(self):
+    self._skip_flag = True
 #: sympy.crypto.crypto
 import warnings as warnings
 class NonInvertibleCipherWarning(RuntimeWarning):
@@ -815,6 +1246,32 @@ class NonInvertibleCipherWarning(RuntimeWarning):
 
     def warn(self, stacklevel=3):
         warnings.warn(self, stacklevel=stacklevel)
+#: sympy.diffgeom.diffgeom
+from sympy.matrices.immutable import ImmutableDenseMatrix as Matrix
+from sympy.utilities.exceptions import SymPyDeprecationWarning as SymPyDeprecationWarning
+from sympy.utilities.exceptions import ignore_warnings as ignore_warnings
+from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
+def CoordSystem__coord_tuple_transform_to(self, to_sys, coords):
+    sympy_deprecation_warning('\n            The CoordSystem.coord_tuple_transform_to() method is deprecated.\n            Use the CoordSystem.transform() method instead.\n            ', deprecated_since_version='1.7', active_deprecations_target='deprecated-diffgeom-mutable')
+    coords = Matrix(coords)
+    if self != to_sys:
+        with ignore_warnings(SymPyDeprecationWarning):
+            transf = self.transforms[to_sys]
+        coords = transf[1].subs(list(zip(transf[0], coords)))
+    return coords
+#: sympy.functions.elementary.trigonometric
+def ReciprocalTrigonometricFunction__fdiff(self, argindex=1):
+    return -self._calculate_reciprocal('fdiff', argindex) / self ** 2
+#: sympy.geometry.entity
+def GeometryEntity__bounds(self):
+    raise NotImplementedError()
+def GeometryEntity__intersection(self, o):
+    raise NotImplementedError()
+def GeometryEntity__is_similar(self, other):
+    raise NotImplementedError()
+#: sympy.geometry.line
+def LinearEntity__contains(self, other):
+    raise NotImplementedError()
 #: sympy.holonomic.holonomic
 from sympy.polys.polyclasses import DMF as DMF
 from sympy.polys.fields import FracElement as FracElement
@@ -851,6 +1308,9 @@ def DMFsubs(frac, x0, mpm=False):
     if isinstance(sol_q, (PolyElement, FracElement)):
         sol_q = sol_q.as_expr()
     return sol_p / sol_q
+#: sympy.holonomic.holonomicerrors
+def BaseHolonomicError__new(self, *args):
+    raise NotImplementedError('abstract base class')
 #: sympy.integrals.heurisch
 from sympy.core.symbol import Dummy as Dummy
 from sympy.integrals.heurisch import _bessel_table
@@ -912,6 +1372,14 @@ class DiffCache:
             cache[f] = d0 * dz
             cache[f.func(n - 1, z)] = d1 * dz
         return cache[f]
+#: sympy.integrals.intpoly
+def plot_polynomial(expr):
+    from sympy.plotting.plot import plot3d, plot
+    gens = expr.free_symbols
+    if len(gens) == 2:
+        plot3d(expr)
+    else:
+        plot(expr)
 #: sympy.integrals.laplace
 from sympy.integrals.laplace import _LT_level
 import sympy as sympy
@@ -940,6 +1408,54 @@ def DEBUG_WRAP(func):
             print('-' * 78 + '\n', file=sys.stderr)
         return result
     return wrap
+#: sympy.integrals.manualintegrate
+from sympy.integrals.manualintegrate import DontKnowRule
+from sympy.integrals.manualintegrate import RewriteRule
+from sympy.strategies.core import condition as condition
+from sympy.utilities.misc import debug as debug
+from sympy.integrals.manualintegrate import integral_steps
+def rewriter(condition, rewrite):
+
+    def _rewriter(integral):
+        integrand, symbol = integral
+        debug('Integral: {} is rewritten with {} on symbol: {}'.format(integrand, rewrite, symbol))
+        if condition(*integral):
+            rewritten = rewrite(*integral)
+            if rewritten != integrand:
+                substep = integral_steps(rewritten, symbol)
+                if not isinstance(substep, DontKnowRule) and substep:
+                    return RewriteRule(integrand, symbol, rewritten, substep)
+    return _rewriter
+def multiplexer(conditions):
+
+    def multiplexer_rl(expr):
+        for key, rule in conditions.items():
+            if key(expr):
+                return rule(expr)
+    return multiplexer_rl
+def uncurry(func):
+
+    def uncurry_rl(args):
+        return func(*args)
+    return uncurry_rl
+#: sympy.integrals.risch
+from sympy.core.symbol import Dummy as Dummy
+from sympy.polys.polytools import Poly as Poly
+from sympy.utilities.iterables import numbered_symbols as numbered_symbols
+def DifferentialExtension__reset(self):
+    self.t = self.x
+    self.T = [self.x]
+    self.D = [Poly(1, self.x)]
+    self.level = -1
+    self.exts = [None]
+    self.extargs = [None]
+    if self.dummy:
+        self.ts = numbered_symbols('t', cls=Dummy)
+    else:
+        self.ts = numbered_symbols('t')
+    self.backsubs = []
+    self.Tfuncs = []
+    self.newf = self.f
 #: sympy.logic.algorithms.lra_theory
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.core.symbol import Dummy as Dummy
@@ -1375,6 +1891,53 @@ class LRAVariable:
 
     def __hash__(self):
         return hash(self.var)
+#: sympy.matrices.common
+from collections.abc import Iterable as Iterable
+from sympy.matrices.common import MatrixArithmetic
+from sympy.matrices.exceptions import ShapeError as ShapeError
+from sympy.matrices.utilities import _dotprodsimp as _dotprodsimp
+from sympy.matrices.utilities import _get_intermediate_simp_bool as _get_intermediate_simp_bool
+from sympy.matrices.common import _matrixify
+def MatrixArithmetic__multiply(self, other, dotprodsimp=None):
+    isimpbool = _get_intermediate_simp_bool(False, dotprodsimp)
+    other = _matrixify(other)
+    if hasattr(other, 'shape') and len(other.shape) == 2 and (getattr(other, 'is_Matrix', True) or getattr(other, 'is_MatrixLike', True)):
+        if self.shape[1] != other.shape[0]:
+            raise ShapeError('Matrix size mismatch: %s * %s.' % (self.shape, other.shape))
+    if getattr(other, 'is_Matrix', False):
+        m = self._eval_matrix_mul(other)
+        if isimpbool:
+            return m._new(m.rows, m.cols, [_dotprodsimp(e) for e in m])
+        return m
+    if getattr(other, 'is_MatrixLike', False):
+        return MatrixArithmetic._eval_matrix_mul(self, other)
+    if not isinstance(other, Iterable):
+        try:
+            return self._eval_scalar_mul(other)
+        except TypeError:
+            pass
+    return NotImplemented
+def MatrixArithmetic__rmultiply(self, other, dotprodsimp=None):
+    isimpbool = _get_intermediate_simp_bool(False, dotprodsimp)
+    other = _matrixify(other)
+    if hasattr(other, 'shape') and len(other.shape) == 2 and (getattr(other, 'is_Matrix', True) or getattr(other, 'is_MatrixLike', True)):
+        if self.shape[0] != other.shape[1]:
+            raise ShapeError('Matrix size mismatch.')
+    if getattr(other, 'is_Matrix', False):
+        m = self._eval_matrix_rmul(other)
+        if isimpbool:
+            return m._new(m.rows, m.cols, [_dotprodsimp(e) for e in m])
+        return m
+    if getattr(other, 'is_MatrixLike', False):
+        return MatrixArithmetic._eval_matrix_rmul(self, other)
+    if not isinstance(other, Iterable):
+        try:
+            return self._eval_scalar_rmul(other)
+        except TypeError:
+            pass
+    return NotImplemented
+def MatrixOperations__simplify(self, **kwargs):
+    return self.applyfunc(lambda x: x.simplify(**kwargs))
 #: sympy.matrices.expressions.slice
 from sympy.matrices.expressions.slice import MatrixSlice
 from sympy.core.containers import Tuple as Tuple
@@ -1413,6 +1976,49 @@ def mat_slice_of_slice(parent, rowslice, colslice):
     row = slice_of_slice(parent.rowslice, rowslice)
     col = slice_of_slice(parent.colslice, colslice)
     return MatrixSlice(parent.parent, row, col)
+#: sympy.matrices.immutable
+from sympy.matrices.immutable import ImmutableDenseMatrix
+from sympy.core.sympify import _sympify as _sympify
+def sympify_mpmath_matrix(arg):
+    mat = [_sympify(x) for x in arg]
+    return ImmutableDenseMatrix(arg.rows, arg.cols, mat)
+#: sympy.matrices.matrixbase
+from sympy.matrices.matrixbase import a2idx
+def MatrixBase__key2bounds(self, keys):
+    islice, jslice = [isinstance(k, slice) for k in keys]
+    if islice:
+        if not self.rows:
+            rlo = rhi = 0
+        else:
+            rlo, rhi = keys[0].indices(self.rows)[:2]
+    else:
+        rlo = a2idx(keys[0], self.rows)
+        rhi = rlo + 1
+    if jslice:
+        if not self.cols:
+            clo = chi = 0
+        else:
+            clo, chi = keys[1].indices(self.cols)[:2]
+    else:
+        clo = a2idx(keys[1], self.cols)
+        chi = clo + 1
+    return (rlo, rhi, clo, chi)
+#: sympy.matrices.utilities
+from sympy.matrices.utilities import _dotprodsimp_state
+from contextlib import contextmanager as contextmanager
+from _thread import _local as local
+class DotProdSimpState(local):
+
+    def __init__(self):
+        self.state = None
+@contextmanager
+def dotprodsimp(x):
+    old = _dotprodsimp_state.state
+    try:
+        _dotprodsimp_state.state = x
+        yield
+    finally:
+        _dotprodsimp_state.state = old
 #: sympy.multipledispatch.conflict
 from sympy.multipledispatch.conflict import supercedes
 def edge(a, b, tie_breaker=hash):
@@ -1427,6 +2033,42 @@ import inspect as inspect
 def ismethod(func):
     signature = inspect.signature(func)
     return signature.parameters.get('self', None) is not None
+#: sympy.multipledispatch.dispatcher
+from sympy.multipledispatch.dispatcher import annotations
+import inspect as inspect
+from sympy.multipledispatch.dispatcher import str_signature
+from sympy.multipledispatch.conflict import super_signature as super_signature
+def warning_text(name, amb):
+    text = '\nAmbiguities exist in dispatched function %s\n\n' % name
+    text += 'The following signatures may result in ambiguous behavior:\n'
+    for pair in amb:
+        text += '\t' + ', '.join(('[' + str_signature(s) + ']' for s in pair)) + '\n'
+    text += '\n\nConsider making the following additions:\n\n'
+    text += '\n\n'.join(['@dispatch(' + str_signature(super_signature(s)) + ')\ndef %s(...)' % name for s in amb])
+    return text
+def Dispatcher__dispatch_iter(self, *types):
+    n = len(types)
+    for signature in self.ordering:
+        if len(signature) == n and all(map(issubclass, types, signature)):
+            result = self.funcs[signature]
+            yield result
+def Dispatcher__get_func_annotations(cls, func):
+    params = cls.get_func_params(func)
+    if params:
+        Parameter = inspect.Parameter
+        params = (param for param in params if param.kind in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD))
+        annotations = tuple((param.annotation for param in params))
+        if not any((ann is Parameter.empty for ann in annotations)):
+            return annotations
+def Dispatcher__get_func_params(cls, func):
+    if hasattr(inspect, 'signature'):
+        sig = inspect.signature(func)
+        return sig.parameters.values()
+def Dispatcher__help(self, *args, **kwargs):
+    print(self._help(*args))
+#: sympy.ntheory.factor_
+def FactorCache__get_external(self, n):
+    return None
 #: sympy.parsing.sympy_parser
 class ParenthesisGroup(list):
     pass
@@ -1448,6 +2090,97 @@ class AppliedFunction:
 
     def __repr__(self):
         return 'AppliedFunction(%s, %s, %s)' % (self.function, self.args, self.exponent)
+#: sympy.physics.biomechanics.activation
+def ActivationBase__F(self):
+    pass
+def ActivationBase__M(self):
+    pass
+def ActivationBase__constants(self):
+    pass
+def ActivationBase__input_vars(self):
+    pass
+def ActivationBase__order(self):
+    pass
+def ActivationBase__p(self):
+    pass
+def ActivationBase__r(self):
+    pass
+def ActivationBase__rhs(self):
+    pass
+def ActivationBase__state_vars(self):
+    pass
+def ActivationBase__x(self):
+    pass
+#: sympy.physics.quantum.matrixutils
+from sympy.core.expr import Expr as Expr
+from sympy.physics.quantum.matrixutils import I
+from sympy.matrices.matrixbase import MatrixBase as MatrixBase
+from sympy.physics.quantum.matrixutils import np
+from sympy.physics.quantum.matrixutils import numpy_ndarray
+from sympy.physics.quantum.matrixutils import scipy_sparse_matrix
+from sympy.physics.quantum.matrixutils import sparse
+def sympy_to_numpy(m, **options):
+    if not np:
+        raise ImportError
+    dtype = options.get('dtype', 'complex')
+    if isinstance(m, MatrixBase):
+        return np.array(m.tolist(), dtype=dtype)
+    elif isinstance(m, Expr):
+        if m.is_Number or m.is_NumberSymbol or m == I:
+            return complex(m)
+    raise TypeError('Expected MatrixBase or complex scalar, got: %r' % m)
+def sympy_to_scipy_sparse(m, **options):
+    if not np or not sparse:
+        raise ImportError
+    dtype = options.get('dtype', 'complex')
+    if isinstance(m, MatrixBase):
+        return sparse.csr_matrix(np.array(m.tolist(), dtype=dtype))
+    elif isinstance(m, Expr):
+        if m.is_Number or m.is_NumberSymbol or m == I:
+            return complex(m)
+    raise TypeError('Expected MatrixBase or complex scalar, got: %r' % m)
+def to_numpy(m, **options):
+    dtype = options.get('dtype', 'complex')
+    if isinstance(m, (MatrixBase, Expr)):
+        return sympy_to_numpy(m, dtype=dtype)
+    elif isinstance(m, numpy_ndarray):
+        return m
+    elif isinstance(m, scipy_sparse_matrix):
+        return m.todense()
+    raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % m)
+def to_scipy_sparse(m, **options):
+    dtype = options.get('dtype', 'complex')
+    if isinstance(m, (MatrixBase, Expr)):
+        return sympy_to_scipy_sparse(m, dtype=dtype)
+    elif isinstance(m, numpy_ndarray):
+        if not sparse:
+            raise ImportError
+        return sparse.csr_matrix(m)
+    elif isinstance(m, scipy_sparse_matrix):
+        return m
+    raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % m)
+#: sympy.physics.quantum.shor
+from sympy.physics.quantum.shor import igcd
+from sympy.physics.quantum.shor import period_find
+import random as random
+def shor(N):
+    a = random.randrange(N - 2) + 2
+    if igcd(N, a) != 1:
+        return igcd(N, a)
+    r = period_find(a, N)
+    if r % 2 == 1:
+        shor(N)
+    answer = (igcd(a ** (r / 2) - 1, N), igcd(a ** (r / 2) + 1, N))
+    return answer
+#: sympy.physics.secondquant
+from sympy.printing.str import StrPrinter as StrPrinter
+class KeyPrinter(StrPrinter):
+
+    def _print_Dummy(self, expr):
+        return '(%s_%i)' % (expr.name, expr.dummy_index)
+#: sympy.polys.agca.ideals
+def Ideal__reduce_element(self, x):
+    return x
 #: sympy.polys.compatibility
 from sympy.polys.densebasic import dmp_to_dict as dmp_to_dict
 from sympy.polys.galoistools import gf_LC as gf_LC
@@ -1728,6 +2461,63 @@ def dmp_slice_in(f, m, n, j, u, K):
         else:
             g[monom] = coeff
     return dmp_from_dict(g, u, K)
+#: sympy.polys.domains.fractionfield
+def FractionField__factorial(self, a):
+    return self.dtype(self.domain.factorial(a))
+#: sympy.polys.domains.gaussiandomains
+def GaussianIntegerRing__normalize(self, d, *args):
+    unit = self.canonical_unit(d)
+    d *= unit
+    args = tuple((a * unit for a in args))
+    return (d,) + args if args else d
+#: sympy.polys.domains.old_fractionfield
+def FractionField__factorial(self, a):
+    return self.dtype(self.dom.factorial(a))
+def FractionField__from_QQ_gmpy(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+def FractionField__from_QQ_python(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+def FractionField__from_RealField(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+def FractionField__from_ZZ(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+def FractionField__from_ZZ_gmpy(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+def FractionField__from_ZZ_python(K1, a, K0):
+    return K1(K1.dom.convert(a, K0))
+#: sympy.polys.domains.old_polynomialring
+from sympy.polys.polyutils import _dict_reorder as _dict_reorder
+def PolynomialRingBase__factorial(self, a):
+    return self.dtype(self.dom.factorial(a))
+def PolynomialRingBase__from_AlgebraicField(K1, a, K0):
+    if K1.dom == K0:
+        return K1._ground_new(a)
+def PolynomialRingBase__from_PolynomialRing(K1, a, K0):
+    if K1.gens == K0.symbols:
+        if K1.dom == K0.dom:
+            return K1(dict(a))
+        else:
+            convert_dom = lambda c: K1.dom.convert_from(c, K0.dom)
+            return K1._from_dict({m: convert_dom(c) for m, c in a.items()})
+    else:
+        monoms, coeffs = _dict_reorder(a.to_dict(), K0.symbols, K1.gens)
+        if K1.dom != K0.dom:
+            coeffs = [K1.dom.convert(c, K0.dom) for c in coeffs]
+        return K1._from_dict(dict(zip(monoms, coeffs)))
+def PolynomialRingBase__from_QQ(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_QQ_gmpy(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_QQ_python(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_RealField(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_ZZ(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_ZZ_gmpy(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
+def PolynomialRingBase__from_ZZ_python(K1, a, K0):
+    return K1._ground_new(K1.dom.convert(a, K0))
 #: sympy.polys.domains.realfield
 from sympy.external.pythonmpq import PythonMPQ as MPQ
 from sympy.polys.domains.realfield import _mpmath_to_rational
@@ -1756,6 +2546,8 @@ def to_rational(s, max_denom, limit=True):
         return (bound2.numerator, bound2.denominator)
     else:
         return (bound1.numerator, bound1.denominator)
+def RealField__to_rational(self, element, limit=True):
+    return to_rational(element, self._max_denom, limit=limit)
 #: sympy.polys.euclidtools
 from sympy.polys.galoistools import gf_crt as gf_crt
 from sympy.polys.galoistools import gf_int as gf_int
@@ -1827,9 +2619,44 @@ def dmp_zz_wang_lead_coeffs(f, T, cs, E, H, A, u, K):
         HHH.append(dmp_mul_ground(h, cs, 0, K))
     f = dmp_mul_ground(f, cs ** (len(H) - 1), u, K)
     return (f, HHH, CCC)
+def dmp_gf_factor(f, u, K):
+    raise NotImplementedError('multivariate polynomials over finite fields')
+#: sympy.polys.fields
+def FracElement__compose(f, x, a=None):
+    raise NotImplementedError
 #: sympy.polys.groebnertools
+from sympy.polys.groebnertools import Num
+from sympy.polys.groebnertools import Polyn
+from sympy.polys.groebnertools import Sign
+from sympy.polys.groebnertools import lbp
+from sympy.polys.groebnertools import sig_cmp
 def sig_key(s, order):
     return (-s[1], order(s[0]))
+def lbp_cmp(f, g):
+    if sig_cmp(Sign(f), Sign(g), Polyn(f).ring.order) == -1:
+        return -1
+    if Sign(f) == Sign(g):
+        if Num(f) > Num(g):
+            return -1
+    return 1
+def cp_cmp(c, d):
+    zero = Polyn(c[2]).ring.zero
+    c0 = lbp(c[0], zero, Num(c[2]))
+    d0 = lbp(d[0], zero, Num(d[2]))
+    r = lbp_cmp(c0, d0)
+    if r == -1:
+        return -1
+    if r == 0:
+        c1 = lbp(c[3], zero, Num(c[5]))
+        d1 = lbp(d[3], zero, Num(d[5]))
+        r = lbp_cmp(c1, d1)
+        if r == -1:
+            return -1
+    return 1
+#: sympy.polys.matrices.ddm
+from itertools import chain as chain
+def DDM__flatiter(self):
+    return chain.from_iterable(self)
 #: sympy.polys.matrices.linsolve
 from sympy.polys.matrices.sdm import SDM as SDM
 from sympy.polys.constructor import construct_domain as construct_domain
@@ -2029,6 +2856,8 @@ def term_div(a, b, domain):
         return (monom, domain.quo(a_lc, b_lc))
     else:
         return None
+def Monomial__rebuild(self, exponents, gens=None):
+    return self.__class__(exponents, gens or self.gens)
 #: sympy.polys.numberfields.galois_resolvents
 from mpmath import MPContext as MPContext
 from sympy.polys.polytools import Poly as Poly
@@ -2146,6 +2975,109 @@ from sympy.ntheory.primetest import is_square as is_square
 def has_square_disc(T):
     d = T.discriminant() if isinstance(T, Poly) else dup_discriminant(T, ZZ)
     return is_square(d)
+#: sympy.polys.numberfields.utilities
+def AlgIntPowers__compute_up_through(self, e):
+    m = self.max_so_far
+    if e <= m:
+        return
+    n = self.n
+    r = self.powers_n_and_up
+    c = r[0]
+    for k in range(m + 1, e + 1):
+        b = r[k - 1 - n][n - 1]
+        r.append([c[0] * b % self] + [(r[k - 1 - n][i - 1] + c[i] * b) % self for i in range(1, n)])
+    self.max_so_far = e
+#: sympy.polys.partfrac
+from sympy.core.symbol import Dummy as Dummy
+from sympy.core.function import Function as Function
+from sympy.core.function import Lambda as Lambda
+from sympy.polys.polytools import Poly as Poly
+from sympy.polys.partfrac import apart_list
+from sympy.polys.partfrac import assemble_partfrac_list
+from sympy.polys.polytools import cancel as cancel
+def apart_full_decomposition(P, Q):
+    return assemble_partfrac_list(apart_list(P / Q, P.gens[0]))
+def apart_list_full_decomposition(P, Q, dummygen):
+    P_orig, Q_orig, x, U = (P, Q, P.gen, [])
+    u = Function('u')(x)
+    a = Dummy('a')
+    partial = []
+    for d, n in Q.sqf_list_include(all=True):
+        b = d.as_expr()
+        U += [u.diff(x, n - 1)]
+        h = cancel(P_orig / Q_orig.quo(d ** n)) / u ** n
+        H, subs = ([h], [])
+        for j in range(1, n):
+            H += [H[-1].diff(x) / j]
+        for j in range(1, n + 1):
+            subs += [(U[j - 1], b.diff(x, j) / j)]
+        for j in range(0, n):
+            P, Q = cancel(H[j]).as_numer_denom()
+            for i in range(0, j + 1):
+                P = P.subs(*subs[j - i])
+            Q = Q.subs(*subs[0])
+            P = Poly(P, x)
+            Q = Poly(Q, x)
+            G = P.gcd(d)
+            D = d.quo(G)
+            B, g = Q.half_gcdex(D)
+            b = (P * B.quo(g)).rem(D)
+            Dw = D.subs(x, next(dummygen))
+            numer = Lambda(a, b.as_expr().subs(x, a))
+            denom = Lambda(a, x - a)
+            exponent = n - j
+            partial.append((Dw, numer, denom, exponent))
+    return partial
+#: sympy.polys.polyclasses
+from sympy.polys.polyclasses import ANP
+from sympy.polys.polyclasses import DMF
+from sympy.polys.polyclasses import DMP
+from sympy.polys.polyerrors import UnificationFailed as UnificationFailed
+from sympy.polys.euclidtools import dmp_cancel as dmp_cancel
+from sympy.polys.densebasic import dmp_convert as dmp_convert
+from sympy.polys.densebasic import dup_normal as dup_normal
+def init_normal_ANP(rep, mod, dom):
+    return ANP(dup_normal(rep, dom), dup_normal(mod, dom), dom)
+def DMF__frac_unify(f, g):
+    if not isinstance(g, DMF) or f.lev != g.lev:
+        raise UnificationFailed('Cannot unify %s with %s' % (f, g))
+    if f.dom == g.dom:
+        return (f.lev, f.dom, f.per, (f.num, f.den), (g.num, g.den))
+    else:
+        lev, dom = (f.lev, f.dom.unify(g.dom))
+        F = (dmp_convert(f.num, lev, f.dom, dom), dmp_convert(f.den, lev, f.dom, dom))
+        G = (dmp_convert(g.num, lev, g.dom, dom), dmp_convert(g.den, lev, g.dom, dom))
+
+        def per(num, den, cancel=True, kill=False, lev=lev):
+            if kill:
+                if not lev:
+                    return num / den
+                else:
+                    lev = lev - 1
+            if cancel:
+                num, den = dmp_cancel(num, den, lev, dom)
+            return f.__class__.new((num, den), dom, lev)
+        return (lev, dom, per, F, G)
+def DMF__poly_unify(f, g):
+    if not isinstance(g, DMP) or f.lev != g.lev:
+        raise UnificationFailed('Cannot unify %s with %s' % (f, g))
+    if f.dom == g.dom:
+        return (f.lev, f.dom, f.per, (f.num, f.den), g._rep)
+    else:
+        lev, dom = (f.lev, f.dom.unify(g.dom))
+        F = (dmp_convert(f.num, lev, f.dom, dom), dmp_convert(f.den, lev, f.dom, dom))
+        G = dmp_convert(g._rep, lev, g.dom, dom)
+
+        def per(num, den, cancel=True, kill=False, lev=lev):
+            if kill:
+                if not lev:
+                    return num / den
+                else:
+                    lev = lev - 1
+            if cancel:
+                num, den = dmp_cancel(num, den, lev, dom)
+            return f.__class__.new((num, den), dom, lev)
+        return (lev, dom, per, F, G)
 #: sympy.polys.polyquinticconst
 from sympy.polys.polyquinticconst import I
 from sympy.core.evalf import N as N
@@ -2271,6 +3203,25 @@ class PolyQuintic:
     @property
     def zeta(self):
         return [self.zeta1, self.zeta2, self.zeta3, self.zeta4]
+#: sympy.polys.polytools
+from sympy.polys.polyclasses import DMP as DMP
+from sympy.core.symbol import Dummy as Dummy
+from sympy.polys.polytools import Poly
+from sympy.polys.polytools import PurePoly
+from sympy.polys.constructor import construct_domain as construct_domain
+from sympy.polys.polytools import poly
+def named_poly(n, f, K, name, x, polys):
+    if n < 0:
+        raise ValueError('Cannot generate %s of index %s' % (name, n))
+    head, tail = (x[0], x[1:])
+    if K is None:
+        K, tail = construct_domain(tail, field=True)
+    poly = DMP(f(int(n), *tail, K), K)
+    if head is None:
+        poly = PurePoly.new(poly, Dummy('x'))
+    else:
+        poly = Poly.new(poly, head)
+    return poly if polys else poly.as_expr()
 #: sympy.polys.polyutils
 from sympy.core.add import Add as Add
 from sympy.core.mul import Mul as Mul
@@ -2284,19 +3235,146 @@ def expr_from_dict(rep, *gens):
                 term.append(Pow(g, m))
         result.append(Mul(*term))
     return Add(*result)
+#: sympy.polys.ring_series
+from sympy.polys.ring_series import _rs_series
+def rs_min_pow(expr, series_rs, a):
+    series = 0
+    n = 2
+    while series == 0:
+        series = _rs_series(expr, series_rs, a, n)
+        n *= 2
+    R = series.ring
+    a = R(a)
+    i = R.gens.index(a)
+    return min(series, key=lambda t: t[i])[i]
+#: sympy.polys.rings
+from sympy.polys.rings import ring
+def PolyElement__new(self, init):
+    return self.__class__(self.ring, init)
+def PolyElement__str(self, printer, precedence, exp_pattern, mul_symbol):
+    if not self:
+        return printer._print(self.ring.domain.zero)
+    prec_mul = precedence['Mul']
+    prec_atom = precedence['Atom']
+    ring = self.ring
+    symbols = ring.symbols
+    ngens = ring.ngens
+    zm = ring.zero_monom
+    sexpvs = []
+    for expv, coeff in self.terms():
+        negative = ring.domain.is_negative(coeff)
+        sign = ' - ' if negative else ' + '
+        sexpvs.append(sign)
+        if expv == zm:
+            scoeff = printer._print(coeff)
+            if negative and scoeff.startswith('-'):
+                scoeff = scoeff[1:]
+        else:
+            if negative:
+                coeff = -coeff
+            if coeff != self.ring.domain.one:
+                scoeff = printer.parenthesize(coeff, prec_mul, strict=True)
+            else:
+                scoeff = ''
+        sexpv = []
+        for i in range(ngens):
+            exp = expv[i]
+            if not exp:
+                continue
+            symbol = printer.parenthesize(symbols[i], prec_atom, strict=True)
+            if exp != 1:
+                if exp != int(exp) or exp < 0:
+                    sexp = printer.parenthesize(exp, prec_atom, strict=False)
+                else:
+                    sexp = exp
+                sexpv.append(exp_pattern % (symbol, sexp))
+            else:
+                sexpv.append('%s' % symbol)
+        if scoeff:
+            sexpv = [scoeff] + sexpv
+        sexpvs.append(mul_symbol.join(sexpv))
+    if sexpvs[0] in [' + ', ' - ']:
+        head = sexpvs.pop(0)
+        if head == ' - ':
+            sexpvs.insert(0, '-')
+    return ''.join(sexpvs)
 #: sympy.polys.rootisolation
 from sympy.polys.polyerrors import RefinementFailed as RefinementFailed
-from sympy.polys.rootisolation import _mobius_from_interval
 from sympy.polys.rootisolation import dup_inner_refine_real_root
 from sympy.polys.densetools import dup_sign_variations as dup_sign_variations
 from sympy.polys.densebasic import dup_strip as dup_strip
 from sympy.polys.densetools import dup_transform as dup_transform
+def _mobius_from_interval(I, field):
+    s, t = I
+    a, c = (field.numer(s), field.denom(s))
+    b, d = (field.numer(t), field.denom(t))
+    return (a, b, c, d)
 def dup_outer_refine_real_root(f, s, t, K, eps=None, steps=None, disjoint=None, fast=False):
     a, b, c, d = _mobius_from_interval((s, t), K.get_field())
     f = dup_transform(f, dup_strip([a, b]), dup_strip([c, d]), K)
     if dup_sign_variations(f, K) != 1:
         raise RefinementFailed('there should be exactly one root in (%s, %s) interval' % (s, t))
     return dup_inner_refine_real_root(f, (a, b, c, d), K, eps=eps, steps=steps, disjoint=disjoint, fast=fast)
+#: sympy.polys.solvers
+from sympy.core.numbers import Integer as Integer
+from sympy.matrices.dense import MutableDenseMatrix as MutableDenseMatrix
+from sympy.polys.solvers import QQ
+from sympy.core.numbers import Rational as Rational
+from sympy.polys.solvers import ZZ
+from sympy.core.sympify import sympify as sympify
+from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
+class RawMatrix(MutableDenseMatrix):
+    _sympify = staticmethod(lambda x, *args, **kwargs: x)
+
+    def __init__(self, *args, **kwargs):
+        sympy_deprecation_warning('\n            The RawMatrix class is deprecated. Use either DomainMatrix or\n            Matrix instead.\n            ', deprecated_since_version='1.9', active_deprecations_target='deprecated-rawmatrix')
+        domain = ZZ
+        for i in range(self.rows):
+            for j in range(self.cols):
+                val = self[i, j]
+                if getattr(val, 'is_Poly', False):
+                    K = val.domain[val.gens]
+                    val_sympy = val.as_expr()
+                elif hasattr(val, 'parent'):
+                    K = val.parent()
+                    val_sympy = K.to_sympy(val)
+                elif isinstance(val, (int, Integer)):
+                    K = ZZ
+                    val_sympy = sympify(val)
+                elif isinstance(val, Rational):
+                    K = QQ
+                    val_sympy = val
+                else:
+                    for K in (ZZ, QQ):
+                        if K.of_type(val):
+                            val_sympy = K.to_sympy(val)
+                            break
+                    else:
+                        raise TypeError
+                domain = domain.unify(K)
+                self[i, j] = val_sympy
+        self.ring = domain
+#: sympy.polys.sqfreetools
+from sympy.polys.sqfreetools import _dup_check_degrees
+from sympy.polys.densebasic import dup_convert as dup_convert
+from sympy.polys.galoistools import gf_sqf_list as gf_sqf_list
+from sympy.polys.galoistools import gf_sqf_part as gf_sqf_part
+def dup_gf_sqf_part(f, K):
+    f = dup_convert(f, K, K.dom)
+    g = gf_sqf_part(f, K.mod, K.dom)
+    return dup_convert(g, K.dom, K)
+def dmp_gf_sqf_part(f, u, K):
+    raise NotImplementedError('multivariate polynomials over finite fields')
+def dup_gf_sqf_list(f, K, all=False):
+    f_orig = f
+    f = dup_convert(f, K, K.dom)
+    coeff, factors = gf_sqf_list(f, K.mod, K.dom, all=all)
+    for i, (f, k) in enumerate(factors):
+        factors[i] = (dup_convert(f, K.dom, K), k)
+    _dup_check_degrees(f_orig, factors)
+    return (K.convert(coeff, K.dom), factors)
+def dmp_gf_sqf_list(f, u, K, all=False):
+    raise NotImplementedError('multivariate polynomials over finite fields')
 #: sympy.polys.subresultants_qq_zz
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.subresultants_qq_zz import rotate_r
@@ -2341,8 +3419,59 @@ def final_touches(s2, r, deg_g):
         i += 1
         mr -= 1
     return s2
+#: sympy.printing.pretty.pretty_symbology
+from sympy.printing.pretty.pretty_symbology import unicode_warnings
+import unicodedata as unicodedata
+def U(name):
+    try:
+        return unicodedata.lookup(name)
+    except KeyError:
+        global unicode_warnings
+        unicode_warnings += "No '%s' in unicodedata\n" % name
+        return None
+#: sympy.printing.printer
+from sympy.printing.printer import _PrintFunction
+from contextlib import contextmanager as contextmanager
+import sys as sys
+@contextmanager
+def printer_context(printer, **kwargs):
+    original = printer._context.copy()
+    try:
+        printer._context.update(kwargs)
+        yield
+    finally:
+        printer._context = original
+def print_function(print_cls):
+
+    def decorator(f):
+        if sys.version_info < (3, 9):
+            cls = type(f'{f.__qualname__}_PrintFunction', (_PrintFunction,), {'__doc__': f.__doc__})
+        else:
+            cls = _PrintFunction
+        return cls(f, print_cls)
+    return decorator
+#: sympy.series.fourier
+from sympy.series.fourier import S
+from sympy.series.sequences import SeqFormula as SeqFormula
+from sympy.functions.elementary.trigonometric import cos as cos
+from sympy.series.fourier import oo
+from sympy.series.fourier import pi
+from sympy.functions.elementary.trigonometric import sin as sin
+def fourier_cos_seq(func, limits, n):
+    from sympy.integrals import integrate
+    x, L = (limits[0], limits[2] - limits[1])
+    cos_term = cos(2 * n * pi * x / L)
+    formula = 2 * cos_term * integrate(func * cos_term, limits) / L
+    a0 = formula.subs(n, S.Zero) / 2
+    return (a0, SeqFormula(2 * cos_term * integrate(func * cos_term, limits) / L, (n, 1, oo)))
+def fourier_sin_seq(func, limits, n):
+    from sympy.integrals import integrate
+    x, L = (limits[0], limits[2] - limits[1])
+    sin_term = sin(2 * n * pi * x / L)
+    return SeqFormula(2 * sin_term * integrate(func * sin_term, limits) / L, (n, 1, oo))
 #: sympy.series.gruntz
 from sympy.core.symbol import Dummy as Dummy
+from sympy.series.gruntz import compare
 from sympy.series.gruntz import reduce
 class SubsSet(dict):
 
@@ -2385,6 +3514,29 @@ class SubsSet(dict):
         for expr, var in self.items():
             r[expr] = var
         return r
+def mrv_max3(f, expsf, g, expsg, union, expsboth, x):
+    if not isinstance(f, SubsSet):
+        raise TypeError('f should be an instance of SubsSet')
+    if not isinstance(g, SubsSet):
+        raise TypeError('g should be an instance of SubsSet')
+    if f == SubsSet():
+        return (g, expsg)
+    elif g == SubsSet():
+        return (f, expsf)
+    elif f.meets(g):
+        return (union, expsboth)
+    c = compare(list(f.keys())[0], list(g.keys())[0], x)
+    if c == '>':
+        return (f, expsf)
+    elif c == '<':
+        return (g, expsg)
+    else:
+        if c != '=':
+            raise ValueError('c should be =')
+        return (union, expsboth)
+def mrv_max1(f, g, exps, x):
+    u, b = f.union(g, exps)
+    return mrv_max3(f, g.do_subs(exps), g, f.do_subs(exps), u, b, x)
 def build_expression_tree(Omega, rewrites):
 
     class Node:
@@ -2410,6 +3562,9 @@ def build_expression_tree(Omega, rewrites):
                 if r.has(v2):
                     n.before.append(nodes[v2])
     return nodes
+#: sympy.sets.handlers.functions
+from sympy.multipledispatch.dispatcher import Dispatcher as Dispatcher
+_set_function = Dispatcher('_set_function')
 #: sympy.sets.sets
 from sympy.core.symbol import Dummy as Dummy
 from sympy.functions.elementary.exponential import exp as exp
@@ -2496,6 +3651,467 @@ class FuncArgTracker:
             self.arg_to_funcset[added_arg].add(func_i)
         self.func_to_argset[func_i].clear()
         self.func_to_argset[func_i].update(new_args)
+#: sympy.simplify.hyperexpand
+from sympy.functions.special.error_functions import Chi as Chi
+from sympy.functions.special.error_functions import Ci as Ci
+from sympy.core.symbol import Dummy as Dummy
+from sympy.functions.special.error_functions import Ei as Ei
+from sympy.simplify.hyperexpand import EulerGamma
+from sympy.simplify.hyperexpand import Formula
+from sympy.simplify.hyperexpand import G_Function
+from sympy.functions.special.hyper import HyperRep_asin1 as HyperRep_asin1
+from sympy.functions.special.hyper import HyperRep_asin2 as HyperRep_asin2
+from sympy.functions.special.hyper import HyperRep_atanh as HyperRep_atanh
+from sympy.functions.special.hyper import HyperRep_cosasin as HyperRep_cosasin
+from sympy.functions.special.hyper import HyperRep_log1 as HyperRep_log1
+from sympy.functions.special.hyper import HyperRep_log2 as HyperRep_log2
+from sympy.functions.special.hyper import HyperRep_power1 as HyperRep_power1
+from sympy.functions.special.hyper import HyperRep_power2 as HyperRep_power2
+from sympy.functions.special.hyper import HyperRep_sinasin as HyperRep_sinasin
+from sympy.functions.special.hyper import HyperRep_sqrts1 as HyperRep_sqrts1
+from sympy.functions.special.hyper import HyperRep_sqrts2 as HyperRep_sqrts2
+from sympy.simplify.hyperexpand import Hyper_Function
+from sympy.simplify.hyperexpand import I
+from sympy.matrices.dense import MutableDenseMatrix as Matrix
+from sympy.core.numbers import Rational as Rational
+from sympy.simplify.hyperexpand import S
+from sympy.simplify.hyperexpand import SYMPY_DEBUG
+from sympy.functions.special.error_functions import Shi as Shi
+from sympy.functions.special.error_functions import Si as Si
+from sympy.core.containers import Tuple as Tuple
+from sympy.simplify.hyperexpand import _mod1
+from sympy.functions.special.bessel import besseli as besseli
+from sympy.functions.special.bessel import besselj as besselj
+from sympy.functions.elementary.trigonometric import cos as cos
+from sympy.functions.elementary.hyperbolic import cosh as cosh
+from sympy.functions.special.elliptic_integrals import elliptic_e as elliptic_e
+from sympy.functions.special.elliptic_integrals import elliptic_k as elliptic_k
+from sympy.functions.special.error_functions import erf as erf
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.functions.elementary.exponential import exp_polar as exp_polar
+from sympy.core.function import expand as expand
+from sympy.functions.special.error_functions import expint as expint
+from sympy.functions.special.error_functions import fresnelc as fresnelc
+from sympy.functions.special.error_functions import fresnels as fresnels
+from sympy.functions.special.gamma_functions import gamma as gamma
+from sympy.functions.elementary.exponential import log as log
+from sympy.functions.special.gamma_functions import lowergamma as lowergamma
+from sympy.simplify.hyperexpand import pi
+from sympy.functions.elementary.complexes import polar_lift as polar_lift
+from sympy.polys.polytools import poly as poly
+from sympy.simplify.hyperexpand import reduce
+from sympy.functions.elementary.miscellaneous import root as root
+from sympy.functions.elementary.trigonometric import sin as sin
+from sympy.functions.elementary.hyperbolic import sinh as sinh
+from sympy.functions.elementary.miscellaneous import sqrt as sqrt
+from sympy.core.symbol import symbols as symbols
+from sympy.functions.special.gamma_functions import uppergamma as uppergamma
+def add_formulae(formulae):
+    a, b, c, z = symbols('a b c, z', cls=Dummy)
+
+    def add(ap, bq, res):
+        func = Hyper_Function(ap, bq)
+        formulae.append(Formula(func, z, res, (a, b, c)))
+
+    def addb(ap, bq, B, C, M):
+        func = Hyper_Function(ap, bq)
+        formulae.append(Formula(func, z, None, (a, b, c), B, C, M))
+    add((), (), exp(z))
+    add((a,), (), HyperRep_power1(-a, z))
+    addb((a, a - S.Half), (2 * a,), Matrix([HyperRep_power2(a, z), HyperRep_power2(a + S.Half, z) / 2]), Matrix([[1, 0]]), Matrix([[(a - S.Half) * z / (1 - z), (S.Half - a) * z / (1 - z)], [a / (1 - z), a * (z - 2) / (1 - z)]]))
+    addb((1, 1), (2,), Matrix([HyperRep_log1(z), 1]), Matrix([[-1 / z, 0]]), Matrix([[0, z / (z - 1)], [0, 0]]))
+    addb((S.Half, 1), (S('3/2'),), Matrix([HyperRep_atanh(z), 1]), Matrix([[1, 0]]), Matrix([[Rational(-1, 2), 1 / (1 - z) / 2], [0, 0]]))
+    addb((S.Half, S.Half), (S('3/2'),), Matrix([HyperRep_asin1(z), HyperRep_power1(Rational(-1, 2), z)]), Matrix([[1, 0]]), Matrix([[Rational(-1, 2), S.Half], [0, z / (1 - z) / 2]]))
+    addb((a, S.Half + a), (S.Half,), Matrix([HyperRep_sqrts1(-a, z), -HyperRep_sqrts2(-a - S.Half, z)]), Matrix([[1, 0]]), Matrix([[0, -a], [z * (-2 * a - 1) / 2 / (1 - z), S.Half - z * (-2 * a - 1) / (1 - z)]]))
+    addb([a, -a], [S.Half], Matrix([HyperRep_cosasin(a, z), HyperRep_sinasin(a, z)]), Matrix([[1, 0]]), Matrix([[0, -a], [a * z / (1 - z), 1 / (1 - z) / 2]]))
+    addb([1, 1], [3 * S.Half], Matrix([HyperRep_asin2(z), 1]), Matrix([[1, 0]]), Matrix([[(z - S.Half) / (1 - z), 1 / (1 - z) / 2], [0, 0]]))
+    addb([S.Half, S.Half], [S.One], Matrix([elliptic_k(z), elliptic_e(z)]), Matrix([[2 / pi, 0]]), Matrix([[Rational(-1, 2), -1 / (2 * z - 2)], [Rational(-1, 2), S.Half]]))
+    addb([Rational(-1, 2), S.Half], [S.One], Matrix([elliptic_k(z), elliptic_e(z)]), Matrix([[0, 2 / pi]]), Matrix([[Rational(-1, 2), -1 / (2 * z - 2)], [Rational(-1, 2), S.Half]]))
+    addb([Rational(-1, 2), 1, 1], [S.Half, 2], Matrix([z * HyperRep_atanh(z), HyperRep_log1(z), 1]), Matrix([[Rational(-2, 3), -S.One / (3 * z), Rational(2, 3)]]), Matrix([[S.Half, 0, z / (1 - z) / 2], [0, 0, z / (z - 1)], [0, 0, 0]]))
+    addb([Rational(-1, 2), 1, 1], [2, 2], Matrix([HyperRep_power1(S.Half, z), HyperRep_log2(z), 1]), Matrix([[Rational(4, 9) - 16 / (9 * z), 4 / (3 * z), 16 / (9 * z)]]), Matrix([[z / 2 / (z - 1), 0, 0], [1 / (2 * (z - 1)), 0, S.Half], [0, 0, 0]]))
+    addb([1], [b], Matrix([z ** (1 - b) * exp(z) * lowergamma(b - 1, z), 1]), Matrix([[b - 1, 0]]), Matrix([[1 - b + z, 1], [0, 0]]))
+    addb([a], [2 * a], Matrix([z ** (S.Half - a) * exp(z / 2) * besseli(a - S.Half, z / 2) * gamma(a + S.Half) / 4 ** (S.Half - a), z ** (S.Half - a) * exp(z / 2) * besseli(a + S.Half, z / 2) * gamma(a + S.Half) / 4 ** (S.Half - a)]), Matrix([[1, 0]]), Matrix([[z / 2, z / 2], [z / 2, z / 2 - 2 * a]]))
+    mz = polar_lift(-1) * z
+    addb([a], [a + 1], Matrix([mz ** (-a) * a * lowergamma(a, mz), a * exp(z)]), Matrix([[1, 0]]), Matrix([[-a, 1], [0, z]]))
+    add([Rational(-1, 2)], [S.Half], exp(z) - sqrt(pi * z) * -I * erf(I * sqrt(z)))
+    addb([1], [Rational(3, 4), Rational(5, 4)], Matrix([sqrt(pi) * (I * sinh(2 * sqrt(z)) * fresnels(2 * root(z, 4) * exp(I * pi / 4) / sqrt(pi)) + cosh(2 * sqrt(z)) * fresnelc(2 * root(z, 4) * exp(I * pi / 4) / sqrt(pi))) * exp(-I * pi / 4) / (2 * root(z, 4)), sqrt(pi) * root(z, 4) * (sinh(2 * sqrt(z)) * fresnelc(2 * root(z, 4) * exp(I * pi / 4) / sqrt(pi)) + I * cosh(2 * sqrt(z)) * fresnels(2 * root(z, 4) * exp(I * pi / 4) / sqrt(pi))) * exp(-I * pi / 4) / 2, 1]), Matrix([[1, 0, 0]]), Matrix([[Rational(-1, 4), 1, Rational(1, 4)], [z, Rational(1, 4), 0], [0, 0, 0]]))
+    addb([S.Half, a], [Rational(3, 2), a + 1], Matrix([a / (2 * a - 1) * -I * sqrt(pi / z) * erf(I * sqrt(z)), a / (2 * a - 1) * (polar_lift(-1) * z) ** (-a) * lowergamma(a, polar_lift(-1) * z), a / (2 * a - 1) * exp(z)]), Matrix([[1, -1, 0]]), Matrix([[Rational(-1, 2), 0, 1], [0, -a, 1], [0, 0, z]]))
+    addb([1, 1], [2, 2], Matrix([Ei(z) - log(z), exp(z), 1, EulerGamma]), Matrix([[1 / z, 0, 0, -1 / z]]), Matrix([[0, 1, -1, 0], [0, z, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]))
+    add((), (S.Half,), cosh(2 * sqrt(z)))
+    addb([], [b], Matrix([gamma(b) * z ** ((1 - b) / 2) * besseli(b - 1, 2 * sqrt(z)), gamma(b) * z ** (1 - b / 2) * besseli(b, 2 * sqrt(z))]), Matrix([[1, 0]]), Matrix([[0, 1], [z, 1 - b]]))
+    x = 4 * z ** Rational(1, 4)
+
+    def fp(a, z):
+        return besseli(a, x) + besselj(a, x)
+
+    def fm(a, z):
+        return besseli(a, x) - besselj(a, x)
+    addb([], [S.Half, a, a + S.Half], Matrix([fp(2 * a - 1, z), fm(2 * a, z) * z ** Rational(1, 4), fm(2 * a - 1, z) * sqrt(z), fp(2 * a, z) * z ** Rational(3, 4)]) * 2 ** (-2 * a) * gamma(2 * a) * z ** ((1 - 2 * a) / 4), Matrix([[1, 0, 0, 0]]), Matrix([[0, 1, 0, 0], [0, S.Half - a, 1, 0], [0, 0, S.Half, 1], [z, 0, 0, 1 - a]]))
+    x = 2 * (4 * z) ** Rational(1, 4) * exp_polar(I * pi / 4)
+    addb([], [a, a + S.Half, 2 * a], (2 * sqrt(polar_lift(-1) * z)) ** (1 - 2 * a) * gamma(2 * a) ** 2 * Matrix([besselj(2 * a - 1, x) * besseli(2 * a - 1, x), x * (besseli(2 * a, x) * besselj(2 * a - 1, x) - besseli(2 * a - 1, x) * besselj(2 * a, x)), x ** 2 * besseli(2 * a, x) * besselj(2 * a, x), x ** 3 * (besseli(2 * a, x) * besselj(2 * a - 1, x) + besseli(2 * a - 1, x) * besselj(2 * a, x))]), Matrix([[1, 0, 0, 0]]), Matrix([[0, Rational(1, 4), 0, 0], [0, (1 - 2 * a) / 2, Rational(-1, 2), 0], [0, 0, 1 - 2 * a, Rational(1, 4)], [-32 * z, 0, 0, 1 - a]]))
+    addb([a], [a - S.Half, 2 * a], Matrix([z ** (S.Half - a) * besseli(a - S.Half, sqrt(z)) ** 2, z ** (1 - a) * besseli(a - S.Half, sqrt(z)) * besseli(a - Rational(3, 2), sqrt(z)), z ** (Rational(3, 2) - a) * besseli(a - Rational(3, 2), sqrt(z)) ** 2]), Matrix([[-gamma(a + S.Half) ** 2 / 4 ** (S.Half - a), 2 * gamma(a - S.Half) * gamma(a + S.Half) / 4 ** (1 - a), 0]]), Matrix([[1 - 2 * a, 1, 0], [z / 2, S.Half - a, S.Half], [0, z, 0]]))
+    addb([S.Half], [b, 2 - b], pi * (1 - b) / sin(pi * b) * Matrix([besseli(1 - b, sqrt(z)) * besseli(b - 1, sqrt(z)), sqrt(z) * (besseli(-b, sqrt(z)) * besseli(b - 1, sqrt(z)) + besseli(1 - b, sqrt(z)) * besseli(b, sqrt(z))), besseli(-b, sqrt(z)) * besseli(b, sqrt(z))]), Matrix([[1, 0, 0]]), Matrix([[b - 1, S.Half, 0], [z, 0, z], [0, S.Half, -b]]))
+    addb([S.Half], [Rational(3, 2), Rational(3, 2)], Matrix([Shi(2 * sqrt(z)) / 2 / sqrt(z), sinh(2 * sqrt(z)) / 2 / sqrt(z), cosh(2 * sqrt(z))]), Matrix([[1, 0, 0]]), Matrix([[Rational(-1, 2), S.Half, 0], [0, Rational(-1, 2), S.Half], [0, 2 * z, 0]]))
+    addb([Rational(3, 4)], [Rational(3, 2), Rational(7, 4)], Matrix([fresnels(exp(pi * I / 4) * root(z, 4) * 2 / sqrt(pi)) / (pi * (exp(pi * I / 4) * root(z, 4) * 2 / sqrt(pi)) ** 3), sinh(2 * sqrt(z)) / sqrt(z), cosh(2 * sqrt(z))]), Matrix([[6, 0, 0]]), Matrix([[Rational(-3, 4), Rational(1, 16), 0], [0, Rational(-1, 2), 1], [0, z, 0]]))
+    addb([Rational(1, 4)], [S.Half, Rational(5, 4)], Matrix([sqrt(pi) * exp(-I * pi / 4) * fresnelc(2 * root(z, 4) * exp(I * pi / 4) / sqrt(pi)) / (2 * root(z, 4)), cosh(2 * sqrt(z)), sinh(2 * sqrt(z)) * sqrt(z)]), Matrix([[1, 0, 0]]), Matrix([[Rational(-1, 4), Rational(1, 4), 0], [0, 0, 1], [0, z, S.Half]]))
+    addb([a, a + S.Half], [2 * a, b, 2 * a - b + 1], gamma(b) * gamma(2 * a - b + 1) * (sqrt(z) / 2) ** (1 - 2 * a) * Matrix([besseli(b - 1, sqrt(z)) * besseli(2 * a - b, sqrt(z)), sqrt(z) * besseli(b, sqrt(z)) * besseli(2 * a - b, sqrt(z)), sqrt(z) * besseli(b - 1, sqrt(z)) * besseli(2 * a - b + 1, sqrt(z)), besseli(b, sqrt(z)) * besseli(2 * a - b + 1, sqrt(z))]), Matrix([[1, 0, 0, 0]]), Matrix([[0, S.Half, S.Half, 0], [z / 2, 1 - b, 0, z / 2], [z / 2, 0, b - 2 * a, z / 2], [0, S.Half, S.Half, -2 * a]]))
+    addb([1, 1], [2, 2, Rational(3, 2)], Matrix([Chi(2 * sqrt(z)) - log(2 * sqrt(z)), cosh(2 * sqrt(z)), sqrt(z) * sinh(2 * sqrt(z)), 1, EulerGamma]), Matrix([[1 / z, 0, 0, 0, -1 / z]]), Matrix([[0, S.Half, 0, Rational(-1, 2), 0], [0, 0, 1, 0, 0], [0, z, S.Half, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]))
+    addb([1, 1, a], [2, 2, a + 1], Matrix([a * (log(-z) + expint(1, -z) + EulerGamma) / (z * (a ** 2 - 2 * a + 1)), a * (-z) ** (-a) * (gamma(a) - uppergamma(a, -z)) / (a - 1) ** 2, a * exp(z) / (a ** 2 - 2 * a + 1), a / (z * (a ** 2 - 2 * a + 1))]), Matrix([[1 - a, 1, -1 / z, 1]]), Matrix([[-1, 0, -1 / z, 1], [0, -a, 1, 0], [0, 0, z, 0], [0, 0, 0, -1]]))
+def add_meijerg_formulae(formulae):
+    a, b, c, z = list(map(Dummy, 'abcz'))
+    rho = Dummy('rho')
+
+    def add(an, ap, bm, bq, B, C, M, matcher):
+        formulae.append(MeijerFormula(an, ap, bm, bq, z, [a, b, c, rho], B, C, M, matcher))
+
+    def detect_uppergamma(func):
+        x = func.an[0]
+        y, z = func.bm
+        swapped = False
+        if not _mod1((x - y).simplify()):
+            swapped = True
+            y, z = (z, y)
+        if _mod1((x - z).simplify()) or x - z > 0:
+            return None
+        l = [y, x]
+        if swapped:
+            l = [x, y]
+        return ({rho: y, a: x - y}, G_Function([x], [], l, []))
+    add([a + rho], [], [rho, a + rho], [], Matrix([gamma(1 - a) * z ** rho * exp(z) * uppergamma(a, z), gamma(1 - a) * z ** (a + rho)]), Matrix([[1, 0]]), Matrix([[rho + z, -1], [0, a + rho]]), detect_uppergamma)
+
+    def detect_3113(func):
+        x = func.an[0]
+        u, v, w = func.bm
+        if _mod1((u - v).simplify()) == 0:
+            if _mod1((v - w).simplify()) == 0:
+                return
+            sig = (S.Half, S.Half, S.Zero)
+            x1, x2, y = (u, v, w)
+        elif _mod1((x - u).simplify()) == 0:
+            sig = (S.Half, S.Zero, S.Half)
+            x1, y, x2 = (u, v, w)
+        else:
+            sig = (S.Zero, S.Half, S.Half)
+            y, x1, x2 = (u, v, w)
+        if _mod1((x - x1).simplify()) != 0 or _mod1((x - x2).simplify()) != 0 or _mod1((x - y).simplify()) != S.Half or (x - x1 > 0) or (x - x2 > 0):
+            return
+        return ({a: x}, G_Function([x], [], [x - S.Half + t for t in sig], []))
+    s = sin(2 * sqrt(z))
+    c_ = cos(2 * sqrt(z))
+    S_ = Si(2 * sqrt(z)) - pi / 2
+    C = Ci(2 * sqrt(z))
+    add([a], [], [a, a, a - S.Half], [], Matrix([sqrt(pi) * z ** (a - S.Half) * (c_ * S_ - s * C), sqrt(pi) * z ** a * (s * S_ + c_ * C), sqrt(pi) * z ** a]), Matrix([[-2, 0, 0]]), Matrix([[a - S.Half, -1, 0], [z, a, S.Half], [0, 0, a]]), detect_3113)
+def make_simp(z):
+
+    def simp(expr):
+        numer, denom = expr.as_numer_denom()
+        numer = numer.expand()
+        c, numer, denom = poly(numer, z).cancel(poly(denom, z))
+        return c * numer.as_expr() / denom.as_expr()
+    return simp
+def debug(*args):
+    if SYMPY_DEBUG:
+        for a in args:
+            print(a, end='')
+        print()
+class MeijerFormula:
+
+    def __init__(self, an, ap, bm, bq, z, symbols, B, C, M, matcher):
+        an, ap, bm, bq = [Tuple(*list(map(expand, w))) for w in [an, ap, bm, bq]]
+        self.func = G_Function(an, ap, bm, bq)
+        self.z = z
+        self.symbols = symbols
+        self._matcher = matcher
+        self.B = B
+        self.C = C
+        self.M = M
+
+    @property
+    def closed_form(self):
+        return reduce(lambda s, m: s + m[0] * m[1], zip(self.C, self.B), S.Zero)
+
+    def try_instantiate(self, func):
+        if func.signature != self.func.signature:
+            return None
+        res = self._matcher(func)
+        if res is not None:
+            subs, newfunc = res
+            return MeijerFormula(newfunc.an, newfunc.ap, newfunc.bm, newfunc.bq, self.z, [], self.B.subs(subs), self.C.subs(subs), self.M.subs(subs), None)
+def MeijerFormulaCollection__lookup_origin(self, func):
+    if func.signature not in self.formulae:
+        return None
+    for formula in self.formulae[func.signature]:
+        res = formula.try_instantiate(func)
+        if res is not None:
+            return res
+#: sympy.solvers.ode.ode
+from sympy.core.add import Add as Add
+from sympy.core.function import Derivative as Derivative
+from sympy.core.symbol import Dummy as Dummy
+from sympy.core.mul import Mul as Mul
+from sympy.solvers.ode.ode import S
+from sympy.core.symbol import Symbol as Symbol
+from sympy.core.symbol import Wild as Wild
+from sympy.solvers.ode.ode import _linear_2eq_order1_type6
+from sympy.solvers.ode.ode import _linear_2eq_order1_type7
+from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type1
+from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type2
+from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type3
+from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type4
+from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type5
+from sympy.polys.polytools import cancel as cancel
+from sympy.simplify.radsimp import collect_const as collect_const
+from sympy.core.function import diff as diff
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.solvers.solvers import solve as solve
+from sympy.core.symbol import symbols as symbols
+def check_linear_2eq_order1(eq, func, func_coef):
+    x = func[0].func
+    y = func[1].func
+    fc = func_coef
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    r = {}
+    r['a1'] = fc[0, x(t), 1]
+    r['a2'] = fc[1, y(t), 1]
+    r['b1'] = -fc[0, x(t), 0] / fc[0, x(t), 1]
+    r['b2'] = -fc[1, x(t), 0] / fc[1, y(t), 1]
+    r['c1'] = -fc[0, y(t), 0] / fc[0, x(t), 1]
+    r['c2'] = -fc[1, y(t), 0] / fc[1, y(t), 1]
+    forcing = [S.Zero, S.Zero]
+    for i in range(2):
+        for j in Add.make_args(eq[i]):
+            if not j.has(x(t), y(t)):
+                forcing[i] += j
+    if not (forcing[0].has(t) or forcing[1].has(t)):
+        r['d1'] = forcing[0]
+        r['d2'] = forcing[1]
+    else:
+        return None
+    p = 0
+    q = 0
+    p1 = cancel(r['b2'] / cancel(r['b2'] / r['c2']).as_numer_denom()[0])
+    p2 = cancel(r['b1'] / cancel(r['b1'] / r['c1']).as_numer_denom()[0])
+    for n, i in enumerate([p1, p2]):
+        for j in Mul.make_args(collect_const(i)):
+            if not j.has(t):
+                q = j
+            if q and n == 0:
+                if (r['b2'] / j - r['b1']) / (r['c1'] - r['c2'] / j) == j:
+                    p = 1
+            elif q and n == 1:
+                if (r['b1'] / j - r['b2']) / (r['c2'] - r['c1'] / j) == j:
+                    p = 2
+    if r['d1'] != 0 or r['d2'] != 0:
+        return None
+    elif not any((r[k].has(t) for k in 'a1 a2 b1 b2 c1 c2'.split())):
+        return None
+    else:
+        r['b1'] = r['b1'] / r['a1']
+        r['b2'] = r['b2'] / r['a2']
+        r['c1'] = r['c1'] / r['a1']
+        r['c2'] = r['c2'] / r['a2']
+        if p:
+            return 'type6'
+        else:
+            return 'type7'
+def check_nonlinear_2eq_order1(eq, func, func_coef):
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    f = Wild('f')
+    g = Wild('g')
+    u, v = symbols('u, v', cls=Dummy)
+
+    def check_type(x, y):
+        r1 = eq[0].match(t * diff(x(t), t) - x(t) + f)
+        r2 = eq[1].match(t * diff(y(t), t) - y(t) + g)
+        if not (r1 and r2):
+            r1 = eq[0].match(diff(x(t), t) - x(t) / t + f / t)
+            r2 = eq[1].match(diff(y(t), t) - y(t) / t + g / t)
+        if not (r1 and r2):
+            r1 = (-eq[0]).match(t * diff(x(t), t) - x(t) + f)
+            r2 = (-eq[1]).match(t * diff(y(t), t) - y(t) + g)
+        if not (r1 and r2):
+            r1 = (-eq[0]).match(diff(x(t), t) - x(t) / t + f / t)
+            r2 = (-eq[1]).match(diff(y(t), t) - y(t) / t + g / t)
+        if r1 and r2 and (not (r1[f].subs(diff(x(t), t), u).subs(diff(y(t), t), v).has(t) or r2[g].subs(diff(x(t), t), u).subs(diff(y(t), t), v).has(t))):
+            return 'type5'
+        else:
+            return None
+    for func_ in func:
+        if isinstance(func_, list):
+            x = func[0][0].func
+            y = func[0][1].func
+            eq_type = check_type(x, y)
+            if not eq_type:
+                eq_type = check_type(y, x)
+            return eq_type
+    x = func[0].func
+    y = func[1].func
+    fc = func_coef
+    n = Wild('n', exclude=[x(t), y(t)])
+    f1 = Wild('f1', exclude=[v, t])
+    f2 = Wild('f2', exclude=[v, t])
+    g1 = Wild('g1', exclude=[u, t])
+    g2 = Wild('g2', exclude=[u, t])
+    for i in range(2):
+        eqs = 0
+        for terms in Add.make_args(eq[i]):
+            eqs += terms / fc[i, func[i], 1]
+        eq[i] = eqs
+    r = eq[0].match(diff(x(t), t) - x(t) ** n * f)
+    if r:
+        g = (diff(y(t), t) - eq[1]) / r[f]
+    if r and (not (g.has(x(t)) or g.subs(y(t), v).has(t) or r[f].subs(x(t), u).subs(y(t), v).has(t))):
+        return 'type1'
+    r = eq[0].match(diff(x(t), t) - exp(n * x(t)) * f)
+    if r:
+        g = (diff(y(t), t) - eq[1]) / r[f]
+    if r and (not (g.has(x(t)) or g.subs(y(t), v).has(t) or r[f].subs(x(t), u).subs(y(t), v).has(t))):
+        return 'type2'
+    g = Wild('g')
+    r1 = eq[0].match(diff(x(t), t) - f)
+    r2 = eq[1].match(diff(y(t), t) - g)
+    if r1 and r2 and (not (r1[f].subs(x(t), u).subs(y(t), v).has(t) or r2[g].subs(x(t), u).subs(y(t), v).has(t))):
+        return 'type3'
+    r1 = eq[0].match(diff(x(t), t) - f)
+    r2 = eq[1].match(diff(y(t), t) - g)
+    num, den = (r1[f].subs(x(t), u).subs(y(t), v) / r2[g].subs(x(t), u).subs(y(t), v)).as_numer_denom()
+    R1 = num.match(f1 * g1)
+    R2 = den.match(f2 * g2)
+    if R1 and R2:
+        return 'type4'
+    return None
+def check_nonlinear_3eq_order1(eq, func, func_coef):
+    x = func[0].func
+    y = func[1].func
+    z = func[2].func
+    fc = func_coef
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    u, v, w = symbols('u, v, w', cls=Dummy)
+    a = Wild('a', exclude=[x(t), y(t), z(t), t])
+    b = Wild('b', exclude=[x(t), y(t), z(t), t])
+    c = Wild('c', exclude=[x(t), y(t), z(t), t])
+    f = Wild('f')
+    F1 = Wild('F1')
+    F2 = Wild('F2')
+    F3 = Wild('F3')
+    for i in range(3):
+        eqs = 0
+        for terms in Add.make_args(eq[i]):
+            eqs += terms / fc[i, func[i], 1]
+        eq[i] = eqs
+    r1 = eq[0].match(diff(x(t), t) - a * y(t) * z(t))
+    r2 = eq[1].match(diff(y(t), t) - b * z(t) * x(t))
+    r3 = eq[2].match(diff(z(t), t) - c * x(t) * y(t))
+    if r1 and r2 and r3:
+        num1, den1 = r1[a].as_numer_denom()
+        num2, den2 = r2[b].as_numer_denom()
+        num3, den3 = r3[c].as_numer_denom()
+        if solve([num1 * u - den1 * (v - w), num2 * v - den2 * (w - u), num3 * w - den3 * (u - v)], [u, v]):
+            return 'type1'
+    r = eq[0].match(diff(x(t), t) - y(t) * z(t) * f)
+    if r:
+        r1 = collect_const(r[f]).match(a * f)
+        r2 = ((diff(y(t), t) - eq[1]) / r1[f]).match(b * z(t) * x(t))
+        r3 = ((diff(z(t), t) - eq[2]) / r1[f]).match(c * x(t) * y(t))
+    if r1 and r2 and r3:
+        num1, den1 = r1[a].as_numer_denom()
+        num2, den2 = r2[b].as_numer_denom()
+        num3, den3 = r3[c].as_numer_denom()
+        if solve([num1 * u - den1 * (v - w), num2 * v - den2 * (w - u), num3 * w - den3 * (u - v)], [u, v]):
+            return 'type2'
+    r = eq[0].match(diff(x(t), t) - (F2 - F3))
+    if r:
+        r1 = collect_const(r[F2]).match(c * F2)
+        r1.update(collect_const(r[F3]).match(b * F3))
+        if r1:
+            if eq[1].has(r1[F2]) and (not eq[1].has(r1[F3])):
+                r1[F2], r1[F3] = (r1[F3], r1[F2])
+                r1[c], r1[b] = (-r1[b], -r1[c])
+            r2 = eq[1].match(diff(y(t), t) - a * r1[F3] + r1[c] * F1)
+        if r2:
+            r3 = eq[2] == diff(z(t), t) - r1[b] * r2[F1] + r2[a] * r1[F2]
+        if r1 and r2 and r3:
+            return 'type3'
+    r = eq[0].match(diff(x(t), t) - z(t) * F2 + y(t) * F3)
+    if r:
+        r1 = collect_const(r[F2]).match(c * F2)
+        r1.update(collect_const(r[F3]).match(b * F3))
+        if r1:
+            if eq[1].has(r1[F2]) and (not eq[1].has(r1[F3])):
+                r1[F2], r1[F3] = (r1[F3], r1[F2])
+                r1[c], r1[b] = (-r1[b], -r1[c])
+            r2 = (diff(y(t), t) - eq[1]).match(a * x(t) * r1[F3] - r1[c] * z(t) * F1)
+        if r2:
+            r3 = diff(z(t), t) - eq[2] == r1[b] * y(t) * r2[F1] - r2[a] * x(t) * r1[F2]
+        if r1 and r2 and r3:
+            return 'type4'
+    r = (diff(x(t), t) - eq[0]).match(x(t) * (F2 - F3))
+    if r:
+        r1 = collect_const(r[F2]).match(c * F2)
+        r1.update(collect_const(r[F3]).match(b * F3))
+        if r1:
+            if eq[1].has(r1[F2]) and (not eq[1].has(r1[F3])):
+                r1[F2], r1[F3] = (r1[F3], r1[F2])
+                r1[c], r1[b] = (-r1[b], -r1[c])
+            r2 = (diff(y(t), t) - eq[1]).match(y(t) * (a * r1[F3] - r1[c] * F1))
+        if r2:
+            r3 = diff(z(t), t) - eq[2] == z(t) * (r1[b] * r2[F1] - r2[a] * r1[F2])
+        if r1 and r2 and r3:
+            return 'type5'
+    return None
+def sysode_linear_2eq_order1(match_):
+    x = match_['func'][0].func
+    y = match_['func'][1].func
+    func = match_['func']
+    fc = match_['func_coeff']
+    eq = match_['eq']
+    r = {}
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    for i in range(2):
+        eq[i] = Add(*[terms / fc[i, func[i], 1] for terms in Add.make_args(eq[i])])
+    r['a'] = -fc[0, x(t), 0] / fc[0, x(t), 1]
+    r['c'] = -fc[1, x(t), 0] / fc[1, y(t), 1]
+    r['b'] = -fc[0, y(t), 0] / fc[0, x(t), 1]
+    r['d'] = -fc[1, y(t), 0] / fc[1, y(t), 1]
+    forcing = [S.Zero, S.Zero]
+    for i in range(2):
+        for j in Add.make_args(eq[i]):
+            if not j.has(x(t), y(t)):
+                forcing[i] += j
+    if not (forcing[0].has(t) or forcing[1].has(t)):
+        r['k1'] = forcing[0]
+        r['k2'] = forcing[1]
+    else:
+        raise NotImplementedError('Only homogeneous problems are supported' + ' (and constant inhomogeneity)')
+    if match_['type_of_equation'] == 'type6':
+        sol = _linear_2eq_order1_type6(x, y, t, r, eq)
+    if match_['type_of_equation'] == 'type7':
+        sol = _linear_2eq_order1_type7(x, y, t, r, eq)
+    return sol
+def sysode_nonlinear_2eq_order1(match_):
+    func = match_['func']
+    eq = match_['eq']
+    fc = match_['func_coeff']
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    if match_['type_of_equation'] == 'type5':
+        sol = _nonlinear_2eq_order1_type5(func, t, eq)
+        return sol
+    x = func[0].func
+    y = func[1].func
+    for i in range(2):
+        eqs = 0
+        for terms in Add.make_args(eq[i]):
+            eqs += terms / fc[i, func[i], 1]
+        eq[i] = eqs
+    if match_['type_of_equation'] == 'type1':
+        sol = _nonlinear_2eq_order1_type1(x, y, t, eq)
+    elif match_['type_of_equation'] == 'type2':
+        sol = _nonlinear_2eq_order1_type2(x, y, t, eq)
+    elif match_['type_of_equation'] == 'type3':
+        sol = _nonlinear_2eq_order1_type3(x, y, t, eq)
+    elif match_['type_of_equation'] == 'type4':
+        sol = _nonlinear_2eq_order1_type4(x, y, t, eq)
+    return sol
 #: sympy.solvers.ode.riccati
 from sympy.core.add import Add as Add
 from sympy.polys.polytools import Poly as Poly
@@ -2511,6 +4127,186 @@ def compute_m_ybar(x, poles, choice, N):
     for i in range(N + 1):
         ybar += choice[-1][i] * x ** i
     return (m.expr, ybar)
+#: sympy.solvers.ode.single
+from sympy.core.function import Function as Function
+from sympy.solvers.ode.single import S
+from sympy.core.symbol import Symbol as Symbol
+from sympy.utilities.iterables import numbered_symbols as numbered_symbols
+def SingleODEProblem__iter_numbered_constants(self, start=1, prefix='C'):
+    atom_set = self.eq.free_symbols
+    func_set = self.eq.atoms(Function)
+    if func_set:
+        atom_set |= {Symbol(str(f.func)) for f in func_set}
+    return numbered_symbols(start=start, prefix=prefix, exclude=atom_set)
+def SinglePatternODESolver__wilds(self):
+    prob = self.ode_problem
+    f = prob.func.func
+    x = prob.sym
+    order = prob.order
+    return self._wilds(f, x, order)
+def SinglePatternODESolver__wilds_match(self):
+    match = self._wilds_match
+    return [match.get(w, S.Zero) for w in self.wilds()]
+#: sympy.stats.compound_rv
+def CompoundPSpace__set(self):
+    return self.distribution.set
+def CompoundPSpace__symbol(self):
+    return self.args[0]
+#: sympy.stats.drv
+from sympy.sets.sets import FiniteSet as FiniteSet
+from sympy.core.function import Lambda as Lambda
+from sympy.sets.fancysets import Range as Range
+from sympy.sets.sets import Union as Union
+from sympy.concrete.summations import summation as summation
+from sympy.core.symbol import symbols as symbols
+def DiscretePSpace__eval_prob(self, _domain):
+    sym = list(self.symbols)[0]
+    if isinstance(_domain, Range):
+        n = symbols('n', integer=True)
+        inf, sup, step = (r for r in _domain.args)
+        summand = self.pdf.replace(sym, n * step)
+        rv = summation(summand, (n, inf / step, sup / step - 1)).doit()
+        return rv
+    elif isinstance(_domain, FiniteSet):
+        pdf = Lambda(sym, self.pdf)
+        rv = sum((pdf(x) for x in _domain))
+        return rv
+    elif isinstance(_domain, Union):
+        rv = sum((self.eval_prob(x) for x in _domain.args))
+        return rv
+#: sympy.stats.frv
+from sympy.sets.sets import FiniteSet as FiniteSet
+from sympy.stats.frv import S
+from sympy.core.sympify import sympify as sympify
+def FinitePSpace__prob_of(self, elem):
+    elem = sympify(elem)
+    density = self._density
+    if isinstance(list(density.keys())[0], FiniteSet):
+        return density.get(elem, S.Zero)
+    return density.get(tuple(elem)[0][1], S.Zero)
+def SingleFiniteDistribution__items(self):
+    return self.dict.items
+#: sympy.stats.matrix_distributions
+from sympy.stats.matrix_distributions import prod
+class SampleMatrixNumpy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_numpy(dist, size, seed)
+
+    @classmethod
+    def _sample_numpy(cls, dist, size, seed):
+        numpy_rv_map = {}
+        sample_shape = {}
+        dist_list = numpy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        samp = numpy_rv_map[dist.__class__.__name__](dist, prod(size), rand_state)
+        return samp.reshape(size + sample_shape[dist.__class__.__name__](dist))
+#: sympy.stats.random_matrix_models
+from sympy.stats.rv import Density as Density
+def RandomMatrixEnsembleModel__density(self, expr):
+    return Density(expr)
+#: sympy.stats.rv
+from sympy.logic.boolalg import And as And
+def ConditionalDomain__as_boolean(self):
+    return And(self.fulldomain.as_boolean(), self.condition)
+#: sympy.stats.sampling.sample_numpy
+from functools import singledispatch as singledispatch
+@singledispatch
+def do_sample_numpy(dist, size, rand_state):
+    return None
+#: sympy.stats.sampling.sample_pymc
+from functools import singledispatch as singledispatch
+@singledispatch
+def do_sample_pymc(dist):
+    return None
+#: sympy.stats.sampling.sample_scipy
+from functools import singledispatch as singledispatch
+@singledispatch
+def do_sample_scipy(dist, size, seed):
+    return None
+#: sympy.stats.stochastic_process
+def StochasticPSpace__compute_expectation(self, expr, condition=None, evaluate=True, **kwargs):
+    return self.process.expectation(expr, condition, evaluate, **kwargs)
+#: sympy.stats.stochastic_process_types
+from sympy.stats.rv import RandomIndexedSymbol as RandomIndexedSymbol
+from sympy.core.relational import Relational as Relational
+def MarkovProcess__replace_with_index(self, condition):
+    if isinstance(condition, Relational):
+        lhs, rhs = (condition.lhs, condition.rhs)
+        if not isinstance(lhs, RandomIndexedSymbol):
+            lhs, rhs = (rhs, lhs)
+        condition = type(condition)(self.index_of.get(lhs, lhs), self.index_of.get(rhs, rhs))
+    return condition
+def StochasticStateSpaceOf__process(self):
+    return self.args[0]
+#: sympy.tensor.array.expressions.array_expressions
+def ArrayContraction__free_indices(self):
+    return self._free_indices[:]
+#: sympy.tensor.tensor
+def TensorIndexType__set_metric(self, tensor):
+    self._metric = tensor
+#: sympy.utilities.codegen
+def CodeGenArgumentListError__missing_args(self):
+    return self.args[1]
+#: sympy.utilities.decorator
+import inspect as inspect
+from sympy.utilities.decorator import no_attrs_in_subclass
+def doctest_depends_on(exe=None, modules=None, disable_viewers=None, python_version=None, ground_types=None):
+    dependencies = {}
+    if exe is not None:
+        dependencies['executables'] = exe
+    if modules is not None:
+        dependencies['modules'] = modules
+    if disable_viewers is not None:
+        dependencies['disable_viewers'] = disable_viewers
+    if python_version is not None:
+        dependencies['python_version'] = python_version
+    if ground_types is not None:
+        dependencies['ground_types'] = ground_types
+
+    def skiptests():
+        from sympy.testing.runtests import DependencyError, SymPyDocTests, PyTestReporter
+        r = PyTestReporter()
+        t = SymPyDocTests(r, None)
+        try:
+            t._check_dependencies(**dependencies)
+        except DependencyError:
+            return True
+        else:
+            return False
+
+    def depends_on_deco(fn):
+        fn._doctest_depends_on = dependencies
+        fn.__doctest_skip__ = skiptests
+        if inspect.isclass(fn):
+            fn._doctest_depdends_on = no_attrs_in_subclass(fn, fn._doctest_depends_on)
+            fn.__doctest_skip__ = no_attrs_in_subclass(fn, fn.__doctest_skip__)
+        return fn
+    return depends_on_deco
+#: sympy.utilities.iterables
+from sympy.utilities.decorator import deprecated as deprecated
+@deprecated('\n    Using interactive_traversal from the sympy.utilities.iterables submodule\n    is deprecated.\n\n    Instead, use interactive_traversal from the top-level sympy namespace,\n    like\n\n        sympy.interactive_traversal\n    ', deprecated_since_version='1.10', active_deprecations_target='deprecated-traversal-functions-moved')
+def interactive_traversal(expr):
+    from sympy.interactive.traversal import interactive_traversal as _interactive_traversal
+    return _interactive_traversal(expr)
+#: sympy.utilities.magic
+def pollute(names, objects):
+    from inspect import currentframe
+    frame = currentframe().f_back.f_back
+    try:
+        for name, obj in zip(names, objects):
+            frame.f_globals[name] = obj
+    finally:
+        del frame
 #: sympy.utilities.matchpy_connector
 from collections import namedtuple
 ReplacementInfo = namedtuple('ReplacementInfo', 'replacement info')
+#: sympy.vector.orienters
+def ThreeAngleOrienter__rot_order(self):
+    return self._rot_order
