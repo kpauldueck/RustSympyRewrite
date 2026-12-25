@@ -28,12 +28,13 @@ type Monom = Vec<i64>;
 /// A row: the coefficients of the unknowns, by their number.
 type Row = Vec<(usize, Rational)>;
 
-/// `sum(numers[i]*d/dv[i])` and the ring of the variables `v`.
+/// `sum(numers[i]*d/dv[i])/denom` and the ring of the variables `v`.
 pub(super) struct Derivation {
     ring: Arc<PolyRing>,
     v: Vec<Expr>,
     numers: Vec<PolyElem>,
-    /// A constant factor of `numers[i]` that is not rational and was left
+    denom: PolyElem,
+    /// A constant factor of `numers[i]/denom` that is not rational and was left
     /// out, such as the `1/sqrt(pi)` of `erf`: the ring's generator is then
     /// `v[i]/scales[i]`.
     scales: Vec<Option<Expr>>,
@@ -43,29 +44,34 @@ pub(super) struct Derivation {
 type Fraction = (PolyElem, PolyElem);
 
 impl Derivation {
-    /// `None` if a coefficient is not rational.
-    pub fn new(v: &[Expr], numers: &[Expr]) -> Option<Derivation> {
+    /// `None` if a coefficient is not rational, up to one constant for the
+    /// denominator and one for each variable.
+    pub fn new(v: &[Expr], numers: &[Expr], denom: &Expr) -> Option<Derivation> {
         let ring = PolyRing::new(wrap_all(v), Dom::QQ, Order::Lex);
         let mut d = Derivation {
+            denom: ring.zero(),
             ring,
             v: v.to_vec(),
             numers: Vec::new(),
             scales: Vec::new(),
         };
-        d.scales = numers.iter().map(|e| d.scale(e)).collect();
+        let over = |e: &Expr, c: &Option<Expr>| match c {
+            Some(c) => expand_mul(&ops::div(e, c), true),
+            None => e.clone(),
+        };
+        let common = Derivation::scale(denom);
+        let numers: Vec<Expr> = numers.iter().map(|e| over(e, &common)).collect();
+        d.scales = numers.iter().map(Derivation::scale).collect();
+        d.denom = d.poly(&over(denom, &common))?;
         for (e, scale) in numers.iter().zip(&d.scales) {
-            let n = match scale {
-                Some(c) => d.poly(&expand_mul(&ops::div(e, c), true))?,
-                None => d.poly(e)?,
-            };
-            d.numers.push(n);
+            d.numers.push(d.poly(&over(e, scale))?);
         }
         Some(d)
     }
 
     /// The factor of `e` that has no variables and is not rational, if all
     /// terms have the same.
-    fn scale(&self, e: &Expr) -> Option<Expr> {
+    fn scale(e: &Expr) -> Option<Expr> {
         let of_term = |t: &Expr| {
             let known = |f: &Expr| f.is_Rational() || !f.free_symbols().is_empty();
             mul(t.mul_args().into_iter().filter(|f| !known(f)).collect())
@@ -154,18 +160,17 @@ pub(super) struct Candidate<'a> {
     pub atans: &'a [Expr],
 }
 
-/// Solves `derivation(candidate) = scale*f` for the unknowns `A`, `B`, `C`,
+/// Solves `derivation(candidate) = f` for the unknowns `A`, `B`, `C`,
 /// numbered in this order. `None` if a coefficient is not a rational number
 /// (up to the constants of `scales`), and `Some(None)` if there is no solution.
 pub(super) fn solve(
     d: &Derivation,
     candidate: &Candidate<'_>,
     f: &Expr,
-    scale: &Expr,
 ) -> Option<Option<Vec<Expr>>> {
     let (p, q) = f.as_numer_denom();
-    let (p, q, scale) = (d.poly(&p)?, d.poly(&q)?, d.poly(scale)?);
-    let (scale, q) = Derivation::reduced(scale, q);
+    let (p, q) = (d.poly(&p)?, d.poly(&q)?);
+    let (scale, q) = Derivation::reduced(d.denom.clone(), q);
     let goal = (scale.mul(&p), q);
 
     // the derivative of m/denom is (m'*u - m*w)/(denom*u)

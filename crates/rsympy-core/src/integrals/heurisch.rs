@@ -1022,7 +1022,7 @@ impl Problem {
 
         let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
         if angles.iter().all(|a| a.is_cls(C::Atan))
-            && let Some(d) = linear::Derivation::new(&self.v, &self.numers)
+            && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
             && let Some(found) = linear::solve(
                 &d,
                 &linear::Candidate {
@@ -1032,7 +1032,6 @@ impl Problem {
                     atans: &tangents,
                 },
                 &self.f,
-                &self.denom,
             )
         {
             return Some(candidate(&found?));
