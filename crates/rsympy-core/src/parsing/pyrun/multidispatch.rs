@@ -633,9 +633,7 @@ fn no_signature(d: &Instance, how: &str, types: &[Obj]) -> ! {
 /// The call of a method that a [`METHOD_DISPATCHER`] of its class chooses.
 pub(super) fn call_of(f: &Obj, me: &Obj, args: &Args) -> Option<Obj> {
     let d = dispatcher(f).filter(|d| d.is(METHOD_DISPATCHER))?;
-    let class = eval::call_global("type", vec![me.clone()], vec![]);
-    d.set("obj", me.clone());
-    d.set("cls", class);
+    get(f, me, &eval::call_global("type", vec![me.clone()], vec![]));
     Some(call_method(d, args.clone()))
 }
 

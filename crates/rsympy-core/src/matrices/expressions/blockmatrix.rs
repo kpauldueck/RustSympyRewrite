@@ -71,7 +71,8 @@ pub fn from_rows(v: Vec<Vec<Expr>>) -> Expr {
     )
 }
 
-/// `BlockMatrix(m)` for an explicit matrix of matrices.
+/// `BlockMatrix(m)` for an explicit matrix, of matrices or (as SymPy does
+/// not look) of numbers.
 pub fn block_matrix(m: &Mat) -> Expr {
     if m.is_empty() {
         raise(
@@ -81,11 +82,7 @@ pub fn block_matrix(m: &Mat) -> Expr {
     }
     let flat = m.flat();
     let count = flat.iter().filter(|e| e.is_Matrix()).count();
-    if count == 0 {
-        // rows = args[0] has scalars: they have no .rows
-        raise(ErrorKind::AttributeError, "object has no attribute 'rows'");
-    }
-    if count != flat.len() {
+    if count != 0 && count != flat.len() {
         raise(
             ErrorKind::ValueError,
             "expecting a sequence of 1 or more rows containing Matrices.",
