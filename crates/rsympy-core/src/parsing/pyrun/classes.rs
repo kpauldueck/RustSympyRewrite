@@ -239,7 +239,17 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
                 bases.push(class);
             }
         } else {
-            bases.push(match code.eval(&b) {
+            let b = code.eval(&b);
+            if matches!(&b, Obj::Entry(e) if e.target == "collections.abc.MutableSet") {
+                let methods = super::library::python_object("collections.abc.SetMethods");
+                bases.push(methods.expect("it is written in Python"));
+            }
+            if matches!(&b, Obj::Entry(e) if e.target == "collections.abc.MutableMapping") {
+                let methods = super::library::python_object("collections.abc.MappingMethods");
+                bases.push(methods.expect("it is written in Python"));
+                continue;
+            }
+            bases.push(match b {
                 Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
                     super::library::python_object(e.target).expect("it is written in Python")
                 }
@@ -373,7 +383,11 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     }
     let module = c.outer.module_name()?;
     let plain = (c.bases.iter()).all(|b| match b {
-        Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
+        Obj::Entry(e) => {
+            e.target.starts_with("builtins.")
+                || e.target.starts_with("collections.abc.")
+                || eval::basic_class(e).is_some()
+        }
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
@@ -678,6 +692,12 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if e.target == NOT_ITERABLE {
         return false;
     }
+    if e.target == "collections.abc.MutableSet" {
+        return ["remove", "clear", "isdisjoint"].contains(&name);
+    }
+    if super::is_exception(&Obj::Entry(e)) {
+        return ["args", "add_note", "with_traceback"].contains(&name);
+    }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None if e.target == derived::HYPER_REP && name == "rewrite" => true,
@@ -796,7 +816,7 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
-            PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
+            PyObj::Property(f, _) => eval::call(f, vec![me.clone()], vec![]),
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
@@ -862,7 +882,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         let class = object(&c);
         let found = find(&c, name, None);
         let is_property = matches!(&found, Found::Own(Obj::Run(p))
-            if matches!(**p, PyObj::Property(_)));
+            if matches!(**p, PyObj::Property(..)));
         if !is_property && let Some(v) = set_on_object() {
             return Some(v);
         }
@@ -992,6 +1012,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     ),
                 }
             }
+            PyObj::Property(f, set) => match name {
+                "fget" => f.clone(),
+                "fset" => set.clone().unwrap_or(Obj::None),
+                // (called as a method)
+                "setter" => Obj::Method(Rc::new((o.clone(), name.to_string()))),
+                _ => not_ported(format!("the attribute {name} of a property")),
+            },
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
@@ -1078,15 +1105,33 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 find(&c, "__setattr__", None),
                 Found::Outside(e) if c.is_basic() || !defines(&e, "__setattr__")
             );
-            let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
-                if matches!(*p, PyObj::Property(_)));
+            let property = match find(&c, name, None) {
+                Found::Own(Obj::Run(p)) => match &*p {
+                    PyObj::Property(_, set) => Some(set.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
             if let Found::Outside(b) = find(&c, name, None)
                 && let Some(base) = protocol::base_class(&b)
                 && protocol::set_inherited(&base, i, name, &v)
             {
                 return;
             }
-            if !plain || property {
+            if plain && let Some(set) = property {
+                let Some(set) = set else {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!(
+                            "property '{name}' of '{}' object has no setter",
+                            type_name(o)
+                        ),
+                    );
+                };
+                eval::call(&set, vec![o.clone(), v], vec![]);
+                return;
+            }
+            if !plain {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
                 ));
@@ -1124,6 +1169,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         o if crate::parsing::objects::set_shared_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "evaluate" => {
             crate::ctx::set_evaluate(v.truthy());
+        }
+        Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "distribute" => {
+            crate::ctx::set_distribute(v.truthy());
         }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
@@ -1169,6 +1217,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         && let Some(v) = values::class_method(c, name, &args)
     {
         return Ok(v);
+    }
+    if let Obj::Run(p) = o
+        && let PyObj::Property(get, _) = &**p
+        && name == "setter"
+        && let ([set], []) = (args.pos.as_slice(), args.kw.as_slice())
+    {
+        let property = PyObj::Property(get.clone(), Some(set.clone()));
+        return Ok(Obj::Run(Rc::new(property)));
     }
     if class_of(o).is_some() || matches!(o, Obj::Run(_)) {
         let f = attribute(o, name).expect("it is one of ours");
@@ -1232,6 +1288,8 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
+        // (its own __init__ takes them)
+        "collections.abc.MutableSet" => Obj::None,
         NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
@@ -1431,7 +1489,13 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
         return is_subclass(c, b);
     }
     match (a, b) {
-        (Obj::Entry(_), Obj::Run(p)) if p.class().is_some() => false,
+        // (a class of SymPy that runs from its source)
+        (Obj::Entry(e), Obj::Run(p)) if let Some(c) = p.class() => class_text(c)
+            .and_then(|t| {
+                let path = t.strip_prefix("<class '")?.strip_suffix("'>")?.to_string();
+                crate::parsing::members::derives(e.target, &path)
+            })
+            .unwrap_or(false),
         (Obj::Entry(x), Obj::Entry(y)) if x.kind == NsKind::Type && y.kind == NsKind::Type => {
             if x.target == y.target || y.target == "builtins.object" {
                 return true;
@@ -1517,6 +1581,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
             }
             _ if x.target.starts_with("builtins.") && want.target.starts_with("sympy.") => false,
             _ if want.target.starts_with("builtins.") => false,
+            _ if !x.target.starts_with("sympy.") && want.target.starts_with("sympy.") => false,
             _ if let (Some(x), Some(_)) = (class_row(x.target), class_row(want.target)) => {
                 x.mro.contains(&want.target)
             }

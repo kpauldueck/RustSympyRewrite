@@ -311,7 +311,7 @@ pub(crate) fn call(e: &Expr, name: &str, pos: Vec<Obj>, options: &Options) -> Ob
         let v = class_nodes::attribute(e, name).expect("it has one");
         let callable = match &own {
             Obj::Lambda(_) => true,
-            Obj::Run(p) => !matches!(**p, PyObj::Property(_)),
+            Obj::Run(p) => !matches!(**p, PyObj::Property(..)),
             _ => false,
         };
         return match callable {

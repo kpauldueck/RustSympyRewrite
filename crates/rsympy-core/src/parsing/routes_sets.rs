@@ -29,6 +29,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 None => sympify_expr(&e),
             })
         }
+        "sympy.sets.sets.set_function" => {
+            let [f, x] = args.bind(["f", "x"], 2);
+            let [f, x] = [f, x].map(|o| sympify_expr(&o.expect("required")));
+            if !f.is_cls(C::Lambda) {
+                not_ported("set_function of what is no Lambda");
+            }
+            return Ok(arith::set_function(&f, &x).map_or(Obj::None, Obj::Expr));
+        }
         "sympy.sets.sets.imageset" => {
             args.no_more_keywords();
             let count = args.pos.len();

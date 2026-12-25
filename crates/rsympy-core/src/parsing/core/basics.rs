@@ -101,6 +101,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 return Err(args);
             }
             let mut out = vec![];
+            // (`preorder_traversal(e, None)` is `preorder_traversal(e)`)
+            if !by_key && keys.is_some() && matches!(args.pos[0], Obj::Expr(_)) {
+                args.pos.truncate(1);
+                args.kw.clear();
+                return Err(args);
+            }
             let pre = target.ends_with("preorder_traversal");
             traverse(&args.pos[0], by_key, pre, &mut out);
             Obj::list(out)
@@ -137,6 +143,26 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "builtins.type" => match args.pos.as_slice() {
             [Obj::UndefFunction(_)] => {
                 dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
+            [Obj::Str(name), Obj::Tuple(bases), Obj::Dict(d)] if args.kw.is_empty() => {
+                let plain = |b: &Obj| match b {
+                    Obj::Entry(e) => e.target == "builtins.object",
+                    Obj::Run(p) => p.class().is_some_and(|c| !c.is_basic()),
+                    _ => false,
+                };
+                if !bases.iter().all(plain) {
+                    not_ported("type() with a class of SymPy as a base");
+                }
+                let name_of = |k: &Obj| match k {
+                    Obj::Str(k) => k.to_string(),
+                    _ => type_error("attribute name must be string"),
+                };
+                let own = d
+                    .borrow()
+                    .iter()
+                    .map(|(k, v)| (name_of(k), v.clone()))
+                    .collect();
+                super::super::pyrun::classes::made(name, bases.to_vec(), own)
             }
             _ => return Err(args),
         },
@@ -509,6 +535,14 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             if e.kind == NsKind::Type && super::super::eval::application_class(o).is_some() =>
         {
             return Ok(xreplace_class(o, args));
+        }
+        // (`S` has every class of SymPy already)
+        (Obj::Entry(e), "register") if e.target == "object:SingletonRegistry" => {
+            let [cls] = args.bind(["cls"], 1);
+            return match cls {
+                Some(Obj::Entry(c)) if c.target.starts_with("sympy.") => Ok(Obj::None),
+                _ => not_ported("S.register of a class of one's own"),
+            };
         }
         (Obj::Entry(e), "compare") if e.target == "sympy.core.basic.Basic" => {
             return match args.pos.as_slice() {

@@ -392,6 +392,194 @@ class ChainMap(dict):
         return "ChainMap(%s)" % ", ".join([repr(m) for m in self.maps])
 
 
+# What `collections.abc.MutableSet` gives to a class with `__contains__`,
+# `__iter__`, `__len__`, `add` and `discard`.
+class MappingMethods:
+    __marker = object()
+
+    def __contains__(self, key):
+        try:
+            self[key]
+        except KeyError:
+            return False
+        else:
+            return True
+
+    def __eq__(self, other):
+        if not isinstance(other, (dict, MappingMethods)):
+            return NotImplemented
+        return dict(self.items()) == dict(other.items())
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def keys(self):
+        return {key: None for key in self}.keys()
+
+    def items(self):
+        return {key: self[key] for key in self}.items()
+
+    def values(self):
+        return {key: self[key] for key in self}.values()
+
+    def pop(self, key, default=__marker):
+        try:
+            value = self[key]
+        except KeyError:
+            if default is self.__marker:
+                raise
+            return default
+        else:
+            del self[key]
+            return value
+
+    def popitem(self):
+        try:
+            key = next(iter(self))
+        except StopIteration:
+            raise KeyError from None
+        value = self[key]
+        del self[key]
+        return key, value
+
+    def clear(self):
+        try:
+            while True:
+                self.popitem()
+        except KeyError:
+            pass
+
+    def update(self, other=(), /, **kwds):
+        if hasattr(other, "keys"):
+            for key in other.keys():
+                self[key] = other[key]
+        else:
+            for key, value in other:
+                self[key] = value
+        for key, value in kwds.items():
+            self[key] = value
+
+    def setdefault(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            self[key] = default
+        return default
+
+
+class SetMethods:
+    @classmethod
+    def _from_iterable(cls, it):
+        return cls(it)
+
+    def __str__(self):
+        return self.__repr__()
+
+    def __le__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) <= len(other) and all(x in other for x in self)
+
+    def __lt__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) < len(other) and self.__le__(other)
+
+    def __ge__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) >= len(other) and all(x in self for x in other)
+
+    def __gt__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) > len(other) and self.__ge__(other)
+
+    def __eq__(self, other):
+        if not _set_like(other):
+            return NotImplemented
+        return len(self) == len(other) and self.__le__(other)
+
+    __hash__ = None
+
+    def __and__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        return self._from_iterable([x for x in other if x in self])
+
+    __rand__ = __and__
+
+    def isdisjoint(self, other):
+        return not any(x in self for x in other)
+
+    def __or__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        return self._from_iterable([x for s in (self, other) for x in s])
+
+    __ror__ = __or__
+
+    def __sub__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return self._from_iterable([x for x in self if x not in other])
+
+    def __rsub__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return self._from_iterable([x for x in other if x not in self])
+
+    def __xor__(self, other):
+        if not hasattr(other, "__iter__"):
+            return NotImplemented
+        if not _set_like(other):
+            other = self._from_iterable(other)
+        return (self - other) | (other - self)
+
+    __rxor__ = __xor__
+
+    def remove(self, value):
+        if value not in self:
+            raise KeyError(value)
+        self.discard(value)
+
+    def clear(self):
+        try:
+            while True:
+                self.pop()
+        except KeyError:
+            pass
+
+    def __ior__(self, it):
+        for x in it:
+            self.add(x)
+        return self
+
+    def __iand__(self, it):
+        for x in self - it:
+            self.discard(x)
+        return self
+
+    def __isub__(self, it):
+        if it is self:
+            self.clear()
+        else:
+            for x in it:
+                self.discard(x)
+        return self
+
+
+def _set_like(o):
+    return isinstance(o, (set, frozenset, SetMethods))
+
+
 class Random:
     def __init__(self, x=None):
         import random
@@ -558,3 +746,47 @@ def fnmatchcase(name, pat):
 
 def fnmatch(name, pat):
     return fnmatchcase(name, pat)
+
+
+# `mpmath.libmp.to_rational`.
+def to_rational(s):
+    sign, man, exp, bc = s
+    if sign:
+        man = -man
+    if bc == -1:
+        raise ValueError("required a finite number")
+    if exp >= 0:
+        return man * (1 << exp), 1
+    return man, 1 << (-exp)
+
+
+# `threading.local`, for the only thread.
+class _local:
+    pass
+
+
+# `functools.singledispatch`.
+class singledispatch:
+    def __init__(self, func):
+        self.func = func
+        self.registry = []
+        self.__name__ = func.__name__
+
+    def register(self, cls, func=None):
+        if func is None:
+            return lambda f: self.register(cls, f)
+        self.registry.insert(0, (cls, func))
+        return func
+
+    def dispatch(self, cls):
+        found = [(c, f) for c, f in self.registry if issubclass(cls, c)]
+        for c, f in found:
+            if all(issubclass(c, d) for d, _ in found):
+                return f
+        return self.func
+
+    def __call__(self, *args, **kwargs):
+        for c, f in self.registry:
+            if isinstance(args[0], c):
+                return self.dispatch(type(args[0]))(*args, **kwargs)
+        return self.func(*args, **kwargs)

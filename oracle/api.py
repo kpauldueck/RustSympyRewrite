@@ -22,6 +22,7 @@ import ast
 import collections
 import contextlib
 import gzip
+import functools
 import importlib
 import inspect
 import io
@@ -233,6 +234,28 @@ class Named(ast.NodeTransformer):
         o = getattr(importlib.import_module(module), name)
         self.heads[name] = f"{'class' if isinstance(o, type) else 'function'} {path} as {name}"
         return ast.Name(name)
+
+    def visit_Name(self, node):
+        """`Permutation(...)`: a class that `sympy` itself does not have."""
+        if not hasattr(sympy, node.id) and len(paths := class_paths().get(node.id, ())) == 1:
+            self.heads[node.id] = f"class {paths[0]} as {node.id}"
+        return node
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name) and node.func.id == "Permutation" and len(node.args) == 2:
+            node.keywords.append(ast.keyword("size", node.args.pop()))  # (as `suite/codec.py` means it)
+        return node
+
+
+@functools.cache
+def class_paths():
+    """{name of a class: its paths}"""
+    paths = collections.defaultdict(list)
+    for path, (kind, _) in public().items():
+        if kind == "class":
+            paths[path.rpartition(".")[2]].append(path)
+    return paths
 
 
 def code_of(v):

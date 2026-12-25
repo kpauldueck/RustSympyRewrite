@@ -145,6 +145,10 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         ("OracleGateFunction", "__call__") => {
             crate::parsing::eval::call(&function_of(e), a.pos.clone(), a.kw.clone())
         }
+        // (called, it is what the property gives that is called)
+        ("OracleGate", "search_function") if !a.pos.is_empty() => {
+            crate::parsing::eval::call(&function_of(e.arg(1)), a.pos.clone(), a.kw.clone())
+        }
         ("OracleGate", "search_function") => Obj::Expr(e.arg(1).clone()),
         ("OracleGate", "targets") => {
             let v = (0..to_i64(e.arg(0))).map(int).collect();

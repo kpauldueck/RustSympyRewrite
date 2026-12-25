@@ -505,7 +505,7 @@ pub(crate) fn no_attribute(e: &Expr, name: &str) -> ! {
 }
 
 /// `t._index_structure`.
-fn structure(t: &Expr) -> &IndexStructure {
+pub(crate) fn structure(t: &Expr) -> &IndexStructure {
     try_structure(t).unwrap_or_else(|| no_attribute(t, "_index_structure"))
 }
 

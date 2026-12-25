@@ -29,7 +29,7 @@ use super::ext::PyObject;
 use super::instance::Instance;
 use super::polyobj::{convert, elem, monom, own_domain};
 use super::pyobj::Obj;
-use super::routes::given;
+use super::routes::{flag, given};
 use super::routes_domains::items;
 use super::routes_modules;
 use super::routes_poly::{dmp_list, int, small};
@@ -705,7 +705,10 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 .find(|(n, _)| *n == name)
                 .map(|(_, v)| v)
         }
-        Obj::Entry(class) if class.target == DMP_CLASS && DMP_CLASS_METHODS.contains(&name) => {
+        Obj::Entry(class)
+            if class.target == DMP_CLASS && DMP_CLASS_METHODS.contains(&name)
+                || class.target == DMF && DMF_CLASS_METHODS.contains(&name) =>
+        {
             Some(Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
         }
         Obj::Elem(x) => match (&x.0, name) {
@@ -883,6 +886,9 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Elem(x) if let Dom::Ext(e) = &x.0 => Ok(ext_element_method(o, e, &x.1, name, args)),
         Obj::Entry(class) if [DMP_PYTHON, DMP_CLASS].contains(&class.target) => {
             dmp_class_method(name, args)
+        }
+        Obj::Entry(class) if class.target == DMF && DMF_CLASS_METHODS.contains(&name) => {
+            Ok(dmf_class_method(name, args))
         }
         o => match as_ring(o) {
             Some(r) => ring_method(&r, name, args),
@@ -1364,10 +1370,53 @@ fn dmf_method(op: Kind, f: &Dmf, g: &Obj) -> Option<Obj> {
 }
 
 const DMP_CLASS: &str = "sympy.polys.polyclasses.DMP";
-const DMP_CLASS_METHODS: &[&str] = &["from_dict", "from_list", "from_sympy_list"];
+const DMP_CLASS_METHODS: &[&str] = &[
+    "from_dict",
+    "from_list",
+    "from_sympy_list",
+    "new",
+    "one",
+    "zero",
+];
+const DMF_CLASS_METHODS: &[&str] = &["new", "one", "zero"];
+
+/// `DMF.new(rep, dom, lev)`, `DMF.zero(lev, dom)` and `DMF.one(lev, dom)`.
+fn dmf_class_method(name: &str, mut args: Args) -> Obj {
+    let (rep, dom, lev) = if name == "new" {
+        let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 2);
+        (rep.expect("required"), dom, given(lev))
+    } else {
+        let [lev, dom] = args.bind(["lev", "dom"], 2);
+        (int(i64::from(name == "one")), dom, lev)
+    };
+    let Some(Obj::Domain(k)) = dom else {
+        not_ported("a DMF over this domain")
+    };
+    let lev = lev.map(|l| small(&l) as usize);
+    dmf_obj(dmf_parse(&rep, &k, lev, true))
+}
 
 /// `DMP.from_...(rep, lev, dom)`.
 fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if matches!(name, "one" | "zero") {
+        let [lev, dom] = args.bind(["lev", "dom"], 2);
+        let (Some(lev), Some(Obj::Domain(k))) = (lev, dom) else {
+            not_ported("a DMP over this domain")
+        };
+        let lev = small(&lev) as usize;
+        return Ok(dmp_obj(match name {
+            "one" => DMP::one(lev, &k),
+            _ => DMP::zero(lev, &k),
+        }));
+    }
+    if name == "new" {
+        let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 3);
+        let (Some(rep), Some(Obj::Domain(k)), Some(lev)) = (rep, dom, lev) else {
+            not_ported("a DMP over this domain")
+        };
+        let lev = small(&lev) as usize;
+        return Ok(dmp_obj(DMP::new(nested_list(&k, &rep, lev), &k, lev)));
+    }
     if !DMP_CLASS_METHODS.contains(&name) || !matches!(args.pos.get(2), Some(Obj::Domain(_))) {
         return Err(args);
     }
@@ -1549,6 +1598,29 @@ impl PyObject for Dmf {
         if name == "invert" {
             let [_check] = args.bind(["check"], 0);
             return dmf_obj(self.inv());
+        }
+        // (`kill` gives up the main variable)
+        let lower = |kill: Option<Obj>| match (flag(kill, false), self.lev) {
+            (false, lev) => Some(lev),
+            (true, lev) => lev.checked_sub(1),
+        };
+        if name == "per" {
+            let [num, den, cancel, kill] = args.bind(["num", "den", "cancel", "kill"], 2);
+            let (num, den) = (num.expect("required"), den.expect("required"));
+            let Some(lev) = lower(kill) else {
+                return eval::binop(Kind::Div, &num, &den);
+            };
+            let rep = Obj::tuple(vec![num, den]);
+            let new = !flag(cancel, true);
+            return dmf_obj(dmf_parse(&rep, &self.dom, Some(lev), new));
+        }
+        if name == "half_per" {
+            let [rep, kill] = args.bind(["rep", "kill"], 1);
+            let rep = rep.expect("required");
+            let Some(lev) = lower(kill) else {
+                return rep;
+            };
+            return dmp_obj(DMP::new(nested_list(&self.dom, &rep, lev), &self.dom, lev));
         }
         args.no_more_keywords();
         let pos = &args.pos;

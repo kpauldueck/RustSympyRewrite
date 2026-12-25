@@ -2,6 +2,8 @@
 hyperexpand and gammasimp that rsympy models (see oracle/gen_core_tables.py)."""
 
 import sympy as sp
+from sympy.concrete.expr_with_intlimits import ExprWithIntLimits
+from sympy.concrete.expr_with_limits import AddWithLimits, ExprWithLimits
 from sympy.integrals.risch import NonElementaryIntegral
 from sympy.simplify.gammasimp import _rf
 from sympy.simplify.hyperexpand import G_Function, Hyper_Function
@@ -24,6 +26,9 @@ CLASSES = [
     ("HankelTransform", sp.HankelTransform),
     ("InverseHankelTransform", sp.InverseHankelTransform),
     ("NonElementaryIntegral", NonElementaryIntegral),
+    ("ExprWithLimits", ExprWithLimits),
+    ("AddWithLimits", AddWithLimits),
+    ("ExprWithIntLimits", ExprWithIntLimits),
 ]
 
 TAGS = []
