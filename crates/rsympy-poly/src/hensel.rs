@@ -505,7 +505,7 @@ mod tests {
             let mut all = vec![vec![c]];
             for (g, n) in &found {
                 all.extend(std::iter::repeat_n(g.clone(), *n as usize));
-                assert_eq!(dup_zz_factor_sqf(g).1, [g.clone()], "{g:?}");
+                assert_eq!(dup_zz_factor_sqf(g).1, std::slice::from_ref(g), "{g:?}");
             }
             assert_eq!(dmp_expand(&all, 0, k), f);
             assert!(found.iter().map(|(_, n)| n).sum::<i64>() >= parts as i64);

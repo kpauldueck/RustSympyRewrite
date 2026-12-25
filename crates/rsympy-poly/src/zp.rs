@@ -45,7 +45,7 @@ fn sorted(mut factors: Vec<Zpoly>) -> Vec<Zpoly> {
 
 impl Zp {
     pub fn new(p: &Int) -> Option<Zp> {
-        let p = p.as_u64().filter(|&p| p >= 2 && p < 1 << MAX_BITS)?;
+        let p = p.as_u64().filter(|p| (2..1 << MAX_BITS).contains(p))?;
         Some(Zp {
             p,
             m: (u128::MAX >> 64).wrapping_div(u128::from(p)) as u64,
