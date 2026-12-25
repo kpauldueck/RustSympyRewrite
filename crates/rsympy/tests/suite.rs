@@ -1420,7 +1420,7 @@ fn options() -> Options {
 }
 
 fn main() -> ExitCode {
-    rsympy::install();
+    rsympy::raw::install();
     if std::env::args().any(|a| a == "--worker") {
         worker();
         return ExitCode::SUCCESS;

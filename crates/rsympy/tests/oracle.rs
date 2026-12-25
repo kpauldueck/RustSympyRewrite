@@ -36,7 +36,7 @@ use rsympy::core::printing::{Obj, obj_from_py};
 use rsympy::core::py::PyDict;
 use rsympy::core::symbol::symbol_with;
 use rsympy::num::Int;
-use rsympy::{
+use rsympy::raw::{
     ErrorKind, Expr, Fact, LatexSettings, StrSettings, SympifyOptions, SympyResult, Transformation,
     catch, diff, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine,
     parse_expr_with, sstr, sstr_obj, sympify_str_with,

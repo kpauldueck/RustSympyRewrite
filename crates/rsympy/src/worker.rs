@@ -1,0 +1,206 @@
+//! Where calculations run.
+//!
+//! SymPy's algorithms recurse deeply, raise exceptions and may take for ever.
+//! So each thread that calls this crate gets a thread of its own with a large
+//! stack, started by the first call, on which its calls run one after the
+//! other. The caller waits, at most as long as its time limit says.
+
+use std::any::Any;
+use std::cell::{Cell, RefCell};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Once;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
+
+use rsympy_core::{catch, ctx};
+use rsympy_num::limit::TimeUp;
+
+use crate::error::{Error, Result};
+
+/// Only what is used of it takes memory.
+const STACK: usize = 256 << 20;
+
+/// What a calculation gets to stop by itself after its time.
+const GRACE: Duration = Duration::from_millis(50);
+
+type Job = Box<dyn FnOnce() + Send>;
+
+thread_local! {
+    /// The thread that calculates for this one.
+    static WORKER: RefCell<Option<Sender<Job>>> = const { RefCell::new(None) };
+    /// Whether this is such a thread.
+    static IS_WORKER: Cell<bool> = const { Cell::new(false) };
+    static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
+}
+
+/// From now on, calls from this thread end after `limit` with
+/// [`Error::TimeLimit`]. `None`, as it is at first: they take as long as they
+/// take, and some of SymPy's algorithms take for ever.
+///
+/// ```
+/// use std::time::Duration;
+/// use rsympy::{Error, parse, set_time_limit};
+///
+/// set_time_limit(Some(Duration::from_millis(200)));
+/// assert_eq!(parse("factorial(10**9)"), Err(Error::TimeLimit));
+/// assert_eq!(parse("factorial(5)")?.to_string(), "120");
+/// # Ok::<(), Error>(())
+/// ```
+pub fn set_time_limit(limit: Option<Duration>) {
+    TIME_LIMIT.set(limit);
+}
+
+/// The time limit for each call from this thread.
+pub fn time_limit() -> Option<Duration> {
+    TIME_LIMIT.get()
+}
+
+/// Runs `f` as one call: the time limit of this thread holds for all of it,
+/// and what panics in it, such as `&a + &b` with nonsense, is an error.
+/// Many small calls are faster in one `run`, as they do not change threads.
+///
+/// ```
+/// use rsympy::{expand, parse, run};
+///
+/// let text = run(|| {
+///     let x = parse("x")?;
+///     Ok(expand(&((&x + 1) * (&x - 1)))?.to_string())
+/// })?;
+/// assert_eq!(text, "x**2 - 1");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn run<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    run_for(TIME_LIMIT.get(), f)
+}
+
+/// [`run`] with a time limit for this one call.
+pub fn run_within<T: Send + 'static>(
+    limit: Duration,
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    run_for(Some(limit), f)
+}
+
+fn run_for<T: Send + 'static>(
+    limit: Option<Duration>,
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    if IS_WORKER.get() {
+        return nested(limit, f);
+    }
+    // (a limit that the clock cannot tell is none)
+    let deadline = limit.and_then(|l| Instant::now().checked_add(l));
+    let (answer, answered) = mpsc::sync_channel(1);
+    let job: Job = Box::new(move || {
+        fresh();
+        rsympy_core::set_deadline(deadline);
+        let got = guarded(f);
+        rsympy_core::set_deadline(None);
+        // (nobody listens any more if it came too late)
+        let _ = answer.send(got);
+    });
+    send(job)?;
+    let got = match deadline {
+        None => answered.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        Some(d) => answered.recv_timeout(d.saturating_duration_since(Instant::now()) + GRACE),
+    };
+    match got {
+        Ok(got) => {
+            // (whatever state a mistake left behind goes with its thread)
+            if matches!(got, Err(Error::Bug(_))) {
+                WORKER.take();
+            }
+            got
+        }
+        // It is in a step that does not look at the clock. It ends with that
+        // step; the next call gets another thread.
+        Err(RecvTimeoutError::Timeout) => {
+            WORKER.take();
+            Err(Error::TimeLimit)
+        }
+        Err(RecvTimeoutError::Disconnected) => {
+            WORKER.take();
+            Err(Error::Bug("the calculation ended without an answer".into()))
+        }
+    }
+}
+
+/// A call within a call: no thread changes, and it can only have less time.
+fn nested<T>(limit: Option<Duration>, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    let outer = rsympy_num::limit::deadline();
+    let own = limit.and_then(|l| Instant::now().checked_add(l));
+    let Some(own) = own.filter(|own| outer.is_none_or(|outer| *own < outer)) else {
+        return guarded(f);
+    };
+    rsympy_core::set_deadline(Some(own));
+    let got = guarded(f);
+    rsympy_core::set_deadline(outer);
+    got
+}
+
+/// `f()`, with everything that unwinds from it as an error.
+fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    match catch_unwind(AssertUnwindSafe(|| catch(f))) {
+        Ok(Ok(got)) => got,
+        Ok(Err(raised)) => Err(raised.into()),
+        Err(payload) if payload.is::<TimeUp>() => Err(Error::TimeLimit),
+        Err(payload) => Err(Error::Bug(message(&*payload))),
+    }
+}
+
+fn message(payload: &(dyn Any + Send)) -> String {
+    let text = payload.downcast_ref::<String>().cloned();
+    text.or_else(|| payload.downcast_ref::<&str>().map(|s| s.to_string()))
+        .unwrap_or_else(|| "a panic without a message".into())
+}
+
+fn send(job: Job) -> Result<()> {
+    WORKER.with_borrow_mut(|worker| {
+        let job = match worker {
+            None => job,
+            Some(jobs) => match jobs.send(job) {
+                Ok(()) => return Ok(()),
+                Err(unsent) => unsent.0,
+            },
+        };
+        let jobs = start()?;
+        let sent = jobs.send(job);
+        *worker = Some(jobs);
+        sent.map_err(|_| Error::Bug("the thread for calculations ended".into()))
+    })
+}
+
+fn start() -> Result<Sender<Job>> {
+    static INSTALL: Once = Once::new();
+    INSTALL.call_once(rsympy_solvers::install);
+    static STARTED: AtomicU64 = AtomicU64::new(0);
+    // (each numbers its own `Dummy`s: those of two threads must not be equal)
+    let first_dummy = STARTED.fetch_add(1, Ordering::Relaxed) << 40;
+    let (jobs, queue) = mpsc::channel::<Job>();
+    let thread = std::thread::Builder::new()
+        .name("rsympy".into())
+        .stack_size(STACK);
+    // (it ends when the caller's thread does)
+    let work = move || {
+        IS_WORKER.set(true);
+        rsympy_core::limit_stack(STACK);
+        ctx::set_dummy_count(first_dummy);
+        queue.into_iter().for_each(|job| job());
+    };
+    match thread.spawn(work) {
+        Ok(_) => Ok(jobs),
+        Err(e) => Err(Error::Bug(format!("no thread for calculations: {e}"))),
+    }
+}
+
+/// As in a new Python process, so that an answer does not depend on earlier
+/// calls, not even on what the text of a stranger changed in SymPy.
+fn fresh() {
+    let dummies = ctx::dummy_count();
+    ctx::reset();
+    ctx::reset_modules();
+    ctx::set_dummy_count(dummies);
+    ctx::allow_any_set_order();
+    ctx::allow_files(false);
+}

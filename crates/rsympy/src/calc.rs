@@ -1,0 +1,413 @@
+//! What one does with expressions. Each function is SymPy's function of the
+//! same name, called as `name(e, ...)`; its other options are reached with
+//! [`call_with`](crate::call_with).
+
+use rsympy_core::symbol::{symbol as raw_symbol, symbol_with as raw_symbol_with};
+use rsympy_core::{Expr, Fact};
+
+use crate::error::{Error, Result};
+use crate::value::{Value, call_expr, call_method, call_with};
+use crate::worker::run;
+
+/// `Symbol(name)`: equal to the `name` that [`parse`](crate::parse) reads.
+pub fn symbol(name: &str) -> Expr {
+    raw_symbol(name)
+}
+
+/// Several symbols at once.
+///
+/// ```
+/// use rsympy::symbols;
+///
+/// let [x, y] = symbols(["x", "y"]);
+/// assert_eq!(((&x + 1) * &y).to_string(), "y*(x + 1)");
+/// ```
+pub fn symbols<const N: usize>(names: [&str; N]) -> [Expr; N] {
+    names.map(raw_symbol)
+}
+
+/// `Symbol(name, positive=True, ...)`. It is another symbol than one with the
+/// same name and other assumptions; [`Parser::name`](crate::Parser::name)
+/// makes texts mean it.
+///
+/// ```
+/// use rsympy::{Fact, functions::sqrt, symbol, symbol_with};
+///
+/// let x = symbol_with("x", &[(Fact::Positive, true)])?;
+/// assert_eq!(sqrt(x.powi(2))?, x);
+/// assert_eq!(sqrt(symbol("x").powi(2))?.to_string(), "sqrt(x**2)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Result<Expr> {
+    let (name, assumptions) = (name.to_string(), assumptions.to_vec());
+    run(move || Ok(raw_symbol_with(&name, &assumptions)))
+}
+
+/// `p/q`; `zoo` if `q` is 0.
+pub fn rational(p: i64, q: i64) -> Expr {
+    Expr::integer(p) / Expr::integer(q)
+}
+
+macro_rules! of_one {
+    ($($(#[$doc:meta])* $name:ident;)*) => {$(
+        $(#[$doc])*
+        pub fn $name(e: impl Into<Expr>) -> Result<Expr> {
+            call_expr(stringify!($name), vec![Value::Expr(e.into())], vec![])
+        }
+    )*};
+}
+of_one! {
+    /// The simplest form that SymPy finds.
+    ///
+    /// ```
+    /// # use rsympy::{parse, simplify};
+    /// assert_eq!(simplify(parse("sin(x)**2 + cos(x)**2")?)?.to_string(), "1");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    simplify;
+    /// Multiplies everything out.
+    ///
+    /// ```
+    /// # use rsympy::{expand, parse};
+    /// assert_eq!(expand(parse("(x + 1)**2")?)?.to_string(), "x**2 + 2*x + 1");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    expand;
+    /// Factors over the rational numbers.
+    ///
+    /// ```
+    /// # use rsympy::{factor, parse};
+    /// assert_eq!(factor(parse("x**2 - 5*x + 6")?)?.to_string(), "(x - 3)*(x - 2)");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    factor;
+    /// One fraction in lowest terms.
+    ///
+    /// ```
+    /// # use rsympy::{cancel, parse};
+    /// assert_eq!(cancel(parse("(x**2 - 1)/(x - 1)")?)?.to_string(), "x + 1");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    cancel;
+    /// One fraction, without multiplying out.
+    together;
+    /// Partial fractions, of an expression with one variable.
+    ///
+    /// ```
+    /// # use rsympy::{apart, parse};
+    /// assert_eq!(apart(parse("1/(x*(x + 1))")?)?.to_string(), "-1/(x + 1) + 1/x");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    apart;
+    trigsimp;
+    powsimp;
+    radsimp;
+    /// Closed forms for floats, such as `1/3` for `0.333333333333333`.
+    nsimplify;
+    expand_trig;
+    expand_log;
+    logcombine;
+    /// The numerator, as the expression is written.
+    numer;
+    /// The denominator, as the expression is written.
+    denom;
+}
+
+/// Collects the powers of `x`.
+pub fn collect(e: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {
+    call_expr("collect", vec![e.into().into(), x.into().into()], vec![])
+}
+
+/// The greatest common divisor of two polynomials or numbers.
+pub fn gcd(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Expr> {
+    call_expr("gcd", vec![a.into().into(), b.into().into()], vec![])
+}
+
+/// The least common multiple of two polynomials or numbers.
+pub fn lcm(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Expr> {
+    call_expr("lcm", vec![a.into().into(), b.into().into()], vec![])
+}
+
+/// `e.subs(old, new)`.
+///
+/// ```
+/// use rsympy::{parse, subs, symbol};
+///
+/// assert_eq!(subs(parse("x**2 + y")?, symbol("x"), 3)?.to_string(), "y + 9");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn subs(e: impl Into<Expr>, old: impl Into<Expr>, new: impl Into<Expr>) -> Result<Expr> {
+    let args = [Value::Expr(old.into()), Value::Expr(new.into())];
+    call_method(e.into(), "subs", args)?.into_expr()
+}
+
+/// `e.subs([(old, new), ...])`: one after the other, in SymPy's order.
+pub fn subs_all(e: impl Into<Expr>, pairs: &[(Expr, Expr)]) -> Result<Expr> {
+    let pair = |(old, new): &(Expr, Expr)| Value::Tuple(vec![old.into(), new.into()]);
+    let pairs = Value::List(pairs.iter().map(pair).collect());
+    call_method(e.into(), "subs", [pairs])?.into_expr()
+}
+
+/// Whether `simplify(a - b)` is 0, the usual test for the same answer in
+/// another form. `true` is certain. `false` can also mean that SymPy does not
+/// see it: then [`equals`] may.
+///
+/// ```
+/// use rsympy::{equivalent, parse};
+///
+/// assert!(equivalent(parse("(x + 1)**2")?, parse("x**2 + 2*x + 1")?)?);
+/// assert!(!equivalent(parse("x/2")?, parse("2*x")?)?);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn equivalent(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<bool> {
+    let (a, b) = (a.into(), b.into());
+    run(move || Ok(simplify(a - b)? == Expr::integer(0)))
+}
+
+/// `a.equals(b)`, which also compares numbers put in for the variables.
+/// `None`: it cannot tell.
+pub fn equals(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Option<bool>> {
+    match call_method(a.into(), "equals", [b.into().into()])? {
+        Value::None => Ok(None),
+        Value::Bool(b) => Ok(Some(b)),
+        Value::Expr(e) if e == rsympy_core::s::true_() => Ok(Some(true)),
+        Value::Expr(e) if e == rsympy_core::s::false_() => Ok(Some(false)),
+        other => Err(other.unexpected()),
+    }
+}
+
+/// The derivative by `x`.
+///
+/// ```
+/// use rsympy::{diff, parse, symbol};
+///
+/// assert_eq!(diff(parse("x*sin(x)")?, symbol("x"))?.to_string(), "x*cos(x) + sin(x)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn diff(e: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {
+    call_expr("diff", vec![e.into().into(), x.into().into()], vec![])
+}
+
+/// The `n`th derivative by `x`.
+pub fn diff_n(e: impl Into<Expr>, x: impl Into<Expr>, n: u32) -> Result<Expr> {
+    let args = vec![e.into().into(), x.into().into(), i64::from(n).into()];
+    call_expr("diff", args, vec![])
+}
+
+/// An antiderivative, without a constant; an `Integral` if SymPy finds none.
+///
+/// ```
+/// use rsympy::{integrate, parse, symbol};
+///
+/// assert_eq!(integrate(parse("x*exp(x)")?, symbol("x"))?.to_string(), "(x - 1)*exp(x)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn integrate(e: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {
+    call_expr("integrate", vec![e.into().into(), x.into().into()], vec![])
+}
+
+fn range(x: Expr, from: Expr, to: Expr) -> Value {
+    Value::Tuple(vec![x.into(), from.into(), to.into()])
+}
+
+/// The integral from `from` to `to`.
+///
+/// ```
+/// use rsympy::{functions::infinity, integrate_between, parse, symbol};
+///
+/// let (e, x) = (parse("exp(-x**2)")?, symbol("x"));
+/// assert_eq!(integrate_between(e, x, -infinity(), infinity())?.to_string(), "sqrt(pi)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn integrate_between(
+    e: impl Into<Expr>,
+    x: impl Into<Expr>,
+    from: impl Into<Expr>,
+    to: impl Into<Expr>,
+) -> Result<Expr> {
+    let args = vec![e.into().into(), range(x.into(), from.into(), to.into())];
+    call_expr("integrate", args, vec![])
+}
+
+/// The sum for `n` from `from` to `to`, both included.
+///
+/// ```
+/// use rsympy::{parse, summation, symbol};
+///
+/// assert_eq!(summation(parse("n**2")?, symbol("n"), 1, 10)?, 385.into());
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn summation(
+    e: impl Into<Expr>,
+    n: impl Into<Expr>,
+    from: impl Into<Expr>,
+    to: impl Into<Expr>,
+) -> Result<Expr> {
+    let args = vec![e.into().into(), range(n.into(), from.into(), to.into())];
+    call_expr("summation", args, vec![])
+}
+
+/// From where a limit comes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// `"+"`, as in SymPy without a side.
+    Right,
+    /// `"-"`
+    Left,
+    /// `"+-"`: raises `ValueError` if they differ.
+    Both,
+}
+
+/// The limit for `x` to `to` from the right, as SymPy has it.
+///
+/// ```
+/// use rsympy::{limit, parse, symbol};
+///
+/// assert_eq!(limit(parse("sin(x)/x")?, symbol("x"), 0)?.to_string(), "1");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn limit(e: impl Into<Expr>, x: impl Into<Expr>, to: impl Into<Expr>) -> Result<Expr> {
+    limit_from(e, x, to, Side::Right)
+}
+
+/// The limit for `x` to `to` from one side or from both.
+///
+/// ```
+/// use rsympy::{Side, limit_from, parse, symbol};
+///
+/// let (e, x) = (parse("Abs(x)/x")?, symbol("x"));
+/// assert_eq!(limit_from(&e, &x, 0, Side::Left)?.to_string(), "-1");
+/// assert!(limit_from(&e, &x, 0, Side::Both).is_err());
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn limit_from(
+    e: impl Into<Expr>,
+    x: impl Into<Expr>,
+    to: impl Into<Expr>,
+    side: Side,
+) -> Result<Expr> {
+    let side = match side {
+        Side::Right => "+",
+        Side::Left => "-",
+        Side::Both => "+-",
+    };
+    let args = vec![
+        e.into().into(),
+        x.into().into(),
+        to.into().into(),
+        side.into(),
+    ];
+    call_expr("limit", args, vec![])
+}
+
+/// The power series around `at` up to `x**n`, with its `O(x**n)`.
+///
+/// ```
+/// use rsympy::{parse, series, symbol};
+///
+/// let got = series(parse("exp(x)")?, symbol("x"), 0, 3)?;
+/// assert_eq!(got.to_string(), "1 + x + x**2/2 + O(x**3)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn series(e: impl Into<Expr>, x: impl Into<Expr>, at: impl Into<Expr>, n: u32) -> Result<Expr> {
+    let args = vec![
+        e.into().into(),
+        x.into().into(),
+        at.into().into(),
+        i64::from(n).into(),
+    ];
+    call_expr("series", args, vec![])
+}
+
+/// `N(e, digits)`: every number in it as a float with so many digits.
+///
+/// ```
+/// use rsympy::{evalf, functions::pi};
+///
+/// assert_eq!(evalf(pi(), 20)?.to_string(), "3.1415926535897932385");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn evalf(e: impl Into<Expr>, digits: u32) -> Result<Expr> {
+    let args = vec![e.into().into(), i64::from(digits).into()];
+    call_expr("N", args, vec![])
+}
+
+/// `float(e)`; an error if it is no real number.
+///
+/// ```
+/// use rsympy::{parse, to_f64};
+///
+/// assert_eq!(to_f64(parse("sqrt(2)")?)?, 2f64.sqrt());
+/// assert!(to_f64(parse("sqrt(2)*x")?).is_err());
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn to_f64(e: impl Into<Expr>) -> Result<f64> {
+    match call_with("builtins.float", [e.into().into()], [])? {
+        Value::Float(x) => Ok(x),
+        other => Err(other.unexpected()),
+    }
+}
+
+/// `str(e)`, like `e.to_string()`, but on the thread for calculations: with
+/// the time limit, and for expressions of any depth.
+pub fn text(e: impl Into<Expr>) -> Result<String> {
+    let e = e.into();
+    run(move || Ok(e.to_string()))
+}
+
+/// `latex(e)`.
+///
+/// ```
+/// use rsympy::{latex, parse};
+///
+/// assert_eq!(latex(parse("sqrt(x)/2")?)?, r"\frac{\sqrt{x}}{2}");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn latex(e: impl Into<Value>) -> Result<String> {
+    latex_with(e, [])
+}
+
+/// `latex(e, **settings)`.
+///
+/// ```
+/// use rsympy::{latex_with, parse};
+///
+/// let got = latex_with(parse("2*x")?, [("mul_symbol", "times".into())])?;
+/// assert_eq!(got, r"2 \times x");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn latex_with<'a>(
+    e: impl Into<Value>,
+    settings: impl IntoIterator<Item = (&'a str, Value)>,
+) -> Result<String> {
+    into_text(call_with("latex", [e.into()], settings)?)
+}
+
+/// `pretty(e)`: with Unicode, over several lines.
+pub fn pretty(e: impl Into<Value>) -> Result<String> {
+    into_text(call_with(
+        "pretty",
+        [e.into()],
+        [("use_unicode", true.into())],
+    )?)
+}
+
+/// `srepr(e)`: the text that makes the same expression again.
+pub fn srepr(e: impl Into<Value>) -> Result<String> {
+    into_text(call_with("srepr", [e.into()], [])?)
+}
+
+fn into_text(v: Value) -> Result<String> {
+    match v {
+        Value::Text(s) => Ok(s),
+        other => Err(other.unexpected()),
+    }
+}
+
+/// `Error::OtherKind` for an answer that is a list where one is needed.
+pub(crate) fn exprs(v: Value) -> Result<Vec<Expr>> {
+    v.into_items()?
+        .into_iter()
+        .map(Value::into_expr)
+        .collect::<Result<_, Error>>()
+}

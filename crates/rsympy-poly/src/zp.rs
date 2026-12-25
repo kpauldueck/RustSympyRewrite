@@ -164,6 +164,7 @@ impl Zp {
     }
 
     pub fn mul(&self, f: &[u64], g: &[u64]) -> Zpoly {
+        rsympy_num::limit::tick();
         let mut h = self.sums(f, g);
         h.iter_mut().for_each(|c| *c = self.reduce(*c));
         // (nothing cancels in the leading term but for a composite p)

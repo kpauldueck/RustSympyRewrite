@@ -1,0 +1,168 @@
+//! Equations.
+
+use rsympy_core::Expr;
+
+use crate::calc::exprs;
+use crate::error::Result;
+use crate::value::{Value, call_expr, call_with};
+
+macro_rules! relations {
+    ($($(#[$doc:meta])* $name:ident $class:literal;)*) => {$(
+        $(#[$doc])*
+        pub fn $name(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Expr> {
+            call_expr($class, vec![a.into().into(), b.into().into()], vec![])
+        }
+    )*};
+}
+relations! {
+    /// The equation `a = b`; `true` or `false` if that is clear.
+    ///
+    /// ```
+    /// use rsympy::{eq, solve, symbol};
+    ///
+    /// let x = symbol("x");
+    /// assert_eq!(solve(eq(&x * 2, 6)?, &x)?, [3.into()]);
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    eq "Eq";
+    /// `a ≠ b`
+    ne "Ne";
+    /// `a < b`
+    lt "Lt";
+    /// `a ≤ b`
+    le "Le";
+    /// `a > b`
+    gt "Gt";
+    /// `a ≥ b`
+    ge "Ge";
+}
+
+/// `solve(equation, x)`: the solutions for `x` of an equation, or of
+/// `expression = 0`. Raises `NotImplementedError` if SymPy has no way.
+///
+/// ```
+/// use rsympy::{parse, solve, symbol};
+///
+/// let found = solve(parse("x**2 - x - 6")?, symbol("x"))?;
+/// assert_eq!(found, [(-2).into(), 3.into()]);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn solve(equation: impl Into<Expr>, x: impl Into<Expr>) -> Result<Vec<Expr>> {
+    let args = [equation.into().into(), x.into().into()];
+    exprs(call_with("solve", args, [])?)
+}
+
+/// One solution of a system: a value for each of its variables that is not
+/// free.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Solution(Vec<(Expr, Expr)>);
+
+impl Solution {
+    /// The value of `x`.
+    pub fn get(&self, x: &Expr) -> Option<&Expr> {
+        self.0
+            .iter()
+            .find(|(name, _)| name == x)
+            .map(|(_, value)| value)
+    }
+
+    /// The variables and their values, as for [`subs_all`](crate::subs_all).
+    pub fn pairs(&self) -> &[(Expr, Expr)] {
+        &self.0
+    }
+}
+
+/// `solve(equations, variables, dict=True)`: all solutions of a system.
+///
+/// ```
+/// use rsympy::{parse, solve_system, symbols};
+///
+/// let [x, y] = symbols(["x", "y"]);
+/// let found = solve_system(&[parse("x + y - 3")?, parse("x - y - 1")?], &[x.clone(), y])?;
+/// assert_eq!(found[0].get(&x), Some(&2.into()));
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn solve_system(equations: &[Expr], variables: &[Expr]) -> Result<Vec<Solution>> {
+    let args = [equations.into(), variables.into()];
+    let found = call_with("solve", args, [("dict", true.into())])?;
+    let solution = |v: Value| match v {
+        Value::Dict(pairs) => {
+            let pair = |(k, v): (Value, Value)| Ok((k.into_expr()?, v.into_expr()?));
+            Ok(Solution(
+                pairs.into_iter().map(pair).collect::<Result<_>>()?,
+            ))
+        }
+        other => Err(other.unexpected()),
+    };
+    found.into_items()?.into_iter().map(solution).collect()
+}
+
+/// `solveset(equation, x, domain)`: all solutions as a set, for inequalities
+/// too.
+///
+/// ```
+/// use rsympy::{parse, solveset, symbol, sets::reals};
+///
+/// let found = solveset(parse("x**2 < 4")?, symbol("x"), reals())?;
+/// assert_eq!(found.to_string(), "Interval.open(-2, 2)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn solveset(
+    equation: impl Into<Expr>,
+    x: impl Into<Expr>,
+    domain: impl Into<Expr>,
+) -> Result<Expr> {
+    let args = vec![
+        equation.into().into(),
+        x.into().into(),
+        domain.into().into(),
+    ];
+    call_expr("solveset", args, vec![])
+}
+
+/// `nsolve(equation, x, near)`: one solution in numbers.
+///
+/// ```
+/// use rsympy::{nsolve, parse, symbol, to_f64};
+///
+/// let root = nsolve(parse("cos(x) - x")?, symbol("x"), 1)?;
+/// assert!((to_f64(root)? - 0.739085133215161).abs() < 1e-14);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn nsolve(
+    equation: impl Into<Expr>,
+    x: impl Into<Expr>,
+    near: impl Into<Expr>,
+) -> Result<Expr> {
+    let args = vec![equation.into().into(), x.into().into(), near.into().into()];
+    call_expr("nsolve", args, vec![])
+}
+
+/// The real roots of a polynomial, each as often as it counts.
+pub fn real_roots(polynomial: impl Into<Expr>) -> Result<Vec<Expr>> {
+    exprs(call_with("real_roots", [polynomial.into().into()], [])?)
+}
+
+/// All roots of a polynomial, in numbers with so many digits.
+pub fn nroots(polynomial: impl Into<Expr>, digits: u32) -> Result<Vec<Expr>> {
+    let options = [("n", i64::from(digits).into())];
+    exprs(call_with("nroots", [polynomial.into().into()], options)?)
+}
+
+/// `dsolve(equation, f(x))`: a differential equation. There can be several
+/// solutions.
+///
+/// ```
+/// use rsympy::{dsolve, parse};
+///
+/// let f = parse("Function('f')(x)")?;
+/// let found = dsolve(parse("Derivative(Function('f')(x), x) - Function('f')(x)")?, f)?;
+/// assert_eq!(found[0].to_string(), "Eq(f(x), C1*exp(x))");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn dsolve(equation: impl Into<Expr>, f: impl Into<Expr>) -> Result<Vec<Expr>> {
+    match call_with("dsolve", [equation.into().into(), f.into().into()], [])? {
+        Value::Expr(e) => Ok(vec![e]),
+        several => exprs(several),
+    }
+}
