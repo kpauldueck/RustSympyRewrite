@@ -1736,6 +1736,12 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 {
                     true
                 }
+                // (what a class holds, read from the same class twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == y.1 && x.0.is_type() && py_eq(&x.0, &y.0) =>
+                {
+                    true
+                }
                 // (their `__eq__` knows nothing of the others)
                 (
                     Obj::Dict(_) | Obj::PyRange(..),

@@ -437,6 +437,15 @@ fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Ar
         [o @ (Obj::List(_) | Obj::Tuple(_))] => {
             SubsArgs::Sequence(items(o, "subs").iter().map(old_new).collect())
         }
+        // (the items of a dict, a Mapping, ...)
+        [o @ Obj::Inst(_)] => {
+            let pairs = super::objects::facts::pairs_of(o).map(Obj::dict);
+            let given = match pairs.or_else(|| super::pyrun::python_value(o)) {
+                Some(d @ Obj::Dict(_)) => d,
+                _ => Obj::list(super::dispatch::iterate(o)),
+            };
+            return subs(e, Args::new(vec![given], vec![]), simultaneous, hack2);
+        }
         _ => return Err(args),
     };
     Ok(expr(basic::subs_with_hints(e, pairs, simultaneous, hack2)))

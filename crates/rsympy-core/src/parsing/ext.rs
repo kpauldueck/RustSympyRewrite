@@ -225,6 +225,10 @@ pub fn obj_text(o: &Obj, next: &mut u64) -> String {
 
 /// `New_(n, class, base, attributes)`.
 pub fn new_text(class: &str, base: &Obj, attributes: Vec<(&str, Obj)>, next: &mut u64) -> String {
+    if class == "sympy.polys.rings.PolyElement" {
+        // (see routes_ring_series.rs)
+        not_ported("an element of a ring with the order of a set of symbols");
+    }
     let n = *next;
     *next += 1;
     let base = obj_text(base, next);

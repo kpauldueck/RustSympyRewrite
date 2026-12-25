@@ -1777,6 +1777,7 @@ def interactive_traversal(expr):
 #: sympy.logic.algorithms.lra_theory
 from sympy.core.add import Add as Add
 from sympy.core.relational import Equality as Eq
+from sympy.logic.algorithms.lra_theory import LRARational
 from sympy.core.mul import Mul as Mul
 from sympy.core.relational import Unequality as Ne
 from sympy.logic.algorithms.lra_theory import Q
@@ -1893,35 +1894,6 @@ class Boundary:
 
     def __hash__(self):
         return hash((self.var, self.bound, self.strict, self.upper, self.equality))
-class LRARational:
-
-    def __init__(self, rational, delta):
-        self.value = (rational, delta)
-
-    def __lt__(self, other):
-        return self.value < other.value
-
-    def __le__(self, other):
-        return self.value <= other.value
-
-    def __eq__(self, other):
-        return self.value == other.value
-
-    def __add__(self, other):
-        return LRARational(self.value[0] + other.value[0], self.value[1] + other.value[1])
-
-    def __sub__(self, other):
-        return LRARational(self.value[0] - other.value[0], self.value[1] - other.value[1])
-
-    def __mul__(self, other):
-        assert not isinstance(other, LRARational)
-        return LRARational(self.value[0] * other, self.value[1] * other)
-
-    def __getitem__(self, index):
-        return self.value[index]
-
-    def __repr__(self):
-        return repr(self.value)
 class LRAVariable:
 
     def __init__(self, var):
@@ -1955,23 +1927,9 @@ def load_file(location):
 from collections.abc import Iterable as Iterable
 from sympy.matrices.common import MatrixArithmetic
 from sympy.matrices.exceptions import ShapeError as ShapeError
-from sympy.matrices.common import _MatrixWrapper
 from sympy.matrices.utilities import _dotprodsimp as _dotprodsimp
 from sympy.matrices.utilities import _get_intermediate_simp_bool as _get_intermediate_simp_bool
-def _matrixify(mat):
-    if getattr(mat, 'is_Matrix', False) or getattr(mat, 'is_MatrixLike', False):
-        return mat
-    if not (getattr(mat, 'is_Matrix', True) or getattr(mat, 'is_MatrixLike', True)):
-        return mat
-    shape = None
-    if hasattr(mat, 'shape'):
-        if len(mat.shape) == 2:
-            shape = mat.shape
-    elif hasattr(mat, 'rows') and hasattr(mat, 'cols'):
-        shape = (mat.rows, mat.cols)
-    if shape:
-        return _MatrixWrapper(mat, shape)
-    return mat
+from sympy.matrices.common import _matrixify
 def MatrixArithmetic__multiply(self, other, dotprodsimp=None):
     isimpbool = _get_intermediate_simp_bool(False, dotprodsimp)
     other = _matrixify(other)

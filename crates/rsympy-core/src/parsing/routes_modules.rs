@@ -583,6 +583,13 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         };
         return Ok(obj(Agca::Ring(QuotientRing::new(&r, &need_ideal(&i)))));
     }
+    if target == RING_ELEMENT {
+        let [ring, data] = args.bind(["ring", "data"], 2);
+        let attributes = [("ring", ring), ("data", data)];
+        let attributes = attributes.map(|(k, v)| (k, v.expect("required")));
+        let made = Instance::new(RING_ELEMENT, Obj::None, attributes.to_vec());
+        return Ok(from_instance(&made));
+    }
     if target == IDEAL {
         let [r, m] = args.bind(["ring", "module"], 2);
         let Some(ring) = r.as_ref().and_then(ring_of) else {

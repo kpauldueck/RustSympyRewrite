@@ -1337,6 +1337,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 _ => py_str(&i.base(), true),
             };
         }
+        // LRARational.__repr__
+        Obj::Inst(i) if i.is("sympy.logic.algorithms.lra_theory.LRARational") => {
+            return py_str(&i.get("value"), true);
+        }
         // BaseException.__repr__
         Obj::Inst(i) if repr && super::pyrun::is_exception_object(i) => {
             let args: Vec<String> = items(&i.base()).iter().map(|o| py_str(o, true)).collect();
