@@ -224,6 +224,13 @@ fn python_text(o: &Obj) -> String {
         o if let Some(v) = crate::physics::biomechanics::musculotendon::member_value(o) => {
             v.to_string()
         }
+        // (all that these two modules hold besides numbers)
+        Obj::Entry(e)
+            if let Some(name) =
+                (e.target.strip_prefix("math.")).or_else(|| e.target.strip_prefix("cmath.")) =>
+        {
+            format!("<built-in function {name}>")
+        }
         Obj::Entry(_) => not_ported("printing a function"),
         o if let Some((class, name, me)) = crate::parsing::bound_method(o) => {
             let class = class.rsplit('.').next().expect("a name");

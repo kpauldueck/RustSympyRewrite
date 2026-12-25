@@ -318,7 +318,11 @@ def sympify_return(*args):
     return wrapper
 
 def sympify_method_args(cls):
-    for attrname, obj in getattr(cls, '(own attributes)'):
+    if isinstance(cls, type):
+        own = getattr(cls, '(own attributes)')
+    else:
+        own = cls.__dict__.items()
+    for attrname, obj in own:
         if hasattr(obj, 'make_wrapped'):
             setattr(cls, attrname, obj.make_wrapped(cls))
     return cls

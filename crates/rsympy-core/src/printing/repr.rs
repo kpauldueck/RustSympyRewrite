@@ -304,6 +304,12 @@ impl ReprPrinter {
             Obj::Other(crate::parsing::Obj::Array(_)) => {
                 super::str::sstr_obj(o, super::str::StrSettings::default())
             }
+            // (emptyPrinter for what has a module and a name)
+            Obj::Other(crate::parsing::Obj::Entry(e))
+                if e.target.starts_with("math.") || e.target.starts_with("cmath.") =>
+            {
+                format!("<'{}'>", e.target)
+            }
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)
