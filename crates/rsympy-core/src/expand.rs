@@ -166,7 +166,13 @@ fn is_expanded_function(e: &Expr) -> bool {
         | C::Asin
         | C::Acos
         | C::Atan => !e.has_hooks() && plain(e.arg(0)),
-        C::Exp => e.args().len() == 1 && !e.arg(0).is_Add() && plain(e.arg(0)),
+        // (an exp of a logarithm was left unevaluated, and expand evaluates it)
+        C::Exp => {
+            let log_factor = |x: &Expr| {
+                x.is_cls(C::Log) || x.is_Mul() && x.args().iter().any(|a| a.is_cls(C::Log))
+            };
+            e.args().len() == 1 && !e.arg(0).is_Add() && !log_factor(e.arg(0)) && plain(e.arg(0))
+        }
         C::Log => e.args().len() == 1 && is_plain_symbol(e.arg(0)),
         _ => false,
     }

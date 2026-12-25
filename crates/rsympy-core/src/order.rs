@@ -614,12 +614,16 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
     contains(o, &order(expr, &o.args()[1..]))
 }
 
-/// `(p, n)`, if `e` is `x**p*log(x)**n` times nonzero constants of a simple
-/// kind: rational numbers, their logarithms, other symbols.
+/// `(p, n)`, if `e` goes to 0 or infinity as a nonzero constant times
+/// `x**p*log(x)**n` for `x` to 0, and is made of `x`, logarithms of its
+/// multiples and constants of a simple kind.
 fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
     let zero = || Rational::from(0);
     if e == x {
         return Some((Rational::from(1), 0));
+    }
+    if is_simple_constant(e, x) {
+        return Some((zero(), 0));
     }
     if e.is_Mul() {
         let mut sum = (zero(), 0i64);
@@ -629,26 +633,30 @@ fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
         }
         return Some(sum);
     }
+    if e.is_Add() {
+        // one term outgrows the others (if two were alike, they could cancel)
+        let all: Option<Vec<_>> = e.args().iter().map(|a| growth(a, x)).collect();
+        let mut all = all?;
+        all.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+        return (all[0] != all[1]).then(|| all.swap_remove(0));
+    }
     if e.is_Pow() {
+        let k = e.arg(1);
         if e.arg(0) == x {
-            return Some((e.arg(1).as_rational()?, 0));
+            return Some((k.as_rational()?, 0));
         }
-        if e.arg(1).is_Rational() && is_simple_constant(e.arg(0), x) {
+        if k.is_Rational() && is_simple_constant(e.arg(0), x) {
             return Some((zero(), 0));
         }
-        if !e.arg(0).is_cls(C::Log) || !e.arg(1).is_Integer() {
-            return None;
-        }
-        let k = e.arg(1).p().as_i64()?;
-        return Some((zero(), growth(e.arg(0), x)?.1.checked_mul(k)?));
+        let k = k.is_Integer().then(|| k.p().as_i64())??;
+        let (p, n) = growth(e.arg(0), x)?;
+        return Some((&p * &Rational::from(k), n.checked_mul(k)?));
     }
     if e.is_cls(C::Log) && e.args().len() == 1 {
-        let a = e.arg(0);
-        if a == x {
-            return Some((zero(), 1));
-        }
+        let (c, a) = e.arg(0).as_coeff_Mul(true);
+        return (a == *x && c != s::zero()).then(|| (zero(), 1));
     }
-    is_simple_constant(e, x).then(|| (zero(), 0))
+    None
 }
 
 /// Whether `e` is a commutative constant, not known to be zero, made of

@@ -5,6 +5,9 @@
 //! global variables of the module: the integrals being worked on, and the
 //! number of uses of each "u" by parts. So an answer is kept together with
 //! what the search for it asked of them, and used where they say the same.
+//!
+//! Only `manualintegrate` does this, where nobody sees the rules: in the
+//! steps that `integral_steps` gives, each rule and dummy is its own object.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -66,6 +69,8 @@ struct Answer {
 
 #[derive(Default)]
 struct Memo {
+    /// Whether answers are kept.
+    on: bool,
     /// One for each integral being worked on, the innermost last.
     open: Vec<Asked>,
     answers: HashMap<Expr, Vec<Rc<Answer>>>,
@@ -81,6 +86,18 @@ fn with_innermost(f: impl FnOnce(&mut Asked)) {
             f(asked);
         }
     });
+}
+
+/// Runs `f` with the answers kept.
+pub(super) fn keeping<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            MEMO.with(|m| m.borrow_mut().on = self.0);
+        }
+    }
+    let _restore = Restore(MEMO.with(|m| std::mem::replace(&mut m.borrow_mut().on, true)));
+    f()
 }
 
 /// `key` is being worked on already.
@@ -136,7 +153,7 @@ impl Search {
                 return;
             };
             outer.add(&asked);
-            if !asked.unknown {
+            if m.on && !asked.unknown {
                 let answer = Answer {
                     integrand: integrand.clone(),
                     symbol: symbol.clone(),
@@ -168,7 +185,10 @@ impl Drop for Search {
 
 /// The kept answer for an integral which is not being worked on.
 pub(super) fn answer(key: &Expr, integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
-    let kept = MEMO.with(|m| m.borrow().answers.get(key).cloned())?;
+    let kept = MEMO.with(|m| {
+        let m = m.borrow();
+        m.on.then(|| m.answers.get(key).cloned()).flatten()
+    })?;
     let same = |a: &&Rc<Answer>| super::with_state(|s| a.asked.same_in(s));
     let found = kept.iter().find(same)?;
     let rule = if found.symbol == *symbol {
