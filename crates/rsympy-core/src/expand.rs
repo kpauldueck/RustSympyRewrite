@@ -84,8 +84,22 @@ fn is_expanded(e: &Expr) -> bool {
 }
 
 fn is_expanded_term(e: &Expr) -> bool {
+    e.is_Rational() || is_product_of(e, &is_expanded_power)
+}
+
+/// Whether `e` is a rational number times rational powers of commutative
+/// symbols, evaluated.
+pub(crate) fn is_monomial(e: &Expr) -> bool {
+    is_product_of(e, &|p| {
+        is_plain_symbol(p) || p.is_Pow() && is_plain_symbol(p.arg(0)) && is_expanded_power(p)
+    })
+}
+
+/// Whether `e` is an evaluated product of a rational number and powers for
+/// which `is_factor` holds.
+fn is_product_of(e: &Expr, is_factor: &dyn Fn(&Expr) -> bool) -> bool {
     if !e.is_Mul() {
-        return e.is_Rational() || is_expanded_power(e);
+        return is_factor(e);
     }
     let args = e.args();
     let powers = if args[0].is_Rational() {
@@ -105,7 +119,7 @@ fn is_expanded_term(e: &Expr) -> bool {
     };
     // (a product that was not evaluated may repeat a base or have another
     // order)
-    powers.iter().all(is_expanded_power)
+    powers.iter().all(is_factor)
         && powers.iter().enumerate().all(|(i, p)| {
             let b = base(p);
             powers[..i].iter().all(|q| base(q) != b)

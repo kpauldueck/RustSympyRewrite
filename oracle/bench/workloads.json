@@ -45,6 +45,15 @@
   {"name": "exp_log", "op": "call", "functions": ["exp", "log"], "args": ["1", "2", "8", "1/2", "I*pi", "x", "2*x", "x**2", "E", "x + 1"]},
   {"name": "trig_tan", "op": "call", "functions": ["tan"], "args": ["0", "pi/6", "pi/4", "x", "-x", "x + pi"]},
 
+  {"name": "calculus_series", "op": "parse", "args": ["series(sin(x), x, 0, 6)", "series(exp(x)*cos(x), x, 0, 6)", "series(sqrt(1 + x)/(1 - x), x, 0, 6)", "series(tan(x)**2, x, 0, 8)", "series(log(1 + x)/x, x, 0, 5)"]},
+  {"name": "calculus_series_general", "op": "parse", "args": ["series(exp(x), x, 1, 4)", "series(sin(a*x), x, 0, 5)", "series(log(x + 2), x, 0, 4)"]},
+  {"name": "calculus_limits", "op": "parse", "args": ["limit(sin(x)/x, x, 0)", "limit((tan(x) - x)/x**3, x, 0)", "limit((x**3 - 1)/(x - 1), x, 1)", "limit(sqrt(x**2 + 3*x) - x, x, oo)", "limit((2*x**2 + 1)/(3*x**2 - x), x, oo)"]},
+  {"name": "calculus_limits_general", "op": "parse", "args": ["limit((1 + 2/x)**x, x, oo)", "limit(x*log(x), x, 0)", "limit(x**2*exp(-x), x, oo)", "limit((sin(x + h) - sin(x))/h, h, 0)"]},
+  {"name": "calculus_integrals", "op": "parse", "args": ["integrate(x*sin(x), x)", "integrate(exp(x)*sin(3*x), x)", "integrate(x**2*exp(-x), x)", "integrate(log(x), x)", "integrate(cos(3*x)**3, x)", "integrate(1/(x**2 + 4*x + 5), x)", "integrate((x + 1)/(x**2 - 5*x + 6), x)", "integrate(atan(x), x)", "integrate(x*sqrt(x**2 + 1), x)", "integrate((2*x + 3)**4, x)"]},
+  {"name": "calculus_definite", "op": "parse", "args": ["integrate(sin(x), (x, 0, pi))", "integrate(x**2*exp(-x), (x, 0, oo))", "integrate(exp(-x**2), (x, -oo, oo))", "integrate(1/x**2, (x, 1, oo))", "integrate(7*exp(3*x), (x, 1, oo))", "integrate(sqrt(4 - x**2), (x, -2, 2))", "integrate(x**2*y, (y, 0, x), (x, 0, 1))"]},
+  {"name": "calculus_sums", "op": "parse", "args": ["summation(1/n**2, (n, 1, oo))", "summation(n/2**n, (n, 1, oo))", "summation(n**2, (n, 1, k))", "summation(1/(n*(n + 1)), (n, 1, oo))", "summation(x**n/factorial(n), (n, 0, oo))", "summation((-1)**n/n, (n, 1, oo))"]},
+  {"name": "calculus_derivatives", "op": "parse", "args": ["diff(x**2*sin(3*x), x)", "diff(exp(x**2)*log(x), x)", "diff(sqrt(x**2 + 1)/x, x)", "diff(tan(x)**3, x, 2)"]},
+
   {"name": "keep_20000", "op": "keep", "n": 20000, "note": "Builds this many distinct expressions and holds them all: compare the peak memory."}
  ]
 }
