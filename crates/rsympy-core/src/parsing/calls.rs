@@ -340,10 +340,15 @@ fn class_pair(old: &Obj, new: &Obj) -> Option<(SubsItem, SubsItem)> {
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
-    args = match super::areas::method(obj, name, args) {
-        Ok(v) => return v,
-        Err(args) => args,
-    };
+    match super::areas::method(obj, name, args) {
+        Ok(v) => v,
+        Err(args) => core_method(obj, name, args),
+    }
+}
+
+/// `obj.name(*args)` for a method that no area has.
+pub(super) fn core_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
+    args.name = name.to_string();
     let Some(e) = obj.as_expr() else {
         not_ported(format!("the method {name} of a {}", type_name(obj)));
     };

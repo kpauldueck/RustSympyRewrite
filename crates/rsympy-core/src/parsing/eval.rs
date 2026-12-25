@@ -344,8 +344,15 @@ impl<T: Names> Evaluator<'_, T> {
         let func = match &of {
             None => Ok(self.eval(func)),
             // (called at once, it need not be known whether it is a method)
-            Some((obj, name)) if areas::may_be_method(obj, name) => {
+            Some((obj, name))
+                if super::shortcuts::is_method(obj, name) || areas::may_be_method(obj, name) =>
+            {
                 Ok(Obj::Method(std::rc::Rc::new((obj.clone(), name.clone()))))
+            }
+            Some((obj, name))
+                if let Some(f) = super::pyrun::classes::plain_attribute(obj, name) =>
+            {
+                Ok(f)
             }
             Some((obj, name)) => match crate::error::catch(|| getattr(obj, name)) {
                 Err(e) if e.kind != ErrorKind::NotPortedYet => crate::error::reraise(e),
@@ -3060,7 +3067,8 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
-        Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        // (the areas were asked above)
+        Obj::Method(m) => calls::core_method(&m.0, &m.1, args),
         Obj::Expr(l) if l.is_cls(C::Lambda) => call_lambda(l, args),
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
@@ -3126,6 +3134,10 @@ pub fn application_class(o: &Obj) -> Option<C> {
 /// numbers, and `len` of a plain container: no area has objects of its own
 /// there, so none is asked. Loops spend most of their time in these.
 fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
+    let pos = match super::shortcuts::call(e, pos) {
+        Ok(v) => return Ok(v),
+        Err(pos) => pos,
+    };
     let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_));
     if !pos.iter().all(number) {
         return match (e.target, pos.as_slice()) {
@@ -3135,6 +3147,22 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
             // for a number)
             ("sympy.core.symbol.Symbol", [Obj::Str(name)]) => {
                 Ok(Obj::Expr(crate::symbol::symbol_keys(name, &[])))
+            }
+            ("builtins.hasattr", [o, Obj::Str(name)]) if super::shortcuts::is_plain(o) => {
+                super::members::hasattr(o, name).map(Obj::Bool).ok_or(pos)
+            }
+            ("builtins.getattr", [o, Obj::Str(name)]) if super::shortcuts::is_plain(o) => {
+                Ok(super::members::attribute(o, name))
+            }
+            ("builtins.sum", [Obj::List(_) | Obj::Tuple(_), ..])
+                if pos.iter().all(super::shortcuts::is_simple) =>
+            {
+                let args = Args {
+                    name: "sum".to_string(),
+                    pos,
+                    kw: vec![],
+                };
+                routes::call_function(e.target, args).map_err(|args| args.pos)
             }
             // (only the area of categories has classes of its own)
             ("builtins.isinstance", [o, class])
@@ -3481,7 +3509,7 @@ fn as_generator(target: &str, v: Obj) -> Obj {
 }
 
 /// `Pow(b, e, evaluate)`.
-fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
+pub(super) fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
     // (it rejects a Relational before it looks at evaluate)
     let evaluate = b.is_a(Tag::Relational) || e.is_a(Tag::Relational) || cached_evaluate(evaluate);
     crate::power::pow_with(b, e, evaluate)
@@ -3561,7 +3589,7 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 
 /// `cls(*args, **options)` for the classes built through a table: the
 /// Relationals, the Boolean functions and the `Function`s.
-fn new_node(cls: C, args: Args) -> Expr {
+pub(super) fn new_node(cls: C, args: Args) -> Expr {
     if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
         return super::routes_array::construct(cls, args);
     }

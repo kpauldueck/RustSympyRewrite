@@ -1178,6 +1178,21 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
     )
 }
 
+/// What [`attribute`] gives for the two most common cases, an attribute of
+/// the object itself and a function of its class.
+pub(in crate::parsing) fn plain_attribute(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Inst(i) = o else { return None };
+    if name.starts_with("__") || !matches!(i.class(), Obj::Run(_)) {
+        return None;
+    }
+    let class = class_of(o)?;
+    match (find(&class, name, None), i.find(name)) {
+        (Found::Nothing, Some(v)) => Some(v),
+        (Found::Own(f @ Obj::Lambda(_)), None) => Some(bound(f, o, &object(&class))),
+        _ => None,
+    }
+}
+
 /// `obj.name` for the interpreter's objects.
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     if let Obj::Inst(i) = o
