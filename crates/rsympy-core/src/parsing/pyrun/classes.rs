@@ -41,6 +41,8 @@ pub struct PyClass {
     /// Whether its metaclass is `Singleton`, itself or by inheritance.
     singleton: bool,
     path: OnceCell<&'static str>,
+    /// Its `__mro__` behind itself.
+    inherited: OnceCell<Vec<Obj>>,
 }
 
 thread_local! {
@@ -186,6 +188,7 @@ pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) 
         outer: Scope::module(vec![]),
         singleton: false,
         path: OnceCell::new(),
+        inherited: OnceCell::new(),
     }))))
 }
 
@@ -275,6 +278,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         outer: code.0.clone(),
         singleton,
         path: OnceCell::new(),
+        inherited: OnceCell::new(),
     });
     // FunctionClass.__init__
     let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));
@@ -365,7 +369,11 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     // (the classes that this port keeps as Python code know their module)
     let of_module = c.outer.kind == super::ScopeKind::Module
         && c.source.is_none()
-        && c.outer.own("__name__").is_none();
+        && match c.outer.own("__name__") {
+            None => true,
+            Some(Obj::Str(module)) => &*module == "__main__",
+            Some(_) => false,
+        };
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
@@ -438,6 +446,13 @@ pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
 /// `cls.__mro__`, where a class of SymPy or Python stands for all of its own
 /// bases.
 pub(crate) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
+    let mut all = vec![object(c)];
+    // (the class does not hold itself: it would never go)
+    all.extend_from_slice(c.inherited.get_or_init(|| linearized(c).split_off(1)));
+    all
+}
+
+fn linearized(c: &Rc<PyClass>) -> Vec<Obj> {
     let line = |b: &Obj| match b {
         Obj::Run(p) => mro(p.class().expect("a base is a class")),
         b => vec![b.clone()],
