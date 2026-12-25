@@ -227,11 +227,7 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Attribute => {
                 let obj = self.eval(node.node_at(0, "value"));
                 let name = node.at(1, "attr").str().expect("Attribute.attr");
-                let v = super::members::attribute(&obj, name);
-                if name != "__dict__" && super::members::is_held(&v) {
-                    not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
-                }
-                v
+                attribute(&obj, name)
             }
             Kind::Subscript => {
                 let obj = self.eval(node.node_at(0, "value"));
@@ -483,6 +479,15 @@ impl<T: Names> Evaluator<'_, T> {
     }
 }
 
+/// `obj.name`.
+pub(super) fn attribute(obj: &Obj, name: &str) -> Obj {
+    let v = super::members::attribute(obj, name);
+    if name != "__dict__" && super::members::is_held(&v) {
+        not_ported(format!("the attribute {name} of a {}", type_name(obj)));
+    }
+    v
+}
+
 /// How many places hold an element or an expression.
 pub(super) fn holders(o: &Obj) -> usize {
     match o {
@@ -599,7 +604,7 @@ pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)))
 }
 
-fn constant(c: &Const) -> Obj {
+pub(super) fn constant(c: &Const) -> Obj {
     match c {
         Const::None => Obj::None,
         Const::True => Obj::Bool(true),
@@ -3585,8 +3590,8 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         _ => {}
     }
-    let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
-    if !row.contains(&cls) || crate::generated::ClassId::Not == cls {
+    let row = &crate::generated_function::FUNCTION_INFO[cls as usize];
+    if !row.derives(cls) || crate::generated::ClassId::Not == cls {
         not_ported(format!("calling the class {}", args.name));
     }
     // Heaviside.__new__(cls, arg, H0=S.Half, **options)

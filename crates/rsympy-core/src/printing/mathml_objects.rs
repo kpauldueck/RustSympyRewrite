@@ -6,7 +6,7 @@ use std::rc::Rc;
 use super::mathml::{self, MathMlPrinter, Node, el, joined, paren, text};
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated_codeprinters::PRINT_NAMES;
+use crate::names::print_names;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error};
@@ -259,7 +259,7 @@ fn print_method(p: &MathMlPrinter, name: &str, args: &mut Args) -> Option<Node> 
             return (class == short).then(|| p.print_obj(&o));
         }
     };
-    if !PRINT_NAMES[e.cls() as usize].contains(&short) {
+    if !print_names(e.cls()).contains(short) {
         // (the method would find other attributes than it expects)
         return None;
     }

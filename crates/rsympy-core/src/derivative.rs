@@ -105,7 +105,7 @@ pub fn diff_wrt(e: &Expr) -> bool {
         {
             true
         }
-        _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
+        _ if e.info().area && e.info().own().has("_diff_wrt") => {
             not_ported(format!("{}._diff_wrt", e.class_name()))
         }
         _ if e.is_a(Tag::Expr) => false,
@@ -523,12 +523,13 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
     expr
 }
 
-fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {
-    [(k.clone(), v.clone())].into_iter().collect()
-}
-
+/// Whether a part of `e` is a Derivative.
 fn has_derivative(e: &Expr) -> bool {
     is_derivative(e) || e.args().iter().any(has_derivative)
+}
+
+fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {
+    [(k.clone(), v.clone())].into_iter().collect()
 }
 
 /// `e.xreplace({v: D}).has(D)` for a new Dummy `D`.

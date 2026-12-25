@@ -225,9 +225,10 @@ impl Mat {
                 let b = self.extract(b, b);
                 match method {
                     "domain-ge" => b.det_dom(),
-                    "bareiss" => {
-                        b.det_bareiss_with(iszero.unwrap_or(&simp::is_zero_after_expand_mul))
-                    }
+                    "bareiss" => match iszero {
+                        Some(iszero) => b.det_bareiss_with(iszero),
+                        None => b.det_bareiss(),
+                    },
                     "berkowitz" => b.det_berkowitz(),
                     "lu" => b.det_lu_with(iszero.unwrap_or(&simp::iszero), None),
                     "bird" => b.det_bird(),
@@ -246,6 +247,10 @@ impl Mat {
 
     /// `_det_bareiss(M)`.
     pub fn det_bareiss(&self) -> Expr {
+        self.check_square();
+        if let Some(det) = super::detpoly::det(self) {
+            return det;
+        }
         self.det_bareiss_with(&simp::is_zero_after_expand_mul)
     }
 

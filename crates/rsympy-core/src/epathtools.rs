@@ -13,7 +13,7 @@
 use crate::compare::{as_ordered_factors, as_ordered_terms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated_mro::MRO_NAMES;
+use crate::names::mro_names;
 
 /// A value a path can go through.
 pub trait PathValue: Clone {
@@ -32,7 +32,7 @@ pub trait PathValue: Clone {
 /// Whether the class of `e` or one of its superclasses is called `name`.
 pub fn class_is_called(e: &Expr, name: &str) -> bool {
     // (an undefined function's class is a subclass of its row's, AppliedUndef)
-    e.class_name() == name || MRO_NAMES[e.cls() as usize].contains(&name)
+    e.class_name() == name || mro_names(e.cls()).contains(name)
 }
 
 /// The args of `e` in printing order.

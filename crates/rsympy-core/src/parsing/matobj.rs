@@ -353,7 +353,7 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
             .map(Obj::Expr)
             .collect(),
         // (a Point: `__getitem__` and `__iter__`)
-        Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__getitem__").is_ok() => {
+        Obj::Expr(e) if e.info().area && e.info().own().has("__getitem__") => {
             return super::areas::iterate(o);
         }
         o if is_matrix(o) => {

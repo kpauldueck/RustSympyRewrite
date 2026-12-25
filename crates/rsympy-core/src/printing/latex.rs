@@ -505,7 +505,7 @@ impl LatexPrinter {
                 ErrorKind::TypeError,
                 format!(
                     "LatexPrinter.{}() got an unexpected keyword argument 'exp'",
-                    PRINT_INFO[e.cls() as usize].latex_print
+                    PRINT_INFO[e.cls() as usize].latex_print()
                 ),
             );
         }
@@ -554,7 +554,7 @@ impl LatexPrinter {
             // gamma with another name)
             return self.print_Function(e, exp);
         }
-        match PRINT_INFO[e.cls() as usize].latex_print {
+        match PRINT_INFO[e.cls() as usize].latex_print() {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
             "NegativeInfinity._latex" => r"-\infty".to_string(),

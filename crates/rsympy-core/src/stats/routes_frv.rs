@@ -301,7 +301,7 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "dict" => dict(e),
         "set" => set(e),
         "is_symbolic" => Obj::Bool(frv_types::is_symbolic(e)),
-        "low" | "high" if e.info().own.binary_search(&name).is_ok() => expr(if name == "low" {
+        "low" | "high" if e.info().own().has(name) => expr(if name == "low" {
             frv_types::low(e)
         } else {
             frv_types::high(e)
