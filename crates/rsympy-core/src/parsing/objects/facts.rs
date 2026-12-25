@@ -981,6 +981,30 @@ pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
                 a => Logic::read(&a).not().write(),
             }
         }
+        "logic.Logic" => {
+            args.no_more_keywords();
+            let v = vec![("args", Obj::tuple(std::mem::take(&mut args.pos)))];
+            Obj::Inst(Instance::new("sympy.core.logic.Logic", Obj::None, v))
+        }
+        "logic.And.flatten" | "logic.Or.flatten" | "logic.AndOr_Base.flatten" => {
+            let [v] = args.bind(["args"], 1);
+            let mut queue = items(&required(v));
+            let (class, mut at, mut out) = (name.trim_end_matches(".flatten"), 0, vec![]);
+            while at < queue.len() {
+                let a = queue[at].clone();
+                at += 1;
+                match &a {
+                    Obj::Inst(i)
+                        if i.path() == format!("sympy.core.{class}")
+                            || class == "logic.AndOr_Base" && (i.is(AND) || i.is(OR)) =>
+                    {
+                        queue.extend(items(&i.get("args")));
+                    }
+                    _ => out.push(a),
+                }
+            }
+            Obj::tuple(out)
+        }
         "logic.Logic.fromstring" => {
             let [t] = args.bind(["text"], 1);
             match required(t) {
@@ -1046,6 +1070,10 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
                 vec![("args", i.get("args"))],
             )));
             a.expand().write()
+        }
+        (RULES, "print_rules") => {
+            args.bind::<0>([], 0);
+            Obj::list(to_python(i).split('\n').map(Obj::str).collect())
         }
         (RULES, "_to_python") => {
             args.bind::<0>([], 0);

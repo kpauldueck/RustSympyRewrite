@@ -94,6 +94,8 @@ pub(crate) static AREA: Area = Area {
     ..Area::NONE
 };
 
+const PROCESS: &str = "sympy.stats.stochastic_process_types.StochasticProcess";
+
 /// The methods of the classes of `sympy.stats`.
 const METHODS: [&str; 41] = [
     "absorbing_probabilities",
@@ -247,6 +249,20 @@ fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
     expr(e)
 }
 
+/// `sample(...)` and its like without the package that they ask for, which
+/// is the first thing that they see to.
+fn sampled(args: &Args, name: &str) -> ! {
+    match args.kw.iter().find(|(k, _)| k == "library") {
+        None if args.pos.len() <= 2 => {
+            raise(ErrorKind::ValueError, "Failed to import scipy");
+        }
+        Some((_, Obj::Str(s))) if &**s == "scipy" => {
+            raise(ErrorKind::ValueError, "Failed to import scipy");
+        }
+        _ => not_ported(format!("sampling: {name}")),
+    }
+}
+
 fn no_sampling(numsamples: &Option<Obj>, what: &str) {
     if numsamples.as_ref().is_some_and(Obj::truthy) {
         not_ported(format!("sampling: {what}"));
@@ -261,7 +277,90 @@ fn stats_class(target: &str) -> Option<C> {
     class_by_path(target).filter(|_| target.starts_with("sympy.stats."))
 }
 
-fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+/// `cls.check(*args)` and the functions `rv` and `multivariate_rv`, for any
+/// class of a distribution.
+fn general(target: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::parsing::routes::sympified;
+    // (these do not look at their arguments)
+    if matches!(
+        target,
+        "sympy.stats.crv.SingleContinuousDistribution.check"
+            | "sympy.stats.drv.SingleDiscreteDistribution.check"
+            | "sympy.stats.frv.SingleFiniteDistribution.check"
+    ) {
+        args.no_more_keywords();
+        return Ok(Obj::None);
+    }
+    if let Some(cls) = target.strip_suffix(".check").and_then(stats_class) {
+        args.no_more_keywords();
+        if cls != C::MatrixDistribution {
+            let given = args.pos.into_iter().map(|a| sympified(Some(a)));
+            let d = crate::construct::raw(cls, given.collect());
+            rv::distribution_ops(&d).check(&d);
+        }
+        return Ok(Obj::None);
+    }
+    let class = |o: &Obj| match o {
+        Obj::Entry(e) => crate::parsing::eval::basic_class(e),
+        _ => None,
+    };
+    let finite = target == "sympy.stats.frv_types.rv";
+    let space = match target {
+        "sympy.stats.crv_types.rv" => C::SingleContinuousPSpace,
+        "sympy.stats.drv_types.rv" => C::SingleDiscretePSpace,
+        "sympy.stats.frv_types.rv" => C::SingleFinitePSpace,
+        "sympy.stats.matrix_distributions.rv" => {
+            let [sym, cls, given] = args.bind(["symbol", "cls", "args"], 3);
+            let sym = super::stochastic::symbol_converter(&sym.expect("required"));
+            let Some(cls) = class(&cls.expect("required")) else {
+                not_ported("rv() of this class");
+            };
+            let given = dispatch::iterate(&given.expect("required"));
+            return Ok(expr(super::matrix::matrix_rv(cls, &sym, &given)));
+        }
+        "sympy.stats.joint_rv_types.multivariate_rv" => {
+            args.no_more_keywords();
+            let [cls, sym, given @ ..] = args.pos.as_slice() else {
+                return Err(args);
+            };
+            let Some(cls) = class(cls) else {
+                return Err(args);
+            };
+            let sym = super::stochastic::symbol_converter(sym);
+            return Ok(expr(super::joint::multivariate_rv(cls, &sym, given)));
+        }
+        _ => return Err(args),
+    };
+    let check = args.take("check").is_none_or(|c| c.truthy());
+    if args.pos.len() < 2 || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let Some(cls) = class(&args.pos[1]) else {
+        return Err(args);
+    };
+    // (that of crv_types takes the arguments as one)
+    let given = match target {
+        "sympy.stats.crv_types.rv" => dispatch::iterate(&args.pos[2]),
+        _ => args.pos[2..].to_vec(),
+    };
+    let given: Vec<Expr> = given.into_iter().map(|a| sympified(Some(a))).collect();
+    let symbol = super::stochastic::symbol_converter(&args.pos[0]);
+    Ok(expr(if finite {
+        super::frv_types::rv(|| symbol, cls, given, check)
+    } else {
+        let dist = match check {
+            true => super::distribution::checked(cls, given),
+            false => crate::construct::raw(cls, given),
+        };
+        rv::single_rv(space, &symbol, &dist)
+    }))
+}
+
+fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match general(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     use crate::parsing::routes::sympified;
     let module = |m: &str| target.strip_prefix(m);
     let inequalities =
@@ -460,7 +559,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             "sample_stochastic_process"
                 if matches!(args.pos.as_slice(), [Obj::Expr(e)] if args.kw.is_empty()
-                    && !e.is_instance("sympy.stats.stochastic_process_types.StochasticProcess")) =>
+                    && !e.is_instance(PROCESS)) =>
             {
                 raise(
                     ErrorKind::ValueError,
@@ -476,8 +575,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             | "sampling_E"
             | "sampling_density"
             | "sample_iter_lambdify"
-            | "sample_iter_subs"
-            | "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
+            | "sample_iter_subs" => sampled(&args, name),
+            "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
             _ => return construct(target, args),
         });
     }
@@ -696,6 +795,12 @@ pub(crate) fn item(o: &Obj) -> Vec<(Expr, Expr)> {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Entry(class) = obj
+        && name == "check"
+        && class.target.starts_with("sympy.stats.")
+    {
+        return general(&format!("{}.check", class.target), args);
+    }
     let Some(e) = obj.as_expr().filter(|e| e.info().area) else {
         return Err(args);
     };
@@ -756,10 +861,26 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 expr(ops.where_(e, &sympified(c)))
             }
             "probability" => {
+                if e.is_instance("sympy.stats.stochastic_process.StochasticPSpace") {
+                    for name in ["evaluate", "given_condition"] {
+                        let at = if name == "evaluate" { 3 } else { 2 };
+                        if args.pos.len() == at {
+                            let v = args.pos.pop().expect("just counted");
+                            args.kw.push((name.into(), v));
+                        }
+                    }
+                }
                 let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
                 expr(ops.probability(e, &sympified(c), &kw))
             }
             "conditional_space" => {
+                // (`normalize`, which the finite and discrete ones lack)
+                let lacks = e.is_instance("sympy.stats.frv.FinitePSpace")
+                    && !e.is_instance("sympy.stats.rv.IndependentProductPSpace");
+                if args.pos.len() == 2 && !lacks {
+                    let normalize = args.pos.pop().expect("two of them");
+                    args.kw.push(("normalize".into(), normalize));
+                }
                 let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
                 expr(ops.conditional_space(e, &sympified(c), &kw))
             }
@@ -815,7 +936,8 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     ops.compute_moment_generating_function(e, &x, &kw)
                 })
             }
-            "sample" => not_ported("sampling: sample"),
+            "sample" if e.is_instance(PROCESS) && args.pos.is_empty() => process_sample(e),
+            "sample" => sampled(&args, name),
             _ => return Err(args),
         });
     }
@@ -824,8 +946,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         let a = rv::density_doit(e, flag(evaluate, true), &kw);
         return Ok(density_answer(e.arg(0), a));
     }
+    if name == "sample" && e.is_instance(PROCESS) && args.pos.is_empty() {
+        return Ok(process_sample(e));
+    }
     if rv::is_distribution(e) && name == "sample" {
-        not_ported("sampling: sample");
+        sampled(&args, name);
     }
     match e.cls() {
         C::Expectation | C::Variance | C::Covariance if name == "expand" => {

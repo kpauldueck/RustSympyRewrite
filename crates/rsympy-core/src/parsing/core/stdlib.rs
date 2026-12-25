@@ -16,7 +16,9 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 11] = [
+const MODULES: [&str; 13] = [
+    "_thread",
+    "threading",
     "gc",
     "inspect",
     "linecache",
@@ -74,6 +76,14 @@ impl PyObject for Module {
                 Some(file) if name == "stdout" => file,
                 _ => Obj::Py(Rc::new(Terminal)),
             },
+            ("sys", "version_info") => {
+                let numbers = [3, 13, 16].map(|n: i64| Obj::Int(n.into())).into_iter();
+                Obj::tuple(
+                    numbers
+                        .chain([Obj::str("final"), Obj::Int(0.into())])
+                        .collect(),
+                )
+            }
             ("sys", name) => not_ported(format!("sys.{name}")),
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
             ("os", "path") => module("os.path")?,
@@ -355,8 +365,42 @@ fn shown(path: &Path) -> String {
 }
 
 /// What went wrong with a file: no part of rsympy catches one.
+fn no_such_file(path: &str) -> ! {
+    raise(
+        ErrorKind::FileNotFoundError,
+        format!("[Errno 2] No such file or directory: '{path}'"),
+    )
+}
+
+/// The functions that need packages which are not installed (`libclang`,
+/// `lfortran`, `matchpy`).
+fn without_package(target: &str) {
+    match target {
+        "sympy.parsing.c.c_parser.parse_c" => {
+            raise(ErrorKind::ImportError, "Module not Installed");
+        }
+        "sympy.parsing.fortran.fortran_parser.call_visitor" => {
+            raise(ErrorKind::ImportError, "lfortran not available");
+        }
+        "sympy.parsing.fortran.fortran_parser.src_to_sympy" => {
+            raise(ErrorKind::NameError, "name 'src_to_ast' is not defined");
+        }
+        "sympy.utilities.matchpy_connector.Replacer" => raise(
+            ErrorKind::AttributeError,
+            "'NoneType' object has no attribute 'ManyToOneMatcher'",
+        ),
+        _ => {}
+    }
+}
+
 fn done<T>(result: std::io::Result<T>) -> T {
-    result.unwrap_or_else(|e| not_ported(format!("OSError: {e}")))
+    result.unwrap_or_else(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => raise(
+            ErrorKind::FileNotFoundError,
+            "[Errno 2] No such file or directory",
+        ),
+        _ => not_ported(format!("OSError: {e}")),
+    })
 }
 
 fn cwd() -> PathBuf {
@@ -437,7 +481,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("os.path.") {
         return path_function(name, &mut args).ok_or(args);
     }
+    without_package(target);
     Ok(match target {
+        "sympy.utilities.pkgdata.get_resource" => {
+            let [identifier, package] = args.bind(["identifier", "pkgname"], 1);
+            crate::ctx::warn_deprecated();
+            let name = text(identifier);
+            // (what is beside `pkgdata.py`)
+            if package.is_some() || name.contains(['/', '.']) || name.is_empty() {
+                not_ported("a file among SymPy's own");
+            }
+            no_such_file(&name)
+        }
+        "sympy.matrices.matrixbase.MatrixBase" => match args.pos.is_empty() && args.kw.is_empty() {
+            true => not_ported("a MatrixBase"),
+            false => type_error("MatrixBase() takes no arguments"),
+        },
         // (how many objects it found is Python's own matter)
         "gc.collect" => crate::parsing::members::unknown("gc.collect()"),
         "inspect.getsourcefile" => match args.pos.as_slice() {
@@ -476,7 +535,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             let path = text(path);
             if !Path::new(&path).is_file() {
-                not_ported("open() of what is no file");
+                match Path::new(&path).exists() {
+                    true => not_ported("open() of what is no file"),
+                    false => no_such_file(&path),
+                }
             }
             StringIO::file(&done(std::fs::read_to_string(path)))
         }

@@ -382,7 +382,8 @@ impl LatexPrinter {
             "_print_MatPow" => {
                 let (base, exp) = (self.print(e.arg(0)), self.print(e.arg(1)));
                 let b = e.arg(0);
-                if !b.is_cls(C::MatrixSymbol) && mex::is_matrix_expr(b) || base.contains('^') {
+                let symbol = b.is_instance("sympy.matrices.expressions.matexpr.MatrixSymbol");
+                if !symbol && mex::is_matrix_expr(b) || base.contains('^') {
                     format!(r"\left({base}\right)^{{{exp}}}")
                 } else {
                     format!("{base}^{{{exp}}}")

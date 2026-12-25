@@ -132,6 +132,8 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
         "rewrite" | "doit" | "as_dummy" => true,
         "doit_numerically" => e.is_Derivative(),
+        "as_leading_term" | "limit" if e.is_cls(C::TupleArg) => true,
+        "eval_zeta_function" => e.is_cls(C::Sum),
         "refine" => e.is_a(Tag::Basic),
         "eval" => e.is_a(Tag::Predicate),
         // Basic's, which routes::call_method knows; the containers and sets
@@ -187,6 +189,39 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "doit_numerically" if e.is_Derivative() => {
             let z0 = one(&mut args, "z0");
             expr(crate::random::doit_numerically(e, &z0))
+        }
+        "as_leading_term" if e.is_cls(C::TupleArg) => {
+            let options = std::mem::take(&mut args.kw);
+            let made = e.args().iter().map(|f| {
+                let f = expr(f.clone());
+                sympify_expr(&dispatch::method(
+                    &f,
+                    name,
+                    args.pos.clone(),
+                    options.clone(),
+                ))
+            });
+            expr(crate::functions::special::hyper::tuple_arg(made.collect()))
+        }
+        "limit" if e.is_cls(C::TupleArg) => {
+            let [x, xlim, dir] = args.bind(["x", "xlim", "dir"], 2);
+            let (x, xlim) = (x.expect("required"), xlim.expect("required"));
+            let dir = dir.unwrap_or_else(|| Obj::str("+"));
+            let limit = dispatch::object("sympy.series.limits.limit", false);
+            let made = e.args().iter().map(|f| {
+                let given = vec![expr(f.clone()), x.clone(), xlim.clone(), dir.clone()];
+                sympify_expr(&dispatch::call(&limit, given, vec![]))
+            });
+            expr(crate::functions::special::hyper::tuple_arg(made.collect()))
+        }
+        "eval_zeta_function" => {
+            let [f, limits] = args.bind(["f", "limits"], 2);
+            let f = sympify_expr(&f.expect("required"));
+            let limits = dispatch::iterate(&limits.expect("required"));
+            let [i, a, b] = &limits.iter().map(sympify_expr).collect::<Vec<_>>()[..] else {
+                not_ported("eval_zeta_function without two bounds");
+            };
+            crate::concrete::summations::eval_zeta_function(e, &f, i, a, b).map_or(Obj::None, expr)
         }
         "eval" if e.is_a(Tag::Predicate) => routes_assumptions::eval_predicate(e, args),
         "_eval_is_commutative" => {
@@ -531,7 +566,17 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => None,
             };
         }
-        (C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product, _) => {
+        (
+            C::Integral
+            | C::NonElementaryIntegral
+            | C::IndexedIntegral
+            | C::Sum
+            | C::Product
+            | C::AddWithLimits
+            | C::ExprWithLimits
+            | C::ExprWithIntLimits,
+            _,
+        ) => {
             let discrete = !e.is_integral();
             return Some(match name {
                 "function" => return arg(0),
@@ -602,7 +647,8 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
         (C::And | C::Or, "make_args") => {
             let [e] = args.bind(["expr"], 1);
             let e = sympify_expr(&e.expect("required"));
-            set(crate::logic::boolalg::make_args(cls, &e))
+            let v = crate::logic::boolalg::make_args(cls, &e);
+            Obj::frozenset(v.into_iter().map(expr).collect())
         }
         (C::Add | C::Mul, "_combine_inverse") => {
             let [l, r] = args.bind(["lhs", "rhs"], 2);
@@ -1112,7 +1158,14 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             functions::piecewise::expr_cond_pair_args(&args.sympify())
         }
-        C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product => {
+        C::Integral
+        | C::NonElementaryIntegral
+        | C::IndexedIntegral
+        | C::Sum
+        | C::Product
+        | C::AddWithLimits
+        | C::ExprWithLimits
+        | C::ExprWithIntLimits => {
             // a None or a list among the limits
             args.no_more_keywords();
             let Some((f, rest)) = args.pos.split_first() else {

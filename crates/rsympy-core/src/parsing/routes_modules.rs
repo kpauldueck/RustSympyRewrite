@@ -574,6 +574,29 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         };
         return Ok(obj(Agca::Ring(QuotientRing::new(&r, &need_ideal(&i)))));
     }
+    if target == IDEAL {
+        let [r, m] = args.bind(["ring", "module"], 2);
+        let Some(ring) = r.as_ref().and_then(ring_of) else {
+            not_ported("an ideal of this ring");
+        };
+        let module = need_module(m.as_ref());
+        return Ok(ideal_obj(Ideal { ring, module }));
+    }
+    if [VECTOR, QUOTIENT_ELEMENT].contains(&target) {
+        let [m, data] = args.bind(["module", "data"], 2);
+        let (module, data) = (need_module(m.as_ref()), data.expect("required"));
+        let data = if target == VECTOR {
+            let data = dispatch::iterate(&data);
+            let own = |a: &Obj| ring_el(a).unwrap_or_else(|| not_ported("this vector"));
+            Data::Vector(data.iter().map(own).collect())
+        } else {
+            let Some(Agca::Element(e)) = agca(&data) else {
+                not_ported("this element of a quotient module")
+            };
+            Data::Quotient(Box::new(e.clone()))
+        };
+        return Ok(elem_obj(&Element { module, data }));
+    }
     if target == "sympy.polys.agca.homomorphisms.homomorphism" {
         let [d, c, m] = args.bind(["domain", "codomain", "matrix"], 3);
         let (d, c) = (d.expect("required"), c.expect("required"));
@@ -636,6 +659,12 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "SubModulePolyRing" | "SubModuleQuotientRing" | "SubQuotientModule" => {
+            // (`order` and `TOP`)
+            if name != "SubModuleQuotientRing" && args.pos.len() > 2 {
+                let more = args.pos.split_off(2);
+                let names = ["order", "TOP"].map(String::from);
+                args.kw.extend(names.into_iter().zip(more));
+            }
             let o = if name == "SubModuleQuotientRing" {
                 Options::default()
             } else {
@@ -928,6 +957,44 @@ fn ideal_method(i: &Ideal, name: &str, mut args: Args) -> Obj {
         "is_prime" | "is_maximal" | "is_radical" | "is_primary" | "is_principal" | "radical"
         | "depth" | "height" | "saturate" => raise(ErrorKind::NotImplementedError, ""),
         _ => not_ported(format!("the method {name} of an ideal")),
+    }
+}
+
+/// What the operators of a module element use for the data of the elements.
+fn element_method(e: &Element, name: &str, args: Args) -> Obj {
+    let op = match name {
+        "add" => Kind::Add,
+        "mul" => Kind::Mult,
+        "div" => Kind::Div,
+        "eq" => Kind::Sub,
+        _ => not_ported(format!("the method {name} of an element of a module")),
+    };
+    args.no_more_keywords();
+    let [a, b] = &args.pos[..] else {
+        type_error(format!("{name}() takes 3 positional arguments"));
+    };
+    match &e.data {
+        Data::Vector(_) => {
+            let v = dispatch::iterate(a);
+            if matches!(op, Kind::Mult | Kind::Div) {
+                return Obj::tuple(v.iter().map(|x| eval::binop(op, x, b)).collect());
+            }
+            let w = dispatch::iterate(b);
+            let mut pairs = v.iter().zip(&w);
+            match op {
+                Kind::Add => Obj::tuple(pairs.map(|(x, y)| eval::binop(op, x, y)).collect()),
+                _ => Obj::Bool(pairs.all(|(x, y)| eval::py_eq(x, y))),
+            }
+        }
+        Data::Quotient(_) if name == "eq" => {
+            let (ModKind::Quotient { killed, .. } | ModKind::SubQuotient { killed, .. }) =
+                &e.module.kind
+            else {
+                not_ported("eq of an element of this module");
+            };
+            Obj::Bool(killed.contains(&arg(&eval::binop(op, a, b))))
+        }
+        Data::Quotient(_) => eval::binop(op, a, b),
     }
 }
 
@@ -1564,6 +1631,7 @@ impl PyObject for Agca {
             Agca::Ideal(i) => ideal_method(i, name, args),
             Agca::Ring(q) => quotient_ring_method(q, name, args),
             Agca::Hom(h) => hom_method(h, name, args),
+            Agca::Element(e) => element_method(e, name, args),
             _ => not_ported(format!("the method {name} of a {}", self.class())),
         }
     }

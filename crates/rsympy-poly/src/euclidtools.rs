@@ -326,7 +326,7 @@ pub fn dmp_resultant(f: &[El], g: &[El], u: usize, k: &Dom) -> El {
             return El::List(dmp_zz_collins_resultant(f, g, u));
         }
     }
-    dmp_prs_resultant(f, g, u, k).0
+    crate::resultant::resultant(f, g, u, k).unwrap_or_else(|| dmp_prs_resultant(f, g, u, k).0)
 }
 
 pub fn dup_resultant(f: &[El], g: &[El], k: &Dom) -> El {
@@ -543,9 +543,12 @@ pub fn dmp_zz_heu_gcd(f: &[El], g: &[El], u: usize) -> Cofactors {
     if let Some(r) = rr_trivial_gcd(f, g, u, k) {
         return r;
     }
-    if u == 0
-        && let Some(r) = crate::heugcd::zz_gcd(f, g)
-    {
+    let quick = if u == 0 {
+        crate::heugcd::zz_gcd(f, g)
+    } else {
+        crate::heugcd::gcd_in_all(f, g, u)
+    };
+    if let Some(r) = quick {
         return r;
     }
     zz_heu_gcd(f, g, u)

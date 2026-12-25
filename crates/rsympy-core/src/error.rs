@@ -77,6 +77,8 @@ pub enum ErrorKind {
     ImportError,
     /// (an `ImportError` subclass)
     ModuleNotFoundError,
+    /// (an `OSError` subclass)
+    FileNotFoundError,
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
@@ -264,6 +266,7 @@ impl ErrorKind {
         ErrorKind::NoShapeError,
         ErrorKind::ImportError,
         ErrorKind::ModuleNotFoundError,
+        ErrorKind::FileNotFoundError,
         ErrorKind::QuantumError,
         ErrorKind::ContractionAppliesOnlyToFermions,
         ErrorKind::SubstitutionOfAmbigousOperatorFailed,
@@ -350,6 +353,7 @@ impl ErrorKind {
         ErrorKind::NoShapeError,
         ErrorKind::ImportError,
         ErrorKind::ModuleNotFoundError,
+        ErrorKind::FileNotFoundError,
         ErrorKind::QuantumError,
         ErrorKind::ContractionAppliesOnlyToFermions,
         ErrorKind::SubstitutionOfAmbigousOperatorFailed,
@@ -443,6 +447,7 @@ impl ErrorKind {
             ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::ModuleNotFoundError => "ModuleNotFoundError",
+            ErrorKind::FileNotFoundError => "FileNotFoundError",
             ErrorKind::QuantumError => "QuantumError",
             ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
             ErrorKind::SubstitutionOfAmbigousOperatorFailed => {

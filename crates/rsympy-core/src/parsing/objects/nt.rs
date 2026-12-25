@@ -815,6 +815,11 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
         ("FactorCache", "maxsize") => with_nt(|c| {
             (c.factor_cache.maxsize()).map_or(Obj::None, |n| Obj::Int(Int::from(n as i64)))
         }),
+        // (nothing is asked for unless its user sets one)
+        ("FactorCache", "get_external") => {
+            let [_] = args.bind(["n"], 1);
+            Obj::None
+        }
         ("FactorCache", "cache_clear") => {
             let [] = args.bind([], 0);
             with_nt(|c| c.factor_cache.clear());

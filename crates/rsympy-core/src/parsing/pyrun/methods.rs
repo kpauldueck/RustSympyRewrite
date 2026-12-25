@@ -1225,14 +1225,8 @@ pub(super) fn dict_method(
     match (name, args.pos.as_slice()) {
         ("get", [k]) => find(k).map_or(Obj::None, |i| d.borrow()[i].1.clone()),
         ("get", [k, default]) => find(k).map_or(default.clone(), |i| d.borrow()[i].1.clone()),
-        // (views of the dict: all that is done with them here is to go
-        // through them)
-        ("keys", []) => Obj::list(d.borrow().iter().map(|p| p.0.clone()).collect()),
-        ("values", []) => Obj::list(d.borrow().iter().map(|p| p.1.clone()).collect()),
-        ("items", []) => {
-            let d = d.borrow();
-            let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
-            Obj::list(d.iter().map(pair).collect())
+        ("keys" | "values" | "items", []) => {
+            crate::parsing::core::views::of_pairs(name, d.borrow().iter())
         }
         ("popitem", []) => match d.borrow_mut().pop_last() {
             Some((k, v)) => Obj::tuple(vec![k, v]),

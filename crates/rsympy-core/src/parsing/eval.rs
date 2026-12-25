@@ -460,6 +460,8 @@ impl<T: Names> Evaluator<'_, T> {
         }
         let (args, kwargs) = match &of {
             None | Some((Obj::Printer(_), _)) => (args, kwargs),
+            // (it is bound already)
+            Some((obj, name)) if super::members::embedded(obj, name).is_some() => (args, kwargs),
             Some((obj, name)) => {
                 let args = Args {
                     name: name.clone(),
@@ -889,6 +891,9 @@ fn no_arguments() -> Args {
 
 /// `a op b`.
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::core::views::set_operation(op, a, b) {
+        return v;
+    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
     }
@@ -962,9 +967,9 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if [a, b]
         .iter()
-        .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_)))
+        .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_)))
     {
-        if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
+        if let (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) = (a, b) {
             let only = |v: &PySet, w: &PySet| -> Vec<Obj> {
                 v.iter().filter(|o| !w.has(o)).cloned().collect()
             };
@@ -978,7 +983,11 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
                 Kind::BitXor => only(x, y).into_iter().chain(only(y, x)).collect(),
                 _ => unsupported(op, a, b),
             };
-            return Obj::set(v);
+            // (of the class of the first)
+            return match a {
+                Obj::Set(_) => Obj::set(v),
+                _ => Obj::frozenset(v),
+            };
         }
         if let (Kind::BitOr, Obj::Dict(x), Obj::Dict(y)) = (op, a, b) {
             let mut all = x.borrow().clone();
@@ -2117,9 +2126,39 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(method) = super::members::embedded(obj, name) {
+        if method.1 {
+            return call(&method.0, vec![obj.clone()], vec![]);
+        }
+        let bound = super::pyrun::PyObj::Bound(method.0, obj.clone());
+        return Obj::Run(std::rc::Rc::new(bound));
+    }
+    if name == "__class__" && matches!(obj, Obj::Kind(_)) {
+        return call(
+            &super::dispatch::object("builtins.type", true),
+            vec![obj.clone()],
+            vec![],
+        );
+    }
+    if let Obj::Method(m) = obj
+        && let Some(property) = m.1.strip_suffix(PROPERTY)
+    {
+        if name != "fget" {
+            not_ported(format!("the attribute {name} of a property"));
+        }
+        let fget = (m.0.clone(), format!("{property}{FGET}"));
+        return Obj::Method(std::rc::Rc::new(fget));
+    }
     // (`protocol::call_method` does it)
     if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
         return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+    }
+    // (Standard_Cartan.__init__ hides its method `series`)
+    if let Obj::Inst(i) = obj
+        && name == "series"
+        && let Some(v) = i.find(name)
+    {
+        return v;
     }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
@@ -2270,6 +2309,15 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                         name.to_string(),
                     ))))
                 }
+                // (`Matrix.T`, for its `fget`)
+                Obj::Entry(e)
+                    if e.kind == NsKind::Type && super::members::is_property(e.target, name) =>
+                {
+                    Some(Obj::Method(std::rc::Rc::new((
+                        obj.clone(),
+                        format!("{name}{PROPERTY}"),
+                    ))))
+                }
                 _ => None,
             })
             .unwrap_or_else(|| {
@@ -2287,6 +2335,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             }),
     }
 }
+
+/// What follows the name of a property in the "method" that is the property
+/// itself, and in its `fget`.
+pub(super) const PROPERTY: &str = ".property";
+const FGET: &str = ".fget";
 
 /// `class.name(*args)`: a static method, or that of its first argument.
 fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
@@ -2329,8 +2382,23 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
         )
         .truthy()
     };
+    if name == "new" && path.starts_with("sympy.polys.domains.gaussiandomains.Gaussian") {
+        return call(class, args.pos, args.kw);
+    }
+    if let Some((f, of_class)) = super::members::without_self(e.target, name) {
+        if of_class {
+            args.pos.insert(0, class.clone());
+        }
+        return call(&f, args.pos, args.kw);
+    }
     if !args.pos.first().is_some_and(ours) {
-        not_ported(format!("{path} of these arguments"));
+        return match super::members::part(e.target, name) {
+            Some(f) => call(&f, args.pos, args.kw),
+            None => not_ported(format!("{path} of these arguments")),
+        };
+    }
+    if let Some(f) = super::members::overridden(e.target, name, &args.pos[0]) {
+        return call(&f, args.pos, args.kw);
     }
     let me = args.pos.remove(0);
     super::dispatch::method(&me, name, args.pos, args.kw)
@@ -2704,6 +2772,18 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
+    if let Obj::Method(m) = func
+        && let Obj::Entry(class) = &m.0
+    {
+        if m.1.ends_with(PROPERTY) {
+            type_error("'property' object is not callable");
+        }
+        if let Some(property) = m.1.strip_suffix(FGET) {
+            let mut args = args;
+            let [me] = args.bind(["self"], 1);
+            return super::members::get_property(class.target, property, &me.expect("required"));
+        }
+    }
     let args = match func {
         Obj::Method(m) if let Obj::Printer(p) = &m.0 => {
             return super::printers::method(p, &m.1, args);
@@ -3457,7 +3537,13 @@ fn new_node(cls: C, args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
-        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+        C::Integral
+        | C::NonElementaryIntegral
+        | C::Sum
+        | C::Product
+        | C::AddWithLimits
+        | C::ExprWithLimits
+        | C::ExprWithIntLimits
             if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
         {
             let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();

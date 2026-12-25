@@ -158,7 +158,7 @@ pub enum PyObj {
     /// `super()`: where the lookup starts (after this class), and the
     /// object or class it is for.
     Super(Rc<PyClass>, Obj),
-    /// `staticmethod(f)`, `classmethod(f)`, `property(f)`.
+    /// `staticmethod(f)`, `classmethod(f)`, `property(f, set)`.
     Static(Obj),
     ClassMethod(Obj),
     /// Its `fget`, and `fset` and `fdel` or None.

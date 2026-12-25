@@ -32,6 +32,7 @@ pub mod matobj;
 mod matobj_more;
 mod matrix_tools;
 mod members;
+pub(crate) use members::bound_method;
 mod modules;
 pub(crate) mod numberfields;
 mod poly_dense;
@@ -121,7 +122,7 @@ use crate::py::PyDict;
 
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
-pub use modules::import_from;
+pub use modules::{import_from, object_at};
 pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
 pub(crate) use pyrun::print;

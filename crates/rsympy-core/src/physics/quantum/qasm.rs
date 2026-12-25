@@ -150,6 +150,11 @@ pub(super) fn method(owner: &str, name: &str, q: &Rc<Inst>, a: &mut Args) -> Opt
         append(q, new(cls, vec![index_of(&arg.expect("required"))]))
     };
     Some(match name {
+        // (CircuitPlot.__init__)
+        "plot" => crate::error::raise(
+            crate::error::ErrorKind::ImportError,
+            "numpy or matplotlib not available.",
+        ),
         "x" => one_gate(C::XGate),
         "z" => one_gate(C::ZGate),
         "h" => one_gate(C::HadamardGate),

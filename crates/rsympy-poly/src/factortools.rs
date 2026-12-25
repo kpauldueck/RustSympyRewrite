@@ -497,24 +497,29 @@ pub fn dmp_zz_wang_test_points(
     a: &[El],
     u: usize,
 ) -> (El, Dup, Vec<El>) {
+    test_points(f, t, ct, a, u).unwrap_or_else(|| raise(Kind::EvaluationFailed, "no luck"))
+}
+
+fn test_points(
+    f: &[El],
+    t: &[(Dmp, i64)],
+    ct: &El,
+    a: &[El],
+    u: usize,
+) -> Option<(El, Dup, Vec<El>)> {
     let k = &Dom::ZZ;
-    let failed = || -> ! { raise(Kind::EvaluationFailed, "no luck") };
-    if !dmp_eval_tail(f[0].list(), a, u - 1, k).truthy() {
-        failed();
-    }
     let g = dmp_eval_tail(f, a, u, k).into_list();
-    if !dup_sqf_p(&g, k) {
-        failed();
+    // (the leading coefficient is not 0 there)
+    if g.len() != f.len() || !dup_sqf_p(&g, k) {
+        return None;
     }
     let (c, h) = positive_primitive(&g, 0);
     let e: Vec<El> = t
         .iter()
         .map(|(t, _)| dmp_eval_tail(t, a, u - 1, k))
         .collect();
-    if dmp_zz_wang_non_divisors(&e, &c, ct).is_none() {
-        failed();
-    }
-    (c, h, e)
+    dmp_zz_wang_non_divisors(&e, &c, ct)?;
+    Some((c, h, e))
 }
 
 fn extraneous() -> ! {
@@ -845,16 +850,12 @@ pub fn dmp_zz_wang_seeded(
     let (ct, t) = dmp_zz_factor(f[0].list(), u - 1);
     let p = nextprime(&dmp_zz_mignotte_bound(f, u));
     let mut modulus = modulus.unwrap_or(if u == 1 { 2 } else { 1 });
-    let test = |a: &[El]| {
-        catch(&[Kind::EvaluationFailed], || {
-            dmp_zz_wang_test_points(f, &t, &ct, a, u)
-        })
-    };
+    let test = |a: &[El]| test_points(f, &t, &ct, a, u);
     let mut configs: Vec<Config> = vec![];
     let mut history: Vec<Vec<El>> = vec![];
     let mut r = None;
     let a = vec![k.zero(); u];
-    if let Ok((cs, s, e)) = test(&a) {
+    if let Some((cs, s, e)) = test(&a) {
         let h = dup_zz_factor_sqf(&s).1;
         if h.len() == 1 {
             return vec![f.to_vec()];
@@ -891,7 +892,7 @@ pub fn dmp_zz_wang_seeded(
                 continue;
             }
             history.push(a.clone());
-            let Ok((cs, s, e)) = test(&a) else { continue };
+            let Some((cs, s, e)) = test(&a) else { continue };
             let h = dup_zz_factor_sqf(&s).1;
             let rr = h.len();
             match r {

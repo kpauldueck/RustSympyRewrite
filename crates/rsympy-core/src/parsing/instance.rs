@@ -418,6 +418,8 @@ pub fn reset() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
     crate::tensor::data::reset();
+    crate::algebras::quaternion::reset();
+    crate::diffgeom::routes::reset();
     super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();
@@ -464,7 +466,10 @@ pub fn forget() {
 
 /// The type that the recordings give with an object's text.
 pub fn type_path(i: &Instance) -> &'static str {
-    numeric::type_path(i)
+    match &i.class {
+        ObjClass::Python(c) if let Some(path) = c.path_in_sympy() => intern(&path),
+        _ => numeric::type_path(i),
+    }
 }
 
 /// Whether [`crate::testing::parse_object`] is for this text; the others are

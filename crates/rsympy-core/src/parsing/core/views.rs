@@ -4,6 +4,7 @@
 use crate::containers;
 use crate::error::ErrorKind;
 use crate::generated::ClassId as C;
+use crate::parsing::ast::Kind;
 use crate::parsing::eval::Args;
 use crate::parsing::instance::{self, Instance};
 use crate::parsing::pyobj::Obj;
@@ -28,19 +29,44 @@ pub(crate) fn text(i: &Instance) -> Option<String> {
 }
 
 /// `d.keys()`, `d.values()` or `d.items()` for the pairs of `d`.
-pub(crate) fn of_pairs(name: &str, pairs: &[(Obj, Obj)]) -> Obj {
+pub(crate) fn of_pairs<'a>(name: &str, pairs: impl Iterator<Item = &'a (Obj, Obj)>) -> Obj {
     let (path, items): (_, Vec<Obj>) = match name {
-        "keys" => (KEYS, pairs.iter().map(|(k, _)| k.clone()).collect()),
-        "values" => (VALUES, pairs.iter().map(|(_, v)| v.clone()).collect()),
+        "keys" => (KEYS, pairs.map(|(k, _)| k.clone()).collect()),
+        "values" => (VALUES, pairs.map(|(_, v)| v.clone()).collect()),
         _ => {
             let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
-            (ITEMS, pairs.iter().map(pair).collect())
+            (ITEMS, pairs.map(pair).collect())
         }
     };
     Obj::Inst(Instance::with_base(path, Obj::list(items)))
 }
 
+/// `a & b`, `a | b`, `a - b` and `a ^ b` for what `dict.keys()` and
+/// `dict.items()` give.
+pub(in crate::parsing) fn set_operation(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if !matches!(op, Kind::BitAnd | Kind::BitOr | Kind::BitXor | Kind::Sub) {
+        return None;
+    }
+    let view = |o: &Obj| matches!(o, Obj::Inst(i) if i.is(KEYS) || i.is(ITEMS));
+    if !view(a) && !view(b) {
+        return None;
+    }
+    let set = |o: &Obj| crate::parsing::eval::new_set(crate::parsing::dispatch::iterate(o));
+    Some(crate::parsing::eval::binop(op, &set(a), &set(b)))
+}
+
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    // (`preorder_traversal(e).skip()`, which is a list outside of Python code)
+    if matches!(o, Obj::List(_)) && name == "skip" && args.pos.is_empty() && args.kw.is_empty() {
+        return Ok(Obj::None);
+    }
+    if let Obj::Iter(it) = o
+        && name == "skip"
+        && args.pos.is_empty()
+        && it.skip()
+    {
+        return Ok(Obj::None);
+    }
     let Obj::Expr(e) = o else {
         return Err(args);
     };
@@ -50,7 +76,7 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     args.bind::<0>([], 0);
     let items = containers::dict_items(e).into_iter();
     let pairs: Vec<_> = items.map(|(k, v)| (Obj::Expr(k), Obj::Expr(v))).collect();
-    Ok(of_pairs(name, &pairs))
+    Ok(of_pairs(name, pairs.iter()))
 }
 
 pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {

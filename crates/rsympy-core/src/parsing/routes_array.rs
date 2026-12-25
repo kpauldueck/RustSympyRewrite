@@ -128,6 +128,25 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::tuple(vec![set(inds), no_symmetries()])
         }
+        "sympy.tensor.index_methods._get_indices_Mul" => {
+            let [e, return_dummies] = args.bind(["expr", "return_dummies"], 1);
+            let (inds, dummies) = index_methods::get_indices_mul(&basic(e, "_get_indices_Mul"));
+            let mut found = vec![set(inds), no_symmetries()];
+            if return_dummies.is_some_and(|r| r.truthy()) {
+                found.push(Obj::tuple(dummies.into_iter().map(expr).collect()));
+            }
+            Obj::tuple(found)
+        }
+        "sympy.tensor.index_methods._get_indices_Add"
+        | "sympy.tensor.index_methods._get_indices_Pow" => {
+            let [e] = args.bind(["expr"], 1);
+            let e = basic(e, "_get_indices_Add and _get_indices_Pow");
+            let add = target.ends_with("_Add");
+            if add != e.is_Add() || !add && !(e.is_Pow() || e.is_cls(C::Exp)) {
+                not_ported(format!("{target} of a {}", e.class_name()));
+            }
+            Obj::tuple(vec![set(index_methods::get_indices(&e)), no_symmetries()])
+        }
         "sympy.tensor.index_methods.get_contraction_structure" => {
             let [e] = args.bind(["expr"], 1);
             structure(index_methods::get_contraction_structure(&basic(
@@ -270,6 +289,20 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::IndexedBase, "name") => Obj::str(&e.arg(0).to_string()),
         (C::IndexedBase, "shape") => optional(indexed::base_shape(e).cloned()),
         (C::IndexedBase, "offset") => expr(indexed::offset(e)),
+        (C::IndexedBase | C::Indexed, "assumptions0") => {
+            // (an Indexed copies those of its base)
+            let base = if e.is_cls(C::Indexed) {
+                indexed::base(e)
+            } else {
+                e
+            };
+            let known = base.assumptions_kb().items(false).into_iter();
+            crate::parsing::objects::dict(
+                known
+                    .filter_map(|(f, v)| Some((Obj::str(f.name()), Obj::Bool(v?))))
+                    .collect(),
+            )
+        }
         (C::IndexedBase, "strides") => match indexed::strides(e) {
             Strides::None => Obj::None,
             Strides::Str(t) => Obj::str(&t),
