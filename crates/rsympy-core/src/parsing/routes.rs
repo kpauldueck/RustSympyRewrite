@@ -1702,8 +1702,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
                     | Obj::Kind(_)
-                    | Obj::SubsSet(_)
             ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
+            // `super().__repr__() + ', ' + self.rewrites.__repr__()`
+            if let Obj::SubsSet(s) = &o {
+                let texts = s.dicts().each_ref().map(|d| obj_from_py(d).py_str());
+                return Ok(Obj::str(&texts.join(", ")));
+            }
             if let Obj::Str(s) = &o {
                 return Ok(match name {
                     "repr" => Obj::str(&super::pyrepr::str_repr(s)),

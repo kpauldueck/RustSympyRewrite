@@ -194,11 +194,6 @@ fn python_text(o: &Obj) -> String {
     }
     match o {
         Obj::Kind(k) => k.to_string(),
-        // `super().__repr__() + ', ' + self.rewrites.__repr__()`
-        Obj::SubsSet(s) => {
-            let text = |d: &Obj| crate::parsing::objects::py_str(d, false);
-            s.dicts().each_ref().map(text).join(", ")
-        }
         Obj::Entry(e) if e.kind == NsKind::Type => {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")

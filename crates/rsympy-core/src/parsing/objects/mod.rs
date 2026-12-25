@@ -1238,7 +1238,7 @@ fn as_mpq(o: &Obj) -> Option<&Rational> {
     }
 }
 
-pub(crate) fn py_str(o: &Obj, repr: bool) -> String {
+pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Some(q) = as_mpq(o) {
         return match repr {
             true => format!("MPQ({},{})", q.numer(), q.denom()),
