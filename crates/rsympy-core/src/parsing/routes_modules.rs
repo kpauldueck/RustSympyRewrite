@@ -1,8 +1,8 @@
 //! Modules, ideals, homomorphisms and quotient rings of `sympy.polys.agca`
 //! as SymPy's tests see them ([`Agca`]).
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_poly::{Dom, El, Order};

@@ -14,10 +14,10 @@
 //! is read from `generated_compare.rs`, which records the method Python's
 //! attribute lookup finds for each class.
 
+use rsympy_num::HashMap;
 use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
@@ -1495,6 +1495,18 @@ fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
 /// `args.sort(key=_args_sortkey)`: sort by `Basic.compare`
 /// (`cmp_to_key(Basic.compare)`).
 pub fn sort_args(v: &mut [Expr]) {
+    match v {
+        [] | [_] => return,
+        [a, b] => {
+            if compare(b, a) == Ordering::Less {
+                std::mem::swap(a, b);
+            }
+            return;
+        }
+        // (most often they are in order: this is all of `count_run`)
+        _ if v.is_sorted_by(|a, b| compare(b, a) != Ordering::Less) => return,
+        _ => {}
+    }
     py_sort_by(v, |a, b| compare(a, b) == Ordering::Less);
 }
 
@@ -1833,7 +1845,7 @@ fn group_and_sort<T, K>(
 /// hash of its key, like the dict.
 fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
-    let mut places: HashMap<u64, Vec<usize>> = HashMap::new();
+    let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
         let mut h = DefaultHasher::new();

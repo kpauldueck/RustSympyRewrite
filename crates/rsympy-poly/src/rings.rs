@@ -4,8 +4,8 @@
 //! the functions insert and delete entries in SymPy's order, because the
 //! order of the terms shows (`list(p.items())`, and what is built from it).
 
+use rsympy_num::HashMap;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -1116,7 +1116,7 @@ impl PolyElem {
             return (f, ring.zero(), vec![]);
         }
         let polys: Vec<PolyElem> = (1..=n).map(|i| ring.symmetric_poly(i)).collect();
-        let mut powers: HashMap<(usize, i64), PolyElem> = HashMap::new();
+        let mut powers: HashMap<(usize, i64), PolyElem> = HashMap::default();
         let mut symmetric = ring.zero();
         while !f.is_zero() {
             let mut best: Option<(i64, Monom, El)> = None;

@@ -7,8 +7,8 @@
 //! order and in the reverse of it, and raises `NotPortedYet` when the two
 //! answers differ.
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 

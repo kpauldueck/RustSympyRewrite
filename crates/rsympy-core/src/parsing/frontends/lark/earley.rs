@@ -4,7 +4,8 @@
 //! Left out because this grammar cannot reach them (the generator checks):
 //! empty rules, and so the "held completions".
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use rsympy_num::{HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use super::generated_lark::{IGNORE, PREDICTIONS, RULES, TERMINALS};
 use super::regex::match_at;
@@ -192,7 +193,7 @@ pub(super) fn parse(text: &str) -> Forest {
     let mut forest = Forest::default();
     let mut columns = vec![ItemSet::default()];
     let mut to_scan = ItemSet::default();
-    let mut cache = NodeCache::new();
+    let mut cache = NodeCache::default();
     for &rule in PREDICTIONS[START as usize] {
         let item = Item {
             rule,
@@ -215,7 +216,7 @@ pub(super) fn parse(text: &str) -> Forest {
     for i in 0..text.len() {
         predict_and_complete(i, &mut to_scan, &mut columns, &mut cache, &mut forest);
 
-        let mut found: HashMap<u16, Option<usize>> = HashMap::new();
+        let mut found: HashMap<u16, Option<usize>> = HashMap::default();
         let mut ends = |t: u16| {
             *found
                 .entry(t)

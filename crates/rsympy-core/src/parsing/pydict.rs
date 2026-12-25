@@ -3,8 +3,8 @@
 //! [`PyDict`] reads as the `Vec` of its pairs; [`PyDict::position`] and
 //! [`PyDict::put`] find a key without looking at every one.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 use std::rc::{Rc, Weak};

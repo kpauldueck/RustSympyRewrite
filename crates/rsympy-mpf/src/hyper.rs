@@ -8,7 +8,7 @@
 //! statement: the same fixed-point updates in the same order, the same
 //! loop exits and the same errors.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Int;
 

@@ -13,8 +13,8 @@
 //! Both change later results, so `clear_constant_cache` clears them with
 //! the constant memos.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use rsympy_num::Int;
 
@@ -35,10 +35,10 @@ const ATAN_TAYLOR_PREC: i64 = 3000;
 const ATAN_TAYLOR_SHIFT: i64 = 7;
 
 thread_local! {
-    static COS_SIN_CACHE: RefCell<HashMap<Int, (Int, Int)>> = RefCell::new(HashMap::new());
-    static LOG_TAYLOR_CACHE: RefCell<HashMap<(Int, i64), (Int, Int)>> = RefCell::new(HashMap::new());
-    static ATAN_TAYLOR_CACHE: RefCell<HashMap<(Int, i64), (Int, Int)>> = RefCell::new(HashMap::new());
-    static LOG_INT_CACHE: RefCell<HashMap<Int, (Int, i64)>> = RefCell::new(HashMap::new());
+    static COS_SIN_CACHE: RefCell<HashMap<Int, (Int, Int)>> = RefCell::new(HashMap::default());
+    static LOG_TAYLOR_CACHE: RefCell<HashMap<(Int, i64), (Int, Int)>> = RefCell::new(HashMap::default());
+    static ATAN_TAYLOR_CACHE: RefCell<HashMap<(Int, i64), (Int, Int)>> = RefCell::new(HashMap::default());
+    static LOG_INT_CACHE: RefCell<HashMap<Int, (Int, i64)>> = RefCell::new(HashMap::default());
 }
 
 /// Clears the caches whose contents change later results (see the module

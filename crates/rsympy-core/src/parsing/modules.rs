@@ -1,8 +1,8 @@
 //! What `import` finds: the modules of SymPy and some of Python's own, with
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
@@ -25,7 +25,7 @@ struct Module {
 fn table() -> &'static HashMap<&'static str, Module> {
     static TABLE: OnceLock<HashMap<&str, Module>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = HashMap::new();
+        let mut table = HashMap::default();
         let mut path = "";
         for line in include_str!("generated_modules.txt").lines().skip(1) {
             if let Some(p) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {

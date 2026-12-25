@@ -5,7 +5,7 @@
 //! counts from the end, one beyond it is an `IndexError`), since SymPy's
 //! versions rely on them: `enum_small(m, 1)` runs with `lpart = -1`.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Int;
 

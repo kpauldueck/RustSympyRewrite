@@ -1,6 +1,6 @@
 //! The helper functions of `meijerint`.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
@@ -445,7 +445,7 @@ pub(super) fn collect_exps(e: &Expr) -> Expr {
             o.reverse();
             orders.push(o);
         }
-        let mut seen: HashSet<Vec<Expr>> = HashSet::from([exps]);
+        let mut seen: HashSet<Vec<Expr>> = HashSet::from_iter([exps]);
         for o in orders {
             if seen.insert(o.clone()) && hooks::collect_exps(&terms, &o) != result {
                 not_ported("collect in an order that depends on the hash seed");

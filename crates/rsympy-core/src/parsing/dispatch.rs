@@ -7,7 +7,7 @@
 //! `x.as_coeff_Mul()`, or `a + b`. Whatever is not routed raises
 //! `NotPortedYet` with the name of what is missing.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};

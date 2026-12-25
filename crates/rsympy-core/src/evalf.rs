@@ -12,7 +12,7 @@
 //! for exact values and exact zeros; here they are [`Acc`], an `i128` with
 //! [`INF`] standing for `inf`.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_mpf::{self as mlib, FINF, FNAN, FNINF, FONE, FZERO, Mpf, ROUND_FAST, Rnd};
 use rsympy_num::Int;
@@ -1855,7 +1855,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         quadosc: opts.quadosc,
         text_subs: opts.text_subs.clone(),
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
-        cache: HashMap::new(),
+        cache: HashMap::default(),
         depth: 0,
         mpf_subs: false,
     };

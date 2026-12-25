@@ -5,7 +5,7 @@
 
 mod series;
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use super::*;
 use crate::error::{catch, not_ported, reraise};
@@ -135,7 +135,7 @@ pub struct HyperHead;
 /// `Counter(Tuple(*args))`, as counts in the order of first appearance.
 fn counter(args: &[Expr]) -> (Vec<Expr>, HashMap<Expr, usize>) {
     let mut order = Vec::new();
-    let mut counts: HashMap<Expr, usize> = HashMap::new();
+    let mut counts: HashMap<Expr, usize> = HashMap::default();
     for a in args {
         *counts.entry(a.clone()).or_insert_with(|| {
             order.push(a.clone());

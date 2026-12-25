@@ -279,7 +279,7 @@ pub fn multinomial_coefficients(m: usize, n: i64) -> Coefficients {
     }
     let mut first = vec![0; m];
     first[0] = n;
-    let mut index = std::collections::HashMap::from([(first.clone(), Int::ONE)]);
+    let mut index = rsympy_num::HashMap::from_iter([(first.clone(), Int::ONE)]);
     let mut order = vec![first];
     exponents(m, n, |t, tj, start| {
         // `v` starts from the exponents before t[j] was raised
@@ -317,11 +317,10 @@ pub fn multinomial_coefficients_iterator(m: usize, n: i64) -> Coefficients {
         return multinomial_coefficients(m, n);
     }
     let short = |t: &[i64]| -> Vec<i64> { t.iter().copied().filter(|x| *x != 0).collect() };
-    let mc: std::collections::HashMap<Vec<i64>, Int> =
-        multinomial_coefficients(n.max(0) as usize, n)
-            .into_iter()
-            .map(|(k, v)| (short(&k), v))
-            .collect();
+    let mc: rsympy_num::HashMap<Vec<i64>, Int> = multinomial_coefficients(n.max(0) as usize, n)
+        .into_iter()
+        .map(|(k, v)| (short(&k), v))
+        .collect();
     if m == 0 {
         return vec![(vec![], Int::ONE)];
     }

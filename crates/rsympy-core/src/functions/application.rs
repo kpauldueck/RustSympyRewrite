@@ -3,8 +3,8 @@
 //! `Function.class_key`, `Function._eval_evalf`, `UndefinedFunction` and
 //! `AppliedUndef`, and `WildFunction`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -246,7 +246,7 @@ struct MemoKey {
 const EVAL_MEMO_SIZE: usize = 1000;
 
 thread_local! {
-    static EVAL_MEMO: RefCell<HashMap<MemoKey, Option<Expr>>> = RefCell::new(HashMap::new());
+    static EVAL_MEMO: RefCell<HashMap<MemoKey, Option<Expr>>> = RefCell::new(HashMap::default());
 }
 
 /// Forgets the values of [`eval_cached`].

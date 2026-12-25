@@ -3,8 +3,8 @@
 //! [`gammasimp_`] is `_gammasimp(expr, as_comb)`, which `combsimp` calls
 //! with `as_comb=True`.
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 
 use crate::add::add;
 use crate::basic::{Pattern, atoms};

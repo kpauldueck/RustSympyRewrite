@@ -120,6 +120,7 @@ pub mod linear;
 pub mod logic;
 pub mod matching;
 pub mod matrices;
+mod memo;
 pub mod methods;
 pub mod mul;
 pub mod nc_simplify;

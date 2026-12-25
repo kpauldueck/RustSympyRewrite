@@ -1,7 +1,7 @@
 //! `sympy.physics.mechanics.functions`: momentum and energy of bodies,
 //! dynamicsymbols and fast substitution.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

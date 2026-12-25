@@ -2,8 +2,9 @@
 //! the code of this module and of `subscheck` against SymPy, with SymPy's own
 //! answers for the functions that are not ported yet (see `recorded`).
 
+use rsympy_num::HashMap;
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 

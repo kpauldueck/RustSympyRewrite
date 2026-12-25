@@ -540,6 +540,7 @@ impl Expr {
         commutative_slot: Option<Option<bool>>,
     ) -> Expr {
         crate::stack::check();
+        crate::memo::note(&data);
         let hash = Node::compute_hash(cls, &data, &args);
         Expr(Arc::new(Node {
             cls,

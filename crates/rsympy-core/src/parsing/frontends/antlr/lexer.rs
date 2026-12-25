@@ -3,7 +3,7 @@
 //! Tokens are read only when the parser asks for them, as in Python: whether
 //! a lexer error comes before a parser error depends on it.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 use std::rc::Rc;
 
 use super::Syntax;
@@ -259,7 +259,7 @@ impl Lexer {
         self.memo.reached.push(Reached {
             configs: configs.clone(),
             accept,
-            edges: HashMap::new(),
+            edges: HashMap::default(),
         });
         self.memo.ids.insert(configs, self.memo.reached.len() - 1);
         self.memo.reached.len() - 1

@@ -3,7 +3,7 @@
 //! SymPy takes a message, a key or an alphabet as a string or as a list of
 //! strings, which it joins; [`Text`] is either.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Int;
 

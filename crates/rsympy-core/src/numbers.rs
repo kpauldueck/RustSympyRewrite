@@ -5,8 +5,8 @@
 //! MRO. Each `*_add`/`*_mul`/... function here is one class's method, and
 //! falls through to its base class's the same way.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use rsympy_mpf::{self as mlib, Mpf, Rnd};
@@ -107,6 +107,17 @@ pub mod s {
 // ---------------------------------------------------------------------------
 // construction
 
+/// The least Integer that is made only once.
+const LEAST_SMALL: i64 = -128;
+/// How many are.
+const SMALL_INTEGERS: usize = 1024;
+
+thread_local! {
+    /// The Integers from [`LEAST_SMALL`] on, each as soon as it is needed.
+    /// (All that is known of an Integer follows from its value.)
+    static SMALL: RefCell<Vec<Option<Expr>>> = const { RefCell::new(Vec::new()) };
+}
+
 impl Expr {
     /// `Integer(i)`.
     pub fn integer(i: impl Into<Int>) -> Expr {
@@ -117,6 +128,17 @@ impl Expr {
                 1 => return s::one(),
                 -1 => return s::negative_one(),
                 _ => {}
+            }
+            if let Ok(at) = usize::try_from(v - LEAST_SMALL)
+                && at < SMALL_INTEGERS
+            {
+                return SMALL.with_borrow_mut(|all| {
+                    if all.is_empty() {
+                        all.resize(SMALL_INTEGERS, None);
+                    }
+                    let new = || Expr::make(C::Integer, Data::Int(i), vec![]);
+                    all[at].get_or_insert_with(new).clone()
+                });
             }
         }
         Expr::make(C::Integer, Data::Int(i), vec![])
@@ -1231,7 +1253,7 @@ fn rational_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
 
 thread_local! {
     /// The answers of [`power_factors`] for large numbers.
-    static POWER_FACTORS: RefCell<HashMap<Int, Vec<(Int, Int)>>> = RefCell::new(HashMap::new());
+    static POWER_FACTORS: RefCell<HashMap<Int, Vec<(Int, Int)>>> = RefCell::new(HashMap::default());
 }
 
 /// Forgets the factors that powers of integers have needed.
