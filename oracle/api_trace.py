@@ -25,6 +25,7 @@ import types
 import api
 import docs_examples
 import sympy
+from sympy.combinatorics.free_groups import FreeGroupElement
 from sympy.external.pythonmpq import PythonMPQ
 from sympy.polys.matrices import DomainMatrix
 from sympy.polys.matrices.ddm import DDM
@@ -87,6 +88,7 @@ class Watch:
         self.targets = targets(public, [p for p in missing if public[p][0] != "class"])
         self.found = collections.defaultdict(list)
         self.tried = collections.Counter()
+        self.why = collections.defaultdict(collections.Counter)  # what stops a call from being written
         self.made = {}  # id: (object, the code that made it)
         self.busy = False
         self.classes = {c.__code__ for _, o in public.values() if isinstance(o, type)
@@ -105,7 +107,8 @@ class Watch:
         if not str(c.__module__).startswith("sympy.") or isinstance(o, type):
             return False
         if c not in self.textless:
-            self.textless[c] = docs_examples.recorded(o) is None
+            text = docs_examples.recorded(o)
+            self.textless[c] = text is None or "New_(" in str(text)
         return self.textless[c]
 
     def code_of(self, o):
@@ -128,6 +131,12 @@ class Watch:
             made = api.join("({})." + o.__name__, [self.code_of(o.__self__)])
         elif type(o) is types.BuiltinFunctionType and o.__module__ in ("_operator", "math"):
             made = head(f"{o.__module__.strip('_')}.{o.__name__}", "function")
+        elif isinstance(o, FreeGroupElement):
+            group, powers = self.code_of(o.group), []
+            for symbol, n in o.array_form:
+                at = o.group.symbols.index(symbol)
+                powers.append(f"({{}}).generators[{at}]" + f"**({n})" * (n != 1))
+            made = api.join("*".join(powers) or "({}).identity", [group] * max(1, len(powers)))
         elif type(o) in PARTS:
             path, shape, some = PARTS[type(o)]
             made = api.join("{}" + shape, [head(path, "class"), *map(self.code_of, some(o))])
@@ -181,8 +190,9 @@ class Watch:
                 self.pending[id(frame)] = self.written(*self.public[code], frame)
             if target:
                 self.watch(*target, frame)
-        except Exception:  # (no text for it)
-            pass
+        except Exception as e:  # (no text for it)
+            if target:
+                self.why[target[0]][str(e)[:80]] += 1
         finally:
             self.busy = False
         return None
@@ -303,7 +313,7 @@ def traced(job):
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
     m.set_events(ID, 0)
-    return {k: v for k, v in watch.found.items() if v}
+    return {k: v for k, v in watch.found.items() if v}, {k: list(v) for k, v in watch.why.items()}
 
 
 def worker(jobs, results):
@@ -312,12 +322,12 @@ def worker(jobs, results):
         try:
             results.put((job[0], traced(job)))
         except BaseException as e:
-            results.put((job[0], {"": [repr(e)]}))
+            results.put((job[0], ({"": [repr(e)]}, {})))
         break  # (each file in a process of its own)
 
 
 def run(files, missing, count):
-    waiting, active, found = list(files), {}, collections.defaultdict(list)
+    waiting, active, found, reasons = list(files), {}, collections.defaultdict(list), collections.defaultdict(set)
     results = multiprocessing.Queue()
     done = 0
     while waiting or active:
@@ -329,7 +339,7 @@ def run(files, missing, count):
             p.start()
             active[path] = p
         try:
-            path, got = results.get(timeout=2 * SECONDS)
+            path, (got, why) = results.get(timeout=2 * SECONDS)
         except Exception:
             print("no answer from", *active, file=sys.stderr)
             for p in active.values():
@@ -340,13 +350,15 @@ def run(files, missing, count):
         done += 1
         if "" in got:
             print(path, *got.pop(""), file=sys.stderr)
+        for k, v in why.items():
+            reasons[k].update(v)
         new = [k for k in got if k not in found]
         for k, v in got.items():
             found[k] += v
         if done % 50 == 0:
             pathlib.Path("/tmp/api_trace.json").write_text(json.dumps(found, indent=1))
         print(f"{done} {path}: {len(new)} new, {len(found)} in all", file=sys.stderr, flush=True)
-    return found
+    return found, {k: sorted(v) for k, v in reasons.items() if k not in found}
 
 
 def named(path):
@@ -367,6 +379,10 @@ def keep(item):
             # (the object has no text)
             code = api.join("{}({})", ["class builtins.type as type\ntype", code])
             how = api.usable(code) and "weak"
+        elif how is None and isinstance((api.fuzz.ask_sympy(code) or {}).get("str"), str):
+            # (its other texts fail)
+            code = api.join("{}({})", ["class builtins.str as str\nstr", code])
+            how = api.usable(code)
         if how:
             (good if how == "answer" else weak).append(code)
         if len(good) == api.KEPT:
@@ -375,10 +391,12 @@ def keep(item):
 
 
 def main(args):
-    prefixes = tuple(a for a in args if not a.startswith("--")) or ("sympy",)
+    prefixes = tuple(a for a in args if a.startswith("sympy")) or ("sympy",)
     calls = json.loads(api.CALLS.read_text())
     public = api.public()
-    missing = [p for p, c in calls.items() if not c and p.startswith(prefixes) and p in public]
+    # (`--again FILE`: names whose calls make no sense, one per line, get others)
+    again = set(pathlib.Path(args[args.index("--again") + 1]).read_text().split()) if "--again" in args else set()
+    missing = [p for p, c in calls.items() if (not c or p in again) and p.startswith(prefixes) and p in public]
     files = [name for name, _ in api.modules(prefixes)] if "--docs" in args else []
     for f in sorted(TESTS.rglob("tests/test_*.py")):
         name = "sympy." + ".".join(f.relative_to(TESTS).with_suffix("").parts)
@@ -386,9 +404,10 @@ def main(args):
             files.append(name)
     with tempfile.TemporaryDirectory() as scratch:
         os.chdir(scratch)
-        found = run(files[::-1], missing, 4)
+        found, why = run(files[::-1], missing, 4)
         if "--show" in args:
             pathlib.Path("/tmp/api_trace.json").write_text(json.dumps(found, indent=1))
+            pathlib.Path("/tmp/api_trace_why.json").write_text(json.dumps(why, indent=1))
         good = {p: c for p, c in filter(None, api.each(keep, list(found.items()))) if c}
     print(f"{len(missing)} without a call; {len(found)} seen, {len(good)} of them can be asked alone", file=sys.stderr)
     calls = json.loads(api.CALLS.read_text()) | good

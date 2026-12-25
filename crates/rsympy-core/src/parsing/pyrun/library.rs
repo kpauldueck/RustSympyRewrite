@@ -329,7 +329,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
         "sympy.utilities.memoization" => OBJECTS,
         "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
-        _ => return None,
+        _ => helpers(module)?,
     };
     let there = |kind| {
         let start = format!("\n{kind}{name}");
@@ -337,9 +337,21 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
             .into_iter()
             .any(|end| source.contains(&format!("{start}{end}")))
     };
-    (there("class ") || there("def ") || there("")).then(|| glue::defined(source, name))
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    (there("class ") || there("def ") || there(""))
+        .then(|| glue::defined_in(home.map_or("", |_| module), source, name))
 }
 
+/// The helpers that `oracle/gen_tables_sources.py` took from this module.
+fn helpers(module: &str) -> Option<&'static str> {
+    let head = format!("#: {module}\n");
+    let start = SOURCES.find(&head)? + head.len() - 1;
+    let rest = &SOURCES[start..];
+    Some(&rest[..rest.find("\n#: ").map_or(rest.len(), |end| end + 1)])
+}
+
+const SOURCES: &str = include_str!("generated_sources.py");
 const STANDARD: &str = include_str!("standard.py");
 const OBJECTS: &str = include_str!("sympy_objects.py");
 

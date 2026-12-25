@@ -41,6 +41,14 @@ pub(crate) fn of_pairs(name: &str, pairs: &[(Obj, Obj)]) -> Obj {
 }
 
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    // (`preorder_traversal(e).skip()`)
+    if let Obj::Iter(it) = o
+        && name == "skip"
+        && args.pos.is_empty()
+        && it.skip()
+    {
+        return Ok(Obj::None);
+    }
     let Obj::Expr(e) = o else {
         return Err(args);
     };

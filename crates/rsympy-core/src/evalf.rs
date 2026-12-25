@@ -29,7 +29,7 @@ use crate::ops;
 use crate::py::PyDict;
 
 mod sums;
-pub(crate) use sums::nsum;
+pub(crate) use sums::{hypsum, nsum};
 
 /// `LG10 = math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
@@ -182,6 +182,10 @@ impl Options {
         }
     }
 
+    pub(crate) fn set_strict(&mut self, strict: bool) {
+        self.strict = strict;
+    }
+
     pub(crate) fn given_maxprec(&self) -> Option<i64> {
         self.maxprec
     }
@@ -322,7 +326,7 @@ pub fn complex_accuracy(q: &Quad) -> Acc {
 }
 
 /// `get_abs(expr, prec, options)`.
-fn get_abs(expr: &Expr, prec: i64, options: &mut Options) -> Res {
+pub(crate) fn get_abs(expr: &Expr, prec: i64, options: &mut Options) -> Res {
     let result = match evalf_(expr, prec + 2, options) {
         Res::ComplexInfinity => return real(FINF, prec),
         Res::Quad(q) => q,
@@ -363,7 +367,7 @@ fn get_abs(expr: &Expr, prec: i64, options: &mut Options) -> Res {
 
 /// `get_complex_part(expr, no, prec, options)`: no = 0 for real part,
 /// no = 1 for imaginary part.
-fn get_complex_part(expr: &Expr, no: usize, prec: i64, options: &mut Options) -> Res {
+pub(crate) fn get_complex_part(expr: &Expr, no: usize, prec: i64, options: &mut Options) -> Res {
     let mut workprec = prec;
     let mut i = 0u32;
     loop {
@@ -390,7 +394,7 @@ fn get_complex_part(expr: &Expr, no: usize, prec: i64, options: &mut Options) ->
 }
 
 /// `finalize_complex(re, im, prec)`.
-fn finalize_complex(z: mlib::Mpc, prec: i64) -> Res {
+pub(crate) fn finalize_complex(z: mlib::Mpc, prec: i64) -> Res {
     let (re, im) = z;
     if re == FZERO && im == FZERO {
         raise(
@@ -413,7 +417,7 @@ fn finalize_complex(z: mlib::Mpc, prec: i64) -> Res {
 }
 
 /// `chop_parts(value, prec)`: chop off tiny real or complex parts.
-fn chop_parts(value: Res, prec: i64) -> Res {
+pub(crate) fn chop_parts(value: Res, prec: i64) -> Res {
     let Res::Quad(mut q) = value else {
         return value;
     };
@@ -442,7 +446,7 @@ fn chop_parts(value: Res, prec: i64) -> Res {
 }
 
 /// `check_target(expr, result, prec)`.
-fn check_target(expr: &Expr, result: &Res, prec: i64) {
+pub(crate) fn check_target(expr: &Expr, result: &Res, prec: i64) {
     let a = match result {
         Res::ComplexInfinity => INF,
         Res::Quad(q) => complex_accuracy(q),
@@ -616,7 +620,7 @@ fn calc_part(mut re_im: Expr, mut nexpr: Mpf, no: i32, prec: i64, options: &mut 
 /// `add_terms(terms, prec, target_prec)`: adds a list of (mpfval,
 /// accuracy) terms. The result is normalized to `target_prec`; a sum that
 /// cancels gives a [`scaled_zero`].
-fn add_terms(
+pub(crate) fn add_terms(
     mut terms: Vec<(Mpf, Option<Acc>)>,
     prec: i64,
     target_prec: i64,
@@ -1397,7 +1401,7 @@ fn size_at(e: &Expr, prec: i64, options: &Options) -> Option<f64> {
 }
 
 /// `do_integral(expr, prec, options)`.
-fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
+pub(crate) fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
     let func = expr.arg(0);
     let [x, xlow, xhigh] = expr.arg(1).args() else {
         unreachable!("checked by evalf_integral")
@@ -1546,7 +1550,7 @@ fn evalf_integral(expr: &Expr, prec: i64, options: &mut Options) -> Res {
 
 /// `evalf_table[type(x)](x, prec, options)`; `None` is a `KeyError` (no
 /// entry for the class, or a symbol without a value).
-fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
+pub(crate) fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let exact = |x: Mpf| Some(real(x, prec));
     match x.cls() {
         C::Symbol | C::Dummy => evalf_symbol(x, prec, options),
