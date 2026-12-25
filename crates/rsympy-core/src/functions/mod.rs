@@ -258,9 +258,7 @@ pub trait Head: Send + Sync {
 
     /// `isinstance(e, cls)`.
     fn is_instance(&self, e: &Expr) -> bool {
-        FUNCTION_INFO[e.cls() as usize]
-            .supers
-            .contains(&self.class_id())
+        FUNCTION_INFO[e.cls() as usize].derives(self.class_id())
     }
 
     /// `e._eval_is_<fact>()`, for a fact the class has a handler for.
@@ -483,7 +481,7 @@ fn info<H: Head + ?Sized>(h: &H) -> &'static FunctionInfo {
 
 /// The class that defines `hook` for `h`'s class ("" if none).
 pub fn hook_owner<H: Head + ?Sized>(h: &H, hook: Hook) -> &'static str {
-    info(h).hooks[hook as usize]
+    info(h).hook(hook)
 }
 
 // ---------------------------------------------------------------------------
@@ -788,7 +786,7 @@ pub fn default_class_key<H: Head + ?Sized>(h: &H) -> (i32, i32, String) {
         _ => {
             let (a, b) = CLASSES[h.class_id() as usize].class_key;
             let name = crate::generated_compare::COMPARE_INFO[h.class_id() as usize]
-                .class_key
+                .class_key()
                 .2;
             (a, b, name.to_string())
         }
@@ -1007,7 +1005,7 @@ fn expr_eval_adjoint_with(
 /// The class that defines `hook` for `e`'s class, raising
 /// `AttributeError` when none does (a `Basic` that is not an `Expr`).
 fn instance_hook_owner(e: &Expr, hook: Hook, name: &str) -> &'static str {
-    match FUNCTION_INFO[e.cls() as usize].hooks[hook as usize] {
+    match FUNCTION_INFO[e.cls() as usize].hook(hook) {
         "" => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '{name}'", e.class_name()),
@@ -1566,8 +1564,8 @@ pub fn default_eval_rewrite_as(
             return Some(crate::parsing::areas::optional(v, &name));
         }
     }
-    let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
-    let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
+    let mut rewrites = FUNCTION_INFO[e.cls() as usize].rewrites();
+    let (_, owner) = rewrites.find(|(t, _)| *t == target)?;
     let builtin = &[
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
@@ -1594,7 +1592,7 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
             return areas::optional(v, "_eval_rewrite");
         }
     }
-    match FUNCTION_INFO[e.cls() as usize].hooks[Hook::EvalRewrite as usize] {
+    match FUNCTION_INFO[e.cls() as usize].hook(Hook::EvalRewrite) {
         "Basic" => None,
         o => not_ported(format!("{o}._eval_rewrite")),
     }
@@ -1609,8 +1607,8 @@ pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> 
             return crate::parsing::areas::optional(v, &name);
         }
     }
-    let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
-    let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
+    let mut expands = FUNCTION_INFO[e.cls() as usize].expand_hints();
+    let (_, owner) = expands.find(|(h, _)| *h == hint)?;
     let builtin = &[
         BUILTIN_EXPANDS,
         trigonometric::EXPANDS,

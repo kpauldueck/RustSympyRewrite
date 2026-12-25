@@ -10,8 +10,9 @@ use super::{Obj, obj_from_py, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use crate::generated_codeprinters::{PRINT_NAMES, PYTHON_PRINTER_METHODS, SYMPY_ATTRIBUTES};
+use crate::generated_codeprinters::{PYTHON_PRINTER_METHODS, SYMPY_ATTRIBUTES};
 use crate::generated_printing::PRINT_INFO;
+use crate::names::print_names;
 use crate::parsing::Obj as Py;
 use crate::parsing::dispatch;
 use crate::parsing::eval::py_eq;
@@ -47,12 +48,12 @@ impl Derived for PythonPrinter {
             // the `_sympyrepr` that sympy.physics.quantum.dagger gives adjoint
             return format!("Dagger({})", self.repr.print(e.arg(0)));
         }
-        let own = PRINT_INFO[e.cls() as usize].repr_print;
+        let own = PRINT_INFO[e.cls() as usize].repr_print();
         if own.ends_with("._sympyrepr") {
             return self.repr.method(own, e);
         }
         let methods = PYTHON_PRINTER_METHODS;
-        let found = PRINT_NAMES[e.cls() as usize].iter().find_map(|n| {
+        let found = print_names(e.cls()).iter().find_map(|n| {
             let i = methods.binary_search_by(|m| m.0.cmp(n)).ok()?;
             Some(methods[i].1)
         });

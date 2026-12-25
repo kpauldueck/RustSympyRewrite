@@ -8,7 +8,7 @@ use crate::generated::{ClassId as C, Tag};
 pub fn is_callable(e: &Expr) -> bool {
     matches!(e.cls(), C::Lambda | C::IdentityFunction)
         || e.is_a(Tag::Predicate)
-        || e.info().area && e.info().own.binary_search(&"__call__").is_ok()
+        || e.info().area && e.info().own().has("__call__")
 }
 
 /// `e(*args)`. An argument that is Python's `None` is `None` here.

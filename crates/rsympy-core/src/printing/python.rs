@@ -8,9 +8,8 @@ use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::{Hints, piecewise};
 use crate::generated::ClassId as C;
-use crate::generated_codeprinters::{
-    MODULES, NUMEXPR_FUNCTIONS, TENSORFLOW_MAPPING, TORCH_MAPPING,
-};
+use crate::generated_codeprinters::{NUMEXPR_FUNCTIONS, TENSORFLOW_MAPPING, TORCH_MAPPING};
+use crate::names::module_of;
 use crate::numbers::s;
 use crate::ops;
 use crate::relational::rel_op;
@@ -101,7 +100,7 @@ impl CodePrinter {
             "MpmathPrinter" => self.mpmath_method(name, e),
             "SymPyPrinter" => match name {
                 "_print_Function" => {
-                    let module = MODULES[e.cls() as usize];
+                    let module = module_of(e.cls());
                     let module = match e.is_cls(C::AppliedUndef) || module.is_empty() {
                         true => String::new(),
                         false => format!("{module}."),

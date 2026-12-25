@@ -167,7 +167,7 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
     match &a.pos[0] {
         Obj::Expr(e) if e.is_a(Tag::Expr) => {
             if e.info()
-                .mro
+                .mro()
                 .iter()
                 .any(|p| p.starts_with("sympy.matrices."))
             {

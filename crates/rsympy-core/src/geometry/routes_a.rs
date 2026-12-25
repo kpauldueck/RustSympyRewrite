@@ -139,8 +139,9 @@ fn compare(e: &Expr, other: &Expr) -> i64 {
     let by_name = e.class_name().cmp(other.class_name());
     // the first class of the MRO that has a place
     let place = |e: &Expr| {
-        let name = |path: &&str| path.rsplit('.').next().unwrap_or(path).to_string();
-        let mro = std::iter::once(e.class_name().to_string()).chain(e.info().mro.iter().map(name));
+        let name = |path: &str| path.rsplit('.').next().unwrap_or(path).to_string();
+        let mro =
+            std::iter::once(e.class_name().to_string()).chain(e.info().mro().iter().map(name));
         mro.filter_map(|n| ORDER.iter().position(|o| *o == n))
             .next()
     };

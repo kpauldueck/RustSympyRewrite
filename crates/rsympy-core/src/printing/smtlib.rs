@@ -11,7 +11,7 @@ use crate::basic::{Pattern, atoms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
-use crate::generated_codeprinters::PRINT_NAMES;
+use crate::names::print_names;
 use crate::numbers::s;
 use crate::parsing::eval::{Args, basic_class, py_eq, sympify_strict};
 use crate::parsing::instance::Instance;
@@ -345,8 +345,8 @@ impl SmtLibPrinter {
 
     /// `self._print(e)`.
     fn print(&self, e: &Expr) -> String {
-        for name in PRINT_NAMES[e.cls() as usize] {
-            return match *name {
+        for name in print_names(e.cls()).iter() {
+            return match name {
                 "Function" | "Relational" | "BooleanFunction" | "Expr" => self.print_Function(e),
                 "Unequality" => self.print_Unequality(e),
                 "Piecewise" => self.print_Piecewise(e.args()),

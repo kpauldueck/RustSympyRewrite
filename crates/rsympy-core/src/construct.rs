@@ -479,8 +479,8 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             if !area
                 && attrs.iter().all(|(k, _)| k == "nargs")
                 && crate::generated::CLASSES[cls as usize]
-                    .mro
-                    .contains(&"sympy.core.function.Application")
+                    .mro()
+                    .contains("sympy.core.function.Application")
             {
                 return raw(cls, args);
             }

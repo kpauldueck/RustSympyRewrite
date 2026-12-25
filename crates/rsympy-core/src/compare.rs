@@ -840,7 +840,7 @@ fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
 
 /// `self._hashable_content()`.
 fn hashable_content(e: &Expr) -> Vec<Hc> {
-    match info(e).hashable_content {
+    match info(e).hashable_content() {
         "Token._hashable_content" if crate::codegen::ast::is_string(e) => {
             vec![Hc::Str(crate::codegen::ast::text(e).to_string())]
         }
@@ -1027,15 +1027,15 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
 /// `l.compare(r)` for a Basic `l` and a non-Basic `r`: `_cmp_name` sees a
 /// non-Basic class and returns -1.
 fn compare_with_non_basic(l: &Expr) -> Ordering {
-    if info(l).compare != "Basic.compare" {
-        not_ported(info(l).compare);
+    if info(l).compare() != "Basic.compare" {
+        not_ported(info(l).compare());
     }
     Ordering::Less
 }
 
 /// `a.compare(b)`: the `compare` method `a`'s class has.
 pub fn compare_method(a: &Expr, b: &Expr) -> Ordering {
-    match info(a).compare {
+    match info(a).compare() {
         "Basic.compare" => compare(a, b),
         // FiniteSet.compare returns hash(self) - hash(other), which depends
         // on Python's string hashing.
@@ -1055,7 +1055,7 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
         return c;
     }
     // `_hashable_content()` without building it, for the frequent classes
-    match (info(a).hashable_content, info(b).hashable_content) {
+    match (info(a).hashable_content(), info(b).hashable_content()) {
         ("Basic._hashable_content", "Basic._hashable_content")
         | ("Expr._hashable_content", "Expr._hashable_content") => {
             let (st, ot) = (a.args(), b.args());
@@ -1190,7 +1190,7 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         // Function.class_key on the UndefinedFunction
         return crate::functions::head_of(e).class_key();
     }
-    let (a, b, n) = info(e).class_key;
+    let (a, b, n) = info(e).class_key();
     if e.python().is_some() && e.is_a(Tag::Function) {
         return crate::functions::head_of(e).class_key();
     }
@@ -1207,7 +1207,7 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
 
 /// `cls.class_key()` for a class.
 pub(crate) fn key_of_class(c: C) -> (i32, i32, String) {
-    let (a, b, n) = COMPARE_INFO[c as usize].class_key;
+    let (a, b, n) = COMPARE_INFO[c as usize].class_key();
     (a, b, n.to_string())
 }
 
@@ -1262,7 +1262,7 @@ fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     if e.is_cls(C::TypeCast) {
         return sort_key(e.arg(0), order);
     }
-    match info(e).sort_key {
+    match info(e).sort_key() {
         // Number.sort_key: self.class_key(), (0, ()), (), self
         "Number.sort_key" => tup(vec![
             class_key_value(e),
@@ -1356,7 +1356,7 @@ fn expr_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
 
 /// `self._sorted_args`.
 pub(crate) fn sorted_args(e: &Expr) -> Vec<Expr> {
-    match info(e).sorted_args {
+    match info(e).sorted_args() {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))
         "Add._sorted_args" | "Dict._sorted_args" => {
@@ -1517,7 +1517,7 @@ pub fn sorted_default(v: &mut [Expr]) {
 
 /// `expr.as_ordered_factors(order)`.
 pub fn as_ordered_factors(e: &Expr, order: Option<&str>) -> Vec<Expr> {
-    match info(e).as_ordered_factors {
+    match info(e).as_ordered_factors() {
         // Return list of ordered factors (if Mul) else [self].
         "Expr.as_ordered_factors" => vec![e.clone()],
         "Mul.as_ordered_factors" => {
@@ -1632,7 +1632,7 @@ fn numbers_first(mut v: Vec<Expr>) -> Vec<Expr> {
 
 /// `expr.as_ordered_terms(order)` (an Add's terms in printing order).
 pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
-    match info(e).as_ordered_terms {
+    match info(e).as_ordered_terms() {
         "Expr.as_ordered_terms" => expr_as_ordered_terms(e, order),
         "" => raise(
             ErrorKind::AttributeError,

@@ -17,8 +17,9 @@ use super::{Obj, lt_zero, neg, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
-use crate::generated_codeprinters::{PRINT_NAMES, PRINTERS};
+use crate::generated_codeprinters::PRINTERS;
 use crate::generated_printing::PRINT_INFO;
+use crate::names::print_names;
 use crate::numbers::s;
 use crate::parsing::Obj as Py;
 use crate::parsing::printers::{self, Custom, PrinterObj, python_class};
@@ -735,7 +736,7 @@ impl CodePrinter {
 
     /// `self.emptyPrinter(e)`: `repr(e)`.
     fn empty_printer(&self, e: &Expr) -> String {
-        if PRINT_INFO[e.cls() as usize].repr_print == "Token._sympyrepr" {
+        if PRINT_INFO[e.cls() as usize].repr_print() == "Token._sympyrepr" {
             return super::repr::srepr(e);
         }
         crate::tensor::printing::py_str(e)
@@ -756,7 +757,7 @@ impl CodePrinter {
         }
         if self.language() == "Fortran"
             && e.is_a(Tag::Token)
-            && let Some("FCodePrinter._print_Type") = PRINT_NAMES[e.cls() as usize]
+            && let Some("FCodePrinter._print_Type") = print_names(e.cls())
                 .iter()
                 .find_map(|n| self.find_method(n))
             && self.print(&e) == str_of(e.arg(0))
@@ -1436,7 +1437,7 @@ impl Derived for CodePrinter {
                 return printers::as_text(v);
             }
         }
-        let names = PRINT_NAMES[e.cls() as usize];
+        let names = print_names(e.cls());
         if self.info.printmethod == "_sympystr" {
             // (`CodePrinter` itself)
             if let Some(text) = crate::vector::sympystr(&self.base, e) {

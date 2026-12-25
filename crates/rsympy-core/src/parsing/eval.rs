@@ -3498,8 +3498,8 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         _ => {}
     }
-    let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
-    if !row.contains(&cls) || crate::generated::ClassId::Not == cls {
+    let row = &crate::generated_function::FUNCTION_INFO[cls as usize];
+    if !row.derives(cls) || crate::generated::ClassId::Not == cls {
         not_ported(format!("calling the class {}", args.name));
     }
     // Heaviside.__new__(cls, arg, H0=S.Half, **options)

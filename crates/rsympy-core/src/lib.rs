@@ -122,6 +122,7 @@ pub mod matching;
 pub mod matrices;
 pub mod methods;
 pub mod mul;
+mod names;
 pub mod nc_simplify;
 pub mod nfloat;
 pub mod nsimplify;

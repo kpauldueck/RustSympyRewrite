@@ -594,11 +594,7 @@ impl Expr {
     /// The `Class._eval_is_<fact>` that `type(self)._prop_handler[fact]`
     /// calls, if the class has one.
     pub fn handler_owner(&self, fact: Fact) -> Option<&'static str> {
-        self.info()
-            .handler_owners
-            .iter()
-            .find(|(f, _)| *f == fact)
-            .map(|(_, owner)| *owner)
+        self.info().handler_owner(fact)
     }
 
     /// `type(self).__name__`.
@@ -617,7 +613,7 @@ impl Expr {
     /// The class that defines `method` for this node's class (`""` when
     /// no class in the MRO has it, so calling it raises `AttributeError`).
     pub fn method_owner(&self, method: Method) -> &'static str {
-        self.info().method_owners[method as usize]
+        self.info().method_owner(method)
     }
 
     /// `isinstance(self, tag)`.
@@ -628,7 +624,7 @@ impl Expr {
     /// `isinstance(self, cls)` for the SymPy class whose `module.qualname` is
     /// `path`. For classes that have no [`Tag`].
     pub fn is_instance(&self, path: &str) -> bool {
-        self.info().mro.contains(&path)
+        self.info().mro().contains(path)
     }
 
     /// Whether the node's class is one of an area (`oracle/core_classes`)
@@ -639,7 +635,7 @@ impl Expr {
         let function = matches!(self.cls(), ClassId::FunctionBase | ClassId::DefinedFunction);
         info.area
             && !function
-            && (info.own.binary_search(&name).is_ok()
+            && (info.own().has(name)
                 || matches!(self.0.data, Data::Class(_))
                     && crate::parsing::pyrun::class_nodes::own(self, name).is_some())
     }

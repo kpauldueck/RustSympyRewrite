@@ -105,7 +105,7 @@ pub fn diff_wrt(e: &Expr) -> bool {
         {
             true
         }
-        _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
+        _ if e.info().area && e.info().own().has("_diff_wrt") => {
             not_ported(format!("{}._diff_wrt", e.class_name()))
         }
         _ if e.is_a(Tag::Expr) => false,
