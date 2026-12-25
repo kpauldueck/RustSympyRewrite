@@ -621,6 +621,9 @@ fn hash(o: &Obj) -> Obj {
             let part = |q: &rsympy_num::Rational| hash_of_ratio(q.numer(), q.denom());
             hash(&Obj::tuple(vec![part(&z.0), part(&z.1)]))
         }
+        o if let Some((_, hash)) = crate::parsing::objects::facts::text_and_hash(o) => {
+            Obj::Int(Int::from(hash))
+        }
         // (equal ones that are written differently have the same hash)
         Obj::Expr(e) => int((e.hash_value() >> 4) as usize),
         Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Matrix(_) => {

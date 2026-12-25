@@ -71,7 +71,8 @@ pub fn from_rows(v: Vec<Vec<Expr>>) -> Expr {
     )
 }
 
-/// `BlockMatrix(m)` for an explicit matrix of matrices.
+/// `BlockMatrix(m)` for an explicit matrix, of matrices or (as SymPy does
+/// not look) of numbers.
 pub fn block_matrix(m: &Mat) -> Expr {
     if m.is_empty() {
         raise(
