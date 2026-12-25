@@ -93,6 +93,108 @@ fn expand_hint(expr: &Expr, hint: &str, deep: bool, hints: &Hints) -> (Expr, boo
     (expr, hit)
 }
 
+/// Whether `e` is a sum of products that `e.expand()` surely leaves as they
+/// are: of rational numbers, symbols, their rational powers, and functions
+/// of such sums without any expansion of their own.
+fn is_expanded(e: &Expr) -> bool {
+    e.add_args().iter().all(is_expanded_term)
+}
+
+fn is_expanded_term(e: &Expr) -> bool {
+    e.is_Rational() || is_product_of(e, &is_expanded_power)
+}
+
+/// Whether `e` is a rational number times rational powers of commutative
+/// symbols, evaluated.
+pub(crate) fn is_monomial(e: &Expr) -> bool {
+    is_product_of(e, &|p| {
+        is_plain_symbol(p) || p.is_Pow() && is_plain_symbol(p.arg(0)) && is_expanded_power(p)
+    })
+}
+
+/// Whether `e` is an evaluated product of a rational number and powers for
+/// which `is_factor` holds.
+fn is_product_of(e: &Expr, is_factor: &dyn Fn(&Expr) -> bool) -> bool {
+    if !e.is_Mul() {
+        return is_factor(e);
+    }
+    let args = e.args();
+    let powers = if args[0].is_Rational() {
+        if args[0] == s::zero() || args[0] == s::one() || args.len() == 1 {
+            return false;
+        }
+        &args[1..]
+    } else {
+        args
+    };
+    let base = |e: &Expr| {
+        if e.is_Pow() {
+            e.arg(0).clone()
+        } else {
+            e.clone()
+        }
+    };
+    // (a product that was not evaluated may repeat a base or have another
+    // order)
+    powers.iter().all(is_factor)
+        && powers.iter().enumerate().all(|(i, p)| {
+            let b = base(p);
+            powers[..i].iter().all(|q| base(q) != b)
+        })
+        && powers.iter().filter(|p| p.is_cls(C::Exp)).count() <= 1
+        && powers
+            .windows(2)
+            .all(|w| crate::compare::compare(&w[0], &w[1]).is_lt())
+}
+
+fn is_expanded_power(e: &Expr) -> bool {
+    if e.has_hooks() {
+        return false;
+    }
+    if e.is_Pow() {
+        let (b, x) = (e.arg(0), e.arg(1));
+        return x.is_Rational()
+            && *x != s::zero()
+            && *x != s::one()
+            && (is_plain_symbol(b)
+                || x.is_Integer() && !b.is_cls(C::Exp) && is_expanded_function(b));
+    }
+    is_plain_symbol(e) || is_expanded_function(e)
+}
+
+fn is_plain_symbol(e: &Expr) -> bool {
+    (e.is_cls(C::Symbol) || e.is_cls(C::Dummy))
+        && !e.has_hooks()
+        && e.is_commutative() == Some(true)
+}
+
+fn is_expanded_function(e: &Expr) -> bool {
+    let plain = |x: &Expr| !x.has_hooks() && !x.is_Rational() && is_expanded(x);
+    match e.cls() {
+        C::Sin
+        | C::Cos
+        | C::Tan
+        | C::Cot
+        | C::Sec
+        | C::Csc
+        | C::Sinh
+        | C::Cosh
+        | C::Tanh
+        | C::Asin
+        | C::Acos
+        | C::Atan => !e.has_hooks() && plain(e.arg(0)),
+        // (an exp of a logarithm was left unevaluated, and expand evaluates it)
+        C::Exp => {
+            let log_factor = |x: &Expr| {
+                x.is_cls(C::Log) || x.is_Mul() && x.args().iter().any(|a| a.is_cls(C::Log))
+            };
+            e.args().len() == 1 && !e.arg(0).is_Add() && !log_factor(e.arg(0)) && plain(e.arg(0))
+        }
+        C::Log => e.args().len() == 1 && is_plain_symbol(e.arg(0)),
+        _ => false,
+    }
+}
+
 impl Expr {
     /// `self.expand(deep, **hints)`. The hints `power_base`, `power_exp`,
     /// `mul`, `log`, `multinomial` and `basic` are on unless `hints` turns
@@ -118,6 +220,9 @@ impl Expr {
                 ErrorKind::AttributeError,
                 format!("'{}' object has no attribute 'expand'", self.class_name()),
             );
+        }
+        if hints.0.is_empty() && deep && is_expanded(self) {
+            return self.clone();
         }
         let mut hints = hints.clone();
         for h in [

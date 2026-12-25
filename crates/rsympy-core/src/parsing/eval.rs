@@ -1723,6 +1723,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 {
                     true
                 }
+                // (what one function class inherits, such as `f.args`)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == y.1
+                        && matches!(&x.0, Obj::UndefFunction(_))
+                        && matches!(&y.0, Obj::UndefFunction(_))
+                        && py_eq(&x.0, &y.0) =>
+                {
+                    true
+                }
                 // (their `__eq__` knows nothing of the others)
                 (
                     Obj::Dict(_) | Obj::PyRange(..),
