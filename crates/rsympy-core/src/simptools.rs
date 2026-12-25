@@ -94,6 +94,10 @@ fn count(expr: &Expr) -> Ops {
         }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
+    } else if expr.is_cls(C::PowerSet) && expr.arg(0).is_cls(C::FiniteSet) {
+        for i in crate::sets::iter::iter(expr) {
+            out.extend(count(&i));
+        }
     } else if expr.is_a(Tag::Set)
         && FUNCTION_INFO[expr.cls() as usize].iterable
         && crate::sets::is_iterable(expr) == Some(true)

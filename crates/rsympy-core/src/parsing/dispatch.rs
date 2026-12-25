@@ -57,9 +57,6 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.parsing.sympy_parser.standard_transformations" => {
             return super::pyfunc::named(&super::STANDARD_TRANSFORMATIONS);
         }
-        "sympy.strategies.util.basic_fns" | "sympy.strategies.util.expr_fns" => {
-            return super::pyrun::library::python_object(target).expect("defined there");
-        }
         _ => BY_TARGET.get(target).copied(),
     };
     if let Some(e) = known {

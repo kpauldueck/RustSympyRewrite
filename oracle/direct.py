@@ -116,7 +116,9 @@ def sessions(path):
         if not whole and any(isinstance(n, ast.Call) and "skip" in ast.unparse(n.func) for n in ast.walk(t)):
             whole, t.decorator_list = True, []
         run = looped(t) or [ast.unparse(t), f"{t.name}()"] if whole else [ast.unparse(n) for m in t.body for n in helpers(m)]
-        out.append((f"{module_of(path)}.{t.name}", before + run, len(before)))
+        used = {n.id for n in ast.walk(t) if isinstance(n, ast.Name)} - {t.name}
+        given = before + [ast.unparse(o) for o in tests if o.name in used]
+        out.append((f"{module_of(path)}.{t.name}", given + run, len(given)))
     return out
 
 

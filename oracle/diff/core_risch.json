@@ -18730,6 +18730,40 @@
    "op": "risch_integrate",
    "args": [
     {
+     "expr": "Pow(oo, Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "str": "log"
+    },
+    {
+     "str": "piecewise"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "separate",
+   "args": [
+    {
+     "expr": "Pow(oo, Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "risch_integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Symbol('x'), Symbol('x')), Add(Integer(1), log(Symbol('x'))))"
     },
     {
@@ -23002,6 +23036,26 @@
    "op": "risch_integrate",
    "args": [
     {
+     "expr": "Pow(oo, Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "str": "exp"
+    },
+    {
+     "str": "piecewise"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "risch_integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Symbol('x'), Symbol('x')), Add(Integer(1), log(Symbol('x'))))"
     },
     {
@@ -23336,26 +23390,6 @@
    ],
    "out": {
     "expr": "Mul(Symbol('x'), Symbol('y'))"
-   }
-  },
-  {
-   "op": "risch_integrate",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Integer(2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "str": "exp"
-    },
-    {
-     "str": "piecewise"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)))"
    }
   },
   {

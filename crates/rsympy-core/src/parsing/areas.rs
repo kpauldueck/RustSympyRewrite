@@ -317,6 +317,10 @@ fn check_expr(e: &Expr, name: &str) {
 }
 
 pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
+    // (a class or function of a module)
+    if matches!(obj, Obj::Entry(_)) {
+        return Err(args);
+    }
     let args = AREAS
         .iter()
         .try_fold(args, |args, a| match (a.call_object)(obj, args) {

@@ -183,9 +183,32 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             args.kw = own;
             let [lhs, rhs, terms, environment, dots] = args.bind(names, 2);
+            let rhs = required(rhs);
+            let known = matches!(&environment, None | Some(Obj::Str(_)))
+                && environment.as_ref().is_none_or(|v| {
+                    matches!(v, Obj::Str(s)
+                        if ["align*", "eqnarray", "IEEEeqnarray"].contains(&&**s))
+                });
+            let ordered = matches!(&rhs, Obj::Expr(e)
+                if super::calls::class_has_attribute(e, "as_ordered_terms"));
+            if known
+                && let Obj::Entry(class) = &rhs
+                && super::members::owner(class.target, "as_ordered_terms").is_some()
+            {
+                type_error("as_ordered_terms() missing 1 required positional argument: 'self'");
+            }
+            if known && !ordered {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!(
+                        "'{}' object has no attribute 'as_ordered_terms'",
+                        eval::type_name(&rhs)
+                    ),
+                );
+            }
             Obj::str(&latex::multiline_latex(
                 &crate::printing::obj_from_py(&required(lhs)),
-                &sympify_expr(&required(rhs)),
+                &sympify_expr(&rhs),
                 terms.map_or(1, |n| small(&n, target)),
                 &environment.map_or("align*".to_string(), |v| text(Some(v), target)),
                 flag(dots, false),

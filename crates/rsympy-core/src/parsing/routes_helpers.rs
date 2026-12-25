@@ -164,6 +164,18 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 format!("Aesara is required for {name}"),
             )
         }
+        "printing.theanocode.theano_function" | "printing.theanocode.theano_code" => {
+            let name = target.rsplit('.').next().expect("a name");
+            crate::ctx::warn_deprecated();
+            raise(
+                ErrorKind::ImportError,
+                format!("theano is required for {name}"),
+            )
+        }
+        "printing.llvmjitcode.llvm_callable" => raise(
+            ErrorKind::ImportError,
+            "llvmlite is required for llvmjitcode",
+        ),
         "core.traversal.walk" => {
             args.no_more_keywords();
             let [e, targets @ ..] = args.pos.as_slice() else {

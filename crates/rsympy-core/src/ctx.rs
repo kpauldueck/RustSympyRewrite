@@ -117,6 +117,26 @@ pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&ADJOINT_IS_DAGGER, value, f)
 }
 
+/// Modules that import `sympy.physics.quantum`.
+const IMPORT_QUANTUM: [&str; 5] = [
+    "sympy.physics.quantum",
+    "sympy.physics.optics",
+    "sympy.physics.paulialgebra",
+    "sympy.physics.pring",
+    "sympy.physics.qho_1d",
+];
+
+/// Notes that a module is imported.
+pub fn note_import(path: &str) {
+    let quantum = |m: &str| {
+        path.strip_prefix(m)
+            .is_some_and(|r| r.is_empty() || r.starts_with('.'))
+    };
+    if IMPORT_QUANTUM.into_iter().any(quantum) || path == "sympy.core.trace" {
+        ADJOINT_IS_DAGGER.set(true);
+    }
+}
+
 /// Whether an answer may depend on the order of a set, which Python changes
 /// from process to process. SymPy's own tests pass with any order, so
 /// `oracle/direct.py` allows it; a comparison of answers does not.

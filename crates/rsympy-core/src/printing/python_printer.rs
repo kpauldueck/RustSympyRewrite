@@ -11,6 +11,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::generated_codeprinters::{PRINT_NAMES, PYTHON_PRINTER_METHODS, SYMPY_ATTRIBUTES};
+use crate::generated_printing::PRINT_INFO;
 use crate::parsing::Obj as Py;
 use crate::parsing::dispatch;
 use crate::parsing::eval::py_eq;
@@ -34,6 +35,22 @@ fn add(names: &RefCell<Vec<String>>, name: &str) {
 
 impl Derived for PythonPrinter {
     fn dispatch(&self, e: &Expr) -> String {
+        if let Some(text) = crate::vector::sympyrepr(&self.repr, e) {
+            return text;
+        }
+        if e.has_hooks()
+            && let Some(text) = crate::parsing::areas::sympyrepr(&self.repr, e)
+        {
+            return text;
+        }
+        if matches!(e.cls(), C::Adjoint | C::Dagger) && e.class_name() == "Dagger" {
+            // the `_sympyrepr` that sympy.physics.quantum.dagger gives adjoint
+            return format!("Dagger({})", self.repr.print(e.arg(0)));
+        }
+        let own = PRINT_INFO[e.cls() as usize].repr_print;
+        if own.ends_with("._sympyrepr") {
+            return self.repr.method(own, e);
+        }
         let methods = PYTHON_PRINTER_METHODS;
         let found = PRINT_NAMES[e.cls() as usize].iter().find_map(|n| {
             let i = methods.binary_search_by(|m| m.0.cmp(n)).ok()?;
@@ -66,6 +83,9 @@ impl Derived for PythonPrinter {
                 }
                 text
             }
+            Some(("StrPrinter", "_print_Quantity" | "_print_Dimension")) => {
+                crate::parsing::areas::sympystr(&self.str, e).expect("a class of units")
+            }
             Some(("StrPrinter", m)) => self.str.method(m, e),
             Some((_, m)) => self.repr.method(m, e),
         }
@@ -74,6 +94,21 @@ impl Derived for PythonPrinter {
     fn print_py(&self, o: &Obj) -> String {
         match o {
             Obj::Expr(e) => self.dispatch(e),
+            // (these have a method in StrPrinter, and none in ReprPrinter)
+            Obj::Other(Py::Inst(i))
+                if matches!(i.class.name(), "Partition" | "FreeGroupElement") =>
+            {
+                o.py_str()
+            }
+            // StrPrinter._print_PermutationGroup
+            Obj::Other(o @ Py::Inst(i)) if i.class.name() == "PermutationGroup" => {
+                let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+                let args = args
+                    .iter()
+                    .map(|a| format!("    {}", self.print_py(&obj_from_py(a))));
+                let args: Vec<String> = args.collect();
+                format!("PermutationGroup([\n{}])", args.join(",\n"))
+            }
             // StrPrinter._print_int, ReprPrinter._print_str, ...
             o => self.repr.print_builtin(o),
         }

@@ -230,7 +230,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => args.pos.iter().map(sympify_expr).collect(),
     };
-    if v.iter().any(|a: &Expr| a.has_cls(C::Float)) {
+    // (these two have no value, so evalf gives them back as they are)
+    if !matches!(cls, C::MultiFactorial | C::Carmichael)
+        && v.iter().any(|a: &Expr| a.has_cls(C::Float))
+    {
         // (Function.__new__ evaluates it)
         not_ported(format!("{target} of a Float"));
     }
@@ -246,9 +249,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             INFO[cls as usize].name,
             v.len()
         ));
-    }
-    if cls == C::Carmichael && v.len() != 1 {
-        not_ported(format!("{target} of {} arguments", v.len()));
     }
     Ok(expr(node(cls, v)))
 }

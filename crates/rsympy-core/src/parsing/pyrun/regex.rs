@@ -53,6 +53,24 @@ class Match:
     def groupdict(self, default=None):
         return {n: self._text(i, default) for n, i in self._names.items()}
 
+    @property
+    def lastindex(self):
+        # the group that was closed last: where two end alike the outer one
+        found = None
+        for i in range(1, len(self._spans)):
+            a, b = self._spans[i]
+            if found is not None and a == b == self._spans[found][1]:
+                raise NotImplementedError('which of two groups ended last')
+            if a >= 0 and (found is None or b > self._spans[found][1] or a >= self._spans[found][1]):
+                found = i
+        return found
+
+    @property
+    def lastgroup(self):
+        for n, i in self._names.items():
+            if i == self.lastindex:
+                return n
+
     def __repr__(self):
         return '<re.Match object; span=%r, match=%r>' % (self.span(), self.group())
 

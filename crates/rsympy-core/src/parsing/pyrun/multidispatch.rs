@@ -637,7 +637,7 @@ pub(super) fn call_of(f: &Obj, me: &Obj, args: &Args) -> Option<Obj> {
     Some(call_method(d, args.clone()))
 }
 
-/// `MethodDispatcher.__get__`, if `f` is one.
+/// `MethodDispatcher.__get__`.
 pub(super) fn get(f: &Obj, me: &Obj, class: &Obj) {
     if let Some(d) = dispatcher(f).filter(|d| d.is(METHOD_DISPATCHER)) {
         d.set("obj", me.clone());
