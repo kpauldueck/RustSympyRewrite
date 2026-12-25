@@ -881,6 +881,32 @@ pub(super) fn op_symbol(op: Kind) -> &'static str {
 }
 
 pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
+    let is_sequence = |o: &Obj| {
+        matches!(
+            o,
+            Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Bytes(_)
+        )
+    };
+    match (op, a, b) {
+        (Kind::Add, Obj::Bytes(_), _) => {
+            type_error(format!("can't concat {} to bytes", type_name(b)))
+        }
+        (Kind::Add, _, _) if is_sequence(a) => {
+            let name = type_name(a);
+            type_error(format!(
+                "can only concatenate {name} (not \"{}\") to {name}",
+                type_name(b)
+            ))
+        }
+        (Kind::Mult, _, _) if is_sequence(a) || is_sequence(b) => {
+            let other = if is_sequence(a) { b } else { a };
+            type_error(format!(
+                "can't multiply sequence by non-int of type '{}'",
+                type_name(other)
+            ))
+        }
+        _ => {}
+    }
     type_error(format!(
         "unsupported operand type(s) for {}: '{}' and '{}'",
         op_symbol(op),
@@ -2023,7 +2049,8 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     }
     let fail = || -> ! {
         type_error(format!(
-            "'{op:?}' not supported between instances of '{}' and '{}'",
+            "'{}' not supported between instances of '{}' and '{}'",
+            op.symbol(),
             type_name(a),
             type_name(b)
         ))
@@ -2842,6 +2869,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         pos,
         kw,
     };
+    match func {
+        Obj::Entry(e) => super::signatures::check_call(e, &args),
+        Obj::Method(m) => super::signatures::check_method(&m.0, &m.1, &args),
+        _ => {}
+    }
     let args = match areas::call_object(func, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -3661,9 +3693,17 @@ fn new_node(cls: C, args: Args) -> Expr {
     }
     // Function._new_ counts the arguments before sympifying them.
     if !head(cls).valid_nargs(args.pos.len()) {
+        let nargs = head(cls).class_nargs().unwrap_or_default();
+        let least = nargs.iter().min().copied().unwrap_or(0);
         type_error(format!(
-            "{} takes another number of arguments ({} given)",
-            args.name,
+            "{} takes {} {least} argument{} ({} given)",
+            args.name.rsplit('.').next().unwrap_or_default(),
+            if nargs.len() == 1 {
+                "exactly"
+            } else {
+                "at least"
+            },
+            if least == 1 { "" } else { "s" },
             args.pos.len()
         ));
     }
@@ -3750,7 +3790,12 @@ fn new_symbol(mut args: Args) -> Expr {
     if !matches!(name, Obj::Str(_)) {
         // (the assumptions that are there are looked at first)
         assumptions(&args.kw);
-        type_error(format!("name should be a string, not {}", type_name(&name)));
+        let class = super::dispatch::call(
+            &super::dispatch::object("builtins.type", true),
+            vec![name],
+            vec![],
+        );
+        type_error(format!("name should be a string, not {class:?}"));
     }
     let assumptions = assumptions(&args.kw);
     match name {
@@ -3887,7 +3932,12 @@ fn new_function(args: Args) -> Obj {
 
 /// `Integer(i)`: `int(i)`.
 pub fn new_integer(i: &Obj) -> Expr {
-    let invalid = || -> ! { type_error("Argument of Integer should be of numeric type") };
+    let invalid = || -> ! {
+        type_error(format!(
+            "Argument of Integer should be of numeric type, got {}.",
+            super::pyrun::text(i, "str")
+        ))
+    };
     match i {
         Obj::Int(i) => Expr::integer(i.clone()),
         Obj::Bool(b) => Expr::integer(i64::from(*b)),

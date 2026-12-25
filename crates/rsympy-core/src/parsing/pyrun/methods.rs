@@ -722,7 +722,7 @@ fn hash_of_ratio(p: &Int, q: &Int) -> Obj {
     Obj::Int(if h == Int::from(-1) { Int::from(-2) } else { h })
 }
 
-fn hash(o: &Obj) -> Obj {
+pub(super) fn hash(o: &Obj) -> Obj {
     match o {
         Obj::Int(i) => hash_of_ratio(i, &Int::from(1)),
         Obj::Bool(b) => int(usize::from(*b)),

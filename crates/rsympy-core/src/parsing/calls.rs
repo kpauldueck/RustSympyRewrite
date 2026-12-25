@@ -922,8 +922,7 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
         Obj::Expr(e) if !is_plain(&e) => not_ported(format!("factorint of a {}", e.class_name())),
-        o => index(&o)
-            .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
+        o => index(&o).unwrap_or_else(|| super::routes::not_an_integer(&o)),
     };
     let (factors, printed) = ctx::with_nt(|nt| {
         let factors = factorint(nt, &n, &opts);
@@ -1128,7 +1127,13 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
                         "int too large to convert to float",
                     )
                 }),
-                Obj::Expr(e) if e.is_cls(C::Float) => crate::numbers::number_float(e),
+                Obj::Expr(e) if e.is_a(Tag::Expr) => crate::rounding::py_float(e),
+                Obj::Inst(_) if standard_number(&v).is_some() => {
+                    match super::dispatch::method(&v, "__float__", vec![], vec![]) {
+                        Obj::Float(x) => x,
+                        _ => unreachable!("a float"),
+                    }
+                }
                 Obj::Str(_)
                 | Obj::None
                 | Obj::List(_)
@@ -1160,6 +1165,24 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
                         "cannot convert float infinity to integer",
                     ),
                 },
+                // Integer.__index__
+                Obj::Expr(e) if !decimal && e.is_Integer() => e.p(),
+                Obj::Expr(e) if !decimal && e.is_a(Tag::Expr) => type_error(format!(
+                    "%{kind} format: an integer is required, not {}",
+                    type_name(&v)
+                )),
+                Obj::Inst(_) if standard_number(&v).is_some() => {
+                    if !decimal {
+                        type_error(format!(
+                            "%{kind} format: an integer is required, not {}",
+                            type_name(&v)
+                        ));
+                    }
+                    match super::dispatch::method(&v, "__int__", vec![], vec![]) {
+                        Obj::Int(i) => i,
+                        _ => unreachable!("an int"),
+                    }
+                }
                 Obj::Expr(e) if decimal => {
                     let i = e
                         .is_a(Tag::Expr)

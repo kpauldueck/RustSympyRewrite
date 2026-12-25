@@ -166,6 +166,9 @@ pub enum PyObj {
     Property(Obj, [Obj; 2]),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
+    /// `super().name` of an object of a class derived from one of SymPy's,
+    /// where the method is SymPy's.
+    Inherited(Obj, String),
     /// A decorator of SymPy, or what it returned.
     Native(Native),
     Closure(Closure),
@@ -402,7 +405,7 @@ impl PyObj {
             PyObj::Static(_) => "staticmethod",
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(..) => "property",
-            PyObj::Bound(..) => "method",
+            PyObj::Bound(..) | PyObj::Inherited(..) => "method",
             PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
         .to_string()
@@ -1583,13 +1586,23 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
         }
         None => {
             if let Some((k, _)) = kw.first() {
-                type_error(format!(
-                    "{}() got an unexpected keyword argument '{k}'",
-                    f.qualified_name()
-                ));
+                let known = p.names[p.positional_only..].iter().chain(&p.keyword);
+                crate::parsing::signatures::unexpected_keyword(
+                    &f.qualified_name(),
+                    k,
+                    known.map(String::as_str),
+                );
             }
         }
     }
+}
+
+/// `a, b = v` where `v` has no items.
+fn not_unpacked(v: &Obj) -> ! {
+    type_error(format!(
+        "cannot unpack non-iterable {} object",
+        type_name(v)
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -2454,6 +2467,13 @@ impl Code {
             Kind::Name => self.assign_name(node.at(0, "id").str().expect("Name.id"), v),
             Kind::Tuple | Kind::List => {
                 let targets = node.children("elts");
+                if let Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None = v {
+                    not_unpacked(&v);
+                }
+                if matches!(&v, Obj::Expr(e) if e.is_Symbol() || e.is_Number() || e.is_Add() || e.is_Mul() || e.is_Pow())
+                {
+                    not_unpacked(&v);
+                }
                 let star = targets.iter().position(|t| ast::kind(t) == Kind::Starred);
                 let mut values = if matches!(v, Obj::Iter(_)) && star.is_none() {
                     // (one more than there are targets shows that there are)
@@ -2463,9 +2483,17 @@ impl Code {
                 };
                 let few = values.len() < targets.len() - usize::from(star.is_some());
                 if few || star.is_none() && values.len() > targets.len() {
+                    let wanted = targets.len() - usize::from(star.is_some());
+                    let least = if star.is_some() { "at least " } else { "" };
                     raise(
                         ErrorKind::ValueError,
-                        "the numbers of values and of names to unpack them to differ",
+                        match few {
+                            true => format!(
+                                "not enough values to unpack (expected {least}{wanted}, got {})",
+                                values.len()
+                            ),
+                            false => format!("too many values to unpack (expected {wanted})"),
+                        },
                     );
                 }
                 if let Some(at) = star {

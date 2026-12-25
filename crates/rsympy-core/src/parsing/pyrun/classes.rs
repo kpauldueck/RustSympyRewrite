@@ -1376,6 +1376,16 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
                     Found::Outside(b) if values::value(me).is_some() => values::bound(me, &b, name),
+                    Found::Outside(Obj::Entry(b))
+                        if c.is_basic() && super::nodes::node(me).is_some() =>
+                    {
+                        match super::members::is_property(b.target, name) {
+                            true => super::nodes::inherited(me, name, |e| eval::getattr(e, name)),
+                            false => {
+                                Obj::Run(Rc::new(PyObj::Inherited(me.clone(), name.to_string())))
+                            }
+                        }
+                    }
                     Found::Outside(b) => not_ported(format!(
                         "{}.{name} for an object of a class derived from it",
                         type_name_of_class(&b)
@@ -1854,6 +1864,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
             _ if metaclass::is_metaclass(c) => metaclass::call(c, args),
             _ => new(c, args),
         },
+        PyObj::Inherited(me, name) => {
+            super::nodes::inherited(me, name, |e| dispatch::method(e, name, args.pos, args.kw))
+        }
         PyObj::Bound(g, me) => match g {
             // object.__init__ and the like
             Obj::Method(m) => match (&m.0, m.1.as_str()) {
@@ -2352,6 +2365,10 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
     {
         return Some(base);
     }
+    // (the converters of `Fraction` and `Decimal`)
+    if super::library::standard_number(o).is_some() {
+        return Some(Obj::Expr(eval::sympify_expr(o)));
+    }
     ["__float__", "__index__", "__int__"]
         .into_iter()
         .find(|n| has(n))
@@ -2595,10 +2612,11 @@ pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
             return Some(v);
         }
     } else if let Some(a) = foreign_operand(b, a) {
-        return Some(eval::order(op, &a, b));
+        return Some(eval::order(op.reflected(), b, &a));
     }
     type_error(format!(
-        "'{op:?}' not supported between instances of '{}' and '{}'",
+        "'{}' not supported between instances of '{}' and '{}'",
+        op.symbol(),
         type_name(a),
         type_name(b)
     ))
@@ -2715,6 +2733,15 @@ pub(in crate::parsing) fn truthy(o: &Obj) -> Option<bool> {
 /// Whether `format(o, '')` is `str(o)`.
 pub(super) fn plain_format(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| !matches!(find(&c, "__format__", None), Found::Own(_)))
+}
+
+/// `o.args` of an object of a class that Python code derived from `Basic`.
+pub(in crate::parsing) fn basic_args(o: &Obj) -> Option<Vec<Obj>> {
+    let c = class_of(o)?;
+    (matches!(o, Obj::Inst(_)) && c.is_basic()).then(|| match eval::getattr(o, "args") {
+        Obj::Tuple(t) => t.to_vec(),
+        _ => not_ported("args that are no tuple"),
+    })
 }
 
 /// Whether the class of an object of Python code has None for `__hash__`,

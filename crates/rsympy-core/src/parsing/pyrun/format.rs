@@ -304,48 +304,112 @@ fn integer(spec: &Spec, i: &Int) -> String {
     spec.filled(&sign, &body)
 }
 
+/// `digits*10**-drop`, rounded half to even.
+fn rounded(digits: &Int, drop: i64) -> Int {
+    let ten = |n: i64| {
+        let n = u64::try_from(n).unwrap_or_else(|_| not_ported("a format with so many digits"));
+        Int::from(10).pow(n)
+    };
+    if drop <= 0 {
+        return digits * &ten(-drop);
+    }
+    let unit = ten(drop);
+    let (q, r) = digits.div_mod(&unit).expect("not zero");
+    let twice = &r + &r;
+    let odd = q.py_mod(&Int::from(2)).expect("not zero") == Int::from(1);
+    match twice > unit || twice == unit && odd {
+        true => &q + &Int::from(1),
+        false => q,
+    }
+}
+
 /// `format(decimal.Decimal(number), spec)`
 fn decimal(number: &str, spec: &str) -> String {
+    let text = spec;
     let spec = Spec::parse(spec, '>', None);
     let (negative, number) = match number.strip_prefix('-') {
         Some(n) => (true, n),
         None => (false, number),
     };
-    let (Some('f' | 'F'), Some(places)) = (spec.kind, spec.precision) else {
-        not_ported("this format of a Float");
-    };
+    // (the context has capitals)
+    let kind = spec.kind.unwrap_or('G');
+    if !matches!(kind, 'e' | 'E' | 'f' | 'F' | 'g' | 'G' | '%') {
+        raise(ErrorKind::ValueError, "invalid format string");
+    }
+    if spec.positive_zero || spec.alternate || matches!(spec.grouping, Some('_')) {
+        not_ported(format!("the format {text:?} of a Float"));
+    }
     let (mantissa, e) = number.split_once('e').unwrap_or((number, "0"));
     let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    let (Ok(digits), Ok(e)) = (
+    let (Ok(mut digits), Ok(e)) = (
         format!("{whole}{fraction}").parse::<Int>(),
         e.trim_start_matches('+').parse::<i64>(),
     ) else {
         not_ported("the format of a Float that is no number");
     };
-    // (rounded half to even)
-    let e = e - fraction.len() as i64 + places as i64;
-    let ten = |n: i64| {
-        let n = u64::try_from(n).unwrap_or_else(|_| not_ported("a format with so many digits"));
-        Int::from(10).pow(n)
-    };
-    let rounded = if e >= 0 {
-        &digits * &ten(e)
-    } else {
-        let unit = ten(-e);
-        let (q, r) = digits.div_mod(&unit).expect("not zero");
-        let twice = &r + &r;
-        let odd = q.py_mod(&Int::from(2)).expect("not zero") == Int::from(1);
-        match twice > unit || twice == unit && odd {
-            true => &q + &Int::from(1),
-            false => q,
+    // the value is digits*10**e
+    let mut e = e - fraction.len() as i64 + if kind == '%' { 2 } else { 0 };
+    let fixed = matches!(kind, 'f' | 'F' | '%');
+    let exponential = matches!(kind, 'e' | 'E');
+    if let Some(p) = spec.precision {
+        let p = p as i64;
+        if fixed {
+            digits = rounded(&digits, -p - e);
+            e = -p;
+        } else {
+            // (`_round(places)`, which also adds zeros for 'e' only)
+            let places = if exponential { p + 1 } else { p.max(1) };
+            let mut drop = digits.to_string().len() as i64 - places;
+            if drop > 0 {
+                digits = rounded(&digits, drop);
+                if digits.to_string().len() as i64 > places {
+                    digits = rounded(&digits, 1);
+                    drop += 1;
+                }
+                e += drop;
+            }
         }
+    }
+    if digits.is_zero() && e > 0 && fixed {
+        e = 0;
+    }
+    let mut digits = digits.to_string();
+    let left = e + digits.len() as i64;
+    let point = if fixed || !exponential && e <= 0 && left > -6 {
+        left
+    } else if exponential && digits == "0" && spec.precision.is_some() {
+        1 - spec.precision.unwrap_or(0) as i64
+    } else {
+        1
     };
-    let digits = format!("{:0>w$}", rounded.to_string(), w = places + 1);
-    let (whole, fraction) = digits.split_at(digits.len() - places);
-    let point = if places > 0 { "." } else { "" };
+    let (whole, mut fraction) = if point < 0 {
+        let zeros = "0".repeat(point.unsigned_abs() as usize);
+        ("0".to_string(), format!("{zeros}{digits}"))
+    } else if point as usize > digits.len() {
+        digits += &"0".repeat(point as usize - digits.len());
+        (digits, String::new())
+    } else {
+        let fraction = digits.split_off(point as usize);
+        let whole = if digits.is_empty() { "0" } else { &digits };
+        (whole.to_string(), fraction)
+    };
+    if exponential && let Some(p) = spec.precision {
+        // (`_round` of a number with fewer digits adds zeros)
+        fraction = format!("{fraction:0<p$}");
+    }
+    if !fraction.is_empty() {
+        fraction.insert(0, '.');
+    }
+    if left != point || exponential {
+        let e = if kind.is_lowercase() { 'e' } else { 'E' };
+        fraction += &format!("{e}{:+}", left - point);
+    }
+    if kind == '%' {
+        fraction.push('%');
+    }
     let sign = spec.sign_of(negative);
-    let others = sign.len() + point.len() + fraction.len();
-    let body = format!("{}{point}{fraction}", spec.grouped(whole, 3, others));
+    let others = sign.len() + fraction.len();
+    let body = format!("{}{fraction}", spec.grouped(&whole, 3, others));
     spec.filled(&sign, &body)
 }
 

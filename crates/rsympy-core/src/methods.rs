@@ -24,7 +24,7 @@ impl Expr {
             "Float" => *self.as_float().expect("Float").0 != rsympy_mpf::FZERO,
             "Relational" => raise(
                 ErrorKind::TypeError,
-                "cannot determine truth value of Relational",
+                format!("cannot determine truth value of Relational: {self}"),
             ),
             "AppliedBinaryRelation" => crate::assumptions::truth(self),
             "" => match self.method_owner(Method::Len) {

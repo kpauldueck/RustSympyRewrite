@@ -1003,12 +1003,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if protocol::handles(a).or(protocol::handles(b)).is_some() {
-        let sign = match op {
-            CmpOp::Lt => "<",
-            CmpOp::Le => "<=",
-            CmpOp::Gt => ">",
-            CmpOp::Ge => ">=",
-        };
+        let sign = op.symbol();
         return protocol::order(sign, a, b).unwrap_or_else(|| {
             type_error(format!(
                 "'{sign}' not supported between instances of '{}' and '{}'",
@@ -1030,7 +1025,8 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     let nothing = |o: &Obj| matches!(o, Obj::Inst(i) if i.is("builtins.object"));
     if (nothing(a) && matches!(b, Obj::Expr(_))) || (nothing(b) && matches!(a, Obj::Expr(_))) {
         type_error(format!(
-            "'{op:?}' not supported between instances of '{}' and '{}'",
+            "'{}' not supported between instances of '{}' and '{}'",
+            op.symbol(),
             type_name(a),
             type_name(b)
         ))

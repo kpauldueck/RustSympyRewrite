@@ -133,11 +133,14 @@ pub struct PythonObject {
     pub object: u64,
     /// The class of SymPy that it derives from.
     pub base: ClassId,
+    /// Tells objects apart that a `_hashable_content` of Python code does; 0
+    /// if there is none.
+    pub content: u64,
 }
 
 impl PartialEq for PythonObject {
     fn eq(&self, other: &PythonObject) -> bool {
-        self.class == other.class
+        self.class == other.class && self.content == other.content
     }
 }
 

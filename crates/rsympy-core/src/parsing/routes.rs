@@ -114,9 +114,15 @@ pub(crate) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
+/// The `ValueError` of `as_int(o)`.
+pub(super) fn not_an_integer(o: &Obj) -> ! {
+    let text = super::pyrun::text(o, "str");
+    raise(ErrorKind::ValueError, format!("{text} is not an integer"))
+}
+
 /// `as_int(n)`.
 pub(crate) fn as_int(o: &Obj) -> Int {
-    let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
+    let bad = || -> ! { not_an_integer(o) };
     match o {
         Obj::Bool(_) => bad(),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("as_int of a {}", e.class_name())),
@@ -1975,6 +1981,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "int" => match one(&args) {
             Obj::Expr(e) if is_plain(&e) => {
+                if e.is_a(Tag::Expr) && !e.is_number() && !e.is_Number() {
+                    raise(ErrorKind::TypeError, "Cannot convert symbols to int");
+                }
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
             o @ Obj::Int(_) => o,

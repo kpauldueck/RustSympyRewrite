@@ -176,6 +176,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
             pos: args,
             kw: kwargs,
         };
+        super::signatures::check_method(obj, name, &args);
         match areas::method(obj, name, args) {
             Ok(v) => return v,
             Err(args) => (args.pos, args.kw),

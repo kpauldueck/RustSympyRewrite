@@ -230,7 +230,14 @@ fn variable_counts(expr: &Expr, variables: &[Expr]) -> Option<Vec<(Expr, Expr)>>
             }
             raise(
                 ErrorKind::ValueError,
-                "the variable(s) of differentiation must be supplied",
+                if variables.is_empty() {
+                    "A variable of differentiation must be supplied.".to_string()
+                } else {
+                    format!(
+                        "\nSince there is more than one variable in the expression, the\n\
+                         variable(s) of differentiation must be supplied to differentiate {expr}"
+                    )
+                },
             );
         }
     }
@@ -750,7 +757,7 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, n: &Expr) -> Option<Ex
 /// `AtomicExpr._eval_derivative_n_times(s, n)`.
 fn atomic_n_times(e: &Expr, v: &Expr, n: &Expr) -> Expr {
     let (zero, one) = (s::zero(), s::one());
-    if n.is_Integer() {
+    if n.is_Integer() && crate::ctx::evaluate() {
         // the Piecewise below, evaluated
         return if *n == zero {
             e.clone()
