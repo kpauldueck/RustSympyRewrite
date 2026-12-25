@@ -7,7 +7,6 @@
 //! `x.as_coeff_Mul()`, or `a + b`. Whatever is not routed raises
 //! `NotPortedYet` with the name of what is missing.
 
-use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -26,10 +25,11 @@ use super::namespace::{NsEntry, NsKind, Truth};
 use super::objects;
 use super::pyobj::Obj;
 use super::routes_gaps;
+use crate::expr::NameMap;
 use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
-static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
+static BY_TARGET: LazyLock<NameMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
     BUILTINS
         .iter()
         .chain(DEFAULT_GLOBALS)
@@ -38,7 +38,7 @@ static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::
 });
 
 /// Entries made for names outside the tables; one for each name.
-static OTHERS: LazyLock<Mutex<HashMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
+static OTHERS: LazyLock<Mutex<NameMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
 
 /// The class or function whose `module.qualname` is `target`. It need not
 /// be ported: using it then says so. What rsympy knows to be a class is one

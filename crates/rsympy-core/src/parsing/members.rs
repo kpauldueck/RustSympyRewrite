@@ -2,7 +2,7 @@
 //! ([`MEMBERS`]), and what an object has of its own.
 
 use std::any::Any;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::{LazyLock, OnceLock};
 
@@ -19,25 +19,26 @@ use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
 use super::printers;
 use super::pyobj::Obj;
+use crate::expr::NameMap;
 
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
 
 fn row(path: &str) -> Option<Row> {
-    static PLACES: LazyLock<HashMap<&str, Row>> =
+    static PLACES: LazyLock<NameMap<&str, Row>> =
         LazyLock::new(|| MEMBERS.iter().map(|r| (r.0, r)).collect());
     PLACES.get(path).copied()
 }
 
 /// The names that a class has or inherits, each with the class that defines
 /// it and its mark.
-type Names = HashMap<&'static str, (Row, &'static str)>;
+type Names = NameMap<&'static str, (Row, &'static str)>;
 
 fn names(class: Row) -> &'static Names {
     static NAMES: LazyLock<Vec<OnceLock<Names>>> =
         LazyLock::new(|| MEMBERS.iter().map(|_| OnceLock::new()).collect());
     let place = std::ptr::from_ref(class).addr() - MEMBERS.as_ptr().addr();
     NAMES[place / size_of_val(class)].get_or_init(|| {
-        let mut all = Names::new();
+        let mut all = Names::default();
         for r in mro(class) {
             for n in r.3.split(' ') {
                 let name = n.trim_end_matches(MARKS);

@@ -36,7 +36,6 @@ pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_m
 pub use values::value as python_value;
 
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -782,7 +781,7 @@ enum ScopeKind {
 struct Variables {
     list: Vec<(String, Obj)>,
     /// Where they are, once there are many.
-    index: OnceCell<HashMap<String, usize>>,
+    index: OnceCell<crate::expr::NameMap<String, usize>>,
 }
 
 impl Variables {
