@@ -524,6 +524,19 @@ fn identity(o: &Obj) -> Option<i64> {
         Obj::Dict(v) => Rc::as_ptr(v) as usize as i64,
         Obj::Matrix(v) => Rc::as_ptr(v) as *const u8 as usize as i64,
         Obj::Inst(v) => Rc::as_ptr(v) as usize as i64,
+        // (equal ones are one object, as the caches of SymPy have it)
+        Obj::Expr(e) if e.is_Symbol() || e.is_Integer() => {
+            thread_local! {
+                static ONE: RefCell<Vec<crate::Expr>> = const { RefCell::new(Vec::new()) };
+            }
+            ONE.with_borrow_mut(|all| match all.iter().find(|x| *x == e) {
+                Some(x) => x.address() as i64,
+                None => {
+                    all.push(e.clone());
+                    e.address() as i64
+                }
+            })
+        }
         Obj::Expr(e) => e.address() as i64,
         _ => return None,
     })
