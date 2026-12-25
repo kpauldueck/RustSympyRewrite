@@ -27,7 +27,7 @@
  "matrices": 0,
  "multipledispatch": 0,
  "ntheory": 3,
- "parsing": 1,
+ "parsing": 0,
  "physics": 16,
  "plotting": 0,
  "polys": 7,
@@ -42,6 +42,6 @@
  "tensor": 10,
  "testing": 33,
  "unify": 1,
- "utilities": 11,
+ "utilities": 3,
  "vector": 1
 }
