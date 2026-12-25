@@ -209,7 +209,9 @@ pub fn prde_linear_constraints(g: &[Frac], de: &DifferentialExtension) -> (Vec<P
         .map(|(ga, gd)| ga.mul(&d.quo(gd, true)).div(&d, true))
         .unzip();
     let t = de.t();
-    let m = coefficients(&r, std::slice::from_ref(t), 0, max_degree(&r, t));
+    let constrained = r.iter().any(|r| !r.rep.is_zero());
+    let degree = constrained.then(|| max_degree(&r, t)).flatten();
+    let m = coefficients(&r, std::slice::from_ref(t), 0, degree);
     (q, m)
 }
 

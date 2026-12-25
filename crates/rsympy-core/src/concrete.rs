@@ -214,12 +214,29 @@ pub(crate) fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64)
     (limits, orientation)
 }
 
-/// Whether the class is a Sum or a Product, not an Integral.
+/// Whether the class is a Sum or a Product, not an Integral or one of the
+/// base classes.
 fn discrete(cls: C) -> bool {
-    !matches!(
+    !is_integral(cls) && !is_base(cls)
+}
+
+fn is_integral(cls: C) -> bool {
+    matches!(
         cls,
         C::Integral | C::NonElementaryIntegral | C::IndexedIntegral
     )
+}
+
+/// `ExprWithLimits`, `ExprWithIntLimits` and `AddWithLimits`, which nothing in
+/// SymPy makes objects of, but which can be called.
+fn is_base(cls: C) -> bool {
+    cls == C::AddWithLimits || needs_bounds(cls)
+}
+
+/// `ExprWithLimits` and `ExprWithIntLimits`: `ExprWithLimits.__new__` needs
+/// bounds and does not use the orientation of the limits.
+fn needs_bounds(cls: C) -> bool {
+    matches!(cls, C::ExprWithLimits | C::ExprWithIntLimits)
 }
 
 /// `_common_new(cls, function, *symbols, discrete=...)`: the special value
@@ -304,12 +321,12 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
 pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
     if crate::vector::basisdependent::Family::of(function).is_some() {
         // Integral.__new__: function._eval_Integral(*symbols)
-        if discrete(cls) {
+        if !is_integral(cls) {
             not_ported(format!("{cls:?} of a vector"));
         }
         return crate::vector::basisdependent::eval_integral(function, symbols);
     }
-    if !discrete(cls) && function.is_cls(C::Poly) {
+    if is_integral(cls) && function.is_cls(C::Poly) {
         // Integral(Poly) is deprecated
         crate::ctx::warn_deprecated();
     }
@@ -317,7 +334,11 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
         Ok(v) => v,
         Err(e) => return e,
     };
-    if discrete(cls) && limits.iter().any(|l| l.len() != 3) {
+    if (discrete(cls) || needs_bounds(cls)) && limits.iter().any(|l| l.len() != 3) {
+        let cls = match needs_bounds(cls) {
+            true => C::ExprWithLimits,
+            false => cls,
+        };
         raise(
             ErrorKind::ValueError,
             format!("{cls:?} requires values for lower and upper bounds."),
@@ -325,7 +346,7 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
     }
     let commutative = function.is_commutative();
     let mut args = Vec::with_capacity(limits.len() + 1);
-    args.push(if cls == C::Product {
+    args.push(if cls == C::Product || needs_bounds(cls) {
         function
     } else {
         // (orientation not used in ExprWithLimits)

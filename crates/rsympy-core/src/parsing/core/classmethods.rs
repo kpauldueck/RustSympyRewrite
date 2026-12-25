@@ -65,6 +65,7 @@ pub(in crate::parsing) fn call(cls: C, name: &str, mut args: Args) -> Result<Obj
             for o in &args.pos {
                 given.push(match o {
                     Obj::Expr(e) => e.clone(),
+                    Obj::Tuple(_) if cls == C::Hyper => eval::sympify_expr(o),
                     Obj::Int(_) if info.eval_takes_ints => eval::sympify_expr(o),
                     _ => return Err(args),
                 });

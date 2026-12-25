@@ -6,7 +6,7 @@ use crate::concrete::summations;
 use crate::ctx;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::{Hints, special, trigonometric::special as roots};
+use crate::functions::{Hints, piecewise, special, trigonometric::special as roots};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
@@ -130,18 +130,46 @@ fn iszero(mpf: &Obj, scaled: bool) -> Obj {
     let (Obj::Tuple(_) | Obj::List(_) | Obj::None) = mpf else {
         not_ported("iszero of this object");
     };
-    if scaled {
-        not_ported("iszero of a scaled zero");
-    }
     if !mpf.truthy() {
-        return Obj::Bool(true);
+        return if scaled { mpf.clone() } else { Obj::Bool(true) };
     }
     let v = dispatch::iterate(mpf);
+    if scaled {
+        // isinstance(mpf[0], list) and mpf[1] == mpf[-1] == 1
+        let one = |o: &Obj| py_eq(o, &int(1));
+        let is = matches!(v[0], Obj::List(_)) && one(&v[1]) && one(&v[v.len() - 1]);
+        return Obj::Bool(is);
+    }
     let [_, man, .., last] = v.as_slice() else {
         not_ported("iszero of a short tuple");
     };
     // not mpf[1] and not mpf[-1]
     Obj::Bool(!man.truthy() && !last.truthy())
+}
+
+/// `components_canon_args(components)`.
+fn components_canon_args(components: &Obj) -> Obj {
+    let mut numtyp: Vec<(Obj, i64)> = vec![];
+    for t in dispatch::iterate(components) {
+        match numtyp.last_mut() {
+            Some((prev, n)) if py_eq(prev, &t) => *n += 1,
+            _ => numtyp.push((t, 1)),
+        }
+    }
+    let made = numtyp.into_iter().map(|(h, n)| {
+        let mut comm = dispatch::attribute(&h, "comm");
+        if !matches!(comm, Obj::Int(ref c) if c.is_zero() || c.is_one()) {
+            let Obj::Int(c) = &comm else {
+                not_ported("components_canon_args with this comm");
+            };
+            let group = usize::try_from(small(&Obj::Int(c.clone()), "a group")).expect("a group");
+            comm = crate::tensor::tensor::get_comm(group, group).map_or(Obj::None, int);
+        }
+        let symmetry = dispatch::attribute(&h, "symmetry");
+        let of = |name: &str| dispatch::attribute(&symmetry, name);
+        Obj::tuple(vec![of("base"), of("generators"), int(n), comm])
+    });
+    Obj::list(made.collect())
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -159,6 +187,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(v) => Obj::list(v.into_iter().map(int).collect()),
                 None => Obj::None,
             }
+        }
+        ("sympy.functions.elementary._trigonometric_special", "cos_table") => {
+            args.bind::<0>([], 0);
+            let made = [3, 5, 17, 257].map(|n| {
+                let cos = dispatch::object(&format!("{module}.cos_{n}"), false);
+                (int(n), cos)
+            });
+            super::dict(made.to_vec())
         }
         ("sympy.functions.elementary._trigonometric_special", _) if name.starts_with("cos_") => {
             let Some(e) = (name[4..].parse().ok()).and_then(|q: i64| roots::cos_table(&q.into()))
@@ -276,7 +312,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("sympy.core.assumptions", "as_property") => {
             let [fact] = args.bind(["fact"], 1);
-            let fact = crate::parsing::objects::py_str(&required(fact), false);
+            let fact = match required(fact) {
+                Obj::Str(s) => s.to_string(),
+                o => crate::parsing::objects::py_str(&o, false),
+            };
             Obj::str(&format!("is_{fact}"))
         }
         ("sympy.core.facts", "transitive_closure") => {
@@ -321,6 +360,36 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 "eval_sum_direct" => expr(summations::eval_sum_direct(&f, &limits)),
                 _ => summations::eval_sum_symbolic(&f, &limits).map_or(Obj::None, expr),
             }
+        }
+        ("sympy.concrete.summations", "eval_sum_hyper") => {
+            let [f, limits] = args.bind(["f", "i_a_b"], 2).map(required);
+            let limits: Vec<Expr> = (dispatch::iterate(&limits).iter())
+                .map(sympify_expr)
+                .collect();
+            if limits.len() != 3 {
+                not_ported("eval_sum_hyper without two bounds");
+            }
+            let limits = crate::containers::tuple(limits);
+            summations::hyper::eval_sum_hyper(&sympify_expr(&f), &limits).map_or(Obj::None, expr)
+        }
+        (
+            "sympy.functions.elementary.piecewise",
+            "piecewise_simplify" | "piecewise_simplify_arguments",
+        ) => {
+            let [e] = args.bind(["expr"], 1).map(required);
+            let e = sympify_expr(&e);
+            if !e.is_cls(C::Piecewise) {
+                not_ported(format!("{name} of what is no Piecewise"));
+            }
+            let options = crate::simplify::SimplifyOptions::default();
+            expr(match name {
+                "piecewise_simplify" => piecewise::piecewise_simplify(&e, &options),
+                _ => piecewise::piecewise_simplify_arguments(&e, &options),
+            })
+        }
+        ("sympy.tensor.tensor", "components_canon_args") => {
+            let [components] = args.bind(["components"], 1).map(required);
+            components_canon_args(&components)
         }
         ("sympy.strategies.util", "assoc") => {
             let [d, k, v] = args.bind(["d", "k", "v"], 3);

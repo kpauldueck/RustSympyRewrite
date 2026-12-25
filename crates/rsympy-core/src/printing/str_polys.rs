@@ -178,22 +178,8 @@ impl StrPrinter {
             Obj::Field(r) => self.print_ring("Rational function field", r),
             Obj::Order(o) => order_str(o),
             Obj::Elem(e) => self.print_elem(&e.0, &e.1),
-            Obj::Dmp(p) => {
-                fn nested(printer: &StrPrinter, k: &Dom, v: &[El]) -> String {
-                    let v: Vec<String> = (v.iter())
-                        .map(|c| match c {
-                            El::List(v) => nested(printer, k, v),
-                            c => printer.print_elem(k, c),
-                        })
-                        .collect();
-                    format!("[{}]", v.join(", "))
-                }
-                format!(
-                    "DMP_Python({}, {})",
-                    nested(self, &p.dom, &p.rep),
-                    domains::name(&p.dom)
-                )
-            }
+            // (`DMP.__repr__`)
+            Obj::Dmp(_) => super::repr::srepr_obj(&super::obj_from_py(o), Default::default()),
             // PolynomialRingBase.__str__
             o if let Some(r) = Ring::of(o) => {
                 let gens: Vec<String> = r.gens.iter().map(super::str_of).collect();

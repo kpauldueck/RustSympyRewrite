@@ -12,7 +12,7 @@ use crate::simplify::{SimplifyOptions, simplify_with};
 
 /// `piecewise_simplify(expr, **kwargs)`.
 pub fn piecewise_simplify(expr: &Expr, opts: &SimplifyOptions) -> Expr {
-    let expr = simplify_arguments(expr, opts);
+    let expr = piecewise_simplify_arguments(expr, opts);
     if !expr.is_cls(C::Piecewise) {
         return expr;
     }
@@ -25,7 +25,7 @@ pub fn piecewise_simplify(expr: &Expr, opts: &SimplifyOptions) -> Expr {
 }
 
 /// `piecewise_simplify_arguments(expr, **kwargs)`.
-fn simplify_arguments(expr: &Expr, opts: &SimplifyOptions) -> Expr {
+pub fn piecewise_simplify_arguments(expr: &Expr, opts: &SimplifyOptions) -> Expr {
     // simplify conditions
     let f1 = expr.arg(0).arg(1).free_symbols();
     let from_intervals = match f1.as_slice() {

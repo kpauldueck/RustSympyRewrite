@@ -81,7 +81,7 @@ fn dumx_remove(dumx: &mut [Vec<usize>], p0: usize) {
 }
 
 /// `transversal2coset(size, base, transversal)`.
-fn transversal2coset(size: usize, base: &[usize], tr: &[Vec<Af>]) -> Vec<Vec<Af>> {
+pub fn transversal2coset(size: usize, base: &[usize], tr: &[Vec<Af>]) -> Vec<Vec<Af>> {
     let id = vec![pm::identity(size)];
     let mut next = tr.iter();
     let mut a: Vec<Vec<Af>> = (0..size)

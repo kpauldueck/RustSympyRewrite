@@ -1267,8 +1267,26 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let func = sympify_expr(&func.expect("required"));
             Ok(Obj::Expr(RootSum::make(p, func, flag(auto, true))))
         }
-        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args),
+        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args)
+            .or_else(|args| ipolys(o, name, args)),
         o => interval_method(o, name, args),
+    }
+}
+
+/// The methods of `IPolys` that only call a function of `galoistools` and the
+/// like: SymPy's own source of them.
+fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
+    let source = name.starts_with("gf_")
+        || name.starts_with("dmp_gf_")
+        || matches!(name, "to_gf_dense" | "from_gf_dense" | "dup_zz_zassenhaus");
+    match class {
+        Some(class) if source => {
+            let f = super::dispatch::attribute(&class, name);
+            let pos = [o.clone()].into_iter().chain(args.pos).collect();
+            Ok(super::dispatch::call(&f, pos, args.kw))
+        }
+        _ => Err(args),
     }
 }
 

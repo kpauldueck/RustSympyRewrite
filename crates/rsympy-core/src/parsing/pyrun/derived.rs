@@ -1110,7 +1110,7 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         }
         (Native::CACHED | Native::MEMOIZE, []) => {
             given(1, &args);
-            Obj::Run(Rc::new(PyObj::Property(more(args.pos.remove(0)))))
+            Obj::Run(Rc::new(PyObj::Property(more(args.pos.remove(0)), None)))
         }
         (Native::CACHED | Native::MEMOIZE, [f]) => {
             given(1, &args);

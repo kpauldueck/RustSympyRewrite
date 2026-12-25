@@ -362,7 +362,7 @@ fn int_list<T: Into<Int>>(v: impl IntoIterator<Item = T>) -> Obj {
     Obj::list(ints(v))
 }
 
-fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
+pub(crate) fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
     Obj::Dict(Rc::new(std::cell::RefCell::new(pairs.into())))
 }
 
@@ -657,6 +657,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     {
         return Some(int(crate::combinatorics::coset::max_stack() as i64));
     }
+    if global(o) == Some("FactorCache") && name == "maxsize" {
+        return nt::global_method("FactorCache", name, Args::new(vec![], vec![]));
+    }
     if global(o) == Some("Sieve")
         && let Some(v) = super::core::sieve::shared_attribute(name)
     {
@@ -720,6 +723,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && i.is(super::routes_cse::UNEVALUATED)
     {
         return Some(super::routes_cse::unevaluated_free_symbols(i));
+    }
+    if let Obj::Inst(i) = o
+        && i.is(facts::NOT)
+        && name == "arg"
+    {
+        return items(&i.get("args")).first().cloned();
     }
     if let Obj::Inst(i) = o
         && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
@@ -805,6 +814,13 @@ pub(super) fn is_word(o: &Obj) -> bool {
 
 /// `o[i] = v`, if the object can do it.
 pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
+    if let Obj::Inst(d) = o
+        && d.is("sympy.diffgeom.diffgeom._deprecated_dict")
+    {
+        crate::ctx::warn_deprecated();
+        super::dispatch::set_subscript(&d.base(), i, v);
+        return true;
+    }
     if super::areas::set_subscript(o, i, v) {
         return true;
     }
@@ -1213,6 +1229,11 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
         return true;
     }
+    if let Obj::Inst(i) = o
+        && matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items")
+    {
+        return i.base().truthy();
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
@@ -1380,6 +1401,16 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        // _WildAbstract.__str__
+        Obj::Inst(i)
+            if i.path()
+                .starts_with("sympy.utilities.matchpy_connector.Wild") =>
+        {
+            match i.get("name") {
+                Obj::Str(name) => name.to_string(),
+                _ => unreachable!("its name is a text"),
+            }
+        }
         Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
             _ => not_ported("an EPath of no string"),
@@ -1389,7 +1420,18 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
-        Obj::Inst(i) if [facts::AND, facts::OR, facts::NOT].contains(&i.path()) => {
+        Obj::Inst(i)
+            if matches!(
+                &*i.class_name(),
+                "SymmetricPermutationGroup" | "Polyhedron" | "PermutationGroup"
+            ) =>
+        {
+            crate::printing::obj_from_py(o).py_str()
+        }
+        Obj::Inst(i)
+            if [facts::AND, facts::OR, facts::NOT, "sympy.core.logic.Logic"]
+                .contains(&i.path()) =>
+        {
             let args: Vec<String> = items(&i.get("args"))
                 .iter()
                 .map(|a| match a {
@@ -1417,6 +1459,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 })
                 .collect();
             format!("_IndexStructure({free}, {dum}, [{}])", types.join(", "))
+        }
+        Obj::Inst(i) if matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items") => {
+            format!("{}({})", i.class_name(), py_str(&i.base(), true))
         }
         o if let Some((text, _)) = facts::text_and_hash(o) => text,
         _ if global(o) == Some("Sieve") => super::core::sieve::shared_text(),
