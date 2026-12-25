@@ -371,7 +371,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         ("transform_variable", _) => expr(e.arg(2).clone()),
         ("free_symbols", _) => {
             let symbols = e.free_symbols().into_iter().map(expr).collect();
-            Obj::Set(std::rc::Rc::new(symbols))
+            Obj::set(symbols)
         }
         ("func", _) => crate::parsing::dispatch::object(e.info().path, true),
         ("as_integral", _) => expr(transforms::as_integral(e)),

@@ -93,7 +93,7 @@ fn int_items(o: &Obj) -> Vec<Int> {
 }
 
 fn set(v: Vec<Int>) -> Obj {
-    Obj::Set(Rc::new(ints(v)))
+    Obj::set(ints(v))
 }
 
 /// `sorted(rv)`, or `rv` if a generator is asked for.

@@ -172,7 +172,7 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
         ("PositionBra3D", "dual_class") => class_obj(C::PositionKet3D),
         ("XKet" | "PositionState3D" | "PxKet", "_operators_to_state") => {
             let ops = match &a.pos[0] {
-                Obj::Set(v) if v.len() == 1 => v[0].clone(),
+                Obj::Set(v) if v.len() == 1 => v.to_vec().remove(0),
                 // (the labels come in the order of a Python set)
                 Obj::Set(_) => not_ported("_lowercase_labels of a set"),
                 o => o.clone(),

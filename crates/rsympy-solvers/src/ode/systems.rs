@@ -1810,7 +1810,8 @@ pub fn dsolve_system(
 fn items(o: &Obj, what: &str) -> Vec<Expr> {
     match o {
         Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
-        Obj::Tuple(t) | Obj::Set(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Set(t) => t.iter().map(sympify_expr).collect(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
         o => not_ported(format!("{what} with a {}", type_name(o))),
     }

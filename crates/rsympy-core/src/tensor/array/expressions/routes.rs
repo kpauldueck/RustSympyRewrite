@@ -254,7 +254,7 @@ pub(crate) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .iter()
                 .map(|n| match n {
                     Name::One(e) => expr(e.clone()),
-                    Name::Set(v) => Obj::FrozenSet(std::rc::Rc::new(exprs(v))),
+                    Name::Set(v) => Obj::frozenset(exprs(v)),
                 })
                 .collect();
             Obj::tuple(vec![expr(x), Obj::tuple(names)])

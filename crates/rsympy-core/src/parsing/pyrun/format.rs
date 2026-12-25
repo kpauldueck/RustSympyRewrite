@@ -310,7 +310,7 @@ fn places(spec: &str) -> Option<i64> {
 }
 
 /// `format(o, spec)`, where `spec` is not empty.
-pub(super) fn format(o: &Obj, spec: &str) -> String {
+pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
     match o {
         Obj::Str(s) => {
             let parsed = Spec::parse(spec);

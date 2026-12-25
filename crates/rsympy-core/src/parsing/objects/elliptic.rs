@@ -506,7 +506,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
     }
     let v = match (i.is(CURVE), name) {
         (true, "minimal") => minimal(i),
-        (true, "points") => Obj::Set(Rc::new(points(i))),
+        (true, "points") => Obj::set(points(i)),
         (true, "torsion_points") => Obj::list(torsion_points(i)),
         (false, "order") => match order_of(i) {
             Some(n) => int(n),

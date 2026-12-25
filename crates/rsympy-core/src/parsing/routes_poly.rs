@@ -330,14 +330,14 @@ pub(super) fn getattr(e: &Expr, name: &str) -> Option<Obj> {
             } else {
                 p.free_symbols()
             };
-            Some(Obj::Set(Rc::new(v.into_iter().map(Obj::Expr).collect())))
+            Some(Obj::set(v.into_iter().map(Obj::Expr).collect()))
         }
-        "free_symbols_in_domain" => Some(Obj::Set(Rc::new(
+        "free_symbols_in_domain" => Some(Obj::set(
             p.free_symbols_in_domain()
                 .into_iter()
                 .map(Obj::Expr)
                 .collect(),
-        ))),
+        )),
         "func" => super::namespace::default_global(if p.pure { "PurePoly" } else { "Poly" })
             .map(Obj::Entry),
         "is_Poly" | "is_commutative" => b(true),

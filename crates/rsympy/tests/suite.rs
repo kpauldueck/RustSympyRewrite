@@ -240,12 +240,12 @@ fn encode(o: &Obj) -> Json {
         Obj::Tuple(t) => entry("tuple", Json::Array(items(t))),
         Obj::List(l) => entry("list", Json::Array(items(&l.borrow()))),
         Obj::Set(v) => {
-            let mut v = items(v);
+            let mut v = items(&v.to_vec());
             v.sort_by_cached_key(set_key);
             json!({ "set": v })
         }
         Obj::FrozenSet(v) => {
-            let mut v = items(v);
+            let mut v = items(&v.to_vec());
             v.sort_by_key(Json::to_string);
             json!({ "fset": v })
         }
