@@ -1,7 +1,7 @@
 //! The fields and operators of `sympy.diffgeom.diffgeom`: scalar and vector
 //! fields, forms, their products and derivatives.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use super::coords::{self, jacobian, node, symbols, sys_dim};
 use crate::add::add;
@@ -46,7 +46,7 @@ pub(crate) fn atoms(e: &Expr, classes: &[C]) -> Vec<Expr> {
 
 /// `set` of the systems of these fields, in first-seen order.
 fn systems(fields: &[Expr]) -> Vec<Expr> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     fields
         .iter()
         .map(|f| f.arg(0).clone())

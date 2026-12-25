@@ -3,8 +3,8 @@
 //! Ported from `sympy/core/power.py`. The `_eval_is_*` handlers live in
 //! [`handler`] at the bottom.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -38,8 +38,14 @@ pub(crate) fn clear_cache() {
 pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
     /// How many results are kept (SymPy's `SYMPY_CACHE_SIZE`).
     const SIZE: usize = 1000;
-    if !evaluate || !b.is_cls(C::ComplexRootOf) {
-        return new_pow(b, e, evaluate);
+    if !evaluate {
+        return new_pow(b, e, false);
+    }
+    if !b.is_cls(C::ComplexRootOf) {
+        let args = vec![b.clone(), e.clone()];
+        return crate::memo::call(crate::memo::Call::New(C::Pow), args, |args| {
+            new_pow(&args[0], &args[1], true)
+        });
     }
     let key = (b.clone(), e.clone());
     if let Some(p) = ROOT_POWERS.with_borrow(|c| c.get(&key).cloned()) {

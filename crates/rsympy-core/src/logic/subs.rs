@@ -1,8 +1,8 @@
 //! The `_eval_subs` methods of `And`, `Or` and `Xor`
 //! (`sympy/logic/boolalg.py`).
 
+use rsympy_num::HashSet;
 use std::cell::Cell;
-use std::collections::HashSet;
 
 use crate::error::{ErrorKind, SympyError, catch, raise, reraise};
 use crate::expr::Expr;

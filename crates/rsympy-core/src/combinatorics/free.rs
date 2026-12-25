@@ -5,8 +5,8 @@
 //! object, for the recordings of SymPy's tests tell one object from another
 //! that is equal to it.
 
+use rsympy_num::HashMap;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -325,7 +325,7 @@ impl Word {
 /// The items of a set, in the order they came. (Python's depends on the
 /// hash seed.)
 pub fn distinct(v: impl IntoIterator<Item = W>) -> Vec<W> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = rsympy_num::HashSet::default();
     v.into_iter().filter(|w| seen.insert(w.clone())).collect()
 }
 
@@ -577,7 +577,7 @@ impl<K: std::hash::Hash + Eq + Clone, V> Default for Dict<K, V> {
     fn default() -> Self {
         Dict {
             items: vec![],
-            place: HashMap::new(),
+            place: HashMap::default(),
         }
     }
 }

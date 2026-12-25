@@ -5,8 +5,8 @@
 //! taken apart here: where the generator stands is a stack of the blocks,
 //! loops, `try`s and `with`s around that `yield`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, SympyError, catch, not_ported, reraise};
@@ -76,7 +76,7 @@ pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
     let steps = Rc::new(RefCell::new(Steps {
         code: Code(scope),
         stack: vec![At::Block(body.to_vec(), 0)],
-        known: HashMap::new(),
+        known: HashMap::default(),
         returned: returned.clone(),
         _function: f.clone(),
     }));

@@ -63,6 +63,16 @@ pub fn add(args: Vec<Expr>) -> Expr {
 
 /// `Add(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Add.flatten`.
 pub fn add_with(args: Vec<Expr>, evaluate: bool) -> Expr {
+    if evaluate {
+        crate::memo::call(crate::memo::Call::New(C::Add), args, |args| {
+            new_add(args, true)
+        })
+    } else {
+        new_add(args, false)
+    }
+}
+
+fn new_add(args: Vec<Expr>, evaluate: bool) -> Expr {
     let obj = assoc_new(C::Add, args, evaluate, flatten);
     // Basic._constructor_postprocessor_mapping[Vector]
     if crate::vector::vector::needs_postprocessing(&obj) {
@@ -441,14 +451,14 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             // (SymPy iterates over the set difference, in hash order; the
             // terms are added up, so taking them in args order gives the
             // same sum.)
-            let self_set: std::collections::HashSet<&Expr> = args_self.iter().collect();
+            let self_set: rsympy_num::HashSet<&Expr> = args_self.iter().collect();
             let is_proper_subset = |old_args: &[Expr]| {
-                let old_set: std::collections::HashSet<&Expr> = old_args.iter().collect();
+                let old_set: rsympy_num::HashSet<&Expr> = old_args.iter().collect();
                 old_set.len() < self_set.len() && old_set.is_subset(&self_set)
             };
             let rest = |old_args: &[Expr]| -> Vec<Expr> {
-                let old_set: std::collections::HashSet<&Expr> = old_args.iter().collect();
-                let mut seen = std::collections::HashSet::new();
+                let old_set: rsympy_num::HashSet<&Expr> = old_args.iter().collect();
+                let mut seen = rsympy_num::HashSet::default();
                 args_self
                     .iter()
                     .filter(|s| !old_set.contains(s) && seen.insert(*s))

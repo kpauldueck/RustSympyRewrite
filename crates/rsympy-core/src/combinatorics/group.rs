@@ -1,7 +1,7 @@
 //! `combinatorics.perm_groups`: `PermutationGroup`.
 
+use rsympy_num::{HashMap, HashSet};
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use rsympy_ntheory::FactorOpts;
@@ -226,7 +226,7 @@ pub fn stabilizer(degree: usize, gens: &[P], alpha: usize) -> Vec<P> {
     }
     table[alpha] = Some((identity(degree), identity(degree)));
     let mut out: Vec<P> = Vec::new();
-    let mut known: HashSet<P> = HashSet::new();
+    let mut known: HashSet<P> = HashSet::default();
     let mut k = 0;
     while k < orb.len() {
         let b = orb[k];
@@ -509,7 +509,7 @@ impl Group {
             }
         }
         if dups {
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             gens.retain(|g| seen.insert(g.clone()));
         }
         if gens.len() > 1 {
@@ -668,7 +668,7 @@ impl Group {
         if let [g] = gens
             && pm::is_identity(g)
         {
-            let words = HashMap::from([(g.clone(), vec![g.clone()])]);
+            let words = HashMap::from_iter([(g.clone(), vec![g.clone()])]);
             return (base, gens.to_vec(), words);
         }
         let gens: Vec<P> = gens
@@ -694,7 +694,7 @@ impl Group {
         let mut i = base.len() as i64 - 1;
         'levels: while i >= 0 {
             let l = i as usize;
-            let mut db: HashMap<usize, P> = HashMap::new();
+            let mut db: HashMap<usize, P> = HashMap::default();
             for k in 0..tr[l].points.len() {
                 let beta = tr[l].points[k];
                 for j in 0..distr[l].len() {
@@ -756,7 +756,7 @@ impl Group {
             i -= 1;
         }
         let mut strong = gens.clone();
-        let mut words = HashMap::new();
+        let mut words = HashMap::default();
         for (h, word) in found {
             strong.push(h.clone());
             let word = (word.iter())
@@ -1331,7 +1331,7 @@ impl Group {
                 not_rep.push(b);
             }
         }
-        let mut first: HashMap<usize, usize> = HashMap::new();
+        let mut first: HashMap<usize, usize> = HashMap::default();
         Some(
             (0..n)
                 .map(|i| *first.entry(rep(i, &mut parents)).or_insert(i))
@@ -1386,7 +1386,7 @@ impl Group {
                 continue;
             }
             let block = self.minimal_block(&[0, x]).expect("transitive");
-            let mut numbers: HashMap<usize, usize> = HashMap::new();
+            let mut numbers: HashMap<usize, usize> = HashMap::default();
             let number: Vec<usize> = (block.iter())
                 .map(|&b| {
                     let n = numbers.len();
@@ -2087,7 +2087,7 @@ impl Group {
     }
 
     pub fn conjugacy_classes(&self) -> Vec<Vec<P>> {
-        let mut known: HashSet<P> = HashSet::from([self.identity()]);
+        let mut known: HashSet<P> = HashSet::from_iter([self.identity()]);
         let mut out = vec![vec![self.identity()]];
         for x in self.generate() {
             if !known.contains(&x) {

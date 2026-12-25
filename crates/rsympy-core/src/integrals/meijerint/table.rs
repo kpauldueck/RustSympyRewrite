@@ -3,7 +3,7 @@
 //! The formulas are in `generated_meijerint.rs`, encoded; each is parsed
 //! when a function of its type is looked up.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use super::gfun::meijerg;

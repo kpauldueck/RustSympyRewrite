@@ -51,6 +51,16 @@ impl PyRandom {
     /// `seed(a)` for an int `a`: the key is `abs(a)` split into 32-bit
     /// words, least significant first (`[0]` for 0).
     pub fn seed(&mut self, a: &Int) {
+        if a.is_zero() {
+            // (every fresh state begins with it)
+            static ZERO: std::sync::OnceLock<PyRandom> = std::sync::OnceLock::new();
+            self.clone_from(ZERO.get_or_init(|| {
+                let mut r = self.clone();
+                r.init_by_array(&[0]);
+                r
+            }));
+            return;
+        }
         let mut n = a.abs();
         let mut key = Vec::new();
         let mask = Int::from(0xffff_ffffu32);

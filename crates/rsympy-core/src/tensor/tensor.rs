@@ -4,8 +4,8 @@
 //! (`_index_structure`, `_free`, `_coeff`, ...) are its [`TensState`]. Like
 //! SymPy's, they play no part in comparing objects.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -53,7 +53,7 @@ struct DummyNames(HashMap<Expr, i64>);
 
 impl DummyNames {
     fn new<'a>(free: impl IntoIterator<Item = &'a Expr>) -> DummyNames {
-        let mut cdt: HashMap<Expr, i64> = HashMap::new();
+        let mut cdt: HashMap<Expr, i64> = HashMap::default();
         // start higher than the free indices that have the name of a dummy
         for index in free {
             let typ = index_type(index);
@@ -149,7 +149,7 @@ impl IndexStructure {
             return (vec![(i.clone(), 0)], vec![]);
         }
         let mut is_free = vec![true; indices.len()];
-        let mut index_dict: HashMap<(&str, &Expr), (bool, usize)> = HashMap::new();
+        let mut index_dict: HashMap<(&str, &Expr), (bool, usize)> = HashMap::default();
         let mut dum = vec![];
         for (i, index) in indices.iter().enumerate() {
             let key = (index_name(index), index_type(index));
@@ -352,7 +352,7 @@ struct Manager {
 
 impl Manager {
     fn new() -> Manager {
-        let mut comm = vec![HashMap::new(); 3];
+        let mut comm = vec![HashMap::default(); 3];
         for i in 0..3 {
             comm[0].insert(i, Some(0));
             comm[i].insert(0, Some(0));
@@ -371,7 +371,7 @@ impl Manager {
             return n;
         }
         let n = self.comm.len();
-        self.comm.push(HashMap::from([(0, Some(0))]));
+        self.comm.push(HashMap::from_iter([(0, Some(0))]));
         self.comm[0].insert(n, Some(0));
         self.symbols.push(i.clone());
         n
@@ -1759,7 +1759,7 @@ pub(crate) fn contract_indices(mut args: Vec<Expr>, replace: bool) -> Contracted
     let (mut indices, mut free, mut dummy_data) = indices_to_free_dum(&args_indices);
     if replace && !dummy_data.is_empty() {
         let mut replacements: Vec<Repl> = args.iter().map(|_| PyDict::new()).collect();
-        let mut cdt: HashMap<Expr, usize> = HashMap::new();
+        let mut cdt: HashMap<Expr, usize> = HashMap::default();
         for (old, pos1cov, pos1contra, ..) in &dummy_data {
             let typ = index_type(old);
             let n = cdt.entry(typ.clone()).or_insert(0);

@@ -1,6 +1,6 @@
 //! `sympy.strategies.rl`: rules for SymPy objects.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::rc::Rc;
 
 use crate::compare::py_sort_by;

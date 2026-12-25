@@ -5,7 +5,7 @@
 //! A Python tuple passed as a signature or as a call argument is a `Tuple`
 //! here, which is what `sympify` makes of it.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
@@ -53,7 +53,7 @@ fn tuple(args: Vec<Expr>) -> Expr {
 /// `Lambda._check_signature(sig)`.
 fn check_signature(sig: &Expr) {
     // (a set: only membership is asked)
-    let mut syms: HashSet<Expr> = HashSet::new();
+    let mut syms: HashSet<Expr> = HashSet::default();
 
     fn rcheck(args: &[Expr], syms: &mut HashSet<Expr>) {
         for a in args {

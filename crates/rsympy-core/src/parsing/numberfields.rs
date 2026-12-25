@@ -2,8 +2,8 @@
 //! ideals and `AlgIntPowers`, as SymPy's tests see them, and the functions
 //! around them.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::{Int, Rational};

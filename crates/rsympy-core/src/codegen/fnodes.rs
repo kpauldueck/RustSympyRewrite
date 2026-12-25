@@ -182,7 +182,7 @@ pub(crate) fn is_literal(cls: C) -> bool {
 pub fn literal(cls: C, num: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
     let x = calls::new_float(num, dps, precision);
     match x.as_float() {
-        Some((m, prec)) => Expr::make(cls, Data::Float(m.clone(), prec), vec![]),
+        Some((m, prec)) => Expr::make(cls, Data::Float(Box::new((m.clone(), prec))), vec![]),
         // nan and the infinities
         None => x,
     }
@@ -192,7 +192,7 @@ pub fn literal(cls: C, num: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> E
 pub(crate) fn plain_float(e: &Expr) -> Expr {
     match e.as_float() {
         Some((m, prec)) if is_literal(e.cls()) => {
-            Expr::make(C::Float, Data::Float(m.clone(), prec), vec![])
+            Expr::make(C::Float, Data::Float(Box::new((m.clone(), prec))), vec![])
         }
         _ => e.clone(),
     }

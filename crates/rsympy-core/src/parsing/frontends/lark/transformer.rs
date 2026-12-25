@@ -1,7 +1,7 @@
 //! `sympy.parsing.latex.lark.transformer.TransformToSymPyExpr`: from the
 //! parse tree to SymPy objects.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use super::Token;
 use super::forest::Node;
@@ -116,7 +116,7 @@ fn unpack<const N: usize>(value: &Value) -> [Value; N] {
 
 /// `TransformToSymPyExpr().transform(tree)`.
 pub(super) fn transform(tree: &Node) -> Value {
-    let mut names = [HashSet::new(), HashSet::new()];
+    let mut names = [HashSet::default(), HashSet::default()];
     symbol_tokens(tree, &mut names);
     if !names[0].is_disjoint(&names[1]) {
         // Their names are Tokens of different types, which are not equal, so

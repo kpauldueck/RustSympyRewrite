@@ -5,8 +5,8 @@
 //! It is built from `generated_units.rs` on first use, once for each thread,
 //! and lives until [`reset`]: like SymPy's, it outlasts `ctx::reset`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::expr::{AttrValue, Expr};
@@ -207,7 +207,7 @@ impl State {
                 .into_iter()
                 .map(|(e, maps)| (e.address(), (e, maps)))
                 .collect(),
-            prefixed: HashMap::new(),
+            prefixed: HashMap::default(),
             prefixes: prefixes(table::PREFIXES),
             binary_prefixes: prefixes(table::BIN_PREFIXES),
             quantities,
@@ -269,7 +269,7 @@ pub(super) fn named_quantities() -> Vec<(&'static str, Expr)> {
 pub fn unit(text: &str) -> Option<Expr> {
     match name(text)? {
         Name::Quantity(q) => Some(with(|s| s.quantities[q].clone())),
-        Name::Dimension(d) => Some(own(&parse(d), &HashMap::new())),
+        Name::Dimension(d) => Some(own(&parse(d), &HashMap::default())),
         Name::Prefix(p) => with(|s| {
             let mut all = s.prefixes.iter().chain(&s.binary_prefixes);
             all.find(|(_, e)| e.arg(0).name() == Some(p))

@@ -1,7 +1,7 @@
 //! `sympy.strategies.branch`: rules that give any number of results, as
 //! Python generators do.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::fmt::Display;
 use std::hash::Hash;
 use std::iter;
@@ -36,7 +36,7 @@ pub fn identity<T: Clone + 'static>() -> BRule<T> {
 pub fn exhaust<T: Clone + Hash + Eq + 'static>(brl: BRule<T>) -> BRule<T> {
     fn go<T: Clone + Hash + Eq + 'static>(brl: BRule<T>, expr: T) -> Results<T> {
         lazy(move || {
-            let mut seen = HashSet::from([expr.clone()]);
+            let mut seen = HashSet::from_iter([expr.clone()]);
             let mut results = brl(&expr);
             let mut below: Results<T> = Box::new(iter::empty());
             let mut done = false;
@@ -106,7 +106,7 @@ pub fn debug<T: Clone + PartialEq + Display + 'static>(
 pub fn multiplex<T: Clone + Hash + Eq + 'static>(brules: Vec<BRule<T>>) -> BRule<T> {
     Rc::new(move |expr| {
         let expr = expr.clone();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         Box::new(
             brules
                 .clone()

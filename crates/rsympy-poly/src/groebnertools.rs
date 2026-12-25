@@ -5,8 +5,8 @@
 //! order of the hash table. A reduced Groebner basis over a field is unique,
 //! so that order does not show; here it is the order of insertion.
 
+use rsympy_num::HashMap;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::config::query;

@@ -1,7 +1,7 @@
 //! `substitute_dummies`: a canonical choice of the summation indices, and
 //! `PermutationOperator`.
 
-use std::collections::{HashMap, HashSet};
+use rsympy_num::{HashMap, HashSet};
 
 use crate::add::add;
 use crate::basic::{Pattern, SubsArgs, atoms, has, subs};
@@ -162,7 +162,7 @@ fn dummy_key_lt(a: &DummyKey, b: &DummyKey) -> bool {
 }
 
 fn has_dups<T: std::hash::Hash + Eq>(items: impl IntoIterator<Item = T>) -> bool {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     items.into_iter().any(|i| !seen.insert(i))
 }
 

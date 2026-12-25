@@ -1,7 +1,7 @@
 //! What the single-variable distributions of `crv_types` and `drv_types`
 //! share: a table from each class to its formulas.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 use std::sync::LazyLock;
 
 use super::value::V;

@@ -61,7 +61,7 @@ impl Expr {
     /// essentially solved for its wilds, even when that makes the values
     /// more complicated than `self`.
     pub fn match_with(&self, pattern: &Expr, old: bool) -> Option<Repl> {
-        matches(pattern, self, None, old)
+        crate::memo::matched(pattern, self, old, || matches(pattern, self, None, old))
     }
 
     /// `self.matches(expr)`: `expr.match(self)`.

@@ -7,8 +7,8 @@
 //! else than SymPy did. When a function lands, its placeholder and its
 //! recorded answers go, and the vectors keep checking the results.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;

@@ -546,7 +546,7 @@ impl FpSubgroup {
         } else {
             g.clone()
         };
-        let mut known = std::collections::HashMap::new();
+        let mut known = rsympy_num::HashMap::default();
         self.breaks(&g, &words, &mut known)
     }
 
@@ -560,12 +560,7 @@ impl FpSubgroup {
             .any(|m| matches!(m, MinWord::Pair(a, s) if *a == r && free::power_of(&p, s)))
     }
 
-    fn breaks(
-        &self,
-        w: &W,
-        words: &[MinWord],
-        known: &mut std::collections::HashMap<W, bool>,
-    ) -> bool {
+    fn breaks(&self, w: &W, words: &[MinWord], known: &mut rsympy_num::HashMap<W, bool>) -> bool {
         let n = w.len() as i64;
         if n == 0 {
             return true;
@@ -662,7 +657,7 @@ pub struct Presentation {
 }
 
 fn same_set(a: &[W], b: &[W]) -> bool {
-    use std::collections::HashSet;
+    use rsympy_num::HashSet;
     a.iter().collect::<HashSet<_>>() == b.iter().collect::<HashSet<_>>()
 }
 

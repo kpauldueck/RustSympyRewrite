@@ -573,7 +573,7 @@ pub fn length(P: &V, Q: &V, D: &V) -> usize {
         p = &p * &q;
         q = &q * &q;
     }
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = rsympy_num::HashSet::default();
     while seen.insert((p.clone(), q.clone())) {
         let a = floor(&p, &q, &d, negative);
         p = &(&a * &q) - &p;

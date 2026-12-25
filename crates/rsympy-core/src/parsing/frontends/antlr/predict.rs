@@ -4,7 +4,8 @@
 //! First without looking at what called the rule (SLL), and if that finds a
 //! conflict, again with the whole stack (full LL).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use rsympy_num::{HashMap, HashSet};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use super::atn::{Atn, BLOCK_END, EOF, EPSILON, Edge, STAR_LOOP_ENTRY, Transition};
@@ -159,7 +160,7 @@ impl Configs {
 
     /// `PredictionMode.getConflictingAltSubsets`
     fn alt_subsets(&self) -> Vec<BTreeSet<u32>> {
-        let mut at = HashMap::new();
+        let mut at = HashMap::default();
         let mut out: Vec<BTreeSet<u32>> = Vec::new();
         for c in &self.list {
             let i = *at.entry((c.state, c.context)).or_insert_with(|| {
@@ -176,7 +177,7 @@ impl Configs {
         if self.list.iter().all(|c| atn.states[c.state].is_stop()) {
             return true;
         }
-        let mut alts: HashMap<usize, BTreeSet<u32>> = HashMap::new();
+        let mut alts: HashMap<usize, BTreeSet<u32>> = HashMap::default();
         for c in &self.list {
             alts.entry(c.state).or_default().insert(c.alt);
         }
@@ -369,7 +370,7 @@ impl Parser {
             predicates: None,
             needs_full: accept.is_some_and(|a| a.1),
             configs: Rc::new(configs),
-            edges: HashMap::new(),
+            edges: HashMap::default(),
         };
         if state.accept && state.configs.has_semantic {
             // `predicateDFAState`
@@ -456,7 +457,7 @@ impl Parser {
             };
             let mut closure = Closure {
                 configs: &mut configs,
-                busy: HashSet::new(),
+                busy: HashSet::default(),
                 collect: true,
                 eof_is_epsilon: false,
                 precedence_rule,
@@ -516,7 +517,7 @@ impl Parser {
             let mut reach = Configs::new(full);
             let mut closure = Closure {
                 configs: &mut reach,
-                busy: HashSet::new(),
+                busy: HashSet::default(),
                 collect: false,
                 eof_is_epsilon: t == EOF,
                 precedence_rule,
@@ -550,7 +551,7 @@ impl Parser {
     /// `applyPrecedenceFilter`
     fn precedence_filter(&mut self, configs: Configs) -> Configs {
         let level = self.precedence();
-        let mut from_first = HashMap::new();
+        let mut from_first = HashMap::default();
         let mut out = Configs::new(configs.full);
         for c in configs.list.iter().filter(|c| c.alt == 1) {
             // `evalPrecedence`: what holds is dropped, what does not makes
@@ -726,8 +727,8 @@ impl Parser {
             s,
             context,
             &mut look,
-            &mut HashSet::new(),
-            &mut HashSet::new(),
+            &mut HashSet::default(),
+            &mut HashSet::default(),
         );
         look
     }

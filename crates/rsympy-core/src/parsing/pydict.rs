@@ -3,12 +3,11 @@
 //! [`PyDict`] reads as the `Vec` of its pairs; [`PyDict::position`] and
 //! [`PyDict::put`] find a key without looking at every one.
 
+use rsympy_num::{FxHasher, HashMap};
 use std::cell::RefCell;
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 
-use crate::expr::FxHasher;
 use crate::generated::{ClassId as C, Tag};
 
 use super::eval::py_eq;
@@ -21,7 +20,7 @@ pub(super) const SMALL: usize = 8;
 
 #[derive(Default)]
 pub(super) struct Index {
-    by_hash: HashMap<u64, Vec<u32>, BuildHasherDefault<FxHasher>>,
+    by_hash: HashMap<u64, Vec<u32>>,
     /// The places of the keys without a [`hash_of`].
     others: Vec<u32>,
 }

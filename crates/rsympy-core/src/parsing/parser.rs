@@ -1619,6 +1619,11 @@ pub fn parse_module(s: &str) -> N {
 
 /// The tree `eval(s)` compiles: an `Expression`.
 pub fn parse_eval(s: &str) -> N {
+    super::quick::parse(s).unwrap_or_else(|| parse_eval_fully(s))
+}
+
+/// [`parse_eval`] by CPython's grammar.
+pub(super) fn parse_eval_fully(s: &str) -> N {
     check_source(s);
     // builtin_eval_impl skips leading spaces and tabs.
     parse(s.trim_start_matches([' ', '\t']), Start::Eval)

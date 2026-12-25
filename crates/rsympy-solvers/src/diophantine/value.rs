@@ -374,7 +374,7 @@ pub fn range(a: i64, b: &V) -> impl Iterator<Item = V> {
 pub struct TupleSet {
     /// In insertion order.
     items: Vec<Obj>,
-    index: std::collections::HashMap<Vec<Expr>, usize>,
+    index: rsympy_num::HashMap<Vec<Expr>, usize>,
     /// `so->table`: positions in `items`, with their hashes.
     table: Vec<Option<(usize, u64)>>,
     /// Whether every tuple has a hash that does not depend on the seed.

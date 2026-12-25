@@ -22,9 +22,9 @@
 //! state lasts for one event (until [`reset`]), since a number means the same
 //! object in all of its texts.
 
+use rsympy_num::{HashMap, HashSet};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 

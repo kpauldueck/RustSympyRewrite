@@ -32,7 +32,7 @@ pub mod spherical;
 pub mod taylor;
 pub mod zetas;
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::pynum::N;
@@ -162,7 +162,7 @@ pub(crate) fn fresh_name(name: &str, exprs: &[impl std::borrow::Borrow<Expr>]) -
         }
         e.args().iter().for_each(|a| collect(a, names));
     }
-    let mut names = HashSet::new();
+    let mut names = HashSet::default();
     exprs.iter().for_each(|e| collect(e.borrow(), &mut names));
     // numbered_string_incr
     let mut x = name.to_string();

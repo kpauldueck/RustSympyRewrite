@@ -10,7 +10,7 @@
 //! as vectors in first-seen order, because the iteration order of a Python
 //! set of expressions depends on the hash seed.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::sync::Arc;
 
 use crate::compare::{SortKey, default_sort_key, nodes, ordered_with};
@@ -217,7 +217,7 @@ fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
 /// `_ncsplit(expr)` in `AssocOp._has_matcher`: the commutative args (a
 /// set) and the others, in order.
 fn ncsplit(expr: &Expr) -> (HashSet<Expr>, Vec<Expr>) {
-    let mut c = HashSet::new();
+    let mut c = HashSet::default();
     let mut nc = Vec::new();
     for arg in expr.args() {
         if arg.is_commutative() == Some(true) {
@@ -263,7 +263,7 @@ fn has_matcher(pattern: &Expr, expr: &Expr) -> bool {
 /// types, those without args. A set in SymPy; here in preorder, each once.
 pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
     let nodes = preorder_traversal(expr, Keys::None);
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut out = Vec::new();
     if !types.is_empty() {
         let types2: Vec<Pattern> = types
