@@ -349,7 +349,7 @@ fn pslq_with(
     let done = match prec {
         _ if !small => None,
         ..180 => Small::<3>::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)),
-        ..240 => Small::<4>::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)),
+        180..240 => Small::<4>::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)),
         _ => None,
     };
     if let Some(done) = done {
