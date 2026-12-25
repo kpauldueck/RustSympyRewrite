@@ -683,7 +683,7 @@ fn rem_u64(words: &[dashu_int::Word], m: u64) -> u64 {
     if m <= u64::from(u32::MAX) && bits == 64 {
         // two steps of 32 bits are cheaper than a division of 128 bits
         return words.iter().rev().fold(0, |r, &w| {
-            let w = u64::from(w);
+            let w = u128::from(w) as u64;
             let r = ((r << 32) | (w >> 32)) % m;
             ((r << 32) | (w & 0xffff_ffff)) % m
         });

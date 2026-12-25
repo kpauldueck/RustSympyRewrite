@@ -188,7 +188,7 @@ fn ei_taylor(x: &Int, prec: i64) -> Int {
     let (mut s, mut t) = (x.clone(), x.clone());
     let mut k = 2;
     while !t.is_zero() {
-        t = fdivi(&mul_sh(&t, &x, prec), k);
+        t = fdivi(&mul_sh(&t, x, prec), k);
         s = &s + &fdivi(&t, k);
         k += 1;
     }

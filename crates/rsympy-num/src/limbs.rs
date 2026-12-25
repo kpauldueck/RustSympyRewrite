@@ -141,10 +141,10 @@ impl Words {
         let (by, bit) = ((n / 64) as usize, n % 64);
         let mut out = [0; MOST * 2 + 4];
         let len = self.len.saturating_sub(by);
-        for i in 0..len {
+        for (i, o) in out.iter_mut().enumerate().take(len) {
             let high = self.words.get(i + by + 1).copied().unwrap_or(0);
             let wide = u128::from(high) << 64 | u128::from(self.words[i + by]);
-            out[i] = (wide >> bit) as u64;
+            *o = (wide >> bit) as u64;
         }
         out[0] |= 1;
         let len = out.iter().rposition(|w| *w != 0).map_or(0, |i| i + 1);

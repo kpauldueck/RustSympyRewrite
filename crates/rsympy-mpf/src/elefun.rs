@@ -374,7 +374,7 @@ pub fn agm_fixed(a: &Int, b: &Int, _prec: i64) -> Int {
 /// `log_agm(x, prec)`: `-log(x)` for `0 < x < 1` (Sasaki-Kanada).
 pub fn log_agm(x: &Int, prec: i64) -> Int {
     let one = shl(&Int::ONE, prec);
-    let x2 = mul_sh(&x, &x, prec);
+    let x2 = mul_sh(x, x, prec);
     // Compute jtheta2(x)**2
     let mut s = x2.clone();
     let mut a = x2.clone();
@@ -1056,7 +1056,7 @@ pub fn exp_basecase(x: &Int, prec: i64) -> Int {
     let mut s0 = shl(&Int::ONE, prec);
     let mut s1 = s0.clone();
     let mut k = 2i64;
-    let x2 = mul_sh(&x, &x, prec);
+    let x2 = mul_sh(x, x, prec);
     let mut a = x2.clone();
     while !a.is_zero() {
         a = floordiv(&a, &Int::from(k));
@@ -1067,7 +1067,7 @@ pub fn exp_basecase(x: &Int, prec: i64) -> Int {
         k += 1;
         a = mul_sh(&a, &x2, prec);
     }
-    s1 = mul_sh(&s1, &x, prec);
+    s1 = mul_sh(&s1, x, prec);
     let mut s = &s0 + &s1;
     let u = r;
     while r != 0 {
