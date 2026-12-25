@@ -12,6 +12,7 @@
 //! - Exceptions unwind as in the expression core ([`error`]).
 
 pub mod config;
+mod coprime;
 pub mod densearith;
 pub mod densebasic;
 pub mod densetools;

@@ -1,0 +1,168 @@
+//! A quick proof that two polynomials over ZZ in several variables have no
+//! common divisor but a number.
+//!
+//! A common divisor that contains `x` keeps its degree in `x` if the other
+//! variables are replaced by numbers modulo a prime, as long as the leading
+//! coefficient of one of the two does not vanish. So if the images have no
+//! common divisor for every variable, nor do the polynomials.
+
+use rsympy_num::Int;
+
+use crate::el::El;
+use crate::rings::PolyElem;
+use crate::zp::{Zp, strip};
+
+const P: u64 = (1 << 31) - 1;
+
+/// Whether `f` and `g` are known to have only numbers as common divisors.
+pub(crate) fn coprime(f: &PolyElem, g: &PolyElem) -> bool {
+    let n = f.ring.ngens();
+    let zp = Zp::new(&Int::from(P)).expect("a small prime");
+    let (Some(f), Some(g)) = (Image::new(f, &zp), Image::new(g, &zp)) else {
+        return false;
+    };
+    (0..n)
+        .filter(|&x| f.degree[x] > 0 && g.degree[x] > 0)
+        .all(|x| {
+            let (a, b) = (f.only(x, &zp), g.only(x, &zp));
+            a.len().max(1) - 1 == f.degree[x] && !b.is_empty() && zp.gcd(&a, &b).len() == 1
+        })
+}
+
+/// The terms of a polynomial at one point modulo the prime.
+struct Image<'a> {
+    terms: Vec<(&'a [i64], u64)>,
+    degree: Vec<usize>,
+    /// The powers of the inverse of each variable's value.
+    inverse: Vec<Vec<u64>>,
+}
+
+impl Image<'_> {
+    fn new<'a>(f: &'a PolyElem, zp: &Zp) -> Option<Image<'a>> {
+        let n = f.ring.ngens();
+        let mut degree = vec![0; n];
+        for m in f.d.keys() {
+            for (d, e) in degree.iter_mut().zip(m) {
+                *d = (*d).max(usize::try_from(*e).ok()?);
+            }
+        }
+        // (high powers are left to the plain way)
+        if degree.iter().any(|d| *d > 200) {
+            return None;
+        }
+        let powers = |a: u64, d: usize| -> Vec<u64> {
+            std::iter::successors(Some(1), |b| Some(zp.times(*b, a)))
+                .take(d + 1)
+                .collect()
+        };
+        // any numbers will do
+        let value = |i: usize| 2 + (i as u64 + 1) * 0x2545_F491 % (P - 2);
+        let at: Vec<_> = (0..n).map(|i| powers(value(i), degree[i])).collect();
+        let inverse = (0..n)
+            .map(|i| {
+                let d = degree[i];
+                if d == 0 {
+                    vec![1]
+                } else {
+                    powers(zp.inv(value(i)), d)
+                }
+            })
+            .collect();
+        let p = Int::from(P);
+        let mut terms = Vec::with_capacity(f.d.len());
+        for (m, c) in f.d.iter() {
+            let El::Int(c) = c else {
+                return None;
+            };
+            let mut c = match c.as_i64() {
+                Some(c) => c.rem_euclid(P as i64) as u64,
+                None => c.py_mod(&p).ok()?.as_u64()?,
+            };
+            for (e, at) in m.iter().zip(&at) {
+                if *e > 0 {
+                    c = zp.times(c, at[*e as usize]);
+                }
+            }
+            terms.push((&m[..], c));
+        }
+        Some(Image {
+            terms,
+            degree,
+            inverse,
+        })
+    }
+
+    /// The image in which `x` stays a variable: coefficients from the
+    /// leading one down.
+    fn only(&self, x: usize, zp: &Zp) -> Vec<u64> {
+        let d = self.degree[x];
+        let mut out = vec![0; d + 1];
+        for (m, c) in &self.terms {
+            let to = &mut out[d - m[x] as usize];
+            *to = (*to + zp.times(*c, self.inverse[x][m[x] as usize])) % P;
+        }
+        strip(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::Dom;
+    use crate::el::{Name, Obj};
+    use crate::orderings::Order;
+    use crate::rings::PolyRing;
+
+    #[test]
+    fn like_the_gcd() {
+        let ring = PolyRing::new(
+            ["x", "y", "z"].map(|s| Obj::new(Name(s.into()))).to_vec(),
+            Dom::ZZ,
+            Order::Lex,
+        );
+        let mut seed = 9_u64;
+        let mut next = |n: u64| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) % n
+        };
+        let mut poly = |terms: u64, degree: u64| {
+            let term = |_| {
+                let m = (0..3).map(|_| next(degree) as i64).collect();
+                (m, El::Int(Int::from(next(9) as i64 - 4)))
+            };
+            let terms: Vec<_> = (0..terms).map(term).collect();
+            ring.from_terms(terms)
+        };
+        let (mut yes, mut no) = (0, 0);
+        for round in 0..600 {
+            let (mut f, mut g) = (poly(4, 3), poly(4, 3));
+            if round % 2 == 0 {
+                let h = poly(2, 2);
+                (f, g) = (f.mul(&h), g.mul(&h));
+            }
+            if f.is_zero() || g.is_zero() {
+                continue;
+            }
+            let numbers_only = f.cofactors(&g).0.is_ground();
+            let found = coprime(&f, &g);
+            if found {
+                // the same terms in the same order, but for the sign
+                let (_, p, q) = f.cofactors(&g);
+                let list = |f: &PolyElem| {
+                    f.d.iter()
+                        .map(|(m, c)| (m.clone(), c.clone()))
+                        .collect::<Vec<_>>()
+                };
+                let same =
+                    |a: &PolyElem, b: &PolyElem| list(a) == list(b) || list(a) == list(&b.neg());
+                let (a, b) = f.without_gcd(&g);
+                assert!(same(&a, &p) && same(&b, &q), "{f:?} {g:?}");
+            }
+            assert!(!found || numbers_only);
+            *(if numbers_only { &mut yes } else { &mut no }) += 1;
+            // (at this point almost never missed)
+            assert_eq!(found, numbers_only);
+        }
+        assert!(yes > 100 && no > 100, "{yes} {no}");
+    }
+}

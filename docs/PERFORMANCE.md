@@ -62,6 +62,12 @@ subtree that need not run.
   table costs memory that no two processes share, and time at every start,
   because the system has to fill it in. So tables of names hold each text once
   and numbers of texts.
+- **Linear systems with letters** (`without_fractions` in `polys/solvers.rs`):
+  the reduced row echelon form over a field of fractions is computed with
+  polynomials and exact division; fractions are made once, at the end. Systems
+  with many zeros go the old way.
+- **Cancelling** (`rsympy-poly/coprime.rs`): a fraction whose parts have
+  nothing in common is recognised from values modulo a prime, without a gcd.
 - **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
   steps of `_det_bareiss` are done in the ring of the entries, or from the
   minors of the first columns if there are many symbols. The one case where
