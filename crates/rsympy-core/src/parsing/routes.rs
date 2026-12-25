@@ -2055,6 +2055,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let get = || super::dispatch::attribute(o, name);
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
+            [Obj::Lambda(_), Obj::Str(name)] if &**name == "__mro__" => Obj::Bool(false),
             [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
             [Obj::Inst(i), Obj::Str(name)]
                 if &**name == "__call__"

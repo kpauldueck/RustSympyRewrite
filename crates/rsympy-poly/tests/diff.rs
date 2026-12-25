@@ -423,6 +423,7 @@ fn dense(name: &str, x: &Args) -> Value {
         "qq_collins_resultant" => et::dmp_qq_collins_resultant(&x.p(0), &x.p(1), u, k).enc(),
         "primitive_prs" => et::dup_primitive_prs(&x.p(0), &x.p(1), k).enc(),
         "euclidean_prs" => et::dup_euclidean_prs(&x.p(0), &x.p(1), k).enc(),
+        "sqf_p" if u == 0 => sq::dup_sqf_p(&x.p(0), k).enc(),
         "sqf_p" => sq::dmp_sqf_p(&x.p(0), u, k).enc(),
         "sqf_part" => sq::dmp_sqf_part(&x.p(0), u, k).enc(),
         "sqf_list" => sq::dmp_sqf_list(&x.p(0), u, k, x.b(1)).enc(),

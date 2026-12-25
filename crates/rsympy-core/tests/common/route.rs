@@ -54,6 +54,8 @@ pub fn to_value(o: &Obj) -> Value {
                 .map(|(k, x)| (to_value(k), to_value(x)))
                 .collect(),
         ),
+        // (what a class holds that nothing is known of: not ported)
+        Obj::Py(p) if p.class() == "builtins.object" => Value::Str(p.text()),
         o => panic!("the answer {o:?}"),
     }
 }
