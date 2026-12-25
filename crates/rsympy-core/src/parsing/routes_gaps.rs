@@ -437,6 +437,11 @@ fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Ar
         [o @ (Obj::List(_) | Obj::Tuple(_))] => {
             SubsArgs::Sequence(items(o, "subs").iter().map(old_new).collect())
         }
+        // (`d.items()`, a generator)
+        [o @ (Obj::Iter(_) | Obj::Run(_) | Obj::Inst(_))] => {
+            SubsArgs::Sequence(dispatch::iterate(o).iter().map(old_new).collect())
+        }
+        [Obj::Set(_) | Obj::FrozenSet(_)] => not_ported("simultaneous subs with a set"),
         _ => return Err(args),
     };
     Ok(expr(basic::subs_with_hints(e, pairs, simultaneous, hack2)))

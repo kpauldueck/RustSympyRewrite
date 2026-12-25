@@ -1661,6 +1661,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         }
         return matobj::eq(a, b);
     }
+    if let Some(v) = super::core::views::same_set(a, b) {
+        return v;
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::eq(a, b);
     }
@@ -1803,6 +1806,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                         && y.1 == "__str__"
                         && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
                             if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
+                }
+                // (what one function class inherits, such as `f.args`)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == y.1
+                        && matches!(&x.0, Obj::UndefFunction(_))
+                        && matches!(&y.0, Obj::UndefFunction(_))
+                        && py_eq(&x.0, &y.0) =>
                 {
                     true
                 }

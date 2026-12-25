@@ -9,7 +9,7 @@ use crate::error::ErrorKind;
 use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{self, Args};
+use crate::parsing::eval::{self, Args, py_eq};
 use crate::parsing::instance::{self, Instance};
 use crate::parsing::pydict::PyDict;
 use crate::parsing::pyobj::Obj;
@@ -159,6 +159,20 @@ pub(in crate::parsing) fn set_operation(op: Kind, a: &Obj, b: &Obj) -> Option<Ob
     }
     let set = |o: &Obj| eval::new_set(dispatch::iterate(o));
     Some(eval::binop(op, &set(a), &set(b)))
+}
+
+/// `a == b` where one of them is what `dict.keys()` or `dict.items()` gives and
+/// the other is that or a set.
+pub(in crate::parsing) fn same_set(a: &Obj, b: &Obj) -> Option<bool> {
+    let view = |o: &Obj| matches!(o, Obj::Inst(i) if i.is(KEYS) || i.is(ITEMS));
+    let set = |o: &Obj| view(o) || matches!(o, Obj::Set(_) | Obj::FrozenSet(_));
+    if !(view(a) && set(b) || set(a) && view(b)) {
+        return None;
+    }
+    let (x, y) = (dispatch::iterate(a), dispatch::iterate(b));
+    // (mostly they have the same order)
+    let same = |(i, v): (usize, &Obj)| py_eq(v, &y[i]) || y.iter().any(|w| py_eq(v, w));
+    Some(x.len() == y.len() && x.iter().enumerate().all(same))
 }
 
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
