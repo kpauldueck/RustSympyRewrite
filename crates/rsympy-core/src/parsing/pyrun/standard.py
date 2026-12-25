@@ -755,9 +755,10 @@ def _dataclass_made(cls, init, repr_, eq, order, frozen, kw_only):
     for base in reversed(cls.__mro__[1:]):
         for f in getattr(base, "__dataclass_fields__", {}).values():
             found[f.name] = f
-    own = cls.__dict__.get("__annotations__", {})
+    mine = cls.__dict__
+    own = mine["__annotations__"] if "__annotations__" in mine else {}
     for name in own:
-        default = cls.__dict__.get(name, _MISSING)
+        default = mine[name] if name in mine else _MISSING
         if isinstance(default, Field):
             f = default
             if f.default is _MISSING:

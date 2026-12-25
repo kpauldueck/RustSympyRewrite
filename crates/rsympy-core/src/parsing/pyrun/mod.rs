@@ -30,7 +30,7 @@ pub(crate) mod values;
 pub(super) mod warns;
 
 pub(crate) use classes::singleton;
-pub(in crate::parsing) use methods::has_number_method;
+pub(in crate::parsing) use methods::{has_number_method, made_from};
 pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 /// The value behind an object whose class derives from one of Python's.
@@ -2873,9 +2873,27 @@ fn derives_from(a: &Obj, b: &Obj) -> bool {
     }
 }
 
+/// The key whose `repr` is this text, if it is a plain text or number.
+fn plain_key(text: &str) -> Option<Obj> {
+    let plain = |s: &&str| !s.contains(['\'', '\\']);
+    let key = (text.strip_prefix('\''))
+        .and_then(|t| t.strip_suffix('\''))
+        .filter(plain);
+    match key {
+        Some(key) => Some(Obj::str(key)),
+        None => text.parse().ok().map(Obj::Int),
+    }
+}
+
 /// The same for code that handles it, and whether its text is its message as
 /// it is.
 fn exception_object(e: &SympyError) -> Rc<Instance> {
+    if e.kind == ErrorKind::KeyError
+        && raised(e).is_none()
+        && let Some(key) = plain_key(&e.message)
+    {
+        return Instance::new("builtins.KeyError", Obj::tuple(vec![key]), vec![]);
+    }
     let object = error_object(e);
     let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
     let exact = match e.kind {

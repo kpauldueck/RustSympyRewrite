@@ -445,6 +445,106 @@ impl crate::parsing::ext::PyObject for Names {
     }
 }
 
+/// `o.__dict__` of an object of Python code's class.
+struct Attributes(Rc<Instance>);
+
+impl Attributes {
+    fn dict(&self) -> Obj {
+        let all = self.0.attributes().into_iter();
+        Obj::dict(all.map(|(k, v)| (Obj::str(&k), v)).collect())
+    }
+
+    /// Does `change` to a `dict` with the attributes, then to the object.
+    fn changed(&self, change: impl FnOnce(&Obj) -> Obj) -> Obj {
+        let dict = self.dict();
+        let before = self.0.attributes();
+        let answer = change(&dict);
+        let Obj::Dict(d) = &dict else {
+            unreachable!("it is one")
+        };
+        let after = d.borrow();
+        for (name, _) in &before {
+            if after.get_key(&Obj::str(name)).is_none() {
+                self.0.delete(name);
+            }
+        }
+        for (name, v) in after.iter() {
+            match name {
+                Obj::Str(name) => self.0.set(name, v.clone()),
+                _ => not_ported("an attribute whose name is no str"),
+            }
+        }
+        answer
+    }
+}
+
+impl crate::parsing::ext::PyObject for Attributes {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        crate::parsing::instance::encode(&self.dict())
+    }
+
+    fn builtin(&self) -> Option<Obj> {
+        Some(self.dict())
+    }
+
+    fn repr(&self) -> Option<String> {
+        Some(super::methods::text(&self.dict(), "repr"))
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        match other {
+            Obj::Py(o) if let Some(o) = o.builtin() => eval::py_eq(&self.dict(), &o),
+            o => eval::py_eq(&self.dict(), o),
+        }
+    }
+
+    fn truthy(&self) -> bool {
+        self.length() > 0
+    }
+
+    fn method(&self, name: &str, args: Args) -> Obj {
+        self.changed(|dict| dispatch::method(dict, name, args.pos, args.kw))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        eval::subscript(&self.dict(), idx)
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        Some(eval::contains(&self.dict(), item))
+    }
+
+    fn set_item(&self, idx: &Obj, value: &Obj) {
+        self.changed(|dict| {
+            super::methods::set_item(dict, idx, value.clone());
+            Obj::None
+        });
+    }
+
+    fn delete_item(&self, idx: &Obj) {
+        self.changed(|dict| {
+            super::methods::delete_item(dict, idx);
+            Obj::None
+        });
+    }
+
+    fn length(&self) -> usize {
+        self.0.attributes().len()
+    }
+
+    fn iterate(&self) -> Vec<Obj> {
+        dispatch::iterate(&self.dict())
+    }
+}
+
 /// The class object of a [`PyClass`].
 pub fn object(c: &Rc<PyClass>) -> Obj {
     Obj::Run(Rc::new(PyObj::Class(c.clone())))
@@ -909,6 +1009,17 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 _ => unreachable!("a Basic"),
             },
             Found::Outside(_) if name == "func" && c.is_basic() => class,
+            // (a class all of whose bases are Python code)
+            Found::Outside(Obj::Entry(b))
+                if name == "__dict__"
+                    && b.target == "builtins.object"
+                    && let Obj::Inst(i) = o =>
+            {
+                if own_attribute(&c, "__slots__").is_some() {
+                    not_ported("the __dict__ of an object with __slots__");
+                }
+                Obj::Py(Rc::new(Attributes(i.clone())))
+            }
             Found::Outside(_)
                 if predicates::is_predicate(&c)
                     && let Some(v) = predicates::attribute(&c, Some(o), name) =>
@@ -1344,6 +1455,23 @@ fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
 
 /// `cls(*args)`: `__new__`, then `__init__`.
 fn new(c: &Rc<PyClass>, args: Args) -> Obj {
+    // Color('b'): the member with this value
+    if let [value] = args.pos.as_slice()
+        && args.kw.is_empty()
+        && (c.bases.iter()).any(|b| matches!(b, Obj::Entry(e) if e.target == "enum.Enum"))
+        && own_attribute(c, "_missing_").is_none()
+    {
+        let mut members = dispatch::iterate(&object(c)).into_iter();
+        let found = members
+            .find(|m| eval::py_eq(m, value) || eval::py_eq(&eval::getattr(m, "value"), value));
+        return found.unwrap_or_else(|| {
+            let value = super::methods::text(value, "repr");
+            raise(
+                ErrorKind::ValueError,
+                format!("{value} is not a valid {}", c.name),
+            )
+        });
+    }
     if !c.singleton {
         return new_object(c, args);
     }

@@ -560,6 +560,7 @@ fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
             type_error("argument after ** must be a mapping")
         }
         Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
+        Obj::Py(o) if let Some(Obj::Dict(d)) = o.builtin() => d.borrow().to_vec(),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
@@ -1704,6 +1705,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 {
                     true
                 }
+                // (their `__eq__` knows nothing of the others)
+                (
+                    Obj::Dict(_) | Obj::PyRange(..),
+                    Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::None,
+                )
+                | (
+                    Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::None,
+                    Obj::Dict(_) | Obj::PyRange(..),
+                ) => false,
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
@@ -2279,6 +2289,11 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     }
     if name == "set_global_settings" && super::printers::is_class(class) {
         return super::printers::set_global_settings(args);
+    }
+    if matches!(&*path, "builtins.int.from_bytes" | "builtins.float.fromhex")
+        && let Some(v) = super::pyrun::made_from(name, &args)
+    {
+        return v;
     }
     if path == "builtins.str.maketrans" {
         return super::pyrun::make_translation(&args.pos);

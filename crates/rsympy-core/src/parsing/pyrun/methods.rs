@@ -432,6 +432,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     })
                     .collect(),
                 o if let Some(Obj::Dict(d)) = super::values::value(o) => d.borrow().to_vec(),
+                Obj::Py(o) if let Some(Obj::Dict(d)) = o.builtin() => d.borrow().to_vec(),
                 o => not_ported(format!("dict() of a {}", type_name(o))),
             };
             let kw = std::mem::take(&mut args.kw);
@@ -890,6 +891,56 @@ fn number_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `int.from_bytes(...)` and `float.fromhex(...)`.
+pub(in crate::parsing) fn made_from(name: &str, args: &Args) -> Option<Obj> {
+    if !args.kw.is_empty() {
+        return None;
+    }
+    match (name, args.pos.as_slice()) {
+        ("from_bytes", [Obj::Bytes(b), more @ ..]) => {
+            let little = match more {
+                [] => false,
+                [Obj::Str(order)] if &**order == "big" => false,
+                [Obj::Str(order)] if &**order == "little" => true,
+                _ => return None,
+            };
+            let mut bytes = b.to_vec();
+            if little {
+                bytes.reverse();
+            }
+            let n = bytes
+                .iter()
+                .fold(Int::from(0), |n, b| (n << 8) + Int::from(i64::from(*b)));
+            Some(Obj::Int(n))
+        }
+        ("fromhex", [Obj::Str(s)]) => {
+            let t = s.trim().to_ascii_lowercase();
+            let (negative, t) = match t.strip_prefix('-') {
+                Some(t) => (true, t),
+                None => (false, t.strip_prefix('+').unwrap_or(&t)),
+            };
+            let t = t.strip_prefix("0x").unwrap_or(t);
+            let (digits, exp) = t.split_once('p').unwrap_or((t, "0"));
+            let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
+            let digits = format!("{whole}{part}");
+            // (more digits would have to be rounded once)
+            if digits.is_empty() || digits.len() > 14 {
+                return None;
+            }
+            let man = u64::from_str_radix(&digits, 16)
+                .ok()
+                .filter(|m| *m < 1 << 53)?;
+            let exp = exp.parse::<i32>().ok()? - 4 * part.len() as i32;
+            if !(-1000..=900).contains(&exp) {
+                return None;
+            }
+            let x = man as f64 * 2f64.powi(exp);
+            Some(Obj::Float(if negative { -x } else { x }))
+        }
+        _ => None,
+    }
+}
+
 /// `x >= 0` as `man * 2**exp`.
 fn parts_of_float(x: f64) -> (u64, i32) {
     let bits = x.to_bits();
@@ -1027,7 +1078,11 @@ fn list_method(l: &Rc<RefCell<Vec<Obj>>>, name: &str, mut args: Args) -> Obj {
     Obj::None
 }
 
-fn dict_method(d: &Rc<RefCell<crate::parsing::pydict::PyDict>>, name: &str, mut args: Args) -> Obj {
+pub(super) fn dict_method(
+    d: &Rc<RefCell<crate::parsing::pydict::PyDict>>,
+    name: &str,
+    mut args: Args,
+) -> Obj {
     let find = |k: &Obj| {
         eval::check_hashable(k);
         d.borrow().position(k)
