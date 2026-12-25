@@ -26,6 +26,15 @@ subtree that need not run.
 - **Floats** (`rsympy_num::limbs`, used by `rsympy-mpf`). One product, sum or
   quotient of mantissas of up to 1,024 bits, rounded, on the stack.
   `mul_shr` does the same for fixed-point series.
+  Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
+  it was most of the time.
+- **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
+  up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
+  something does not fit.
+- **`evalf/rough.rs`**: SymPy evaluates every factor of a product twice, the
+  first time only to find zeros and infinities. A look in machine floats
+  replaces it where it is certain, and leaves the options as the evaluation
+  would (the precision a symbol is kept with decides later accuracies).
 - **Expressions** (`expr.rs`). A node holds one or two args itself; its size is
   asserted. Small integers are shared.
 - **`memo.rs`**: a small table of the last calls of constructors, `cancel`,
@@ -54,6 +63,9 @@ subtree that need not run.
 
 ## What to look out for
 
+- What every call of a function does costs more than any algorithm: a text
+  search in `python_object` once halved the speed of everything. After a merge
+  compare the times of a few hundred short lines (`RSYMPY_ASK_TIMES=1`).
 - A memo of a function that makes a `Dummy`, draws a random number or depends
   on a global setting changes answers. `memo::flags` lists the settings.
 - `python oracle/bench/heavy.py` and the random problems found the mistakes
