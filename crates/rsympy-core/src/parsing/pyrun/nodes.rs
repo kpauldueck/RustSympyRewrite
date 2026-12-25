@@ -250,9 +250,14 @@ pub(crate) fn number_node(o: &Obj) -> Option<Expr> {
     node_of(i, &c, C::ExprBase)
 }
 
+/// Whether there is a [`number_node`].
+pub(in crate::parsing) fn any_numbers() -> bool {
+    NUMBERS.get()
+}
+
 /// Whether `e` holds a [`number_node`].
 fn holds_number(e: &Expr) -> bool {
-    NUMBERS.get()
+    any_numbers()
         && (e.python().is_some() && object(e).is_some_and(|o| derived::integer_value(&o).is_some())
             || e.args().iter().any(holds_number))
 }

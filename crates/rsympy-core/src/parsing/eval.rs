@@ -964,11 +964,11 @@ fn no_arguments() -> Args {
 
 /// `a op b`.
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
-    if let Some(v) = super::core::views::set_operation(op, a, b) {
-        return v;
-    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
+    }
+    if let Some(v) = super::core::views::set_operation(op, a, b) {
+        return v;
     }
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
@@ -1568,7 +1568,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
-    if let Some(v) = areas::unary(op, a) {
+    if !super::shortcuts::is_simple(a)
+        && let Some(v) = areas::unary(op, a)
+    {
         return v;
     }
     if let Obj::Matrix(m) = a {

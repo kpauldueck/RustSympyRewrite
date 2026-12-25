@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use rsympy_core::add::add;
-use rsympy_core::basic::{Pattern, SubsArgs, atoms, has, subs};
+use rsympy_core::basic::{Pattern, SubsArgs, has, subs};
 use rsympy_core::concrete::{Limit, integral};
 use rsympy_core::derivative::diff;
 use rsympy_core::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
@@ -21,7 +21,7 @@ use rsympy_core::relational::{equality, lhs, reversed, rhs};
 use rsympy_core::simptools::collect;
 use rsympy_core::subs_node::subs_seq;
 use rsympy_core::symbol::{symbol, wild_with};
-use rsympy_core::{ClassId as C, Tag};
+use rsympy_core::ClassId as C;
 
 use crate::deutils::{
     _desolve, _preprocess, DesolveOptions, DesolveResult, Desolved, HintMatch, Hints, Key, Kind,
@@ -355,26 +355,16 @@ pub enum CheckResult {
 }
 
 /// The function a PDE is about, when `checkpdesol` was not given one.
-fn check_func(pde: &Expr, sols: &[Expr]) -> Expr {
+fn check_func(pde: &Expr) -> Expr {
     let found = catch_kind(ErrorKind::ValueError, || {
         _preprocess(&lhs(pde), None, Some("_Integral")).1
     });
     if let Some(func) = found {
         return func;
     }
-    let mut funcs = Vec::new();
-    for s in sols {
-        for f in atoms(s, &[Pattern::Tag(Tag::AppliedUndef)]) {
-            set_add(&mut funcs, f);
-        }
-    }
-    match <[Expr; 1]>::try_from(funcs) {
-        Ok([f]) => f,
-        Err(_) => raise(
-            ErrorKind::ValueError,
-            "must pass func arg to checkpdesol for this case.",
-        ),
-    }
+    // (set().union([set, ...]) before the functions of the solutions are
+    // counted)
+    raise(ErrorKind::TypeError, "unhashable type: 'set'")
 }
 
 /// `pde if isinstance(pde, Equality) else Eq(pde, 0)`.
@@ -398,7 +388,7 @@ pub fn checkpdesol(
     // If no function is given, try finding the function present.
     let func = match func {
         Some(f) => f.clone(),
-        None => check_func(&pde, std::slice::from_ref(sol)),
+        None => check_func(&pde),
     };
     // Convert solution into an equation
     let mut sol = sol.clone();
@@ -875,7 +865,7 @@ fn check_route(args: &mut Args) -> Obj {
         o => not_ported(format!("checkpdesol with a {}", type_name(o))),
     };
     if func.is_none() {
-        func = Some(check_func(&pde, &items));
+        func = Some(check_func(&pde));
     }
     let checked: Vec<Obj> = items
         .iter()

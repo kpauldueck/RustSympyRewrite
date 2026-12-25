@@ -497,7 +497,10 @@ pub(super) fn core_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 {
                     None
                 }
-                Some(o) if o.truthy() => type_error("subs must be given as a dictionary"),
+                Some(o) if matches!(o, Obj::List(_) | Obj::Tuple(_)) && o.truthy() => {
+                    type_error("subs must be given as a dictionary")
+                }
+                Some(o) if o.truthy() => not_looked_up(e, &o),
                 Some(_) => not_ported("evalf with this subs"),
             };
             let small = |o: Option<Obj>, default: i64| match o {
@@ -1358,4 +1361,53 @@ pub fn chop_option(o: Option<Obj>) -> Chop {
         }
         _ => not_ported("evalf with this chop in evaluated code"),
     }
+}
+
+/// The error of `e.evalf(subs=o)` for an `o` that is no dictionary: that of
+/// the first part of `e` that is a symbol or has no entry in `evalf_table`.
+fn not_looked_up(e: &Expr, o: &Obj) -> ! {
+    fn error(e: &Expr, o: &Obj) {
+        if e.is_Symbol() {
+            type_error(match o {
+                Obj::Str(_) => format!("string indices must be integers, not '{}'", e.class_name()),
+                o => format!("'{}' object is not subscriptable", type_name(o)),
+            });
+        }
+        // (it asks `subs`)
+        if e.is_cls(C::Sum) || e.is_cls(C::Product) {
+            super::dispatch::method(&Obj::Expr(e.clone()), "subs", vec![o.clone()], vec![]);
+        }
+        let table = e.is_Number()
+            || e.is_NumberSymbol()
+            || matches!(
+                e.cls(),
+                C::ImaginaryUnit
+                    | C::ComplexInfinity
+                    | C::Exp
+                    | C::Cos
+                    | C::Sin
+                    | C::Tan
+                    | C::Add
+                    | C::Mul
+                    | C::Pow
+                    | C::Log
+                    | C::Atan
+                    | C::Abs
+                    | C::Max
+                    | C::Min
+                    | C::Re
+                    | C::Im
+                    | C::Floor
+                    | C::Ceiling
+                    | C::Integral
+                    | C::Piecewise
+                    | C::AlgebraicNumber
+            );
+        if !table {
+            super::objects::attribute_error(o, "items");
+        }
+        e.args().iter().for_each(|a| error(a, o));
+    }
+    error(e, o);
+    not_ported("evalf with this subs")
 }

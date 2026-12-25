@@ -392,8 +392,12 @@ fn areas(obj: &Obj) -> impl Iterator<Item = &'static Area> {
         Obj::Method(m) => matches!(m.0, Obj::Run(_)),
         _ => false,
     };
+    // (the packages have nothing to say about these)
+    let standard = matches!(obj, Obj::Inst(i) if i.path().starts_with("collections."));
+    static STANDARD: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
     let first = script.then_some(&super::pyrun::AREA);
-    first.into_iter().chain(AREAS.iter().copied())
+    let others = if standard { &STANDARD } else { AREAS };
+    first.into_iter().chain(others.iter().copied())
 }
 
 pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {

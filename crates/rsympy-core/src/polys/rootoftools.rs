@@ -946,6 +946,13 @@ pub fn root_sum(
 
 /// `(func.variables[0], func.expr)`.
 fn parts(func: &Expr) -> (Expr, Expr) {
+    // (`Lambda(poly.gen, func(poly.gen))`, which works only for a class)
+    if func.is_Function() && !func.is_cls(C::Lambda) && !func.is_cls(C::IdentityFunction) {
+        raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not callable", func.class_name()),
+        );
+    }
     match &variables(func)[..] {
         [v] => (v.clone(), lambda_expr(func)),
         _ => raise(

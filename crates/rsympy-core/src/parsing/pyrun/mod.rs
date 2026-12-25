@@ -376,7 +376,10 @@ impl Native {
     pub fn named(module: &str, name: &str) -> Option<Obj> {
         [Self::PRIORITY, Self::CACHED, Self::MEMOIZE, Self::ABSTRACT]
             .into_iter()
-            .find(|t| t.rsplit_once('.') == Some((module, name)))
+            .find(|t| {
+                t.len() == module.len() + 1 + name.len()
+                    && t.rsplit_once('.') == Some((module, name))
+            })
             .map(|target| {
                 Obj::Run(Rc::new(PyObj::Native(Native {
                     target,

@@ -62,6 +62,8 @@ struct Known {
     node: Option<C>,
     /// The printer of SymPy that the class derives from.
     printer: Option<&'static str>,
+    /// Whether nothing but `object` is behind the classes of Python code.
+    only_object: bool,
     /// Whether `ABC` or `ABCMeta` is behind it.
     may_be_abstract: bool,
 }
@@ -188,6 +190,7 @@ impl PyClass {
     fn known(self: &Rc<Self>) -> &Known {
         self.known.get_or_init(|| Known {
             node: super::nodes::class_of_nodes(self),
+            only_object: derived::base(self).is_none_or(|b| b == "builtins.object"),
             printer: self.inherited().iter().find_map(|b| match b {
                 Obj::Entry(e) if printers::is_printer(e.target) => Some(e.target),
                 _ => None,
@@ -2194,6 +2197,11 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
             pos.extend(args.pos.iter().cloned());
             let f = unbound(f, &class);
             eval::call(&f, pos, args.kw.clone())
+        }
+        Found::Outside(Obj::Entry(e))
+            if own_init && c.known().only_object && e.target == "builtins.object" =>
+        {
+            Obj::Inst(Instance::of(class.clone(), Obj::None, vec![]))
         }
         Found::Outside(b) => {
             let object = matches!(&b, Obj::Entry(e) if e.target == "builtins.object");

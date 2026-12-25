@@ -506,6 +506,25 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
 /// The class or function `path` of these modules, if it is written in
 /// Python.
 pub(crate) fn python_object(path: &str) -> Option<Obj> {
+    thread_local! {
+        /// The paths that are not. (Every call by name asks.)
+        static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
+    }
+    if OTHERS.with_borrow(|o| o.contains_key(path)) {
+        return None;
+    }
+    let source = source_of(path);
+    if source.is_none() {
+        OTHERS.with_borrow_mut(|o| o.insert(path.to_string(), ()));
+    }
+    let (module, source, name) = source?;
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+}
+
+/// The module, the source that defines it there, and the name.
+fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
@@ -577,12 +596,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         _ => helpers(module)?,
     };
-    if !names(source).contains(name) {
-        return None;
-    }
-    // (a class knows its module)
-    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    (names(source).contains(name)).then_some((module, source, name))
 }
 
 /// The names that a source defines at its top level: `class x(`, `def x(`,

@@ -3,8 +3,7 @@
 //!
 //! The long way asks every area whether a name or an object is one of its
 //! own, before what the core has. No area knows better than the core about
-//! the objects that are [`plain`], so these go to the core at once. `tests`
-//! compares both ways.
+//! the objects that are [`plain`], so these go to the core at once.
 
 use std::sync::LazyLock;
 
@@ -16,6 +15,7 @@ use super::calls::{class_flag, class_has};
 use super::eval;
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::pyrun::nodes;
 
 /// What a class is for here.
 #[derive(Clone, Copy, PartialEq)]
@@ -92,9 +92,10 @@ static ROLES: LazyLock<Vec<Role>> = LazyLock::new(|| {
 });
 
 /// Whether `e` is a number, a symbol, a sum, a product, a power or an
-/// elementary function, and not of a class of the running script.
+/// elementary function, and not of a class of the running script. (Once the
+/// script has a class of numbers, any expression may hold one.)
 fn plain(e: &Expr) -> bool {
-    ROLES[e.cls() as usize] != Role::None && e.python().is_none()
+    ROLES[e.cls() as usize] != Role::None && e.python().is_none() && !nodes::any_numbers()
 }
 
 /// `f(*args)` for a class or function of SymPy and plain arguments; gives the
@@ -124,6 +125,22 @@ pub(super) fn call(f: &NsEntry, args: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         }
         "sympy.core.mul.Mul" => {
             crate::mul::mul_with(args.iter().map(sympify).collect(), evaluate())
+        }
+        "sympy.core.numbers.Rational"
+            if let [Obj::Int(p), Obj::Int(q)] = &*args
+                && !q.is_zero() =>
+        {
+            Expr::rational(p.clone(), q.clone())
+        }
+        "sympy.core.function.expand" if let [Obj::Expr(e)] = &*args => {
+            e.expand(true, &crate::functions::Hints::default())
+        }
+        "sympy.core.function.diff"
+            if let [Obj::Expr(f), symbols @ ..] = &*args
+                && !symbols.is_empty() =>
+        {
+            let symbols: Vec<Expr> = symbols.iter().map(sympify).collect();
+            crate::derivative::diff_function(f, &symbols, crate::derivative::EVALUATED)
         }
         path if f.kind == NsKind::Type
             && args.len() == 1

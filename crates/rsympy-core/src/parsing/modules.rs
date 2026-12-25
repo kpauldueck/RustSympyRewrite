@@ -31,13 +31,27 @@ fn table() -> &'static crate::expr::NameMap<&'static str, Lines> {
     static TABLE: OnceLock<crate::expr::NameMap<&str, Lines>> = OnceLock::new();
     TABLE.get_or_init(|| {
         let text = include_str!("generated_modules.txt");
-        let modules = text.split("\n[").skip(1);
-        let entry = |m: &'static str| {
-            let (path, text) = m.split_once("]\n").unwrap_or((m, ""));
-            let module = OnceLock::new();
-            (path.trim_end().trim_end_matches(']'), Lines { text, module })
+        let mut table = crate::expr::NameMap::default();
+        // (the path of the last one and where its lines begin)
+        let mut last: Option<(&str, usize)> = None;
+        let mut at = 0;
+        let mut end = |last: Option<(&'static str, usize)>, at| {
+            if let Some((path, from)) = last {
+                let module = OnceLock::new();
+                let text = &text[from..at];
+                table.insert(path, Lines { text, module });
+            }
         };
-        modules.map(entry).collect()
+        for line in text.split_inclusive('\n') {
+            let next = at + line.len();
+            if let Some(path) = line.strip_prefix('[').and_then(|l| l.strip_suffix("]\n")) {
+                end(last, at);
+                last = Some((path, next));
+            }
+            at = next;
+        }
+        end(last, at);
+        table
     })
 }
 
