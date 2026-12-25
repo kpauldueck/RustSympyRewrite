@@ -1328,6 +1328,18 @@ pub(crate) fn text(
     if let Some(v) = own_method(p, o, running) {
         return Some(as_text(v));
     }
+    if let Some(e) = standard_fraction(o) {
+        // (a Fraction is a `numbers.Rational`, which `_print_Rational` takes
+        // for SymPy's)
+        match p.class {
+            LATEX => raise(
+                ErrorKind::AttributeError,
+                "'Fraction' object has no attribute 'q'".to_string(),
+            ),
+            REPR => return Some(format!("Fraction({}, {})", e.p(), e.q())),
+            _ => {}
+        }
+    }
     let items = || -> Vec<P> { args_of(o).iter().map(obj_from_py).collect() };
     let comma = || items().iter().map(print).collect::<Vec<_>>().join(", ");
     let is_str = matches!(short(p.class), "StrPrinter" | "StrReprPrinter");
@@ -1379,6 +1391,18 @@ pub(crate) fn text(
                     .iter()
                     .all(|n| classes::own_attribute(&c, n).is_none())) =>
         {
+            // (`args` that the object itself has)
+            if p.class == REPR
+                && let Obj::Inst(i) = o
+                && let Some(own @ (Obj::List(_) | Obj::Tuple(_) | Obj::Inst(_))) = i.find("args")
+            {
+                let own = super::pyrun::python_value(&own).unwrap_or(own);
+                let v: Vec<String> = dispatch::iterate(&own)
+                    .iter()
+                    .map(|a| print(&obj_from_py(a)))
+                    .collect();
+                return Some(format!("{}({})", c.name, v.join(", ")));
+            }
             match classes::builtin("str", o) {
                 Some(Obj::Str(s)) if p.class != LATEX => s.to_string(),
                 Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
@@ -1400,6 +1424,14 @@ pub(crate) fn method_name(p: &PrinterObj, o: &Obj) -> Option<String> {
     found_name(p.class, &class_names(&python_class(o)?))
 }
 
+/// The value of a `fractions.Fraction`.
+pub(crate) fn standard_fraction(o: &Obj) -> Option<crate::expr::Expr> {
+    match super::pyrun::library::standard_number(o)? {
+        super::pyrun::library::StandardNumber::Fraction(e) => Some(e),
+        _ => None,
+    }
+}
+
 /// Whether a printer of this class has neither a method for an object of
 /// Python code's class nor a method of the object to call: `emptyPrinter`
 /// prints it.
@@ -1407,6 +1439,7 @@ pub(crate) fn is_unknown(printer: &str, printmethod: &str, o: &Obj) -> bool {
     python_class(o).is_some_and(|c| {
         found_name(printer, &class_names(&c)).is_none()
             && classes::own_attribute(&c, printmethod).is_none()
+            && standard_fraction(o).is_none()
     })
 }
 

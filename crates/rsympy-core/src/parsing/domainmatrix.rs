@@ -49,7 +49,8 @@ pub enum Wrapper {
 /// A `DomainMatrix`, a `DDM` or an `SDM`.
 pub struct MatrixObj {
     pub wrapper: Wrapper,
-    pub m: RefCell<DomainMatrix>,
+    /// (which a `DomainMatrix` shares with its `rep`)
+    pub m: Rc<RefCell<DomainMatrix>>,
 }
 
 /// A `DomainScalar`.
@@ -68,7 +69,15 @@ pub fn wrap(m: DomainMatrix) -> Obj {
 fn make(wrapper: Wrapper, m: DomainMatrix) -> Obj {
     Obj::Py(Rc::new(MatrixObj {
         wrapper,
-        m: RefCell::new(m),
+        m: Rc::new(RefCell::new(m)),
+    }))
+}
+
+/// The same matrix as `m` in another wrapper: both see a change.
+fn share(wrapper: Wrapper, m: &MatrixObj) -> Obj {
+    Obj::Py(Rc::new(MatrixObj {
+        wrapper,
+        m: m.m.clone(),
     }))
 }
 
@@ -417,6 +426,9 @@ const MOVES: &[&str] = &[
     "to_list_flat",
     "to_sdm",
 ];
+
+/// Methods of `DDM`, `SDM` or `Matrix` that `DomainMatrix` does not have.
+const ONLY_RAW: &[&str] = &["extract_slice", "getitem", "particular", "setitem", "trace"];
 
 /// The methods that work the same with the `int`s in a matrix over QQ.
 const WITHOUT_DIVISION: &[&str] = &[
@@ -1196,7 +1208,7 @@ impl PyObject for MatrixObj {
             return self.raw_attribute(name);
         }
         match name {
-            "rep" => Some(wrap_rep(m.clone())),
+            "rep" => Some(share(Wrapper::Raw, self)),
             "is_square" => Some(Obj::Bool(m.is_square())),
             _ => self.question(name),
         }
@@ -1207,6 +1219,12 @@ impl PyObject for MatrixObj {
             && as_matrix(other).is_some_and(|b| b.wrapper == self.wrapper)
         {
             return Obj::Bool(self.eq(other));
+        }
+        if !self.raw() && ONLY_RAW.contains(&name) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'DomainMatrix' object has no attribute '{name}'"),
+            );
         }
         let tried = if !self.m.borrow().is_pure() && self.moves(name) {
             let m = self.m.borrow();
@@ -1462,6 +1480,12 @@ fn matrix_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     match op {
         Kind::Mult if in_domain(k, other) => {
             let e = factor(k, other);
+            // (these numbers of the domain are not equal to an int)
+            let unequal =
+                matches!(other, Obj::Int(_)) && matches!(k, Dom::ZZI | Dom::QQI | Dom::Alg(_));
+            if unequal && !raw && (e == k.zero() || e == k.one()) {
+                return Some(m.wrap(if reverse { p.rmul(&e) } else { p.mul(&e) }));
+            }
             Some(m.wrap(match (raw, reverse) {
                 (false, false) => p.scalarmul(&e),
                 (false, true) => p.rscalarmul(&e),
@@ -1636,7 +1660,10 @@ pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
 /// `DomainMatrix.from_rep(rep)`.
 fn class_from_rep(rep: &Obj) -> Obj {
     match as_matrix(rep) {
-        Some(m) if m.raw() => wrap(m.loose()),
+        Some(m) if m.raw() => {
+            m.loose();
+            share(Wrapper::DomainMatrix, m)
+        }
         _ => type_error("rep should be of type DDM or SDM"),
     }
 }
@@ -2058,6 +2085,15 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let a = required(a);
             let mut w = Work::new(&a, None);
             let k = w.k.clone();
+            if k.is_zz()
+                && !w.rows.is_empty()
+                && matches!(a, Obj::List(_))
+                && !flag(partial.clone(), false)
+            {
+                let path = "sympy.polys.matrices.dense._irref_of_numbers";
+                let f = super::pyrun::library::python_object(path).expect("it is there");
+                return Ok(super::eval::call(&f, vec![a], vec![]));
+            }
             let pivots = ddm::irref(&mut w.rows, &k, flag(partial, false));
             w.store(&a);
             Obj::list(ints(&pivots))
@@ -2123,7 +2159,15 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let k = u.k;
             let l = Work::new(&required(l), Some(&k)).rows;
             let b = Work::new(&b, Some(&k)).rows;
-            let mut w = Work::new(&x, Some(&k));
+            // (whatever is in `x` so far, it is not read)
+            let rows = items(&x).unwrap_or_default();
+            let rows = rows.iter().map(|r| {
+                let row = items(r).unwrap_or_default();
+                Obj::list(row.iter().map(|_| elem(&k, k.zero())).collect())
+            });
+            let rows = Obj::list(rows.collect());
+            let read = if as_matrix(&x).is_some() { &x } else { &rows };
+            let mut w = Work::new(read, Some(&k));
             ddm::ilu_solve(
                 &mut w.rows,
                 &l,

@@ -10,10 +10,11 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use rsympy_num::Int;
+use rsympy_num::{Int, Rational};
 use rsympy_poly::{Dom, El, Monom, Obj as Symbol, PolyElem, PolyRing, densebasic::Terms};
 
 use crate::basic::{Pattern, has};
+use crate::construct::rebuild;
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions;
@@ -1219,9 +1220,16 @@ pub fn function(name: &str) -> Option<Function> {
 
 /// `rs_newton(p, x, prec)`: the power sums of the roots.
 pub fn rs_newton(p: &PolyElem, x: &Symbol, prec: i64) -> PolyElem {
+    let i = var(&p.ring, x);
+    if p.ring.ngens() != 1 && !p.is_zero() {
+        // (`_invert_monoms` gives monomials with one exponent)
+        if i > 0 {
+            raise(ErrorKind::IndexError, "tuple index out of range");
+        }
+        not_implemented("No constant term in series");
+    }
     let p1 = invert_monoms(p);
     let p2 = rs_series_inversion(&p1, x, prec);
-    let i = var(&p.ring, x);
     let p3 = rs_mul(&p1.diff(i), &p2, x, prec);
     plus(&p3.mul(&p.ring.gen_at(i)).neg(), p.degree(0))
 }
@@ -1290,11 +1298,40 @@ fn series_ring(e: &Expr, domain: Option<Dom>) -> (Arc<PolyRing>, PolyElem) {
     (r, v.pop().expect("one"))
 }
 
+/// The symbols that stand for their own roots in a series: `x**n` is the
+/// symbol itself for each of these `(x, n)`.
+struct Scale {
+    /// The `n` of the variable of the series.
+    a: i64,
+    roots: Vec<(Expr, Int)>,
+}
+
+/// `R(e)`, which knows no fractional exponents.
+fn in_ring(r: &Arc<PolyRing>, e: &Expr, scale: &Scale) -> PolyElem {
+    fn whole(e: &Expr, roots: &[(Expr, Int)]) -> bool {
+        let of = |x: &Expr| roots.iter().find(|(y, _)| x == y).map(|(_, n)| n);
+        if let Some(n) = of(e) {
+            return n.is_one();
+        }
+        if e.is_Pow() {
+            return match (of(e.arg(0)), e.arg(1).as_int()) {
+                (Some(n), Some(k)) => k.py_mod(n).is_ok_and(|r| r.is_zero()),
+                _ => whole(e.arg(0), roots),
+            };
+        }
+        !(e.is_Add() || e.is_Mul()) || e.args().iter().all(|a| whole(a, roots))
+    }
+    if !whole(e, &scale.roots) {
+        value_error("expected an expression convertible to a polynomial");
+    }
+    ring_from_expr(r, e)
+}
+
 /// `rs_min_pow(expr, series_rs, a)`: the least exponent of `a`.
-fn rs_min_pow(e: &Expr, series_rs: &PolyElem, a: &Expr) -> i64 {
+fn rs_min_pow(e: &Expr, series_rs: &PolyElem, a: &Expr, scale: &Scale) -> i64 {
     let mut n = 2;
     loop {
-        let series = expr_series(e, series_rs, a, n);
+        let series = expr_series(e, series_rs, a, n, scale);
         if !series.is_zero() {
             return low_degree(&series, var(&series.ring, &wrap(a)));
         }
@@ -1327,8 +1364,9 @@ fn generator(r: &Arc<PolyRing>, a: &Expr) -> Symbol {
     wrap(a)
 }
 
-/// `_rs_series(expr, series_rs, a, prec)`.
-fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem {
+/// `_rs_series(expr, series_rs, a, prec)`. `prec` counts powers of the
+/// variable itself, not of the root that `a` stands for.
+fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64, scale: &Scale) -> PolyElem {
     let args = e.args();
     let r = &series_rs.ring;
     let functions = |e: &Expr| has(e, &[Pattern::Tag(Tag::Function)]);
@@ -1344,11 +1382,11 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem 
         }
         let arg = &args[0];
         let (r1, series) = series_ring(arg, Some(Dom::QQ));
-        let inner = expr_series(arg, &series, a, prec);
+        let inner = expr_series(arg, &series, a, prec, scale);
         let r = compose(&compose(r, &r1), &inner.ring);
         let inner = inner.set_ring(&r);
         let f = converted(e);
-        return f(&inner, &generator(&r, a), prec);
+        return f(&inner, &generator(&r, a), prec * scale.a);
     }
     if e.is_Mul() {
         let mut r = r.clone();
@@ -1359,22 +1397,24 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem 
         let pows: Vec<i64> = args
             .iter()
             .zip(&of)
-            .map(|(e, p)| rs_min_pow(e, p, a))
+            .map(|(e, p)| rs_min_pow(e, p, a, scale))
             .collect();
         let sum: i64 = pows.iter().sum();
         let mut series = r.one();
         for (arg, m) in args.iter().zip(&pows) {
-            let term = expr_series(arg, &ring_from_expr(&r, arg), a, prec - sum + m);
+            // (the ceiling)
+            let prec = prec + (m - sum + scale.a - 1).div_euclid(scale.a);
+            let term = expr_series(arg, &in_ring(&r, arg, scale), a, prec, scale);
             r = compose(&r, &term.ring);
             series = series.set_ring(&r).mul(&term.set_ring(&r));
         }
-        return rs_trunc(&series, &generator(&r, a), prec);
+        return rs_trunc(&series, &generator(&r, a), prec * scale.a);
     }
     if e.is_Add() {
         let mut r = r.clone();
         let mut series = r.zero();
         for arg in args {
-            let term = expr_series(arg, &ring_from_expr(&r, arg), a, prec);
+            let term = expr_series(arg, &in_ring(&r, arg, scale), a, prec, scale);
             r = compose(&r, &term.ring);
             series = series.set_ring(&r).add(&term.set_ring(&r));
         }
@@ -1383,7 +1423,7 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem 
     if e.is_Pow() {
         let (base, exp) = (e.arg(0), e.arg(1));
         let r = compose(r, &series_ring(base, Some(Dom::QQ)).0);
-        let inner = expr_series(base, &ring_from_expr(&r, base), a, prec);
+        let inner = expr_series(base, &in_ring(&r, base, scale), a, prec, scale);
         let x = generator(&inner.ring, a);
         let small = |n: &Int| {
             n.as_i64()
@@ -1392,7 +1432,13 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem 
         let Some(exp) = exp.as_rational() else {
             value_error(format!("{exp} is not an integer"));
         };
-        return rs_pow_rational(&inner, small(exp.numer()), small(exp.denom()), &x, prec);
+        return rs_pow_rational(
+            &inner,
+            small(exp.numer()),
+            small(exp.denom()),
+            &x,
+            prec * scale.a,
+        );
     }
     if e.is_a(Tag::Expr) && crate::simplify::constant::is_constant(e, &[]) == Some(true) {
         return series_ring(e, Some(Dom::QQ)).1;
@@ -1402,37 +1448,107 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64) -> PolyElem 
 
 /// `rs_series(expr, a, prec)`.
 pub fn rs_series(e: &Expr, a: &Expr, prec: i64) -> PolyElem {
+    let scale = Scale {
+        a: 1,
+        roots: vec![],
+    };
+    scaled_series(e, a, prec, &scale)
+}
+
+/// `rs_series(expr, a, prec).as_expr()` for an `expr` with fractional powers
+/// of symbols; `None` if it has none. The series is made in roots of the
+/// symbols, so that all exponents are integers.
+pub fn rs_series_in_roots(e: &Expr, a: &Expr, prec: i64) -> Option<Expr> {
+    let mut roots: Vec<(Expr, Int)> = vec![];
+    find_roots(e, &mut roots);
+    if roots.is_empty() {
+        return None;
+    }
+    let scale = (roots.iter().find(|(x, _)| x == a)).map_or(1, |(_, n)| {
+        (n.as_i64()).unwrap_or_else(|| not_ported("an exponent past 64 bits"))
+    });
+    let up: Vec<_> = (roots.iter())
+        .map(|(x, n)| (x.clone(), Rational::from(n.clone())))
+        .collect();
+    let down: Vec<_> = (roots.iter())
+        .map(|(x, n)| {
+            (
+                x.clone(),
+                Rational::new(Int::ONE, n.clone()).expect("not 0"),
+            )
+        })
+        .collect();
+    let series = scaled_series(&with_powers(e, &up), a, prec, &Scale { a: scale, roots });
+    Some(with_powers(&poly_as_expr(&series, None), &down))
+}
+
+/// The symbols with fractional exponents, with their common denominators.
+fn find_roots(e: &Expr, out: &mut Vec<(Expr, Int)>) {
+    if e.is_Pow()
+        && e.arg(0).is_Symbol()
+        && let Some(q) = e.arg(1).as_rational()
+        && !q.is_integer()
+    {
+        match out.iter_mut().find(|(x, _)| x == e.arg(0)) {
+            Some((_, n)) => *n = n.lcm(q.denom()),
+            None => out.push((e.arg(0).clone(), q.denom().clone())),
+        }
+    }
+    e.args().iter().for_each(|a| find_roots(a, out));
+}
+
+/// `e` with `x**(n*k)` in place of `x**k` for each of these `(x, n)`.
+fn with_powers(e: &Expr, powers: &[(Expr, Rational)]) -> Expr {
+    let power = |q: &Rational| Expr::rational(q.numer().clone(), q.denom().clone());
+    let of = |x: &Expr| powers.iter().find(|(y, _)| x == y).map(|(_, n)| n);
+    if let Some(n) = of(e) {
+        return e.pow(&power(n));
+    }
+    if e.is_Pow()
+        && let (Some(n), Some(k)) = (of(e.arg(0)), e.arg(1).as_rational())
+    {
+        return e.arg(0).pow(&power(&(n * &k)));
+    }
+    if e.args().is_empty() {
+        return e.clone();
+    }
+    let args = e.args().iter().map(|a| with_powers(a, powers)).collect();
+    rebuild(e, args)
+}
+
+fn scaled_series(e: &Expr, a: &Expr, prec: i64, scale: &Scale) -> PolyElem {
     let (mut r, series) = series_ring(e, Some(Dom::QQ));
     let x = wrap(a);
     if !r.symbols.contains(&x) {
         r = add_gens(&r, std::slice::from_ref(&x));
     }
     let start = series.set_ring(&r);
-    let series = expr_series(e, &start, a, prec);
+    let series = expr_series(e, &start, a, prec, scale);
     let degree = |p: &PolyElem| {
         if p.is_zero() {
             not_ported("rs_series that is 0 up to the precision");
         }
         p.degree(var(&p.ring, &x))
     };
-    let got = degree(&series) + 1;
-    if got >= prec {
-        return rs_trunc(&series, &x, prec);
+    let whole = prec * scale.a;
+    let got = degree(&series) + scale.a;
+    if got >= whole {
+        return rs_trunc(&series, &x, whole);
     }
     // (the loop over `more` always ends in its first round)
-    let mut p1 = expr_series(e, &series, a, prec + 1);
-    let new = degree(&p1) + 1;
+    let mut p1 = expr_series(e, &series, a, prec + 1, scale);
+    let new = degree(&p1) + scale.a;
     if new != got {
-        let quotient = (prec - got) as f64 / (new - got) as f64;
+        let quotient = (whole - got) as f64 / (new - got) as f64;
         let mut prec_do = (prec as f64 + quotient).ceil() as i64;
-        p1 = expr_series(e, &series, a, prec_do);
-        while degree(&p1) + 1 < prec {
-            p1 = expr_series(e, &series, a, prec_do);
+        p1 = expr_series(e, &series, a, prec_do, scale);
+        while degree(&p1) + scale.a < whole {
+            p1 = expr_series(e, &series, a, prec_do, scale);
             prec_do *= 2;
             if prec_do > 1 << 12 {
                 not_ported("rs_series that needs this precision");
             }
         }
     }
-    rs_trunc(&p1, &x, prec)
+    rs_trunc(&p1, &x, whole)
 }

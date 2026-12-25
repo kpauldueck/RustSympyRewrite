@@ -92,7 +92,7 @@ fn perform(v: &Json) -> Obj {
 
 #[test]
 fn polyrings() {
-    const NOT_PORTED: usize = 20;
+    const NOT_PORTED: usize = 16;
     let other = std::env::var_os("RSYMPY_POLYRINGS");
     let path = other.clone().map_or_else(
         || {

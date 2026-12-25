@@ -246,9 +246,9 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
 }
 
-/// `obj` after `obj[index] = value`, for the objects that cannot change here:
-/// the elements of a ring.
-pub fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
+/// `obj` after `obj[index] = value`, or `del obj[index]` without a value, for
+/// the objects that cannot change here: the elements of a ring.
+pub fn with_item(obj: &Obj, index: &Obj, value: Option<&Obj>) -> Option<Obj> {
     super::routes_polyrings::with_item(obj, index, value)
 }
 

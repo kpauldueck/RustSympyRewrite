@@ -83,34 +83,6 @@ def conserve_mpmath_dps(func):
     return func_wrapper
 ";
 
-const DEPRECATED: &str = "\
-def deprecated(message, *, deprecated_since_version, active_deprecations_target, stacklevel=3):
-    decorator_kwargs = {'deprecated_since_version': deprecated_since_version,
-                        'active_deprecations_target': active_deprecations_target}
-    def deprecated_decorator(wrapped):
-        if isinstance(wrapped, type):  # wrapped is actually a class
-            class wrapper(wrapped):
-                __doc__ = wrapped.__doc__
-                _sympy_deprecated_func = wrapped
-                if '__new__' in wrapped.__dict__:
-                    def __new__(cls, *args, **kwargs):
-                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
-                        return super().__new__(cls, *args, **kwargs)
-                else:
-                    def __init__(self, *args, **kwargs):
-                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
-                        super().__init__(*args, **kwargs)
-            wrapper.__name__ = wrapped.__name__
-        else:
-            @wraps(wrapped)
-            def wrapper(*args, **kwargs):
-                sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
-                return wrapped(*args, **kwargs)
-            wrapper._sympy_deprecated_func = wrapped
-        return wrapper
-    return deprecated_decorator
-";
-
 /// Calls the function with this source.
 fn run(source: &str, args: Vec<Obj>) -> Obj {
     run_with(source, args, vec![])
@@ -151,10 +123,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "decorator.threaded" => run(THREADED, vec![one("func"), Obj::Bool(true)]),
         "decorator.xthreaded" => run(THREADED, vec![one("func"), Obj::Bool(false)]),
         "decorator.conserve_mpmath_dps" => run(CONSERVE, vec![one("func")]),
-        "decorator.deprecated" => {
-            let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
-            run_with(DEPRECATED, pos, kw)
-        }
         "timeutils.timed" => {
             let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);
             let func = func.expect("required");

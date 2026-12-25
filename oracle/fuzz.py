@@ -199,6 +199,47 @@ class Problems:
             return f"cancel(({f})/({g}){opt})"
         return f"{two}({f}, {g}{opt})"
 
+    def domains(self):
+        """Factoring, gcds, resultants and Groebner bases over several domains."""
+        names = self.p("x", "x", "xy", "xyz")
+        gens = ", ".join(names)
+        root = self.p("sqrt(2)", "sqrt(3)", "I", "sqrt(-3)", "2**(1/3)", "sqrt(2) + I")
+        opt = self.p(", domain=ZZ", ", domain=QQ", ", domain=QQ", *(f", modulus={p}" for p in (2, 3, 5, 7, 11, 101)),
+                     f", extension={root}", f", extension={root}", ", gaussian=True", ", domain=ZZ_I",
+                     ", domain=QQ.frac_field(a)", ", domain=ZZ[a]", "")
+
+        def one(deg):
+            def term():
+                c = self.p("", "", "-", "2*", "3*", "-5*", "7*", "12*")
+                if "extension" in opt and self.chance(.3):
+                    c = f"({root})*"
+                if "a" in opt[-3:] and self.chance(.4):
+                    c = self.p("a*", "(a + 1)*", "a**2*")
+                return c + "*".join(f"{n}**{self.r.randint(0, deg)}" for n in names)
+            return f"({self.many(term, 1, 4, ' + ')} + {self.p(1, 1, -1, 2, 3, -6, 0)})"
+        rational = opt in (", domain=QQ", "") and self.chance(.3)
+        common, deg = one(2), 3 if len(names) == 1 else 1
+        f, g = (f"expand({self.p(1, 1, 2, '1/2') if rational else 1}*{one(deg)}*{c})"
+                for c in (self.p(common, one(2)), self.p(common, "1")))
+        what = self.p("factor_list", "factor_list", "factor", "gcd", "gcd", "lcm", "cofactors", "resultant", "resultant",
+                      "subresultants", "discriminant", "sqf_list", "sqf_norm", "div", "pdiv", "gcdex", "groebner",
+                      "groebner", "groebner", "reduced", "sturm", "invert", "compose", "decompose", "cancel", "method",
+                      "irreducible")
+        if what in ("factor_list", "factor", "sqf_list", "sqf_norm", "sturm", "decompose", "discriminant"):
+            return f"{what}({f}, {gens}{opt})"
+        if what == "irreducible":
+            return f"Poly({one(4)}, {gens}{opt}).{self.p('is_irreducible', 'is_sqf', 'factor_list()', 'sqf_part()')}"
+        if what == "method":
+            name = self.p("gcd", "resultant", "prem", "quo", "lcm", "cofactors", "intersect", "half_gcdex")
+            return f"Poly({f}, {gens}{opt}).{name}(Poly({g}, {gens}{opt}))"
+        if what in ("groebner", "reduced"):
+            order = self.p("", ", order='grlex'", ", order='grevlex'", ", order='lex'")
+            eqs = f"[{self.many(lambda: one(2), 2, 3)}]"
+            if what == "reduced":
+                return f"reduced({f}, {eqs}, {gens}{opt}{order})"
+            return f"groebner({eqs}, {gens}{opt}{order}{self.p('', '', ', method=' + repr('f5b'))})"
+        return f"{what}({f}, {g}, {gens}{opt})"
+
     def collect(self):
         e = self.p(self.e(3), self.poly("xy"), f"expand({self.poly('xya', 2)})")
         return self.p(
@@ -1203,7 +1244,7 @@ class Problems:
 
 
 KINDS = {
-    "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
+    "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "domains": 3, "collect": 2,
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,

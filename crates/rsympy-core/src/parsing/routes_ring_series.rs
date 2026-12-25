@@ -4,6 +4,7 @@ use rsympy_poly::{El, Obj as Symbol, PolyElem};
 
 use super::areas::Area;
 use super::eval::{Args, type_name};
+use super::instance::Instance;
 use super::polyobj::{poly_elem, py_eq, ring_index};
 use super::pyobj::Obj;
 use super::routes::flag;
@@ -12,7 +13,25 @@ use super::routes_poly::small;
 use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::polys::ring_series as rs;
 
-pub(super) const AREA: Area = Area { call, ..Area::NONE };
+pub(super) const AREA: Area = Area {
+    call,
+    method,
+    ..Area::NONE
+};
+
+/// The class of a series with fractional exponents. Elements of rings have
+/// integers for exponents here, so only its expression is known.
+const ELEMENT: &str = "sympy.polys.rings.PolyElement";
+
+fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    match o {
+        Obj::Inst(i) if i.is(ELEMENT) => match name {
+            "as_expr" if args.pos.is_empty() && args.kw.is_empty() => Ok(i.get("expr")),
+            _ => not_ported("a series with fractional exponents, other than its as_expr()"),
+        },
+        _ => Err(args),
+    }
+}
 
 /// `f(p, x, prec)` with two results.
 type Pair = fn(&PolyElem, &Symbol, i64) -> (Option<PolyElem>, Option<PolyElem>);
@@ -155,6 +174,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     }
                     None => not_ported("rs_pow with this exponent"),
                 },
+                Obj::Elem(e) if e.0.is_qq() => {
+                    raise(ErrorKind::ValueError, "an MPQ is not an integer")
+                }
                 _ => not_ported("rs_pow with this exponent"),
             };
             series(|| rs::rs_pow_rational(&p, a, b, &x, prec), poly_elem)
@@ -263,6 +285,11 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("rs_series in what is no symbol");
             }
             let prec = small(&prec);
+            let (rooted, _) = rs::with_order(|| rs::rs_series_in_roots(&e, &a, prec));
+            if let Some(v) = rooted {
+                let v = vec![("expr", Obj::Expr(v))];
+                return Ok(Obj::Inst(Instance::new(ELEMENT, Obj::None, v)));
+            }
             series(|| rs::rs_series(&e, &a, prec), poly_elem)
         }
         _ => return Err(args),
