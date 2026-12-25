@@ -20,6 +20,9 @@ const ROOM: usize = 2 * MOST + 4;
 /// The same for the usual precisions. Room costs time: all of it is cleared
 /// and copied.
 const LITTLE: usize = 8;
+/// For products of two numbers of 256 bits, as in `nroots` at degree 20 or
+/// with complex numbers of 60 digits.
+const FEW: usize = 12;
 /// For a few hundred bits.
 const MIDDLE: usize = 18;
 
@@ -55,6 +58,7 @@ impl<const R: usize> Words<R> {
         len: 0,
     };
 
+    #[inline(always)]
     fn of(n: &Int, most: usize) -> Option<Words<R>> {
         let mut own = Words::ZERO;
         if let Some(v) = n.as_i64() {
@@ -79,6 +83,7 @@ impl<const R: usize> Words<R> {
     }
 
     /// Sets the length, from the words up to `most`.
+    #[inline(always)]
     fn trim(mut self, most: usize) -> Words<R> {
         self.len = self.words[..most]
             .iter()
@@ -95,6 +100,7 @@ impl<const R: usize> Words<R> {
     }
 
     /// The number times `2**n`, if there is room for it.
+    #[inline(always)]
     fn shl(&self, n: u64) -> Option<Words<R>> {
         let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
         if self.len + by + 1 > R {
@@ -240,18 +246,27 @@ pub fn mul_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
 }
 
 fn mul_in<const R: usize>(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
-    let (a, b) = (Words::<R>::of(a, MOST)?, Words::<R>::of(b, MOST)?);
-    let mut out = Words::<R>::ZERO;
-    for (i, x) in a.own().iter().enumerate() {
-        let mut carry = 0;
-        for (o, y) in out.words[i..].iter_mut().zip(b.own()) {
-            let v = u128::from(*x) * u128::from(*y) + u128::from(*o) + carry;
-            *o = v as u64;
-            carry = v >> 64;
+    let product = Words::<R>::product(a, b)?;
+    Some(product.round(prec, cut, false))
+}
+
+impl<const R: usize> Words<R> {
+    /// `|a*b|`, for which there must be room.
+    #[inline(always)]
+    fn product(a: &Int, b: &Int) -> Option<Words<R>> {
+        let (a, b) = (Words::<R>::of(a, MOST)?, Words::<R>::of(b, MOST)?);
+        let mut out = Words::<R>::ZERO;
+        for (i, x) in a.own().iter().enumerate() {
+            let mut carry = 0;
+            for (o, y) in out.words[i..].iter_mut().zip(b.own()) {
+                let v = u128::from(*x) * u128::from(*y) + u128::from(*o) + carry;
+                *o = v as u64;
+                carry = v >> 64;
+            }
+            out.words[i + b.len] = carry as u64;
         }
-        out.words[i + b.len] = carry as u64;
+        Some(out.trim(a.len + b.len))
     }
-    Some(out.trim(a.len + b.len).round(prec, cut, false))
 }
 
 /// `|a|*2**n + |b|*2**m`, or their difference, rounded to `prec` bits: how
@@ -270,6 +285,9 @@ pub fn add_round(
     if most <= LITTLE as u64 {
         return add_in::<LITTLE>(a, b, subtract, prec, cut);
     }
+    if most <= FEW as u64 {
+        return add_in::<FEW>(a, b, subtract, prec, cut);
+    }
     if most <= MIDDLE as u64 {
         return add_in::<MIDDLE>(a, b, subtract, prec, cut);
     }
@@ -285,6 +303,63 @@ fn add_in<const R: usize>(
 ) -> Result<Option<(bool, Odd)>, ()> {
     let shifted = |x: &Int, n: u64| Words::<R>::of(x, MOST).and_then(|x| x.shl(n));
     let (a, b) = (shifted(a, n).ok_or(())?, shifted(b, m).ok_or(())?);
+    add_words(&a, &b, subtract, prec, cut)
+}
+
+/// `|a*b|*2**n + |c*d|*2**m`, or their difference: [`add_round`] of two
+/// products.
+#[allow(clippy::result_unit_err)]
+pub fn dot_round(
+    a: (&Int, &Int, u64),
+    b: (&Int, &Int, u64),
+    subtract: bool,
+    prec: u64,
+    cut: impl FnOnce(bool) -> Cut,
+) -> Result<Option<(bool, Odd)>, ()> {
+    let words =
+        |(x, y, n): (&Int, &Int, u64)| (n / 64).saturating_add((size(x) + size(y)) as u64 + 2);
+    let most = words(a).max(words(b));
+    if most <= LITTLE as u64 {
+        return dot_in::<LITTLE>(a, b, subtract, prec, cut);
+    }
+    if most <= FEW as u64 {
+        return dot_in::<FEW>(a, b, subtract, prec, cut);
+    }
+    if most <= MIDDLE as u64 {
+        return dot_in::<MIDDLE>(a, b, subtract, prec, cut);
+    }
+    if most <= ROOM as u64 {
+        return dot_in::<ROOM>(a, b, subtract, prec, cut);
+    }
+    Err(())
+}
+
+fn dot_in<const R: usize>(
+    (a, b, n): (&Int, &Int, u64),
+    (c, d, m): (&Int, &Int, u64),
+    subtract: bool,
+    prec: u64,
+    cut: impl FnOnce(bool) -> Cut,
+) -> Result<Option<(bool, Odd)>, ()> {
+    let shifted = |x: &Int, y: &Int, n: u64| {
+        let product = Words::<R>::product(x, y)?;
+        if n == 0 {
+            Some(product)
+        } else {
+            product.shl(n)
+        }
+    };
+    let (a, b) = (shifted(a, b, n).ok_or(())?, shifted(c, d, m).ok_or(())?);
+    add_words(&a, &b, subtract, prec, cut)
+}
+
+fn add_words<const R: usize>(
+    a: &Words<R>,
+    b: &Words<R>,
+    subtract: bool,
+    prec: u64,
+    cut: impl FnOnce(bool) -> Cut,
+) -> Result<Option<(bool, Odd)>, ()> {
     let most = a.len.max(b.len) + 1;
     if most > R {
         return Err(());
@@ -323,6 +398,9 @@ pub fn div_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
         .max(size(a) as u64);
     if most + 3 <= LITTLE as u64 {
         return div_in::<LITTLE>(a, b, prec, cut);
+    }
+    if most + 3 <= FEW as u64 {
+        return div_in::<FEW>(a, b, prec, cut);
     }
     if most + 3 <= MIDDLE as u64 {
         return div_in::<MIDDLE>(a, b, prec, cut);
@@ -721,6 +799,26 @@ mod tests {
                 let expected =
                     (!v.is_zero()).then(|| (v.is_negative(), slowly(&v.abs(), prec, cut, false)));
                 assert_eq!(own, Ok(expected), "{x} {y} {subtract} to {prec} {cut:?}");
+            }
+            let (c, d) = (
+                random(&mut state, size % 190 + 1),
+                random(&mut state, i % most + 1),
+            );
+            let (x, y) = (&(&a * &b) << n, &(&c * &d) << m);
+            for subtract in [false, true] {
+                let v = if subtract { &x - &y } else { &x + &y };
+                let own = dot_round((&a, &b, n), (&c, &d, m), subtract, prec, |_| cut);
+                let expected =
+                    (!v.is_zero()).then(|| (v.is_negative(), slowly(&v.abs(), prec, cut, false)));
+                // (the largest have no room)
+                assert!(own.is_ok() || a.bit_length() + b.bit_length() + n > 1000);
+                if own.is_ok() {
+                    assert_eq!(
+                        own,
+                        Ok(expected),
+                        "{a} {b} {c} {d} {subtract} to {prec} {cut:?}"
+                    );
+                }
             }
             if prec > 0 {
                 let extra = (prec + b.bit_length() + 2).saturating_sub(a.bit_length());

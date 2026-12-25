@@ -1063,6 +1063,49 @@ pub fn mpf_sum(xs: &[Mpf], prec: i64, rnd: Rnd, absolute: bool) -> Mpf {
     from_man_exp(&man, exp, prec, rnd)
 }
 
+/// `a*b + c*d`, or with `sub` the difference: `mpf_add` of the two exact
+/// products, rounded once.
+pub(crate) fn mpf_dot(
+    (a, b): (&Mpf, &Mpf),
+    (c, d): (&Mpf, &Mpf),
+    sub: bool,
+    prec: i64,
+    rnd: Rnd,
+) -> Mpf {
+    let odd = |x: &Mpf| x.man.is_odd();
+    let (sbc, tbc) = (a.bc + b.bc, c.bc + d.bc);
+    // (two short products are quick as they are)
+    if prec > 0 && sbc.max(tbc) > 126 && odd(a) && odd(b) && odd(c) && odd(d) {
+        let (sexp, texp) = (&a.exp + &b.exp, &c.exp + &d.exp);
+        // Where one is far below the other, `mpf_add` does not add but only
+        // notes it. (The products can have one bit less than `sbc`, `tbc`.)
+        let near = |n: &i64| {
+            let above = if *n > 0 { sbc - tbc } else { tbc - sbc };
+            n.abs() <= 1024 && (n.abs() <= 100 || above + n.abs() < prec + 4)
+        };
+        if let Some(n) = (&sexp - &texp).as_i64().filter(near) {
+            let (ssign, tsign) = (a.sign ^ b.sign, c.sign ^ d.sign ^ u8::from(sub));
+            let sign = |swapped| if swapped { tsign } else { ssign };
+            let sum = limbs::dot_round(
+                (&a.man, &b.man, n.max(0) as u64),
+                (&c.man, &d.man, (-n).max(0) as u64),
+                ssign != tsign,
+                prec as u64,
+                |swapped| rnd.cut(sign(swapped)),
+            );
+            match sum {
+                Ok(None) => return FZERO,
+                Ok(Some((swapped, odd))) => {
+                    return from_odd(sign(swapped), odd, if n > 0 { texp } else { sexp });
+                }
+                Err(()) => {}
+            }
+        }
+    }
+    let (p, q) = (mpf_mul(a, b, 0, ROUND_FAST), mpf_mul(c, d, 0, ROUND_FAST));
+    add_impl(&p, &q, prec, rnd, sub)
+}
+
 /// `mpf_mul(s, t, prec, rnd)` (mpmath's Python backend).
 pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let sign = s.sign ^ t.sign;
@@ -1748,11 +1791,54 @@ pub fn mpf_hypot(x: &Mpf, y: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     if *x == FZERO {
         return Ok(mpf_abs(y, prec, rnd));
     }
-    let h2 = mpf_add(
-        &mpf_mul(x, x, 0, ROUND_FAST),
-        &mpf_mul(y, y, 0, ROUND_FAST),
-        prec + 4,
-        ROUND_FAST,
-    );
+    let h2 = mpf_dot((x, x), (y, y), false, prec + 4, ROUND_FAST);
     mpf_sqrt(&h2, prec, rnd)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dot_is_the_sum_of_the_products() {
+        let mut state = 5u64;
+        let mut next = |below: u64| {
+            state = (state.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407);
+            (state >> 33) % below
+        };
+        for i in 0..40_000 {
+            let number = |next: &mut dyn FnMut(u64) -> u64| {
+                let mut man = Int::from(1);
+                for _ in 0..next([3, 8, 20][i % 3]) + 1 {
+                    // (many ones and zeros, so that sums lose their first bits)
+                    let word = [0, u64::from(u32::MAX), next(1 << 31)][next(3) as usize];
+                    man = (man << 32) + Int::from(word);
+                }
+                let man = if next(2) == 0 { -man } else { man };
+                let man = if next(40) == 0 { Int::ZERO } else { man };
+                from_man_exp(&man, next(300) as i64 - 150, 0, ROUND_FAST)
+            };
+            let (a, b) = (number(&mut next), number(&mut next));
+            // (also differences that are 0 or nearly so)
+            let (c, d) = match i % 4 {
+                0 => (b.clone(), a.clone()),
+                1 => (a.clone(), number(&mut next)),
+                _ => (number(&mut next), number(&mut next)),
+            };
+            let prec = [53, 63, 113, 253, 400][next(5) as usize] + next(3) as i64;
+            let rnd = [Rnd::Down, Rnd::Up, Rnd::Floor, Rnd::Ceiling, Rnd::Nearest][i % 5];
+            let (p, q) = (
+                mpf_mul(&a, &b, 0, ROUND_FAST),
+                mpf_mul(&c, &d, 0, ROUND_FAST),
+            );
+            for sub in [false, true] {
+                let own = mpf_dot((&a, &b), (&c, &d), sub, prec, rnd);
+                assert_eq!(
+                    own,
+                    add_impl(&p, &q, prec, rnd, sub),
+                    "{a:?} {b:?} {c:?} {d:?} {prec}"
+                );
+            }
+        }
+    }
 }

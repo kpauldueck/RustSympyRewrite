@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::LazyLock;
 
 use rsympy_num::{HashMap, HashSet};
 
@@ -15,6 +14,7 @@ use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::StringIO;
 use crate::parsing::utilities::textwrap;
+use crate::places::{Places, places};
 
 use super::glue;
 use super::items;
@@ -657,13 +657,67 @@ const fn module_starts<const N: usize>() -> ([usize; N], usize) {
 
 /// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
 pub(crate) fn is_method_name(name: &str) -> bool {
-    static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-        let all = [SOURCES, OBJECTS].into_iter();
-        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
-        let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
-        functions.filter_map(method).collect()
+    let hit = METHOD_NAMES.find(name, |i| {
+        let (at, len) = METHODS[i];
+        match (at as usize).checked_sub(SOURCES.len()) {
+            None => &SOURCES[at as usize..][..len as usize],
+            Some(at) => &OBJECTS[at..][..len as usize],
+        }
     });
-    NAMES.contains(name)
+    hit.is_some()
+}
+
+/// Where the names of the methods are in [`SOURCES`] and, behind them, in
+/// [`OBJECTS`], and how long they are; and how many there are.
+const FOUND: ([(u32, u32); 256], usize) = methods();
+static METHODS: [(u32, u32); 256] = FOUND.0;
+
+static METHOD_NAMES: Places<512> = {
+    let (methods, count) = FOUND;
+    places!(512; i < count => {
+        let (at, len) = methods[i];
+        let (text, at) = if (at as usize) < SOURCES.len() {
+            (SOURCES, at as usize)
+        } else {
+            (OBJECTS, at as usize - SOURCES.len())
+        };
+        text.split_at(at).1.split_at(len as usize).0
+    })
+};
+
+/// The names of methods (`b` of a line `def a__b(`), and how many there are:
+/// at most `N`.
+#[allow(long_running_const_eval)]
+const fn methods<const N: usize>() -> ([(u32, u32); N], usize) {
+    let (mut found, mut count, mut before) = ([(0, 0); N], 0, 0);
+    let mut texts: &[&str] = &[SOURCES, OBJECTS];
+    while let [text, more @ ..] = texts {
+        let text = text.as_bytes();
+        let mut i = 0;
+        while i + 5 < text.len() {
+            let word = text[i] == b'\n' && text[i + 1] == b'd' && text[i + 2] == b'e';
+            if word && text[i + 3] == b'f' && text[i + 4] == b' ' {
+                i += 5;
+                let mut start = 0;
+                while text[i] != b'(' {
+                    if start == 0 && text[i] == b'_' && text[i + 1] == b'_' {
+                        start = i + 2;
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                if start != 0 {
+                    found[count] = ((before + start) as u32, (i - start) as u32);
+                    count += 1;
+                }
+            } else {
+                i += 1;
+            }
+        }
+        before += text.len();
+        texts = more;
+    }
+    (found, count)
 }
 
 const SOURCES: &str = include_str!("generated_sources.py");
@@ -1066,7 +1120,18 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MODULES, SOURCES, helpers};
+    use super::{FOUND, MODULES, OBJECTS, SOURCES, helpers, is_method_name};
+
+    #[test]
+    fn names_of_methods() {
+        let functions = [SOURCES, OBJECTS].map(|s| s.split("\ndef ").skip(1));
+        let before = |f: &'static str| f.split('(').next().unwrap();
+        let functions = functions.into_iter().flatten().map(before);
+        let names: Vec<_> = functions.filter_map(|f| f.split_once("__")).collect();
+        assert_eq!(names.len(), FOUND.1);
+        assert!(names.iter().all(|(_, name)| is_method_name(name)));
+        assert!(!is_method_name("") && !is_method_name("subs_"));
+    }
 
     #[test]
     fn helpers_of_every_module() {
