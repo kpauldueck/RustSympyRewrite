@@ -385,7 +385,9 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 _ => None,
             } {
                 let Obj::Entry(f) = o else { return false };
-                f.target == base || class_mro(f.target).is_some_and(|m| m.contains(&base))
+                f.target == base
+                    || class_mro(f.target).is_some_and(|m| m.contains(&base))
+                    || super::members::inherits(f.target, base)
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
             } else {

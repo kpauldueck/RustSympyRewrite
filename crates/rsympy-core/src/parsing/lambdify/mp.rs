@@ -37,6 +37,10 @@ pub(super) fn raw(v: &[i64]) -> Obj {
 /// The value of one of mpmath's constants at the working precision.
 pub(in crate::parsing) fn constant(target: &str) -> Option<Value> {
     use rsympy_mpf::{mpf_catalan, mpf_euler};
+    // (`library.rs` has it)
+    if target.ends_with(".to_rational") {
+        return None;
+    }
     let c = match target.strip_prefix("mpmath.")? {
         "pi" => CtxConstant::Pi,
         "e" => CtxConstant::E,

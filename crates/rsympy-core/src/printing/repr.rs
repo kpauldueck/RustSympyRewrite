@@ -361,6 +361,11 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            // emptyPrinter of a function: its module and name
+            o if let Some((class, name, _)) = crate::parsing::bound_method(o) => {
+                let module = class.rsplit_once('.').map_or("builtins", |(m, _)| m);
+                format!("<'{module}.{name}'>")
+            }
             // emptyPrinter of an object with `args`
             O::Inst(i) if i.is("sympy.simplify.cse_main.Unevaluated") => {
                 let args = crate::parsing::dispatch::iterate(&i.get("args"));

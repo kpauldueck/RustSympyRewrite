@@ -16,7 +16,9 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 11] = [
+const MODULES: [&str; 13] = [
+    "_thread",
+    "threading",
     "gc",
     "inspect",
     "linecache",
@@ -74,6 +76,10 @@ impl PyObject for Module {
                 Some(file) if name == "stdout" => file,
                 _ => Obj::Py(Rc::new(Terminal)),
             },
+            ("sys", "version_info") => {
+                let numbers = [3, 13, 16].map(|n: i64| Obj::Int(n.into())).into_iter();
+                Obj::tuple(numbers.chain([Obj::str("final"), Obj::Int(0.into())]).collect())
+            }
             ("sys", name) => not_ported(format!("sys.{name}")),
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
             ("os", "path") => module("os.path")?,

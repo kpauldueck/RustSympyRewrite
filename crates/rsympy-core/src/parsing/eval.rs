@@ -2417,6 +2417,9 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
         )
         .truthy()
     };
+    if name == "new" && path.starts_with("sympy.polys.domains.gaussiandomains.Gaussian") {
+        return call(class, args.pos, args.kw);
+    }
     if let Some((f, of_class)) = super::members::without_self(e.target, name) {
         if of_class {
             args.pos.insert(0, class.clone());

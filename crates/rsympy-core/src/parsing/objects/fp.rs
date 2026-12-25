@@ -177,7 +177,13 @@ fn rows_obj(rows: &Rows) -> Obj {
 }
 
 fn write_table(i: &Inst, c: &CosetTable) {
-    i.set("p", points(&c.p));
+    // (in place, for those who hold the list)
+    match (i.find("p"), points(&c.p)) {
+        (Some(Obj::List(old)), Obj::List(new)) => {
+            *old.borrow_mut() = new.borrow().clone();
+        }
+        (_, new) => i.set("p", new),
+    }
     i.set("table", rows_obj(&c.table));
     let a = items(&i.get("A"));
     i.set(

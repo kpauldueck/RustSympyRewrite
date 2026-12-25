@@ -2517,11 +2517,6 @@ def ExpressionRawDomain__cls__new(self, a):
 def FractionField__factorial(self, a):
     return self.dtype(self.domain.factorial(a))
 #: sympy.polys.domains.gaussiandomains
-def GaussianElement__cls__new(cls, x, y):
-    obj = super().__new__(cls)
-    obj.x = x
-    obj.y = y
-    return obj
 def GaussianIntegerRing__normalize(self, d, *args):
     unit = self.canonical_unit(d)
     d *= unit

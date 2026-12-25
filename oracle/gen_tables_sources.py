@@ -141,7 +141,7 @@ PARTS = {
     "sympy.polys.agca.modules": "Module.convert",
     "sympy.polys.domains.expressionrawdomain": "ExpressionRawDomain.new",
     "sympy.polys.domains.fractionfield": "FractionField.factorial",
-    "sympy.polys.domains.gaussiandomains": "GaussianElement.new GaussianIntegerRing.normalize",
+    "sympy.polys.domains.gaussiandomains": "GaussianIntegerRing.normalize",
     "sympy.polys.domains.old_fractionfield":
         "FractionField.factorial FractionField.from_QQ_gmpy FractionField.from_QQ_python"
         " FractionField.from_RealField FractionField.from_ZZ FractionField.from_ZZ_gmpy"

@@ -1222,6 +1222,11 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
         return true;
     }
+    if let Obj::Inst(i) = o
+        && matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items")
+    {
+        return i.base().truthy();
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 

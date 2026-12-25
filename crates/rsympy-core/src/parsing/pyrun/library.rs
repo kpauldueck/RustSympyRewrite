@@ -198,6 +198,8 @@ class OrderedDict(dict):
             self[k] = v
 
     def popitem(self, last=True):
+        if not len(self):
+            raise KeyError('dictionary is empty')
         key = list(self)[-1 if last else 0]
         return key, self.pop(key)
 
@@ -638,6 +640,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "functools.partial" | "functools.lru_cache" | "functools.cache" | "functools.wraps" => {
             let f = glue::defined(FUNCTOOLS, &target["functools.".len()..]);
             eval::call(&f, args.pos, args.kw)
+        }
+        "inspect.isclass" => {
+            let [o] = args.bind(["object"], 1);
+            Obj::Bool(o.expect("required").is_type())
         }
         "inspect.signature" => match args.pos.as_slice() {
             [Obj::Entry(e)] if matches!(e.target, "sympy.latex" | "sympy.printing.latex.latex") => {
