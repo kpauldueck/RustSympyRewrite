@@ -67,11 +67,12 @@ HELPERS = {
     "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
-    "sympy.multipledispatch.dispatcher": "warning_text",
+    "sympy.multipledispatch.dispatcher": "source warning_text",
     "sympy.ntheory.factor_": "FactorCache",
     "sympy.parsing.c.c_parser": "CCodeConverter",
     "sympy.parsing.fortran.fortran_parser": "ASR2PyVisitor",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
+    "sympy.physics.quantum.identitysearch": "random_identity_search",
     "sympy.physics.quantum.matrixutils":
         "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
     "sympy.physics.quantum.qasm": "read_qasm_file",
@@ -113,9 +114,10 @@ HELPERS = {
     "sympy.simplify.hyperexpand": "MeijerFormula add_formulae add_meijerg_formulae debug make_simp",
     "sympy.solvers.ode.ode":
         "_nonlinear_2eq_order1_type1 _nonlinear_2eq_order1_type2 _nonlinear_2eq_order1_type3 "
-        "_nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 check_linear_2eq_order1 "
-        "check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1 "
-        "sysode_nonlinear_2eq_order1",
+        "_nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 _nonlinear_3eq_order1_type1 "
+        "_nonlinear_3eq_order1_type2 _nonlinear_3eq_order1_type3 _nonlinear_3eq_order1_type4 "
+        "_nonlinear_3eq_order1_type5 check_linear_2eq_order1 check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 "
+        "sysode_linear_2eq_order1 sysode_nonlinear_2eq_order1 sysode_nonlinear_3eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
     "sympy.stats.joint_rv": "SampleJointNumpy SampleJointPymc SampleJointScipy",
     "sympy.stats.matrix_distributions": "SampleMatrixNumpy SampleMatrixPymc SampleMatrixScipy",

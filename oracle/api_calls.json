@@ -326,7 +326,9 @@
 "sympy.assumptions.ask.register_handler": [
 "function sympy.assumptions.ask.register_handler as register_handler\nregister_handler('x', 'x')"
 ],
-"sympy.assumptions.ask.remove_handler": [],
+"sympy.assumptions.ask.remove_handler": [
+"function sympy.assumptions.ask.remove_handler as remove_handler\nremove_handler('even', 'a.b')"
+],
 "sympy.assumptions.ask_generated.get_all_known_facts": [
 "function builtins.len as len\nfunction sympy.assumptions.ask_generated.get_all_known_facts as get_all_known_facts\nlen(get_all_known_facts())"
 ],
@@ -1861,7 +1863,9 @@
 "sympy.combinatorics.coset_table.CosetTable.modified_merge": [
 "function sympy.combinatorics.free_groups.free_group as free_group\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nfunction sympy.combinatorics.coset_table.modified_coset_enumeration_r as modified_coset_enumeration_r\ndo F, u, v = free_group('x, y')\ndo G = FpGroup(F, [u ** 3, v ** 3, u ** (-1) * v ** (-1) * u * v])\ndo C = modified_coset_enumeration_r(G, [u])\ndo q = []\ndo C.modified_merge(1, 2, C._grp.identity, q)\n(C.p, q)"
 ],
-"sympy.combinatorics.coset_table.CosetTable.modified_rep": [],
+"sympy.combinatorics.coset_table.CosetTable.modified_rep": [
+"do from sympy.combinatorics.free_groups import free_group\ndo from sympy.combinatorics.fp_groups import FpGroup\ndo from sympy.combinatorics.coset_table import modified_coset_enumeration_r\ndo F, a, b = free_group('a, b')\ndo C = modified_coset_enumeration_r(FpGroup(F, [a**3, b**3, a**-1*b**-1*a*b]), [a])\n[C.modified_rep(1), C.p]"
+],
 "sympy.combinatorics.coset_table.CosetTable.modified_scan": [
 "class sympy.combinatorics.coset_table.CosetTable as CosetTable\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\nfunction sympy.combinatorics.free_groups.free_group as free_group\nint 0 as int_0\n(CosetTable(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(3), (FreeGroup('x, y')).generators[1]**(3), (FreeGroup('x, y')).generators[0]**(-1)*(FreeGroup('x, y')).generators[1]**(-1)*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]]), [(free_group('x, y'))[1]], None)).modified_scan(int_0, (free_group('x, y'))[1], (free_group('a_0'))[1], True)",
 "class sympy.combinatorics.coset_table.CosetTable as CosetTable\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\nfunction sympy.combinatorics.free_groups.free_group as free_group\nint 0 as int_0\n(CosetTable(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(3), (FreeGroup('x, y')).generators[1]**(3), (FreeGroup('x, y')).generators[0]**(-1)*(FreeGroup('x, y')).generators[1]**(-1)*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]]), [(free_group('x, y'))[1]], None)).modified_scan(int_0, (FreeGroup('x, y')).generators[0]**(3), (FreeGroup('a_0')).identity, True)"
@@ -4060,7 +4064,9 @@
 "sympy.core.decorators.sympify_method_args": [
 "function sympy.core.decorators.sympify_method_args as sympify_method_args\ndo K = type('K', (), {'v': 2})\nsympify_method_args(K).v"
 ],
-"sympy.core.decorators.sympify_return": [],
+"sympy.core.decorators.sympify_return": [
+"do from sympy import Integer\ndo from sympy.core.decorators import sympify_return\ndo A = type('A', (), {'f': sympify_return([('other', 'Expr')], NotImplemented)(lambda self, other: other)})\nA().f(1)"
+],
 "sympy.core.evalf.EvalfMixin": [
 "function builtins.issubclass as issubclass\nclass sympy.core.evalf.EvalfMixin as EvalfMixin\nissubclass(Expr, EvalfMixin)"
 ],
@@ -10616,7 +10622,9 @@
 "function sympy.integrals.prde.param_rischDE as param_rischDE\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nint 1 as int_1\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nint 5 as int_5\nint 3 as int_3\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nparam_rischDE(Poly.new(DMP([], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), [(Poly.new(DMP([PythonMPQ(int_5, int_3), PythonMPQ(int_0, int_1), PythonMPQ(int_0, int_1)], QQ, int_0), Symbol('x')), Poly.new(DMP([PythonMPQ(int_1, int_1)], QQ, int_0), Symbol('x'))), (Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_0], ZZ, int_0), Symbol('x')))], DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x'))]}, None))",
 "function sympy.integrals.prde.param_rischDE as param_rischDE\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nint -5 as int__5\nint -1 as int__1\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nparam_rischDE(Poly.new(DMP([], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), [(Poly.new(DMP([int_3, int__5, int__1, int__1], ZZ, int_0), Symbol('x')), Poly.new(DMP([PythonMPQ(int_1, int_1), PythonMPQ(int__1, int_1), PythonMPQ(int__1, int_1), PythonMPQ(int_1, int_1)], QQ, int_0), Symbol('x'))), (Poly.new(DMP([int_1, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_1], ZZ, int_0), Symbol('x')))], DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x'))]}, None))"
 ],
-"sympy.integrals.prde.parametric_log_deriv": [],
+"sympy.integrals.prde.parametric_log_deriv": [
+"do from sympy import Poly\ndo from sympy.abc import x, t\ndo from sympy.integrals.risch import DifferentialExtension\ndo from sympy.integrals.prde import parametric_log_deriv\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1/x, t)]})\nparametric_log_deriv(Poly(5*t**2 + t - 6, t), Poly(2*x*t**2, t), Poly(-1, t), Poly(x*t**2, t), DE)"
+],
 "sympy.integrals.prde.parametric_log_deriv_heu": [
 "sympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nfunction sympy.integrals.prde.parametric_log_deriv_heu as parametric_log_deriv_heu\ndo x = Symbol('x')\ndo t = Symbol('t')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1 / x, t)]})\nparametric_log_deriv_heu(Poly(5 * t ** 2 + t - 6, t), Poly(2 * x * t ** 2, t), Poly(-1, t), Poly(x * t ** 2, t), DE)"
 ],
@@ -14426,7 +14434,9 @@
 "sympy.multipledispatch.dispatcher.Dispatcher.resolve": [
 "class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\n(Dispatcher('x')).resolve('x')"
 ],
-"sympy.multipledispatch.dispatcher.Dispatcher.source": [],
+"sympy.multipledispatch.dispatcher.Dispatcher.source": [
+"do from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_warn, source\nDispatcher('f').source(1)"
+],
 "sympy.multipledispatch.dispatcher.MethodDispatcher": [
 "class sympy.multipledispatch.dispatcher.MethodDispatcher as MethodDispatcher\nMethodDispatcher('f').name"
 ],
@@ -14439,14 +14449,18 @@
 "sympy.multipledispatch.dispatcher.ambiguity_register_error_ignore_dup": [
 "class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\nfunction sympy.multipledispatch.dispatcher.ambiguity_register_error_ignore_dup as ambiguity_register_error_ignore_dup\ndo d = Dispatcher('g')\ndo ambiguity_register_error_ignore_dup(d, [((int, object), (object, int))])\n(len(d.funcs), list(d.funcs))"
 ],
-"sympy.multipledispatch.dispatcher.ambiguity_warn": [],
+"sympy.multipledispatch.dispatcher.ambiguity_warn": [
+"do from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_warn, source\ndo D = Dispatcher('f')\n[ambiguity_warn(D, {((int,), (float,))})]"
+],
 "sympy.multipledispatch.dispatcher.halt_ordering": [
 "function sympy.multipledispatch.dispatcher.halt_ordering as halt_ordering\nhalt_ordering()"
 ],
 "sympy.multipledispatch.dispatcher.restart_ordering": [
 "function sympy.multipledispatch.dispatcher.restart_ordering as restart_ordering\nrestart_ordering()"
 ],
-"sympy.multipledispatch.dispatcher.source": [],
+"sympy.multipledispatch.dispatcher.source": [
+"do from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_warn, source\nsource(3)"
+],
 "sympy.multipledispatch.dispatcher.str_signature": [
 "function sympy.multipledispatch.dispatcher.str_signature as str_signature\nclass builtins.float as float\nclass builtins.int as int\nstr_signature((int, float))"
 ],
@@ -15009,7 +15023,9 @@
 "sympy.parsing.latex.check_matrix_delimiters": [
 "function sympy.parsing.latex.check_matrix_delimiters as check_matrix_delimiters\ncheck_matrix_delimiters('x')"
 ],
-"sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser": [],
+"sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser": [
+"do from sympy.parsing.latex.lark.latex_parser import LarkLaTeXParser\nLarkLaTeXParser().doparse('x_0 + 1')"
+],
 "sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser.doparse": [
 "function sympy.parsing.latex.lark.latex_parser._lark_latex_parser as _lark_latex_parser\n(_lark_latex_parser).doparse('x_0')",
 "function sympy.parsing.latex.lark.latex_parser._lark_latex_parser as _lark_latex_parser\n(_lark_latex_parser).doparse('x_a')"
@@ -18546,7 +18562,10 @@
 "class sympy.physics.quantum.gate.XGate as X\nclass sympy.physics.quantum.gate.YGate as Y\nclass sympy.physics.quantum.gate.ZGate as Z\nfunction sympy.physics.quantum.identitysearch.lr_op as lr_op\nint 0 as int_0\nlr_op((X(int_0), Y(int_0)), (Z(int_0),))",
 "class sympy.physics.quantum.gate.XGate as X\nclass sympy.physics.quantum.gate.YGate as Y\nclass sympy.physics.quantum.gate.ZGate as Z\nfunction sympy.physics.quantum.identitysearch.lr_op as lr_op\nint 0 as int_0\nlr_op((X(int_0), Y(int_0), Z(int_0)), ())"
 ],
-"sympy.physics.quantum.identitysearch.random_identity_search": [],
+"sympy.physics.quantum.identitysearch.random_identity_search": [
+"do from sympy.physics.quantum.identitysearch import random_identity_search\ndo from sympy.physics.quantum.gate import X\nrandom_identity_search([X(0)], 2, 1)",
+"do from sympy.physics.quantum.identitysearch import random_identity_search\ndo from sympy.physics.quantum.gate import X\n[random_identity_search([X(0)], 1, 1)]"
+],
 "sympy.physics.quantum.identitysearch.rl_op": [
 "class sympy.physics.quantum.gate.XGate as X\nclass sympy.physics.quantum.gate.YGate as Y\nclass sympy.physics.quantum.gate.ZGate as Z\nfunction sympy.physics.quantum.identitysearch.rl_op as rl_op\nint 0 as int_0\nrl_op((X(int_0),), (Y(int_0), Z(int_0)))",
 "class sympy.physics.quantum.gate.XGate as X\nclass sympy.physics.quantum.gate.YGate as Y\nclass sympy.physics.quantum.gate.ZGate as Z\nfunction sympy.physics.quantum.identitysearch.rl_op as rl_op\nint 0 as int_0\nrl_op((X(int_0), Y(int_0)), (Z(int_0),))"
@@ -30929,7 +30948,9 @@
 "sympy.printing.pretty.pretty.PrettyPrinter.join": [
 "int 0 as e\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as v\nclass builtins.str as str\nclass sympy.printing.pretty.pretty.PrettyPrinter as PrettyPrinter\n[str(PrettyPrinter().join(', ', [PrettyPrinter()._print(x), PrettyPrinter()._print(y)])) for e in [Piecewise((sin(x) ** int_2, x > int_1), (Rational(int_2, int_3) * y, True))] for v in [x ** int_2 + sqrt(y) / int_3]]"
 ],
-"sympy.printing.pretty.pretty.pager_print": [],
+"sympy.printing.pretty.pretty.pager_print": [
+"do from sympy.printing.pretty.pretty import pager_print\npager_print(3)"
+],
 "sympy.printing.pretty.pretty.pretty": [
 "function sympy.printing.pretty.pretty.pretty as pretty\npretty(x**2 + 2*x)"
 ],
@@ -33564,7 +33585,9 @@
 "sympy.solvers.ode.ode.ode_2nd_power_series_ordinary": [
 "int 2 as int_2\ndsolve(f(x).diff(x, int_2) + f(x), hint='2nd_power_series_ordinary')"
 ],
-"sympy.solvers.ode.ode.ode_2nd_power_series_regular": [],
+"sympy.solvers.ode.ode.ode_2nd_power_series_regular": [
+"do from sympy import Function\ndo from sympy.abc import x, t\ndo from sympy.solvers.ode import classify_ode\ndo from sympy.solvers.ode.ode import ode_2nd_power_series_regular, sysode_nonlinear_3eq_order1, classify_sysode\ndo f = Function('f')\ndo e = x*f(x).diff(x, 2) + 2*f(x).diff(x) + x*f(x)\ndo m = classify_ode(e, f(x), dict=True, hint='2nd_power_series_regular')\node_2nd_power_series_regular(e, f(x), 6, m['2nd_power_series_regular'])"
+],
 "sympy.solvers.ode.ode.ode_sol_simplicity": [
 "function sympy.solvers.ode.ode.ode_sol_simplicity as ode_sol_simplicity\nint 2 as int_2\node_sol_simplicity(Eq(Function('f')(Symbol('x')), Symbol('C1') * Symbol('x') ** int_2), Function('f')(Symbol('x')))",
 "function sympy.solvers.ode.ode.ode_sol_simplicity as ode_sol_simplicity\nint 2 as int_2\node_sol_simplicity(Eq(Symbol('x') ** int_2 + Function('f')(Symbol('x')), Symbol('C1')), Function('f')(Symbol('x')))"

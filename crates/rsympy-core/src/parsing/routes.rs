@@ -1856,6 +1856,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 super::dispatch::object(p.class(), true)
             }
+            Obj::Entry(e) if e.target.ends_with("._lark_latex_parser") => super::dispatch::object(
+                "sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser",
+                true,
+            ),
             Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
                 super::dispatch::object("builtins.function", true)
             }

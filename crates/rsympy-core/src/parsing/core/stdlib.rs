@@ -517,6 +517,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     None => return Err(args),
                 }
             }
+            [o @ (Obj::Int(_) | Obj::Str(_) | Obj::List(_) | Obj::Expr(_) | Obj::None)] => {
+                type_error(format!(
+                    "module, class, method, function, traceback, frame, or code object was \
+                     expected, got {}",
+                    type_name(o)
+                ))
+            }
             _ => return Err(args),
         },
         "pathlib.Path" | "pathlib._local.Path" => {

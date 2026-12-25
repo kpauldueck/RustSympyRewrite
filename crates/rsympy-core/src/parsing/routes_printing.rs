@@ -624,6 +624,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(Obj::None);
     }
     Ok(match target {
+        // (Python 3.13's pager takes no bytes: SymPy's own mistake)
+        "sympy.printing.pretty.pretty.pager_print" => {
+            let mut args = args;
+            if !args.kw.iter().any(|(k, _)| k == "num_columns") {
+                args.kw
+                    .push(("num_columns".into(), Obj::Int(500_000.into())));
+            }
+            let pretty = super::dispatch::object("sympy.printing.pretty.pretty.pretty", false);
+            super::dispatch::call(&pretty, args.pos, args.kw);
+            raise(
+                ErrorKind::AttributeError,
+                "'bytes' object has no attribute 'encode'",
+            )
+        }
         "sympy.pretty" | "sympy.printing.pretty.pretty.pretty" => {
             super::printers::add_globals("PrettyPrinter", &mut args);
             let st = pretty_settings(&mut args);

@@ -1146,6 +1146,12 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
             c.modified_coincidence(point(&required(a)), point(&required(b)), &w);
             Obj::None
         }
+        // (it gives nothing back)
+        "modified_rep" => {
+            let [k] = args.bind(["k"], 1);
+            c.rep(point(&required(k)), true);
+            Obj::None
+        }
         "rep" => {
             let [k, modified] = args.bind(["k", "modified"], 1);
             point_obj(c.rep(point(&required(k)), flag(modified, false)))

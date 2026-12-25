@@ -2497,6 +2497,10 @@ import inspect as inspect
 import itertools as itl
 from sympy.multipledispatch.dispatcher import str_signature
 from sympy.multipledispatch.conflict import super_signature as super_signature
+def source(func):
+    s = 'File: %s\n\n' % inspect.getsourcefile(func)
+    s = s + inspect.getsource(func)
+    return s
 def warning_text(name, amb):
     text = '\nAmbiguities exist in dispatched function %s\n\n' % name
     text += 'The following signatures may result in ambiguous behavior:\n'
@@ -2658,6 +2662,17 @@ def ActivationBase__state_vars(self):
     pass
 def ActivationBase__x(self):
     pass
+#: sympy.physics.quantum.identitysearch
+from sympy.physics.quantum.identitysearch import is_scalar_matrix
+from sympy.physics.quantum.identitysearch import randint
+def random_identity_search(gate_list, numgates, nqubits):
+    gate_size = len(gate_list)
+    circuit = ()
+    for i in range(numgates):
+        next_gate = gate_list[randint(0, gate_size - 1)]
+        circuit = circuit + (next_gate,)
+    is_scalar = is_scalar_matrix(circuit, nqubits, False)
+    return circuit if is_scalar else None
 #: sympy.physics.quantum.matrixutils
 from sympy.core.expr import Expr as Expr
 from sympy.physics.quantum.matrixutils import I
@@ -4872,8 +4887,10 @@ from sympy.core.function import diff as diff
 from sympy.solvers.ode.ode import dsolve
 from sympy.functions.elementary.exponential import exp as exp
 from sympy.solvers.ode.ode import get_numbered_constants
+from sympy.polys.polytools import lcm as lcm
 from sympy.functions.elementary.exponential import log as log
 from sympy.solvers.solvers import solve as solve
+from sympy.functions.elementary.miscellaneous import sqrt as sqrt
 from sympy.core.symbol import symbols as symbols
 def check_linear_2eq_order1(eq, func, func_coef):
     x = func[0].func
@@ -5239,6 +5256,180 @@ def _nonlinear_2eq_order1_type5(func, t, eq):
     x1 = diff(x(t), t)
     y1 = diff(y(t), t)
     return {Eq(x(t), C1 * t + r1[f].subs(x1, C1).subs(y1, C2)), Eq(y(t), C2 * t + r2[g].subs(x1, C1).subs(y1, C2))}
+def sysode_nonlinear_3eq_order1(match_):
+    x = match_['func'][0].func
+    y = match_['func'][1].func
+    z = match_['func'][2].func
+    eq = match_['eq']
+    t = list(list(eq[0].atoms(Derivative))[0].atoms(Symbol))[0]
+    if match_['type_of_equation'] == 'type1':
+        sol = _nonlinear_3eq_order1_type1(x, y, z, t, eq)
+    if match_['type_of_equation'] == 'type2':
+        sol = _nonlinear_3eq_order1_type2(x, y, z, t, eq)
+    if match_['type_of_equation'] == 'type3':
+        sol = _nonlinear_3eq_order1_type3(x, y, z, t, eq)
+    if match_['type_of_equation'] == 'type4':
+        sol = _nonlinear_3eq_order1_type4(x, y, z, t, eq)
+    if match_['type_of_equation'] == 'type5':
+        sol = _nonlinear_3eq_order1_type5(x, y, z, t, eq)
+    return sol
+def _nonlinear_3eq_order1_type1(x, y, z, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    u, v, w = symbols('u, v, w')
+    p = Wild('p', exclude=[x(t), y(t), z(t), t])
+    q = Wild('q', exclude=[x(t), y(t), z(t), t])
+    s = Wild('s', exclude=[x(t), y(t), z(t), t])
+    r = (diff(x(t), t) - eq[0]).match(p * y(t) * z(t))
+    r.update((diff(y(t), t) - eq[1]).match(q * z(t) * x(t)))
+    r.update((diff(z(t), t) - eq[2]).match(s * x(t) * y(t)))
+    n1, d1 = r[p].as_numer_denom()
+    n2, d2 = r[q].as_numer_denom()
+    n3, d3 = r[s].as_numer_denom()
+    val = solve([n1 * u - d1 * v + d1 * w, d2 * u + n2 * v - d2 * w, d3 * u - d3 * v - n3 * w], [u, v])
+    vals = [val[v], val[u]]
+    c = lcm(vals[0].as_numer_denom()[1], vals[1].as_numer_denom()[1])
+    b = vals[0].subs(w, c)
+    a = vals[1].subs(w, c)
+    y_x = sqrt((c * C1 - C2 - a * (c - a) * x(t) ** 2) / (b * (c - b)))
+    z_x = sqrt((b * C1 - C2 - a * (b - a) * x(t) ** 2) / (c * (b - c)))
+    z_y = sqrt((a * C1 - C2 - b * (a - b) * y(t) ** 2) / (c * (a - c)))
+    x_y = sqrt((c * C1 - C2 - b * (c - b) * y(t) ** 2) / (a * (c - a)))
+    x_z = sqrt((b * C1 - C2 - c * (b - c) * z(t) ** 2) / (a * (b - a)))
+    y_z = sqrt((a * C1 - C2 - c * (a - c) * z(t) ** 2) / (b * (a - b)))
+    sol1 = dsolve(a * diff(x(t), t) - (b - c) * y_x * z_x)
+    sol2 = dsolve(b * diff(y(t), t) - (c - a) * z_y * x_y)
+    sol3 = dsolve(c * diff(z(t), t) - (a - b) * x_z * y_z)
+    return [sol1, sol2, sol3]
+def _nonlinear_3eq_order1_type2(x, y, z, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    u, v, w = symbols('u, v, w')
+    p = Wild('p', exclude=[x(t), y(t), z(t), t])
+    q = Wild('q', exclude=[x(t), y(t), z(t), t])
+    s = Wild('s', exclude=[x(t), y(t), z(t), t])
+    f = Wild('f')
+    r1 = (diff(x(t), t) - eq[0]).match(y(t) * z(t) * f)
+    r = collect_const(r1[f]).match(p * f)
+    r.update(((diff(y(t), t) - eq[1]) / r[f]).match(q * z(t) * x(t)))
+    r.update(((diff(z(t), t) - eq[2]) / r[f]).match(s * x(t) * y(t)))
+    n1, d1 = r[p].as_numer_denom()
+    n2, d2 = r[q].as_numer_denom()
+    n3, d3 = r[s].as_numer_denom()
+    val = solve([n1 * u - d1 * v + d1 * w, d2 * u + n2 * v - d2 * w, -d3 * u + d3 * v + n3 * w], [u, v])
+    vals = [val[v], val[u]]
+    c = lcm(vals[0].as_numer_denom()[1], vals[1].as_numer_denom()[1])
+    a = vals[0].subs(w, c)
+    b = vals[1].subs(w, c)
+    y_x = sqrt((c * C1 - C2 - a * (c - a) * x(t) ** 2) / (b * (c - b)))
+    z_x = sqrt((b * C1 - C2 - a * (b - a) * x(t) ** 2) / (c * (b - c)))
+    z_y = sqrt((a * C1 - C2 - b * (a - b) * y(t) ** 2) / (c * (a - c)))
+    x_y = sqrt((c * C1 - C2 - b * (c - b) * y(t) ** 2) / (a * (c - a)))
+    x_z = sqrt((b * C1 - C2 - c * (b - c) * z(t) ** 2) / (a * (b - a)))
+    y_z = sqrt((a * C1 - C2 - c * (a - c) * z(t) ** 2) / (b * (a - b)))
+    sol1 = dsolve(a * diff(x(t), t) - (b - c) * y_x * z_x * r[f])
+    sol2 = dsolve(b * diff(y(t), t) - (c - a) * z_y * x_y * r[f])
+    sol3 = dsolve(c * diff(z(t), t) - (a - b) * x_z * y_z * r[f])
+    return [sol1, sol2, sol3]
+def _nonlinear_3eq_order1_type3(x, y, z, t, eq):
+    C1 = get_numbered_constants(eq, num=1)
+    u, v, w = symbols('u, v, w')
+    fu, fv, fw = symbols('u, v, w', cls=Function)
+    p = Wild('p', exclude=[x(t), y(t), z(t), t])
+    q = Wild('q', exclude=[x(t), y(t), z(t), t])
+    s = Wild('s', exclude=[x(t), y(t), z(t), t])
+    F1, F2, F3 = symbols('F1, F2, F3', cls=Wild)
+    r1 = (diff(x(t), t) - eq[0]).match(F2 - F3)
+    r = collect_const(r1[F2]).match(s * F2)
+    r.update(collect_const(r1[F3]).match(q * F3))
+    if eq[1].has(r[F2]) and (not eq[1].has(r[F3])):
+        r[F2], r[F3] = (r[F3], r[F2])
+        r[s], r[q] = (-r[q], -r[s])
+    r.update((diff(y(t), t) - eq[1]).match(p * r[F3] - r[s] * F1))
+    a = r[p]
+    b = r[q]
+    c = r[s]
+    F1 = r[F1].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F2 = r[F2].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F3 = r[F3].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    z_xy = (C1 - a * u - b * v) / c
+    y_zx = (C1 - a * u - c * w) / b
+    x_yz = (C1 - b * v - c * w) / a
+    y_x = dsolve(diff(fv(u), u) - ((a * F3 - c * F1) / (c * F2 - b * F3)).subs(w, z_xy).subs(v, fv(u))).rhs
+    z_x = dsolve(diff(fw(u), u) - ((b * F1 - a * F2) / (c * F2 - b * F3)).subs(v, y_zx).subs(w, fw(u))).rhs
+    z_y = dsolve(diff(fw(v), v) - ((b * F1 - a * F2) / (a * F3 - c * F1)).subs(u, x_yz).subs(w, fw(v))).rhs
+    x_y = dsolve(diff(fu(v), v) - ((c * F2 - b * F3) / (a * F3 - c * F1)).subs(w, z_xy).subs(u, fu(v))).rhs
+    y_z = dsolve(diff(fv(w), w) - ((a * F3 - c * F1) / (b * F1 - a * F2)).subs(u, x_yz).subs(v, fv(w))).rhs
+    x_z = dsolve(diff(fu(w), w) - ((c * F2 - b * F3) / (b * F1 - a * F2)).subs(v, y_zx).subs(u, fu(w))).rhs
+    sol1 = dsolve(diff(fu(t), t) - (c * F2 - b * F3).subs(v, y_x).subs(w, z_x).subs(u, fu(t))).rhs
+    sol2 = dsolve(diff(fv(t), t) - (a * F3 - c * F1).subs(u, x_y).subs(w, z_y).subs(v, fv(t))).rhs
+    sol3 = dsolve(diff(fw(t), t) - (b * F1 - a * F2).subs(u, x_z).subs(v, y_z).subs(w, fw(t))).rhs
+    return [sol1, sol2, sol3]
+def _nonlinear_3eq_order1_type4(x, y, z, t, eq):
+    C1 = get_numbered_constants(eq, num=1)
+    u, v, w = symbols('u, v, w')
+    p = Wild('p', exclude=[x(t), y(t), z(t), t])
+    q = Wild('q', exclude=[x(t), y(t), z(t), t])
+    s = Wild('s', exclude=[x(t), y(t), z(t), t])
+    F1, F2, F3 = symbols('F1, F2, F3', cls=Wild)
+    r1 = eq[0].match(diff(x(t), t) - z(t) * F2 + y(t) * F3)
+    r = collect_const(r1[F2]).match(s * F2)
+    r.update(collect_const(r1[F3]).match(q * F3))
+    if eq[1].has(r[F2]) and (not eq[1].has(r[F3])):
+        r[F2], r[F3] = (r[F3], r[F2])
+        r[s], r[q] = (-r[q], -r[s])
+    r.update((diff(y(t), t) - eq[1]).match(p * x(t) * r[F3] - r[s] * z(t) * F1))
+    a = r[p]
+    b = r[q]
+    c = r[s]
+    F1 = r[F1].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F2 = r[F2].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F3 = r[F3].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    x_yz = sqrt((C1 - b * v ** 2 - c * w ** 2) / a)
+    y_zx = sqrt((C1 - c * w ** 2 - a * u ** 2) / b)
+    z_xy = sqrt((C1 - a * u ** 2 - b * v ** 2) / c)
+    y_x = dsolve(diff(v(u), u) - ((a * u * F3 - c * w * F1) / (c * w * F2 - b * v * F3)).subs(w, z_xy).subs(v, v(u))).rhs
+    z_x = dsolve(diff(w(u), u) - ((b * v * F1 - a * u * F2) / (c * w * F2 - b * v * F3)).subs(v, y_zx).subs(w, w(u))).rhs
+    z_y = dsolve(diff(w(v), v) - ((b * v * F1 - a * u * F2) / (a * u * F3 - c * w * F1)).subs(u, x_yz).subs(w, w(v))).rhs
+    x_y = dsolve(diff(u(v), v) - ((c * w * F2 - b * v * F3) / (a * u * F3 - c * w * F1)).subs(w, z_xy).subs(u, u(v))).rhs
+    y_z = dsolve(diff(v(w), w) - ((a * u * F3 - c * w * F1) / (b * v * F1 - a * u * F2)).subs(u, x_yz).subs(v, v(w))).rhs
+    x_z = dsolve(diff(u(w), w) - ((c * w * F2 - b * v * F3) / (b * v * F1 - a * u * F2)).subs(v, y_zx).subs(u, u(w))).rhs
+    sol1 = dsolve(diff(u(t), t) - (c * w * F2 - b * v * F3).subs(v, y_x).subs(w, z_x).subs(u, u(t))).rhs
+    sol2 = dsolve(diff(v(t), t) - (a * u * F3 - c * w * F1).subs(u, x_y).subs(w, z_y).subs(v, v(t))).rhs
+    sol3 = dsolve(diff(w(t), t) - (b * v * F1 - a * u * F2).subs(u, x_z).subs(v, y_z).subs(w, w(t))).rhs
+    return [sol1, sol2, sol3]
+def _nonlinear_3eq_order1_type5(x, y, z, t, eq):
+    C1 = get_numbered_constants(eq, num=1)
+    u, v, w = symbols('u, v, w')
+    fu, fv, fw = symbols('u, v, w', cls=Function)
+    p = Wild('p', exclude=[x(t), y(t), z(t), t])
+    q = Wild('q', exclude=[x(t), y(t), z(t), t])
+    s = Wild('s', exclude=[x(t), y(t), z(t), t])
+    F1, F2, F3 = symbols('F1, F2, F3', cls=Wild)
+    r1 = eq[0].match(diff(x(t), t) - x(t) * F2 + x(t) * F3)
+    r = collect_const(r1[F2]).match(s * F2)
+    r.update(collect_const(r1[F3]).match(q * F3))
+    if eq[1].has(r[F2]) and (not eq[1].has(r[F3])):
+        r[F2], r[F3] = (r[F3], r[F2])
+        r[s], r[q] = (-r[q], -r[s])
+    r.update((diff(y(t), t) - eq[1]).match(y(t) * (p * r[F3] - r[s] * F1)))
+    a = r[p]
+    b = r[q]
+    c = r[s]
+    F1 = r[F1].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F2 = r[F2].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    F3 = r[F3].subs(x(t), u).subs(y(t), v).subs(z(t), w)
+    x_yz = (C1 * v ** (-b) * w ** (-c)) ** (-a)
+    y_zx = (C1 * w ** (-c) * u ** (-a)) ** (-b)
+    z_xy = (C1 * u ** (-a) * v ** (-b)) ** (-c)
+    y_x = dsolve(diff(fv(u), u) - (v * (a * F3 - c * F1) / (u * (c * F2 - b * F3))).subs(w, z_xy).subs(v, fv(u))).rhs
+    z_x = dsolve(diff(fw(u), u) - (w * (b * F1 - a * F2) / (u * (c * F2 - b * F3))).subs(v, y_zx).subs(w, fw(u))).rhs
+    z_y = dsolve(diff(fw(v), v) - (w * (b * F1 - a * F2) / (v * (a * F3 - c * F1))).subs(u, x_yz).subs(w, fw(v))).rhs
+    x_y = dsolve(diff(fu(v), v) - (u * (c * F2 - b * F3) / (v * (a * F3 - c * F1))).subs(w, z_xy).subs(u, fu(v))).rhs
+    y_z = dsolve(diff(fv(w), w) - (v * (a * F3 - c * F1) / (w * (b * F1 - a * F2))).subs(u, x_yz).subs(v, fv(w))).rhs
+    x_z = dsolve(diff(fu(w), w) - (u * (c * F2 - b * F3) / (w * (b * F1 - a * F2))).subs(v, y_zx).subs(u, fu(w))).rhs
+    sol1 = dsolve(diff(fu(t), t) - (u * (c * F2 - b * F3)).subs(v, y_x).subs(w, z_x).subs(u, fu(t))).rhs
+    sol2 = dsolve(diff(fv(t), t) - (v * (a * F3 - c * F1)).subs(u, x_y).subs(w, z_y).subs(v, fv(t))).rhs
+    sol3 = dsolve(diff(fw(t), t) - (w * (b * F1 - a * F2)).subs(u, x_z).subs(v, y_z).subs(w, fw(t))).rhs
+    return [sol1, sol2, sol3]
 #: sympy.solvers.ode.riccati
 from sympy.core.add import Add as Add
 from sympy.polys.polytools import Poly as Poly
