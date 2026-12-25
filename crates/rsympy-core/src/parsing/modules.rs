@@ -341,7 +341,7 @@ pub(super) fn module(path: &str) -> Obj {
 }
 
 /// `from module import name`.
-pub(super) fn import_from(module: &str, name: &str) -> Obj {
+pub fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }

@@ -15,6 +15,9 @@ impl CodePrinter {
     /// The methods of `JuliaCodePrinter` and `OctaveCodePrinter`.
     pub(super) fn matlab_method(&self, class: &str, name: &str, e: &Expr) -> String {
         let julia = class == "JuliaCodePrinter";
+        if name == "_print_Assignment" {
+            return self.print_assignment(e.arg(0), e.arg(1));
+        }
         // The name of a constant, or else its value as a declaration
         let constant = |name: &str| match self.flag("inline") {
             true => name.to_string(),

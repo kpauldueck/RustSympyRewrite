@@ -339,8 +339,20 @@ impl MathMlPrinter {
                 | Py::Field(_)
                 | Py::Order(_)
                 | Py::Elem(_)
-                | Py::Dmp(_),
+                | Py::Dmp(_)
+                | Py::Kind(_)
+                | Py::Array(_),
             ) => return None,
+            (_, Py::Inst(i))
+                if matches!(
+                    i.path(),
+                    "sympy.physics.vector.vector.Vector"
+                        | "sympy.physics.vector.dyadic.Dyadic"
+                        | "sympy.combinatorics.permutations.Cycle"
+                ) =>
+            {
+                return None;
+            }
             _ => not_ported(format!("mathml of {o:?}")),
         })
     }

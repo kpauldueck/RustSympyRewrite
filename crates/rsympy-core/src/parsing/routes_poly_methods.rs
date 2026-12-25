@@ -57,12 +57,6 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
             let v = factortools::dup_zz_zassenhaus(&f);
             Ok(Obj::list(v.iter().map(|f| dense(&Dom::ZZ, f)).collect()))
         }
-        "fields" if name == "vfield" => {
-            // (the names that it puts into the caller's namespace are not
-            // seen by an expression)
-            let class = super::dispatch::object("sympy.polys.fields.FracField", true);
-            Ok(super::dispatch::call(&class, args.pos, args.kw))
-        }
         _ => Err(args),
     }
 }

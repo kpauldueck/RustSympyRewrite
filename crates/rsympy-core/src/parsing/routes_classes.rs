@@ -271,7 +271,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.sets.ordinals.Ordinal.convert" => {
             let [n] = args.bind(["integer_value"], 1);
             let n = match n.expect("required") {
-                // (it is compared with 0 and becomes an Integer)
                 Obj::Bool(b) => Expr::integer(i64::from(b)),
                 n => sympify_expr(&n),
             };

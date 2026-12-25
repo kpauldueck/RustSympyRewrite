@@ -213,7 +213,12 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Call => self.call(n),
             Kind::Attribute => {
                 let obj = self.eval(node.node_at(0, "value"));
-                super::members::attribute(&obj, node.at(1, "attr").str().expect("Attribute.attr"))
+                let name = node.at(1, "attr").str().expect("Attribute.attr");
+                let v = super::members::attribute(&obj, name);
+                if super::members::is_held(&v) {
+                    not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
+                }
+                v
             }
             Kind::Subscript => {
                 let obj = self.eval(node.node_at(0, "value"));

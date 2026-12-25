@@ -98,16 +98,9 @@ pub(crate) fn sympyrepr(p: &ReprPrinter, e: &Expr) -> Option<String> {
             let args: Vec<String> = e.args().iter().map(|a| p.print(a)).collect();
             format!("Point({})", args.join(", "))
         }
-        C::VectorAdd
-        | C::VectorMul
-        | C::DyadicAdd
-        | C::DyadicMul
-        | C::VectorZero
-        | C::DyadicZero
-        | C::Cross
-        | C::Dot
-        | C::CoordSys3D
-        | C::Del => {
+        C::VectorMul | C::DyadicMul if !p.is_derived() => p.method("_print_Mul", e),
+        C::VectorAdd | C::DyadicAdd if !p.is_derived() => p.method("_print_Add", e),
+        C::VectorZero | C::DyadicZero | C::Cross | C::Dot | C::CoordSys3D | C::Del => {
             let args: Vec<String> = e.args().iter().map(|a| p.print(a)).collect();
             format!("{}({})", e.class_name(), args.join(", "))
         }

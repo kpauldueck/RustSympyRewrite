@@ -360,7 +360,20 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
         ("sympy.sets.sets.Interval", "_boundary" | "_measure") => Some(getattr(o, &name[1..])),
         ("sympy.core.symbol.Str", "name") => Some(Obj::str(e.name()?)),
         ("sympy.core.symbol.Wild", "exclude" | "properties") => {
-            (e.symbol_data()?.wild.is_none()).then(|| Obj::tuple(vec![]))
+            let Some(wild) = e.symbol_data()?.wild.as_ref() else {
+                return Some(Obj::tuple(vec![]));
+            };
+            let all: Option<Vec<Obj>> = if name == "exclude" {
+                let given = |p: &crate::basic::Pattern| match p {
+                    crate::basic::Pattern::Expr(e) => Some(Obj::Expr(e.clone())),
+                    _ => None,
+                };
+                wild.exclude.iter().map(given).collect()
+            } else {
+                let given = super::pyrun::nodes::property_function;
+                wild.properties.iter().map(given).collect()
+            };
+            all.map(Obj::tuple)
         }
         ("sympy.core.add.Add" | "sympy.core.mul.Mul", "_mpc_") => {
             let split =
@@ -550,6 +563,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
             dispatch::object(&format!("{c}.{name}"), false)
         }
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
+        // (an object may have another value than its class)
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
         _ => fail(),
     }
