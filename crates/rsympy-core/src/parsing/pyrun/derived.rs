@@ -149,8 +149,15 @@ fn new_power(class: &Obj, args: &mut Args) -> Option<Obj> {
         && args.pos.iter().any(of_python)
         && (args.pos.iter()).all(|o| of_python(o) || symbol(o));
     known.then(|| {
-        let args = Obj::tuple(std::mem::take(&mut args.pos));
-        Obj::Inst(Instance::of(class.clone(), args, vec![]))
+        let args = std::mem::take(&mut args.pos);
+        // `base.is_commutative and exp.is_commutative`
+        let commutative = |o: &Obj| dispatch::attribute(o, "is_commutative");
+        let both = match commutative(&args[0]) {
+            v if v.truthy() => commutative(&args[1]),
+            v => v,
+        };
+        let attributes = vec![("is_commutative", both)];
+        Obj::Inst(Instance::of(class.clone(), Obj::tuple(args), attributes))
     })
 }
 
@@ -172,6 +179,7 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
     if order.is_some() {
         not_ported(format!("an Order in a class derived from {target}"));
     }
+    let commutative = rest.is_empty();
     parts.extend(rest);
     match parts.as_slice() {
         [] if target == ADD => Obj::Expr(crate::numbers::s::zero()),
@@ -179,7 +187,8 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
         [one] => Obj::Expr(one.clone()),
         _ => {
             let parts = parts.into_iter().map(Obj::Expr).collect();
-            Obj::Inst(Instance::of(class.clone(), Obj::tuple(parts), vec![]))
+            let attributes = vec![("is_commutative", Obj::Bool(commutative))];
+            Obj::Inst(Instance::of(class.clone(), Obj::tuple(parts), attributes))
         }
     }
 }
