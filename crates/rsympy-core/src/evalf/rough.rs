@@ -51,7 +51,7 @@ pub(super) fn look(x: &Expr, prec: i64, options: &mut Options) -> bool {
         && let Some(subs) = &options.subs
     {
         let value = subs.iter().next().and_then(|(_, v)| v.as_float());
-        options.value = value.and_then(|v| to_float(&v.0, true, ROUND_FAST));
+        options.value = value.and_then(|v| to_float(v.0, true, ROUND_FAST));
     }
     let mut walk = Walk {
         options,
@@ -87,7 +87,7 @@ impl Walk<'_> {
             C::Rational => exact(x.p().to_f64()? / x.q().to_f64()?),
             C::Pi => exact(std::f64::consts::PI),
             C::Exp1 => exact(std::f64::consts::E),
-            C::Float => exact(to_float(&x.as_float()?.0, true, ROUND_FAST)?),
+            C::Float => exact(to_float(x.as_float()?.0, true, ROUND_FAST)?),
             C::Symbol | C::Dummy => {
                 let v = self.options.value?;
                 match &mut self.symbol {

@@ -2,9 +2,10 @@
 //! `typing` and `io`.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::LazyLock;
+
+use rsympy_num::{HashMap, HashSet};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -402,24 +403,60 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         _ => helpers(module)?,
     };
-    let there = |kind| {
-        let start = format!("\n{kind}{name}");
-        ["(", ":", " ="]
-            .into_iter()
-            .any(|end| source.contains(&format!("{start}{end}")))
-    };
+    if !names(source).contains(name) {
+        return None;
+    }
     // (a class knows its module)
     let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    (there("class ") || there("def ") || there(""))
-        .then(|| glue::defined_in(home.map_or("", |_| module), source, name))
+    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+}
+
+/// The names that a source defines at its top level: `class x(`, `def x(`,
+/// `x = `, `x: `. Every call of a function by its name asks for them.
+fn names(source: &'static str) -> Rc<HashSet<&'static str>> {
+    thread_local! {
+        static NAMES: RefCell<HashMap<*const u8, Rc<HashSet<&'static str>>>> =
+            RefCell::default();
+    }
+    if let Some(names) = NAMES.with_borrow(|n| n.get(&source.as_ptr()).cloned()) {
+        return names;
+    }
+    let name = |line: &'static str| {
+        let line = (line.strip_prefix("class ").or(line.strip_prefix("def "))).unwrap_or(line);
+        let end = line.find(|c: char| c != '_' && !c.is_alphanumeric())?;
+        let (name, rest) = line.split_at(end);
+        ["(", ":", " ="]
+            .iter()
+            .any(|end| rest.starts_with(end))
+            .then_some(name)
+    };
+    // (the first line of a source is a comment or empty)
+    let names = Rc::new(
+        source
+            .split('\n')
+            .skip(1)
+            .filter_map(name)
+            .collect::<HashSet<_>>(),
+    );
+    NAMES.with_borrow_mut(|n| n.insert(source.as_ptr(), names.clone()));
+    names
 }
 
 /// The helpers that `oracle/gen_tables_sources.py` took from this module.
 fn helpers(module: &str) -> Option<&'static str> {
-    let head = format!("#: {module}\n");
-    let start = SOURCES.find(&head)? + head.len() - 1;
-    let rest = &SOURCES[start..];
-    Some(&rest[..rest.find("\n#: ").map_or(rest.len(), |end| end + 1)])
+    static MODULES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+        // (each part starts with `#: module` and goes up to the next)
+        let heads = SOURCES.match_indices("\n#: ").map(|(at, _)| at + 1);
+        let ends = heads.clone().chain([SOURCES.len()]);
+        let parts = [0].into_iter().chain(heads).zip(ends);
+        parts
+            .map(|(start, end)| {
+                let part = &SOURCES[start + 3..end];
+                part.split_at(part.find('\n').expect("a line"))
+            })
+            .collect()
+    });
+    MODULES.get(module).copied()
 }
 
 /// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
