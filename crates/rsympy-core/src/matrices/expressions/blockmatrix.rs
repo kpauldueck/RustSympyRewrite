@@ -82,6 +82,7 @@ pub fn block_matrix(m: &Mat) -> Expr {
     }
     let flat = m.flat();
     let count = flat.iter().filter(|e| e.is_Matrix()).count();
+    // (of a matrix of scalars it makes a block matrix too, one that has no shape)
     if count != 0 && count != flat.len() {
         raise(
             ErrorKind::ValueError,

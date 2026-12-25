@@ -21,7 +21,6 @@
 //! `oracle/exprenc.py`.
 
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
 
@@ -239,7 +238,7 @@ const DOTTED: [(C, &str); 2] = [
 // ---------------------------------------------------------------------------
 // parsing
 
-static CLASS_BY_NAME: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
+static CLASS_BY_NAME: LazyLock<crate::expr::NameMap<&'static str, C>> = LazyLock::new(|| {
     CLASSES
         .iter()
         .zip(ALL_CLASSES)
@@ -255,7 +254,7 @@ fn by_path_only(c: C) -> bool {
     c.area && !c.in_namespace
 }
 
-static CLASS_BY_PATH: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
+static CLASS_BY_PATH: LazyLock<crate::expr::NameMap<&'static str, C>> = LazyLock::new(|| {
     CLASSES
         .iter()
         .zip(ALL_CLASSES)

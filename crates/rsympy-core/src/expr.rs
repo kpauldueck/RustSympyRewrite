@@ -1005,6 +1005,10 @@ impl fmt::Debug for Expr {
     }
 }
 
+/// A table by names or paths: the standard hash takes longer than the look-up.
+pub(crate) type NameMap<K, V> =
+    std::collections::HashMap<K, V, std::hash::BuildHasherDefault<FxHasher>>;
+
 /// FxHash: fast and good enough for structural hashes.
 #[derive(Default)]
 pub(crate) struct FxHasher(u64);
