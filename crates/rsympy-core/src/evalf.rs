@@ -270,6 +270,21 @@ pub fn evalf_with_bounded_error(x: &Expr, eps: Option<&Expr>, m: i64) -> Res {
 /// `pure_complex(v, or_real)`: `(a, b)` when `v` is `a + I*b` with Numbers
 /// `a` and `b` (`b` nonzero), or `(v, 0)` for a Number `v` when `or_real`.
 pub fn pure_complex(v: &Expr, or_real: bool) -> Option<(Expr, Expr)> {
+    // Only a sum or product of two args can be one. `as_coeff_Add` would
+    // build the sum of the others to find out.
+    let identity = match v.cls() {
+        C::Add => Some(C::Zero),
+        C::Mul => Some(C::One),
+        C::Pow if v.python().is_none() => return None,
+        _ => None,
+    };
+    if let Some(identity) = identity
+        && v.python().is_none()
+        && (v.args().len() != 2 || !v.arg(0).is_Number())
+        && !v.args().iter().any(|a| a.is_cls(identity))
+    {
+        return None;
+    }
     let (h, t) = v.as_coeff_Add(false);
     if t.truthy() {
         let (c, i) = t.as_coeff_Mul(false);
