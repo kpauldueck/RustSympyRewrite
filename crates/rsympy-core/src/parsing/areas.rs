@@ -169,12 +169,19 @@ fn callable(target: &str) -> Option<&'static [&'static Area]> {
         &crate::vector::routes::AREA,
         &super::routes_integrals::AREA,
     ];
+    // (the last has polarify)
+    static FUNCTIONS: [&Area; 3] = [
+        &super::core::AREA,
+        &super::pyrun::AREA,
+        &super::routes_integrals::AREA,
+    ];
     static OTHERS: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
     let module = target.strip_prefix("sympy.")?.split('.').next()?;
     match module {
         "core" => Some(&CORE),
         "simplify" => Some(&SIMPLIFY),
-        "functions" | "matrices" | "ntheory" => Some(&OTHERS),
+        "functions" => Some(&FUNCTIONS),
+        "matrices" | "ntheory" => Some(&OTHERS),
         _ => None,
     }
 }

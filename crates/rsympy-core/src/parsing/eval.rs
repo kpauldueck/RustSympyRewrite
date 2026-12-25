@@ -264,9 +264,13 @@ impl<T: Names> Evaluator<'_, T> {
 
     /// The items of a display or of a call's arguments.
     fn eval_all(&mut self, nodes: &V) -> Vec<Obj> {
-        let nodes = nodes.list();
-        let mut out = Vec::with_capacity(nodes.len());
-        for n in nodes.iter().filter_map(V::node) {
+        let mut out = Vec::with_capacity(nodes.list().len());
+        self.eval_into(nodes, &mut out);
+        out
+    }
+
+    fn eval_into(&mut self, nodes: &V, out: &mut Vec<Obj>) {
+        for n in nodes.list().iter().filter_map(V::node) {
             if super::ast::kind(n) == Kind::Starred {
                 let v = self.eval(&n.borrow().child("value"));
                 out.extend(super::dispatch::iterate(&v));
@@ -274,7 +278,6 @@ impl<T: Names> Evaluator<'_, T> {
                 out.push(self.eval(n));
             }
         }
-        out
     }
 
     fn bool_op(&mut self, n: &N) -> Obj {
@@ -338,6 +341,17 @@ impl<T: Names> Evaluator<'_, T> {
                 Ok(v) => v,
                 Err(_) => unreachable!("one of its methods"),
             };
+        }
+        // (a method of a script's class)
+        if let Some((obj, name)) = &of
+            && node.at(2, "keywords").list().is_empty()
+            && let Some(f) = super::pyrun::classes::own_method(obj, name)
+        {
+            let given = node.at(1, "args");
+            let mut args = Vec::with_capacity(given.list().len() + 1);
+            args.push(obj.clone());
+            self.eval_into(given, &mut args);
+            return call(&f, args, vec![]);
         }
         // (`sympy.sin(x)` calls a function, no method)
         let in_module = matches!(&of, Some((Obj::Inst(i), _)) if i.is(super::objects::MODULE));
@@ -959,6 +973,22 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
     }
+    // (nobody else has a say in these)
+    let builtin = |o: &Obj| {
+        matches!(
+            o,
+            Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_)
+        )
+    };
+    if builtin(a) && builtin(b) {
+        return builtin_binop(op, a, b);
+    }
+    if let (Obj::Expr(x), Obj::Expr(y)) = (a, b)
+        && super::shortcuts::is_plain(a)
+        && super::shortcuts::is_plain(b)
+    {
+        return Obj::Expr(expr_binop(op, x, y));
+    }
     if let Some(v) = super::pyrun::nodes::binop(op, a, b) {
         return v;
     }
@@ -995,6 +1025,11 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         }
         _ => {}
     }
+    builtin_binop(op, a, b)
+}
+
+/// `a op b` for objects of Python that no part of SymPy knows.
+fn builtin_binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         let bools = matches!((a, b), (Obj::Bool(_), Obj::Bool(_)));
         return num_binop(op, x, y, bools, a, b);
@@ -1670,6 +1705,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         (Obj::Int(_), Obj::Str(_)) | (Obj::Str(_), Obj::Int(_)) => return false,
         _ => {}
     }
+    if super::shortcuts::is_simple(a) && super::shortcuts::is_simple(b) {
+        return simple_eq(a, b);
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }
@@ -1695,6 +1733,11 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
     if polyobj::is_ours(a) || polyobj::is_ours(b) {
         return polyobj::py_eq(a, b);
     }
+    simple_eq(a, b)
+}
+
+/// [`py_eq`] of objects that no part of the packages has to look at.
+fn simple_eq(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Kind(a), Obj::Kind(b)) => a == b,
         (Obj::Expr(x), Obj::Expr(y)) => {
@@ -1965,7 +2008,13 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
 
 /// `item in container`.
 pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
-    if let Some(v) = areas::contains(container, item) {
+    let builtin = matches!(
+        container,
+        Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_)
+    );
+    if !(builtin && super::shortcuts::is_simple(item))
+        && let Some(v) = areas::contains(container, item)
+    {
         return v;
     }
     if let Obj::Py(o) = container

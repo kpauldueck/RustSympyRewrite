@@ -6,18 +6,21 @@
 //! defines, and what a SymPy base class would have to do is
 //! `NotPortedYet`.
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell, RefMut};
+use std::collections::HashMap;
+use std::hash::BuildHasherDefault;
 use std::rc::Rc;
 
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::FxHasher;
 use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::calls;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error, type_name};
-use crate::parsing::instance::{Instance, Member, class_row};
+use crate::parsing::instance::{Instance, Member, ObjClass, class_row};
 use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::protocol;
@@ -49,9 +52,32 @@ pub struct PyClass {
     path: OnceCell<&'static str>,
     /// Its `__mro__` behind itself.
     inherited: OnceCell<Vec<Obj>>,
+    known: OnceCell<Known>,
+    found: RefCell<Lookups>,
+}
+
+/// What an object of the class is made as.
+struct Known {
+    /// The class of the nodes for its objects.
+    node: Option<C>,
+    /// The printer of SymPy that the class derives from.
+    printer: Option<&'static str>,
+    /// Whether `ABC` or `ABCMeta` is behind it.
+    may_be_abstract: bool,
+}
+
+/// What [`find`] found, and the [`CHANGES`] when it did.
+#[derive(Default)]
+struct Lookups {
+    at: u64,
+    names: HashMap<String, Found, BuildHasherDefault<FxHasher>>,
+    /// The attributes that setting them only puts into the object.
+    stored: Vec<String>,
 }
 
 thread_local! {
+    /// How often an attribute of any class was set or deleted.
+    static CHANGES: Cell<u64> = const { Cell::new(0) };
     /// The classes that `S` got from Python code, each with its object once
     /// it is made.
     static SINGLETONS: RefCell<Vec<(Rc<PyClass>, Option<Obj>)>> = const { RefCell::new(Vec::new()) };
@@ -90,6 +116,8 @@ impl PyClass {
             abstract_,
             path: OnceCell::new(),
             inherited: OnceCell::new(),
+            known: OnceCell::new(),
+            found: RefCell::default(),
         }
     }
 
@@ -124,9 +152,9 @@ impl PyClass {
             .filter(|(n, v)| {
                 let own =
                     matches!(v, Obj::Run(p) if p.class().is_some_and(|c| std::ptr::eq(&**c, self)));
-                !own && !first.iter().any(|(k, _)| k == n)
+                !own && !first.iter().any(|(k, _)| **k == **n)
             })
-            .cloned()
+            .map(|(n, v)| (n.to_string(), v.clone()))
             .collect()
     }
 
@@ -143,6 +171,39 @@ impl PyClass {
         for (k, v) in names {
             self.outer.set(&k, v);
         }
+    }
+
+    /// The attributes, to change them.
+    fn change(&self) -> RefMut<'_, Vec<(String, Obj)>> {
+        CHANGES.set(CHANGES.get() + 1);
+        self.attributes.borrow_mut()
+    }
+
+    /// Its `__mro__` behind itself.
+    pub(super) fn inherited(self: &Rc<Self>) -> &[Obj] {
+        self.inherited
+            .get_or_init(|| linearized(self).split_off(1))
+    }
+
+    fn known(self: &Rc<Self>) -> &Known {
+        self.known.get_or_init(|| Known {
+            node: super::nodes::class_of_nodes(self),
+            printer: self.inherited().iter().find_map(|b| match b {
+                Obj::Entry(e) if printers::is_printer(e.target) => Some(e.target),
+                _ => None,
+            }),
+            may_be_abstract: self.abstract_
+                || self.inherited().iter().any(|b| match b {
+                    Obj::Entry(e) => e.target == "abc.ABC",
+                    Obj::Run(p) => p.class().is_some_and(|c| c.abstract_),
+                    _ => false,
+                }),
+        })
+    }
+
+    /// The class of the nodes for its objects, if they have any.
+    pub(super) fn node_class(self: &Rc<Self>) -> Option<C> {
+        self.known().node
     }
 
     pub fn attributes(&self) -> Vec<(String, Obj)> {
@@ -308,7 +369,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     if let Some(v) = parameters {
         scope.set("__parameters__", v);
     }
-    let mut attributes = scope.names.borrow().list.clone();
+    let mut attributes = scope.names.borrow().owned();
     if of_fields {
         let name = node.get("name").str().expect("a name");
         bases.push(named_fields(name, &mut attributes));
@@ -345,6 +406,8 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         abstract_,
         path: OnceCell::new(),
         inherited: OnceCell::new(),
+        known: OnceCell::new(),
+        found: RefCell::default(),
     });
     *scope.class.borrow_mut() = Some(made.clone());
     finish(&made, keywords)
@@ -468,7 +531,7 @@ fn make_members(c: &Rc<PyClass>) {
     let value = |v: &Obj| !matches!(v, Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_));
     // enum.auto(): one more than the largest number before
     let mut last = Int::from(0);
-    for (n, v) in c.attributes.borrow_mut().iter_mut() {
+    for (n, v) in c.change().iter_mut() {
         if n.starts_with('_') || !value(v) {
             continue;
         }
@@ -501,7 +564,7 @@ fn make_members(c: &Rc<PyClass>) {
         });
         members.push((n.clone(), member));
     }
-    let mut attributes = c.attributes.borrow_mut();
+    let mut attributes = c.change();
     for name in ["__repr__", "__str__"] {
         if attributes.iter().all(|(n, _)| n != name) {
             attributes.push((name.to_string(), library::enum_method(name)));
@@ -744,7 +807,7 @@ pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
 pub(crate) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
     let mut all = vec![object(c)];
     // (the class does not hold itself: it would never go)
-    all.extend_from_slice(c.inherited.get_or_init(|| linearized(c).split_off(1)));
+    all.extend_from_slice(c.inherited());
     all
 }
 
@@ -821,6 +884,7 @@ pub(crate) fn mro_names(c: &Rc<PyClass>) -> Option<Vec<String>> {
 }
 
 /// What a lookup finds.
+#[derive(Clone)]
 pub(super) enum Found {
     /// In a class that Python code defines.
     Own(Obj),
@@ -862,7 +926,7 @@ const OBJECT: &[&str] = &[
 
 /// Whether `Add`, `Mul` or `Pow` is among the bases.
 pub(super) fn derives_from_operation(c: &Rc<PyClass>) -> bool {
-    mro(c).iter().any(|b| match b {
+    c.inherited().iter().any(|b| match b {
         Obj::Entry(e) => matches!(eval::basic_class(e), Some(C::Add | C::Mul | C::Pow)),
         _ => false,
     })
@@ -1056,6 +1120,27 @@ fn defines(class: &Obj, name: &str) -> bool {
 
 /// Looks `name` up in the class and its bases, or in those after `after`.
 pub(super) fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
+    if after.is_some() {
+        return look_up(c, name, after);
+    }
+    let now = CHANGES.get();
+    {
+        let mut kept = c.found.borrow_mut();
+        if kept.at != now {
+            kept.names.clear();
+            kept.stored.clear();
+            kept.at = now;
+        } else if let Some(found) = kept.names.get(name) {
+            return found.clone();
+        }
+    }
+    let found = look_up(c, name, None);
+    let mut kept = c.found.borrow_mut();
+    kept.names.insert(name.to_string(), found.clone());
+    found
+}
+
+fn look_up(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
     let mro = mro(c);
     let start = after.map_or(0, |a| {
         let a = object(a);
@@ -1084,8 +1169,8 @@ pub(super) fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> 
 /// The class of an object that Python code defines, or of one.
 pub(crate) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
     match o {
-        Obj::Inst(i) => match i.class() {
-            Obj::Run(p) => p.class().cloned(),
+        Obj::Inst(i) => match &i.class {
+            ObjClass::Python(c) => Some(c.clone()),
             _ => None,
         },
         Obj::Printer(p) => p.python.clone(),
@@ -1102,9 +1187,12 @@ pub(crate) fn is_basic_object(o: &Obj) -> bool {
 
 /// The attribute `name` of the class, if Python code defines it.
 pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    if let Some(v) = c.own(name) {
+        return Some(v);
+    }
     let mut others = false;
-    for x in mro(c) {
-        match &x {
+    for x in c.inherited() {
+        match x {
             Obj::Run(p) => {
                 if let Some(v) = p.class().and_then(|c| c.own(name)) {
                     if others {
@@ -1182,13 +1270,31 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
 /// the object itself and a function of its class.
 pub(in crate::parsing) fn plain_attribute(o: &Obj, name: &str) -> Option<Obj> {
     let Obj::Inst(i) = o else { return None };
-    if name.starts_with("__") || !matches!(i.class(), Obj::Run(_)) {
+    let ObjClass::Python(class) = &i.class else {
+        return None;
+    };
+    if name.starts_with("__") {
         return None;
     }
-    let class = class_of(o)?;
-    match (find(&class, name, None), i.find(name)) {
+    match (find(class, name, None), i.find(name)) {
         (Found::Nothing, Some(v)) => Some(v),
-        (Found::Own(f @ Obj::Lambda(_)), None) => Some(bound(f, o, &object(&class))),
+        (Found::Own(f @ Obj::Lambda(_)), None) => Some(bound(f, o, &object(class))),
+        _ => None,
+    }
+}
+
+/// The function that `o.name(...)` calls with `o` before the arguments, if
+/// it is one of Python code's class.
+pub(in crate::parsing) fn own_method(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Inst(i) = o else { return None };
+    let ObjClass::Python(class) = &i.class else {
+        return None;
+    };
+    if name.starts_with("__") || i.find(name).is_some() {
+        return None;
+    }
+    match find(class, name, None) {
+        Found::Own(f @ Obj::Lambda(_)) => Some(f),
         _ => None,
     }
 }
@@ -1541,14 +1647,10 @@ fn is_abstract(v: &Obj) -> bool {
 
 /// Raises for a class with abstract methods, if its metaclass is `ABCMeta`.
 fn check_abstract(c: &Rc<PyClass>) {
-    let all = mro(c);
-    if !(all.iter()).any(|b| match b {
-        Obj::Entry(e) => e.target == "abc.ABC",
-        Obj::Run(p) => p.class().is_some_and(|c| c.abstract_),
-        _ => false,
-    }) {
+    if !c.known().may_be_abstract {
         return;
     }
+    let all = mro(c);
     let mut seen: Vec<String> = vec![];
     let mut missing: Vec<String> = vec![];
     for b in &all {
@@ -1596,7 +1698,7 @@ pub(in crate::parsing) fn delete_attribute(o: &Obj, name: &str) {
             i.delete(name);
         }
         Obj::Run(p) if let Some(c) = p.class() => {
-            let mut attributes = c.attributes.borrow_mut();
+            let mut attributes = c.change();
             match attributes.iter().position(|(k, _)| k == name) {
                 Some(i) => drop(attributes.remove(i)),
                 None => raise(
@@ -1611,6 +1713,7 @@ pub(in crate::parsing) fn delete_attribute(o: &Obj, name: &str) {
 
 /// Why an object with `__slots__` only can't have this attribute.
 fn refuses(c: &Rc<PyClass>, name: &str) -> Option<String> {
+    c.own("__slots__")?;
     let line = mro(c);
     for b in &line {
         let slots = match b {
@@ -1650,8 +1753,16 @@ pub(super) fn set_plain(o: &Obj, name: &str, v: Obj) {
 pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
         Obj::Printer(p) => printers::set_attribute(p, name, v),
-        Obj::Inst(i) if class_of(o).is_some() => {
-            let c = class_of(o).expect("checked");
+        Obj::Inst(i) if let ObjClass::Python(c) = &i.class => {
+            {
+                let known = c.found.borrow();
+                if known.at == CHANGES.get() && known.stored.iter().any(|n| n == name) {
+                    drop(known);
+                    i.set(name, v);
+                    return;
+                }
+            }
+            let c = c.clone();
             let plain = matches!(
                 find(&c, "__setattr__", None),
                 Found::Outside(e) if c.is_basic() || !defines(&e, "__setattr__")
@@ -1693,11 +1804,14 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             if name == "_args" && c.is_basic() && matches!(v, Obj::Tuple(_)) {
                 return i.set_base(v);
             }
+            if name != "_args" {
+                c.found.borrow_mut().stored.push(name.to_string());
+            }
             i.set(name, v);
         }
         Obj::Run(p) if p.class().is_some() => {
             let c = p.class().expect("checked");
-            let mut attributes = c.attributes.borrow_mut();
+            let mut attributes = c.change();
             match attributes.iter_mut().find(|(k, _)| k == name) {
                 Some(slot) => slot.1 = v,
                 None => attributes.push((name.to_string(), v)),
@@ -2060,11 +2174,7 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
     check_abstract(c);
     let class = object(c);
     let init = find(c, "__init__", None);
-    let of_printer = mro(c).into_iter().find_map(|b| match b {
-        Obj::Entry(e) if printers::is_printer(e.target) => Some(e.target),
-        _ => None,
-    });
-    if let Some(target) = of_printer {
+    if let Some(target) = c.known().printer {
         let p = printers::new_derived(target, c);
         let me = Obj::Printer(p.clone());
         match init {
@@ -2281,6 +2391,9 @@ pub(super) fn mro_length(class: &Obj) -> usize {
 }
 
 fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
+    if matches!(class, Obj::Run(p) if p.class().is_some_and(|x| Rc::ptr_eq(x, c))) {
+        return true;
+    }
     mro(c).iter().any(|x| {
         if same_class(x, class) {
             return true;
@@ -2389,6 +2502,26 @@ pub(super) fn operator_name(op: Kind) -> &'static str {
     }
 }
 
+/// The methods that `a op b` asks `a` and `b` for.
+pub(super) fn special_names(op: Kind) -> (&'static str, &'static str) {
+    match op {
+        Kind::Add => ("__add__", "__radd__"),
+        Kind::Sub => ("__sub__", "__rsub__"),
+        Kind::Mult => ("__mul__", "__rmul__"),
+        Kind::MatMult => ("__matmul__", "__rmatmul__"),
+        Kind::Div => ("__truediv__", "__rtruediv__"),
+        Kind::Mod => ("__mod__", "__rmod__"),
+        Kind::Pow => ("__pow__", "__rpow__"),
+        Kind::FloorDiv => ("__floordiv__", "__rfloordiv__"),
+        Kind::LShift => ("__lshift__", "__rlshift__"),
+        Kind::RShift => ("__rshift__", "__rrshift__"),
+        Kind::BitOr => ("__or__", "__ror__"),
+        Kind::BitXor => ("__xor__", "__rxor__"),
+        Kind::BitAnd => ("__and__", "__rand__"),
+        _ => unreachable!("not a binary operator"),
+    }
+}
+
 /// `a op b` where one is an object of Python code's class.
 pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
@@ -2413,22 +2546,21 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return Some(v);
     }
-    let name = operator_name(op);
-    let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
-    if values::goes_first(a, b, &right)
-        && let Some(v) = special(b, &right, vec![a.clone()])
+    let (left, right) = special_names(op);
+    if values::goes_first(a, b, right)
+        && let Some(v) = special(b, right, vec![a.clone()])
     {
         return Some(v);
     }
     if class_of(a).is_some() {
-        if let Some(v) = special(a, &left, vec![b.clone()]) {
+        if let Some(v) = special(a, left, vec![b.clone()]) {
             return Some(v);
         }
     } else if let Some(b) = binop_operand(op, a, b) {
         return Some(eval::binop(op, a, &b));
     }
     if class_of(b).is_some() {
-        if let Some(v) = special(b, &right, vec![a.clone()]) {
+        if let Some(v) = special(b, right, vec![a.clone()]) {
             return Some(v);
         }
     } else if let Some(a) = binop_operand(op, b, a) {

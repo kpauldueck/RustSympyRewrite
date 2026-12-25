@@ -102,7 +102,7 @@ const FUNCTION: &str = "sympy.physics.biomechanics.curve.CharacteristicCurveFunc
 
 /// SymPy's class that `c` derives from, if objects of `c` are nodes.
 pub(crate) fn base(c: &Rc<PyClass>) -> Option<C> {
-    let entry = classes::mro(c).into_iter().find_map(|b| match b {
+    let entry = c.inherited().iter().find_map(|b| match b {
         Obj::Entry(e) => Some(e),
         _ => None,
     })?;

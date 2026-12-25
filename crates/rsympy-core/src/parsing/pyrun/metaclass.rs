@@ -72,7 +72,7 @@ fn classes_of(o: &Obj) -> impl Iterator<Item = Obj> {
 
 /// Whether the class derives from `type`.
 pub(super) fn is_metaclass(c: &Rc<PyClass>) -> bool {
-    (classes::mro(c).iter()).any(|b| matches!(b, Obj::Entry(e) if is_type(e.target)))
+    (c.inherited().iter()).any(|b| matches!(b, Obj::Entry(e) if is_type(e.target)))
 }
 
 /// The most derived one of the metaclass that is given and those of the

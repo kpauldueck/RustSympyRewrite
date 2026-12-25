@@ -594,7 +594,7 @@ pub struct Function {
     body: Body,
     /// Where it was defined.
     outer: Rc<Scope>,
-    locals: Rc<Vec<String>>,
+    locals: Rc<Vec<Rc<str>>>,
     generator: bool,
     /// The default values: of the last positional parameters, and of
     /// keyword-only ones by name.
@@ -609,13 +609,16 @@ pub struct Function {
     numeric: OnceCell<Option<Rc<numeric::Function>>>,
     /// `f.name = value`.
     attributes: RefCell<Vec<(String, Obj)>>,
+    /// Of a generator: whether a statement of the body has a `yield`, by its
+    /// address.
+    yielding: RefCell<rsympy_num::HashMap<usize, bool>>,
 }
 
 impl Function {
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
-        self.outer.names.borrow().list.clone()
+        self.outer.names.borrow().owned()
     }
 
     /// `f.__code__.co_argcount`.
@@ -777,7 +780,7 @@ impl Function {
     /// The names that the code looks up outside of it, sorted.
     pub fn open_names(&self) -> Vec<String> {
         let mut open = Open {
-            bound: vec![self.locals.to_vec()],
+            bound: vec![self.locals.iter().map(|l| l.to_string()).collect()],
             found: std::collections::BTreeSet::new(),
         };
         match &self.body {
@@ -856,7 +859,7 @@ enum ScopeKind {
 /// Names and their values, in the order in which they were first set.
 #[derive(Default)]
 struct Variables {
-    list: Vec<(String, Obj)>,
+    list: Vec<(Rc<str>, Obj)>,
     /// Where they are, once there are many.
     index: OnceCell<crate::expr::NameMap<String, usize>>,
 }
@@ -869,22 +872,28 @@ impl Variables {
             // (most names already differ in length or in the first byte)
             let first = name.as_bytes().first();
             return self.list.iter().position(|(n, _)| {
-                n.len() == name.len() && n.as_bytes().first() == first && n == name
+                n.len() == name.len() && n.as_bytes().first() == first && **n == *name
             });
         }
         let index = self.index.get_or_init(|| {
             let names = self.list.iter().enumerate();
-            names.map(|(i, (n, _))| (n.clone(), i)).collect()
+            names.map(|(i, (n, _))| (n.to_string(), i)).collect()
         });
         index.get(name).copied()
     }
 
     /// Adds a name that is not there.
-    fn push(&mut self, name: &str, value: Obj) {
+    fn push(&mut self, name: Rc<str>, value: Obj) {
         if let Some(index) = self.index.get_mut() {
             index.insert(name.to_string(), self.list.len());
         }
-        self.list.push((name.to_string(), value));
+        self.list.push((name, value));
+    }
+
+    /// All of them.
+    fn owned(&self) -> Vec<(String, Obj)> {
+        let all = self.list.iter();
+        all.map(|(n, v)| (n.to_string(), v.clone())).collect()
     }
 }
 
@@ -903,7 +912,7 @@ pub struct Scope {
     names: RefCell<Variables>,
     outer: Option<Rc<Scope>>,
     /// The names that code of this scope assigns.
-    locals: Rc<Vec<String>>,
+    locals: Rc<Vec<Rc<str>>>,
     /// In a class body: the class, once it is made.
     class: RefCell<Option<Rc<PyClass>>>,
     /// Where `eval` runs: its scope has the locals, the module's the globals.
@@ -1021,10 +1030,13 @@ impl Scope {
         None
     }
 
-    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<String>>) -> Rc<Scope> {
+    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<Rc<str>>>) -> Rc<Scope> {
         Rc::new(Scope {
             kind,
-            names: RefCell::default(),
+            names: RefCell::new(Variables {
+                list: Vec::with_capacity(locals.len()),
+                index: OnceCell::new(),
+            }),
             outer,
             locals,
             class: RefCell::default(),
@@ -1063,7 +1075,7 @@ impl Scope {
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
         let s = Scope::new(ScopeKind::Module, None, Rc::default());
-        s.names.borrow_mut().list = names;
+        s.names.borrow_mut().list = names.into_iter().map(|(n, v)| (n.into(), v)).collect();
         s
     }
 
@@ -1113,7 +1125,8 @@ impl Scope {
         let old = match names.position(name) {
             Some(i) => Some(std::mem::replace(&mut names.list[i].1, value)),
             None => {
-                names.push(name, value);
+                let known = self.locals.iter().find(|l| ***l == *name);
+                names.push(known.map_or_else(|| name.into(), Rc::clone), value);
                 None
             }
         };
@@ -1135,7 +1148,7 @@ impl Scope {
             return v;
         }
         let function = |s: &Scope| s.kind == ScopeKind::Function;
-        if function(self) && self.locals.iter().any(|l| l == name) {
+        if function(self) && self.locals.iter().any(|l| **l == *name) {
             raise(
                 ErrorKind::UnboundLocalError,
                 format!(
@@ -1151,7 +1164,7 @@ impl Scope {
                 if let Some(v) = s.own(name) {
                     return v;
                 }
-                if function(&s) && s.locals.iter().any(|l| l == name) {
+                if function(&s) && s.locals.iter().any(|l| **l == *name) {
                     // (a list comprehension is a part of its function)
                     if inlined {
                         raise(
@@ -1306,7 +1319,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         params,
         body,
         outer: scope.clone(),
-        locals: Rc::new(locals),
+        locals: Rc::new(locals.into_iter().map(Rc::from).collect()),
         generator: found.yields,
         defaults: RefCell::default(),
         keyword_defaults: RefCell::default(),
@@ -1315,6 +1328,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         annotations,
         numeric: OnceCell::new(),
         attributes: RefCell::default(),
+        yielding: RefCell::default(),
     })
 }
 
@@ -1358,7 +1372,7 @@ impl Open {
                 for d in args.children("defaults") {
                     self.node(&d);
                 }
-                self.bound.push(f.locals.to_vec());
+                self.bound.push(f.locals.iter().map(|l| l.to_string()).collect());
                 self.node(&node.child("body"));
                 self.bound.pop();
                 return;
@@ -1584,6 +1598,9 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
                 lacks("positional", missing.collect())
             }
         };
+        // (the locals begin with the parameters)
+        let known = scope.locals.get(i).filter(|l| ***l == **name);
+        let name = known.map_or_else(|| name.as_str().into(), Rc::clone);
         scope.names.borrow_mut().push(name, v);
     }
     let rest: Vec<Obj> = pos.collect();
@@ -1619,7 +1636,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
                 }
             },
         };
-        scope.names.borrow_mut().push(name, v);
+        scope.names.borrow_mut().push(name.as_str().into(), v);
     }
     match &p.kwarg {
         Some(name) => {
@@ -1727,7 +1744,7 @@ fn run_text(source: &str, names: &SharedDict, statements: bool) -> Obj {
     for (name, o) in INJECTED.replace(before) {
         scope.set(&name, o);
     }
-    let after = scope.names.borrow().list.clone();
+    let after = scope.names.borrow().owned();
     let pairs = names;
     let mut names = names.borrow_mut();
     if scope.star.get() && !started {
@@ -2483,7 +2500,7 @@ impl Code {
         if known.is_some() {
             return;
         }
-        if self.0.kind != ScopeKind::Function || self.0.locals.iter().any(|l| l == name) {
+        if self.0.kind != ScopeKind::Function || self.0.locals.iter().any(|l| **l == *name) {
             self.0.set(name, v);
             return;
         }

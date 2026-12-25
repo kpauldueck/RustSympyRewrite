@@ -42,7 +42,7 @@ const INTEGER: &str = "sympy.core.numbers.Integer";
 
 /// The class of SymPy that comes first in the bases of `c`.
 pub(super) fn base(c: &Rc<PyClass>) -> Option<&'static str> {
-    classes::mro(c).iter().find_map(|b| match b {
+    c.inherited().iter().find_map(|b| match b {
         Obj::Entry(e) => Some(e.target),
         _ => None,
     })

@@ -171,6 +171,11 @@ pub(crate) fn plain(o: &Obj) -> Option<Obj> {
 
 /// The class whose nodes objects of `c` are.
 fn node_class(c: &Rc<PyClass>) -> Option<C> {
+    c.node_class()
+}
+
+/// What [`PyClass::node_class`] keeps.
+pub(super) fn class_of_nodes(c: &Rc<PyClass>) -> Option<C> {
     if derived::is_element_expr(c) {
         return Some(C::ExprBase);
     }
@@ -689,10 +694,14 @@ fn as_node(o: &Obj) -> Option<Expr> {
 /// Both operands with the nodes for the objects, if there is one and the
 /// classes define none of `names`.
 fn as_nodes(a: &Obj, b: &Obj, names: &[&str]) -> Option<(Obj, Obj)> {
+    // (an object of a class that is no SymPy's has operators of its own)
+    let other = |o: &Obj| classes::class_of(o).is_some_and(|c| node_class(&c).is_none());
+    if other(a) || other(b) {
+        return None;
+    }
     let (x, y) = (node(a), node(b));
     let defines =
         |e: &Option<Expr>| (e.as_ref()).is_some_and(|e| names.iter().any(|n| has_own(e, n)));
-    // (an object of a class that is no SymPy's has operators of its own)
     let foreign = |o: &Obj, e: &Option<Expr>| e.is_none() && classes::class_of(o).is_some();
     if x.is_none() && y.is_none() || defines(&x) || defines(&y) || foreign(a, &x) || foreign(b, &y)
     {
@@ -705,13 +714,8 @@ fn as_nodes(a: &Obj, b: &Obj, names: &[&str]) -> Option<(Obj, Obj)> {
 
 /// `a op b` between nodes, whose classes leave the operator to `Expr`.
 pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    let name = classes::operator_name(op);
-    let names = [
-        &*format!("__{name}__"),
-        &*format!("__r{name}__"),
-        "_op_priority",
-    ];
-    let (x, y) = as_nodes(a, b, &names)?;
+    let (left, right) = classes::special_names(op);
+    let (x, y) = as_nodes(a, b, &[left, right, "_op_priority"])?;
     Some(eval::binop(op, &x, &y))
 }
 

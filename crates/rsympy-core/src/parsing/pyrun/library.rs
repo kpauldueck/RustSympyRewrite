@@ -660,7 +660,7 @@ const fn module_starts<const N: usize>() -> ([usize; N], usize) {
 pub(crate) fn is_method_name(name: &str) -> bool {
     static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
         let all = [SOURCES, OBJECTS].into_iter();
-        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
+        let functions = all.flat_map(|s| s.lines().filter_map(|l| l.strip_prefix("def ")));
         let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
         functions.filter_map(method).collect()
     });
