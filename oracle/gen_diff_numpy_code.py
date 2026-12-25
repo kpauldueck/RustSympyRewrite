@@ -277,10 +277,10 @@ np.testing.assert_array_equal(a, a)
 """
 
 
-def answers(line):
-    """What each expression of the line gives."""
+def answers(before_all, line):
+    """What the last expression of the line gives."""
     scope = {}
-    exec(BEFORE, scope)
+    exec(before_all, scope)
     *before, last = line.split("; ")
     try:
         for code in before:
@@ -290,13 +290,13 @@ def answers(line):
         return {"error": type(e).__name__}
 
 
-def main():
+def write(path, before, code):
     warnings.simplefilter("ignore")
-    lines = CODE.strip().split("\n")
-    out = {"before": BEFORE.strip().split("\n"), "code": [[line.split("; "), answers(line)] for line in lines]}
+    lines = code.strip().split("\n")
+    out = {"before": before.strip().split("\n"), "code": [[line.split("; "), answers(before, line)] for line in lines]}
     rows = ",\n".join(json.dumps(row) for row in out["code"])
-    OUT.write_text('{"before": ' + json.dumps(out["before"]) + ',\n"code": [\n' + rows + "\n]}\n")
+    path.write_text('{"before": ' + json.dumps(out["before"]) + ',\n"code": [\n' + rows + "\n]}\n")
 
 
 if __name__ == "__main__":
-    main()
+    write(OUT, BEFORE, CODE)

@@ -26,6 +26,7 @@ pub mod linalg;
 pub mod random;
 mod reduce;
 mod scalar;
+mod svd;
 mod ufunc;
 mod ziggurat;
 

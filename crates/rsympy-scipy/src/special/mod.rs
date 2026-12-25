@@ -14,7 +14,7 @@ mod tables;
 mod unity;
 mod zeta;
 
-pub use bessel::{airy, iv, jv, kv, spherical_jn, yv};
+pub use bessel::{airy, iv, jv, kv, spherical_jn, spherical_yn, yv};
 pub use gamma::{beta, binom, gamma, gammainc, gammaincc, gammaln, lbeta, poch, rgamma};
 pub use integrals::{erf, erfc, exp1, expi, fresnel, sici};
 pub use lambert::lambertw;

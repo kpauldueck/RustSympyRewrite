@@ -718,6 +718,10 @@ fn linalg(name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => item::scalar(np::INT64, Scalar::Int(got(la::matrix_rank(&a)).into())),
             }
         }
+        "cholesky" => {
+            let [a] = required(args.bind(["a"], 1));
+            object(got(la::cholesky(&asarray(&a, None))))
+        }
         "eigvals" => {
             let [a] = required(args.bind(["a"], 1));
             object(got(la::eigvals(&asarray(&a, None))))

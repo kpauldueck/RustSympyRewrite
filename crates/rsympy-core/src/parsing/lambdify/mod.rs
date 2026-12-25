@@ -379,7 +379,10 @@ fn lambdify(mut args: Args) -> Obj {
     let (args, expr) = (args.expect("required"), expr.expect("required"));
     let modules = match modules {
         None | Some(Obj::None) => {
-            let names: &[&str] = if super::numpy::on() {
+            let names: &[&str] = if super::scipy::on() {
+                // Use either numpy (more functions) or scipy
+                &["numpy", "scipy"]
+            } else if super::numpy::on() {
                 &["numpy"]
             } else {
                 // (neither SciPy nor NumPy is there)

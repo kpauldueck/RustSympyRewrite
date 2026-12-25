@@ -4,7 +4,7 @@
 
 use super::super::namespace::{NsKind, builtin, default_global_obj};
 use super::super::pyobj::Obj;
-use super::super::{dispatch, numpy};
+use super::super::{dispatch, numpy, scipy};
 use super::generated_namespaces::{
     CMATH, MATH, MISSING, MODULE_CMATH, MODULE_MATH, MODULE_MPMATH, MPMATH, Names, SYMPY,
 };
@@ -21,7 +21,9 @@ pub(super) enum Layer {
     Sympy,
     /// `NUMPY`.
     Numpy,
-    /// The `__dict__` of numpy or of a module in it.
+    /// `SCIPY`.
+    Scipy,
+    /// The `__dict__` of numpy, scipy or of a module in it.
     NumpyModule(String),
 }
 
@@ -35,6 +37,7 @@ impl Layer {
             Layer::Table(names) => find(names, name),
             Layer::Sympy => default_global_obj(name),
             Layer::Numpy => numpy::lambdify_name(name),
+            Layer::Scipy => scipy::lambdify_name(name),
             Layer::NumpyModule(module) => numpy::member(module, name),
         }
     }
@@ -104,6 +107,9 @@ pub(super) fn module_attribute(module: &str, name: &str) -> Option<Obj> {
 pub(super) fn import(module: &str) -> Layer {
     if module == "numpy" && numpy::on() {
         return Layer::Numpy;
+    }
+    if module == "scipy" && scipy::on() {
+        return Layer::Scipy;
     }
     Layer::Table(match module {
         "math" => MATH,

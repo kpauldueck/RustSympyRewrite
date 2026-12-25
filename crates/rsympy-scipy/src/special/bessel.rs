@@ -94,6 +94,40 @@ pub fn spherical_jn(n: i64, x: f64) -> f64 {
     s1
 }
 
+/// `spherical_yn(n, x)`.
+pub fn spherical_yn(n: i64, x: f64) -> f64 {
+    if x.is_nan() {
+        return x;
+    }
+    if n < 0 {
+        return NAN;
+    }
+    if x < 0.0 {
+        let sign = if n % 2 == 0 { -1.0 } else { 1.0 };
+        return sign * spherical_yn(n, -x);
+    }
+    if x == INF {
+        return 0.0;
+    }
+    if x == 0.0 {
+        return -INF;
+    }
+    let mut s0 = -x.cos() / x;
+    if n == 0 {
+        return s0;
+    }
+    let mut s1 = (s0 - x.sin()) / x;
+    for i in 0..n - 1 {
+        let sn = (2 * i + 3) as f64 * s1 / x - s0;
+        s0 = s1;
+        s1 = sn;
+        if sn.is_infinite() {
+            return sn;
+        }
+    }
+    s1
+}
+
 /// `Ai(x)`, `Ai'(x)`, `Bi(x)`, `Bi'(x)`.
 pub fn airy(x: f64) -> (f64, f64, f64, f64) {
     const SQRT1OPI: f64 = 5.641_895_835_477_563e-1;

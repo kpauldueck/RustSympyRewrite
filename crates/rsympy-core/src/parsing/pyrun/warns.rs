@@ -36,6 +36,14 @@ pub(in crate::parsing) fn is_warning(class: &str) -> bool {
 
 /// The kind of a class of warnings; `None` for `Warning` itself.
 fn kind(class: &Obj) -> Option<ErrorKind> {
+    // (a class of Python code's counts as the class of Python's that it is
+    // made from)
+    if matches!(class, Obj::Run(_)) {
+        let user = dispatch::object("builtins.UserWarning", true);
+        if super::classes::issubclass(class, &user) {
+            return Some(ErrorKind::UserWarning);
+        }
+    }
     let Obj::Entry(e) = class else {
         type_error("category must be a Warning subclass");
     };

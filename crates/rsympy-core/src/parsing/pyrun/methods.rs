@@ -78,6 +78,9 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
             Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
             o if classes::plain_format(o) => text(o, "str"),
+            o if crate::parsing::numpy::class_of(o).is_some_and(|c| c.starts_with("numpy.dtype")) => {
+                text(o, "str")
+            }
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
         Some('s') => text(o, "str"),

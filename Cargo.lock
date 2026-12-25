@@ -132,6 +132,7 @@ dependencies = [
  "rsympy-num",
  "rsympy-numpy",
  "rsympy-poly",
+ "rsympy-scipy",
  "rsympy-solvers",
  "serde_json",
 ]

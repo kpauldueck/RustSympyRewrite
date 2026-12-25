@@ -7,7 +7,7 @@ use rsympy_numpy::cmath::{C, cexp, clog, csqrt, mul};
 use super::{INF, NAN};
 
 const EXPN1: f64 = 0.367_879_441_171_442_33;
-const OMEGA: f64 = 0.567_143_290_409_783_9;
+const OMEGA: f64 = 0.567_143_290_409_783_8;
 
 fn add(a: C, b: C) -> C {
     (a.0 + b.0, a.1 + b.1)

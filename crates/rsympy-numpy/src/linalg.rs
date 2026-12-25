@@ -336,64 +336,28 @@ fn singular_values(mut columns: Vec<Vec<C>>) -> Vec<f64> {
     v
 }
 
-/// The eigenvalues of a symmetric matrix, the largest first, with the unit
-/// vector of each, whose first number is not positive (Jacobi's method).
-pub(crate) fn symmetric_eigen(a: &[f64], n: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let mut a = a.to_vec();
-    let mut vectors: Vec<Vec<f64>> = (0..n)
-        .map(|i| (0..n).map(|j| f64::from(i == j)).collect())
-        .collect();
-    for _ in 0..60 {
-        let mut turned = false;
-        for p in 0..n {
-            for q in p + 1..n {
-                let x = a[p * n + q];
-                if x.abs() <= f64::EPSILON * (a[p * n + p] * a[q * n + q]).abs().sqrt() || x == 0.0
-                {
-                    continue;
-                }
-                turned = true;
-                let theta = (a[q * n + q] - a[p * n + p]) / (2.0 * x);
-                let t = theta.signum() / (theta.abs() + (1.0 + theta * theta).sqrt());
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = c * t;
-                for i in 0..n {
-                    let (u, v) = (a[i * n + p], a[i * n + q]);
-                    a[i * n + p] = c * u - s * v;
-                    a[i * n + q] = s * u + c * v;
-                }
-                for i in 0..n {
-                    let (u, v) = (a[p * n + i], a[q * n + i]);
-                    a[p * n + i] = c * u - s * v;
-                    a[q * n + i] = s * u + c * v;
-                }
-                for i in 0..n {
-                    let (u, v) = (vectors[p][i], vectors[q][i]);
-                    vectors[p][i] = c * u - s * v;
-                    vectors[q][i] = s * u + c * v;
-                }
-            }
+/// `numpy.linalg.cholesky(a)`: the lower triangular factor of a real matrix.
+pub fn cholesky<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
+    let (t, n) = square(a)?;
+    if t == COMPLEX128 {
+        return Err(Error::not_ported("cholesky of a complex matrix"));
+    }
+    let mut a = a.to_floats()?;
+    for j in 0..n {
+        let row: f64 = (0..j).map(|k| a[j * n + k] * a[j * n + k]).sum();
+        let d = a[j * n + j] - row;
+        if d.is_nan() || d <= 0.0 {
+            return Err(error("Matrix is not positive definite"));
         }
-        if !turned {
-            break;
+        let d = d.sqrt();
+        a[j * n + j] = d;
+        for i in j + 1..n {
+            let dot: f64 = (0..j).map(|k| a[i * n + k] * a[j * n + k]).sum();
+            a[i * n + j] = (a[i * n + j] - dot) / d;
+            a[j * n + i] = 0.0;
         }
     }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|i, j| a[j * n + j].total_cmp(&a[i * n + i]));
-    let values = order.iter().map(|i| a[i * n + i]).collect();
-    let vectors = order
-        .iter()
-        .map(|i| {
-            let v = &vectors[*i];
-            let sign = if v.iter().find(|x| **x != 0.0).is_some_and(|x| *x > 0.0) {
-                -1.0
-            } else {
-                1.0
-            };
-            v.iter().map(|x| sign * x).collect()
-        })
-        .collect();
-    (values, vectors)
+    Ok(NdArray::floats(vec![n, n], a))
 }
 
 /// `numpy.linalg.eigvals(a)`: by QR steps on the Hessenberg form, as LAPACK's

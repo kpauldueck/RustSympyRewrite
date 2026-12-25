@@ -181,12 +181,13 @@ fn draw(g: &mut Generator, name: &str, mut args: Args) -> Obj {
             }
             size = size.or_else(|| given.next());
             args.no_more_keywords();
-            let r = got(g.array(name, &values, size_of(size).as_deref()));
-            if r.ndim() == 0 {
+            let size = size_of(size);
+            let r = got(g.array(name, &values, size.as_deref()));
+            if r.ndim() == 0 && size.is_none() {
                 // (one number of these is Python's own)
                 return super::array::flat(&r, true).remove(0);
             }
-            to_obj(r)
+            super::array::object(r)
         }
     }
 }

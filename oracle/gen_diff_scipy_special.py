@@ -78,6 +78,7 @@ def arguments():
                 yield name, [int(a) if name == "polygamma" else a, x]
     for _ in range(60):
         yield "spherical_jn", [R.randint(0, 9), positive(40)]
+        yield "spherical_yn", [R.randint(0, 9), R.uniform(-30, 30)]
         yield "betainc", [positive(), positive(), R.random()]
         yield "lambertw", [R.uniform(-4, 9), R.choice([0, 0, 0, -1, 1, 2])]
         yield "lambertw", [R.uniform(-0.6, 0.6), R.choice([0, -1])]

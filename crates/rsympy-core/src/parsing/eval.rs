@@ -1492,6 +1492,13 @@ pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let Some(v) = super::numpy::compare(op, a, b) {
         return v;
     }
+    if matches!(op, Kind::Eq | Kind::NotEq)
+        && matches!(a, Obj::Inst(_))
+        && let name = if op == Kind::Eq { "__eq__" } else { "__ne__" }
+        && let Some(v) = super::pyrun::classes::equality(name, a, b)
+    {
+        return v;
+    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         match op {
             Kind::Eq => return Obj::Bool(x == y),

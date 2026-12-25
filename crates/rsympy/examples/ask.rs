@@ -116,6 +116,7 @@ fn ordered(o: &Obj) -> Obj {
 }
 
 fn fresh() {
+    rsympy::core::parsing::scipy::install(false);
     rsympy::core::parsing::numpy::install(false);
     ctx::reset();
     instance::forget();
@@ -162,6 +163,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
             ("import", "*") => session.import_all(),
             ("orders", "any") => ctx::allow_any_set_order(),
             ("packages", "numpy") => rsympy::core::parsing::numpy::install(true),
+            ("packages", "scipy") => rsympy::core::parsing::scipy::install(true),
             ("missing", name) => session.missing(name, format!("no {name} here")),
             // `["value", name, what codec.py writes for it, [module, name there]]`
             ("value", name)

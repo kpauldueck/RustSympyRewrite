@@ -25,11 +25,12 @@ use super::areas::Area;
 use super::ast::Kind;
 use super::eval::{Args, type_name};
 use super::pyobj::Obj;
-use super::{dispatch, eval, objects, pyrun};
+use super::{dispatch, eval, objects, pyrun, scipy};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use array::Array;
 pub(crate) use array::given;
+pub(super) use array::{asarray, object, to_obj};
 pub(crate) use item::Item;
 
 type Nd = np::NdArray<Item>;
@@ -60,7 +61,7 @@ fn type_error(m: impl Into<String>) -> ! {
 }
 
 /// The value, or the exception raised.
-fn got<T>(r: np::Result<T>) -> T {
+pub(super) fn got<T>(r: np::Result<T>) -> T {
     r.unwrap_or_else(|e| {
         let kind = match e.kind {
             np::ErrorKind::Type => ErrorKind::TypeError,
@@ -87,13 +88,16 @@ pub(super) fn is_module(path: &str) -> bool {
     on() && matches!(
         path,
         "numpy" | "numpy.linalg" | "numpy.random" | "numpy.testing" | "importlib.metadata"
-    )
+    ) || scipy::is_module(path)
 }
 
 const SOURCE: &str = include_str!("source.py");
 
 /// `module.name`.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
+    if module.starts_with("scipy") {
+        return scipy::member(module, name);
+    }
     let path = format!("{module}.{name}");
     if is_module(&path) {
         return Some(objects::module(&path));
@@ -149,7 +153,9 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
 /// The classes in `sympy.physics.quantum.matrixutils`.
 pub(super) fn quantum_class(name: &str) -> Option<Obj> {
     let there = on() && name == "numpy_ndarray";
-    there.then(|| dispatch::object("numpy.ndarray", true))
+    there
+        .then(|| dispatch::object("numpy.ndarray", true))
+        .or_else(|| scipy::quantum_class(name))
 }
 
 /// The name in `source.py`: `testing_assert_allclose`.
@@ -176,9 +182,9 @@ fn is_ours(o: &Obj) -> bool {
     array::is_array(o) || item::numpy_number(o).is_some()
 }
 
-/// Whether the object is an array.
+/// Whether the object is an array, or a sparse matrix of scipy's.
 pub(crate) fn is_foreign(o: &Obj) -> bool {
-    on() && array::is_array(o)
+    on() && array::is_array(o) || scipy::is_sparse(o)
 }
 
 /// Whether objects of the class at this path are numbers of numpy's.
@@ -531,9 +537,9 @@ pub(super) fn import_module(name: &str) -> Option<Obj> {
 }
 
 /// The names of each module: those of its `__all__`, and the others.
-type Names = HashMap<&'static str, [Vec<&'static str>; 2]>;
+pub(super) type Names = HashMap<&'static str, [Vec<&'static str>; 2]>;
 
-fn names() -> &'static Names {
+pub(super) fn names() -> &'static Names {
     static NAMES: OnceLock<Names> = OnceLock::new();
     NAMES.get_or_init(|| {
         let mut all = Names::default();

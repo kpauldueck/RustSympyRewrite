@@ -27,7 +27,7 @@ pub(crate) struct Array {
     pub matrix: bool,
 }
 
-pub(super) fn object(nd: Nd) -> Obj {
+pub(in crate::parsing) fn object(nd: Nd) -> Obj {
     Obj::Py(Rc::new(Array {
         nd: RefCell::new(nd),
         matrix: false,
@@ -48,7 +48,7 @@ pub(super) fn matrix(nd: &Nd) -> Obj {
 }
 
 /// What a function gives: numbers for an array of no dimension.
-pub(super) fn to_obj(nd: Nd) -> Obj {
+pub(in crate::parsing) fn to_obj(nd: Nd) -> Obj {
     if nd.ndim() == 0 {
         return first(&nd);
     }
@@ -149,7 +149,7 @@ fn items_of(a: &Nd) -> Vec<Obj> {
 }
 
 /// `numpy.asarray(o, dtype)`.
-pub(super) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
+pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
     if let Some(a) = given(o) {
         return match to {
             Some(t) => got(a.as_type(t)),

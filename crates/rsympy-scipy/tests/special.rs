@@ -54,6 +54,7 @@ fn got(name: &str, args: &[Value]) -> Vec<f64> {
         ("polygamma", [x, y]) => sp::polygamma(*x, *y),
         ("zeta", [x, y]) => sp::hurwitz(*x, *y),
         ("spherical_jn", [_, x]) => sp::spherical_jn(int, *x),
+        ("spherical_yn", [_, x]) => sp::spherical_yn(int, *x),
         ("betainc", [p, q, x]) => sp::exact::betainc(*p, *q, *x),
         ("lpmv", [m, v, x]) => sp::lpmv(*m, *v, *x),
         ("eval_jacobi", [_, p, q, x]) => sp::jacobi(n, *p, *q, *x),

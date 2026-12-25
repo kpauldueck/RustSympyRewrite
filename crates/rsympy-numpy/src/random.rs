@@ -10,7 +10,7 @@
 use rsympy_num::PyRandom;
 
 use crate::ziggurat::{FE, FI, KE, KI, LOG_FACTORIALS, WE, WI};
-use crate::{DType, Error, FLOAT64, INT64, NdArray, Object, Result, broadcast_shapes, linalg};
+use crate::{DType, Error, FLOAT64, INT64, NdArray, Object, Result, broadcast_shapes};
 
 const NORMAL_R: f64 = 3.654_152_885_361_009;
 const NORMAL_INVERSE_R: f64 = 0.273_661_237_329_758_3;
@@ -1176,7 +1176,7 @@ impl Generator {
         }
         let count: usize = size.iter().product();
         let normal: Vec<f64> = (0..count * n).map(|_| self.standard_normal()).collect();
-        let (values, vectors) = linalg::symmetric_eigen(&cov.to_floats()?, n);
+        let (values, vectors) = crate::svd::right(&cov.to_floats()?, n);
         let mean = mean.to_floats()?;
         let mut out = Vec::with_capacity(count * n);
         for row in normal.chunks_exact(n.max(1)) {
@@ -1184,7 +1184,7 @@ impl Generator {
                 let sum: f64 = row
                     .iter()
                     .enumerate()
-                    .map(|(i, x)| x * values[i].abs().sqrt() * vectors[i][j])
+                    .map(|(i, x)| x * values[i].sqrt() * vectors[i][j])
                     .sum();
                 out.push(m + sum);
             }

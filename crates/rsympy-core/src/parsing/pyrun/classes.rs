@@ -1899,6 +1899,12 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
     if !is_instance(&made, &class) {
         return made;
     }
+    // (`__new__` can give an object of a class made from this one, whose own
+    // `__init__` runs)
+    let init = match class_of(&made) {
+        Some(of) if !Rc::ptr_eq(&of, c) => find(&of, "__init__", None),
+        _ => init,
+    };
     match init {
         Found::Own(f) => drop(with_self(&f, &made, args)),
         Found::Outside(b) if matrices::is_part(&b) => drop(matrices::call("__init__", &made, args)),
@@ -2368,6 +2374,14 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         return Some(eval::py_eq(&a, b));
     }
     Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
+}
+
+/// `a == b` or `a != b` where the class of `a` says what that gives, which
+/// need not be a bool.
+pub(in crate::parsing) fn equality(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = class_of(a)?;
+    c.own_or_inherited(name)?;
+    special(a, name, vec![b.clone()])
 }
 
 /// `a == b` for a `Basic` (or a class) and an object that knows nothing of
