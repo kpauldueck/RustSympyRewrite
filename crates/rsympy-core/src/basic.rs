@@ -707,14 +707,17 @@ pub fn _xreplace(e: &Expr, rule: &dyn XreplaceRule) -> (Expr, bool) {
     if let Some(v) = rule.lookup(e) {
         return (v, true);
     } else if rule.truthy() {
-        let mut args = Vec::with_capacity(e.args().len());
-        let mut changed = false;
-        for a in e.args() {
-            let (a_xr, c) = _xreplace(a, rule);
-            args.push(a_xr);
-            changed |= c;
-        }
-        if changed {
+        // (most expressions stay as they are: only then a new list)
+        let all = e.args();
+        let mut first = all.iter().enumerate().filter_map(|(i, a)| {
+            let (new, changed) = _xreplace(a, rule);
+            changed.then_some((i, new))
+        });
+        if let Some((i, new)) = first.next() {
+            let mut args = Vec::with_capacity(all.len());
+            args.extend_from_slice(&all[..i]);
+            args.push(new);
+            args.extend(all[i + 1..].iter().map(|a| _xreplace(a, rule).0));
             return (e.func(args), true);
         }
     }

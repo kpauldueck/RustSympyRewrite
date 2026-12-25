@@ -497,6 +497,41 @@ pub(crate) fn permutations(items: &[Expr]) -> Vec<Vec<Expr>> {
     out
 }
 
+/// `signsimp(rv)` if that is a number, or `rv`.
+fn number_or(rv: Expr) -> Expr {
+    if has_term_that_stays(&rv) {
+        return rv;
+    }
+    let srv = crate::simplify::signsimp(&rv, None);
+    if srv.is_Number() { srv } else { rv }
+}
+
+/// Whether it is plain that `signsimp(e)` is no number. It only turns sums
+/// into their negatives, so that a sum without others inside stays one, and
+/// a factor without sums stays as it is and can cancel with nothing.
+fn has_term_that_stays(e: &Expr) -> bool {
+    let sum_inside = |e: &Expr| e.args().iter().any(|a| a.has_cls(C::Add));
+    let plain = |e: &Expr| {
+        let b = if e.is_Pow() { e.arg(0) } else { e };
+        (b.is_Symbol() || b.is_Function()) && !e.has_cls(C::Add)
+    };
+    // (whether all sums in `e` are without others inside)
+    fn flat(e: &Expr, below: bool) -> bool {
+        if !e.has_cls(C::Add) {
+            return true;
+        }
+        !(below && e.is_Add()) && e.args().iter().all(|a| flat(a, below || e.is_Add()))
+    }
+    if e.is_Add() {
+        let product_inside = |t: &Expr| t.is_Mul() && t.args().iter().any(Expr::is_Mul);
+        return !sum_inside(e) && !e.args().iter().any(product_inside);
+    }
+    if e.is_Mul() {
+        return e.args().iter().any(plain) && flat(e, false);
+    }
+    plain(e)
+}
+
 /// `Add._combine_inverse(lhs, rhs)`: `lhs - rhs`, but treating oo like a
 /// symbol so `oo - oo` is 0 instead of nan.
 pub fn add_combine_inverse(lhs: &Expr, rhs: &Expr) -> Expr {
@@ -526,8 +561,7 @@ pub fn add_combine_inverse(lhs: &Expr, rhs: &Expr) -> Expr {
     } else {
         ops::sub(lhs, rhs)
     };
-    let srv = crate::simplify::signsimp(&rv, None);
-    if srv.is_Number() { srv } else { rv }
+    number_or(rv)
 }
 
 /// `Mul._combine_inverse(lhs, rhs)`: `lhs/rhs`, but treating the factors
@@ -556,8 +590,15 @@ pub fn mul_combine_inverse(lhs: &Expr, rhs: &Expr) -> Expr {
         let d = crate::symbol::dummy(Some("I"), &[]);
         let _i: Repl = [(s::imaginary_unit(), d.clone())].into_iter().collect();
         let i_: Repl = [(d, s::imaginary_unit())].into_iter().collect();
-        let mut a = xreplace(&lhs, &_i).as_powers_dict();
-        let mut b = xreplace(&rhs, &_i).as_powers_dict();
+        let apart = |e: &Expr| {
+            if e.has_cls(C::ImaginaryUnit) {
+                xreplace(e, &_i)
+            } else {
+                e.clone()
+            }
+        };
+        let mut a = apart(&lhs).as_powers_dict();
+        let mut b = apart(&rhs).as_powers_dict();
         let blen = b.len();
         let keys: Vec<Expr> = b.keys().cloned().collect();
         for bi in &keys {
@@ -580,8 +621,7 @@ pub fn mul_combine_inverse(lhs: &Expr, rhs: &Expr) -> Expr {
         }
     }
     let rv = ops::div(&lhs, &rhs);
-    let srv = crate::simplify::signsimp(&rv, None);
-    if srv.is_Number() { srv } else { rv }
+    number_or(rv)
 }
 
 /// `Mul.matches(self, expr, repl_dict, old)`.
