@@ -4,12 +4,11 @@
 //! `dup_` functions, which have names of their own here where callers use
 //! them.
 
-use rsympy_num::Int;
-
 use crate::densebasic::*;
 use crate::domain::Dom;
 use crate::el::{Dmp, Dup, El};
 use crate::error::{Kind, raise, zero_division};
+use crate::{divide, kernels};
 
 fn division_failed(k: &Dom) -> ! {
     raise(
@@ -266,12 +265,12 @@ pub fn dup_mul(f: &[El], g: &[El], k: &Dom) -> Dup {
     if f.is_empty() || g.is_empty() {
         return vec![];
     }
+    if let Some(h) = kernels::dup_mul(f, g, k) {
+        return h;
+    }
     let (df, dg) = (f.len() - 1, g.len() - 1);
     let n = df.max(dg) + 1;
     if n < 100 || !k.is_exact() {
-        if k.is_zz() {
-            return zz_mul(f, g);
-        }
         let mut h = Vec::with_capacity(df + dg + 1);
         for i in 0..=df + dg {
             let mut c = k.zero();
@@ -297,38 +296,6 @@ pub fn dup_mul(f: &[El], g: &[El], k: &Dom) -> Dup {
     )
 }
 
-/// The product over ZZ, adding up in machine integers while they last.
-fn zz_mul(f: &[El], g: &[El]) -> Dup {
-    let (df, dg) = (f.len() - 1, g.len() - 1);
-    let small = |p: &[El]| -> Option<Vec<i64>> { p.iter().map(|c| c.as_int().as_i64()).collect() };
-    if let (Some(a), Some(b)) = (small(f), small(g)) {
-        let mag = |v: &[i64]| v.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128;
-        let terms = (df.min(dg) + 1) as u128;
-        let fits = mag(&a)
-            .checked_mul(mag(&b))
-            .and_then(|m| m.checked_mul(terms));
-        if fits.is_some_and(|m| m < i128::MAX as u128) {
-            return (0..=df + dg)
-                .map(|i| {
-                    let s: i128 = (i.saturating_sub(dg)..=df.min(i))
-                        .map(|j| i128::from(a[j]) * i128::from(b[i - j]))
-                        .sum();
-                    El::Int(Int::from(s))
-                })
-                .collect();
-        }
-    }
-    (0..=df + dg)
-        .map(|i| {
-            let mut s = Int::ZERO;
-            for j in i.saturating_sub(dg)..=df.min(i) {
-                s = s + f[j].as_int() * g[i - j].as_int();
-            }
-            El::Int(s)
-        })
-        .collect()
-}
-
 /// `dmp_mul(f, g, u, K)`.
 pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
     if u == 0 {
@@ -342,6 +309,9 @@ pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
     }
     if dmp_zero_p(g, u) {
         return g.to_vec();
+    }
+    if let Some(h) = kernels::dmp_mul(f, g, u, k) {
+        return h;
     }
     let (df, dg, v) = (f.len() - 1, g.len() - 1, u - 1);
     let mut h = Vec::with_capacity(df + dg + 1);
@@ -359,6 +329,9 @@ pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
 pub fn dup_sqr(f: &[El], k: &Dom) -> Dup {
     if f.is_empty() {
         return vec![];
+    }
+    if let Some(h) = kernels::dup_mul(f, f, k) {
+        return h;
     }
     let df = f.len() - 1;
     let mut h = Vec::with_capacity(2 * df + 1);
@@ -385,6 +358,9 @@ pub fn dmp_sqr(f: &[El], u: usize, k: &Dom) -> Dmp {
     }
     if dmp_zero_p(f, u) {
         return f.to_vec();
+    }
+    if let Some(h) = kernels::dmp_mul(f, f, u, k) {
+        return h;
     }
     let (df, v) = (f.len() - 1, u - 1);
     let two = k.from_i64(2);
@@ -551,6 +527,15 @@ pub fn dmp_div_as(f: &[El], g: &[El], u: usize, k: &Dom, field: bool) -> (Dmp, D
     let (mut q, mut r, mut dr) = (dmp_zero(u), f.to_vec(), df);
     if df < dg {
         return (q, r);
+    }
+    if field == k.is_field() {
+        if u == 0 {
+            if let Some(h) = divide::dup_div(f, g, k) {
+                return h;
+            }
+        } else if let Some(Some(q)) = divide::dmp_exact(f, g, u, k) {
+            return (q, dmp_zero(u));
+        }
     }
     while let Some(c) = lc_quotient(&r[0], &g[0], u, k, field) {
         let j = (dr - dg) as usize;

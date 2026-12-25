@@ -39,4 +39,6 @@ Python's garbage collector stays on. Building the first result and turning it
 into text for the comparison is not timed, but does count for the memory.
 
 To add a workload, add a line to `workloads.json`; a new `op` needs the same
-code in both runners.
+code in both runners. The op `python` needs none: `setup` is a list of Python
+statements and `code` the expression that is timed; rsympy runs both itself.
+The `poly_*` workloads are written this way.

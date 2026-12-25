@@ -1010,6 +1010,19 @@ impl std::iter::Product for Int {
 mod float_tests {
     use super::Int;
 
+    /// A square of 384,001 bits that dashu-int 0.6.2 got wrong (a lost carry).
+    #[test]
+    fn large_square_keeps_its_carries() {
+        let mut words = [[u64::MAX, u64::MAX >> 1, 0]; 2000].concat();
+        words.push(1);
+        let x = Int::from_ubig(dashu_int::UBig::from_words(&words));
+        let p = Int::from((1i64 << 61) - 1);
+        let rest = |n: &Int| n.div_rem_trunc(&p).expect("not by zero").1;
+        let want = rest(&(&rest(&x) * &rest(&x)));
+        assert_eq!(rest(&(&x * &x)), want);
+        assert_eq!(rest(&x.pow(2)), want);
+    }
+
     /// `to_f64` and `frexp_abs` against the rounding of a decimal text.
     #[test]
     fn floats_of_large_ints() {

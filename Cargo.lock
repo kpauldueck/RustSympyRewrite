@@ -163,6 +163,7 @@ dependencies = [
 name = "rsympy-poly"
 version = "0.0.0"
 dependencies = [
+ "dashu-int",
  "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
