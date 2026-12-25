@@ -1,7 +1,7 @@
 //! `free_symbols` of the classes that override `Basic.free_symbols`
 //! because they bind symbols or count as symbols themselves.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -109,7 +109,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         }
         o => not_ported(format!("{o}.free_symbols")),
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     out.retain(|x| seen.insert(x.clone()));
     Some(out)
 }

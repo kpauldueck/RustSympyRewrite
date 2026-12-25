@@ -338,16 +338,17 @@ macro_rules! run_field {
 run_field!(run_p32, u32, u64);
 run_field!(run_p64, u64, u128);
 
-/// The inverse of `a` modulo `p`, if there is one.
+/// The inverse of `a` modulo `p < 2**63`, if there is one.
 pub fn invert(a: u64, p: u64) -> Option<u64> {
-    let (mut r, mut s) = (i128::from(a % p), i128::from(p));
-    let (mut x, mut y) = (1i128, 0i128);
+    let (mut r, mut s) = (a % p, p);
+    // (never greater than p)
+    let (mut x, mut y) = (1i64, 0i64);
     while r != 0 {
         let q = s / r;
         (r, s) = (s - q * r, r);
-        (x, y) = (y - q * x, x);
+        (x, y) = (y.wrapping_sub((q as i64).wrapping_mul(x)), x);
     }
-    (s == 1).then(|| y.rem_euclid(i128::from(p)) as u64)
+    (s == 1).then_some(if y < 0 { y + p as i64 } else { y } as u64)
 }
 
 /// The dividend with the quotient in place of its first `end` places, or
@@ -529,9 +530,57 @@ pub fn dmp_exact(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Option<Dmp>> {
     Some(Some(lists(&mut q, &step, 0, &zero)))
 }
 
+/// The same for terms over ZZ from the leading one down, of which the
+/// first is in `f` and the i-th generator counts `step[i]`.
+pub(crate) fn exact_terms(
+    f: &[(u32, Int)],
+    g: &[(u32, Int)],
+    step: &[u32],
+) -> Option<Option<Vec<(u32, Int)>>> {
+    let extent = |f: &[(u32, Int)]| {
+        let mut most = vec![0u32; step.len()];
+        for &(mut at, _) in f {
+            for (m, s) in most.iter_mut().zip(step) {
+                *m = (*m).max(at / s);
+                at %= s;
+            }
+        }
+        most
+    };
+    let (a, b) = (extent(f), extent(g));
+    if a.iter().zip(&b).any(|(a, b)| a < b) || f[0].0 < g[0].0 {
+        return Some(None);
+    }
+    let room: Vec<u32> = a.iter().zip(&b).map(|(a, b)| a - b).collect();
+    let (top, lead) = (f[0].0, g[0].0);
+    if top as usize > 64 * f.len() + 1024 {
+        return None;
+    }
+    let end = (top - lead) as usize + 1;
+    let allowed = |i: usize| {
+        let mut n = (end - 1 - i) as u32;
+        step.iter().zip(&room).all(|(&s, &most)| {
+            let d = n / s;
+            n %= s;
+            d <= most
+        })
+    };
+    let split = |f: &[(u32, Int)]| -> (Vec<u32>, Coeffs) {
+        let at = f.iter().map(|t| f[0].0 - t.0).collect();
+        (at, Coeffs::of_ints(f.iter().map(|t| t.1.clone()).collect()))
+    };
+    let ((at, fc), (below, gc)) = (split(f), split(g));
+    let (q, rest, done) = over_zz((&at, &fc, top as usize + 1), (&below, &gc), allowed, end);
+    if done != Stop::End || !rest.is_zero() {
+        return Some(None);
+    }
+    let place = |(i, c)| ((end - 1) as u32 - i, c);
+    Some(Some(q.into_iter().map(place).collect()))
+}
+
 /// Nested lists of terms that come from the leading one down, for places
 /// from `base` on.
-fn lists(
+pub(crate) fn lists(
     q: &mut std::iter::Peekable<impl Iterator<Item = (u32, El)>>,
     step: &[u32],
     base: u32,

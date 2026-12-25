@@ -15,6 +15,8 @@
 //! writes it), `["missing", name]` and `["run", statement]`, answered by a list with one
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
+//!
+//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line.
 
 use std::cell::RefCell;
 use std::panic::AssertUnwindSafe;
@@ -24,7 +26,7 @@ use std::time::Duration;
 
 use rsympy::core::error::SympyError;
 use rsympy::core::parsing::pyrun::Session;
-use rsympy::core::parsing::{Obj, dispatch, import_from, instance, namespace};
+use rsympy::core::parsing::{Obj, import_from, instance, namespace, object_at};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
@@ -43,6 +45,10 @@ const LIMIT: u64 = 20;
 fn failure(e: &SympyError) -> Json {
     match e.kind {
         ErrorKind::NotPortedYet => json!({"unported": e.message}),
+        // (to look into a difference)
+        kind if std::env::var_os("RSYMPY_ASK_MESSAGES").is_some() => {
+            json!({"error": format!("{}: {}", kind.python_name(), e.message)})
+        }
         kind => json!({"error": kind.python_name()}),
     }
 }
@@ -128,7 +134,7 @@ fn import(line: &str) -> (&str, Obj) {
             None => namespace::default_global_obj(path).expect("a name of sympy"),
             Some((module, name)) => import_from(&format!("sympy.{module}"), name),
         },
-        kind => dispatch::object(path, kind == "class"),
+        kind => object_at(path, kind == "class"),
     };
     (name, object)
 }
@@ -202,7 +208,10 @@ fn answer(code: &str) -> Json {
     let code = lines.pop().expect("one line");
     let mut options = SympifyOptions::default();
     for line in lines {
-        let (name, object) = import(line);
+        let (name, object) = match attempt(|| import(line)) {
+            Ok(v) => v,
+            Err(e) => return e,
+        };
         let locals = options.locals.get_or_insert_default();
         locals.insert(name.to_string(), object);
     }
@@ -216,6 +225,7 @@ fn answer(code: &str) -> Json {
 fn main() {
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
+    let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
     rsympy::install();
     std::thread::spawn(move || {
         // (the ticks that the line has had)
@@ -233,11 +243,12 @@ fn main() {
     });
     let main = std::thread::Builder::new()
         .stack_size(512 << 20)
-        .spawn(|| {
+        .spawn(move || {
             rsympy::core::limit_stack(512 << 20);
             for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();
+                let start = std::time::Instant::now();
                 // (these modules rename the class `adjoint`)
                 let dagger = code.to_string().contains("sympy.physics.quantum");
                 let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
@@ -248,6 +259,9 @@ fn main() {
                     })
                 });
                 LINE.store(0, Ordering::Relaxed);
+                if times {
+                    eprintln!("{}", start.elapsed().as_nanos());
+                }
                 println!("{a}");
             }
         })

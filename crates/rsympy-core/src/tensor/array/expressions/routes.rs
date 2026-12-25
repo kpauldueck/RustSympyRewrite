@@ -366,6 +366,13 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         }
         "permutation" if is(C::PermuteDims) => expr(e.arg(1).clone()),
         "contraction_indices" if is(C::ArrayContraction) => Obj::tuple(exprs(&e.args()[1..])),
+        "free_indices_to_position" if is(C::ArrayContraction) => {
+            let contracted = super::classes::contraction_indices(e);
+            let total: i64 = super::subranks(e).iter().sum();
+            let free = (0..total).filter(|i| !contracted.iter().any(|c| c.contains(i)));
+            let pairs = free.map(|i| (axis(i), axis(i))).collect();
+            crate::parsing::objects::dict(pairs)
+        }
         "diagonal_indices" if is(C::ArrayDiagonal) => Obj::tuple(exprs(&e.args()[1..])),
         _ => return super::super::routes::basic_attribute(e, name),
     })

@@ -23,7 +23,7 @@ use super::with_int_limits::{LimitRef, reversed_limits};
 use super::{Limit, limit3, limits, with_limits};
 
 mod convergence;
-mod hyper;
+pub mod hyper;
 mod residues;
 
 pub use convergence::{euler_maclaurin, is_absolutely_convergent, is_convergent};

@@ -69,6 +69,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         | C::IndexedIntegral
         | C::Sum
         | C::Product
+        | C::AddWithLimits
+        | C::ExprWithLimits
+        | C::ExprWithIntLimits
             if !args.is_empty() =>
         {
             let c = args[0].is_commutative();
@@ -186,7 +189,13 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),
         },
-        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => match args.split_first() {
+        C::Integral
+        | C::NonElementaryIntegral
+        | C::Sum
+        | C::Product
+        | C::AddWithLimits
+        | C::ExprWithLimits
+        | C::ExprWithIntLimits => match args.split_first() {
             Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
             None => missing_arguments(e),
         },

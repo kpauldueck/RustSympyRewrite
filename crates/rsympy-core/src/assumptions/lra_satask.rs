@@ -1,7 +1,7 @@
 //! `sympy.assumptions.lra_satask`: `ask` for inequalities, with the SAT
 //! solver over linear real arithmetic.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use crate::expr::Expr;
 use crate::generated::ClassId as C;

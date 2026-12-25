@@ -8,8 +8,8 @@
 //! `DiracDelta`.
 
 mod series;
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use crate::add::add;
 use crate::assume::{fuzzy_not, fuzzy_or};
@@ -68,7 +68,7 @@ pub struct ImHead;
 type PartKey = (C, Expr, Option<Expr>, bool, bool);
 
 thread_local! {
-    static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::new());
+    static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::default());
 }
 
 /// How many values the cache holds before it starts anew.

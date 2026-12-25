@@ -5,8 +5,8 @@
 //! order of the hash table. A reduced Groebner basis over a field is unique,
 //! so that order does not show; here it is the order of insertion.
 
+use rsympy_num::HashMap;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::config::query;
@@ -14,6 +14,7 @@ use crate::el::{El, Name, Obj};
 use crate::error::{Kind, catch, raise};
 use crate::monomials::*;
 use crate::orderings::Order;
+use crate::packed;
 use crate::rings::{PolyElem, PolyRing};
 
 /// `groebner(seq, ring, method)`; `None` asks the configuration.
@@ -150,6 +151,24 @@ type Bases = (Vec<usize>, Vec<(usize, usize)>);
 fn buchberger(f: &[PolyElem], ring: &Arc<PolyRing>) -> Vec<PolyElem> {
     if f.is_empty() {
         return vec![];
+    }
+    let pairs: Vec<_> = f.iter().map(PolyElem::pairs).collect();
+    // (SymPy divides by a zero that is not the last one)
+    let zero = f[..f.len() - 1].iter().any(PolyElem::is_zero);
+    if !zero && let Some(basis) = packed::groebner(&pairs, &ring.order, &ring.domain) {
+        let raw = |terms: Vec<_>| ring.raw(terms.into_iter().collect());
+        let mut basis: Vec<PolyElem> = basis.into_iter().map(raw).collect();
+        let other = |g: &PolyElem| f.iter().any(|f| f == g && !f.d.keys().eq(g.d.keys()));
+        if basis.iter().any(other) {
+            // input that needed no reduction keeps the order of its terms
+            let f = reduce_initial(f, |r| r.monic());
+            for g in &mut basis {
+                if let Some(f) = f.iter().find(|f| *f == g) {
+                    *g = f.clone();
+                }
+            }
+        }
+        return basis;
     }
     let f = reduce_initial(f, |r| r.monic());
     let order = &ring.order;

@@ -23,6 +23,7 @@ CLASSES = [
     ("Minimum", numpy_nodes.minimum),
     ("Cosm1", scipy_nodes.cosm1),
     ("Powm1", scipy_nodes.powm1),
+    ("CodegenAST", ast.CodegenAST),
     ("Token", ast.Token),
     ("BreakToken", ast.BreakToken),
     ("ContinueToken", ast.ContinueToken),

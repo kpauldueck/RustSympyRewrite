@@ -1,6 +1,7 @@
 //! `sympy.ntheory.residue_ntheory`.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use rsympy_num::HashMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rsympy_num::Int;
 
@@ -752,7 +753,7 @@ pub fn discrete_log_shanks_steps(
         None => n_order(nt, &b, n)?,
     };
     let m = &isqrt(&order) + 1;
-    let mut table: HashMap<Int, Int> = HashMap::new();
+    let mut table: HashMap<Int, Int> = HashMap::default();
     let mut x = Int::ONE;
     for i in range(&m) {
         table.insert(x.clone(), i);

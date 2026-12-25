@@ -1082,17 +1082,19 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
         let rep = super::routes_agca::nested_list(&k, &rep, lev);
         return dmp_obj(DMP::new(rep, &k, lev));
     }
+    if lev.is_some() {
+        let class = type_name(&rep);
+        raise(
+            ErrorKind::CoercionFailed,
+            format!("expected list, got <class '{class}'>"),
+        );
+    }
     let El::List(rep) = super::routes_agca::nested(&k, &rep) else {
         // rep = dmp_ground(...)
         not_ported("a DMP of an element")
     };
-    match lev {
-        Some(l) => dmp_obj(DMP::new(rep, &k, small(&l) as usize)),
-        None => {
-            let (rep, lev) = rsympy_poly::densebasic::dmp_validate(rep);
-            dmp_obj(DMP::new(rep, &k, lev))
-        }
-    }
+    let (rep, lev) = rsympy_poly::densebasic::dmp_validate(rep);
+    dmp_obj(DMP::new(rep, &k, lev))
 }
 
 /// `f.name(*args)` of a `DMP`.
@@ -1170,6 +1172,17 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             let j = j.map_or(0, |j| integer(&j));
             return value(p.eval(&convert(k, &a.expect("required")), j as usize));
         }
+        "inject" => {
+            let [front] = args.bind(["front"], 0);
+            return dmp_obj(p.inject(flag(front, false)));
+        }
+        "eject" => {
+            let [dom, front] = args.bind(["dom", "front"], 1);
+            let Some(Obj::Domain(dom)) = dom else {
+                not_ported("DMP.eject with this domain");
+            };
+            return dmp_obj(p.eject(&dom, flag(front, false)));
+        }
         "degree" => {
             let [j] = args.bind(["j"], 0);
             return int(p.degree(j.map_or(0, |j| integer(&j))));
@@ -1202,6 +1215,9 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "sub_ground" => dmp_obj(p.sub_ground(&c())),
         "abs" => dmp_obj(p.abs()),
         "neg" => dmp_obj(p.neg()),
+        // (without flint)
+        "to_best" => dmp_obj(p.clone()),
+        "ground_new" => dmp_obj(p.ground_new(c())),
         "add" => dmp_obj(p.add(&g())),
         "sub" => dmp_obj(p.sub(&g())),
         "mul" => dmp_obj(p.mul(&g())),
@@ -1284,6 +1300,8 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         }
         "lift" => dmp_obj(p.lift()),
         "sturm" => list(p.sturm()),
+        // (without flint: DUP_Flint._validate_args)
+        "to_DUP_Flint" => raise(ErrorKind::AssertionError, ""),
         _ => not_ported(format!("the method DMP.{name}")),
     }
 }

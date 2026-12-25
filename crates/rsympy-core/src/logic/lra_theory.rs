@@ -1,7 +1,7 @@
 //! `sympy.logic.algorithms.lra_theory`: linear real arithmetic for the
 //! SAT solver ([`super::dpll2`]), a dual simplex over rational numbers.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Rational;
 
@@ -270,7 +270,7 @@ impl Tableau {
         let mut basic: Vec<Expr> = Vec::new();
         let mut s_subs: Vec<(Expr, usize)> = Vec::new();
         let mut nonbasic: Vec<Expr> = Vec::new();
-        let mut index: HashMap<Expr, usize> = HashMap::new();
+        let mut index: HashMap<Expr, usize> = HashMap::default();
         let empty_var = crate::symbol::dummy(None, &[]);
         let mut conflicts: Vec<Vec<i32>> = Vec::new();
         for prop in props {
@@ -378,7 +378,7 @@ impl Tableau {
         all.extend(basic.iter().cloned());
         let fs: Vec<Vec<Expr>> = all.iter().map(Expr::free_symbols).collect();
         let count: usize = fs.iter().map(Vec::len).sum();
-        let distinct: std::collections::HashSet<&Expr> = fs.iter().flatten().collect();
+        let distinct: rsympy_num::HashSet<&Expr> = fs.iter().flatten().collect();
         if distinct.len() < count {
             unhandled("Nonlinearity is not handled");
         }
@@ -415,8 +415,8 @@ impl LraSolver {
         let a: Vec<Vec<Rational>> = (t.rows.iter())
             .map(|r| r.iter().map(number).collect())
             .collect();
-        let mut enc_to_boundary = HashMap::new();
-        let mut boundary_to_enc = HashMap::new();
+        let mut enc_to_boundary = HashMap::default();
+        let mut boundary_to_enc = HashMap::default();
         for e in t.encoding {
             let bound = number(&e.bound);
             let equality = e.upper.is_none();

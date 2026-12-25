@@ -91,6 +91,11 @@ pub fn set_evaluate(value: bool) {
     EVALUATE.set(value);
 }
 
+/// `global_parameters.distribute = value`.
+pub fn set_distribute(value: bool) {
+    DISTRIBUTE.set(value);
+}
+
 /// `with evaluate(value): f()`.
 pub fn with_evaluate<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EVALUATE, value, f)
@@ -266,6 +271,7 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     set_mp_prec(None);
     seterr(false);
+    crate::memo::clear();
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
     crate::basic::clear_subs_cache();

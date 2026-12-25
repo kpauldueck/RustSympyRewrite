@@ -15,8 +15,8 @@ mod rules;
 mod substitutions;
 mod trig;
 
+use rsympy_num::{HashMap, HashSet};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 
 use crate::error::{ErrorKind, catch, reraise};
 use crate::expr::Expr;

@@ -20,7 +20,7 @@ pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
 pub(super) mod pickle;
-pub(super) mod plain;
+pub(crate) mod plain;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -105,6 +105,14 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 
 fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Obj::Expr(e) = o
+        && e.is_cls(crate::generated::ClassId::Limit)
+        && name == "pow_heuristics"
+    {
+        let [power] = args.bind(["e"], 1);
+        let power = super::eval::sympify_expr(&power.expect("required"));
+        return Ok(crate::limit::pow_heuristics(e, &power).map_or(Obj::None, Obj::Expr));
+    }
+    if let Obj::Expr(e) = o
         && classmethods::has_basic_method(e, name)
     {
         args = match classmethods::basic_method(e, name, args) {
@@ -112,7 +120,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             Err(args) => args,
         };
     }
-    let parts: [Method; 15] = [
+    let parts: [Method; 16] = [
         assume::method,
         basics::method,
         evalfs::method,
@@ -123,6 +131,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         misc::method,
         mpctx::method,
         odd::method,
+        plain::method,
         registry::method,
         rules::method,
         sieve::method,

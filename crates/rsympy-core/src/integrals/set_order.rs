@@ -38,8 +38,8 @@ pub(crate) fn take_reversed(what: &str) -> bool {
 /// `f()`, if the order of the sets in the integrals that it needs does not
 /// change it.
 pub fn in_both_orders<T>(f: impl Fn() -> T, same: impl Fn(&T, &T) -> bool) -> T {
-    if ORDER.get().is_some() {
-        return f(); // (the outer call compares)
+    if ORDER.get().is_some() || crate::ctx::any_set_order() {
+        return f(); // (the outer call compares, or nobody asks)
     }
     let _restore = Restore(None);
     let run = |reversed: bool| -> (Result<T, SympyError>, bool) {

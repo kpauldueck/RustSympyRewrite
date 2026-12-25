@@ -887,7 +887,7 @@ pub fn nonlinsolve(system: &[Expr], symbols: &[Expr]) -> Expr {
     if !polys.is_empty() {
         (poly_sol, poly_eqs) = handle_poly(&polys, &symbols);
         if poly_sol.first().is_some_and(|d| !d.is_empty()) && !unrad_changed.is_empty() {
-            let free = |l: Vec<Expr>| -> std::collections::HashSet<Expr> {
+            let free = |l: Vec<Expr>| -> rsympy_num::HashSet<Expr> {
                 l.iter().flat_map(Expr::free_symbols).collect()
             };
             let poly_syms = free(polys.iter().map(Poly::as_expr).collect());

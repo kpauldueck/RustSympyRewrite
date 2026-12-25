@@ -1,8 +1,8 @@
 //! What `import` finds: the modules of SymPy and some of Python's own, with
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
@@ -144,8 +144,15 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
                 .flatten()
                 .unwrap_or_else(|| dispatch::object(path, false)),
         },
-        "?" => super::pyrun::library::python_object(&path)
-            .unwrap_or_else(|| not_ported(format!("{module}.{name}"))),
+        "?" => match own_text(&path) {
+            Some(text) => constant(path, ":", text),
+            None if path == "sympy.tensor.tensor.TensorType" => dispatch::object(&path, true),
+            None if path.starts_with("sympy.strategies.") && name == "basic_fns" => {
+                super::strategies::basic_fns()
+            }
+            None => super::pyrun::library::python_object(&path)
+                .unwrap_or_else(|| not_ported(format!("{module}.{name}"))),
+        },
         "." => {
             let path = at(rest);
             let name = path.strip_prefix("sympy.testing.pytest.");
@@ -167,6 +174,27 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
             member(module, name).expect("a constant")
         }
         _ => return Some(constant(path, kind, rest)),
+    })
+}
+
+/// Python code for a constant that the table has not.
+fn own_text(path: &str) -> Option<&'static str> {
+    Some(match path {
+        "sympy.codegen.rewriting.optims_numpy" => {
+            "sympy.codegen.rewriting.optims_c99 + (sympy.codegen.rewriting.logaddexp_opt, \
+             sympy.codegen.rewriting.logaddexp2_opt) + sympy.codegen.rewriting.sinc_opts"
+        }
+        "sympy.codegen.rewriting.optims_scipy" => {
+            "(sympy.codegen.rewriting.cosm1_opt, sympy.codegen.rewriting.powm1_opt)"
+        }
+        "sympy.strategies.util.expr_fns" => {
+            "sympy.strategies.util.assoc(sympy.strategies.util.basic_fns, 'new', \
+             lambda op, *args: op(*args))"
+        }
+        "sympy.core.assumptions._assume_rules" => {
+            "sympy.core.assumptions._load_pre_generated_assumption_rules()"
+        }
+        _ => return None,
     })
 }
 
@@ -222,9 +250,10 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
             o
         }
     });
-    let Ok(o) = made else {
-        not_ported(format!("the constant {path}"));
-    };
+    let o = made.unwrap_or_else(|e| match e.kind {
+        crate::error::ErrorKind::NotPortedYet => crate::error::reraise(e),
+        _ => not_ported(format!("the constant {path}: {e}")),
+    });
     // (its text has no `latex_repr`)
     let o = match o {
         Obj::Expr(e) if e.is_cls(C::Prefix) => {
@@ -352,6 +381,17 @@ pub fn import_from(module: &str, name: &str) -> Obj {
             format!("cannot import name '{name}' from '{module}'"),
         )
     })
+}
+
+/// The class or function at this path, as an import gives it.
+pub fn object_at(path: &str, is_class: bool) -> Obj {
+    if let Some(name) = path.strip_prefix("operator.") {
+        return import_from("operator", name);
+    }
+    (path.starts_with("sympy."))
+        .then(|| super::pyrun::library::python_object(path))
+        .flatten()
+        .unwrap_or_else(|| dispatch::object(path, is_class))
 }
 
 /// The names that `from module import *` gives.

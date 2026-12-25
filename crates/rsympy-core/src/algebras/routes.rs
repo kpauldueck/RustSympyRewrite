@@ -282,9 +282,7 @@ fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [norm] = args.bind(["norm"], 1);
             let norm = norm.filter(|n| !matches!(n, Obj::None));
             let norm = norm.map(|n| sympify_expr(&n));
-            if q::fixed_norm(&q::with_norm(e, norm)) != q::fixed_norm(e) {
-                not_ported("Quaternion.set_norm");
-            }
+            q::set_norm(e, norm);
             Obj::None
         }
         "to_Matrix" => {
@@ -361,7 +359,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "c" => expr(e.arg(2).clone()),
         "d" => expr(e.arg(3).clone()),
         "real_field" | "_real_field" => Obj::Bool(q::real_field(e)),
-        "_norm" => q::fixed_norm(e).cloned().map_or(Obj::None, expr),
+        "_norm" => q::fixed_norm(e).map_or(Obj::None, expr),
         "product_matrix_left" => matrix(q::product_matrix_left(e)),
         "product_matrix_right" => matrix(q::product_matrix_right(e)),
         _ if is_method(name) => Obj::Method(Rc::new((obj.clone(), name.to_string()))),

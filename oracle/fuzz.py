@@ -1406,10 +1406,30 @@ class Numpy:
             sys.modules["numpy"] = cls.module if wanted else None
 
 
+def steps_of(code):
+    """The session of code with lines `do x = Symbol('x')` between its imports
+    and its expression, None for other code."""
+    if "\ndo " not in "\n" + code:
+        return None
+    *lines, last = code.split("\n")
+    return [["run", line[3:]] if line.startswith("do ") else ["import", line] for line in lines] + [["run", last]]
+
+
+def last_of(answers):
+    """The answer of such a session: its first failure or its last answer."""
+    if not isinstance(answers, list):
+        return answers
+    failed = (a for a in answers if isinstance(a, dict) and ({"error", "unported", "panic"} & a.keys()))
+    return next(failed, answers[-1] if answers else None)
+
+
 def ask_sympy(code):
     """The object `ask.rs` prints, or None if SymPy takes too long."""
     try:
-        return session(code) if isinstance(code, list) else answer(code)
+        if isinstance(code, list):
+            return session(code)
+        steps = steps_of(code)
+        return last_of(session(steps)) if steps else answer(code)
     except TooLong:  # (also one that comes while `answer` cleans up)
         return None
 
@@ -1582,6 +1602,12 @@ def recheck():
 
 
 def ask_rsympy(codes):
+    steps = [None if isinstance(c, list) else steps_of(c) for c in codes]
+    out = ask_all([s or c for s, c in zip(steps, codes)])
+    return [last_of(a) if s else a for s, a in zip(steps, out)]
+
+
+def ask_all(codes):
     out = []
     while len(out) < len(codes):
         text = "".join(json.dumps(c) + "\n" for c in codes[len(out):])

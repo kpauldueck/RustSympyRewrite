@@ -1,7 +1,7 @@
 //! `sympy.assumptions.satask`: `ask` with the SAT solver, and the facts
 //! about sums, products, powers, ... it adds (`sathandlers.py`).
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::sync::LazyLock;
 
 use crate::basic::Pattern;
@@ -127,7 +127,7 @@ pub fn extract_predargs(proposition: &Cnf, assumptions: &Cnf, context: &Cnf) -> 
 }
 
 fn unique(v: Vec<Expr>) -> Vec<Expr> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     v.into_iter().filter(|e| seen.insert(e.clone())).collect()
 }
 

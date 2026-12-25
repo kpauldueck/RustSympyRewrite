@@ -2,8 +2,8 @@
 //! ideals and `AlgIntPowers`, as SymPy's tests see them, and the functions
 //! around them.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::{Int, Rational};
@@ -982,6 +982,11 @@ impl PyObject for Field {
         match (self, name) {
             (Field::Module(m), _) => module_method(m, name, args),
             (Field::Element(e), _) => element_method(e, name, args),
+            // (a module is called to make an element of it)
+            (Field::Ideal(p), "ZK") => {
+                let zk = ideal_attribute(p, name).expect("it has one");
+                super::dispatch::call(&zk, args.pos, args.kw)
+            }
             (Field::Ideal(p), _) => ideal_method(p, name, args),
             (
                 Field::Abstract,
@@ -1008,6 +1013,10 @@ impl PyObject for Field {
                 sub(hom_kernel(&m.domain, n, |x| m.image(x), p.as_ref()))
             }
             (Field::Powers(p), "get") => ints(&p.get(small_of(&one(args, "e")))),
+            (Field::Powers(p), "compute_up_through") => {
+                p.get(small_of(&one(args, "e")));
+                Obj::None
+            }
             (Field::Powers(p), "red") => {
                 let [e] = args.bind(["exp"], 1);
                 let e = need(e);

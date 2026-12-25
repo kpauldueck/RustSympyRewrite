@@ -90,6 +90,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     let required = |o: Option<Obj>| sympify_expr(&o.expect("required"));
     Ok(match name {
+        "hyper.TupleArg" => Obj::Expr(hyper::tuple_arg(args.sympify())),
         "hyper.hyper" => {
             let evaluate = args.take("evaluate");
             let [ap, bq, z] = args.bind(["ap", "bq", "z"], 3);

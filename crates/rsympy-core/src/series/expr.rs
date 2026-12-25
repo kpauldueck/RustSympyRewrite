@@ -1,8 +1,8 @@
 //! The series methods as `core.expr.Expr` defines them, and `Add`'s
 //! `removeO` and `getO`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use crate::basic::{Pattern, atoms, has};
 use crate::error::{ErrorKind, catch, raise, reraise};

@@ -1923,7 +1923,7 @@ fn rem_redundancy(l1: &[Vec<i64>], terms: &[Vec<i64>]) -> Vec<Vec<i64>> {
                 }
             }
         }
-        let mut colcache: std::collections::HashMap<usize, Vec<u8>> = Default::default();
+        let mut colcache: rsympy_num::HashMap<usize, Vec<u8>> = Default::default();
         for coli in 0..nl1 {
             // Still non-dominated?
             if colcount[coli] != 0 {

@@ -126,6 +126,82 @@ pub(super) fn is_function(path: &str, name: &str) -> bool {
     found.is_some_and(|(_, mark)| matches!(*mark, "" | "("))
 }
 
+/// Whether `name` is a property of the class of this path.
+pub(super) fn is_property(path: &str, name: &str) -> bool {
+    !name.starts_with("__") && row(path).is_some_and(|r| lookup(r, name) == Some(Found::Code))
+}
+
+/// A method that `oracle/gen_tables_sources.py` copies, as a function, and
+/// whether it is a property.
+pub(super) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
+    if !super::pyrun::library::is_method_name(name) || matches!(o, Obj::Entry(_) | Obj::Run(_)) {
+        return None;
+    }
+    let class = owner(&path_of(o)?, name)?;
+    let f = super::pyrun::library::python_object(&format!("{class}__{name}"))?;
+    Some((f, is_property(class, name)))
+}
+
+/// The function of the class `path` for an object whose class has its own
+/// `name`, if it is one that `oracle/gen_tables_sources.py` copies.
+pub(super) fn overridden(path: &str, name: &str, o: &Obj) -> Option<Obj> {
+    let of = path_of(o).and_then(|p| owner(&p, name));
+    let old = path.starts_with("sympy.matrices.common.");
+    if !old && of == owner(path, name) {
+        return None;
+    }
+    super::pyrun::library::python_object(&format!("{path}__{name}"))
+}
+
+/// The class that defines the method, its name and its object, for a method
+/// of an object.
+pub(crate) fn bound_method(o: &Obj) -> Option<(String, String, Obj)> {
+    let (me, name) = match o {
+        Obj::Method(m) if !matches!(m.0, Obj::Entry(_)) => (m.0.clone(), m.1.clone()),
+        Obj::Run(p) => match &**p {
+            super::pyrun::PyObj::Bound(Obj::Lambda(f), me) => {
+                (me.clone(), f.name.rsplit_once("__")?.1.to_string())
+            }
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let class = owner(&path_of(&me)?, &name)?;
+    Some((class.to_string(), name, me))
+}
+
+/// The method that `path.name` is, if `oracle/gen_tables_sources.py` copies
+/// it.
+pub(super) fn part(path: &str, name: &str) -> Option<Obj> {
+    let class = owner(path, name)?;
+    super::pyrun::library::python_object(&format!("{class}__{name}"))
+}
+
+/// The same for a static or a class method, and whether it takes the class.
+pub(super) fn without_self(path: &str, name: &str) -> Option<(Obj, bool)> {
+    let class = owner(path, name)?;
+    [("static", false), ("cls", true)]
+        .into_iter()
+        .find_map(|(kind, of_class)| {
+            let f = format!("{class}__{kind}__{name}");
+            Some((super::pyrun::library::python_object(&f)?, of_class))
+        })
+}
+
+/// `class.name.fget(o)`, where `o` may be of a class with its own `name`.
+pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
+    let of = path_of(o).and_then(|p| owner(&p, name));
+    // (the old parts of a matrix do what `MatrixBase` does)
+    let part = path.starts_with("sympy.matrices.") && super::matobj::is_matrix(o);
+    if let Some(f) = overridden(path, name, o) {
+        return super::dispatch::call(&f, vec![o.clone()], vec![]);
+    }
+    if !part && (of.is_none() || of != owner(path, name)) {
+        not_ported(format!("{path}.{name}.fget of a {}", type_name(o)));
+    }
+    getattr(o, name)
+}
+
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
 /// than SymPy's and Python's own can have classes registered.)
 pub(super) fn derives(a: &str, b: &str) -> Option<bool> {
@@ -555,7 +631,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     }
     let e = match catch(|| getattr(o, name)) {
         // (a method is what an object may seem to have under any name)
-        Ok(Obj::Method(_)) if is_value(o, name) => None,
+        // (that of a class can be the property itself)
+        Ok(Obj::Method(m)) if is_value(o, name) && m.1 == name => None,
         Ok(Obj::Method(_)) if name.starts_with("__") && lacks(o, name) => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '{name}'", type_name(o)),
@@ -605,6 +682,11 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         }
         (Some(Found::Plain | Found::Method), Some(c)) => {
             dispatch::object(&format!("{c}.{name}"), false)
+        }
+        // (`GeometryEntity.bounds`, for its `fget`)
+        (Some(Found::Code), Some(_)) if class.is_some() => {
+            let property = format!("{name}{}", super::eval::PROPERTY);
+            Obj::Method(Rc::new((o.clone(), property)))
         }
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
         // (an object may have another value than its class)

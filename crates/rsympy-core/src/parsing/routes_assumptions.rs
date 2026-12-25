@@ -695,6 +695,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         return match name {
             "name" if e.is_cls(C::UndefinedPredicate) => expr(e.arg(0).clone()),
             "handler" if e.is_cls(C::UndefinedPredicate) => Some(Obj::None),
+            "handlers" if e.is_cls(C::UndefinedPredicate) => Some(Obj::list(vec![])),
             "name" => Some(Obj::str(&asm::name(e))),
             "reversed" if relation => expr(asm::predicate(asm::reversed_predicate(e.cls()))),
             "negated" if relation => expr(asm::predicate(asm::negated_predicate(e.cls()))),

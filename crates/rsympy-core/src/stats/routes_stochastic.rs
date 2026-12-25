@@ -231,6 +231,10 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let kw = vec![keyword("p", 1), keyword("succ", 2), keyword("fail", 3)];
             Ok(dispatch::call(&new, vec![name], kw))
         }
+        "simple_rv" => {
+            let [v] = args.bind(["rv"], 1);
+            Ok(expr(st::simple_rv(p, &sympified(v))))
+        }
         "density" => {
             let [x] = args.bind(["x"], 1);
             let x = sympified(x);

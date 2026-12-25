@@ -1,7 +1,7 @@
 //! `antlr4.Parser` with its `DefaultErrorStrategy`, running the generated
 //! methods (`grammar::Op`).
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -258,7 +258,7 @@ impl Parser {
             }
             at += 1;
         }
-        let mut done: HashMap<usize, Ctx> = HashMap::new();
+        let mut done: HashMap<usize, Ctx> = HashMap::default();
         for i in order.into_iter().rev() {
             let children = std::mem::take(&mut self.tree[i].children);
             let children = children

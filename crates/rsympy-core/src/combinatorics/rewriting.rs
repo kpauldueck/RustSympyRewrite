@@ -314,7 +314,7 @@ impl Rewriting {
                     if let Some(first) = r.iter().map(place).min() {
                         i = first;
                     }
-                    let gone: std::collections::HashSet<&W> = r.iter().collect();
+                    let gone: rsympy_num::HashSet<&W> = r.iter().collect();
                     lhs.retain(|l| !gone.contains(l));
                     lhs.extend(a);
                     if gone.contains(&r1) {

@@ -11,8 +11,8 @@
 //! question SymPy did not ask, so a wrong intermediate result shows). Once a
 //! hook calls the real function, the recording is simply not read.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::add::add;
@@ -692,7 +692,7 @@ mod tests {
     fn recorded_answers_keep_the_dummies_of_the_question() {
         crate::ctx::reset();
         let key = "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))";
-        let answers = HashMap::from([(
+        let answers = HashMap::from_iter([(
             ("compogen".to_string(), format!("{key} | Symbol('x')")),
             vec!["Dummy('Dummy_0', dummy_index=1)".to_string()],
         )]);

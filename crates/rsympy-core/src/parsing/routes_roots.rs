@@ -87,7 +87,7 @@ pub(super) fn real_obj(r: &RealInterval) -> Obj {
 }
 
 pub(super) fn complex_obj(c: &ComplexInterval) -> Obj {
-    let r = &c.r;
+    let r = &c.r.with_edges(&c.f1, &c.f2);
     let critical = |v: &Vec<iso::Critical>| {
         let item = |(ends, indices, h): &iso::Critical| {
             let indices = indices.iter().map(|(i, k)| (int(*i as i64), int(*k)));
@@ -255,6 +255,8 @@ fn new_complex(v: &[Obj], conj: bool) -> ComplexInterval {
         n: 1,
         a: pair_of(a),
         b: pair_of(b),
+        edges: true,
+        origin: None,
         i: four(i, critical),
         q: four(q, names),
         f1: four(s1, |f| dense_of(&Dom::QQ, f)),
@@ -351,7 +353,12 @@ fn interval_attribute(o: &Obj, name: &str) -> Option<Obj> {
     })
 }
 
-fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+/// A method of an interval object, whose attributes show its edges.
+fn interval_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    iso::keeping_edges(|| interval_method_of(o, name, args))
+}
+
+fn interval_method_of(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(i) = interval_of(o) else {
         return Err(args);
     };
@@ -1260,8 +1267,26 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let func = sympify_expr(&func.expect("required"));
             Ok(Obj::Expr(RootSum::make(p, func, flag(auto, true))))
         }
-        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args),
+        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args)
+            .or_else(|args| ipolys(o, name, args)),
         o => interval_method(o, name, args),
+    }
+}
+
+/// The methods of `IPolys` that only call a function of `galoistools` and the
+/// like: SymPy's own source of them.
+fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
+    let source = name.starts_with("gf_")
+        || name.starts_with("dmp_gf_")
+        || matches!(name, "to_gf_dense" | "from_gf_dense" | "dup_zz_zassenhaus");
+    match class {
+        Some(class) if source => {
+            let f = super::dispatch::attribute(&class, name);
+            let pos = [o.clone()].into_iter().chain(args.pos).collect();
+            Ok(super::dispatch::call(&f, pos, args.kw))
+        }
+        _ => Err(args),
     }
 }
 

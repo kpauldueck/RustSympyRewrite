@@ -34,10 +34,14 @@ pub mod modulargcd;
 pub mod monomials;
 pub mod orderings;
 pub mod orthopolys;
+mod packed;
+mod resultant;
 pub mod rings;
+pub mod rootdiscs;
 pub mod rootisolation;
 pub mod specialpolys;
 pub mod sqfreetools;
+pub mod sturm;
 pub(crate) mod zp;
 
 pub use domain::{Dom, ExBin, ExOps, Sign};

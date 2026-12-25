@@ -1,7 +1,7 @@
 //! The objects of `combinatorics.free_groups`.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use rsympy_num::Int;
 
@@ -399,6 +399,14 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         (small(&required(a)), small(&required(b)))
     };
     Some(match name {
+        // (FreeGroupElement.new(init): a word of the group from what makes a tuple)
+        "new" => {
+            let [init] = args.bind(["init"], 1);
+            new(match required(init) {
+                o @ Obj::Inst(_) => other(Some(o)),
+                _ => not_ported("FreeGroupElement.new of what is no word"),
+            })
+        }
         "copy" => new(Rc::new((*w).clone())),
         "inverse" => new(free::inverse(&w)),
         "order" => infinite_or_one(w.is_identity()),
