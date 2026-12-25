@@ -2340,6 +2340,16 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 false => "builtins",
             })
         }
+        // (`parse_latex_lark` only calls it)
+        Obj::Entry(e)
+            if e.target == "sympy.parsing.latex.lark.latex_parser._lark_latex_parser"
+                && name == "doparse" =>
+        {
+            super::dispatch::object(
+                "sympy.parsing.latex.lark.latex_parser.parse_latex_lark",
+                false,
+            )
+        }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
             .or_else(|| match obj {

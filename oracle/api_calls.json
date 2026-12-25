@@ -5866,8 +5866,7 @@
 "class builtins.list as list\nlist(preorder_traversal((Symbol('x') + Symbol('y')) * Symbol('z'), keys=True))"
 ],
 "sympy.core.traversal.preorder_traversal.skip": [
-"class sympy.core.traversal.preorder_traversal as preorder_traversal\n(preorder_traversal(Add(Integer(-2), Function('f')(Integer(1))), None)).skip()",
-"class sympy.core.traversal.preorder_traversal as preorder_traversal\n(preorder_traversal(Function('g')(Add(Symbol('x'), Function('h')(Symbol('x')))), None)).skip()"
+"class sympy.core.traversal.preorder_traversal as preorder_traversal\nsympy sin as sin\nsympy abc.x as x\nsympy abc.y as y\nsympy abc.z as z\ndo t = preorder_traversal(sin(x + y) + z)\ndo first = next(t)\ndo t.skip()\n(first, list(t))"
 ],
 "sympy.core.traversal.use": [
 "int 2 as int_2\nint 1 as int_1\nuse((Symbol('x') + Symbol('y')) ** int_2 * Symbol('x') + int_1, expand, level=int_2)"
@@ -14410,10 +14409,10 @@
 "class builtins.list as list\nclass sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\nlist((Dispatcher(x > 1)).dispatch_iter())"
 ],
 "sympy.multipledispatch.dispatcher.Dispatcher.get_func_annotations": [
-"class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\nDispatcher.get_func_annotations(Poly(x**2 - 1, x))"
+"class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\ndo f = lambda *a, **b: 0\nDispatcher.get_func_annotations(f)"
 ],
 "sympy.multipledispatch.dispatcher.Dispatcher.get_func_params": [
-"class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\nDispatcher.get_func_params(Poly(x**2 - 1, x))"
+"class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\nclass builtins.list as list\ndo f = lambda a, b=2, *c, d, **e: 0\nlist(Dispatcher.get_func_params(f))"
 ],
 "sympy.multipledispatch.dispatcher.Dispatcher.help": [
 "class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\n(Dispatcher('x')).help()"
@@ -14432,7 +14431,7 @@
 "class sympy.multipledispatch.dispatcher.MethodDispatcher as MethodDispatcher\nMethodDispatcher('f').name"
 ],
 "sympy.multipledispatch.dispatcher.MethodDispatcher.get_func_params": [
-"class builtins.list as list\nclass sympy.multipledispatch.dispatcher.MethodDispatcher as MethodDispatcher\nlist(MethodDispatcher.get_func_params(Poly(x**2 - 1, x)))"
+"class sympy.multipledispatch.dispatcher.MethodDispatcher as MethodDispatcher\nclass builtins.list as list\ndo f = lambda self, a, b=2: 0\nlist(MethodDispatcher.get_func_params(f))"
 ],
 "sympy.multipledispatch.dispatcher.RaiseNotImplementedError": [
 "class builtins.type as type\nclass sympy.multipledispatch.dispatcher.RaiseNotImplementedError as RaiseNotImplementedError\nclass sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\ntype(RaiseNotImplementedError(Dispatcher('f', None)))"
@@ -33662,7 +33661,6 @@
 "function sympy.solvers.ode.riccati.riccati_reduced as riccati_reduced\nriccati_reduced(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Symbol('x'), Pow(Function('f')(Symbol('x')), Integer(2))), Mul(Integer(-1), Symbol('x'), Function('f')(Symbol('x'))), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Function('f'), Symbol('x'))"
 ],
 "sympy.solvers.ode.riccati.solve_aux_eq": [
-"function sympy.solvers.ode.riccati.solve_aux_eq as solve_aux_eq\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 3 as int_3\nint 0 as int_0\nint 4 as int_4\nint 2 as int_2\nsolve_aux_eq(Poly.new(DMP([int_3], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_4, int_0, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_3], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_2, int_0], ZZ, int_0), Symbol('x')), Symbol('x'), Integer(0))",
 "function sympy.solvers.ode.riccati.solve_aux_eq as solve_aux_eq\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 3 as int_3\nint 0 as int_0\nint 4 as int_4\nint -1 as int__1\nint 2 as int_2\nsolve_aux_eq(Poly.new(DMP([int_3], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_4, int_0, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int__1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_2, int_0], ZZ, int_0), Symbol('x')), Symbol('x'), Integer(2))"
 ],
 "sympy.solvers.ode.riccati.solve_riccati": [

@@ -2494,6 +2494,7 @@ def ismethod(func):
     return signature.parameters.get('self', None) is not None
 #: sympy.multipledispatch.dispatcher
 import inspect as inspect
+import itertools as itl
 from sympy.multipledispatch.dispatcher import str_signature
 from sympy.multipledispatch.conflict import super_signature as super_signature
 def warning_text(name, amb):
@@ -2524,6 +2525,10 @@ def Dispatcher__cls__get_func_params(cls, func):
         return sig.parameters.values()
 def Dispatcher__help(self, *args, **kwargs):
     print(self._help(*args))
+def MethodDispatcher__cls__get_func_params(cls, func):
+    if hasattr(inspect, 'signature'):
+        sig = inspect.signature(func)
+        return itl.islice(sig.parameters.values(), 1, None)
 #: sympy.ntheory.factor_
 from collections.abc import MutableMapping as MutableMapping
 from collections import OrderedDict as OrderedDict
@@ -2785,12 +2790,15 @@ from sympy.polys.factortools import dmp_gf_factor as dmp_gf_factor
 from sympy.polys.sqfreetools import dmp_gf_sqf_list as dmp_gf_sqf_list
 from sympy.polys.sqfreetools import dmp_gf_sqf_part as dmp_gf_sqf_part
 from sympy.polys.densebasic import dmp_to_dict as dmp_to_dict
+from sympy.polys.factortools import dup_gf_factor as dup_gf_factor
 from sympy.polys.sqfreetools import dup_gf_sqf_list as dup_gf_sqf_list
 from sympy.polys.sqfreetools import dup_gf_sqf_part as dup_gf_sqf_part
+from sympy.polys.euclidtools import dup_inner_gcd as dup_inner_gcd
 from sympy.polys.rootisolation import dup_inner_isolate_negative_roots as dup_inner_isolate_negative_roots
 from sympy.polys.rootisolation import dup_inner_isolate_positive_roots as dup_inner_isolate_positive_roots
 from sympy.polys.rootisolation import dup_inner_isolate_real_roots as dup_inner_isolate_real_roots
 from sympy.polys.rootisolation import dup_inner_refine_real_root as dup_inner_refine_real_root
+from sympy.polys.euclidtools import dup_inner_subresultants as dup_inner_subresultants
 from sympy.polys.rootisolation import dup_outer_refine_real_root as dup_outer_refine_real_root
 from sympy.polys.rootisolation import dup_step_refine_real_root as dup_step_refine_real_root
 from sympy.polys.factortools import dup_zz_zassenhaus as dup_zz_zassenhaus
@@ -2852,9 +2860,21 @@ from sympy.polys.galoistools import gf_trace_map as gf_trace_map
 from sympy.polys.galoistools import gf_zassenhaus as gf_zassenhaus
 class IPolys:
 
+    def dup_inner_subresultants(self, f, g):
+        prs, sres = dup_inner_subresultants(self.to_dense(f), self.to_dense(g), self.domain)
+        return (list(map(self.from_dense, prs)), sres)
+
+    def dup_inner_gcd(self, f, g):
+        H, F, G = dup_inner_gcd(self.to_dense(f), self.to_dense(g), self.domain)
+        return (self.from_dense(H), self.from_dense(F), self.from_dense(G))
+
     def dup_zz_zassenhaus(self, f):
         factors = dup_zz_zassenhaus(self.to_dense(f), self.domain)
         return [(self.from_dense(g), k) for g, k in factors]
+
+    def dup_gf_factor(self, f):
+        coeff, factors = dup_gf_factor(self.to_dense(f), self.domain)
+        return (coeff, [(self.from_dense(g), k) for g, k in factors])
 
     def dmp_gf_factor(self, f):
         coeff, factors = dmp_gf_factor(self.to_dense(f), self.ngens - 1, self.domain)

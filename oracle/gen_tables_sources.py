@@ -159,7 +159,8 @@ PARTS = {
     "sympy.matrices.common": "MatrixArithmetic.multiply MatrixArithmetic.rmultiply MatrixOperations.simplify",
     "sympy.matrices.matrixbase": "MatrixBase.key2bounds",
     "sympy.multipledispatch.dispatcher":
-        "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help",
+        "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help "
+        "MethodDispatcher.get_func_params",
     "sympy.ntheory.factor_": "FactorCache.get_external",
     "sympy.physics.biomechanics.activation":
         "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order "
@@ -221,7 +222,7 @@ PARTS = {
 
 # The only methods taken from a large class.
 METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in (
-    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus",
+    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dup_gf_factor", "dup_inner_gcd", "dup_inner_subresultants", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus",
     "dup_gf_sqf_list", "dup_gf_sqf_part", "dup_inner_isolate_negative_roots", "dup_inner_isolate_positive_roots",
     "dup_inner_isolate_real_roots", "dup_inner_refine_real_root", "dup_outer_refine_real_root",
     "dup_step_refine_real_root")}

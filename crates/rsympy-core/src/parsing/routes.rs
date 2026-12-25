@@ -1876,6 +1876,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Dmp(_) => super::dispatch::object("sympy.polys.polyclasses.DMP_Python", true),
             Obj::Ring(_) => super::dispatch::object("sympy.polys.rings.PolyRing", true),
             Obj::Field(_) => super::dispatch::object("sympy.polys.fields.FracField", true),
+            Obj::Entry(e) if e.kind == NsKind::Type && !e.target.contains("sympy.") => {
+                super::dispatch::object("builtins.type", true)
+            }
+            o if type_name(&o) == "function" => super::dispatch::object("builtins.function", true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -2195,6 +2199,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             ] if &**name == "__call__" => Obj::Bool(o.callable()),
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
+            }
+            [Obj::Py(p), Obj::Str(name)]
+                if &**name == "signature" && p.text() == "Module_('inspect')" =>
+            {
+                Obj::Bool(true)
             }
             _ => not_ported("hasattr of this object"),
         },

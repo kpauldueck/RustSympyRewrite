@@ -339,6 +339,12 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
     })
 }
 
+/// Whether the class of this path, or one it inherits from, defines `name`;
+/// `None` for a class that is not in the tables.
+pub(super) fn class_has(path: &str, name: &str) -> Option<bool> {
+    Some(lookup(row(path)?, name).is_some())
+}
+
 /// Whether a class of this path is in the tables.
 pub(super) fn is_class(path: &str) -> bool {
     row(path).is_some()

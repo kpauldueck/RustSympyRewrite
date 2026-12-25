@@ -67,6 +67,8 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
             Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
             o if classes::plain_format(o) => text(o, "str"),
+            // (where a function is in memory is not the same twice)
+            Obj::Lambda(f) => format!("<function {} at 0x7f0000000000>", f.name),
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
         Some('s') => text(o, "str"),

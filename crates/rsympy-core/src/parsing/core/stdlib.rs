@@ -86,6 +86,9 @@ impl PyObject for Module {
             }
             ("sys", name) => not_ported(format!("sys.{name}")),
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
+            ("inspect", "Parameter" | "Signature" | "_empty") => {
+                crate::parsing::pyrun::library::inspect_class(name)
+            }
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),

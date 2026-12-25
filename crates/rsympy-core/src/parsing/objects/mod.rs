@@ -1242,6 +1242,13 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return i.base().truthy();
     }
+    // (what has neither method is true)
+    if let Obj::Inst(i) = o
+        && let [Some(false), Some(false)] =
+            ["__bool__", "__len__"].map(|n| super::members::class_has(i.path(), n))
+    {
+        return true;
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 

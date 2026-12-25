@@ -977,6 +977,11 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             };
             match obj_from_py(&item.expect("required")) {
                 P::Expr(x) => Obj::str(&e.parenthesize_at(&x, level, strict)),
+                // (a Python int has the precedence of an atom, whatever its sign)
+                P::Int(n) => Obj::str(&match level > 1000.0 || !strict && level == 1000.0 {
+                    true => format!("({n})"),
+                    false => n.to_string(),
+                }),
                 _ => not_ported("parenthesize of this object"),
             }
         }

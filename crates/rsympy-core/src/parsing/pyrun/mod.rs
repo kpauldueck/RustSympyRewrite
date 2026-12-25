@@ -403,6 +403,8 @@ struct Params {
     vararg: Option<String>,
     keyword: Vec<String>,
     kwarg: Option<String>,
+    /// Whether one of them has an annotation, or the result.
+    annotated: bool,
 }
 
 enum Body {
@@ -600,6 +602,36 @@ impl Function {
     /// `f.__code__.co_argcount`.
     pub(crate) fn argument_count(&self) -> usize {
         self.params.names.len()
+    }
+
+    /// `(name, kind, (default,) or ())` of each parameter, for
+    /// `inspect.signature(f)`.
+    pub(crate) fn signature(&self) -> Obj {
+        let p = &self.params;
+        // (the copies of SymPy's own functions are without theirs)
+        let own = |s: &str| s.starts_with("sympy.");
+        if p.annotated || matches!(self.outer.lookup("__name__"), Obj::Str(s) if own(&s)) {
+            not_ported("inspect.signature of a function with annotations");
+        }
+        let row = |name: &str, kind: i64, default: Option<Obj>| {
+            let default = Obj::tuple(default.into_iter().collect());
+            Obj::tuple(vec![Obj::str(name), Obj::Int(kind.into()), default])
+        };
+        let defaults = self.defaults.borrow();
+        let first = p.names.len() - defaults.len();
+        let mut rows = Vec::new();
+        for (i, name) in p.names.iter().enumerate() {
+            let default = i.checked_sub(first).map(|k| defaults[k].clone());
+            rows.push(row(name, i64::from(i >= p.positional_only), default));
+        }
+        rows.extend(p.vararg.iter().map(|name| row(name, 2, None)));
+        let by_name = self.keyword_defaults.borrow();
+        for name in &p.keyword {
+            let default = by_name.iter().find(|(k, _)| k == name);
+            rows.push(row(name, 3, default.map(|(_, v)| v.clone())));
+        }
+        rows.extend(p.kwarg.iter().map(|name| row(name, 4, None)));
+        Obj::list(rows)
     }
 
     /// Whether [`Self::captured`] gives anything.
@@ -1158,6 +1190,16 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         vararg: args.get("vararg").node().map(arg),
         keyword: all("kwonlyargs"),
         kwarg: args.get("kwarg").node().map(arg),
+        annotated: ["posonlyargs", "args", "kwonlyargs"]
+            .iter()
+            .flat_map(|field| args.children(field))
+            .chain(
+                ["vararg", "kwarg"]
+                    .iter()
+                    .filter_map(|f| args.get(f).node().cloned()),
+            )
+            .any(|a| a.borrow().get("annotation").node().is_some())
+            || node.kind != Kind::Lambda && node.get("returns").node().is_some(),
     };
     let mut found = Found::default();
     let (name, body) = if node.kind == Kind::Lambda {
