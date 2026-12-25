@@ -44,21 +44,7 @@ pub(super) struct System<'a> {
 /// Whether it is certain that the system has no solution.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
     let n = s.monoms.len() + s.logs.len() + s.atans.len();
-    let r = if n <= MAX_UNKNOWNS {
-        s.refuted()
-    } else {
-        Err(Stop::Unlucky)
-    };
-    if r != Ok(true) {
-        eprintln!(
-            "DBG {n} {r:?} {} | {} | {:?} | {:?}",
-            s.f,
-            s.denom,
-            s.logs.iter().map(|x| x.to_string()).collect::<Vec<_>>(),
-            s.numers.iter().map(|x| x.to_string()).collect::<Vec<_>>()
-        );
-    }
-    r == Ok(true)
+    n <= MAX_UNKNOWNS && s.refuted() == Ok(true)
 }
 
 /// Why there is no value.
@@ -241,26 +227,19 @@ impl Field {
         self.pow(a, (self.p - 1) / 2) == self.one
     }
 
-    /// The root of degree `q`, a divisor of `order`. Where there are others
-    /// than square roots, it is a power of the root of degree `order`: so all
-    /// roots of one number go together.
+    /// A root of degree `q`, a divisor of `order`.
     fn root(&self, a: u64, q: u64) -> Result<u64, Stop> {
+        // a**rest is z**n, and a**(q*u) is a*z**(n*k)
         let part = self.pow(a, self.rest);
         let n = self.units.iter().position(|z| *z == part);
-        let n = n.ok_or(Stop::Unlucky)?;
-        if self.order == 8 {
-            if n % 2 == 1 {
-                return Err(Stop::Unlucky);
-            }
-            // (the square of this power is a*z**n)
-            let r = self.pow(a, self.rest.div_ceil(2));
-            return Ok(self.mul(r, self.units[(8 - n / 2) % 8]));
-        }
-        if n != 0 {
+        let n = n.ok_or(Stop::Unlucky)? as u64;
+        if n % q != 0 {
             return Err(Stop::Unlucky);
         }
-        let degree = inverse_modulo(self.order, self.rest);
-        Ok(self.pow(self.pow(a, degree), self.order / q))
+        let u = inverse_modulo(q, self.rest);
+        let k = (u128::from(q) * u128::from(u) / u128::from(self.rest)) as u64;
+        let back = (self.order - n / q * k % self.order) % self.order;
+        Ok(self.mul(self.pow(a, u), self.units[back as usize]))
     }
 }
 
@@ -285,8 +264,9 @@ struct Constants {
     /// Parameters and other numbers that stand for themselves, and whether
     /// they occur below a root.
     atoms: Vec<(Expr, bool)>,
-    /// The prime numbers below roots.
-    primes: Vec<u64>,
+    /// The prime numbers below roots, and the least common multiple of the
+    /// degrees: all roots of one number are powers of one.
+    primes: Vec<(u64, u64)>,
     /// The sums below square roots, the inner ones first.
     radicands: Vec<Expr>,
     /// `exp(..)` and powers with a symbolic exponent.
@@ -341,8 +321,10 @@ impl Constants {
         if b.is_Rational() {
             for n in [b.p(), b.q()] {
                 for (p, _) in factors(&n)? {
-                    if !self.primes.contains(&p) {
-                        self.primes.push(p);
+                    if let Some((_, all)) = self.primes.iter_mut().find(|(r, _)| *r == p) {
+                        *all = *all / gcd(*all, q) * q;
+                    } else {
+                        self.primes.push((p, q));
                     }
                 }
             }
@@ -410,6 +392,9 @@ fn factors(n: &Int) -> Result<Vec<(u64, i64)>, Stop> {
 /// Numbers for the constants.
 struct Values {
     field: Field,
+    /// For each prime number below roots, its root of the least degree that
+    /// all others are powers of, and that degree.
+    roots: HashMap<u64, (u64, u64)>,
     known: HashMap<Expr, u64>,
 }
 
@@ -445,7 +430,8 @@ impl Values {
                 let mut all = self.field.one;
                 for (n, sign) in [(b.p(), 1), (b.q(), -1)] {
                     for (p, times) in factors(&n)? {
-                        let r = self.field.root(self.field.int(p), q)?;
+                        let (r, degree) = self.roots.get(&p).ok_or(Stop::Unknown)?;
+                        let r = self.field.pow(*r, degree / q);
                         all = self.field.mul(all, self.field.power(r, sign * times)?);
                     }
                 }
@@ -614,13 +600,14 @@ fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
     let mut rest = (1 << 58) / constants.order + random.next() % (1 << 40);
     let mut genuine = vec![false; constants.radicands.len()];
     let mut squares = vec![0; constants.radicands.len()];
-    for _ in 0..600 {
+    for _ in 0..3000 {
         let field = Field::after(constants.order, rest);
         rest = field.rest;
-        let roots = |p: &u64| field.root(field.int(*p), 2).is_ok();
-        if !constants.primes.iter().all(roots) {
+        let root = |(p, q): &(u64, u64)| Ok((*p, (field.root(field.int(*p), *q)?, *q)));
+        let roots: Result<_, Stop> = constants.primes.iter().map(root).collect();
+        let Ok(roots) = roots else {
             continue;
-        }
+        };
         let mut known = HashMap::default();
         for (a, rooted) in &constants.atoms {
             let x = random.next() % field.p;
@@ -634,7 +621,11 @@ fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
         for a in &constants.powers {
             known.insert(a.clone(), random.next() % field.p);
         }
-        let mut values = Values { field, known };
+        let mut values = Values {
+            field,
+            roots,
+            known,
+        };
         let mut exist = true;
         for (i, e) in constants.radicands.iter().enumerate() {
             let x = match values.constant(e) {
@@ -802,4 +793,41 @@ pub(super) fn hint(rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<H
     }
     needed.reverse();
     Some(Hint::Needed(needed, used))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roots_modulo_a_prime() {
+        for (order, q) in [(8, 2), (24, 2), (24, 3), (24, 6), (40, 5)] {
+            let f = Field::after(order, (1 << 58) / order);
+            assert_eq!(f.mul(f.i(), f.i()), f.neg(f.one));
+            for n in 2..50 {
+                let a = f.pow(f.int(n), q);
+                let r = f.root(a, q).expect("a power");
+                assert_eq!(f.pow(r, q), a, "{n}**{q}, order {order}");
+            }
+            let missing = (2..50).filter(|n| f.root(f.int(*n), q).is_err());
+            assert!(missing.count() > 10);
+        }
+    }
+
+    #[test]
+    fn hints_for_rational_systems() {
+        let q = |n: i64| Rational::from(n);
+        // a + 2*b = 5, b + c = 0: c is free, so b = 0
+        let rows = [
+            vec![(0, q(1)), (1, q(2)), (3, q(5))],
+            vec![(1, q(1)), (2, q(1))],
+        ];
+        let Some(Hint::Needed(needed, used)) = hint(&rows, 3) else {
+            panic!("a solution")
+        };
+        assert_eq!((needed, used), (vec![0], vec![0, 1]));
+        // a = 1, a = 2
+        let rows = [vec![(0, q(1)), (1, q(1))], vec![(0, q(1)), (1, q(2))]];
+        assert!(matches!(hint(&rows, 1), Some(Hint::Unsolvable)));
+    }
 }

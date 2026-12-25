@@ -1023,6 +1023,16 @@ impl Problem {
             ops::add(&head, &add(atans.collect()))
         };
 
+        // (a function of a variable in a derivative stays in the numerator,
+        // where `find_non_syms` refuses it below)
+        let syms: HashSet<Expr> = self.v.iter().cloned().collect();
+        let lost = self.v.iter().zip(&self.numers).any(|(v, n)| {
+            !find_non_syms(n, &syms, &mut Vec::new()) && head.monoms.iter().any(|m| m.has(v))
+        });
+        if lost {
+            return None;
+        }
+
         let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
         if angles.iter().all(|a| a.is_cls(C::Atan))
             && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
