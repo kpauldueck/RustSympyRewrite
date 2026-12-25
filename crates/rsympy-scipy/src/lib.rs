@@ -5,4 +5,6 @@
 //! uses AMOS or Boost, the values come from arbitrary precision instead, and
 //! are the nearest double: see [`special::exact`].
 
+pub mod integrate;
+pub mod optimize;
 pub mod special;
