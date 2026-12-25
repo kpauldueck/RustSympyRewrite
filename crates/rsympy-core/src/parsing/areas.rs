@@ -317,8 +317,9 @@ fn check_expr(e: &Expr, name: &str) {
 }
 
 pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
-    // (a class or function of a module)
-    if matches!(obj, Obj::Entry(_)) {
+    // (a class or function of a module, or of Python code, is no area's;
+    // asking all of them takes longer than a short call)
+    if matches!(obj, Obj::Entry(_) | Obj::Lambda(_)) {
         return Err(args);
     }
     let args = AREAS
@@ -349,6 +350,10 @@ pub(crate) fn may_be_method(obj: &Obj, name: &str) -> bool {
 }
 
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_));
+    if number(a) && number(b) {
+        return None;
+    }
     let v = AREAS.iter().find_map(|r| (r.binop)(op, a, b));
     if v.is_none() {
         let name = match op {

@@ -394,6 +394,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             // (none is Basic)
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
+        o if e.target == super::core::mpiv::CLASS => super::core::mpiv::text(o).is_some(),
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
@@ -1687,6 +1688,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
+            if name == "str"
+                && let Some(text) = super::core::mpiv::text(&o)
+            {
+                return Ok(Obj::str(&text));
+            }
             if let Obj::Py(p) = &o
                 && let Some(text) = p.repr()
             {
@@ -1707,6 +1713,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if let Obj::SubsSet(s) = &o {
                 let texts = s.dicts().each_ref().map(|d| obj_from_py(d).py_str());
                 return Ok(Obj::str(&texts.join(", ")));
+            }
+            if let Obj::Complex(re, im) = &o {
+                return Ok(Obj::str(&super::pyrepr::complex_repr(*re, *im)));
             }
             if let Obj::Str(s) = &o {
                 return Ok(match name {
@@ -1742,7 +1751,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
             }
             Obj::Py(p)
-                if ["sympy.polys.", "sympy.external."]
+                if ["sympy.polys.", "sympy.external.", super::core::mpiv::CLASS]
                     .iter()
                     .any(|m| p.class().starts_with(m)) =>
             {
