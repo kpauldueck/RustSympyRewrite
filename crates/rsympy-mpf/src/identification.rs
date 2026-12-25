@@ -92,6 +92,171 @@ impl Reduction {
     }
 }
 
+/// The state of [`pslq`] in machine integers, which are enough at 15 digits.
+/// `b` holds whole numbers, without the `prec` bits after the point, since
+/// all multiples are whole. Indices are from 0. Whatever does not fit gives
+/// `None`, and [`pslq`] starts again with its own numbers.
+struct Small {
+    n: usize,
+    prec: u32,
+    y: Vec<i128>,
+    b: Vec<i128>,
+    h: Vec<i128>,
+}
+
+/// `a*b + c*d` in two's complement, as the high and the low half.
+fn sum_of_products(a: i128, b: i128, c: i128, d: i128) -> Option<(i128, u128)> {
+    let ((h1, l1), (h2, l2)) = (wide_product(a, b), wide_product(c, d));
+    let (low, carry) = l1.overflowing_add(l2);
+    let high = h1.checked_add(h2)?.checked_add(i128::from(carry))?;
+    Some((high, low))
+}
+
+/// `a*b` in two's complement, as the high and the low half.
+fn wide_product(a: i128, b: i128) -> (i128, u128) {
+    const LOW: u128 = u64::MAX as u128;
+    let (x, y) = (a.unsigned_abs(), b.unsigned_abs());
+    let (x0, x1, y0, y1) = (x & LOW, x >> 64, y & LOW, y >> 64);
+    let (p00, p01, p10) = (x0 * y0, x0 * y1, x1 * y0);
+    let middle = (p00 >> 64) + (p01 & LOW) + (p10 & LOW);
+    let low = middle << 64 | p00 & LOW;
+    // (at most 2**126)
+    let high = (x1 * y1 + (p01 >> 64) + (p10 >> 64) + (middle >> 64)) as i128;
+    if (a < 0) == (b < 0) {
+        (high, low)
+    } else {
+        (!high + i128::from(low == 0), low.wrapping_neg())
+    }
+}
+
+/// `v >> n`, rounded down, for `0 < n < 128`.
+fn shift_down((high, low): (i128, u128), n: u32) -> Option<i128> {
+    let fits = (high >> (n - 1)) == 0 || (high >> (n - 1)) == -1;
+    fits.then(|| ((high as u128) << (128 - n) | low >> n) as i128)
+}
+
+impl Small {
+    fn of(r: &Reduction) -> Option<Small> {
+        let prec = u32::try_from(r.prec).ok().filter(|p| *p < 125)?;
+        let all = |v: &[Int]| v.iter().map(Int::to_i128).collect::<Option<Vec<_>>>();
+        Some(Small {
+            n: r.n,
+            prec,
+            y: all(&r.y[1..])?,
+            b: all(&r.b.a)?.into_iter().map(|b| b >> prec).collect(),
+            h: all(&r.h.a)?,
+        })
+    }
+
+    /// The row whose `g**(i + 1) * |H[i,i]|` is the largest, the first of
+    /// equal ones.
+    fn largest(&self, g: &Int, g_size: f64) -> usize {
+        let n = self.n;
+        let diagonal = |i: usize| self.h[i * n + i].unsigned_abs();
+        let sizes = (0..n - 1).map(|i| g_size.powi(i as i32) * diagonal(i) as f64);
+        let sizes = sizes.collect::<Vec<_>>();
+        let most = sizes.iter().copied().fold(0.0, f64::max);
+        let mut near = (0..n - 1).filter(|i| sizes[*i] >= most * (1.0 - 1e-9));
+        if let (Some(m), None) = (near.next(), near.next()) {
+            return m;
+        }
+        let (mut m, mut most) = (0, Int::from(-1));
+        for i in 0..n - 1 {
+            let size = (g.pow(i as u64 + 1) * Int::from(self.h[i * n + i]).abs())
+                >> (u64::from(self.prec) * i as u64);
+            if size > most {
+                (m, most) = (i, size);
+            }
+        }
+        m
+    }
+
+    /// The main loop.
+    fn run(
+        mut self,
+        g: &Int,
+        tol: &Int,
+        maxcoeff: i64,
+        maxsteps: usize,
+    ) -> Option<Option<Vec<Int>>> {
+        let (n, prec) = (self.n, self.prec);
+        let (tol, maxcoeff) = (tol.to_i128()?, u128::try_from(maxcoeff).ok()?);
+        let g_size = g.to_i128()? as f64 / (1u128 << prec) as f64;
+        for _rep in 0..maxsteps {
+            // Step 1
+            let m = self.largest(g, g_size);
+            // Step 2
+            self.y.swap(m, m + 1);
+            for i in 0..n {
+                self.h.swap(m * n + i, (m + 1) * n + i);
+                self.b.swap(i * n + m, i * n + m + 1);
+            }
+            // Step 3
+            if m + 2 < n {
+                let (hm, hm1) = (self.h[m * n + m], self.h[m * n + m + 1]);
+                let square = shift_down(sum_of_products(hm, hm, hm1, hm1)?, prec)?;
+                let t0 = sqrt_fixed(&Int::from(square), i64::from(prec));
+                if t0.is_zero() {
+                    return Some(None);
+                }
+                let t1 = div(Int::from(hm) << u64::from(prec), &t0).to_i128()?;
+                let t2 = div(Int::from(hm1) << u64::from(prec), &t0).to_i128()?;
+                for row in self.h[m * n..].chunks_mut(n) {
+                    let (t3, t4) = (row[m], row[m + 1]);
+                    row[m] = shift_down(sum_of_products(t1, t3, t2, t4)?, prec)?;
+                    let minus = t2.checked_neg()?;
+                    row[m + 1] = shift_down(sum_of_products(minus, t3, t1, t4)?, prec)?;
+                }
+            }
+            // Step 4
+            for i in m + 1..n {
+                for j in (0..=(i - 1).min(m + 1)).rev() {
+                    let by = self.h[j * n + j];
+                    if by == 0 {
+                        break;
+                    }
+                    // the integer nearest to H[i,j]/H[j,j]
+                    let twice = by.checked_mul(2)?;
+                    let up = self.h[i * n + j].checked_mul(2)?.checked_add(by)?;
+                    let (q, rest) = (up.checked_div(twice)?, up % twice);
+                    let t = q - i128::from(rest != 0 && (rest < 0) != (twice < 0));
+                    self.reduce(i, j, t)?;
+                }
+            }
+            for i in 0..n {
+                if self.y[i].checked_abs()? < tol {
+                    let column = self.b[i..].iter().step_by(n);
+                    if column.clone().all(|v| v.unsigned_abs() < maxcoeff) {
+                        return Some(Some(column.map(|v| Int::from(*v)).collect()));
+                    }
+                }
+            }
+            let most = self.h.iter().map(|h| h.unsigned_abs()).max()?;
+            if most == 0 || (1u128 << prec) / most / 100 >= maxcoeff {
+                return Some(None);
+            }
+        }
+        Some(None)
+    }
+
+    /// [`Reduction::reduce`] with a whole `t`.
+    fn reduce(&mut self, i: usize, j: usize, t: i128) -> Option<()> {
+        if t == 0 {
+            return Some(());
+        }
+        let n = self.n;
+        self.y[j] = self.y[j].checked_add(t.checked_mul(self.y[i])?)?;
+        for k in 0..=j {
+            let by = t.checked_mul(self.h[j * n + k])?;
+            self.h[i * n + k] = self.h[i * n + k].checked_sub(by)?;
+        }
+        for row in self.b.chunks_mut(n) {
+            row[j] = row[j].checked_add(t.checked_mul(row[i])?)?;
+        }
+        Some(())
+    }
+}
+
 /// `ctx.pslq(x, tol, maxcoeff, maxsteps)`: integers `c` with
 /// `|sum(c[k]*x[k])| < tol` and `max(|c[k]|) < maxcoeff`, or `None`.
 pub fn pslq(
@@ -99,6 +264,17 @@ pub fn pslq(
     tol: Option<&Value>,
     maxcoeff: i64,
     maxsteps: usize,
+) -> CtxResult<Option<Vec<Int>>> {
+    pslq_with(x, tol, maxcoeff, maxsteps, true)
+}
+
+/// [`pslq`]; without `small` it does not try [`Small`].
+fn pslq_with(
+    x: &[Value],
+    tol: Option<&Value>,
+    maxcoeff: i64,
+    maxsteps: usize,
+    small: bool,
 ) -> CtxResult<Option<Vec<Int>>> {
     let n = x.len();
     if n < 2 {
@@ -194,6 +370,9 @@ pub fn pslq(
         }
     }
     // Main algorithm
+    if small && let Some(done) = Small::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)) {
+        return Ok(done);
+    }
     for _rep in 0..maxsteps {
         // Step 1
         let mut m = 0;
@@ -559,4 +738,78 @@ pub fn identify(x: &Value, options: &IdentifyOptions) -> CtxResult<Vec<String>> 
     }
     solutions.sort_by_key(|s| s.chars().count());
     Ok(solutions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Machine integers find the same relations as [`Int`].
+    #[test]
+    fn small_pslq() {
+        let mut seed = 11u64;
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (seed >> 33) % n
+        };
+        let whole = |n: u64| ctx::convert_int(&Int::from(n));
+        let (mut found, mut none) = (0, 0);
+        for case in 0..1500 {
+            let n = 2 + next(4) as usize;
+            let mut x = Vec::new();
+            for _ in 0..n {
+                let a = ctx::div(&whole(1 + next(500)), &whole(1 + next(50))).unwrap();
+                x.push(match next(4) {
+                    0 => a,
+                    1 => ctx::sqrt(&a).unwrap(),
+                    2 => ctx::exp(&ctx::div(&a, &whole(100)).unwrap()).unwrap(),
+                    _ => ctx::neg(&a),
+                });
+            }
+            if case % 2 == 0 {
+                // a relation with small numbers
+                let mut sum = ctx::mul(&x[0], &whole(1 + next(9)));
+                for v in &x[1..] {
+                    sum = ctx::add(&sum, &ctx::mul(v, &whole(next(12))));
+                }
+                x.push(ctx::div(&sum, &whole(1 + next(7))).unwrap());
+            }
+            let most = [10, 1000, 1 << 40][case % 3];
+            let ask = |small| pslq_with(&x, None, most, 100, small).unwrap();
+            let (got, want) = (ask(true), ask(false));
+            assert_eq!(got, want, "{x:?}");
+            *(if got.is_some() { &mut found } else { &mut none }) += 1;
+        }
+        assert!(found > 300 && none > 300, "{found} {none}");
+    }
+
+    #[test]
+    fn wide_products() {
+        let values = [
+            0,
+            1,
+            -1,
+            7,
+            -9,
+            i128::MAX,
+            i128::MIN,
+            1 << 64,
+            -(1 << 90) + 5,
+        ];
+        let int = |v: i128| Int::from(v);
+        for a in values {
+            assert_eq!(int(a).to_i128(), Some(a));
+            for b in values {
+                for (c, d) in [(b, a), (3, -(1 << 100)), (a, 1)] {
+                    let Some(sum) = sum_of_products(a, b, c, d) else {
+                        continue;
+                    };
+                    let exact = &(&int(a) * &int(b) + &int(c) * &int(d)) >> 113;
+                    assert_eq!(shift_down(sum, 113), exact.to_i128(), "{a}*{b} + {c}*{d}");
+                }
+            }
+        }
+    }
 }

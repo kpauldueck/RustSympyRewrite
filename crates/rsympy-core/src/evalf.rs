@@ -28,6 +28,7 @@ use crate::numbers::{self, float_new, s};
 use crate::ops;
 use crate::py::PyDict;
 
+mod rough;
 mod sums;
 pub(crate) use sums::nsum;
 
@@ -787,6 +788,9 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let mut has_zero = false;
     let mut special = Vec::new();
     for arg in &args {
+        if rough::look(arg, prec, options) {
+            continue;
+        }
         let q = match evalf_(arg, prec, options) {
             Res::ComplexInfinity => {
                 special.push(s::complex_infinity());
