@@ -53,7 +53,7 @@ pub fn dmp_sqf_p(f: &[El], u: usize, k: &Dom) -> bool {
     }
     (0..=u).all(|i| {
         let fp = dmp_diff_in(f, 1, i, u, k);
-        if u > 0 && dmp_zero_p(&fp, u) {
+        if dmp_zero_p(&fp, u) {
             return true;
         }
         dmp_degree_in(&dmp_gcd(f, &fp, u, k), i as i64, u) == 0
@@ -61,7 +61,8 @@ pub fn dmp_sqf_p(f: &[El], u: usize, k: &Dom) -> bool {
 }
 
 pub fn dup_sqf_p(f: &[El], k: &Dom) -> bool {
-    dmp_sqf_p(f, 0, k)
+    // (where the derivative is 0, `dmp_sqf_p` answers otherwise)
+    f.is_empty() || dup_gcd(f, &dup_diff(f, 1, k), k).len() <= 1
 }
 
 /// `dmp_norm(f, u, K)`: the norm of f in `K.dom[X]`.

@@ -757,7 +757,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
-        "setitem" => match dispatch::with_item(&args[0], &args[1], &args[2]) {
+        "setitem" => match dispatch::with_item(&args[0], &args[1], Some(&args[2])) {
             Some(new) => {
                 changed.replace(Some(new));
                 Obj::None

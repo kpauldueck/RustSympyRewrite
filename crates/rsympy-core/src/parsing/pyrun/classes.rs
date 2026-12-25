@@ -229,7 +229,12 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
                 bases.push(class);
             }
         } else {
-            bases.push(code.eval(&b));
+            bases.push(match code.eval(&b) {
+                Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
+                    super::library::python_object(e.target).expect("it is written in Python")
+                }
+                b => b,
+            });
         }
     }
     for b in &bases {
@@ -794,6 +799,7 @@ fn unbound(v: Obj, class: &Obj) -> Obj {
     if let Some(v) = described(&v, &Obj::None, class) {
         return v;
     }
+    multidispatch::get(&v, &Obj::None, class);
     match &v {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),

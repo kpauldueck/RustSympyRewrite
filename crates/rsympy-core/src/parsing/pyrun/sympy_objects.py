@@ -181,6 +181,102 @@ basic_fns = {"op": type,
 expr_fns = {**basic_fns, "new": lambda op, *args: op(*args)}
 
 
+class PicklableWithSlots:
+    __slots__ = ()
+
+    def __getstate__(self, cls=None):
+        if cls is None:
+            cls = self.__class__
+        d = {}
+        for c in cls.__bases__:
+            if issubclass(c, PicklableWithSlots):
+                d.update(c.__getstate__(self, c))
+        for name in cls.__slots__:
+            if hasattr(self, name):
+                d[name] = getattr(self, name)
+        return d
+
+    def __setstate__(self, d):
+        for name, value in d.items():
+            setattr(self, name, value)
+
+
+class ResolventException(Exception):
+    pass
+
+
+class Resolvent:
+    def __init__(self, F, X, s):
+        self.F = F
+        self.X = X
+        self.s = s
+
+        self.m = len(s)
+        self.t = None
+        self.r = 0
+
+        for monom, coeff in Poly(F).terms():
+            if abs(coeff) != 1:
+                raise ResolventException('Resolvent class expects forms with unit coeffs')
+            t = sum(monom)
+            if t != self.t and self.t is not None:
+                raise ResolventException('Resolvent class expects homogeneous forms')
+            self.t = t
+            self.r += 1
+
+        m, t, r = self.m, self.t, self.r
+        if not m < r * 2**t:
+            raise ResolventException('Resolvent class expects m < r*2^t')
+        M = symbols('M')
+        self.coeff_prec_func = Poly(r**m*(m*t + 1)*M**(m*t - 1))
+        self.root_prec_func = Poly(r*(t + 1)*M**(t - 1))
+
+        self.root_lambdas = [
+            lambdify((~s[j])(X), F)
+            for j in range(self.m)
+        ]
+
+        Y = symbols('Y')
+        R = symbols(' '.join(f'R{i}' for i in range(m)))
+        f = 1
+        for r in R:
+            f *= (Y - r)
+        C = Poly(f, Y).coeffs()
+        self.esf_lambdas = [lambdify(R, c) for c in C]
+
+
+def _irref_of_numbers(a):
+    # (ddm_irref for numbers of Python, where aij**-1 is a float)
+    m = len(a)
+    n = len(a[0])
+    i = 0
+    pivots = []
+    for j in range(n):
+        aij = a[i][j]
+        if not aij:
+            for ip in range(i+1, m):
+                aij = a[ip][j]
+                if aij:
+                    a[i], a[ip] = a[ip], a[i]
+                    break
+            else:
+                continue
+        ai = a[i]
+        aijinv = 1/aij
+        for l in range(j, n):
+            ai[l] *= aijinv
+        for k, ak in enumerate(a):
+            if k == i or not ak[j]:
+                continue
+            akj = ak[j]
+            ak[j] -= akj
+            for l in range(j+1, n):
+                ak[l] -= akj * ai[l]
+        pivots.append(j)
+        i += 1
+        if i >= m:
+            break
+    return pivots
 # sympy.utilities.decorator
 def deprecated(message, *, deprecated_since_version,
                active_deprecations_target, stacklevel=3):

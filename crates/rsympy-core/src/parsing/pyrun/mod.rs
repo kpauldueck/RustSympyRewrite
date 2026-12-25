@@ -808,6 +808,15 @@ impl Variables {
     }
 }
 
+/// Whether these are one element or one expression.
+fn same_place(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::Elem(a), Obj::Elem(b)) => Rc::ptr_eq(a, b),
+        (Obj::Expr(a), Obj::Expr(b)) => a.ptr_eq(b),
+        _ => false,
+    }
+}
+
 /// The names of a running function, class body or module.
 pub struct Scope {
     kind: ScopeKind,
@@ -893,6 +902,18 @@ impl Scope {
             names_of_eval: None,
             star: Cell::new(false),
         })
+    }
+
+    /// All variables that the code of this scope sees or that another of the
+    /// same name hides.
+    fn each_name(&self, mut f: impl FnMut(&str, &mut Obj)) {
+        let mut at = Some(self);
+        while let Some(s) = at {
+            for (name, v) in s.names.borrow_mut().list.iter_mut() {
+                f(name, v);
+            }
+            at = s.outer.as_deref();
+        }
     }
 
     /// The scope of code that `eval` runs.
@@ -1695,6 +1716,23 @@ impl Names for Code {
         false
     }
 
+    fn held(&self, o: &Obj) -> usize {
+        let mut n = 0;
+        self.0.each_name(|_, v| n += usize::from(same_place(v, o)));
+        n
+    }
+
+    fn replace(&mut self, old: &Obj, new: &Obj) -> bool {
+        let mut found = false;
+        self.0.each_name(|_, v| {
+            if same_place(v, old) {
+                *v = new.clone();
+                found = true;
+            }
+        });
+        found
+    }
+
     /// `super()`: the class whose body defines the running function, and
     /// the function's first argument.
     fn call_super(&mut self) -> Option<Obj> {
@@ -2085,6 +2123,9 @@ impl Code {
                     (self.eval(&value), None)
                 };
                 let index = self.eval(&node.child("slice"));
+                if matches!(o, Obj::Elem(_)) {
+                    return self.set_term(&value, o, &index, Some(&v));
+                }
                 methods::set_item(&o, &index, v);
                 if let Some((whole, row)) = row_of {
                     // (a row of these is made from the matrix when asked for)
@@ -2093,6 +2134,44 @@ impl Code {
             }
             k => not_ported(format!("assignment to {}", k.name())),
         }
+    }
+
+    /// `p[monom] = coeff`, or `del p[monom]`, for an element of a ring that a name holds, or for
+    /// the `numer` or `denom` of an element of a field. The elements do not
+    /// change here: the name gets a new one, which is the same unless
+    /// something else holds the old one too.
+    fn set_term(&mut self, node: &N, p: Obj, index: &Obj, v: Option<&Obj>) {
+        let target = node.borrow();
+        let (name, part) = match target.kind {
+            Kind::Name => (None, None),
+            Kind::Attribute => (
+                Some(target.child("value")),
+                target.get("attr").str().map(str::to_string),
+            ),
+            _ => not_ported("item assignment to a PolyElement that has no name"),
+        };
+        let Some(new) = dispatch::with_item(&p, index, v) else {
+            not_ported(format!("item assignment to a {}", type_name(&p)));
+        };
+        let place = match &name {
+            None => target.get("id").str().expect("Name.id").to_string(),
+            Some(n) if ast::kind(n) == Kind::Name => {
+                n.borrow().get("id").str().expect("Name.id").to_string()
+            }
+            _ => not_ported("item assignment to a PolyElement that has no name"),
+        };
+        drop(p);
+        let old = self.name(&place);
+        // (the variables and `old` itself)
+        if !matches!(old, Obj::Elem(_)) || eval::holders(&old) != self.held(&old) + 1 {
+            not_ported("item assignment to a PolyElement that is in another object");
+        }
+        let new = match part.as_deref() {
+            None => new,
+            Some(part) => crate::parsing::polyobj::with_part(&old, part, &new)
+                .unwrap_or_else(|| not_ported("item assignment to this attribute")),
+        };
+        self.replace(&old, &new);
     }
 
     fn augmented(&mut self, n: &N) {
@@ -2166,8 +2245,12 @@ impl Code {
                 }
             }
             Kind::Subscript => {
-                let o = self.eval(&node.child("value"));
+                let value = node.child("value");
+                let o = self.eval(&value);
                 let index = self.eval(&node.child("slice"));
+                if matches!(o, Obj::Elem(_)) {
+                    return self.set_term(&value, o, &index, None);
+                }
                 methods::delete_item(&o, &index);
             }
             Kind::Attribute => {

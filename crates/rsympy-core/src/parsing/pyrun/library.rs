@@ -380,6 +380,9 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.parsing.sympy_parser" if matches!(name, "ParenthesisGroup" | "AppliedFunction") => {
             OBJECTS
         }
+        "sympy.polys.polyutils" if name == "PicklableWithSlots" => OBJECTS,
+        "sympy.polys.numberfields.galois_resolvents" if name == "Resolvent" => OBJECTS,
+        "sympy.polys.matrices.dense" if name == "_irref_of_numbers" => OBJECTS,
         "sympy.utilities.decorator"
             if matches!(name, "deprecated" | "no_attrs_in_subclass" | "public") =>
         {

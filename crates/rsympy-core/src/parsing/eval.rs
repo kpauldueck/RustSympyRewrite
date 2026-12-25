@@ -9,6 +9,7 @@
 //! whose result it does not know.
 
 use rsympy_num::Int;
+use rsympy_poly::Dom;
 
 use crate::construct::raw;
 use crate::containers;
@@ -40,6 +41,7 @@ use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
+use super::routes_polyrings;
 use super::routes_trig;
 use crate::matrices::operators;
 
@@ -104,6 +106,17 @@ pub(super) trait Names: Sized {
     /// Gives the variable `id` another value, for a method that changes a
     /// set; false if this can't be done here.
     fn change(&mut self, _id: &str, _value: Obj) -> bool {
+        false
+    }
+
+    /// How many variables hold this very object, as far as that is known.
+    fn held(&self, _o: &Obj) -> usize {
+        1
+    }
+
+    /// Gives all variables that hold `old` the object `new`; false if there
+    /// are none.
+    fn replace(&mut self, _old: &Obj, _new: &Obj) -> bool {
         false
     }
 
@@ -423,6 +436,33 @@ impl<T: Names> Evaluator<'_, T> {
                 return answer;
             }
         }
+        let has_name = {
+            let func = node.child("func");
+            let func = func.borrow();
+            func.kind == Kind::Attribute && super::ast::kind(&func.child("value")) == Kind::Name
+        };
+        // (the elements do not change here: the variable gets a new one)
+        if let Some((obj, name)) = &of
+            && let Some(changes) = Changes::of(obj, name)
+        {
+            drop(func);
+            if !kwargs.is_empty() {
+                not_ported(format!("keyword arguments of {name}()"));
+            }
+            if !has_name && holders(obj) == 1 {
+                // (nobody sees the change)
+                return changes.made(obj, name, args).1;
+            }
+            // (the variables and `of`: nothing else sees the change)
+            if holders(obj) != self.names.held(obj) + 1 {
+                not_ported(format!("{name}() of an object that is in another one"));
+            }
+            let (new, answer) = changes.made(obj, name, args);
+            if !self.names.replace(obj, &new) {
+                not_ported(format!("{name}() here"));
+            }
+            return answer;
+        }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
@@ -449,6 +489,77 @@ impl<T: Names> Evaluator<'_, T> {
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
+        }
+    }
+}
+
+/// How many places hold an element or an expression.
+pub(super) fn holders(o: &Obj) -> usize {
+    match o {
+        Obj::Elem(e) => std::rc::Rc::strong_count(e),
+        Obj::Expr(e) => e.holders(),
+        _ => not_ported("a change of this object"),
+    }
+}
+
+/// A method that changes the object it belongs to, where the object is one
+/// that does not change here.
+enum Changes {
+    /// `PolyElement.imul_num` and the like.
+    Element,
+    /// The methods that `PolyElement` has as a `dict`.
+    Items,
+    /// `RegularPolygon.spin`.
+    Polygon,
+}
+
+impl Changes {
+    fn of(obj: &Obj, name: &str) -> Option<Changes> {
+        match (obj, name) {
+            (Obj::Elem(e), "imul_num" | "_iadd_monom" | "_iadd_poly_monom") if e.0.is_poly() => {
+                let p = e.1.as_poly();
+                // (the generators stay as they are)
+                (!p.ring.gens().contains(p)).then_some(Changes::Element)
+            }
+            (Obj::Elem(e), name) if e.0.is_poly() && routes_polyrings::OF_DICT.contains(&name) => {
+                let p = e.1.as_poly();
+                (!p.ring.gens().contains(p)).then_some(Changes::Items)
+            }
+            (Obj::Expr(e), "spin") if e.is_cls(C::RegularPolygon) => Some(Changes::Polygon),
+            _ => None,
+        }
+    }
+
+    /// The changed object, and what the method returns.
+    fn made(&self, obj: &Obj, name: &str, mut args: Vec<Obj>) -> (Obj, Obj) {
+        let as_poly = |o: &Obj| match o {
+            Obj::Elem(e) => e.1.as_poly().clone(),
+            _ => unreachable!("an element"),
+        };
+        match (self, obj) {
+            (Changes::Items, _) => {
+                let on = |dict: &Obj| super::dispatch::method(dict, name, args, vec![]);
+                routes_polyrings::as_dict(obj, on).expect("an element of a ring")
+            }
+            (Changes::Polygon, Obj::Expr(e)) => {
+                let [angle] = Args::new(std::mem::take(&mut args), vec![]).bind(["angle"], 1);
+                let angle = sympify(&angle.expect("required"));
+                let Obj::Expr(angle) = angle else {
+                    not_ported("an angle of this type");
+                };
+                (
+                    Obj::Expr(crate::geometry::polygon::spun(e, &angle)),
+                    Obj::None,
+                )
+            }
+            _ => {
+                let own = polyobj::poly_elem(as_poly(obj));
+                let new = super::dispatch::method(&own, name, args, vec![]);
+                match new {
+                    Obj::None => (polyobj::poly_elem(as_poly(obj).ring.zero()), Obj::None),
+                    new => (new.clone(), new),
+                }
+            }
         }
     }
 }
@@ -1703,6 +1814,17 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         // (SymPy has one name for each infinity, `ninf`)
         (Obj::Float(x), Obj::Float(_)) if x.is_infinite() => true,
         (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
+        (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), _) if !x.eq(b) => false,
+        (Obj::Py(x), Obj::Py(_)) => x
+            .same(b)
+            .unwrap_or_else(|| not_ported("whether two equal Python objects are the same object")),
+        (Obj::Domain(x), Obj::Domain(y)) if x != y => false,
+        // (there is one of each)
+        (Obj::Domain(Dom::Ext(x)), Obj::Domain(Dom::Ext(y))) => std::sync::Arc::ptr_eq(x, y),
+        (Obj::Domain(Dom::ZZ | Dom::QQ | Dom::ZZI | Dom::QQI), Obj::Domain(_)) => true,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if [a, b].into_iter().any(super::members::is_held) => {
             not_ported("whether the attribute of a class is this object")

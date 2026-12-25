@@ -1838,6 +1838,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
                 type_error(format!("object of type '{}' has no len()", type_name(&o)))
             }
+            // (an element of a ring is a dict of its terms)
+            Obj::Elem(e) if e.0.is_poly() => Obj::Int(Int::from(e.1.as_poly().d.len() as i64)),
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
@@ -2063,8 +2065,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let get = || super::dispatch::attribute(o, name);
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
-            [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
             [Obj::Lambda(_), Obj::Str(name)] if &**name == "__mro__" => Obj::Bool(false),
+            [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
             [Obj::Inst(i), Obj::Str(name)]
                 if &**name == "__call__"
                     && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>

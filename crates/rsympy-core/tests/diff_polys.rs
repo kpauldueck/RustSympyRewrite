@@ -82,6 +82,8 @@ fn show(o: &Obj) -> String {
         }
         // (a class, by its path)
         Obj::Entry(e) => e.target.to_string(),
+        // (what a class holds that nothing is known of: not ported)
+        Obj::Py(p) if p.class() == "builtins.object" => p.text(),
         o => match encode_obj(o) {
             Some((_, text)) => text,
             None => format!("{o:?}"),
