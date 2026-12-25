@@ -14,6 +14,7 @@
 //! | `nodes` | `Derivative`, `Subs` and `Integral` |
 //! | [`lseries`] | the generators: `Expr.lseries`, `_eval_lseries` |
 //! | [`aseries`] | `Expr.aseries` |
+//! | `taylor` | (none: a direct way for rational coefficients) |
 //! | `outside` | calls into code that is not in this crate yet |
 
 pub mod acceleration;
@@ -39,3 +40,4 @@ pub mod protocol;
 pub mod residues;
 pub mod sequences;
 pub mod series_class;
+pub(crate) mod taylor;
