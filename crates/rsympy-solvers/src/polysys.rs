@@ -1,7 +1,5 @@
 //! `sympy.solvers.polysys`: systems of polynomial equations.
 
-use std::rc::Rc;
-
 use rsympy_core::compare::{SortKey, default_sort_key, key_lt, py_sort_by, py_sort_by_reverse};
 use rsympy_core::error::{ErrorKind, catch, not_ported, raise, reraise};
 use rsympy_core::expr::Expr;
@@ -713,11 +711,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 factor_sets_slow(&eqs, obj_eq)
             };
-            Obj::Set(Rc::new(
-                sets.into_iter()
-                    .map(|s| Obj::FrozenSet(Rc::new(s)))
-                    .collect(),
-            ))
+            Obj::set(sets.into_iter().map(Obj::frozenset).collect())
         }
         "solve_biquadratic" => {
             let [f, g, opt] = args

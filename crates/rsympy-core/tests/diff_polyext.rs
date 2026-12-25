@@ -41,7 +41,7 @@ fn perform(v: &Json) -> Obj {
             if f.starts_with('*') {
                 Obj::list(items)
             } else {
-                Obj::Set(std::rc::Rc::new(items))
+                Obj::set(items)
             }
         }
         _ if let Some(name) = f.strip_prefix('@') => dispatch::attribute(&args[0], name),

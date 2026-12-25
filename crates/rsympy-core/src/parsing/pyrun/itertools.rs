@@ -289,6 +289,18 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [o, key] = args.bind(["iterable", "key"], 1);
             group_by(&o.expect("required"), key)
         }
+        "batched" => {
+            let [o, n] = args.bind(["iterable", "n"], 2);
+            let mut from = items(&o.expect("required"));
+            let n = size(&n.expect("required"), "n");
+            if n == 0 {
+                raise(ErrorKind::ValueError, "n must be at least one");
+            }
+            iterator(std::iter::from_fn(move || {
+                let some: Vec<Obj> = from.by_ref().take(n).collect();
+                (!some.is_empty()).then(|| Obj::tuple(some))
+            }))
+        }
         "pairwise" => {
             let [o] = args.bind(["iterable"], 1);
             let mut from = items(&o.expect("required"));

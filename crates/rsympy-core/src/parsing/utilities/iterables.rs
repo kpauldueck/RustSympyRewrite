@@ -1559,7 +1559,7 @@ pub(crate) fn numbered(
                 prefix.clone(),
                 cls,
                 Obj::Int(next),
-                Obj::Set(Rc::new(exclude.clone())),
+                Obj::set(exclude.clone()),
                 Obj::tuple(args.clone()),
                 Obj::dict(assumptions.clone()),
             ]

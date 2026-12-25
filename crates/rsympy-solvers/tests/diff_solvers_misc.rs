@@ -41,7 +41,7 @@ fn obj(v: &Value) -> Obj {
                     let poly = dispatch::object("sympy.polys.polytools.Poly", true);
                     dispatch::call(&poly, all(rest), vec![])
                 }
-                ("set", _) => Obj::Set(Rc::new(all(rest))),
+                ("set", _) => Obj::set(all(rest)),
                 ("class", [Value::Str(path)]) => dispatch::object(path, true),
                 ("QQ<>", [Value::Expr(e)]) => Obj::Domain(algebraic_field(std::slice::from_ref(e))),
                 _ => Obj::tuple(all(v)),
@@ -74,7 +74,7 @@ fn text(o: &Obj) -> String {
         Obj::Int(i) => format!("Integer({i})"),
         Obj::Tuple(v) => format!("({})", join(v)),
         Obj::List(v) => format!("({})", join(&v.borrow())),
-        Obj::Set(v) => set(v),
+        Obj::Set(v) => set(&v.to_vec()),
         Obj::Dict(d) => dict(&d.borrow()),
         Obj::None => "None".to_string(),
         Obj::Bool(b) => if *b { "True" } else { "False" }.to_string(),

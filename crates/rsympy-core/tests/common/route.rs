@@ -41,7 +41,7 @@ pub fn to_value(o: &Obj) -> Value {
         Obj::Tuple(v) => Value::Tuple(all(v)),
         Obj::List(v) => Value::List(all(&v.borrow())),
         Obj::Set(v) => {
-            let mut v: Vec<Value> = all(v);
+            let mut v: Vec<Value> = all(&v.to_vec());
             v.sort_by_key(|x| match x {
                 Value::Expr(e) => testing::encode(e),
                 x => format!("{x:?}"),

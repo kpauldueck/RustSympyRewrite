@@ -7,7 +7,6 @@
 //! the order of an `And` directly (`str`, `<`) is not ported.
 
 use std::collections::BTreeSet;
-use std::rc::Rc;
 
 use super::{dict, int, items, required, small, value_error};
 use crate::combinatorics::pyset::{PyHash, PySet};
@@ -26,7 +25,7 @@ pub(super) const KB: &str = "sympy.core.facts.FactKB";
 pub(super) const DEFAULT_DICT: &str = "collections.defaultdict";
 
 fn set(v: Vec<Obj>) -> Obj {
-    Obj::Set(Rc::new(v))
+    Obj::set(v)
 }
 
 /// `defaultdict(factory, pairs)` for a builtin class `factory`.
@@ -78,7 +77,7 @@ pub(super) fn item(i: &Instance, k: &Obj) -> Obj {
         Some(Obj::Entry(e)) if e.target == "builtins.int" => int(0),
         Some(Obj::Entry(e)) if e.target == "builtins.set" => set(vec![]),
         Some(Obj::Entry(e)) if e.target == "builtins.list" => Obj::list(vec![]),
-        Some(Obj::Entry(e)) if e.target == "builtins.frozenset" => Obj::FrozenSet(Rc::default()),
+        Some(Obj::Entry(e)) if e.target == "builtins.frozenset" => Obj::frozenset(vec![]),
         Some(_) => not_ported("a defaultdict with this factory"),
         None => raise(ErrorKind::KeyError, format!("{k:?}")),
     };

@@ -436,7 +436,12 @@ fn exp_eval(arg: &Expr) -> Option<Expr> {
     } else if arg.is_cls(C::AccumulationBounds) {
         return Some(crate::accumbounds::new(&exp(arg.arg(0)), &exp(arg.arg(1))));
     } else if arg.is_Mul() {
-        let coeff = as_coefficient(arg, &ops::mul(&s::pi(), &i)).filter(Expr::truthy);
+        // (there is no pi in most of them, and that is seen at once)
+        let without_pi = |a: &Expr| a.is_Rational() || a.is_Symbol() || *a == i;
+        let coeff = (!arg.args().iter().all(without_pi))
+            .then(|| as_coefficient(arg, &ops::mul(&s::pi(), &i)))
+            .flatten()
+            .filter(Expr::truthy);
         if let Some(coeff) = coeff {
             if ops::mul(&two, &coeff).is_integer() == Some(true) {
                 if coeff.is_even() == Some(true) {

@@ -109,6 +109,7 @@ pub(crate) mod pyfunc;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod pyrun;
+pub mod pyset;
 pub(crate) mod strategies;
 pub mod stringio;
 pub mod tokenize;

@@ -64,7 +64,7 @@ pub(super) fn dict(items: Vec<(Obj, Obj)>) -> Obj {
 }
 
 pub(super) fn set(v: Vec<Expr>) -> Obj {
-    Obj::Set(Rc::new(exprs(v)))
+    Obj::set(exprs(v))
 }
 
 pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
@@ -437,6 +437,11 @@ fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Ar
         [o @ (Obj::List(_) | Obj::Tuple(_))] => {
             SubsArgs::Sequence(items(o, "subs").iter().map(old_new).collect())
         }
+        // (`d.items()`, a generator)
+        [o @ (Obj::Iter(_) | Obj::Run(_) | Obj::Inst(_))] => {
+            SubsArgs::Sequence(dispatch::iterate(o).iter().map(old_new).collect())
+        }
+        [Obj::Set(_) | Obj::FrozenSet(_)] => not_ported("simultaneous subs with a set"),
         _ => return Err(args),
     };
     Ok(expr(basic::subs_with_hints(e, pairs, simultaneous, hack2)))
@@ -648,7 +653,7 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             let [e] = args.bind(["expr"], 1);
             let e = sympify_expr(&e.expect("required"));
             let v = crate::logic::boolalg::make_args(cls, &e);
-            Obj::FrozenSet(std::rc::Rc::new(v.into_iter().map(expr).collect()))
+            Obj::frozenset(v.into_iter().map(expr).collect())
         }
         (C::Add | C::Mul, "_combine_inverse") => {
             let [l, r] = args.bind(["lhs", "rhs"], 2);

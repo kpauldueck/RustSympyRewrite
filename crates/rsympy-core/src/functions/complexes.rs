@@ -63,8 +63,9 @@ pub struct ReHead;
 /// The head of `im`.
 pub struct ImHead;
 
-/// An argument, whether of `im`, and the state `eval` can depend on.
-type PartKey = (Expr, bool, bool, bool);
+/// The class, its first argument, its period (of polar numbers), and the
+/// state `eval` can depend on.
+type PartKey = (C, Expr, Option<Expr>, bool, bool);
 
 thread_local! {
     static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::default());
@@ -73,23 +74,31 @@ thread_local! {
 /// How many values the cache holds before it starts anew.
 const PARTS_MAX: usize = 2000;
 
-/// `clear_cache()`, for the values of `re` and `im`.
+/// `clear_cache()`, for the values that [`cached`] keeps.
 pub(crate) fn clear_parts() {
     PARTS.with(|c| c.borrow_mut().clear());
 }
 
-/// [`re_im_eval`] under the `@cacheit` of `Application.__new__`. The parts
-/// of nested sums and powers ask for each other again and again, so without
-/// the cache the work grows exponentially.
-fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+/// `eval` under the `@cacheit` of `Application.__new__`. The parts of nested
+/// sums and powers ask for each other again and again, so without the cache
+/// the work grows exponentially. The arguments of complex numbers need
+/// their numeric values, and integrals by G-functions ask for the same ones
+/// at every step.
+fn cached(
+    cls: C,
+    arg: &Expr,
+    period: Option<&Expr>,
+    eval: impl FnOnce() -> Option<Expr>,
+) -> Option<Expr> {
     if arg.is_Atom() || !ctx::evaluate() {
-        return re_im_eval(arg, imag);
+        return eval();
     }
-    let key = (arg.clone(), imag, ctx::exp_is_pow(), ctx::distribute());
+    let (powers, distribute) = (ctx::exp_is_pow(), ctx::distribute());
+    let key = (cls, arg.clone(), period.cloned(), powers, distribute);
     if let Some(v) = PARTS.with(|c| c.borrow().get(&key).cloned()) {
         return v;
     }
-    let v = re_im_eval(arg, imag);
+    let v = eval();
     PARTS.with(|c| {
         let mut c = c.borrow_mut();
         if c.len() >= PARTS_MAX {
@@ -98,6 +107,11 @@ fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
         c.insert(key, v.clone());
     });
     v
+}
+
+fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+    let cls = if imag { C::Im } else { C::Re };
+    cached(cls, arg, None, || re_im_eval(arg, imag))
 }
 
 /// `re.eval(arg)` (`imag` false) and `im.eval(arg)`, which differ in what
@@ -405,7 +419,7 @@ pub(crate) fn sign_rewrite_abs(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<E
     let a = &args[0];
     Some(super::piecewise::piecewise(vec![
         (s::zero(), crate::relational::equality(a, &s::zero())),
-        (ops::div(a, &ops::abs(a)), s::true_()),
+        (ops::div(a, &abs(a)), s::true_()),
     ]))
 }
 
@@ -726,7 +740,7 @@ impl Head for ArgHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        arg_eval(&args[0])
+        cached(C::Arg, &args[0], None, || arg_eval(&args[0]))
     }
 
     /// `arg._eval_derivative(t)`.
@@ -751,22 +765,56 @@ fn atan2(y: &Expr, x: &Expr) -> Expr {
 
 /// `arg.eval(arg)`.
 fn arg_eval(z: &Expr) -> Option<Expr> {
+    let arg_ = match arg_simplified(z) {
+        Ok(known) => return known,
+        Err(arg_) => arg_,
+    };
+    let (x, y) = arg_.as_real_imag();
+    let rv = atan2(&y, &x);
+    if rv.is_number() {
+        return Some(rv);
+    }
+    if arg_ != *z {
+        return Some(call_with(C::Arg, vec![arg_], Some(false)));
+    }
+    None
+}
+
+/// Whether `arg(z)` is one of `values`, for a number `z`.
+fn arg_is_one_of(z: &Expr, values: &[Expr]) -> Option<Expr> {
+    let pick = |a: &Expr| values.iter().find(|v| crate::numbers::py_eq(a, v)).cloned();
+    if !z.is_Atom()
+        && !z.has_cls(C::Float)
+        && let Err(arg_) = arg_simplified(z)
+    {
+        let (mut x, mut y) = arg_.as_real_imag();
+        if x.has_cls(C::Re) && y.has_cls(C::Im) {
+            // (the logarithm of these two, which takes long, is none of them)
+            return pick(&super::trigonometric::atan2_known(&mut y, &mut x)?);
+        }
+    }
+    pick(&arg(z))
+}
+
+/// `arg.eval(z)` up to the use of `atan2`: its value, or the expression with
+/// the same argument that `atan2` is asked for.
+fn arg_simplified(z: &Expr) -> Result<Option<Expr>, Expr> {
     let mut a = z;
     for k in 0..3 {
         if a.is_cls(C::Arg) {
             a = a.arg(0);
             if k == 2 {
-                return Some(s::nan());
+                return Ok(Some(s::nan()));
             }
         } else {
             if k == 2 && yes(a.is_extended_real()) {
-                return Some(s::nan());
+                return Ok(Some(s::nan()));
             }
             break;
         }
     }
     if z.is_cls(C::ExpPolar) {
-        return Some(periodic_argument(z, &s::infinity()));
+        return Ok(Some(periodic_argument(z, &s::infinity())));
     } else if is_exp(z) {
         let mut i_ = im(z.arg(0));
         if i_.is_comparable() {
@@ -775,7 +823,7 @@ fn arg_eval(z: &Expr) -> Option<Expr> {
             if py_gt(&i_, &s::pi()) {
                 i_ = ops::sub(&i_, &two_pi);
             }
-            return Some(i_);
+            return Ok(Some(i_));
         }
     }
 
@@ -799,17 +847,9 @@ fn arg_eval(z: &Expr) -> Option<Expr> {
         .iter()
         .any(|i| i.is_extended_positive().is_none())
     {
-        return None;
+        return Ok(None);
     }
-    let (x, y) = arg_.as_real_imag();
-    let rv = atan2(&y, &x);
-    if rv.is_number() {
-        return Some(rv);
-    }
-    if arg_ != *z {
-        return Some(call_with(C::Arg, vec![arg_], Some(false)));
-    }
-    None
+    Err(arg_)
 }
 
 /// `arg._eval_rewrite_as_atan2(arg)`.
@@ -969,7 +1009,7 @@ impl Head for PolarLiftHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        polar_lift_eval(&args[0])
+        cached(C::PolarLift, &args[0], None, || polar_lift_eval(&args[0]))
     }
 
     /// Careful! any evalf of polar numbers is flaky.
@@ -986,13 +1026,14 @@ impl Head for PolarLiftHead {
 /// `polar_lift.eval(arg)`.
 fn polar_lift_eval(z: &Expr) -> Option<Expr> {
     if z.is_number() {
-        let ar = arg(z);
         // In general we want to affirm that something is known,
         // e.g. `not ar.has(argument) and not ar.has(atan)`
         // but for now we will just be more restrictive and
         // see that it has evaluated to one of the known values.
         let half_pi = ops::div(&s::pi(), &Expr::integer(2));
-        if equal_zero(&ar) || ar == half_pi || ar == ops::neg(&half_pi) || ar == s::pi() {
+        let minus_half_pi = ops::neg(&half_pi);
+        let known = [s::zero(), half_pi, minus_half_pi, s::pi()];
+        if let Some(ar) = arg_is_one_of(z, &known) {
             return Some(ops::mul(&exp_polar(&ops::mul(&i(), &ar)), &ops::abs(z)));
         }
     }
@@ -1032,7 +1073,10 @@ impl Head for PeriodicArgumentHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        periodic_argument_eval(&args[0], &args[1])
+        let (x, period) = (&args[0], &args[1]);
+        cached(C::PeriodicArgument, x, Some(period), || {
+            periodic_argument_eval(x, period)
+        })
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
@@ -1130,7 +1174,10 @@ impl Head for PrincipalBranchHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        principal_branch_eval(&args[0], &args[1])
+        let (x, period) = (&args[0], &args[1]);
+        cached(C::PrincipalBranch, x, Some(period), || {
+            principal_branch_eval(x, period)
+        })
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
