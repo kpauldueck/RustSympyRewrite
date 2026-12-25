@@ -1,7 +1,7 @@
 //! `PermutationGroup`, `Coset`, `SymmetricPermutationGroup`, the groups with
 //! names and the helpers of `combinatorics.util` and `testutil`.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use rsympy_num::Int;
 
@@ -290,7 +290,7 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
             k += 1;
         }
         orb.retain({
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             move |x| seen.insert(*x)
         });
         if orb.iter().any(|&x| x >= degree) {

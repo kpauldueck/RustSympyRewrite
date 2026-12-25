@@ -1,7 +1,8 @@
 //! `sympy.physics.quantum.identitysearch`: products of gates that are the
 //! identity, up to a factor.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use rsympy_num::{HashMap, HashSet};
+use std::collections::VecDeque;
 
 use super::dagger::dagger;
 use super::gate::{min_qubits, run};
@@ -113,13 +114,13 @@ impl Unitary {
 
 /// `generate_gate_rules(gate_seq)`, for a sequence of gates.
 fn generate_gate_rules(gate_seq: &[Expr]) -> Vec<Rule> {
-    let mut unitary = Unitary(HashMap::new());
+    let mut unitary = Unitary(HashMap::default());
     // Each item in queue is a rule and the number of operations performed.
     // gate_seq starts on the left side, and the right side is empty,
     // implying the presence of an identity.
     let mut queue: VecDeque<(Rule, usize)> = VecDeque::new();
     let mut rules: Vec<Rule> = vec![];
-    let mut known: HashSet<Rule> = HashSet::new();
+    let mut known: HashSet<Rule> = HashSet::default();
     // Maximum number of operations to perform
     let max_ops = gate_seq.len();
     let start: Rule = (gate_seq.to_vec(), vec![]);
@@ -212,7 +213,7 @@ fn bfs_identity_search(
     id_only: bool,
 ) -> Vec<Expr> {
     // SymPy asks the same questions again and again
-    let mut scalar: HashMap<(Circuit, bool), bool> = HashMap::new();
+    let mut scalar: HashMap<(Circuit, bool), bool> = HashMap::default();
     let mut is_scalar = |c: &[Expr], only: bool| {
         *scalar
             .entry((c.to_vec(), only))
@@ -221,7 +222,7 @@ fn bfs_identity_search(
     // Start with an empty sequence (implicitly contains an IdentityGate)
     let mut queue: VecDeque<Circuit> = VecDeque::from([vec![]]);
     let mut ids: Vec<Expr> = vec![];
-    let mut degenerate: HashSet<Circuit> = HashSet::new();
+    let mut degenerate: HashSet<Circuit> = HashSet::default();
     while let Some(current) = queue.pop_front() {
         for next_gate in gate_list {
             let mut new_circuit = current.clone();
@@ -267,7 +268,7 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         "ll_op" | "lr_op" | "rl_op" | "rr_op" => {
             let [left, right] = a.bind(["left", "right"], 2);
             let (left, right) = (circuit(&left?), circuit(&right?));
-            match Unitary(HashMap::new()).step(name, &left, &right) {
+            match Unitary(HashMap::default()).step(name, &left, &right) {
                 Some((left, right)) => Obj::tuple(vec![tuple(&left), tuple(&right)]),
                 None => Obj::None,
             }

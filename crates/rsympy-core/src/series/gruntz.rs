@@ -9,8 +9,8 @@
 //! SymPy caches `sign`, `limitinf` and `mrv_leadterm`, without which the
 //! recursion does the same work again and again; [`Cache`] is that cache.
 
+use rsympy_num::HashMap;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;

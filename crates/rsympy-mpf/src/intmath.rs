@@ -181,29 +181,60 @@ pub fn ifib(n: &Int) -> Int {
         // (-1)**(-n+1) * ifib(-n)
         return if (&m + 1).is_odd() { -f } else { f };
     }
-    let (mut a, mut b, mut p, mut q) = (Int::ONE, Int::ZERO, Int::ZERO, Int::ONE);
-    let mut n = n.clone();
-    while !n.is_zero() {
-        if n.is_odd() {
-            let aq = &a * &q;
-            let na = &(&(&b * &q) + &aq) + &(&a * &p);
-            let nb = &(&b * &p) + &aq;
-            a = na;
-            b = nb;
-            n = &n - 1;
-        } else {
-            let qq = &q * &q;
-            let np = &(&p * &p) + &qq;
-            let nq = &qq + &(&(&p * &q) << 1);
-            p = np;
-            q = nq;
-            n = &n >> 1;
-        }
+    // F(k) and F(k + 1) for the first bits `k` of `n`: a square of each and
+    // one product for every bit (mpmath's loop has up to seven products)
+    let (mut a, mut b) = (Int::ZERO, Int::ONE);
+    for i in (0..n.bit_length()).rev() {
+        let odd = n.bit(i);
+        let last = i == 0;
+        let sum = (!last || odd).then(|| &(&a * &a) + &(&b * &b));
+        let even = (!last || !odd).then(|| &a * &(&(&b << 1) - &a));
+        (a, b) = match (even, sum, odd) {
+            (Some(even), Some(sum), true) => (sum.clone(), sum + even),
+            (Some(even), Some(sum), false) => (even, sum),
+            (even, sum, _) => return even.or(sum).expect("one of them"),
+        };
     }
-    b
+    a
 }
 
 /// `ifac(n)`: n!.
 pub fn ifac(n: u64) -> Int {
-    (2..=n).fold(Int::ONE, |acc, k| &acc * &Int::from(k))
+    if n < 2 { Int::ONE } else { product(2, n) }
+}
+
+/// `lo*(lo + 1)*...*hi`, by halves: the long factors are of equal length.
+fn product(lo: u64, hi: u64) -> Int {
+    if hi - lo < 32 {
+        let (mut all, mut part) = (Int::ONE, 1u64);
+        for k in lo..=hi {
+            part = part.checked_mul(k).unwrap_or_else(|| {
+                all = &all * &Int::from(part);
+                k
+            });
+        }
+        return &all * &Int::from(part);
+    }
+    let mid = lo + (hi - lo) / 2;
+    &product(lo, mid) * &product(mid + 1, hi)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn factorials_and_fibonacci_numbers() {
+        let (mut f, mut a, mut b) = (Int::ONE, Int::ZERO, Int::ONE);
+        for n in 0..600u64 {
+            if n > 0 {
+                f = &f * &Int::from(n);
+            }
+            assert_eq!(ifac(n), f, "{n}!");
+            assert_eq!(ifib(&Int::from(n)), a, "F({n})");
+            let sign = if n % 2 == 1 { Int::ONE } else { Int::NEG_ONE };
+            assert_eq!(ifib(&-&Int::from(n)), &a * &sign, "F(-{n})");
+            (a, b) = (b.clone(), &a + &b);
+        }
+    }
 }

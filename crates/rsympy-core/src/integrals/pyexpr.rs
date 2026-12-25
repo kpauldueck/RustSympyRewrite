@@ -4,8 +4,8 @@
 //! Python text SymPy has keeps them exact: operator order, Python's `3/2`
 //! (a float), what is sympified and what is not.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::error::not_ported;

@@ -13,7 +13,8 @@
 //! A matrix in `exprs` is handled as the tuple of its entries, and is a
 //! matrix of the same class again in the answer.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use rsympy_num::{HashMap, HashSet};
+use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -42,7 +43,7 @@ pub fn sub_pre(e: &Expr) -> Expr {
     let adds = || Pattern::Class(C::Add);
     // replacing Add, A, from which -1 can be extracted with -1*-A
     let mut reps = PyDict::new();
-    let mut ignore = HashSet::new();
+    let mut ignore = HashSet::default();
     for a in atoms(e, &[adds()]) {
         if !a.could_extract_minus_sign() {
             continue;
@@ -355,7 +356,7 @@ struct FuncArgTracker {
 impl FuncArgTracker {
     fn new(funcs: &[Expr]) -> FuncArgTracker {
         let mut t = FuncArgTracker {
-            value_numbers: HashMap::new(),
+            value_numbers: HashMap::default(),
             value_number_to_value: Vec::new(),
             arg_to_funcset: Vec::new(),
             func_to_argset: Vec::new(),
@@ -407,7 +408,7 @@ impl FuncArgTracker {
         argset: &BTreeSet<usize>,
         min_func_i: usize,
     ) -> HashMap<usize, usize> {
-        let mut count_map: HashMap<usize, usize> = HashMap::new();
+        let mut count_map: HashMap<usize, usize> = HashMap::default();
         for arg in argset {
             for func_i in self.arg_to_funcset[*arg].range(min_func_i..) {
                 *count_map.entry(*func_i).or_default() += 1;
@@ -456,7 +457,7 @@ pub fn match_common_args(func_class: C, funcs: &[Expr], opt_subs: &mut OptSubs) 
     let mut funcs = funcs.to_vec();
     funcs.sort_by_key(|f| f.args().len());
     let mut arg_tracker = FuncArgTracker::new(&funcs);
-    let mut changed = HashSet::new();
+    let mut changed = HashSet::default();
 
     for (i, func) in funcs.iter().enumerate() {
         let counts = arg_tracker.get_common_arg_candidates(&arg_tracker.func_to_argset[i], i + 1);
@@ -823,11 +824,11 @@ pub fn tree_cse(
         opt_subs,
         order,
         ignore,
-        to_eliminate: HashSet::new(),
-        seen_subexp: HashSet::new(),
-        excluded_symbols: HashSet::new(),
+        to_eliminate: HashSet::default(),
+        seen_subexp: HashSet::default(),
+        excluded_symbols: HashSet::default(),
         replacements: Vec::new(),
-        subs: HashMap::new(),
+        subs: HashMap::default(),
     };
     let nodes: Vec<CseNode> = exprs.iter().cloned().map(CseNode::Basic).collect();
     nodes.iter().for_each(|e| tree.find_repeated(e));

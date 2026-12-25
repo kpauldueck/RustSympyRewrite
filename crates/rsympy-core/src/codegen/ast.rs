@@ -1052,7 +1052,7 @@ pub(crate) fn with_state(cls: C, args: Vec<Expr>, state: &[(String, Obj)]) -> Ex
         };
         let prec = small(prec);
         let m = rsympy_mpf::from_man_exp(&man, small(exp), prec, rsympy_mpf::Rnd::Nearest);
-        return Expr::make(cls, Data::Float(m, prec), vec![]);
+        return Expr::make(cls, Data::Float(Box::new((m, prec))), vec![]);
     }
     crate::construct::raw(cls, args)
 }

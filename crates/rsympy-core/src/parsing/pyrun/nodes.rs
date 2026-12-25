@@ -6,8 +6,8 @@
 //! treats it as any node of that class; what the Python class defines is
 //! asked first, through the hooks of [`super::super::areas`].
 
+use rsympy_num::HashMap;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 

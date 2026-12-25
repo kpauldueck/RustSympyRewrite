@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Mul, Neg, Sub};
 
-use crate::int::{Int, ZeroDivision};
+use crate::int::{Int, ZeroDivision, gcd_u64};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Rational {
@@ -90,14 +90,30 @@ impl Rational {
     }
 
     pub fn recip(&self) -> Result<Rational, ZeroDivision> {
-        Rational::new(self.den.clone(), self.num.clone())
+        let (num, den) = (self.den.clone(), self.num.clone());
+        match den.signum() {
+            0 => Err(ZeroDivision),
+            1 => Ok(Rational { num, den }),
+            _ => Ok(Rational {
+                num: -num,
+                den: -den,
+            }),
+        }
     }
 
     pub fn div(&self, rhs: &Rational) -> Result<Rational, ZeroDivision> {
         if rhs.is_zero() {
             return Err(ZeroDivision);
         }
-        Rational::new(&self.num * &rhs.den, &self.den * &rhs.num)
+        let Rational { num, den } = product((&self.num, &self.den), (&rhs.den, &rhs.num));
+        Ok(if den.is_negative() {
+            Rational {
+                num: -num,
+                den: -den,
+            }
+        } else {
+            Rational { num, den }
+        })
     }
 
     /// `self ** e` for an integer exponent.
@@ -151,6 +167,92 @@ impl Rational {
     }
 }
 
+/// `a/b * c/d`, both in lowest terms: only a numerator and the other
+/// denominator can have a common factor.
+fn product((a, b): (&Int, &Int), (c, d): (&Int, &Int)) -> Rational {
+    if b.is_one() && d.is_one() {
+        return Rational {
+            num: a * c,
+            den: Int::ONE,
+        };
+    }
+    if a.is_zero() || c.is_zero() {
+        return Rational::ZERO;
+    }
+    if let (Some(a), Some(b), Some(c), Some(d)) = (a.as_i64(), b.as_i64(), c.as_i64(), d.as_i64()) {
+        let gcd = |x: i64, y: i64| i128::from(gcd_u64(x.unsigned_abs(), y.unsigned_abs()));
+        let (g, h) = (gcd(a, d), gcd(c, b));
+        let [a, b, c, d] = [a, b, c, d].map(i128::from);
+        return Rational {
+            num: Int::from((a / g) * (c / h)),
+            den: Int::from((b / h) * (d / g)),
+        };
+    }
+    let (g, h) = (a.gcd(d), c.gcd(b));
+    let by = |x: &Int, g: &Int| {
+        if g.is_one() {
+            x.clone()
+        } else {
+            x.div_exact(g)
+        }
+    };
+    Rational {
+        num: by(a, &g) * by(c, &h),
+        den: by(b, &h) * by(d, &g),
+    }
+}
+
+/// `a/b + c/d`, both in lowest terms (Knuth, 4.5.1).
+fn sum((a, b): (&Int, &Int), (c, d): (&Int, &Int)) -> Rational {
+    if b.is_one() && d.is_one() {
+        return Rational {
+            num: a + c,
+            den: Int::ONE,
+        };
+    }
+    if let (Some(a), Some(b), Some(c), Some(d)) = (a.as_i64(), b.as_i64(), c.as_i64(), d.as_i64()) {
+        let g = gcd_u64(b as u64, d as u64) as i64;
+        let (b, d) = (b / g, d / g);
+        let t = i128::from(a) * i128::from(d) + i128::from(c) * i128::from(b);
+        if t == 0 {
+            return Rational::ZERO;
+        }
+        let h = match g {
+            1 => 1,
+            g => gcd_u64((t % i128::from(g)).unsigned_abs() as u64, g as u64) as i64,
+        };
+        return Rational {
+            num: Int::from(t / i128::from(h)),
+            den: Int::from(i128::from(b) * i128::from(d) * i128::from(g / h)),
+        };
+    }
+    let g = if b == d { b.clone() } else { b.gcd(d) };
+    if g.is_one() {
+        return Rational {
+            num: a * d + c * b,
+            den: b * d,
+        };
+    }
+    let (b, d) = (b.div_exact(&g), d.div_exact(&g));
+    let t = a * &d + c * &b;
+    if t.is_zero() {
+        return Rational::ZERO;
+    }
+    let h = t.gcd(&g);
+    let den = b * d;
+    if h.is_one() {
+        Rational {
+            num: t,
+            den: den * g,
+        }
+    } else {
+        Rational {
+            num: t.div_exact(&h),
+            den: den * g.div_exact(&h),
+        }
+    }
+}
+
 fn scale(v: f64, e: i64) -> f64 {
     // ldexp; split to avoid overflowing powi's intermediate.
     let mut v = v;
@@ -193,75 +295,24 @@ impl PartialOrd for Rational {
     }
 }
 
-/// `a + b`, or `a - b`. The greatest common divisors are of numbers as small as
-/// can be (Knuth, The Art of Computer Programming 2, 4.5.1), which takes much
-/// less time than reducing the whole fraction.
-fn sum(a: &Rational, b: &Rational, minus: bool) -> Rational {
-    let join = |x: Int, y: Int| if minus { x - y } else { x + y };
-    if a.den.is_one() && b.den.is_one() {
-        return Rational {
-            num: join(a.num.clone(), b.num.clone()),
-            den: Int::ONE,
-        };
-    }
-    if a.den == b.den {
-        let num = join(a.num.clone(), b.num.clone());
-        return Rational::new(num, a.den.clone()).expect("den > 0");
-    }
-    let g = a.den.gcd(&b.den);
-    if g.is_one() {
-        return Rational {
-            num: join(&a.num * &b.den, &b.num * &a.den),
-            den: &a.den * &b.den,
-        };
-    }
-    let part = a.den.div_exact(&g);
-    let num = join(&a.num * &b.den.div_exact(&g), &b.num * &part);
-    let h = num.gcd(&g);
-    if h.is_one() {
-        return Rational {
-            num,
-            den: part * &b.den,
-        };
-    }
-    Rational {
-        num: num.div_exact(&h),
-        den: part * &b.den.div_exact(&h),
-    }
-}
-
 impl Add<&Rational> for &Rational {
     type Output = Rational;
     fn add(self, rhs: &Rational) -> Rational {
-        sum(self, rhs, false)
+        sum((&self.num, &self.den), (&rhs.num, &rhs.den))
     }
 }
 
 impl Sub<&Rational> for &Rational {
     type Output = Rational;
     fn sub(self, rhs: &Rational) -> Rational {
-        sum(self, rhs, true)
+        sum((&self.num, &self.den), (&-&rhs.num, &rhs.den))
     }
 }
 
 impl Mul<&Rational> for &Rational {
     type Output = Rational;
     fn mul(self, rhs: &Rational) -> Rational {
-        // (each numerator has a divisor in common with the other denominator
-        // only; 0 has all of the denominator)
-        let cross = |n: &Int, d: &Int| {
-            let g = if d.is_one() { Int::ONE } else { n.gcd(d) };
-            match g.is_one() {
-                true => (n.clone(), d.clone()),
-                false => (n.div_exact(&g), d.div_exact(&g)),
-            }
-        };
-        let (n1, d2) = cross(&self.num, &rhs.den);
-        let (n2, d1) = cross(&rhs.num, &self.den);
-        Rational {
-            num: n1 * n2,
-            den: d1 * d2,
-        }
+        product((&self.num, &self.den), (&rhs.num, &rhs.den))
     }
 }
 
@@ -278,7 +329,10 @@ impl Neg for &Rational {
 impl Neg for Rational {
     type Output = Rational;
     fn neg(self) -> Rational {
-        -&self
+        Rational {
+            num: -self.num,
+            den: self.den,
+        }
     }
 }
 
@@ -301,6 +355,54 @@ impl fmt::Debug for Rational {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sums, products and quotients against the fraction that is reduced at
+    /// the end, over small and large numbers with common factors.
+    #[test]
+    fn arithmetic_stays_in_lowest_terms() {
+        let ints: Vec<Int> = [1, 2, 3, 4, 6, 12, 35, 1 << 31, i64::MAX, i64::MIN]
+            .into_iter()
+            .map(Int::from)
+            .chain([
+                Int::from(10).pow(25),
+                Int::from(6).pow(40),
+                -(Int::ONE << 90),
+                Int::from(7).pow(30),
+            ])
+            .collect();
+        let mut v = vec![Rational::ZERO];
+        for a in &ints {
+            for b in &ints {
+                v.push(Rational::new(a.clone(), b.clone()).unwrap());
+            }
+        }
+        for x in &v {
+            for y in &v {
+                let (a, b, c, d) = (&x.num, &x.den, &y.num, &y.den);
+                let new = |n: Int, d: Int| Rational::new(n, d).unwrap();
+                assert_eq!(x + y, new(a * d + c * b, b * d), "{x} + {y}");
+                assert_eq!(x - y, new(a * d - c * b, b * d), "{x} - {y}");
+                assert_eq!(x * y, new(a * c, b * d), "{x} * {y}");
+                match x.div(y) {
+                    Ok(q) => assert_eq!(q, new(a * d, b * c), "{x} / {y}"),
+                    Err(_) => assert!(y.is_zero()),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn small_gcds() {
+        for a in (0..200u64).chain([u64::MAX, 1 << 63, 6 << 40]) {
+            for b in (0..200u64).chain([u64::MAX, 1 << 62, 9 << 40]) {
+                let (mut x, mut y) = (a, b);
+                while y != 0 {
+                    (x, y) = (y, x % y);
+                }
+                assert_eq!(gcd_u64(a, b), x);
+            }
+        }
+    }
 
     #[test]
     fn arithmetic_gives_reduced_fractions() {

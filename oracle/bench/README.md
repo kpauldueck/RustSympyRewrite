@@ -18,6 +18,7 @@ names the workload; rsympy's `not_ported` means that code is still missing.
 | `bench_sympy.py` | Runs one workload on SymPy, prints one JSON object |
 | `../../crates/rsympy/examples/bench.rs` | The same for rsympy |
 | `run.py` | Runs each workload in fresh processes and prints the table |
+| `heavy.py` | 59 problems that take SymPy milliseconds to seconds, answers compared |
 
 ## What is measured
 
@@ -26,8 +27,8 @@ names the workload; rsympy's `not_ported` means that code is still missing.
 - **cold**: every run gets newly built inputs and, for SymPy, an empty cache
   (`clear_cache()`). Neither is timed. This is the cost of a new expression.
 - **warm**: the same input objects again and again with SymPy's cache filled,
-  which is often one cache lookup. rsympy has no such cache, so its warm runs
-  only save what an expression object remembers (its assumptions). A warm
+  which is often one cache lookup. rsympy keeps only the last few thousand calls
+  and what an expression object remembers (its assumptions). A warm
   speed-up below 1 therefore compares a lookup with the real work.
 - **Peak memory** is the process's largest resident size (`ru_maxrss`),
   interpreter and imports included. `--out` also records `base_kb`, the peak

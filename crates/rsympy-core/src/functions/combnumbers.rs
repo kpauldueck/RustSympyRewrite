@@ -5,8 +5,8 @@
 //! Not ported: some rewrites to `Sum` and `Product`, and `divisor_sigma`
 //! with a symbolic `k` (polys' `cancel`).
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use rsympy_mpf::ctx as mp;
 use rsympy_ntheory::{FactorOpts, factorint};
@@ -421,8 +421,8 @@ thread_local! {
     static BERNOULLI: RefCell<(HashMap<i64, Rational>, HashMap<i64, i64>)> = RefCell::new({
         let r = |p: i64, q: i64| Rational::new(p.into(), q.into()).expect("q != 0");
         (
-            HashMap::from([(0, r(1, 1)), (1, r(1, 2)), (2, r(1, 6)), (4, r(-1, 30))]),
-            HashMap::from([(0, 0), (1, 1), (2, 2), (4, 4)]),
+            HashMap::from_iter([(0, r(1, 1)), (1, r(1, 2)), (2, r(1, 6)), (4, r(-1, 30))]),
+            HashMap::from_iter([(0, 0), (1, 1), (2, 2), (4, 4)]),
         )
     });
 }

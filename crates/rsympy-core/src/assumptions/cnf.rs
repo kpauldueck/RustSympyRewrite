@@ -3,7 +3,7 @@
 //! SymPy keeps clauses in sets; here they stay in the order they are made,
 //! each once.
 
-use std::collections::{HashMap, HashSet};
+use rsympy_num::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -291,7 +291,7 @@ impl Cnf {
 
     /// `self.all_predicates()`.
     pub fn all_predicates(&self) -> Vec<Expr> {
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         self.clauses
             .iter()
             .flat_map(|c| c.literals.iter())

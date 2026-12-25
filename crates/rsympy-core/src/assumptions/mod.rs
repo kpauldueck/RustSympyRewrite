@@ -15,8 +15,8 @@
 //! names, known facts and dispatch orders are generated
 //! (oracle/gen_tables_assumptions.py).
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use crate::construct::raw;

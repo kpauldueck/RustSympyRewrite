@@ -19,16 +19,29 @@ impl Fx {
 
 impl Hasher for Fx {
     fn write(&mut self, bytes: &[u8]) {
-        // (whole words without a call of memcpy: the exponents of a monomial
-        // arrive here as one slice)
-        let (words, rest) = bytes.as_chunks::<8>();
-        for w in words {
-            self.mix(u64::from_le_bytes(*w));
+        // (four at a time: monomials in many generators are long)
+        let mut rest = bytes;
+        if bytes.len() >= 64 {
+            let mut lanes = [Fx(1), Fx(2), Fx(3), Fx(4)];
+            while let Some((block, more)) = rest.split_first_chunk::<32>() {
+                let (words, _) = block.as_chunks::<8>();
+                for (lane, word) in lanes.iter_mut().zip(words) {
+                    lane.mix(u64::from_le_bytes(*word));
+                }
+                rest = more;
+            }
+            for lane in lanes {
+                self.mix(lane.finish());
+            }
+        }
+        while let Some((word, more)) = rest.split_first_chunk::<8>() {
+            self.mix(u64::from_le_bytes(*word));
+            rest = more;
         }
         if !rest.is_empty() {
-            let mut buf = [0u8; 8];
-            buf[..rest.len()].copy_from_slice(rest);
-            self.mix(u64::from_le_bytes(buf));
+            let mut word = [0; 8];
+            word[..rest.len()].copy_from_slice(rest);
+            self.mix(u64::from_le_bytes(word));
         }
     }
     fn write_u8(&mut self, n: u8) {

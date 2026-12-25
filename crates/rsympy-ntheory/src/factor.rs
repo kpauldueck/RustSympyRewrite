@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 
 use rsympy_num::{Int, PyRandom};
 
-use crate::ecm::ecm_one_factor;
+use crate::ecm::{Small, ecm_one_factor};
 use crate::external::{NtResult, bit_scan1, iroot, isqrt, md, remove, sqrtrem};
 use crate::generate::{primerange, sieve_contains, sieve_last};
 use crate::primetest::isprime;
@@ -644,7 +644,17 @@ pub fn pollard_rho_from(
     nt.rng.seed(&(seed + &Int::from(retries)));
     let two = Int::from(2);
     let max_steps = max_steps.filter(|m| !m.is_zero());
+    let small = Small::new(n);
     for _ in 0..=retries {
+        if let Some(small) = &small {
+            let g = small.rho(&v, &a, max_steps.map(|m| m + 1));
+            if let Some(g) = g.filter(|g| g != n) {
+                return Ok(Some(g));
+            }
+            v = nt.rng.randint(&Int::ZERO, &(n - 1)).expect("n > 4");
+            a = nt.rng.randint(&Int::ONE, &(n - 3)).expect("n > 4");
+            continue;
+        }
         let mut u = v.clone();
         let f = |x: &Int, a: &Int| md(&(&x.pow_mod(&two, n).expect("n > 0") + a), n);
         let mut j = Int::ZERO;
@@ -736,12 +746,16 @@ pub fn pollard_pm1_from(
         return crate::external::value_err("pollard_pm1 should receive n > 3 and B > 2");
     }
     nt.rng.seed(&(seed + b));
+    let small = Small::new(n).filter(|_| b.as_i64().is_some());
     for _ in 0..=retries {
-        let mut am = a;
-        for p in primerange(&Int::from(2), &(b + 1)) {
-            let e = log_base(b, &p) as u64;
-            am = am.pow_mod(&p.pow(e), n).expect("n > 0");
-        }
+        let powers = primerange(&Int::from(2), &(b + 1))
+            .into_iter()
+            .map(|p| p.pow(log_base(b, &p) as u64));
+        let am = match &small {
+            // (none is above `b`)
+            Some(small) => small.pows(&a, powers.map(|p| p.as_u64().expect("64 bits"))),
+            None => powers.fold(a, |am, p| am.pow_mod(&p, n).expect("n > 0")),
+        };
         let g = gcd(&(&am - 1), n);
         if g > 1 && g < *n {
             return Ok(Some(g));

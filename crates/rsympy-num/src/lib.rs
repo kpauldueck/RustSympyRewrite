@@ -6,14 +6,18 @@
 //! - [`PyRandom`]: CPython's MT19937 `random.Random`, so seeded SymPy code
 //!   replays the same random sequences.
 //! - [`PyDict`]: a dict, which iterates in insertion order.
+//! - [`HashMap`] and [`HashSet`]: std's, with a fast hash.
 //!
 //! Modular integers live in `rsympy-poly`, floats in `rsympy-mpf`.
 
+mod fx;
 mod int;
+pub mod limbs;
 mod pydict;
 mod random;
 mod rational;
 
+pub use fx::{FxHasher, HashMap, HashSet};
 pub use int::{Int, ZeroDivision};
 pub use pydict::PyDict;
 pub use random::{EmptyRange, PyRandom};

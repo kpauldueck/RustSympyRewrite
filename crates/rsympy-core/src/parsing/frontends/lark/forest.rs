@@ -5,8 +5,8 @@
 //! Lark walks the forest with a stack of its own because of cycles. This
 //! grammar gives none (the generator checks), which leaves a plain recursion.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 
@@ -167,7 +167,7 @@ pub(super) struct Builder<'a> {
 
 impl<'a> Builder<'a> {
     pub fn new(forest: &'a Forest) -> Self {
-        let cache = HashMap::new();
+        let cache = HashMap::default();
         Builder { forest, cache }
     }
 

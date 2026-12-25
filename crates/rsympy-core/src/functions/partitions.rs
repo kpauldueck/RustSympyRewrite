@@ -35,12 +35,13 @@ fn recurrence(n: i64) -> Int {
             if np < 0 {
                 break;
             }
-            let mut t = p[np as usize].clone();
+            // (`v` keeps its memory)
+            let add = |v: Int, t: &Int| if i % 2 == 1 { v - t } else { v + t };
+            v = add(v, &p[np as usize]);
             np -= i + 1;
             if np >= 0 {
-                t = &t + &p[np as usize];
+                v = add(v, &p[np as usize]);
             }
-            v = if i % 2 == 1 { &v - &t } else { &v + &t };
         }
         p.push(v);
     }

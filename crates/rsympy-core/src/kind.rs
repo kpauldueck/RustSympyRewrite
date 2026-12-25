@@ -1,8 +1,8 @@
 //! `expr.kind`: `sympy/core/kind.py`, `sympy/matrices/kind.py`, and the
 //! `kind` property of each class.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 

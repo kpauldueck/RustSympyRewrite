@@ -227,11 +227,7 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Attribute => {
                 let obj = self.eval(node.node_at(0, "value"));
                 let name = node.at(1, "attr").str().expect("Attribute.attr");
-                let v = super::members::attribute(&obj, name);
-                if name != "__dict__" && super::members::is_held(&v) {
-                    not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
-                }
-                v
+                attribute(&obj, name)
             }
             Kind::Subscript => {
                 let obj = self.eval(node.node_at(0, "value"));
@@ -509,6 +505,15 @@ impl<T: Names> Evaluator<'_, T> {
     }
 }
 
+/// `obj.name`.
+pub(super) fn attribute(obj: &Obj, name: &str) -> Obj {
+    let v = super::members::attribute(obj, name);
+    if name != "__dict__" && super::members::is_held(&v) {
+        not_ported(format!("the attribute {name} of a {}", type_name(obj)));
+    }
+    v
+}
+
 /// How many places hold an element or an expression.
 pub(super) fn holders(o: &Obj) -> usize {
     match o {
@@ -621,7 +626,7 @@ pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)))
 }
 
-fn constant(c: &Const) -> Obj {
+pub(super) fn constant(c: &Const) -> Obj {
     match c {
         Const::None => Obj::None,
         Const::True => Obj::Bool(true),
@@ -2893,6 +2898,11 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         return match (e.target, pos.as_slice()) {
             ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
             ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
+            // (what `sympify` writes for a name of a text, and `Integer` below
+            // for a number)
+            ("sympy.core.symbol.Symbol", [Obj::Str(name)]) => {
+                Ok(Obj::Expr(crate::symbol::symbol_keys(name, &[])))
+            }
             // (only the area of categories has classes of its own)
             ("builtins.isinstance", [o, class])
                 if match class {
@@ -2925,6 +2935,7 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         return routes::external_ntheory(name, args(pos)).map_err(|args| args.pos);
     }
     match (e.target, pos.as_slice()) {
+        ("sympy.core.numbers.Integer", [Obj::Int(i)]) => Ok(Obj::Expr(Expr::integer(i.clone()))),
         ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
             Ok(pow_mod(b, x, m))
         }

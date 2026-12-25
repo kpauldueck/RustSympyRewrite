@@ -643,7 +643,9 @@ const _: () = assert!(NUM_CLASSES == crate::generated::ALL_CLASSES.len());
 /// `cls(*args)`: `Function.__new__` for a defined function class, including
 /// its `eval`.
 pub fn call(cls: ClassId, args: Vec<Expr>) -> Expr {
-    head(cls).new(args, None)
+    crate::memo::call(crate::memo::Call::New(cls), args, |args| {
+        head(cls).new(args, None)
+    })
 }
 
 /// `cls(*args, evaluate=evaluate)` (`None`: `global_parameters.evaluate`).

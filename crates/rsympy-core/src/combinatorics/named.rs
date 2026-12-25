@@ -1,7 +1,8 @@
 //! The groups with names: `named_groups`, `group_constructs`, `generators`,
 //! `galois` and `group_numbers`.
 
-use std::collections::{BTreeMap, HashSet};
+use rsympy_num::HashSet;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -122,7 +123,7 @@ pub fn symmetric_group(n: usize) -> Group {
 pub fn direct_product(groups: &[Group]) -> Group {
     let total: usize = groups.iter().map(|g| g.degree).sum();
     let mut gens: Vec<P> = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut at = 0;
     for g in groups {
         for x in &g.gens {

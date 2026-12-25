@@ -14,8 +14,8 @@
 //! seed; rsympy gives SymPy's answer for fact order, and the oracle leaves
 //! those cases out (oracle/gen_diff_arith_facts.py).
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 
 use crate::expr::Expr;
 use crate::facts::{Fact, Kb, facts_in};
@@ -52,7 +52,7 @@ impl Expr {
 const SHARED_NODES: usize = 1 << 14;
 
 thread_local! {
-    static NODES: RefCell<HashSet<Expr>> = RefCell::new(HashSet::new());
+    static NODES: RefCell<HashSet<Expr>> = RefCell::new(HashSet::default());
 }
 
 /// Forgets the nodes that share their facts.

@@ -192,9 +192,6 @@ fn components(n: usize, systems: &[Row]) -> Vec<usize> {
 pub fn solve_lin_sys(eqs: &[PolyElem], ring: &Arc<PolyRing>) -> Option<Vec<(usize, Value)>> {
     let k = &ring.domain;
     let n = ring.ngens();
-    if !k.is_field() {
-        raise(ErrorKind::AssertionError, "ring.domain.is_Field");
-    }
     let mut rows: Vec<Row> = Vec::new();
     for eq in eqs {
         let mut row = Row::new();
@@ -208,11 +205,25 @@ pub fn solve_lin_sys(eqs: &[PolyElem], ring: &Arc<PolyRing>) -> Option<Vec<(usiz
                 ),
             };
         }
-        match row.keys().next() {
-            None => {}
-            Some(j) if *j == n => return None,
-            Some(_) => rows.push(row),
-        }
+        rows.push(row);
+    }
+    solve_lin_rows(rows, ring)
+}
+
+/// [`solve_lin_sys`] for equations by the generators' numbers, with the
+/// right side (the constant term, negated) behind the last one.
+pub(crate) fn solve_lin_rows(
+    mut rows: Vec<Row>,
+    ring: &Arc<PolyRing>,
+) -> Option<Vec<(usize, Value)>> {
+    let k = &ring.domain;
+    let n = ring.ngens();
+    if !k.is_field() {
+        raise(ErrorKind::AssertionError, "ring.domain.is_Field");
+    }
+    rows.retain(|r| !r.is_empty());
+    if rows.iter().any(|r| r.keys().next() == Some(&n)) {
+        return None;
     }
     let comp = components(n, &rows);
     let single = comp.iter().all(|c| *c == comp[0]);
@@ -230,7 +241,6 @@ pub fn solve_lin_sys(eqs: &[PolyElem], ring: &Arc<PolyRing>) -> Option<Vec<(usiz
         let values = rows.iter().map(|r| Value::Ground(at(r, n)));
         return Some((0..n).zip(values).collect());
     }
-    let gens = ring.gens();
     let mut order: Vec<usize> = (0..pivots.len()).collect();
     order.sort_by_key(|i| {
         let c = comp[pivots[*i]];
@@ -240,7 +250,9 @@ pub fn solve_lin_sys(eqs: &[PolyElem], ring: &Arc<PolyRing>) -> Option<Vec<(usiz
         let row = &rows[i];
         let rhs = ring.ground_new(at(row, n));
         let others = row.iter().filter(|(j, _)| **j > pivots[i] && **j < n);
-        let sum = others.fold(ring.zero(), |s, (j, c)| s.add(&gens[*j].mul_ground(c)));
+        let sum = others.fold(ring.zero(), |s, (j, c)| {
+            s.add(&ring.gen_at(*j).mul_ground(c))
+        });
         (pivots[i], Value::Poly(rhs.sub(&sum)))
     });
     Some(solved.collect())

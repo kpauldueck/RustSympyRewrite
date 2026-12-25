@@ -158,7 +158,7 @@ impl Head for LeviCivitaHead {
         if args.iter().all(Expr::is_Integer) {
             return Some(eval_levicivita(args));
         }
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = rsympy_num::HashSet::default();
         // has_dups(args)
         args.iter().any(|a| !seen.insert(a)).then(s::zero)
     }

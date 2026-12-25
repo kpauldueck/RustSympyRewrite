@@ -1,7 +1,7 @@
 //! `sympy.simplify._cse_diff`: the Jacobian of a vector by forward
 //! accumulation over its common subexpressions.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use crate::cse::{CseOptions, Replacement, cse};
 use crate::error::{ErrorKind, raise};

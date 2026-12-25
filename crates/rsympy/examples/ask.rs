@@ -15,6 +15,8 @@
 //! writes it), `["missing", name]` and `["run", statement]`, answered by a list with one
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
+//!
+//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line.
 
 use std::cell::RefCell;
 use std::panic::AssertUnwindSafe;
@@ -216,6 +218,7 @@ fn answer(code: &str) -> Json {
 fn main() {
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
+    let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
     rsympy::install();
     std::thread::spawn(move || {
         // (the ticks that the line has had)
@@ -233,11 +236,12 @@ fn main() {
     });
     let main = std::thread::Builder::new()
         .stack_size(512 << 20)
-        .spawn(|| {
+        .spawn(move || {
             rsympy::core::limit_stack(512 << 20);
             for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();
+                let start = std::time::Instant::now();
                 // (these modules rename the class `adjoint`)
                 let dagger = code.to_string().contains("sympy.physics.quantum");
                 let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
@@ -248,6 +252,9 @@ fn main() {
                     })
                 });
                 LINE.store(0, Ordering::Relaxed);
+                if times {
+                    eprintln!("{}", start.elapsed().as_nanos());
+                }
                 println!("{a}");
             }
         })

@@ -15,8 +15,8 @@
 //! different path in mpmath (`mpf * int`, `int / mpf`, `mpf ** int`) have
 //! their own functions.
 
+use rsympy_num::HashMap;
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::fmt;
 
 use rsympy_num::Int;
