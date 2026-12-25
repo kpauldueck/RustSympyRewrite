@@ -1,7 +1,7 @@
 //! `sympy.printing.dot` (`dotprint` and its helpers) and
 //! `sympy.printing.tree`.
 
-use super::{Obj, str_of};
+use super::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
@@ -58,15 +58,27 @@ fn position(pos: &[i64]) -> String {
 
 /// `dotnode(expr, styles, labelfunc, pos, repeat)`: string defining a node.
 pub fn dotnode(e: &Expr, look: &Look, pos: &[i64]) -> String {
-    let mut style = (look.style)(e);
-    let label = match e.is_Atom() {
+    let style = (look.style)(e);
+    // (`Token.is_Atom`: a class without fields)
+    let atom = e.is_Atom() || e.is_a(Tag::Token) && e.args().is_empty();
+    let label = match atom {
         false => e.class_name().to_string(),
         true => (look.label)(e),
     };
+    node_line(style, label, purestr(e).0, pos, look.repeat)
+}
+
+/// The line of a node with this style, label and name.
+pub fn node_line(
+    mut style: Vec<(String, String)>,
+    label: String,
+    mut name: String,
+    pos: &[i64],
+    repeat: bool,
+) -> String {
     style.retain(|(k, _)| k != "label");
     style.push(("label".into(), label));
-    let mut name = purestr(e).0;
-    if look.repeat {
+    if repeat {
         name += &format!("_{}", position(pos));
     }
     format!("\"{name}\" [{}];", attrprint(style, ", "))
@@ -100,16 +112,6 @@ pub fn dotprint(
     look: &Look,
     kwargs: Vec<(String, Obj)>,
 ) -> String {
-    let mut graphstyle: Vec<(String, String)> = vec![
-        ("rankdir".into(), "TD".into()),
-        ("ordering".into(), "out".into()),
-    ];
-    for (k, v) in kwargs {
-        match graphstyle.iter_mut().find(|(name, _)| *name == k) {
-            Some(x) => x.1 = v.to_string(),
-            None => graphstyle.push((k, v.to_string())),
-        }
-    }
     let (mut nodes, mut edges) = (Vec::new(), Vec::new());
     let mut traverse = |e: &Expr, pos: &[i64]| {
         nodes.push(dotnode(e, look, pos));
@@ -133,6 +135,21 @@ pub fn dotprint(
         }
     }
     walk(e, look, &mut Vec::new(), &mut traverse);
+    graph(kwargs, &nodes, &edges)
+}
+
+/// The text of a graph with these lines, `kwargs` being its style.
+pub fn graph(kwargs: Vec<(String, Obj)>, nodes: &[String], edges: &[String]) -> String {
+    let mut graphstyle: Vec<(String, String)> = vec![
+        ("rankdir".into(), "TD".into()),
+        ("ordering".into(), "out".into()),
+    ];
+    for (k, v) in kwargs {
+        match graphstyle.iter_mut().find(|(name, _)| *name == k) {
+            Some(x) => x.1 = v.to_string(),
+            None => graphstyle.push((k, v.to_string())),
+        }
+    }
     format!(
         "digraph{{\n\n# Graph style\n{}\n\n#########\n# Nodes #\n#########\n\n{}\n\n\
          #########\n# Edges #\n#########\n\n{}\n}}",
@@ -168,7 +185,12 @@ pub fn print_node(o: &Obj, assumptions: bool) -> String {
     if assumptions {
         not_ported("tree with assumptions: the facts found so far");
     }
-    format!("{}: {}\n", e.class_name(), str_of(e))
+    let text = match e.as_mat() {
+        Some(m) => super::matrices::matrix_str(m),
+        None => crate::parsing::areas::text(e, "__str__")
+            .unwrap_or_else(|| crate::tensor::printing::py_str(e)),
+    };
+    format!("{}: {text}\n", e.class_name())
 }
 
 /// `tree(node, assumptions=False)`: a tree representation of `node`.

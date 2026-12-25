@@ -43,7 +43,7 @@ impl StrPrinter {
         let g = GroebnerBasis::of(e).expect("a GroebnerBasis");
         let order = order_str(&g.opt.order());
         let exprs: Vec<String> = (g.exprs().iter())
-            .map(|a| self.print_Add(a, Some(&order)))
+            .map(|a| self.print_sum(a, &order))
             .collect();
         let mut args = vec![format!("[{}]", exprs.join(", "))];
         args.extend(g.opt.gens.iter().map(|x| self.print(x)));

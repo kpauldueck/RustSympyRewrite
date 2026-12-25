@@ -380,6 +380,17 @@ impl Node {
         &self.fields[self.kind.field_index(name)]
     }
 
+    /// [`Self::get`] of the field that is known to be the `i`th.
+    pub fn at(&self, i: usize, name: &str) -> &V {
+        debug_assert_eq!(self.kind.fields()[i].0, name);
+        &self.fields[i]
+    }
+
+    /// The node of a field that is known to be the `i`th.
+    pub fn node_at(&self, i: usize, name: &str) -> &N {
+        (self.at(i, name).node()).unwrap_or_else(|| panic!("{}.{name}", self.kind.name()))
+    }
+
     pub fn get_mut(&mut self, name: &str) -> &mut V {
         let i = self.kind.field_index(name);
         &mut self.fields[i]

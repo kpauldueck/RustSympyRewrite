@@ -254,11 +254,22 @@ pub(crate) fn clear_eval_memo() {
     EVAL_MEMO.with(|m| m.borrow_mut().clear());
 }
 
-/// The classes that call each other through `as_real_imag`.
+/// The classes that call each other through `as_real_imag`, or for the parts
+/// of a multiple of pi.
 fn is_memoized(cls: C) -> bool {
     matches!(
         cls,
-        C::Abs | C::Re | C::Im | C::Arg | C::Atan2 | C::Sign | C::Log
+        C::Abs
+            | C::Re
+            | C::Im
+            | C::Arg
+            | C::Atan2
+            | C::Sign
+            | C::Log
+            | C::Sin
+            | C::Cos
+            | C::Tan
+            | C::Cot
     )
 }
 

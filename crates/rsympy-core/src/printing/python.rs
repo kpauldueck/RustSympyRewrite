@@ -557,6 +557,18 @@ impl CodePrinter {
                 let (a, x) = (self.print(e.arg(0)), self.print(e.arg(1)));
                 format!("{}({a})*{}({a}, {x})", scipy("gamma"), scipy(f))
             }
+            "_print_betainc" | "_print_betainc_regularized" => {
+                let f = scipy("betainc");
+                let [a, b, x1, x2] = [0, 1, 2, 3].map(|i| self.print(e.arg(i)));
+                if name == "_print_betainc_regularized" {
+                    return format!("{f}({a}, {b}, {x2}) - {f}({a}, {b}, {x1})");
+                }
+                let beta = scipy("beta");
+                format!(
+                    "({f}({a}, {b}, {x2}) - {f}({a}, {b}, {x1})) \
+                     \x20           * {beta}({a}, {b})"
+                )
+            }
             "_print_fresnels" => part("fresnel", 0),
             "_print_fresnelc" => part("fresnel", 1),
             "_print_airyai" => part("airy", 0),

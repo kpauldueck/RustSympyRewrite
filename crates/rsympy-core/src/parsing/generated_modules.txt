@@ -42,6 +42,9 @@ ROUND_UP:'ROUND_UP'
 * EnumType EnumMeta EnumDict Enum IntEnum StrEnum Flag IntFlag ReprEnum auto unique property verify member nonmember FlagBoundary STRICT CONFORM EJECT KEEP global_flag_repr global_enum_repr global_str global_enum EnumCheck CONTINUOUS NAMED_FLAGS UNIQUE pickle_by_global_name pickle_by_enum_name
 CONFORM=enum.FlagBoundary.CONFORM CONTINUOUS=enum.EnumCheck.CONTINUOUS DynamicClassAttribute.=types.DynamicClassAttribute EJECT=enum.FlagBoundary.EJECT Enum. EnumCheck. EnumDict. EnumMeta.=enum.EnumType EnumType. Flag. FlagBoundary. IntEnum. IntFlag. KEEP=enum.FlagBoundary.KEEP MappingProxyType? NAMED_FLAGS=enum.EnumCheck.NAMED_FLAGS ReprEnum. STRICT=enum.FlagBoundary.STRICT StrEnum. UNIQUE=enum.EnumCheck.UNIQUE _EnumDict.=enum.EnumDict _auto_null? _dataclass_repr _dedent _high_bit _is_descriptor _is_dunder _is_internal_class _is_private _is_single_bit _is_sunder _iter_bits_lsb _make_class_unpicklable _not_given? _old_convert_ _proto_member. _reduce_ex_by_global_name=enum.pickle_by_global_name _simple_enum _test_simple_enum auto. bin bltns@builtins global_enum global_enum_repr global_flag_repr global_str member. nonmember. partial.=functools.partial pickle_by_enum_name pickle_by_global_name property. show_flag_values sys@sys unique verify.
 _stdlib_enums:(enum.IntEnum, enum.StrEnum, enum.IntFlag)
+[fnmatch]
+* filter fnmatch fnmatchcase translate
+_compile_pattern _join_translated_parts _translate filter fnmatch fnmatchcase functools@functools os@os posixpath@posixpath re@re translate
 [fractions]
 * Fraction
 Decimal.=decimal.Decimal Fraction. _FLOAT_FORMAT_SPECIFICATION_MATCHER? _GENERAL_FORMAT_SPECIFICATION_MATCHER? _hash_algorithm _round_to_exponent _round_to_figures functools@functools math@math numbers@numbers operator@operator re@re sys@sys

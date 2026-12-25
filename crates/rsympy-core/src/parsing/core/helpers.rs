@@ -309,7 +309,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("sympy.core.assumptions", "as_property") => {
             let [fact] = args.bind(["fact"], 1);
-            let fact = crate::parsing::objects::py_str(&required(fact), false);
+            let fact = match required(fact) {
+                Obj::Str(s) => s.to_string(),
+                o => crate::parsing::objects::py_str(&o, false),
+            };
             Obj::str(&format!("is_{fact}"))
         }
         ("sympy.core.facts", "transitive_closure") => {

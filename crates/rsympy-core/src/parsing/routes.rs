@@ -515,6 +515,11 @@ pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
             "long_frac_ratio" => match num(&v) {
                 Some(Num::I(i)) => st.long_frac_ratio = i.to_f64(),
                 Some(Num::F(x)) => st.long_frac_ratio = Some(x),
+                None if let Obj::Expr(e) = &v
+                    && e.is_Integer() =>
+                {
+                    st.long_frac_ratio = e.p().to_f64();
+                }
                 _ => not_ported("latex with this long_frac_ratio"),
             },
             "symbol_names" => {
@@ -1695,7 +1700,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::List(_)
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
-            );
+                    | Obj::Kind(_)
+            ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
             if let Obj::Str(s) = &o {
                 return Ok(match name {
                     "repr" => Obj::str(&super::pyrepr::str_repr(s)),
@@ -1828,6 +1834,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
+                type_error(format!("object of type '{}' has no len()", type_name(&o)))
+            }
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
@@ -2931,6 +2940,13 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 _ => None,
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
+        }
+        "_eval_subs" if args.kw.is_empty() && e.python().is_none() => {
+            let [old, new] = args.bind(["old", "new"], 2).map(|o| o.expect("required"));
+            let (Obj::Expr(old), Obj::Expr(new)) = (&old, &new) else {
+                not_ported("_eval_subs of these objects");
+            };
+            crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
         }
         _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)

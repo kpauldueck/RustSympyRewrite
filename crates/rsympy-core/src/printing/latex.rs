@@ -27,6 +27,7 @@ use crate::generated_printing::{
 };
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::parsing::eval::type_error;
 use crate::parsing::printers::{self, Custom};
 use crate::py::PyDict;
 
@@ -34,6 +35,12 @@ use crate::py::PyDict;
 /// monospace, like would normally be shown.
 pub(crate) fn monospace(s: &str) -> String {
     format!(r"\mathtt{{\text{{{}}}}}", latex_escape(s))
+}
+
+/// `LatexPrinter._deal_with_super_sub(name)` for a name without anything to
+/// raise or lower.
+pub(crate) fn plain_name(name: &str) -> Option<String> {
+    (name.chars().all(|c| c.is_ascii_alphabetic())).then(|| translate(name))
 }
 
 /// `latex_escape(s)`: escapes a string so that LaTeX reads it as plain text.
@@ -761,7 +768,20 @@ impl LatexPrinter {
             "_print_tribonacci" => self.print_number_polynomial(e, "T", exp),
             "_print_euler" => self.print_number_polynomial(e, "E", exp),
             "_print_bell" if e.args().len() == 3 => {
+                if !e.arg(2).is_cls(C::Tuple) {
+                    type_error(format!(
+                        "'{}' object is not iterable",
+                        e.arg(2).class_name()
+                    ));
+                }
                 let sub = self.print_all(&e.args()[..2]).join(", ");
+                if e.arg(2).is_a(Tag::Expr) {
+                    let class = e.arg(2).class_name();
+                    raise(
+                        ErrorKind::TypeError,
+                        format!("'{class}' object is not iterable"),
+                    );
+                }
                 let args = self.print_all(e.arg(2).args()).join(", ");
                 let tex = with_exp(format!("B_{{{sub}}}"), exp);
                 format!(r"{tex}\left({args}\right)")

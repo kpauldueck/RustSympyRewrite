@@ -722,6 +722,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(super::routes_cse::unevaluated_free_symbols(i));
     }
     if let Obj::Inst(i) = o
+        && i.is(facts::NOT)
+        && name == "arg"
+    {
+        return items(&i.get("args")).first().cloned();
+    }
+    if let Obj::Inst(i) = o
         && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
     {
         return Some(v);
@@ -1141,6 +1147,9 @@ pub(super) fn len(o: &Obj) -> Obj {
     if raw_tuple(o).is_some() {
         return int(iterate(o).len() as i64);
     }
+    if matches!(o, Obj::Inst(i) if i.is(ARRAY)) {
+        return int(iterate(o).len() as i64);
+    }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
         _ if matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT)) => int(items(o).len() as i64),
@@ -1385,6 +1394,16 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
+        Obj::Inst(i) if [facts::AND, facts::OR, facts::NOT].contains(&i.path()) => {
+            let args: Vec<String> = items(&i.get("args"))
+                .iter()
+                .map(|a| match a {
+                    Obj::Str(s) => s.to_string(),
+                    a => py_str(a, false),
+                })
+                .collect();
+            format!("{}({})", i.class_name(), args.join(", "))
+        }
         Obj::Inst(i) if lie::is_type(i) => format!("{}()", i.class_name()),
         Obj::Inst(i)
             if i.path().starts_with("sympy.physics.quantum.kind.")

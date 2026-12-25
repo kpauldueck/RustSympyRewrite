@@ -420,6 +420,60 @@ class OrderedSet(MutableSet):
     def update(self, iterable):
         for val in iterable:
             self.add(val)
+#: sympy.core.expr
+class ExprBuilder:
+
+    def __init__(self, op, args=None, validator=None, check=True):
+        if not hasattr(op, '__call__'):
+            raise TypeError('op {} needs to be callable'.format(op))
+        self.op = op
+        if args is None:
+            self.args = []
+        else:
+            self.args = args
+        self.validator = validator
+        if validator is not None and check:
+            self.validate()
+
+    @staticmethod
+    def _build_args(args):
+        return [i.build() if isinstance(i, ExprBuilder) else i for i in args]
+
+    def validate(self):
+        if self.validator is None:
+            return
+        args = self._build_args(self.args)
+        self.validator(*args)
+
+    def build(self, check=True):
+        args = self._build_args(self.args)
+        if self.validator and check:
+            self.validator(*args)
+        return self.op(*args)
+
+    def append_argument(self, arg, check=True):
+        self.args.append(arg)
+        if self.validator and check:
+            self.validate(*self.args)
+
+    def __getitem__(self, item):
+        if item == 0:
+            return self.op
+        else:
+            return self.args[item - 1]
+
+    def __repr__(self):
+        return str(self.build())
+
+    def search_element(self, elem):
+        for i, arg in enumerate(self.args):
+            if isinstance(arg, ExprBuilder):
+                ret = arg.search_index(elem)
+                if ret is not None:
+                    return (i,) + ret
+            elif id(arg) == id(elem):
+                return (i,)
+        return None
 #: sympy.core.facts
 from sympy.core.logic import And as And
 from sympy.core.logic import Logic as Logic
@@ -1374,6 +1428,13 @@ def sdm_transpose(M):
     return MT
 def sdm_dotvec(A, B, K):
     return K.sum((A[j] * B[j] for j in A.keys() & B.keys()))
+def sdm_matvecmul(A, B, K):
+    C = {}
+    for i, Ai in A.items():
+        Ci = sdm_dotvec(Ai, B, K)
+        if Ci:
+            C[i] = Ci
+    return C
 def sdm_matmul(A, B, K, m, o):
     if K.is_EXRAW:
         return sdm_matmul_exraw(A, B, K, m, o)

@@ -126,6 +126,7 @@ impl CodePrinter {
     /// The methods of `MapleCodePrinter`.
     pub(super) fn maple_method(&self, name: &str, e: &Expr) -> String {
         match name {
+            "_print_Assignment" => self.print_assignment(e.arg(0), e.arg(1)),
             // self._print(list(expr))
             "_print_Tuple" => self.base.print_obj(&super::Obj::List(
                 e.args().iter().cloned().map(super::Obj::Expr).collect(),

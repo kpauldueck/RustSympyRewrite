@@ -3,6 +3,7 @@
 import re
 from functools import wraps
 from sympy import *
+from sympy.combinatorics import Permutation
 from sympy.matrices.expressions.matexpr import MatrixExpr
 from sympy.core.alphabets import greeks
 from sympy.utilities.exceptions import sympy_deprecation_warning
@@ -165,6 +166,19 @@ def int_to_Integer(s):
             out += token
         string = kind == "string"
     return out
+
+
+# sympy.combinatorics.tensor_can
+riemann_bsgs = [0, 2], [Permutation(0, 1)(4, 5), Permutation(2, 3)(4, 5),
+                        Permutation(5)(0, 2)(1, 3)]
+
+
+# sympy.strategies.util
+basic_fns = {"op": type,
+             "new": Basic.__new__,
+             "leaf": lambda x: not isinstance(x, Basic) or x.is_Atom,
+             "children": lambda x: x.args}
+expr_fns = {**basic_fns, "new": lambda op, *args: op(*args)}
 
 
 # sympy.utilities.decorator

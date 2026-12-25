@@ -1773,6 +1773,17 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
             );
             Obj::list(v.iter().map(|a| points(a)).collect())
         }
+        "transversal2coset" => {
+            let [size, base, tr] = a.bind(["size", "base", "transversal"], 3);
+            let tr: Vec<Vec<pm::Af>> = (items(&required(tr)).iter())
+                .map(|t| match t {
+                    Obj::Dict(d) => d.borrow().iter().map(|(_, v)| usizes(v)).collect(),
+                    _ => not_ported("a transversal that is no dict"),
+                })
+                .collect();
+            let v = tc::transversal2coset(point(&required(size)), &usizes(&required(base)), &tr);
+            Obj::list(v.iter().map(|a| Obj::list(a.iter().map(|x| points(x)).collect())).collect())
+        }
         "perm_af_direct_product" => {
             let [x, y, signed] = a.bind(["gens1", "gens2", "signed"], 2);
             let forms = |o: Obj| -> Vec<pm::Af> { items(&o).iter().map(usizes).collect() };
@@ -2144,6 +2155,13 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                     .map(|t| Obj::list(subset_of_bits(&v, &items(t))))
                     .collect(),
             )
+        }
+        ("schur_number", "SchurNumber.eval") => {
+            let [k] = a.bind(["k"], 1);
+            match new_schur(&sympify_strict(&required(k))) {
+                Obj::Inst(_) => Obj::None,
+                v => v,
+            }
         }
         ("schur_number", "SchurNumber") => {
             let [k] = a.bind(["k"], 1);

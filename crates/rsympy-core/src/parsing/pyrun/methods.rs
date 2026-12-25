@@ -675,6 +675,17 @@ fn number(name: &str, args: Args) -> Result<Obj, Args> {
 // ---------------------------------------------------------------------------
 // methods
 
+/// Whether it is a method that [`method`] knows, of an object that nothing
+/// but its own methods and operators changes.
+pub(in crate::parsing) fn is_plain(o: &Obj, name: &str) -> bool {
+    match o {
+        Obj::List(_) => LIST.contains(&name),
+        Obj::Dict(_) => DICT.contains(&name),
+        Obj::Str(_) => STR.contains(&name),
+        _ => false,
+    }
+}
+
 const LIST: &[&str] = &[
     "append", "extend", "insert", "remove", "pop", "clear", "index", "count", "sort", "reverse",
     "copy",
@@ -778,7 +789,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     )
 }
 
-pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::List(l) if LIST.contains(&name) => Ok(list_method(l, name, args)),
         Obj::Dict(d) if DICT.contains(&name) => Ok(dict_method(d, name, args)),
@@ -1080,9 +1091,44 @@ pub(super) fn make_translation(args: &[Obj]) -> Obj {
     eval::new_dict(pairs)
 }
 
+/// `s.encode(encoding)`.
+fn encode(s: &str, mut args: Args) -> Obj {
+    let [encoding, errors] = args.bind(["encoding", "errors"], 0);
+    let encoding = match (&encoding, errors) {
+        (None, None) => "utf-8".to_string(),
+        (Some(Obj::Str(e)), None) => e.to_ascii_lowercase().replace('_', "-"),
+        _ => not_ported("str.encode() with these arguments"),
+    };
+    match encoding.as_str() {
+        "utf-8" | "utf8" => {}
+        "ascii" | "us-ascii" => {
+            if let Some(at) = s.chars().position(|c| !c.is_ascii()) {
+                let bad: Vec<char> = s.chars().skip(at).take_while(|c| !c.is_ascii()).collect();
+                let what = match (bad.as_slice(), at + bad.len() - 1) {
+                    ([c], _) => match u32::from(*c) {
+                        n @ 0..=0xff => format!("character '\\x{n:02x}' in position {at}"),
+                        n @ 0..=0xffff => format!("character '\\u{n:04x}' in position {at}"),
+                        n => format!("character '\\U{n:08x}' in position {at}"),
+                    },
+                    (_, last) => format!("characters in position {at}-{last}"),
+                };
+                raise(
+                    ErrorKind::UnicodeEncodeError,
+                    format!("'ascii' codec can't encode {what}: ordinal not in range(128)"),
+                );
+            }
+        }
+        _ => not_ported("this encoding"),
+    }
+    Obj::Bytes(s.as_bytes().into())
+}
+
 fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
     if name == "format" {
         return format(s, &args);
+    }
+    if name == "encode" {
+        return encode(s, args);
     }
     args.no_more_keywords();
     let str_arg = |o: &Obj| match o {

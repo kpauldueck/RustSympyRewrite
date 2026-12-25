@@ -34,6 +34,16 @@ impl CodePrinter {
         self.finish(|| text)
     }
 
+    /// Whether this is an `IntervalPrinter`, which prints `1` as `mpi('1')`.
+    pub fn prints_mpi(&self) -> bool {
+        self.info.name == "IntervalPrinter"
+    }
+
+    /// The setting `strict`.
+    pub fn is_strict(&self) -> bool {
+        self.flag("strict")
+    }
+
     /// Whether `self.doprint` takes an object of any class: it only wraps it.
     pub fn takes_any(&self) -> bool {
         self.info.name == "NumExprPrinter"

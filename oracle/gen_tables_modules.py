@@ -38,7 +38,7 @@ import docs_examples
 from sympy.physics.units.dimensions import Dimension
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/generated_modules.txt"
-OTHERS = ("abc", "bisect", "cmath", "collections", "collections.abc", "contextlib", "copy", "decimal", "enum", "fractions",
+OTHERS = ("abc", "bisect", "cmath", "collections", "collections.abc", "contextlib", "copy", "decimal", "enum", "fnmatch", "fractions",
           "functools", "io", "itertools", "math", "mpmath", "mpmath.libmp", "mpmath.libmp.libmpf", "numbers", "operator", "random", "re",
           "string", "textwrap", "typing", "warnings")
 # (longer ones are tables of an algorithm)

@@ -176,10 +176,25 @@ fn entry(name: &str, args: Args) -> Result<Obj, Args> {
     let Obj::Expr(x) = x else {
         return Err(args);
     };
+    let prec = precision(Some(prec));
+    // (these four look only at the first argument)
+    if matches!(name, "evalf_re" | "evalf_im" | "evalf_abs" | "evalf_floor" | "evalf_ceiling")
+        && !evaluates(name, x.cls())
+    {
+        let Some(x) = x.args().first() else {
+            raise(ErrorKind::IndexError, "tuple index out of range")
+        };
+        return Ok(write(with_options(Some(opts), |o| match name {
+            "evalf_abs" => evalf::get_abs(x, prec, o),
+            "evalf_re" => evalf::get_complex_part(x, 0, prec, o),
+            "evalf_im" => evalf::get_complex_part(x, 1, prec, o),
+            "evalf_floor" => evalf::get_integer_part(x, -1, o),
+            _ => evalf::get_integer_part(x, 1, o),
+        })));
+    }
     if !evaluates(name, x.cls()) {
         return Err(args);
     }
-    let prec = precision(Some(prec));
     // (its entry has the numbers written down; these work them out)
     let number = |m: Mpf| {
         Res::Quad(Quad {

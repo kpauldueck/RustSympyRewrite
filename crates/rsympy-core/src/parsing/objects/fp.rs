@@ -1427,7 +1427,9 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         "induced_pcgs" => {
             let [gens] = args.bind(["gens"], 1);
             let gens = required(gens);
-            let out = ps_obj(&c.induced_pcgs(&ps(&gens)));
+            // (`while G`)
+            let given = if gens.truthy() { ps(&gens) } else { vec![] };
+            let out = ps_obj(&c.induced_pcgs(&given));
             if let Obj::List(v) = &gens {
                 v.borrow_mut().clear(); // it works through the list it was given
             }
@@ -1863,6 +1865,18 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             };
             let t = homs::homomorphism(&domain, &codomain, gens, images, flag(check, true));
             z.hom_obj(&t)
+        }
+        ("homomorphisms", "GroupHomomorphism") => {
+            let [g, h, images] = a.bind(["domain", "codomain", "images"], 3);
+            let slots = vec![
+                ("domain", required(g)),
+                ("codomain", required(h)),
+                ("images", required(images)),
+                ("_inverses", Obj::None),
+                ("_kernel", Obj::None),
+                ("_image", Obj::None),
+            ];
+            Obj::Inst(Instance::new(HOM, Obj::None, slots))
         }
         ("homomorphisms", "group_isomorphism" | "is_isomorphic") => {
             let [g, h, iso] = a.bind(["G", "H", "isomorphism"], 2);

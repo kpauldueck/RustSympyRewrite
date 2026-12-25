@@ -28,6 +28,7 @@ HELPERS = {
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
     "sympy.core.assumptions": "StdFactKB as_property",
     "sympy.core.containers": "OrderedSet",
+    "sympy.core.expr": "ExprBuilder",
     "sympy.core.facts": "FactKB InconsistentAssumptions Prover TautologyDetected",
     "sympy.core.kind": "KindDispatcher",
     "sympy.crypto.crypto": "NonInvertibleCipherWarning",
@@ -43,7 +44,7 @@ HELPERS = {
     "sympy.polys.groebnertools": "sig_key",
     "sympy.polys.matrices.linsolve": "sympy_dict_to_dm",
     "sympy.polys.matrices.normalforms": "add_columns",
-    "sympy.polys.matrices.sdm": "binop_dict sdm_dotvec sdm_matmul sdm_matmul_exraw sdm_nullspace_from_rref"
+    "sympy.polys.matrices.sdm": "binop_dict sdm_dotvec sdm_matmul sdm_matvecmul sdm_matmul_exraw sdm_nullspace_from_rref"
                                 " sdm_particular_from_rref sdm_transpose unop_dict",
     "sympy.polys.monomials": "monomial_pow",
     "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",

@@ -27,10 +27,10 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "gcd" | "lcm" | "cofactors" | "factors" | "limit_denominator" => e.is_Rational(),
         "invert" | "floor" | "ceiling" | "__rmod__" => e.is_Number(),
         "epsilon_eq" => e.is_Float(),
-        "approximation_interval" | "_as_mpf_val" => e.is_a(Tag::NumberSymbol),
+        "approximation" | "approximation_interval" | "_as_mpf_val" => e.is_a(Tag::NumberSymbol),
         "_evalf" | "is_algebraic_expr" | "as_terms" | "_random" => e.is_a(Tag::Expr),
         "period" => e.is_a(Tag::TrigonometricFunction),
-        "inverse" => e.is_a(Tag::Function),
+        "inverse" => e.is_a(Tag::Function) || e.is_Pow(),
         "_eval_is_extended_negative" | "_eval_is_extended_positive" => {
             e.is_Mul() || e.is_Add() || e.is_Pow()
         }
@@ -159,7 +159,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let rational = match &cls {
                 Some(Obj::Entry(c)) if c.target == "sympy.core.numbers.Integer" => false,
                 Some(Obj::Entry(c)) if c.target == "sympy.core.numbers.Rational" => true,
-                _ => return Ok(Obj::None),
+                Some(Obj::Entry(_) | Obj::UndefFunction(_) | Obj::Run(_)) => return Ok(Obj::None),
+                _ => type_error("issubclass() arg 1 must be a class"),
             };
             match nm::approximation_interval(e, rational) {
                 Some((a, b)) => pair(a, b),
@@ -220,6 +221,18 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let [x] = args.bind(["symbol"], 0);
             let x = given(x).map(|x| sympify_expr(&x));
             expr(functions::trigonometric::period(e, x.as_ref()))
+        }
+        "approximation" => {
+            args.bind(["number_cls"], 1);
+            Obj::None
+        }
+        "inverse" if e.is_Pow() => {
+            args.bind(["argindex"], 0);
+            if e.args()[0].is_cls(C::Exp1) {
+                super::routes::class_named(C::Log)
+            } else {
+                Obj::None
+            }
         }
         "inverse" => {
             let [i] = args.bind(["argindex"], 0);

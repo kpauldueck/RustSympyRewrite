@@ -2518,7 +2518,12 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 true => (m.rows(), m.cols()),
                 false => (m.cols(), m.rows()),
             };
-            let (i, f) = (a2idx(&required(i), lines), required(f));
+            let (i, f) = (required(i), required(f));
+            if matches!(&i, Obj::Expr(e) if !e.is_number()) && !f.callable() {
+                // (self[i, j] is a MatrixElement)
+                type_error(format!("'{}' object is not callable", type_name(&f)));
+            }
+            let i = a2idx(&i, lines);
             for k in 0..n {
                 let (r, c) = if by_row { (i, k) } else { (k, i) };
                 let old = Obj::Expr(mutable().borrow().get(r, c));

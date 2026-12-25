@@ -150,7 +150,8 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
             None if path.starts_with("sympy.strategies.") && name == "basic_fns" => {
                 super::strategies::basic_fns()
             }
-            None => not_ported(path),
+            None => super::pyrun::library::python_object(&path)
+                .unwrap_or_else(|| not_ported(format!("{module}.{name}"))),
         },
         "." => {
             let path = at(rest);
@@ -189,6 +190,9 @@ fn own_text(path: &str) -> Option<&'static str> {
         "sympy.strategies.util.expr_fns" => {
             "sympy.strategies.util.assoc(sympy.strategies.util.basic_fns, 'new', \
              lambda op, *args: op(*args))"
+        }
+        "sympy.core.assumptions._assume_rules" => {
+            "sympy.core.assumptions._load_pre_generated_assumption_rules()"
         }
         _ => return None,
     })
@@ -366,7 +370,7 @@ pub(super) fn module(path: &str) -> Obj {
 }
 
 /// `from module import name`.
-pub(super) fn import_from(module: &str, name: &str) -> Obj {
+pub fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }

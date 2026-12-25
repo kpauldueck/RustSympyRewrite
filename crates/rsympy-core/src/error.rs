@@ -39,6 +39,8 @@ pub enum ErrorKind {
     TokenError,
     /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
     UnicodeDecodeError,
+    /// `UnicodeEncodeError` (a `ValueError` subclass, through `UnicodeError`).
+    UnicodeEncodeError,
     SympifyError,
     /// `sympy.integrals.meijerint._CoeffExpValueError` (a `ValueError`
     /// subclass).
@@ -240,6 +242,7 @@ impl ErrorKind {
         ErrorKind::TabError,
         ErrorKind::TokenError,
         ErrorKind::UnicodeDecodeError,
+        ErrorKind::UnicodeEncodeError,
         ErrorKind::SympifyError,
         ErrorKind::CoeffExpValueError,
         ErrorKind::PrecisionExhausted,
@@ -418,6 +421,7 @@ impl ErrorKind {
             ErrorKind::TabError => "TabError",
             ErrorKind::TokenError => "TokenError",
             ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
+            ErrorKind::UnicodeEncodeError => "UnicodeEncodeError",
             ErrorKind::SympifyError => "SympifyError",
             ErrorKind::CoeffExpValueError => "_CoeffExpValueError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
@@ -551,6 +555,7 @@ impl ErrorKind {
                     | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
+                    | (ErrorKind::UnicodeEncodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
                     | (
                         ErrorKind::SymPyDeprecationWarning,

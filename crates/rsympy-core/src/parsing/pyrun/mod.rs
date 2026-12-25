@@ -37,6 +37,7 @@ pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_m
 pub use values::value as python_value;
 
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -575,7 +576,7 @@ pub struct Function {
     body: Body,
     /// Where it was defined.
     outer: Rc<Scope>,
-    locals: Vec<String>,
+    locals: Rc<Vec<String>>,
     generator: bool,
     /// The default values: of the last positional parameters, and of
     /// keyword-only ones by name.
@@ -594,12 +595,17 @@ impl Function {
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
-        self.outer.names.borrow().clone()
+        self.outer.names.borrow().list.clone()
     }
 
     /// `f.__code__.co_argcount`.
     pub(crate) fn argument_count(&self) -> usize {
         self.params.names.len()
+    }
+
+    /// Whether [`Self::captured`] gives anything.
+    pub fn has_captured(&self) -> bool {
+        !self.outer.names.borrow().list.is_empty()
     }
 
     /// `f.name = value`.
@@ -713,7 +719,7 @@ impl Function {
     /// The names that the code looks up outside of it, sorted.
     pub fn open_names(&self) -> Vec<String> {
         let mut open = Open {
-            bound: vec![self.locals.clone()],
+            bound: vec![self.locals.to_vec()],
             found: std::collections::BTreeSet::new(),
         };
         match &self.body {
@@ -789,13 +795,44 @@ enum ScopeKind {
     Eval,
 }
 
+/// Names and their values, in the order in which they were first set.
+#[derive(Default)]
+struct Variables {
+    list: Vec<(String, Obj)>,
+    /// Where they are, once there are many.
+    index: OnceCell<HashMap<String, usize>>,
+}
+
+impl Variables {
+    const MANY: usize = 16;
+
+    fn position(&self, name: &str) -> Option<usize> {
+        if self.list.len() < Self::MANY {
+            return self.list.iter().position(|(n, _)| n == name);
+        }
+        let index = self.index.get_or_init(|| {
+            let names = self.list.iter().enumerate();
+            names.map(|(i, (n, _))| (n.clone(), i)).collect()
+        });
+        index.get(name).copied()
+    }
+
+    /// Adds a name that is not there.
+    fn push(&mut self, name: &str, value: Obj) {
+        if let Some(index) = self.index.get_mut() {
+            index.insert(name.to_string(), self.list.len());
+        }
+        self.list.push((name.to_string(), value));
+    }
+}
+
 /// The names of a running function, class body or module.
 pub struct Scope {
     kind: ScopeKind,
-    names: RefCell<Vec<(String, Obj)>>,
+    names: RefCell<Variables>,
     outer: Option<Rc<Scope>>,
     /// The names that code of this scope assigns.
-    locals: Vec<String>,
+    locals: Rc<Vec<String>>,
     /// In a class body: the class, once it is made.
     class: RefCell<Option<Rc<PyClass>>>,
     /// Where `eval` runs: its scope has the locals, the module's the globals.
@@ -855,7 +892,7 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
-    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Vec<String>) -> Rc<Scope> {
+    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<String>>) -> Rc<Scope> {
         Rc::new(Scope {
             kind,
             names: RefCell::default(),
@@ -874,7 +911,7 @@ impl Scope {
             kind,
             names: RefCell::default(),
             outer,
-            locals: vec![],
+            locals: Rc::default(),
             class: RefCell::default(),
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
@@ -884,9 +921,26 @@ impl Scope {
     }
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
-        let s = Scope::new(ScopeKind::Module, None, vec![]);
-        *s.names.borrow_mut() = names;
+        let s = Scope::new(ScopeKind::Module, None, Rc::default());
+        s.names.borrow_mut().list = names;
         s
+    }
+
+    /// `__name__` as code in this scope sees it. (`exec` without that name
+    /// among its globals finds the one of `builtins`.)
+    fn module_name(&self) -> Option<Rc<str>> {
+        let mut scope = self;
+        while let Some(outer) = &scope.outer {
+            scope = outer;
+        }
+        if scope.kind != ScopeKind::Module || scope.names_of_eval.is_some() {
+            return None;
+        }
+        match scope.own("__name__") {
+            Some(Obj::Str(name)) => Some(name),
+            Some(_) => None,
+            None => Some("builtins".into()),
+        }
     }
 
     fn own(&self, name: &str) -> Option<Obj> {
@@ -902,9 +956,8 @@ impl Scope {
 
     fn set_here(&self, name: &str) -> Option<Obj> {
         let names = self.names.borrow();
-        let own = names.iter().find(|(n, _)| n == name);
-        match own {
-            Some((_, v)) => Some(v.clone()),
+        match names.position(name) {
+            Some(i) => Some(names.list[i].1.clone()),
             // (`parse_expr` puts `Max` and `Min` in the place of these two)
             None if self.star.get() && !matches!(name, "max" | "min") => {
                 namespace::default_global_obj(name)
@@ -915,16 +968,23 @@ impl Scope {
 
     fn set(&self, name: &str, value: Obj) {
         let mut names = self.names.borrow_mut();
-        match names.iter_mut().find(|(n, _)| n == name) {
-            Some(slot) => slot.1 = value,
-            None => names.push((name.to_string(), value)),
-        }
+        let old = match names.position(name) {
+            Some(i) => Some(std::mem::replace(&mut names.list[i].1, value)),
+            None => {
+                names.push(name, value);
+                None
+            }
+        };
+        // (what it held may look at the names when it goes)
+        drop(names);
+        drop(old);
     }
 
     fn remove(&self, name: &str) -> bool {
         let mut names = self.names.borrow_mut();
-        let at = names.iter().position(|(n, _)| n == name);
-        at.map(|i| names.remove(i)).is_some()
+        let at = names.position(name);
+        names.index.take();
+        at.map(|i| names.list.remove(i)).is_some()
     }
 
     /// The value of `name` in code of this scope.
@@ -1034,7 +1094,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         params,
         body,
         outer: scope.clone(),
-        locals,
+        locals: Rc::new(locals),
         generator: found.yields,
         defaults: RefCell::default(),
         keyword_defaults: RefCell::default(),
@@ -1085,7 +1145,7 @@ impl Open {
                 for d in args.children("defaults") {
                     self.node(&d);
                 }
-                self.bound.push(f.locals.clone());
+                self.bound.push(f.locals.to_vec());
                 self.node(&node.child("body"));
                 self.bound.pop();
                 return;
@@ -1279,7 +1339,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
                 f.name
             )),
         };
-        scope.set(name, v);
+        scope.names.borrow_mut().push(name, v);
     }
     let rest: Vec<Obj> = pos.collect();
     match &p.vararg {
@@ -1303,7 +1363,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
                 )),
             },
         };
-        scope.set(name, v);
+        scope.names.borrow_mut().push(name, v);
     }
     match &p.kwarg {
         Some(name) => {
@@ -1401,7 +1461,7 @@ fn run_text(source: &str, names: &SharedDict, statements: bool) -> Obj {
     for (name, o) in INJECTED.replace(before) {
         scope.set(&name, o);
     }
-    let after = scope.names.borrow().clone();
+    let after = scope.names.borrow().list.clone();
     let pairs = names;
     let mut names = names.borrow_mut();
     if scope.star.get() && !started {
@@ -1443,7 +1503,10 @@ pub struct Session {
 impl Default for Session {
     fn default() -> Session {
         Session {
-            code: Code(Scope::module(vec![])),
+            code: Code(Scope::module(vec![(
+                "__name__".into(),
+                Obj::str("__main__"),
+            )])),
             broken: vec![],
         }
     }
@@ -1607,7 +1670,7 @@ impl Names for Code {
     fn change(&mut self, id: &str, value: Obj) -> bool {
         let mut at = Some(self.0.clone());
         while let Some(s) = at {
-            if s.names.borrow().iter().any(|(n, _)| n == id) {
+            if s.names.borrow().position(id).is_some() {
                 s.set(id, value);
                 return true;
             }
@@ -1623,7 +1686,7 @@ impl Names for Code {
         let mut first = None;
         while let Some(s) = at {
             if s.kind == ScopeKind::Function && first.is_none() {
-                first = Some(s.names.borrow().first()?.1.clone());
+                first = Some(s.names.borrow().list.first()?.1.clone());
             }
             if s.kind == ScopeKind::Class {
                 let class = s.class.borrow().clone()?;
@@ -1729,7 +1792,7 @@ impl Code {
     }
 
     fn comprehend(&mut self, kind: ScopeKind, generators: &[N]) -> Comprehension {
-        let scope = Scope::new(kind, Some(self.0.clone()), vec![]);
+        let scope = Scope::new(kind, Some(self.0.clone()), Rc::default());
         // (the first iterable is evaluated at once, outside)
         let first = self.eval(&generators[0].borrow().child("iter"));
         Comprehension {
@@ -1770,16 +1833,32 @@ impl Code {
         Flow::Next
     }
 
+    /// [`Self::block`] for the statements in a field.
+    fn block_of(&mut self, body: &V) -> Flow {
+        for s in body.list().iter().filter_map(V::node) {
+            match self.statement(s) {
+                Flow::Next => {}
+                end => return end,
+            }
+        }
+        Flow::Next
+    }
+
     fn statement(&mut self, n: &N) -> Flow {
         let node = n.borrow();
         match node.kind {
             Kind::ExprStmt => {
-                self.eval(&node.child("value"));
+                self.eval(node.node_at(0, "value"));
             }
             Kind::Assign => {
-                let v = self.eval(&node.child("value"));
-                for t in node.children("targets") {
-                    self.assign(&t, v.clone());
+                let v = self.eval(node.node_at(1, "value"));
+                match node.at(0, "targets").list() {
+                    [V::Node(t)] => self.assign(t, v),
+                    all => {
+                        for t in all.iter().filter_map(V::node) {
+                            self.assign(t, v.clone());
+                        }
+                    }
                 }
             }
             Kind::AnnAssign => {
@@ -1790,8 +1869,11 @@ impl Code {
             }
             Kind::AugAssign => self.augmented(n),
             Kind::If => {
-                let test = self.eval(&node.child("test")).truthy();
-                return self.block(&node.children(if test { "body" } else { "orelse" }));
+                let test = self.eval(node.node_at(0, "test")).truthy();
+                return self.block_of(match test {
+                    true => node.at(1, "body"),
+                    false => node.at(2, "orelse"),
+                });
             }
             Kind::While => {
                 let (test, body) = (node.child("test"), node.children("body"));
@@ -1858,6 +1940,7 @@ impl Code {
                 for a in node.children("names") {
                     let a = a.borrow();
                     let path = a.get("name").str().expect("a name");
+                    crate::ctx::note_import(path);
                     let module = modules::module(path);
                     match a.get("asname").str() {
                         Some(name) => self.assign_name(name, module),
@@ -1873,6 +1956,7 @@ impl Code {
                 let Some(module) = node.get("module").str() else {
                     not_ported("a relative import");
                 };
+                crate::ctx::note_import(module);
                 for a in node.children("names") {
                     let a = a.borrow();
                     match a.get("name").str().expect("a name") {
@@ -1913,9 +1997,13 @@ impl Code {
     }
 
     fn assign_name(&mut self, name: &str, v: Obj) {
+        if self.0.kind != ScopeKind::Function || self.0.locals.iter().any(|l| l == name) {
+            self.0.set(name, v);
+            return;
+        }
         let mut scope = self.0.clone();
-        if scope.kind == ScopeKind::Function && !scope.locals.iter().any(|l| l == name) {
-            // `nonlocal` or `global`
+        // `nonlocal` or `global`
+        {
             loop {
                 let Some(outer) = scope.outer.clone() else {
                     break;
@@ -1932,7 +2020,7 @@ impl Code {
     fn assign(&mut self, target: &N, v: Obj) {
         let node = target.borrow();
         match node.kind {
-            Kind::Name => self.assign_name(node.get("id").str().expect("Name.id"), v),
+            Kind::Name => self.assign_name(node.at(0, "id").str().expect("Name.id"), v),
             Kind::Tuple | Kind::List => {
                 let targets = node.children("elts");
                 let star = targets.iter().position(|t| ast::kind(t) == Kind::Starred);
@@ -1993,8 +2081,8 @@ impl Code {
 
     fn augmented(&mut self, n: &N) {
         let node = n.borrow();
-        let op = ast::kind(&node.child("op"));
-        let target = node.child("target");
+        let op = ast::kind(node.node_at(1, "op"));
+        let target = node.node_at(0, "target").clone();
         // the object and index of the target are evaluated once
         let place = target.borrow();
         let place = match place.kind {
@@ -2048,7 +2136,7 @@ impl Code {
     }
 
     fn eval_name(&mut self, n: &N) -> Obj {
-        self.name(n.borrow().get("id").str().expect("Name.id"))
+        self.name(n.borrow().at(0, "id").str().expect("Name.id"))
     }
 
     fn delete(&mut self, target: &N) {
@@ -2621,8 +2709,9 @@ impl Iterator for Comprehension {
             // each round has names of its own for the functions made in it?
             // No: Python's comprehension has one scope for all rounds.
             let mut code = Code(self.scope.clone());
-            code.assign(&g.child("target"), x);
-            if !g.children("ifs").iter().all(|c| code.eval(c).truthy()) {
+            code.assign(g.node_at(0, "target"), x);
+            let mut ifs = g.at(2, "ifs").list().iter().filter_map(V::node);
+            if !ifs.all(|c| code.eval(c).truthy()) {
                 continue;
             }
             match self.generators.get(level) {
