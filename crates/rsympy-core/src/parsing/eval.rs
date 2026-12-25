@@ -1656,6 +1656,15 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 
 /// `a is b`, where that can be told.
 pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
+    if super::members::is_held(a) || super::members::is_held(b) {
+        // (its own comparison only knows whether it is the same attribute)
+        let (held, other) = if super::members::is_held(a) {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        return py_eq(held, other);
+    }
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),

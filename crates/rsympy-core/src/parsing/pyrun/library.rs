@@ -373,7 +373,14 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
             include_str!("meijerint.py")
         }
         "sympy.utilities.memoization" => OBJECTS,
-        "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
+        "sympy.parsing.sympy_parser" if matches!(name, "ParenthesisGroup" | "AppliedFunction") => {
+            OBJECTS
+        }
+        "sympy.utilities.decorator"
+            if matches!(name, "deprecated" | "no_attrs_in_subclass" | "public") =>
+        {
+            OBJECTS
+        }
         _ => return None,
     };
     let there = |kind| {

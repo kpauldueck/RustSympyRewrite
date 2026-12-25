@@ -144,7 +144,7 @@ pub(super) fn path_of(o: &Obj) -> Option<String> {
         Obj::Ring(_) => "sympy.polys.rings.PolyRing".to_string(),
         Obj::Field(_) => "sympy.polys.fields.FracField".to_string(),
         Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
-        Obj::Py(p) => p.class().to_string(),
+        Obj::Py(p) if !is_held(o) => p.class().to_string(),
         Obj::Order(o) => order_path(o)?,
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
             "sympy.core.singleton.SingletonRegistry".to_string()
@@ -211,7 +211,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         });
     }
     let class = row(&path_of(o)?)?;
-    let set = match o {
+    let set = || match o {
         Obj::Inst(i) => i.find(name).is_some(),
         Obj::Expr(e) => is_basic_slot(e, name),
         _ => false,
@@ -219,9 +219,9 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
     Some(match lookup(class, name) {
         Some(Found::Plain | Found::Method | Found::Data) => true,
         Some(_) if safe => true,
-        Some(Found::Slot) if set => true,
+        Some(Found::Slot) if set() => true,
         Some(_) => readable(o, name),
-        None if set => true,
+        None if set() => true,
         None if lookup(class, "__getattr__").is_some() => readable(o, name),
         // (a name of this kind is a class's, not an object's)
         None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => readable(o, name),
@@ -243,7 +243,7 @@ struct Held {
 
 impl PyObject for Held {
     fn class(&self) -> &'static str {
-        "builtins.object"
+        not_ported(format!("the attribute {} of a class", self.name))
     }
 
     fn as_any(&self) -> &dyn Any {

@@ -56,6 +56,7 @@ fn coefficients(o: &Obj) -> DefaultDict {
             Some(d) => DefaultDict::new(d.0.borrow().to_vec()),
             None => not_ported("coefficients from this object"),
         },
+        Obj::Inst(i) if i.is("collections.defaultdict") => coefficients(&i.base()),
         o if let Some(Obj::Dict(d)) = python_value(o) => DefaultDict::new(d.borrow().to_vec()),
         o => not_ported(format!("coefficients from a {}", type_name(o))),
     }

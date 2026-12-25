@@ -637,6 +637,12 @@ impl Function {
         self.set_attribute("__wrapped__", wrapped.clone());
     }
 
+    /// `f.__globals__`.
+    fn globals(&self) -> Obj {
+        globals(&self.outer)
+            .unwrap_or_else(|| not_ported("the attribute __globals__ of this function"))
+    }
+
     /// `f.__dict__[name]`, or a `f.__doc__` that was set.
     pub fn attribute(&self, name: &str) -> Option<Obj> {
         let all = self.attributes.borrow();
@@ -650,30 +656,7 @@ impl Function {
         let Body::Block(body) = &self.body else {
             return None;
         };
-        let first = body.first()?.borrow();
-        if first.kind != Kind::ExprStmt {
-            return None;
-        }
-        let value = first.child("value");
-        let value = value.borrow();
-        if value.kind != Kind::Constant {
-            return None;
-        }
-        let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
-            return None;
-        };
-        let margin = (text.split('\n').skip(1))
-            .filter(|l| !l.trim_start_matches(' ').is_empty())
-            .map(|l| l.len() - l.trim_start_matches(' ').len())
-            .min()
-            .unwrap_or(0);
-        let mut lines = text.split('\n');
-        let mut out = lines.next()?.trim_start_matches(' ').to_string();
-        for l in lines {
-            out.push('\n');
-            out.push_str(l.get(margin..).unwrap_or(""));
-        }
-        Some(out)
+        docstring(body)
     }
 
     /// How many positional arguments it needs and how many more it takes;
@@ -843,6 +826,15 @@ pub struct Scope {
 /// `globals()` of the code of a module.
 struct Globals(Rc<Scope>);
 
+/// `globals()` of code in this scope, if its module is known.
+fn globals(mut scope: &Rc<Scope>) -> Option<Obj> {
+    while let Some(outer) = &scope.outer {
+        scope = outer;
+    }
+    let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
+    known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+}
+
 impl super::ext::PyObject for Globals {
     fn class(&self) -> &'static str {
         "builtins.dict"
@@ -936,6 +928,7 @@ impl Scope {
             return None;
         }
         match scope.own("__name__") {
+            Some(Obj::Str(name)) if name.is_empty() => not_ported("the module of this class"),
             Some(Obj::Str(name)) => Some(name),
             Some(_) => None,
             None => Some("builtins".into()),
@@ -1046,6 +1039,35 @@ pub fn function(source: &str, captured: Vec<(String, Obj)>) -> Rc<Function> {
         }
         _ => not_ported("a Python function with this source"),
     }
+}
+
+/// The docstring of a function or class with this body, as the compiler
+/// keeps it: without the spaces that all lines after the first start with.
+fn docstring(body: &[N]) -> Option<String> {
+    let first = body.first()?.borrow();
+    if first.kind != Kind::ExprStmt {
+        return None;
+    }
+    let value = first.child("value");
+    let value = value.borrow();
+    if value.kind != Kind::Constant {
+        return None;
+    }
+    let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
+        return None;
+    };
+    let margin = (text.split('\n').skip(1))
+        .filter(|l| !l.trim_start_matches(' ').is_empty())
+        .map(|l| l.len() - l.trim_start_matches(' ').len())
+        .min()
+        .unwrap_or(0);
+    let mut lines = text.split('\n');
+    let mut out = lines.next()?.trim_start_matches(' ').to_string();
+    for l in lines {
+        out.push('\n');
+        out.push_str(l.get(margin..).unwrap_or(""));
+    }
+    Some(out)
 }
 
 /// The function of a `FunctionDef` or `Lambda` node, without its default
@@ -1639,12 +1661,7 @@ impl Names for Code {
     }
 
     fn globals(&mut self) -> Option<Obj> {
-        let mut scope = &self.0;
-        while let Some(outer) = &scope.outer {
-            scope = outer;
-        }
-        let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
-        known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+        globals(&self.0)
     }
 
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {

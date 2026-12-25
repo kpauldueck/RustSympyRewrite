@@ -1613,7 +1613,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             match crate::error::catch(|| protocol::getattr(i, attribute)) {
                 Ok(_) => true,
                 Err(e) if e.kind == ErrorKind::AttributeError => false,
-                Err(e) => crate::error::reraise(e),
+                Err(e) => super::members::hasattr(&args.pos[0], attribute)
+                    .unwrap_or_else(|| crate::error::reraise(e)),
             },
         ));
     }
@@ -2063,6 +2064,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
             [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
+            [Obj::Lambda(_), Obj::Str(name)] if &**name == "__mro__" => Obj::Bool(false),
             [Obj::Inst(i), Obj::Str(name)]
                 if &**name == "__call__"
                     && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>

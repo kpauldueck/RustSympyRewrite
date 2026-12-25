@@ -211,3 +211,61 @@ def deprecated(message, *, deprecated_since_version,
     return deprecated_decorator
 
 
+# sympy.utilities.decorator
+class no_attrs_in_subclass:
+    def __init__(self, cls, f):
+        self.cls = cls
+        self.f = f
+
+    def __get__(self, instance, owner=None):
+        if owner == self.cls:
+            if hasattr(self.f, '__get__'):
+                return self.f.__get__(instance, owner)
+            return self.f
+        raise AttributeError
+
+
+# sympy.utilities.decorator
+def public(obj):
+    if hasattr(obj, "__globals__"):  # (a function)
+        ns = obj.__globals__
+        name = obj.__name__
+    elif isinstance(obj, (type(type), type)):
+        import sys
+        ns = sys.modules[obj.__module__].__dict__
+        name = obj.__name__
+    else:
+        raise TypeError("expected a function or a class, got %s" % obj)
+
+    if "__all__" not in ns:
+        ns["__all__"] = [name]
+    else:
+        ns["__all__"].append(name)
+
+    return obj
+
+
+# sympy.parsing.sympy_parser
+class ParenthesisGroup(list):
+    """List of tokens representing an expression in parentheses."""
+
+
+# sympy.parsing.sympy_parser
+class AppliedFunction:
+    def __init__(self, function, args, exponent=None):
+        if exponent is None:
+            exponent = []
+        self.function = function
+        self.args = args
+        self.exponent = exponent
+        self.items = ['function', 'args', 'exponent']
+
+    def expand(self):
+        return [self.function, *self.args]
+
+    def __getitem__(self, index):
+        return getattr(self, self.items[index])
+
+    def __repr__(self):
+        return "AppliedFunction(%s, %s, %s)" % (self.function, self.args,
+                                                self.exponent)
