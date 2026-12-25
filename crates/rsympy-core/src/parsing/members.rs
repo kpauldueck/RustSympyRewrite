@@ -197,7 +197,9 @@ pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
     if let Some(f) = overridden(path, name, o) {
         return super::dispatch::call(&f, vec![o.clone()], vec![]);
     }
-    if !part && (of.is_none() || of != owner(path, name)) {
+    // (an array knows no path)
+    let same = path.rsplit('.').next() == Some(&*type_name(o));
+    if !part && !same && (of.is_none() || of != owner(path, name)) {
         not_ported(format!("{path}.{name}.fget of a {}", type_name(o)));
     }
     getattr(o, name)
@@ -543,7 +545,12 @@ pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "_reciprocal_of" | "_density" | "_free_indices" | "_rot_order" | "from_iterable"
+        "_reciprocal_of"
+            | "_density"
+            | "_free_indices"
+            | "_rot_order"
+            | "from_iterable"
+            | "_op_priority"
     ) {
         return None;
     }
@@ -575,6 +582,27 @@ pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
                 vec![density],
                 vec![],
             ))
+        }
+        "_op_priority" if matches!(o, Obj::Expr(_)) => {
+            let value = match owner(&path_of(o)?, name)? {
+                "sympy.logic.boolalg.Boolean" => return Some(Obj::Int(11.into())),
+                "sympy.series.sequences.SeqBase" => return Some(Obj::Int(15.into())),
+                "sympy.core.expr.Expr" => 10.0,
+                "sympy.polys.polytools.Poly" => 10.001,
+                "sympy.matrices.expressions.matexpr.MatrixExpr"
+                | "sympy.sets.setexpr.SetExpr"
+                | "sympy.calculus.accumulationbounds.AccumulationBounds"
+                | "sympy.tensor.array.ndim_array.ImmutableNDimArray"
+                | "sympy.algebras.quaternion.Quaternion" => 11.0,
+                "sympy.vector.vector.Vector" | "sympy.tensor.tensor.TensExpr" => 12.0,
+                "sympy.vector.vector.VectorZero" => 12.1,
+                "sympy.vector.dyadic.DyadicZero" => 13.1,
+                "sympy.physics.units.dimensions.Dimension"
+                | "sympy.physics.units.prefixes.Prefix"
+                | "sympy.vector.dyadic.Dyadic" => 13.0,
+                _ => return None,
+            };
+            Some(Obj::Float(value))
         }
         "_rot_order" => match o {
             Obj::Expr(e) if e.info().path.starts_with("sympy.vector.orienters.") => {

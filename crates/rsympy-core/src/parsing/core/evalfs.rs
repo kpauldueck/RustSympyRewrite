@@ -93,7 +93,7 @@ fn options(o: Option<Obj>) -> Options {
                         subs = Some(d.borrow().iter().map(pair).collect());
                     }
                     // (`verbose` is read nowhere)
-                    (Obj::Str(k), _) if &**k == "verbose" => {}
+                    (Obj::Str(k), _) if matches!(&**k, "verbose" | "_cache") => {}
                     _ => not_ported("these options of evalf"),
                 }
             }

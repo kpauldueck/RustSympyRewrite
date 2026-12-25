@@ -14393,7 +14393,8 @@
 "do pass\nfunction sympy.multipledispatch.core.dispatch as dispatch\ndispatch(int, namespace={})(lambda v: v + 1)(2)"
 ],
 "sympy.multipledispatch.core.ismethod": [
-"function sympy.multipledispatch.core.ismethod as ismethod\nismethod(Poly(x**2 - 1, x))"
+"do pass\nfunction sympy.multipledispatch.core.ismethod as ismethod\nismethod(lambda self, a: a)",
+"do pass\nfunction sympy.multipledispatch.core.ismethod as ismethod\nismethod(lambda a: a)"
 ],
 "sympy.multipledispatch.dispatcher.Dispatcher": [
 "class sympy.multipledispatch.dispatcher.Dispatcher as Dispatcher\ndo f = Dispatcher('f')\ndo f.add((int,), lambda e: e + 1)\nf(3)"
@@ -24259,7 +24260,7 @@
 "class sympy.polys.domains.old_polynomialring.GlobalPolynomialRing as GlobalPolynomialRing\nfunction sympy.grevlex as grevlex\nint 2 as int_2\n(GlobalPolynomialRing(QQ, Symbol('x'), order=grevlex)).free_module(int_2)"
 ],
 "sympy.polys.domains.old_polynomialring.PolynomialRingBase.from_AlgebraicField": [
-"class sympy.polys.domains.old_polynomialring.GeneralizedPolynomialRing as GeneralizedPolynomialRing\nint 2 as int_2\nint 3 as int_3\n(GeneralizedPolynomialRing(QQ.algebraic_field(sqrt(int_2)), (x, y), [x, y])).from_AlgebraicField(int_3, ZZ)"
+"sympy QQ as QQ\nfunction sympy.external.ntheory.sqrt as sqrt\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo K = QQ.algebraic_field(sqrt(2))\nstr(K.old_poly_ring(x).from_AlgebraicField(K(3), K))"
 ],
 "sympy.polys.domains.old_polynomialring.PolynomialRingBase.from_GlobalPolynomialRing": [
 "class builtins.str as str\nclass sympy.polys.domains.old_polynomialring.GlobalPolynomialRing as GlobalPolynomialRing\nfunction sympy.grevlex as grevlex\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nstr((GlobalPolynomialRing(QQ, Symbol('x'), order=grevlex)).from_GlobalPolynomialRing(DMP([], QQ, int_0), GlobalPolynomialRing(QQ, Symbol('x'), order=grevlex)))",
@@ -32920,7 +32921,8 @@
 "function sympy.simplify.hyperexpand.try_polynomial as try_polynomial\nclass sympy.simplify.hyperexpand.Hyper_Function as Hyper_Function\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\ntry_polynomial(Hyper_Function([-int_2, int_1], [int_3]), x)"
 ],
 "sympy.simplify.hyperexpand.try_shifted_sum": [
-"function sympy.simplify.hyperexpand.try_shifted_sum as try_shifted_sum\nclass sympy.simplify.hyperexpand.G_Function as G_Function\nfunction sympy.simplify.hyperexpand.reduce_order_meijer as reduce_order_meijer\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\nint 6 as int_6\nint 7 as int_7\nint 0 as int_0\nclass sympy.simplify.hyperexpand.Hyper_Function as Hyper_Function\nfunction sympy.simplify.hyperexpand.reduce_order as reduce_order\nint 1 as int_1\ntry_shifted_sum(reduce_order_meijer(G_Function([int_3, int_4], [int_5, int_6], [int_7, int_5], [int_5, int_3]))[int_0], (reduce_order(Hyper_Function((int_1,), (int_1,))))[0])"
+"function sympy.simplify.hyperexpand.try_shifted_sum as try_shifted_sum\nclass sympy.simplify.hyperexpand.Hyper_Function as Hyper_Function\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\ntry_shifted_sum(Hyper_Function((int_2, Rational(int_1, int_2)), (int_3, int_4)), x)[int_0]",
+"function sympy.simplify.hyperexpand.try_shifted_sum as try_shifted_sum\nclass sympy.simplify.hyperexpand.Hyper_Function as Hyper_Function\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\ntry_shifted_sum(Hyper_Function((int_2, Rational(int_1, int_2)), (int_3, int_4)), x)[int_2]"
 ],
 "sympy.simplify.powsimp.powdenest": [
 "int 2 as int_2\npowdenest(sqrt(Symbol('x') ** int_2))",
