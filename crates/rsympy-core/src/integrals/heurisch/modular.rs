@@ -94,7 +94,7 @@ impl Field {
             if gcd(rest, order) != 1
                 || [3, 5, 7, 11, 13]
                     .iter()
-                    .any(|q| (order * rest + 1) % q == 0)
+                    .any(|q| (order * rest + 1).is_multiple_of(*q))
             {
                 continue;
             }
@@ -233,7 +233,7 @@ impl Field {
         let part = self.pow(a, self.rest);
         let n = self.units.iter().position(|z| *z == part);
         let n = n.ok_or(Stop::Unlucky)? as u64;
-        if n % q != 0 {
+        if !n.is_multiple_of(q) {
             return Err(Stop::Unlucky);
         }
         let u = inverse_modulo(q, self.rest);
@@ -374,7 +374,7 @@ fn factors(n: &Int) -> Result<Vec<(u64, i64)>, Stop> {
             return Err(Stop::Unknown);
         }
         let mut times = 0;
-        while n % p == 0 {
+        while n.is_multiple_of(p) {
             n /= p;
             times += 1;
         }
