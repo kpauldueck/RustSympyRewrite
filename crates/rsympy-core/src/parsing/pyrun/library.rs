@@ -539,19 +539,42 @@ fn names(source: &'static str) -> Rc<HashSet<&'static str>> {
 
 /// The helpers that `oracle/gen_tables_sources.py` took from this module.
 fn helpers(module: &str) -> Option<&'static str> {
-    static MODULES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    let part = |i: usize| {
+        let end = MODULES.get(i + 1).map_or(SOURCES.len(), |end| *end);
         // (each part starts with `#: module` and goes up to the next)
-        let heads = SOURCES.match_indices("\n#: ").map(|(at, _)| at + 1);
-        let ends = heads.clone().chain([SOURCES.len()]);
-        let parts = [0].into_iter().chain(heads).zip(ends);
-        parts
-            .map(|(start, end)| {
-                let part = &SOURCES[start + 3..end];
-                part.split_at(part.find('\n').expect("a line"))
-            })
-            .collect()
+        let part = &SOURCES[MODULES[i] + 3..end];
+        part.split_at(part.find('\n').expect("a line"))
+    };
+    let at = MODULES.partition_point(|start| {
+        let name = SOURCES[start + 3..].split('\n').next();
+        name.is_some_and(|name| name < module)
     });
-    MODULES.get(module).copied()
+    (at < MODULES.len())
+        .then(|| part(at))
+        .filter(|(name, _)| *name == module)
+        .map(|(_, source)| source)
+}
+
+/// Where the part of each module starts in [`SOURCES`], in the order of their
+/// names. The compiler finds them, for a search costs the first call 0.7 ms.
+static MODULES: [usize; module_starts::<0>().1] = module_starts().0;
+
+/// The first `N` places where a line starts with `#: `, and how many there are.
+#[allow(long_running_const_eval)] // (0.3 MB of text)
+const fn module_starts<const N: usize>() -> ([usize; N], usize) {
+    let text = SOURCES.as_bytes();
+    let (mut starts, mut count, mut i) = ([0; N], 0, 0);
+    while i + 2 < text.len() {
+        let line = i == 0 || text[i - 1] == b'\n';
+        if line && text[i] == b'#' && text[i + 1] == b':' && text[i + 2] == b' ' {
+            if count < N {
+                starts[count] = i;
+            }
+            count += 1;
+        }
+        i += 1;
+    }
+    (starts, count)
 }
 
 /// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
@@ -891,4 +914,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.plotting.backends.base_backend.unset_show" => Obj::None,
         _ => return Err(args),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MODULES, SOURCES, helpers};
+
+    #[test]
+    fn helpers_of_every_module() {
+        let mut parts = SOURCES.split("\n#: ").map(|p| p.trim_start_matches("#: "));
+        assert_eq!(parts.clone().count(), MODULES.len());
+        assert!(parts.clone().is_sorted_by_key(|p| p.lines().next()));
+        assert!(parts.all(|p| {
+            let (name, source) = p.split_once('\n').unwrap();
+            helpers(name).unwrap().trim_end() == format!("\n{source}").trim_end()
+        }));
+        assert_eq!(helpers("sympy"), None);
+        assert_eq!(helpers("sympy.zzz"), None);
+    }
 }

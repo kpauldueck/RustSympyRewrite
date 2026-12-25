@@ -65,10 +65,8 @@ pub(crate) static AREA: Area = Area {
             let e = obj.as_expr()?;
             attribute(e, name).or_else(|| {
                 // a bound method of a class of the package
-                (e.info().area
-                    && METHODS.contains(&name)
-                    && e.info().own.binary_search(&name).is_ok())
-                .then(|| Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))))
+                (e.info().area && METHODS.contains(&name) && e.info().own().has(name))
+                    .then(|| Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))))
             })
         })
     },
@@ -965,8 +963,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         | C::Covariance
         | C::Moment
         | C::CentralMoment
-            if matches!(name, "evaluate_integral" | "evaluate_sum")
-                && e.info().own.binary_search(&name).is_ok() =>
+            if matches!(name, "evaluate_integral" | "evaluate_sum") && e.info().own().has(name) =>
         {
             args.bind::<0>([], 0);
             Ok(expr(symbolic_probability::evaluate_integral(e)))

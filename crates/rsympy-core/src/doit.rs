@@ -48,7 +48,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         return crate::tensor::array::expressions::doit(e, hints);
     }
     let deep = crate::derivative::is_deep(hints);
-    match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
+    match FUNCTION_INFO[e.cls() as usize].hook(Hook::Doit) {
         "Atom" => e.clone(),
         "Basic" if deep => e.func(args(e, hints)),
         "Basic" => e.clone(),

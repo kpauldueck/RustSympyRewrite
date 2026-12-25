@@ -413,7 +413,7 @@ pub(crate) fn py_from_obj(o: &P) -> Obj {
         P::UndefFunction(u) => Obj::UndefFunction(u.clone()),
         P::Other(o) => o.clone(),
         P::Class(c) => {
-            let path = crate::generated::CLASSES[*c as usize].mro[0];
+            let path = crate::generated::CLASSES[*c as usize].path;
             super::dispatch::object(path, true)
         }
     }

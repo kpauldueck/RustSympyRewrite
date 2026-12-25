@@ -13,7 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated_codeprinters::PRINT_NAMES;
+use crate::names::print_names;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
 use crate::printing::codeprinter::CodePrinter;
@@ -1134,7 +1134,7 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
             let o = super::pyrun::nodes::object(e).expect("it stands for one");
             class_names(&python_class(&o).expect("a class of Python code"))
         }
-        P::Expr(e) => list(PRINT_NAMES[e.cls() as usize]),
+        P::Expr(e) => (print_names(e.cls()).iter()).map(str::to_string).collect(),
         P::Bool(_) => list(&["bool", "int"]),
         P::Int(_) => list(&["int"]),
         P::Float(_) => list(&["float"]),
@@ -1181,13 +1181,12 @@ pub(crate) fn class_names(c: &Rc<PyClass>) -> Vec<String> {
         match &x {
             Obj::Run(p) => names.push(p.class().expect("a class").name.clone()),
             Obj::Entry(e) => {
-                let mro: &[&'static str] = match super::eval::basic_class(e) {
-                    Some(c) => crate::generated::CLASSES[c as usize].mro,
-                    None => &[],
-                };
-                match mro {
-                    [] => of_sympy.push(short(e.target)),
-                    mro => of_sympy.extend(mro.iter().map(|p| short(p))),
+                match super::eval::basic_class(e) {
+                    Some(c) => {
+                        let mro = crate::generated::CLASSES[c as usize].mro();
+                        of_sympy.extend(mro.iter().map(short));
+                    }
+                    None => of_sympy.push(short(e.target)),
                 }
                 // (what the classes without a row derive from)
                 match e.target {
