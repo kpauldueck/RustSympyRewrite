@@ -31,6 +31,10 @@ PROBLEMS = [
     # the order of solutions with roots whose generators are swapped for Dummys
     "nonlinsolve([x**2 + x*y + y**2 - 6, x**3 + y**3 - 9], x, y)",
     # starred arguments
+    "roots(iter([sqrt(5), x*y]), x)",
+    "roots((sqrt(5) + x*y).lseries(x), x)",
+    "integrate(oo**x, x)",
+    "Transpose()",
     "factorial(*[4])",
     "[*[1, 2], 3]",
     "Max(*(x, 2), *[1])",

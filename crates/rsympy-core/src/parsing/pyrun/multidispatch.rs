@@ -753,6 +753,7 @@ pub fn is_dispatcher_method(o: &Obj, name: &str) -> bool {
                 | "register"
                 | "reorder"
                 | "dispatch"
+                | "dispatch_iter"
                 | "resolve"
                 | "help"
                 | "_help"
@@ -790,6 +791,10 @@ pub(super) fn method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
         }
         _ if !given.kw.is_empty() => return None,
         "dispatch" => choose(d, &given.pos).unwrap_or(Obj::None),
+        "dispatch_iter" => {
+            let found = Obj::list(matching(d, &given.pos));
+            eval::call_global("iter", vec![found], vec![])
+        }
         "resolve" => match given.pos.as_slice() {
             [types] => {
                 crate::warnings::warn(
