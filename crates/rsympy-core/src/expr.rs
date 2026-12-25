@@ -501,15 +501,23 @@ impl Hash for WildFunctionData {
 }
 
 impl Node {
+    #[inline]
     fn args(&self) -> &[Expr] {
         match &self.args {
             Args::One(a) => a,
             Args::Two(a) => a,
             Args::Other(a) => a,
-            Args::Poly => match &self.data {
-                Data::Poly(p) => p.args(),
-                _ => unreachable!("only a Poly has these args"),
-            },
+            Args::Poly => self.poly_args(),
+        }
+    }
+
+    // (out of the way: `args` is read more than anything else)
+    #[cold]
+    #[inline(never)]
+    fn poly_args(&self) -> &[Expr] {
+        match &self.data {
+            Data::Poly(p) => p.args(),
+            _ => unreachable!("only a Poly has these args"),
         }
     }
 
@@ -650,6 +658,7 @@ impl Expr {
     }
 
     /// `self.args`.
+    #[inline]
     pub fn args(&self) -> &[Expr] {
         self.0.args()
     }
