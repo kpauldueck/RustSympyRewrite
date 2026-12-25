@@ -24,7 +24,7 @@ pub struct Expr(pub(crate) Arc<Node>);
 pub(crate) struct Node {
     pub(crate) cls: ClassId,
     pub(crate) data: Data,
-    pub(crate) args: Box<[Expr]>,
+    args: Args,
     hash: u64,
     pub(crate) facts: FactCell,
     /// The `is_commutative` slot attribute that `AssocOp._from_args` and
@@ -35,6 +35,34 @@ pub(crate) struct Node {
     pub(crate) commutative_slot: Option<Option<bool>>,
 }
 
+/// The args of a node: one or two, as most have, are in the node itself.
+enum Args {
+    One([Expr; 1]),
+    Two([Expr; 2]),
+    /// None at all, or more.
+    Other(Box<[Expr]>),
+}
+
+impl Args {
+    fn new(args: Vec<Expr>) -> Args {
+        match <[Expr; 2]>::try_from(args) {
+            Ok(two) => Args::Two(two),
+            Err(args) => match <[Expr; 1]>::try_from(args) {
+                Ok(one) => Args::One(one),
+                Err(args) => Args::Other(args.into_boxed_slice()),
+            },
+        }
+    }
+
+    fn get(&self) -> &[Expr] {
+        match self {
+            Args::One(a) => a,
+            Args::Two(a) => a,
+            Args::Other(a) => a,
+        }
+    }
+}
+
 /// The atomic part of a node's `_hashable_content`.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Data {
@@ -42,9 +70,9 @@ pub(crate) enum Data {
     /// `Integer.p` (also for `Zero`, `One`, `NegativeOne`).
     Int(Int),
     /// `Rational.p/q`, with `q > 1` (also for `Half`).
-    Rat(Rational),
+    Rat(Box<Rational>),
     /// `Float._mpf_` and `Float._prec`.
-    Float(Mpf, i64),
+    Float(Box<(Mpf, i64)>),
     Sym(Arc<SymbolData>),
     /// An undefined function's name, for `AppliedUndef` nodes.
     Undef(Arc<UndefData>),
@@ -474,6 +502,9 @@ impl Node {
     }
 }
 
+/// Every expression is made of these: what it costs is worth watching.
+const _: () = assert!(size_of::<Node>() <= 80);
+
 /// The class-level `default_assumptions` of each class, as a KB.
 static CLASS_DEFAULTS: LazyLock<[Kb; NUM_CLASSES]> = LazyLock::new(|| {
     std::array::from_fn(|i| {
@@ -545,7 +576,7 @@ impl Expr {
         Expr(Arc::new(Node {
             cls,
             data,
-            args: args.into_boxed_slice(),
+            args: Args::new(args),
             hash,
             facts: FactCell::new(kb),
             commutative_slot,
@@ -566,11 +597,11 @@ impl Expr {
 
     /// `self.args`.
     pub fn args(&self) -> &[Expr] {
-        &self.0.args
+        self.0.args.get()
     }
 
     pub fn arg(&self, i: usize) -> &Expr {
-        &self.0.args[i]
+        &self.0.args.get()[i]
     }
 
     /// `self.func(*args)`: rebuilds a node of the same class (and payload)
@@ -682,7 +713,7 @@ impl Expr {
     pub fn as_rational(&self) -> Option<Rational> {
         match &self.0.data {
             Data::Int(i) => Some(Rational::from_int(i.clone())),
-            Data::Rat(r) => Some(r.clone()),
+            Data::Rat(r) => Some((**r).clone()),
             _ => None,
         }
     }
@@ -708,7 +739,7 @@ impl Expr {
     /// `Float._mpf_` and `Float._prec`.
     pub fn as_float(&self) -> Option<(&Mpf, i64)> {
         match &self.0.data {
-            Data::Float(m, p) => Some((m, *p)),
+            Data::Float(f) => Some((&f.0, f.1)),
             _ => None,
         }
     }
@@ -951,11 +982,11 @@ impl PartialEq for Expr {
                     (Data::None, Data::Attrs(_)) | (Data::Attrs(_), Data::None)
                 ))
             && (matches!(a.data, Data::Subs(_) | Data::Root(_) | Data::RootSum(_))
-                || a.args == b.args
+                || a.args.get() == b.args.get()
                     && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
                         || a.facts.load().items(false) == b.facts.load().items(false))
                 || matches!(a.cls, ClassId::Polygon | ClassId::Triangle)
-                    && crate::geometry::polygon::same_ring(&a.args, &b.args)
+                    && crate::geometry::polygon::same_ring(a.args.get(), b.args.get())
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

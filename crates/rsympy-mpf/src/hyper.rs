@@ -169,7 +169,7 @@ pub fn hyp_summator(
                 pre = fdiv(&(&pre * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pre = &(&pre * a) >> wp as u64;
+                pre = pre.mul_shr(&a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pre = fdiv(&(&pre << wp as u64), b)?;
@@ -178,7 +178,7 @@ pub fn hyp_summator(
                 pim = fdiv(&(&pim * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pim = &(&pim * a) >> wp as u64;
+                pim = pim.mul_shr(&a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pim = fdiv(&(&pim << wp as u64), b)?;
@@ -199,8 +199,8 @@ pub fn hyp_summator(
                 pre = &nre >> wp as u64;
                 pim = &nim >> wp as u64;
             } else {
-                pre = fdiv(&(&(&pre * &zre) >> wp as u64), &div)?;
-                pim = fdiv(&(&(&pim * &zre) >> wp as u64), &div)?;
+                pre = fdiv(&(pre.mul_shr(&zre, wp as u64)), &div)?;
+                pim = fdiv(&(pim.mul_shr(&zre, wp as u64)), &div)?;
             }
             for (cre, cim) in &acomplex {
                 let nre = &(&pre * cre) - &(&pim * cim);
@@ -220,7 +220,7 @@ pub fn hyp_summator(
                 pre = fdiv(&(&pre * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pre = &(&pre * a) >> wp as u64;
+                pre = pre.mul_shr(&a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pre = fdiv(&(&pre << wp as u64), b)?;
@@ -228,7 +228,7 @@ pub fn hyp_summator(
             if has_multiplier {
                 pre = fdiv(&(&(&(&pre * &mul) * &zre) >> wp as u64), &div)?;
             } else {
-                pre = fdiv(&(&(&pre * &zre) >> wp as u64), &div)?;
+                pre = fdiv(&(pre.mul_shr(&zre, wp as u64)), &div)?;
             }
         }
 

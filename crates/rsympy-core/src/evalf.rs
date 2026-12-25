@@ -1603,9 +1603,78 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     }
 }
 
+/// An evaluation with the default options, and what it was asked for.
+struct Known {
+    x: Expr,
+    prec: i64,
+    maxprec: Option<i64>,
+    flags: u32,
+    result: Res,
+}
+
+/// How many evaluations are kept.
+const KNOWN: usize = 1 << 9;
+
+thread_local! {
+    /// The last evaluations, each at the place of its hash. A solution that
+    /// is put into its equation asks for the same radicals hundreds of times.
+    static LAST: std::cell::RefCell<Vec<Option<Known>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Forgets the values that are kept.
+pub(crate) fn clear() {
+    let old = LAST.take();
+    drop(old);
+}
+
 /// `evalf(x, prec, options)`: evaluates `x` to a binary precision of
 /// `prec`.
 pub fn evalf_(x: &Expr, prec: i64, options: &mut Options) -> Res {
+    let plain = options.subs.is_none()
+        && options.chop == Chop::No
+        && !options.strict
+        && !options.quadosc
+        && !x.args().is_empty()
+        && !crate::memo::paused();
+    if !plain {
+        return evaluate(x, prec, options);
+    }
+    let (maxprec, flags) = (options.maxprec, crate::memo::flags());
+    let at = (x.hash_value() ^ (prec as u64).wrapping_mul(0x9e37_79b9)) as usize % KNOWN;
+    let known = LAST.with_borrow(|t| {
+        let k = t.get(at)?.as_ref()?;
+        let found = k.prec == prec
+            && k.maxprec == maxprec
+            && k.flags == flags
+            && crate::memo::same(&k.x, x);
+        found.then(|| k.result.clone())
+    });
+    if let Some(r) = known {
+        return r;
+    }
+    let dummies = crate::ctx::dummy_count();
+    let result = evaluate(x, prec, options);
+    if options.maxprec == maxprec && dummies == crate::ctx::dummy_count() && !crate::memo::paused()
+    {
+        let new = Known {
+            x: x.clone(),
+            prec,
+            maxprec,
+            flags,
+            result: result.clone(),
+        };
+        let old = LAST.with_borrow_mut(|t| {
+            if t.is_empty() {
+                t.resize_with(KNOWN, || None);
+            }
+            t[at].replace(new)
+        });
+        drop(old);
+    }
+    result
+}
+
+fn evaluate(x: &Expr, prec: i64, options: &mut Options) -> Res {
     // (`evalf_table` has the types themselves, not what derives from them)
     let known = (x.python().is_none()).then(|| table(x, prec, options));
     let mut r = match known.flatten() {

@@ -72,6 +72,7 @@ thread_local! {
 pub(crate) fn clear() {
     let old = TABLE.take();
     drop(old);
+    crate::evalf::clear();
     PAUSED.set(false);
 }
 
@@ -86,12 +87,13 @@ pub(crate) fn note(data: &Data) {
     };
     if python && !PAUSED.replace(true) {
         TABLE.take();
+        crate::evalf::clear();
     }
 }
 
 /// Whether `a` and `b` cannot be told apart: the same node, or nodes of the
 /// same class, payload and args.
-fn same(a: &Expr, b: &Expr) -> bool {
+pub(crate) fn same(a: &Expr, b: &Expr) -> bool {
     a.ptr_eq(b)
         || a.hash_value() == b.hash_value()
             && a.cls() == b.cls()
@@ -103,7 +105,7 @@ fn same(a: &Expr, b: &Expr) -> bool {
                 }
                 (Data::Int(a), Data::Int(b)) => a == b,
                 (Data::Rat(a), Data::Rat(b)) => a == b,
-                (Data::Float(a, p), Data::Float(b, q)) => p == q && a == b,
+                (Data::Float(a), Data::Float(b)) => a == b,
                 (Data::Sym(a), Data::Sym(b)) => {
                     a.extra.is_none()
                         && b.extra.is_none()
@@ -126,17 +128,25 @@ impl Call {
     /// With the global parameters that the answer can depend on.
     fn code(self) -> u32 {
         let Call::New(cls) = self;
-        let flags = [
-            crate::ctx::evaluate(),
-            crate::ctx::distribute(),
-            crate::ctx::exp_is_pow(),
-            crate::ctx::divide_error(),
-            crate::ctx::adjoint_is_dagger(),
-        ];
-        flags
-            .iter()
-            .fold(u32::from(cls as u16), |n, f| n << 1 | u32::from(*f))
+        u32::from(cls as u16) << 5 | flags()
     }
+}
+
+/// The global parameters that an answer can depend on.
+pub(crate) fn flags() -> u32 {
+    let flags = [
+        crate::ctx::evaluate(),
+        crate::ctx::distribute(),
+        crate::ctx::exp_is_pow(),
+        crate::ctx::divide_error(),
+        crate::ctx::adjoint_is_dagger(),
+    ];
+    flags.iter().fold(0, |n, f| n << 1 | u32::from(*f))
+}
+
+/// Whether nothing may be kept, because of objects of Python classes.
+pub(crate) fn paused() -> bool {
+    PAUSED.get()
 }
 
 /// The value of `make(args)`, which is that of this call.

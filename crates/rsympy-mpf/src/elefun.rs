@@ -83,6 +83,12 @@ fn sh(a: &Int, n: i64) -> Int {
     a >> n as u64
 }
 
+/// `(a*b) >> n`, `n >= 0`.
+fn mul_sh(a: &Int, b: &Int, n: i64) -> Int {
+    assert!(n >= 0, "negative shift count");
+    a.mul_shr(b, n as u64)
+}
+
 fn shl(a: &Int, n: i64) -> Int {
     assert!(n >= 0, "negative shift count");
     a << check_shift(n)
@@ -368,14 +374,14 @@ pub fn agm_fixed(a: &Int, b: &Int, _prec: i64) -> Int {
 /// `log_agm(x, prec)`: `-log(x)` for `0 < x < 1` (Sasaki-Kanada).
 pub fn log_agm(x: &Int, prec: i64) -> Int {
     let one = shl(&Int::ONE, prec);
-    let x2 = sh(&(x * x), prec);
+    let x2 = mul_sh(&x, &x, prec);
     // Compute jtheta2(x)**2
     let mut s = x2.clone();
     let mut a = x2.clone();
     let mut b = x2.clone();
     while !a.is_zero() {
-        b = sh(&(&b * &x2), prec);
-        a = sh(&(&a * &b), prec);
+        b = mul_sh(&b, &x2, prec);
+        a = mul_sh(&a, &b, prec);
         s = &s + &a;
     }
     s = &s + &one;
@@ -386,12 +392,12 @@ pub fn log_agm(x: &Int, prec: i64) -> Int {
     let mut a = x.clone();
     let mut b = x.clone();
     while !a.is_zero() {
-        b = sh(&(&b * &x2), prec);
-        a = sh(&(&a * &b), prec);
+        b = mul_sh(&b, &x2, prec);
+        a = mul_sh(&a, &b, prec);
         t = &t + &a;
     }
     t = &one + &(&t << 1);
-    t = sh(&(&t * &t), prec);
+    t = mul_sh(&t, &t, prec);
     // Final formula
     let p = agm_fixed(&s, &t, prec);
     floordiv(&shl(&pi_fixed(prec), prec), &p)
@@ -410,20 +416,20 @@ pub fn log_taylor(x: &Int, prec: i64, r: i64) -> Int {
     if sign {
         v = -v;
     }
-    let v2 = sh(&(&v * &v), prec);
-    let v4 = sh(&(&v2 * &v2), prec);
+    let v2 = mul_sh(&v, &v, prec);
+    let v4 = mul_sh(&v2, &v2, prec);
     let mut s0 = v.clone();
     let mut s1 = floordiv(&v, &Int::from(3));
-    v = sh(&(&v * &v4), prec);
+    v = mul_sh(&v, &v4, prec);
     let mut k = 5i64;
     while !v.is_zero() {
         s0 = &s0 + &floordiv(&v, &Int::from(k));
         k += 2;
         s1 = &s1 + &floordiv(&v, &Int::from(k));
-        v = sh(&(&v * &v4), prec);
+        v = mul_sh(&v, &v4, prec);
         k += 2;
     }
-    s1 = sh(&(&s1 * &v2), prec);
+    s1 = mul_sh(&s1, &v2, prec);
     let s = shl(&(&s0 + &s1), 1 + r);
     if sign { -s } else { s }
 }
@@ -448,20 +454,20 @@ pub fn log_taylor_cached(x: &Int, prec: i64) -> Int {
     let log_a = sh(&log_a, dprec);
     let u = floordiv(&shl(&(x - &a), prec), &a);
     let mut v = floordiv(&shl(&u, prec), &(&shl(&Int::from(2), prec) + &u));
-    let v2 = sh(&(&v * &v), prec);
-    let v4 = sh(&(&v2 * &v2), prec);
+    let v2 = mul_sh(&v, &v, prec);
+    let v4 = mul_sh(&v2, &v2, prec);
     let mut s0 = v.clone();
     let mut s1 = floordiv(&v, &Int::from(3));
-    v = sh(&(&v * &v4), prec);
+    v = mul_sh(&v, &v4, prec);
     let mut k = 5i64;
     while !v.is_zero() {
         s0 = &s0 + &floordiv(&v, &Int::from(k));
         k += 2;
         s1 = &s1 + &floordiv(&v, &Int::from(k));
-        v = sh(&(&v * &v4), prec);
+        v = mul_sh(&v, &v4, prec);
         k += 2;
     }
-    s1 = sh(&(&s1 * &v2), prec);
+    s1 = mul_sh(&s1, &v2, prec);
     let s = &(&s0 + &s1) << 1;
     &log_a + &s
 }
@@ -605,7 +611,7 @@ pub fn atan_newton(x: &Int, prec: i64) -> Int {
         let tan = floordiv(&shl(&sin, wp), &cos);
         let a = floordiv(
             &shl(&(&tan - &rshift(x, prec - wp)), wp),
-            &(&shl(&Int::ONE, wp) + &sh(&(&tan * &tan), wp)),
+            &(&shl(&Int::ONE, wp) + &mul_sh(&tan, &tan, wp)),
         );
         r = &r - &a;
         prevp = wp;
@@ -637,22 +643,22 @@ pub fn atan_taylor(x: &Int, prec: i64) -> Int {
     let (a, atan_a) = atan_taylor_get_cached(&n, prec);
     let d = x - &a;
     let one = shl(&Int::ONE, prec);
-    let den = &(&sh(&(&a * &a), prec) + &sh(&(&a * &d), prec)) + &one;
+    let den = &(&mul_sh(&a, &a, prec) + &mul_sh(&a, &d, prec)) + &one;
     let mut v = floordiv(&shl(&d, prec), &den);
     let mut s0 = v.clone();
-    let v2 = sh(&(&v * &v), prec);
-    let v4 = sh(&(&v2 * &v2), prec);
+    let v2 = mul_sh(&v, &v, prec);
+    let v4 = mul_sh(&v2, &v2, prec);
     let mut s1 = floordiv(&v, &Int::from(3));
-    v = sh(&(&v * &v4), prec);
+    v = mul_sh(&v, &v4, prec);
     let mut k = 5i64;
     while !v.is_zero() {
         s0 = &s0 + &floordiv(&v, &Int::from(k));
         k += 2;
         s1 = &s1 + &floordiv(&v, &Int::from(k));
-        v = sh(&(&v * &v4), prec);
+        v = mul_sh(&v, &v4, prec);
         k += 2;
     }
-    s1 = sh(&(&s1 * &v2), prec);
+    s1 = mul_sh(&s1, &v2, prec);
     let s = &s0 - &s1;
     &atan_a + &s
 }
@@ -955,9 +961,9 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
     let one = shl(&Int::ONE, wp);
     let alt = typ == 2;
     let mut c = if prec < EXP_SERIES_U_CUTOFF {
-        let x2 = sh(&(&x * &x), wp);
+        let x2 = mul_sh(&x, &x, wp);
         let mut a = x2.clone();
-        let x4 = sh(&(&x2 * &x2), wp);
+        let x4 = mul_sh(&x2, &x2, wp);
         let mut s0 = Int::ZERO;
         let mut s1 = Int::ZERO;
         let mut k = 2i64;
@@ -968,9 +974,9 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
             a = floordiv(&a, &Int::from((k - 1) * k));
             s1 = &s1 + &a;
             k += 2;
-            a = sh(&(&a * &x4), wp);
+            a = mul_sh(&a, &x4, wp);
         }
-        s1 = sh(&(&x2 * &s1), wp);
+        s1 = mul_sh(&x2, &s1, wp);
         if alt {
             &(&s1 - &s0) + &one
         } else {
@@ -978,11 +984,11 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
         }
     } else {
         let u = (0.3 * pyf_pow(prec as f64, 0.35)) as i64;
-        let x2 = sh(&(&x * &x), wp);
+        let x2 = mul_sh(&x, &x, wp);
         let mut a = x2.clone();
         let mut xpowers = vec![one.clone(), x2.clone()];
         for _ in 1..u {
-            let next = sh(&(xpowers.last().expect("non-empty") * &x2), wp);
+            let next = mul_sh(xpowers.last().expect("non-empty"), &x2, wp);
             xpowers.push(next);
         }
         let mut sums = vec![Int::ZERO; u as usize];
@@ -997,10 +1003,10 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
                 }
                 k += 2;
             }
-            a = sh(&(&a * xpowers.last().expect("non-empty")), wp);
+            a = mul_sh(&a, xpowers.last().expect("non-empty"), wp);
         }
         for i in 1..u as usize {
-            sums[i] = sh(&(&sums[i] * &xpowers[i]), wp);
+            sums[i] = mul_sh(&sums[i], &xpowers[i], wp);
         }
         &sums.into_iter().fold(Int::ZERO, |acc, s| &acc + &s) + &one
     };
@@ -1008,14 +1014,14 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
         let s = isqrt_fast(&(&(&c * &c) - &shl(&one, wp)));
         let mut v = if sign == 1 { &c - &s } else { &c + &s };
         for _ in 0..r {
-            v = sh(&(&v * &v), wp);
+            v = mul_sh(&v, &v, wp);
         }
         ExpSeries::Exp(sh(&v, extra))
     } else {
         // Repeatedly apply the double-angle formula
         let pshift = wp - 1;
         for _ in 0..r {
-            c = &sh(&(&c * &c), pshift) - &one;
+            c = &mul_sh(&c, &c, pshift) - &one;
         }
         // With the abs, this is the same for sinh and sin
         let mut s = isqrt_fast(&(&shl(&one, wp) - &(&c * &c)).abs());
@@ -1050,7 +1056,7 @@ pub fn exp_basecase(x: &Int, prec: i64) -> Int {
     let mut s0 = shl(&Int::ONE, prec);
     let mut s1 = s0.clone();
     let mut k = 2i64;
-    let x2 = sh(&(x * x), prec);
+    let x2 = mul_sh(&x, &x, prec);
     let mut a = x2.clone();
     while !a.is_zero() {
         a = floordiv(&a, &Int::from(k));
@@ -1059,13 +1065,13 @@ pub fn exp_basecase(x: &Int, prec: i64) -> Int {
         a = floordiv(&a, &Int::from(k));
         s1 = &s1 + &a;
         k += 1;
-        a = sh(&(&a * &x2), prec);
+        a = mul_sh(&a, &x2, prec);
     }
-    s1 = sh(&(&s1 * x), prec);
+    s1 = mul_sh(&s1, &x, prec);
     let mut s = &s0 + &s1;
     let u = r;
     while r != 0 {
-        s = sh(&(&s * &s), prec);
+        s = mul_sh(&s, &s, prec);
         r -= 1;
     }
     sh(&s, u)
@@ -1108,16 +1114,16 @@ pub fn cos_sin_basecase(x: &Int, prec: i64) -> (Int, Int) {
     let mut cos = shl(&Int::ONE, prec);
     let mut sin = x.clone();
     let mut k = 2i64;
-    let mut a = -sh(&(&x * &x), prec);
+    let mut a = -mul_sh(&x, &x, prec);
     while !a.is_zero() {
         a = floordiv(&a, &Int::from(k));
         cos = &cos + &a;
         k += 1;
-        a = sh(&(&a * &x), prec);
+        a = mul_sh(&a, &x, prec);
         a = floordiv(&a, &Int::from(k));
         sin = &sin + &a;
         k += 1;
-        a = -sh(&(&a * &x), prec);
+        a = -mul_sh(&a, &x, prec);
     }
     (
         sh(&(&(&cos * &cos_t) - &(&sin * &sin_t)), prec),

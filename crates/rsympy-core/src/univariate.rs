@@ -5,6 +5,7 @@
 //! `r - x0`).
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::sturm::{At, Sturm, primitive_gcd};
 
 use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
@@ -194,12 +195,9 @@ pub(crate) fn monic(p: &Coeffs) -> Coeffs {
 
 /// The monic greatest common divisor; not both are zero.
 pub(crate) fn gcd(a: &Coeffs, b: &Coeffs) -> Coeffs {
-    let (mut a, mut b) = (a.clone(), b.clone());
-    while !b.is_empty() {
-        let r = div_rem(&a, &b).1;
-        (a, b) = (b, r);
-    }
-    monic(&a)
+    let descending = |p: &Coeffs| p.iter().rev().cloned().collect::<Coeffs>();
+    let g = primitive_gcd(&descending(a), &descending(b));
+    monic(&g.into_iter().rev().map(Rational::from).collect())
 }
 
 /// `p(x + h)`.
@@ -216,49 +214,15 @@ pub(crate) fn shift(p: &Coeffs, h: i64) -> Coeffs {
 }
 
 /// The Sturm sequence of the square-free part of the nonzero `p`.
-fn sturm(p: &Coeffs) -> Vec<Coeffs> {
-    let (mut a, mut b) = (p.clone(), derivative(p));
-    while !b.is_empty() {
-        let r = div_rem(&a, &b).1;
-        (a, b) = (b, r);
-    }
-    let p = div_rem(p, &a).0;
-    let mut seq = vec![p.clone()];
-    let mut next = derivative(&p);
-    while !next.is_empty() {
-        seq.push(next);
-        let n = seq.len();
-        next = div_rem(&seq[n - 2], &seq[n - 1])
-            .1
-            .iter()
-            .map(|c| -c)
-            .collect();
-    }
-    seq
-}
-
-/// The number of sign changes, zeros left out.
-fn sign_changes(signs: impl Iterator<Item = i32>) -> usize {
-    let signs: Vec<i32> = signs.filter(|&v| v != 0).collect();
-    signs.windows(2).filter(|w| w[0] != w[1]).count()
-}
-
-fn sign_at(p: &Coeffs, at: &Rational) -> i32 {
-    p.iter()
-        .rev()
-        .fold(Rational::from(0), |acc, c| &(&acc * at) + c)
-        .signum()
+fn sturm(p: &Coeffs) -> Sturm {
+    let descending: Coeffs = p.iter().rev().cloned().collect();
+    Sturm::new(&descending)
 }
 
 /// The number of distinct real roots of the nonzero `p`.
 pub(crate) fn count_real_roots(p: &Coeffs) -> usize {
     let seq = sturm(p);
-    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
-    let at_neg_inf = sign_changes(
-        seq.iter()
-            .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
-    );
-    at_neg_inf - sign_changes(seq.iter().map(lead))
+    seq.changes(At::MinusInfinity) - seq.changes(At::Infinity)
 }
 
 /// Where the real roots of a polynomial lie relative to a point.
@@ -280,14 +244,10 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
     };
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
     let seq = sturm(&p);
-    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
-    let at_inf = sign_changes(seq.iter().map(lead));
-    let at_neg_inf = sign_changes(
-        seq.iter()
-            .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
-    );
-    let at_x0 = sign_changes(seq.iter().map(|p| sign_at(p, &x0)));
-    let is_root = usize::from(sign_at(&seq[0], &x0) == 0);
+    let at_inf = seq.changes(At::Infinity);
+    let at_neg_inf = seq.changes(At::MinusInfinity);
+    let at_x0 = seq.changes(At::Point(&x0));
+    let is_root = usize::from(seq.is_root(&x0));
     // roots in (x0, oo) and in (-oo, x0]
     RootSides {
         none_above: at_x0 == at_inf,
@@ -412,21 +372,10 @@ pub(crate) fn no_root_between(p: &Coeffs, a: Option<&Rational>, b: Option<&Ratio
         return false;
     }
     let seq = sturm(p);
-    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
-    let from = match a {
-        Some(a) => sign_changes(seq.iter().map(|p| sign_at(p, a))),
-        None => sign_changes(
-            seq.iter()
-                .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
-        ),
-    };
+    let from = seq.changes(a.map_or(At::MinusInfinity, At::Point));
     // the roots in (a, b]
-    let count = from
-        - match b {
-            Some(b) => sign_changes(seq.iter().map(|p| sign_at(p, b))),
-            None => sign_changes(seq.iter().map(lead)),
-        };
-    count == usize::from(b.is_some_and(|b| sign_at(&seq[0], b) == 0))
+    let count = from - seq.changes(b.map_or(At::Infinity, At::Point));
+    count == usize::from(b.is_some_and(|b| seq.is_root(b)))
 }
 
 #[cfg(test)]
@@ -441,7 +390,7 @@ mod tests {
     fn sturm_counts_roots() {
         // (x - 1)**2*(x + 2)
         let seq = sturm(&poly(&[2, -3, 0, 1]));
-        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
+        let at = |v: i64| seq.changes(At::Point(&Rational::from(v)));
         assert_eq!(at(-3) - at(3), 2);
         assert_eq!(at(0) - at(3), 1);
         assert_eq!(at(1) - at(3), 0);
@@ -453,7 +402,7 @@ mod tests {
         assert!(!none(Some(-3), Some(1)) && !none(None, None) && !none(Some(0), Some(2)));
         // x**2 + 1
         let seq = sturm(&poly(&[1, 0, 1]));
-        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
+        let at = |v: i64| seq.changes(At::Point(&Rational::from(v)));
         assert_eq!(at(-9), at(9));
     }
 }

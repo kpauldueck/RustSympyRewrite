@@ -52,7 +52,7 @@ pub mod s {
         HALF,
         Expr::make(
             C::Half,
-            Data::Rat(Rational::from_reduced(Int::ONE, Int::small(2))),
+            Data::Rat(Box::new(Rational::from_reduced(Int::ONE, Int::small(2)))),
             vec![]
         )
     );
@@ -183,7 +183,11 @@ pub(crate) fn from_coprime_ints(p: Int, q: Int) -> Expr {
     if p.is_one() && q == 2 {
         return s::half();
     }
-    Expr::make(C::Rational, Data::Rat(Rational::from_reduced(p, q)), vec![])
+    Expr::make(
+        C::Rational,
+        Data::Rat(Box::new(Rational::from_reduced(p, q))),
+        vec![],
+    )
 }
 
 fn int(e: &Expr) -> &Int {
@@ -220,7 +224,11 @@ pub fn float_new(m: Mpf, prec: i64, zero: bool) -> Expr {
     if m == mlib::FNINF {
         return s::negative_infinity();
     }
-    Expr::make(C::Float, Data::Float(mpf_norm(&m, prec), prec), vec![])
+    Expr::make(
+        C::Float,
+        Data::Float(Box::new((mpf_norm(&m, prec), prec))),
+        vec![],
+    )
 }
 
 /// `_literal_float(s)`.

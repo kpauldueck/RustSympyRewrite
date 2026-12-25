@@ -1212,6 +1212,26 @@ pub(crate) fn key_of_class(c: C) -> (i32, i32, String) {
 }
 
 fn class_key_value(e: &Expr) -> SortKey {
+    thread_local! {
+        /// The key of each class whose objects all have the same.
+        static OF_CLASS: RefCell<HashMap<u16, SortKey>> = RefCell::default();
+    }
+    let own = matches!(e.cls(), C::AppliedUndef | C::Adjoint)
+        || matches!(e.data(), crate::expr::Data::Class(_))
+        || e.python().is_some();
+    if own {
+        return new_class_key(e);
+    }
+    let cls = e.cls() as u16;
+    if let Some(k) = OF_CLASS.with_borrow(|t| t.get(&cls).cloned()) {
+        return k;
+    }
+    let k = new_class_key(e);
+    OF_CLASS.with_borrow_mut(|t| t.insert(cls, k.clone()));
+    k
+}
+
+fn new_class_key(e: &Expr) -> SortKey {
     let (a, b, n) = class_key(e);
     tup(vec![
         SortKey::Int(a as i64),
@@ -1233,6 +1253,8 @@ thread_local! {
 /// Forgets the keys of [`sort_key`].
 pub(crate) fn clear_sort_keys() {
     KEYS.with(|k| k.borrow_mut().clear());
+    let old = LAST_ORDERED.take();
+    drop(old);
 }
 
 /// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
@@ -1645,7 +1667,7 @@ fn numbers_first(mut v: Vec<Expr>) -> Vec<Expr> {
 /// `expr.as_ordered_terms(order)` (an Add's terms in printing order).
 pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
     match info(e).as_ordered_terms {
-        "Expr.as_ordered_terms" => expr_as_ordered_terms(e, order),
+        "Expr.as_ordered_terms" => remembered_terms(e, order),
         "" => raise(
             ErrorKind::AttributeError,
             format!(
@@ -1655,6 +1677,51 @@ pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         ),
         other => not_ported(other),
     }
+}
+
+/// Sums that were ordered lately.
+type Ordered = Vec<Option<(Expr, Option<String>, u32, Rc<[Expr]>)>>;
+
+/// How many of them are kept.
+const ORDERED: usize = 1 << 7;
+
+thread_local! {
+    static LAST_ORDERED: RefCell<Ordered> = const { RefCell::new(Vec::new()) };
+}
+
+/// [`expr_as_ordered_terms`], once for all the printers that show the sum:
+/// its numeric factors are evaluated for the order.
+fn remembered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
+    if e.args().is_empty() || crate::memo::paused() {
+        return expr_as_ordered_terms(e, order);
+    }
+    let flags = crate::memo::flags();
+    let at = e.hash_value() as usize % ORDERED;
+    let known = LAST_ORDERED.with_borrow(|t| {
+        let (x, o, f, terms) = t.get(at)?.as_ref()?;
+        let found = *f == flags && o.as_deref() == order && crate::memo::same(x, e);
+        found.then(|| terms.clone())
+    });
+    if let Some(terms) = known {
+        return terms.to_vec();
+    }
+    let terms = expr_as_ordered_terms(e, order);
+    if !crate::memo::paused() {
+        let new = (
+            e.clone(),
+            order.map(str::to_string),
+            flags,
+            terms[..].into(),
+        );
+        let old = LAST_ORDERED.with_borrow_mut(|t| {
+            if t.is_empty() {
+                t.resize(ORDERED, None);
+            }
+            t[at].replace(new)
+        });
+        drop(old);
+    }
+    terms
 }
 
 /// `Expr.as_ordered_terms(order, data=False)`.

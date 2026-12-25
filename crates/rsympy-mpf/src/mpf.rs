@@ -297,6 +297,46 @@ pub fn normalize1(sign: u8, man: Int, exp: impl Into<Int>, bc: i64, prec: i64, r
     Mpf { sign, man, exp, bc }
 }
 
+/// A nonzero mantissa of at most 128 bits, rounded to `prec` bits; `more`
+/// tells that it goes on with a bit that is set.
+fn normalize_u128(
+    sign: u8,
+    man: u128,
+    more: bool,
+    exp: impl Into<Int>,
+    prec: i64,
+    rnd: Rnd,
+) -> Mpf {
+    let bits = |m: u128| 128 - i64::from(m.leading_zeros());
+    let n = bits(man) - prec;
+    let (mut man, mut shift) = (man, 0);
+    if n > 0 {
+        let lost = if n < 128 { man & ((1 << n) - 1) } else { man };
+        let kept = if n < 128 { man >> n } else { 0 };
+        let up = match rnd {
+            Rnd::Nearest => {
+                let half = 1 << (n - 1);
+                lost > half || lost == half && (more || kept & 1 == 1)
+            }
+            _ => !rnd.shifts_down(sign) && (more || lost != 0),
+        };
+        (man, shift) = (kept + u128::from(up), n);
+    }
+    let zeros = i64::from(man.trailing_zeros());
+    man >>= zeros;
+    let exp = exp.into();
+    Mpf {
+        sign,
+        man: Int::from_magnitude(false, man),
+        exp: if shift + zeros == 0 {
+            exp
+        } else {
+            exp + (shift + zeros)
+        },
+        bc: bits(man),
+    }
+}
+
 /// `from_man_exp(man, exp, prec, rnd)`; `prec = 0` stores it exactly.
 pub fn from_man_exp(man: &Int, exp: impl Into<Int>, prec: i64, rnd: Rnd) -> Mpf {
     let sign = u8::from(man.is_negative());
@@ -760,6 +800,29 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
     let (tsign, tman, texp, tbc) = (t.sign ^ u8::from(sub), &t.man, &t.exp, t.bc);
     if !sman.is_zero() && !tman.is_zero() {
         let offset = sexp - texp;
+        if let (Some(n), Some(a), Some(b)) = (
+            offset.as_i64().filter(|n| n.abs() <= 100),
+            sman.magnitude_u128(),
+            tman.magnitude_u128(),
+        ) && a & b & 1 == 1
+            && sbc + n.max(0) <= 126
+            && tbc + (-n).max(0) <= 126
+        {
+            let (a, b) = (a << n.max(0), b << (-n).max(0));
+            let exp = if n > 0 { texp } else { sexp };
+            let (man, sign) = if ssign == tsign {
+                (a + b, ssign)
+            } else if a >= b {
+                (a - b, ssign)
+            } else {
+                (b - a, tsign)
+            };
+            if man == 0 {
+                return FZERO;
+            }
+            let prec = if prec != 0 { prec } else { 128 };
+            return normalize_u128(sign, man, false, exp.clone(), prec, rnd);
+        }
         if !offset.is_zero() {
             // (one past i64 is far more than any precision)
             let limit = if offset.is_negative() {
@@ -943,6 +1006,13 @@ pub fn mpf_sum(xs: &[Mpf], prec: i64, rnd: Rnd, absolute: bool) -> Mpf {
 /// `mpf_mul(s, t, prec, rnd)` (mpmath's Python backend).
 pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let sign = s.sign ^ t.sign;
+    let cut = s.bc + t.bc - prec - 2;
+    if (1..=126).contains(&prec) && cut > 0 && s.man.is_odd() && t.man.is_odd() {
+        // (all but the bits that decide about the rounding never exist)
+        if let Some((man, more)) = s.man.mul_shr_u128(&t.man, cut as u64) {
+            return normalize_u128(sign, man, more, &s.exp + &t.exp + cut, prec, rnd);
+        }
+    }
     let man = &s.man * &t.man;
     if !man.is_zero() {
         let mut bc = s.bc + t.bc - 1;
