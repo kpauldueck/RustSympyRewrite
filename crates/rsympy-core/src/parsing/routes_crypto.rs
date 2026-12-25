@@ -333,13 +333,18 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "encipher_substitution" => {
             let [msg, old, new] = args.bind(["msg", "old", "new"], 2);
-            let (msg, old, new) = (string(&req(msg)), req(old), given(new));
+            let (msg, old, new) = (req(msg), req(old), given(new));
+            if matches!(old, Obj::Dict(_)) {
+                return Ok(crate::parsing::utilities::misc::translate(
+                    &msg, &old, new, None,
+                ));
+            }
+            let msg = string(&msg);
             str(match (&old, new) {
                 (Obj::None, None) => msg,
                 (Obj::None, Some(delete)) => text::translate(&msg, "", "", &string(&delete)),
                 (Obj::Str(_), None) => type_error("object of type 'NoneType' has no len()"),
                 (old, Some(new)) => text::translate(&msg, &string(old), &string(&new), ""),
-                (Obj::Dict(_), None) => not_ported("encipher_substitution with a dict"),
                 (o, None) => not_ported(format!("encipher_substitution with a {}", type_name(o))),
             })
         }

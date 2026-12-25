@@ -239,7 +239,14 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     match basic_class(e) {
         Some(c) => Pattern::Class(c),
         // (nothing in an expression is an object of these)
-        None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
+        None if [
+            "builtins.str",
+            "builtins.int",
+            "builtins.float",
+            super::core::mpnum::MPF,
+        ]
+        .contains(&e.target) =>
+        {
             Pattern::Never
         }
         // (the only class that derives from it)
@@ -338,6 +345,11 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     {
         return v;
     }
+    if let Obj::Inst(i) = o
+        && super::pyrun::is_plain_exception(i.path())
+    {
+        return error_derives(i.path(), e.target).unwrap_or(false);
+    }
     if let Some(name) = e.target.strip_prefix("builtins.") {
         return match (name, o) {
             ("object", _) => true,
@@ -390,6 +402,10 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                     || super::members::inherits(f.target, base)
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
+            } else if let Obj::Entry(f) = o
+                && let Some(v) = super::members::made_by(f.target, e.target)
+            {
+                v
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
@@ -406,6 +422,10 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             !basic || super::instance::is_basic(i)
         }
         Obj::Elem(x) if e.target == "sympy.external.pythonmpq.PythonMPQ" => x.0.is_qq(),
+        o if e.target == super::core::mpnum::MPF => {
+            // (those of `RR` are of a class of their own)
+            !matches!(o, Obj::Elem(_)) && type_name(o) == "mpf"
+        }
         o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
             // (none is Basic)
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
@@ -1841,6 +1861,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 super::dispatch::object(p.class(), true)
             }
+            Obj::Entry(e) if e.target.ends_with("._lark_latex_parser") => super::dispatch::object(
+                "sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser",
+                true,
+            ),
             Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
                 super::dispatch::object("builtins.function", true)
             }
@@ -1866,6 +1890,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Dmp(_) => super::dispatch::object("sympy.polys.polyclasses.DMP_Python", true),
             Obj::Ring(_) => super::dispatch::object("sympy.polys.rings.PolyRing", true),
             Obj::Field(_) => super::dispatch::object("sympy.polys.fields.FracField", true),
+            Obj::Entry(e) if e.kind == NsKind::Type && !e.target.contains("sympy.") => {
+                super::dispatch::object("builtins.type", true)
+            }
+            o if type_name(&o) == "function" => super::dispatch::object("builtins.function", true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -2188,6 +2216,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             ] if &**name == "__call__" => Obj::Bool(o.callable()),
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
+            }
+            [Obj::Py(p), Obj::Str(name)]
+                if &**name == "signature" && p.text() == "Module_('inspect')" =>
+            {
+                Obj::Bool(true)
             }
             _ => not_ported("hasattr of this object"),
         },

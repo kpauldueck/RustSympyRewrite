@@ -279,6 +279,9 @@ fn stats_class(target: &str) -> Option<C> {
 /// class of a distribution.
 fn general(target: &str, mut args: Args) -> Result<Obj, Args> {
     use crate::parsing::routes::sympified;
+    if target == "sympy.stats.rv.Distribution" && args.pos.is_empty() && args.kw.is_empty() {
+        return Ok(expr(crate::construct::raw(C::Distribution, vec![])));
+    }
     // (these do not look at their arguments)
     if matches!(
         target,
@@ -935,6 +938,10 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 })
             }
             "sample" if e.is_instance(PROCESS) && args.pos.is_empty() => process_sample(e),
+            // (of no spaces)
+            "sample" if e.class_name() == "ProductFinitePSpace" && e.args().is_empty() => {
+                Obj::dict(vec![])
+            }
             "sample" => sampled(&args, name),
             _ => return Err(args),
         });

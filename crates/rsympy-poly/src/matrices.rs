@@ -231,17 +231,17 @@ fn eliminate(a: &mut [u64], cols: usize, p: u64, reduced: bool) -> (Steps, u64) 
 
 /// The numbers with given remainders, from `-m/2` to `m/2` for the product
 /// m of the primes.
-struct Crt {
+pub(crate) struct Crt {
     primes: Vec<u64>,
     /// `1/(p0*...*pi-1)` modulo pi.
     inverse: Vec<u64>,
     /// `p0*...*pj` modulo pi.
     products: Vec<Vec<u64>>,
-    m: Int,
+    pub(crate) m: Int,
 }
 
 impl Crt {
-    fn new(primes: Vec<u64>) -> Crt {
+    pub(crate) fn new(primes: Vec<u64>) -> Crt {
         let mut products = vec![];
         let mut inverse = vec![];
         for (i, &p) in primes.iter().enumerate() {
@@ -266,7 +266,7 @@ impl Crt {
         }
     }
 
-    fn number(&self, rest: &[u64]) -> Int {
+    pub(crate) fn number(&self, rest: &[u64]) -> Int {
         // x = d0 + p0*(d1 + p1*(d2 + ...))
         let mut digits: Vec<u64> = Vec::with_capacity(rest.len());
         for (i, (&r, &p)) in rest.iter().zip(&self.primes).enumerate() {

@@ -1039,8 +1039,18 @@ const SIGNS: &[(&str, Kind)] = &[
 
 /// The `binary_op_wrapper` of `call_highest_priority(name)(f)`.
 fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
-    let c = classes::class_of(me)
-        .unwrap_or_else(|| not_ported("call_highest_priority for an object of SymPy's"));
+    let Some(c) = classes::class_of(me) else {
+        // (both are SymPy's own)
+        if classes::class_of(other).is_some() {
+            not_ported("call_highest_priority for an object of SymPy's");
+        }
+        let [x, y] = [me, other].map(|o| eval::getattr(o, "_op_priority"));
+        return match eval::binop(Kind::Sub, &y, &x) {
+            Obj::Float(d) if d > 0.0 => dispatch::method(other, name, vec![me.clone()], vec![]),
+            Obj::Float(_) => dispatch::call(f, vec![me.clone(), other.clone()], vec![]),
+            _ => not_ported("priorities that are no floats"),
+        };
+    };
     let mine = priority(&c);
     if let Some(d) = classes::class_of(other) {
         if d.is_basic() && priority(&d) > mine {

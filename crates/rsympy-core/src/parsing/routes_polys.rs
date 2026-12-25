@@ -1548,6 +1548,7 @@ pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
         (Obj::Elem(e), "PolyElement") => e.0.is_poly(),
         (Obj::Elem(e), "FracElement") => e.0.is_frac(),
         (Obj::Elem(e), "ANP") => e.0.is_alg(),
+        (Obj::Elem(e), "ModularInteger") => e.0.is_ff(),
         (Obj::Elem(e), "DomainElement") => !matches!(e.0, Dom::QQ | Dom::RR(_) | Dom::CC(_)),
         (Obj::Ring(_), "PolyRing" | "IPolys") => true,
         (_, "IPolys") => false,

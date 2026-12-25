@@ -10,6 +10,11 @@ has an answer (`arguments`). An object to call a method on is one that some
 docstring example gives, or a part of one (`samples`). Names for which none was found, and those
 that only make sense in Python (`PYTHON_ONLY`), are listed apart.
 
+A call is a text: lines that say what its names stand for (`class PATH as Name`,
+`function PATH as name`, `sympy name as name`, `int 2 as int_2`), statements to
+run first (`do STATEMENT`), and an expression. That SymPy raises an error can be
+the answer too, for what a call without a missing package or argument would need.
+
 `--inherited` asks for more: every method and property that the classes of
 MODULE have from their base classes, on an object that a recorded call gives.
 

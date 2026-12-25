@@ -166,6 +166,11 @@ fn target_matrix(e: &Expr, format: &str) -> Mat {
 // methods
 
 fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
+    if matches!(name, "plot_gate" | "plot_gate_plus") && a.pos.len() + a.kw.len() < 2 {
+        type_error(format!(
+            "{class}.plot_gate() missing required positional arguments"
+        ));
+    }
     let r = match class {
         "Gate" => return gate_method(name, e, a),
         "CGate" => return cgate_method(name, e, a),

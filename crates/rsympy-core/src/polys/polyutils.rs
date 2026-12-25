@@ -1,6 +1,8 @@
 //! `sympy.polys.polyutils`: from expressions to dicts of coefficients, and
 //! the order of generators.
 
+use rsympy_num::HashMap;
+
 use rsympy_num::Int;
 use rsympy_poly::Monom;
 
@@ -297,10 +299,16 @@ pub fn dict_from_expr(e: &Expr, opt: &Options) -> (Rep, Options) {
 
 /// `expr_from_dict(rep, *gens)`.
 pub fn expr_from_dict(rep: impl Iterator<Item = (Monom, Expr)>, gens: &[Expr]) -> Expr {
+    let rep: Vec<(Monom, Expr)> = rep.collect();
+    sum_of_terms(&rep, gens).unwrap_or_else(|| sum_by_flatten(&rep, gens))
+}
+
+fn sum_by_flatten(rep: &[(Monom, Expr)], gens: &[Expr]) -> Expr {
     let terms = rep
+        .iter()
         .map(|(m, c)| {
-            let mut term = vec![c];
-            for (g, e) in gens.iter().zip(&m) {
+            let mut term = vec![c.clone()];
+            for (g, e) in gens.iter().zip(m) {
                 if *e != 0 {
                     term.push(crate::power::pow(g, &Expr::integer(*e)));
                 }
@@ -309,6 +317,64 @@ pub fn expr_from_dict(rep: impl Iterator<Item = (Monom, Expr)>, gens: &[Expr]) -
         })
         .collect();
     crate::add::add(terms)
+}
+
+/// The same for rational coefficients and different commutative symbols:
+/// Mul and Add have nothing to collect there and only sort. Equal powers of
+/// a symbol are one object.
+fn sum_of_terms(rep: &[(Monom, Expr)], gens: &[Expr]) -> Option<Expr> {
+    let plain = |(i, g): (usize, &Expr)| {
+        matches!(g.cls(), C::Symbol | C::Dummy)
+            && g.is_commutative() == Some(true)
+            && !gens[..i].contains(g)
+    };
+    let number = |c: &Expr| c.is_Rational() && !c.is_cls(C::Zero);
+    if !crate::ctx::evaluate()
+        || !gens.iter().enumerate().all(plain)
+        || !rep.iter().all(|(_, c)| number(c))
+    {
+        return None;
+    }
+    let mut powers: Vec<HashMap<i64, Expr>> = vec![HashMap::default(); gens.len()];
+    let node = |cls, args| Expr::make_with_commutative_slot(cls, args, Some(true));
+    let (mut constant, mut terms) = (None, Vec::with_capacity(rep.len()));
+    for (m, c) in rep {
+        let mut factors = Vec::new();
+        for ((g, e), powers) in gens.iter().zip(m).zip(&mut powers) {
+            match e {
+                0 => {}
+                1 => factors.push(g.clone()),
+                e => factors.push(
+                    powers
+                        .entry(*e)
+                        .or_insert_with(|| node(C::Pow, vec![g.clone(), Expr::integer(*e)]))
+                        .clone(),
+                ),
+            }
+        }
+        if factors.is_empty() {
+            constant = Some(c.clone());
+            continue;
+        }
+        crate::compare::sort_args(&mut factors);
+        if !c.is_cls(C::One) {
+            factors.insert(0, c.clone());
+        }
+        terms.push(if factors.len() == 1 {
+            factors.remove(0)
+        } else {
+            node(C::Mul, factors)
+        });
+    }
+    crate::compare::sort_args(&mut terms);
+    if let Some(c) = constant {
+        terms.insert(0, c);
+    }
+    Some(match terms.len() {
+        0 => crate::numbers::s::zero(),
+        1 => terms.remove(0),
+        _ => node(C::Add, terms),
+    })
 }
 
 /// `_dict_reorder(rep, gens, new_gens)`: the new monomials.
@@ -325,4 +391,54 @@ pub fn unify_gens(f: &[Expr], g: &[Expr]) -> Vec<Expr> {
         &super::domains::wrap_all(f),
         &super::domains::wrap_all(g),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The sum put together directly has the args of the evaluated one, in
+    /// their order.
+    #[test]
+    fn sums_of_terms() {
+        let mut s = 0x1234_5678_9abc_def1u64;
+        let mut dice = |n: u64| {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s % n
+        };
+        let names = ["x", "a", "x1", "Z", "b_2"];
+        for round in 0..2000 {
+            let n = 1 + round % 4;
+            let first = dice(5) as usize;
+            let gens: Vec<Expr> = (0..n)
+                .map(|i| crate::symbol::symbol(names[(first + i) % 5]))
+                .collect();
+            let mut rep: Vec<(Monom, Expr)> = vec![];
+            for _ in 0..dice(12) {
+                let m: Monom = (0..n)
+                    .map(|_| dice(5) as i64 - i64::from(round % 9 == 0))
+                    .collect();
+                let p = Expr::integer(dice(7) as i64 - 3);
+                let c = crate::ops::mul(
+                    &p,
+                    &crate::power::pow(&Expr::integer(1 + dice(3) as i64), &Expr::integer(-1)),
+                );
+                if !c.is_cls(C::Zero) && rep.iter().all(|t| t.0 != m) {
+                    rep.push((m, c));
+                }
+            }
+            let fast = sum_of_terms(&rep, &gens).expect("plain symbols");
+            let slow = sum_by_flatten(&rep, &gens);
+            fn same(a: &Expr, b: &Expr) -> bool {
+                a.cls() == b.cls()
+                    && a.is_commutative() == b.is_commutative()
+                    && a.args().len() == b.args().len()
+                    && (a == b)
+                    && a.args().iter().zip(b.args()).all(|(a, b)| same(a, b))
+            }
+            assert!(same(&fast, &slow), "{fast:?} {slow:?}");
+        }
+    }
 }

@@ -268,7 +268,16 @@ fn order_to(o: &Order) -> Obj {
     Obj::Inst(Instance::new(MODULE_ORDER, Obj::None, vec![("args", args)]))
 }
 
+/// A `ModuleOrder` for monomials with any number of generators.
+pub(super) fn order_from_rest(o: &Obj) -> Order {
+    order_with(o, &[rsympy_poly::orderings::REST])
+}
+
 fn order_from(o: &Obj, ngens: usize) -> Order {
+    order_with(o, &(1..=ngens).collect::<Vec<_>>())
+}
+
+fn order_with(o: &Obj, rest: &[usize]) -> Order {
     let bad = || -> ! { not_ported("this order of a module") };
     let Obj::Inst(i) = o else { bad() };
     let pairs = dispatch::iterate(&i.get("args"));
@@ -277,7 +286,7 @@ fn order_from(o: &Obj, ngens: usize) -> Order {
         let [o, Obj::Entry(f)] = &p[..] else { bad() };
         let ix = match f.target.strip_prefix(MODULES) {
             Some("_subs0") => vec![0],
-            Some("_subs1") => (1..=ngens).collect(),
+            Some("_subs1") => rest.to_vec(),
             _ => bad(),
         };
         (routes_sdm::order_of(o).unwrap_or_else(|| bad()), ix)
@@ -573,6 +582,13 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             not_ported("a QuotientRing of these");
         };
         return Ok(obj(Agca::Ring(QuotientRing::new(&r, &need_ideal(&i)))));
+    }
+    if target == RING_ELEMENT {
+        let [ring, data] = args.bind(["ring", "data"], 2);
+        let attributes = [("ring", ring), ("data", data)];
+        let attributes = attributes.map(|(k, v)| (k, v.expect("required")));
+        let made = Instance::new(RING_ELEMENT, Obj::None, attributes.to_vec());
+        return Ok(from_instance(&made));
     }
     if target == IDEAL {
         let [r, m] = args.bind(["ring", "module"], 2);
@@ -1584,7 +1600,13 @@ impl PyObject for Agca {
                     _ => no_attribute(self.class(), name),
                 },
                 "killed_module" | "base" | "quot" => no_attribute(self.class(), name),
-                "dtype" => not_ported("the class of the elements of a module"),
+                "dtype" => {
+                    let quotient = match m.sub() {
+                        Some(sub) => sub.container.is_quotient(),
+                        None => m.is_quotient(),
+                    };
+                    dispatch::object(if quotient { QUOTIENT_ELEMENT } else { VECTOR }, true)
+                }
                 _ => return None,
             },
             (Agca::Element(e), "module") => mod_obj(&e.module),

@@ -1653,7 +1653,7 @@
   ],
   "polys/tests/test_polytools.py": [
     163,
-    5564
+    5565
   ],
   "polys/tests/test_polyutils.py": [
     11,
@@ -1741,7 +1741,7 @@
   ],
   "printing/tests/test_gtk.py": [
     1,
-    2
+    3
   ],
   "printing/tests/test_jax.py": [
     6,
@@ -2297,7 +2297,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    56650
+    57220
   ],
   "utilities/tests/test_source.py": [
     2,
