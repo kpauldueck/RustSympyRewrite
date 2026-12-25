@@ -194,6 +194,23 @@ fn python_text(o: &Obj) -> String {
     }
     match o {
         Obj::Kind(k) => k.to_string(),
+        Obj::Bytes(b) => {
+            let quote = if b.contains(&b'\'') && !b.contains(&b'"') {
+                '"'
+            } else {
+                '\''
+            };
+            let shown = b.iter().map(|&c| match c {
+                b'\\' => "\\\\".to_string(),
+                b'\t' => "\\t".to_string(),
+                b'\n' => "\\n".to_string(),
+                b'\r' => "\\r".to_string(),
+                c if char::from(c) == quote => format!("\\{quote}"),
+                b' '..=b'~' => char::from(c).to_string(),
+                c => format!("\\x{c:02x}"),
+            });
+            format!("b{quote}{}{quote}", shown.collect::<String>())
+        }
         Obj::Entry(e) if e.kind == NsKind::Type => {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")

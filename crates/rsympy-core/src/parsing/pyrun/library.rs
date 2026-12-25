@@ -361,6 +361,8 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "types" if name == "SimpleNamespace" => STANDARD,
         "enum" if name == "auto" => STANDARD,
+        "functools" if matches!(name, "cached_property" | "total_ordering") => STANDARD,
+        "string" if name == "Template" => STANDARD,
         "dataclasses"
             if matches!(
                 name,

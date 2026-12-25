@@ -92,6 +92,17 @@ pub(in crate::parsing) fn same_class(a: &Obj, b: &Obj) -> bool {
     classes::same_class(a, b)
 }
 
+/// `object.__setattr__(o, name, v)` for an object of Python code's class.
+pub(crate) fn set_plain_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let ours = classes::class_of(o).is_some();
+    if ours {
+        classes::set_plain(o, name, v.clone());
+    }
+    ours
+}
+
+pub(in crate::parsing) use classes::{enum_members, unhashable};
+
 /// `issubclass(a, b)` where `a` is a class of Python code.
 pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
     classes::issubclass(a, b)
@@ -150,7 +161,8 @@ pub enum PyObj {
     /// `staticmethod(f)`, `classmethod(f)`, `property(f)`.
     Static(Obj),
     ClassMethod(Obj),
-    Property(Obj),
+    /// Its `fget`, and `fset` and `fdel` or None.
+    Property(Obj, [Obj; 2]),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
@@ -195,6 +207,7 @@ pub struct Native {
 
 impl Native {
     pub const PRIORITY: &'static str = "sympy.core.decorators.call_highest_priority";
+    pub const ABSTRACT: &'static str = "abc.abstractmethod";
     pub const CACHED: &'static str = "sympy.core.cache.cached_property";
     pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
     /// What it returned is a token transformation of the parser.
@@ -357,7 +370,7 @@ impl Native {
 
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
-        [Self::PRIORITY, Self::CACHED, Self::MEMOIZE]
+        [Self::PRIORITY, Self::CACHED, Self::MEMOIZE, Self::ABSTRACT]
             .into_iter()
             .find(|t| t.rsplit_once('.') == Some((module, name)))
             .map(|target| {
@@ -378,7 +391,7 @@ impl PyObj {
     }
 
     pub(super) fn callable(&self) -> bool {
-        !matches!(self, PyObj::Super(..) | PyObj::Property(_))
+        !matches!(self, PyObj::Super(..) | PyObj::Property(..))
     }
 
     pub(super) fn type_name(&self) -> String {
@@ -387,7 +400,7 @@ impl PyObj {
             PyObj::Super(..) => "super",
             PyObj::Static(_) => "staticmethod",
             PyObj::ClassMethod(_) => "classmethod",
-            PyObj::Property(_) => "property",
+            PyObj::Property(..) => "property",
             PyObj::Bound(..) => "method",
             PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
@@ -617,6 +630,15 @@ impl Function {
     }
 
     /// `functools.update_wrapper(f, wrapped)`.
+    /// `f.__qualname__` for a function of a module or a class.
+    fn qualified_name(&self) -> String {
+        let class = self.outer.class.borrow();
+        match &*class {
+            Some(c) if self.outer.kind == ScopeKind::Class => format!("{}.{}", c.name, self.name),
+            _ => self.name.clone(),
+        }
+    }
+
     pub(super) fn wrap(&self, wrapped: &Obj) {
         if let Obj::Lambda(of) = wrapped {
             let kept = of.attributes.borrow().clone();
@@ -1372,6 +1394,33 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
     let mut pos = pos.into_iter();
     let defaults = f.defaults.borrow();
     let first_default = p.names.len() - defaults.len().min(p.names.len());
+    // (what the call lacks, named all at once)
+    let lacks = |kind: &str, names: Vec<&String>| -> ! {
+        let quoted: Vec<String> = names.iter().map(|n| format!("'{n}'")).collect();
+        let text = match quoted.as_slice() {
+            [a] => a.clone(),
+            [a, b] => format!("{a} and {b}"),
+            [all @ .., last] => format!("{}, and {last}", all.join(", ")),
+            [] => unreachable!("something is missing"),
+        };
+        type_error(format!(
+            "{}() missing {} required {kind} argument{}: {text}",
+            f.qualified_name(),
+            quoted.len(),
+            if quoted.len() == 1 { "" } else { "s" }
+        ))
+    };
+    let by_place_only: Vec<&str> = (p.names[..p.positional_only].iter())
+        .filter(|n| p.kwarg.is_none() && kw.iter().any(|(k, _)| k == *n))
+        .map(String::as_str)
+        .collect();
+    if !by_place_only.is_empty() {
+        type_error(format!(
+            "{}() got some positional-only arguments passed as keyword arguments: '{}'",
+            f.qualified_name(),
+            by_place_only.join(", ")
+        ));
+    }
     for (i, name) in p.names.iter().enumerate() {
         let by_name = (i >= p.positional_only)
             .then(|| kw.iter().position(|(k, _)| k == name))
@@ -1380,25 +1429,34 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
         let v = match (pos.next(), by_name) {
             (Some(_), Some(_)) => type_error(format!(
                 "{}() got multiple values for argument '{name}'",
-                f.name
+                f.qualified_name()
             )),
             (Some(v), None) | (None, Some(v)) => v,
             (None, None) if i >= first_default => defaults[i - first_default].clone(),
-            (None, None) => type_error(format!(
-                "{}() missing 1 required positional argument: '{name}'",
-                f.name
-            )),
+            (None, None) => {
+                let names = p.names[i..first_default].iter();
+                let missing = names.filter(|n| !kw.iter().any(|(k, _)| k == *n));
+                lacks("positional", missing.collect())
+            }
         };
         scope.names.borrow_mut().push(name, v);
     }
     let rest: Vec<Obj> = pos.collect();
     match &p.vararg {
         Some(name) => scope.set(name, Obj::tuple(rest)),
-        None if !rest.is_empty() => type_error(format!(
-            "{}() takes {} positional arguments but {given} were given",
-            f.name,
-            p.names.len()
-        )),
+        None if !rest.is_empty() => {
+            let most = p.names.len();
+            let takes = match first_default {
+                least if least < most => format!("from {least} to {most}"),
+                _ => most.to_string(),
+            };
+            type_error(format!(
+                "{}() takes {takes} positional argument{} but {given} {} given",
+                f.qualified_name(),
+                if takes == "1" { "" } else { "s" },
+                if given == 1 { "was" } else { "were" }
+            ))
+        }
         None => {}
     }
     let keyword_defaults = f.keyword_defaults.borrow();
@@ -1407,10 +1465,13 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
             Some(at) => kw.remove(at).1,
             None => match keyword_defaults.iter().find(|(k, _)| k == name) {
                 Some((_, v)) => v.clone(),
-                None => type_error(format!(
-                    "{}() missing 1 required keyword-only argument: '{name}'",
-                    f.name
-                )),
+                None => {
+                    let has = |all: &[(String, Obj)], n: &str| all.iter().any(|(k, _)| k == n);
+                    let missing = (p.keyword.iter())
+                        .skip_while(|n| *n != name)
+                        .filter(|n| !has(&kw, n) && !has(&keyword_defaults, n));
+                    lacks("keyword-only", missing.collect())
+                }
             },
         };
         scope.names.borrow_mut().push(name, v);
@@ -1424,7 +1485,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
             if let Some((k, _)) = kw.first() {
                 type_error(format!(
                     "{}() got an unexpected keyword argument '{k}'",
-                    f.name
+                    f.qualified_name()
                 ));
             }
         }
@@ -2158,7 +2219,9 @@ impl Code {
             Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
                 if !self.eval(&node.child("test")).truthy() {
-                    raise(ErrorKind::AssertionError, "");
+                    let message = node.get("msg").node().map(|m| self.eval(m));
+                    let args = Obj::tuple(message.into_iter().collect());
+                    raise_object(&Instance::new("builtins.AssertionError", args, vec![]));
                 }
             }
             Kind::Delete => {
@@ -2482,7 +2545,7 @@ impl Code {
                     Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
                         f.imp.expect("just seen").delete();
                     }
-                    o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+                    o => classes::delete_attribute(o, name),
                 }
             }
             k => not_ported(format!("deleting {}", k.name())),
@@ -2498,6 +2561,23 @@ impl Code {
                 _ => unreachable!("only try_() sets it"),
             }
         };
+        // `raise ... from ...`
+        if let Some(cause) = node.get("cause").node() {
+            let made = |v: Obj| match v {
+                v if v.is_type() => eval::call(&v, vec![], vec![]),
+                v => v,
+            };
+            let object = made(self.eval(e));
+            let cause = made(self.eval(cause));
+            let Obj::Inst(i) = object else {
+                type_error("exceptions must derive from BaseException")
+            };
+            if !matches!(cause, Obj::None | Obj::Inst(_)) {
+                type_error("exception causes must derive from BaseException");
+            }
+            i.set("__cause__", cause);
+            raise_object(&i);
+        }
         // `raise ValueError(...)`: the arguments may be anything
         if ast::kind(e) == Kind::Call {
             let call = e.borrow();
@@ -3009,6 +3089,9 @@ pub(crate) fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
                 at = crate::ops::add(&at, &crate::numbers::s::one());
                 Some(Obj::Expr(v))
             }))
+        }
+        Obj::Inst(_) if let Some(it) = classes::iterator(o) => {
+            Box::new(std::iter::from_fn(move || it.next()))
         }
         o => Box::new(dispatch::iterate(o).into_iter()),
     }

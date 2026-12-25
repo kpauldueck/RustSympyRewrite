@@ -572,6 +572,9 @@ pub fn check_hashable(o: &Obj) {
             type_error(format!("unhashable type: '{}'", type_name(o)))
         }
         Obj::Tuple(t) => t.iter().for_each(check_hashable),
+        Obj::Inst(_) if super::pyrun::unhashable(o) => {
+            type_error(format!("unhashable type: '{}'", type_name(o)))
+        }
         Obj::Entry(e) if !is_opaque(e) => not_ported(format!("hash() of {}", e.target)),
         _ => {}
     }
@@ -941,9 +944,8 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
-            not_ported("Python string formatting and bytes concatenation")
-        }
+        (Kind::Add, Obj::Bytes(x), Obj::Bytes(y)) => return Obj::Bytes([&**x, y].concat().into()),
+        (Kind::Mod, Obj::Bytes(_), _) => not_ported("Python string formatting of bytes"),
         (Kind::Mult, _, _) => {
             if let Some(v) = repeat_sequence(a, b) {
                 return v;
@@ -1894,9 +1896,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
-        Obj::Bytes(_) | Obj::PyRange(..) => {
-            not_ported(format!("membership in a {}", type_name(container)))
-        }
+        Obj::Bytes(b) => match item {
+            Obj::Bytes(t) => t.is_empty() || b.windows(t.len()).any(|w| w == &**t),
+            Obj::Int(i) => match i.as_i64().and_then(|i| u8::try_from(i).ok()) {
+                Some(i) => b.contains(&i),
+                None => raise(ErrorKind::ValueError, "byte must be in range(0, 256)"),
+            },
+            _ => not_ported("membership in a bytes"),
+        },
+        Obj::PyRange(..) => not_ported(format!("membership in a {}", type_name(container))),
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
             type_name(container)
@@ -2246,7 +2254,8 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             .or_else(|| match obj {
                 Obj::Entry(e)
                     if e.kind == NsKind::Type
-                        && !name.starts_with("__")
+                        && (!name.starts_with("__")
+                            || (e.target, name) == ("builtins.object", "__setattr__"))
                         && super::members::is_function(e.target, name) =>
                 {
                     Some(Obj::Method(std::rc::Rc::new((
@@ -2289,6 +2298,12 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     }
     if name == "set_global_settings" && super::printers::is_class(class) {
         return super::printers::set_global_settings(args);
+    }
+    if path == "builtins.object.__setattr__"
+        && let [o, Obj::Str(name), v] = args.pos.as_slice()
+        && super::pyrun::set_plain_attribute(o, name, v)
+    {
+        return Obj::None;
     }
     if matches!(&*path, "builtins.int.from_bytes" | "builtins.float.fromhex")
         && let Some(v) = super::pyrun::made_from(name, &args)
@@ -2478,6 +2493,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
                 let t: Vec<char> = t.chars().collect();
                 return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
             }
+            Obj::Bytes(b) => return Obj::Bytes(slice_places(s, b.len()).map(|i| b[i]).collect()),
             Obj::PyRange(a, _, step) => {
                 let len = py_range_len(obj);
                 let places: Vec<usize> = slice_places(s, len).collect();
@@ -2539,7 +2555,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let i = pick(py_range_len(obj)) as i64;
             Obj::Int(Int::from(a + i * step))
         }
-        Obj::Bytes(_) => not_ported(format!("indexing a {}", type_name(obj))),
+        Obj::Bytes(b) => Obj::Int(Int::from(i64::from(b[pick(b.len())]))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
             subscript(&super::printers::precedence_table(), idx)

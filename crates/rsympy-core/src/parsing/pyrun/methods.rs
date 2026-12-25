@@ -51,6 +51,18 @@ pub(super) fn text(o: &Obj, name: &str) -> String {
 
 /// `format(o, spec)` after `!s` or `!r`.
 pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> String {
+    if conversion.is_none()
+        && let Some(c) = classes::class_of(o)
+        && classes::own_attribute(&c, "__format__").is_some()
+    {
+        return match dispatch::method(o, "__format__", vec![Obj::str(spec)], vec![]) {
+            Obj::Str(s) => s.to_string(),
+            v => type_error(format!(
+                "__format__ must return a str, not {}",
+                type_name(&v)
+            )),
+        };
+    }
     if !spec.is_empty() {
         return match conversion {
             None => super::format::format(o, spec),
@@ -194,7 +206,50 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("staticmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::Static(f.clone()))),
         ("classmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::ClassMethod(f.clone()))),
-        ("property", [f]) if plain => Obj::Run(Rc::new(PyObj::Property(f.clone()))),
+        ("property", [get, more @ ..]) if plain && more.len() < 3 => {
+            let other = |i: usize| more.get(i).cloned().unwrap_or(Obj::None);
+            let others = [other(0), other(1)];
+            Obj::Run(Rc::new(PyObj::Property(get.clone(), others)))
+        }
+        ("delattr", [o, Obj::Str(n)]) if plain => {
+            classes::delete_attribute(o, n);
+            Obj::None
+        }
+        ("reversed", [o]) if plain && classes::class_of(o).is_some() => {
+            let c = classes::class_of(o).expect("checked");
+            if classes::own_attribute(&c, "__reversed__").is_none() {
+                return Err(args);
+            }
+            dispatch::method(o, "__reversed__", vec![], vec![])
+        }
+        ("ascii", [o]) if plain => {
+            let mut out = String::new();
+            for c in text(o, "repr").chars() {
+                match c as u32 {
+                    0..0x80 => out.push(c),
+                    n @ 0x80..0x100 => out += &format!("\\x{n:02x}"),
+                    n @ 0x100..0x10000 => out += &format!("\\u{n:04x}"),
+                    n => out += &format!("\\U{n:08x}"),
+                }
+            }
+            Obj::str(&out)
+        }
+        ("bytes", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {
+            let byte = |o: Obj| {
+                let i = eval::index(&o).unwrap_or_else(|| {
+                    type_error(format!(
+                        "'{}' object cannot be interpreted as an integer",
+                        type_name(&o)
+                    ))
+                });
+                i.as_i64()
+                    .and_then(|i| u8::try_from(i).ok())
+                    .unwrap_or_else(|| {
+                        raise(ErrorKind::ValueError, "bytes must be in range(0, 256)")
+                    })
+            };
+            Obj::Bytes(items(o).map(byte).collect())
+        }
         ("str" | "repr" | "len" | "int" | "float" | "abs" | "hash", [o]) if plain => {
             match classes::builtin(name, o) {
                 Some(v) => v,
@@ -319,6 +374,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::tuple(vec![op(Kind::FloorDiv), op(Kind::Mod)])
         }
         ("vars", [o @ Obj::Inst(_)]) if plain => eval::getattr(o, "__dict__"),
+        ("iter", [o])
+            if plain
+                && let Some(c) = classes::class_of(o)
+                && classes::own_attribute(&c, "__iter__").is_some() =>
+        {
+            dispatch::method(o, "__iter__", vec![], vec![])
+        }
+        ("next", [o, default @ ..])
+            if plain && default.len() < 2 && classes::class_of(o).is_some() =>
+        {
+            match (classes::next(o), default) {
+                (Some(v), _) => v,
+                (None, [v]) => v.clone(),
+                (None, _) => raise(ErrorKind::StopIteration, ""),
+            }
+        }
         ("next", [Obj::Iter(it)]) if plain => match it.next() {
             Some(v) => v,
             None => raise(ErrorKind::StopIteration, ""),
@@ -978,6 +1049,7 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
     match o {
         Obj::List(l) if LIST.contains(&name) => Ok(list_method(l, name, args)),
         Obj::Dict(d) if DICT.contains(&name) => Ok(dict_method(d, name, args)),
+        Obj::Bytes(b) if matches!(name, "decode" | "hex") => Ok(bytes_method(b, name, args)),
         Obj::Str(s) if STR.contains(&name) => Ok(str_method(s, name, args)),
         Obj::Set(v) if SET.contains(&name) => Ok(set_method(v, name, args)),
         Obj::Tuple(t) if TUPLE.contains(&name) => Ok(sequence_method(t, name, &args)),
@@ -1389,6 +1461,24 @@ fn encode(s: &str, mut args: Args) -> Obj {
     Obj::Bytes(s.as_bytes().into())
 }
 
+fn bytes_method(b: &[u8], name: &str, args: Args) -> Obj {
+    if name == "hex" && args.pos.is_empty() && args.kw.is_empty() {
+        return Obj::str(&b.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
+    let encoding = match (args.pos.as_slice(), args.kw.is_empty()) {
+        ([], true) => "utf-8".to_string(),
+        ([Obj::Str(e)], true) => e.to_lowercase().replace('_', "-"),
+        _ => not_ported(format!("bytes.{name} with these arguments")),
+    };
+    if name != "decode" || !matches!(&*encoding, "utf-8" | "utf8" | "ascii") {
+        not_ported(format!("bytes.{name} with these arguments"));
+    }
+    match std::str::from_utf8(b) {
+        Ok(s) if encoding != "ascii" || s.is_ascii() => Obj::str(s),
+        _ => not_ported("bytes that this encoding cannot have made"),
+    }
+}
+
 fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
     if name == "format" {
         return format(s, &args);
@@ -1550,8 +1640,8 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
         }
         ("rsplit", []) => strs(s.split(whitespace).filter(|t| !t.is_empty()).collect()),
         ("rsplit", [sep]) if !str_arg(sep).is_empty() => strs(s.split(&*str_arg(sep)).collect()),
-        ("upper", []) if s.is_ascii() => Obj::str(&s.to_ascii_uppercase()),
-        ("lower", []) if s.is_ascii() => Obj::str(&s.to_ascii_lowercase()),
+        ("upper", []) => Obj::str(&s.to_uppercase()),
+        ("lower", []) => Obj::str(&s.to_lowercase()),
         ("isdigit", []) if s.is_ascii() => {
             Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
         }

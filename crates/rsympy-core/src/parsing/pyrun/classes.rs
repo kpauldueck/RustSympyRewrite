@@ -21,12 +21,12 @@ use crate::parsing::instance::{Instance, Member, class_row};
 use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::protocol;
-use crate::parsing::pyobj::Obj;
+use crate::parsing::pyobj::{Obj, PyIter};
 use crate::physics::vector::functions;
 use crate::relational::CmpOp;
 
 use super::predicates;
-use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
+use super::{Code, Flow, Function, Native, PyObj, Scope, ScopeKind};
 use super::{class_nodes, derived, library, matrices, multidispatch, values};
 use crate::parsing::printers;
 
@@ -221,13 +221,15 @@ fn generic_base(code: &mut Code, b: &N) -> Option<(Obj, Obj)> {
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
     let mut singleton = false;
+    let mut keywords = Vec::new();
     for k in node.children("keywords") {
         let k = k.borrow();
         match (k.get("arg").str(), code.eval(&k.child("value"))) {
             (Some("metaclass"), Obj::Entry(e)) if e.target == "sympy.core.singleton.Singleton" => {
                 singleton = true;
             }
-            _ => not_ported("a class with a metaclass or keywords"),
+            (Some("metaclass") | None, _) => not_ported("a class with a metaclass"),
+            (Some(name), v) => keywords.push((name.to_string(), v)),
         }
     }
     let mut parameters = None;
@@ -319,14 +321,35 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     if matrices::is_mixin(&made) {
         crate::ctx::warn_deprecated();
     }
-    if made
-        .bases
-        .iter()
-        .any(|b| matches!(b, Obj::Entry(e) if e.target == "enum.Enum"))
-    {
+    if is_enum(&made) {
         make_members(&made);
     }
-    Obj::Run(Rc::new(PyObj::Class(made)))
+    let class = object(&made);
+    let own = made.attributes.borrow().clone();
+    for (name, v) in own {
+        if let Some(c) = class_of(&v)
+            && let Found::Own(f) = find(&c, "__set_name__", None)
+        {
+            with_self(
+                &f,
+                &v,
+                Args::new(vec![class.clone(), Obj::str(&name)], vec![]),
+            );
+        }
+    }
+    // (what the bases have for the classes derived from them)
+    match find(&made, "__init_subclass__", Some(&made)) {
+        Found::Own(f) => {
+            let f = match &f {
+                Obj::Run(p) if let PyObj::ClassMethod(f) = &**p => f.clone(),
+                _ => f,
+            };
+            with_self(&f, &class, Args::new(vec![], keywords));
+        }
+        _ if keywords.is_empty() => {}
+        _ => not_ported("a class with keywords that no base takes"),
+    }
+    class
 }
 
 /// Makes the values in the body of an `Enum` its members.
@@ -348,22 +371,26 @@ fn make_members(c: &Rc<PyClass>) {
             last = i.clone();
         }
     }
-    let members: Vec<(String, Obj)> = c
-        .attributes
-        .borrow()
-        .iter()
-        .filter(|(n, v)| !n.starts_with('_') && value(v))
-        .map(|(n, v)| {
+    let attributes = c.attributes.borrow().clone();
+    let mut members: Vec<(String, Obj)> = vec![];
+    for (n, v) in &attributes {
+        if n.starts_with('_') || !value(v) {
+            continue;
+        }
+        // (a second name for a value is another name of its member)
+        let same = |m: &&(String, Obj)| eval::py_eq(&eval::getattr(&m.1, "value"), v);
+        let member = members.iter().find(same).map(|m| m.1.clone());
+        let member = member.unwrap_or_else(|| {
             let attributes = vec![
                 ("name", Obj::str(n)),
                 ("value", v.clone()),
                 ("_name_", Obj::str(n)),
                 ("_value_", v.clone()),
             ];
-            let member = Instance::of(class.clone(), Obj::None, attributes);
-            (n.clone(), Obj::Inst(member))
-        })
-        .collect();
+            Obj::Inst(Instance::of(class.clone(), Obj::None, attributes))
+        });
+        members.push((n.clone(), member));
+    }
     let mut attributes = c.attributes.borrow_mut();
     for name in ["__repr__", "__str__"] {
         if attributes.iter().all(|(n, _)| n != name) {
@@ -374,6 +401,32 @@ fn make_members(c: &Rc<PyClass>) {
         if let Some(slot) = attributes.iter_mut().find(|(n, _)| *n == name) {
             slot.1 = member;
         }
+    }
+}
+
+fn is_enum(c: &Rc<PyClass>) -> bool {
+    (c.bases.iter()).any(|b| matches!(b, Obj::Entry(e) if e.target == "enum.Enum"))
+}
+
+/// The members of an `Enum`, in the order of its body.
+fn members(c: &Rc<PyClass>) -> Vec<Obj> {
+    let attributes = c.attributes.borrow();
+    let mut all: Vec<Obj> = vec![];
+    for (_, v) in &*attributes {
+        let member = class_of(v).is_some_and(|x| Rc::ptr_eq(&x, c));
+        // (another name of the same member)
+        if member && !all.iter().any(|m| eval::is_same_object(m, v)) {
+            all.push(v.clone());
+        }
+    }
+    all
+}
+
+/// The members of `o` if it is an `Enum` that Python code made.
+pub(in crate::parsing) fn enum_members(o: &Obj) -> Option<Vec<Obj>> {
+    match o {
+        Obj::Run(p) => p.class().filter(|c| is_enum(c)).map(members),
+        _ => None,
     }
 }
 
@@ -431,7 +484,9 @@ impl crate::parsing::ext::PyObject for Names {
         Some(match &**name {
             "__module__" | "__doc__" | "__firstlineno__" | "__static_attributes__" => true,
             // (only of a class whose bases have none)
-            "__dict__" | "__weakref__" | "__hash__" => not_ported(format!("{name} in a __dict__")),
+            "__dict__" | "__weakref__" => not_ported(format!("{name} in a __dict__")),
+            // (a class with `__eq__` and no `__hash__` has None for it)
+            "__hash__" => self.0.own(name).or_else(|| self.0.own("__eq__")).is_some(),
             name => self.0.own(name).is_some(),
         })
     }
@@ -439,6 +494,9 @@ impl crate::parsing::ext::PyObject for Names {
     fn subscript(&self, idx: &Obj) -> Obj {
         match idx {
             Obj::Str(name) if let Some(v) = self.0.own(name) => v,
+            Obj::Str(name) if &**name == "__hash__" && self.contains(idx) == Some(true) => {
+                Obj::None
+            }
             _ if self.contains(idx) == Some(true) => not_ported("this key of a __dict__"),
             _ => raise(ErrorKind::KeyError, super::methods::text(idx, "repr")),
         }
@@ -705,7 +763,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         return true;
     }
     // (`name` and `value` are kept with each member)
-    if matches!(e.target, "builtins.object" | "enum.Enum") || values::EMPTY.contains(&e.target) {
+    if matches!(e.target, "builtins.object" | "enum.Enum" | "abc.ABC")
+        || values::EMPTY.contains(&e.target)
+    {
         return false;
     }
     if let Some(has) = values::plain_has(e.target, name) {
@@ -913,7 +973,7 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
-            PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
+            PyObj::Property(f, _) => eval::call(f, vec![me.clone()], vec![]),
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
@@ -978,8 +1038,14 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         };
         let class = object(&c);
         let found = find(&c, name, None);
-        let is_property = matches!(&found, Found::Own(Obj::Run(p))
-            if matches!(**p, PyObj::Property(_)));
+        // (what comes before the attributes of the object itself)
+        let is_property = match &found {
+            Found::Own(Obj::Run(p)) => matches!(**p, PyObj::Property(..)),
+            Found::Own(d @ Obj::Inst(_)) => {
+                class_of(d).is_some_and(|c| matches!(find(&c, "__set__", None), Found::Own(_)))
+            }
+            _ => false,
+        };
         if !is_property && let Some(v) = set_on_object() {
             return Some(v);
         }
@@ -1052,6 +1118,21 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => class_nodes::attribute(e, name),
         },
         Obj::Run(p) => Some(match &**p {
+            PyObj::Property(get, [set, del]) => match name {
+                "fget" => get.clone(),
+                "fset" => set.clone(),
+                "fdel" => del.clone(),
+                "getter" | "setter" | "deleter" => Obj::Run(Rc::new(PyObj::Native(Native {
+                    target: match name {
+                        "getter" => "property.getter",
+                        "setter" => "property.setter",
+                        _ => "property.deleter",
+                    },
+                    captured: vec![get.clone(), set.clone(), del.clone()],
+                }))),
+                derived::ABSTRACT => Obj::Bool(is_abstract(o)),
+                _ => not_ported(format!("the attribute {name} of a property")),
+            },
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 // (every class has its own, which is None without a docstring)
@@ -1102,10 +1183,17 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     not_ported("super() of this object");
                 };
                 match find(&c, name, Some(after)) {
+                    Found::Outside(b) if name == "__new__" => eval::getattr(&b, name),
+                    // (its own; object.__init_subclass__ does nothing)
+                    Found::Own(f @ Obj::Lambda(_)) if name == "__init_subclass__" => {
+                        Obj::Run(Rc::new(PyObj::Bound(f, me.clone())))
+                    }
                     Found::Own(v) if is_class => unbound(v, me),
                     Found::Own(v) => bound(v, me, &object(&c)),
-                    Found::Outside(b) if name == "__new__" => eval::getattr(&b, name),
-                    Found::Outside(b) if name == "__init__" || printers::is_class(&b) => {
+                    Found::Outside(b)
+                        if matches!(name, "__init__" | "__init_subclass__")
+                            || printers::is_class(&b) =>
+                    {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
@@ -1124,6 +1212,14 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         }),
         Obj::Lambda(f) => Some(match name {
             "__name__" | "__qualname__" => f.attribute(name).unwrap_or_else(|| Obj::str(&f.name)),
+            "__defaults__" => match f.defaults.borrow().as_slice() {
+                [] => Obj::None,
+                all => Obj::tuple(all.to_vec()),
+            },
+            "__kwdefaults__" => match f.keyword_defaults.borrow().as_slice() {
+                [] => Obj::None,
+                all => Obj::dict(all.iter().map(|(k, v)| (Obj::str(k), v.clone())).collect()),
+            },
             _ => {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
@@ -1196,6 +1292,116 @@ fn type_name_of_class(c: &Obj) -> String {
     }
 }
 
+/// `fget`, and `fset` and `fdel`, of the property that the class has.
+fn property(c: &Rc<PyClass>, name: &str) -> Option<(Obj, [Obj; 2])> {
+    match find(c, name, None) {
+        Found::Own(Obj::Run(p)) => match &*p {
+            PyObj::Property(get, others) => Some((get.clone(), others.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn no_way(c: &Rc<PyClass>, name: &str, what: &str) -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        format!("property '{name}' of '{}' object has no {what}", c.name),
+    )
+}
+
+/// Whether a method or property has the mark of `abc.abstractmethod`.
+fn is_abstract(v: &Obj) -> bool {
+    match v {
+        Obj::Lambda(f) => f.attribute(derived::ABSTRACT).is_some_and(|v| v.truthy()),
+        Obj::Run(p) => match &**p {
+            PyObj::Property(get, [set, del]) => [get, set, del].into_iter().any(is_abstract),
+            PyObj::Static(f) | PyObj::ClassMethod(f) => is_abstract(f),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Raises for a class with abstract methods, if its metaclass is `ABCMeta`.
+fn check_abstract(c: &Rc<PyClass>) {
+    let all = mro(c);
+    if !(all.iter()).any(|b| matches!(b, Obj::Entry(e) if e.target == "abc.ABC")) {
+        return;
+    }
+    let mut seen: Vec<String> = vec![];
+    let mut missing: Vec<String> = vec![];
+    for b in &all {
+        let Obj::Run(p) = b else { continue };
+        let Some(b) = p.class() else { continue };
+        for (name, v) in &*b.attributes.borrow() {
+            if seen.contains(name) {
+                continue;
+            }
+            seen.push(name.clone());
+            if is_abstract(v) {
+                missing.push(format!("'{name}'"));
+            }
+        }
+    }
+    if !missing.is_empty() {
+        missing.sort();
+        type_error(format!(
+            "Can't instantiate abstract class {} without an implementation for abstract method{} {}",
+            c.name,
+            if missing.len() == 1 { "" } else { "s" },
+            missing.join(", ")
+        ));
+    }
+}
+
+/// `del o.name`.
+pub(in crate::parsing) fn delete_attribute(o: &Obj, name: &str) {
+    match o {
+        Obj::Inst(i) if let Some(c) = class_of(o) => {
+            if let Found::Own(f) = find(&c, "__delattr__", None) {
+                with_self(&f, o, Args::new(vec![Obj::str(name)], vec![]));
+                return;
+            }
+            if let Some(p) = property(&c, name) {
+                match &p.1[1] {
+                    Obj::None => no_way(&c, name, "deleter"),
+                    del => drop(eval::call(del, vec![o.clone()], vec![])),
+                }
+                return;
+            }
+            if i.find(name).is_none() {
+                no_attribute(o, name);
+            }
+            i.delete(name);
+        }
+        Obj::Run(p) if let Some(c) = p.class() => {
+            let mut attributes = c.attributes.borrow_mut();
+            match attributes.iter().position(|(k, _)| k == name) {
+                Some(i) => drop(attributes.remove(i)),
+                None => raise(
+                    ErrorKind::AttributeError,
+                    format!("type object '{}' has no attribute '{name}'", c.name),
+                ),
+            }
+        }
+        o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+    }
+}
+
+/// `object.__setattr__(o, name, v)`.
+pub(super) fn set_plain(o: &Obj, name: &str, v: Obj) {
+    let c = class_of(o).expect("an object of Python code's class");
+    match (o, property(&c, name)) {
+        (_, Some(p)) => match &p.1[0] {
+            Obj::None => no_way(&c, name, "setter"),
+            set => drop(eval::call(set, vec![o.clone(), v], vec![])),
+        },
+        (Obj::Inst(i), None) => i.set(name, v),
+        _ => not_ported(format!("object.__setattr__ of a {}", type_name(o))),
+    }
+}
+
 /// `o.name = v`.
 pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
@@ -1206,15 +1412,32 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 find(&c, "__setattr__", None),
                 Found::Outside(e) if c.is_basic() || !defines(&e, "__setattr__")
             );
-            let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
-                if matches!(*p, PyObj::Property(_)));
+            if let Found::Own(f) = find(&c, "__setattr__", None) {
+                with_self(&f, o, Args::new(vec![Obj::str(name), v], vec![]));
+                return;
+            }
+            if let Some(p) = property(&c, name) {
+                match &p.1[0] {
+                    Obj::None => no_way(&c, name, "setter"),
+                    set => drop(eval::call(set, vec![o.clone(), v], vec![])),
+                }
+                return;
+            }
+            // (a descriptor)
+            if let Found::Own(d @ Obj::Inst(_)) = find(&c, name, None)
+                && let Some(dc) = class_of(&d)
+                && let Found::Own(set) = find(&dc, "__set__", None)
+            {
+                with_self(&set, &d, Args::new(vec![o.clone(), v], vec![]));
+                return;
+            }
             if let Found::Outside(b) = find(&c, name, None)
                 && let Some(base) = protocol::base_class(&b)
                 && protocol::set_inherited(&base, i, name, &v)
             {
                 return;
             }
-            if !plain || property {
+            if !plain {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
                 ));
@@ -1358,7 +1581,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
     let base = match e.target {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
-        "builtins.object" => Obj::None,
+        "builtins.object" | "abc.ABC" => Obj::None,
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
@@ -1417,6 +1640,22 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                 {
                     Obj::None
                 }
+                (Obj::Entry(e), "__init_subclass__")
+                    if e.target == "builtins.object"
+                        && args.pos.is_empty()
+                        && args.kw.is_empty() =>
+                {
+                    Obj::None
+                }
+                (Obj::Entry(e), "__setattr__")
+                    if e.target == "builtins.object" && class_of(me).is_some() =>
+                {
+                    let [Obj::Str(name), v] = args.pos.as_slice() else {
+                        type_error("expected 2 arguments")
+                    };
+                    set_plain(me, name, v.clone());
+                    Obj::None
+                }
                 (b, name) if matrices::is_part(b) => matrices::call(name, me, args),
                 (b, name) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(b), me) => {
                     protocol::call_inherited(&base, i, name, args)
@@ -1458,10 +1697,10 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     // Color('b'): the member with this value
     if let [value] = args.pos.as_slice()
         && args.kw.is_empty()
-        && (c.bases.iter()).any(|b| matches!(b, Obj::Entry(e) if e.target == "enum.Enum"))
+        && is_enum(c)
         && own_attribute(c, "_missing_").is_none()
     {
-        let mut members = dispatch::iterate(&object(c)).into_iter();
+        let mut members = members(c).into_iter();
         let found = members
             .find(|m| eval::py_eq(m, value) || eval::py_eq(&eval::getattr(m, "value"), value));
         return found.unwrap_or_else(|| {
@@ -1490,6 +1729,7 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
 }
 
 fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
+    check_abstract(c);
     let class = object(c);
     let init = find(c, "__init__", None);
     let of_printer = mro(c).into_iter().find_map(|b| match b {
@@ -1662,6 +1902,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
             }
             _ if x.target.starts_with("builtins.") && want.target.starts_with("sympy.") => false,
             _ if want.target.starts_with("builtins.") => false,
+            _ if matches!(x.target, "enum.Enum" | "abc.ABC") => x.target == want.target,
             _ if let (Some(x), Some(_)) = (class_row(x.target), class_row(want.target)) => {
                 x.mro.contains(&want.target)
             }
@@ -2058,6 +2299,16 @@ pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn subscript(o: &Obj, index: &Obj) -> Option<Obj> {
+    if let (Some(all), Obj::Str(name)) = (enum_members(o), index) {
+        let Obj::Run(p) = o else {
+            unreachable!("it is a class")
+        };
+        let named = p.class().and_then(|c| c.own(name));
+        return Some(match named {
+            Some(m) if all.iter().any(|x| eval::is_same_object(x, &m)) => m,
+            _ => raise(ErrorKind::KeyError, super::methods::text(index, "repr")),
+        });
+    }
     class_of(o)?;
     Some(
         special(o, "__getitem__", vec![index.clone()]).unwrap_or_else(|| {
@@ -2067,6 +2318,12 @@ pub(super) fn subscript(o: &Obj, index: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn contains(o: &Obj, item: &Obj) -> Option<bool> {
+    if let Some(all) = enum_members(o) {
+        return Some((all.iter()).any(|m| {
+            eval::is_same_object(m, item)
+                || class_of(item).is_none() && eval::py_eq(&eval::getattr(m, "value"), item)
+        }));
+    }
     class_of(o)?;
     if let Some(v) = special(o, "__contains__", vec![item.clone()]) {
         return Some(v.truthy());
@@ -2074,14 +2331,42 @@ pub(super) fn contains(o: &Obj, item: &Obj) -> Option<bool> {
     Some(dispatch::iterate(o).iter().any(|x| eval::py_eq(x, item)))
 }
 
-pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
+/// `iter(o)` where `o` or what its `__iter__` gives is Python code's object,
+/// as an iterator of the interpreter.
+pub(super) fn iterator(o: &Obj) -> Option<Rc<PyIter>> {
     class_of(o)?;
-    if let Some(v) = special(o, "__iter__", vec![]) {
-        return Some(match class_of(&v) {
-            Some(_) => not_ported("an iterator that Python code defines"),
-            None => dispatch::iterate(&v),
-        });
+    let v = special(o, "__iter__", vec![])?;
+    Some(match (&v, class_of(&v)) {
+        (Obj::Iter(it), _) => it.clone(),
+        (_, None) => Rc::new(PyIter::new(super::items(&v))),
+        (_, Some(c)) => {
+            if own_attribute(&c, "__next__").is_none() {
+                type_error(format!(
+                    "iter() returned non-iterator of type '{}'",
+                    type_name(&v)
+                ));
+            }
+            Rc::new(PyIter::new(std::iter::from_fn(move || next(&v))))
+        }
+    })
+}
+
+/// `next(o)` of Python code's object, or None after the last item.
+pub(super) fn next(o: &Obj) -> Option<Obj> {
+    crate::error::catch_kind(ErrorKind::StopIteration, || {
+        special(o, "__next__", vec![])
+            .unwrap_or_else(|| type_error(format!("'{}' object is not an iterator", type_name(o))))
+    })
+}
+
+pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
+    if let Some(all) = enum_members(o) {
+        return Some(all);
     }
+    if let Some(it) = iterator(o) {
+        return Some(dispatch::iterate(&Obj::Iter(it)));
+    }
+    class_of(o)?;
     let mut out = Vec::new();
     while let Some(item) = crate::error::catch_kind(ErrorKind::IndexError, || {
         special(o, "__getitem__", vec![Obj::Int((out.len() as i64).into())])
@@ -2126,9 +2411,28 @@ pub(super) fn plain_format(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| !matches!(find(&c, "__format__", None), Found::Own(_)))
 }
 
+/// Whether the class of an object of Python code has None for `__hash__`,
+/// as it does if it defines `__eq__` only.
+pub(in crate::parsing) fn unhashable(o: &Obj) -> bool {
+    let Some(c) = class_of(o) else { return false };
+    for b in mro(&c) {
+        let Obj::Run(p) = &b else { return false };
+        let Some(b) = p.class() else { return false };
+        match b.own("__hash__") {
+            Some(v) => return matches!(v, Obj::None),
+            None if b.own("__eq__").is_some() => return true,
+            None => {}
+        }
+    }
+    false
+}
+
 /// `str(o)` and `repr(o)`, `len(o)`, `int(o)`, ...
 pub(crate) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
+    if name == "hash" && unhashable(o) {
+        type_error(format!("unhashable type: '{}'", type_name(o)));
+    }
     // (the containers' `__str__` is that of `object`: `repr(self)`)
     let own_repr = || matches!(find(&c, "__repr__", None), Found::Own(_));
     let containers = ["list", "tuple", "dict", "set", "frozenset"];

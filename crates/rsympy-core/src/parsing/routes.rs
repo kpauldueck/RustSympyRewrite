@@ -442,6 +442,7 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                 },
             }
         }
+        (Obj::Run(_), _) | (_, Obj::Run(_)) => super::pyrun::issubclass(cls, class),
         _ => not_ported("issubclass with these arguments"),
     }
 }
@@ -1884,6 +1885,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Iter(Rc::new(super::pyobj::PyIter::builtin(v.into_iter())))
         }
         "len" => match one(&args) {
+            o if let Some(all) = super::pyrun::enum_members(&o) => {
+                Obj::Int(Int::from(all.len() as i64))
+            }
             o if let Some(n) = super::areas::len(&o) => Obj::Int(Int::from(n as i64)),
             o if super::matobj::is_matrix(&o) => {
                 let m = super::matobj::matrix(&o).expect("a matrix");

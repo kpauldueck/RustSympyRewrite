@@ -224,6 +224,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             if !members::inherits(i.path(), "builtins.BaseException") {
                 return None;
             }
+            if let Some(v) = i.find(name) {
+                return Some(v);
+            }
             if crate::parsing::pyrun::was_raised(i) {
                 not_ported(format!("the attribute {name} of an exception"));
             }

@@ -1085,6 +1085,9 @@ fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
 
 /// A call of one of the decorators of SymPy that a class body uses, or of
 /// what it returned.
+/// The mark of `abc.abstractmethod`.
+pub(super) const ABSTRACT: &str = "__isabstractmethod__";
+
 pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
     let given = |k: usize, args: &Args| {
         if args.pos.len() != k || !args.kw.is_empty() {
@@ -1100,6 +1103,23 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         })))
     };
     match (n.target, n.captured.as_slice()) {
+        ("property.getter" | "property.setter" | "property.deleter", [get, set, del]) => {
+            given(1, &args);
+            let f = args.pos.remove(0);
+            let (mut get, mut others) = (get.clone(), [set.clone(), del.clone()]);
+            match n.target {
+                "property.getter" => get = f,
+                "property.setter" => others[0] = f,
+                _ => others[1] = f,
+            }
+            Obj::Run(Rc::new(PyObj::Property(get, others)))
+        }
+        (Native::ABSTRACT, []) => {
+            given(1, &args);
+            let f = args.pos.remove(0);
+            classes::set_attribute(&f, ABSTRACT, Obj::Bool(true));
+            f
+        }
         (Native::PRIORITY, [] | [_]) => {
             given(1, &args);
             more(args.pos.remove(0))
@@ -1110,7 +1130,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         }
         (Native::CACHED | Native::MEMOIZE, []) => {
             given(1, &args);
-            Obj::Run(Rc::new(PyObj::Property(more(args.pos.remove(0)))))
+            Obj::Run(Rc::new(PyObj::Property(
+                more(args.pos.remove(0)),
+                [Obj::None, Obj::None],
+            )))
         }
         (Native::CACHED | Native::MEMOIZE, [f]) => {
             given(1, &args);

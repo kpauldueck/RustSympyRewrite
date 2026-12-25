@@ -752,6 +752,11 @@ def _dataclass_init(cls, all_fields, frozen):
 
 def _dataclass_made(cls, init, repr_, eq, order, frozen, kw_only):
     found = {}
+    for base in cls.__mro__[1:]:
+        if getattr(base, "_dataclass_frozen", frozen) != frozen:
+            raise TypeError("cannot inherit frozen dataclass from a non-frozen one" if frozen
+                            else "cannot inherit non-frozen dataclass from a frozen one")
+    cls._dataclass_frozen = frozen
     for base in reversed(cls.__mro__[1:]):
         for f in getattr(base, "__dataclass_fields__", {}).values():
             found[f.name] = f
@@ -812,11 +817,12 @@ def _dataclass_made(cls, init, repr_, eq, order, frozen, kw_only):
         cls.__init__ = _dataclass_init(cls, all_fields, frozen)
     if repr_ and "__repr__" not in cls.__dict__:
         cls.__repr__ = __repr__
+    own_hash = "__hash__" in cls.__dict__ and cls.__dict__["__hash__"] is not None
     if eq and "__eq__" not in cls.__dict__:
         cls.__eq__ = __eq__
     if order:
         cls.__lt__, cls.__le__, cls.__gt__, cls.__ge__ = __lt__, __le__, __gt__, __ge__
-    if eq and "__hash__" not in cls.__dict__:
+    if eq and not own_hash:
         cls.__hash__ = __hash__ if frozen else None
     if frozen:
         cls.__setattr__ = __setattr__
@@ -881,3 +887,97 @@ class SimpleNamespace:
 
     def __eq__(self, other):
         return self.__dict__ == other.__dict__ if isinstance(other, SimpleNamespace) else NotImplemented
+
+
+class cached_property:
+    def __init__(self, func):
+        self.func = func
+        self.attrname = None
+        self.__doc__ = func.__doc__
+
+    def __set_name__(self, owner, name):
+        self.attrname = name
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        if self.attrname is None:
+            raise TypeError("Cannot use cached_property instance without calling __set_name__ on it.")
+        value = self.func(instance)
+        instance.__dict__[self.attrname] = value
+        return value
+
+
+def total_ordering(cls):
+    own = [n for n in ("__lt__", "__le__", "__gt__", "__ge__") if any(n in _own_names(c) for c in cls.__mro__)]
+    if not own:
+        raise ValueError("must define at least one ordering operation: < > <= >=")
+    root = own[0]
+    less, strict = root in ("__lt__", "__le__"), root in ("__lt__", "__gt__")
+
+    def base(a, b):
+        return getattr(a, root)(b)
+
+    # (`a < b` from `a <= b` and `a != b`, and so on)
+    def opposite(a, b):
+        r = base(a, b)
+        if r is NotImplemented:
+            return r
+        return (not r and a != b) if strict else (not r or a == b)
+
+    def other_kind(a, b):
+        r = base(a, b)
+        if r is NotImplemented:
+            return r
+        return (r or a == b) if strict else (r and a != b)
+
+    def negated(a, b):
+        r = base(a, b)
+        return r if r is NotImplemented else not r
+
+    names = {
+        (True, True): "__lt__", (True, False): "__le__",
+        (False, True): "__gt__", (False, False): "__ge__",
+    }
+    made = {
+        names[not less, strict]: opposite,
+        names[less, not strict]: other_kind,
+        names[not less, not strict]: negated,
+    }
+    for name, f in made.items():
+        if name not in own:
+            setattr(cls, name, f)
+    return cls
+
+
+def _own_names(c):
+    return () if c is object else c.__dict__
+
+
+class Template:
+    delimiter = "$"
+
+    def __init__(self, template):
+        self.template = template
+
+    def _replace(self, mapping, kws, safe):
+        values = {**mapping, **kws}
+
+        def convert(m):
+            if m.group(1) is not None:
+                return "$"
+            name = m.group(2) or m.group(3)
+            if name is None:
+                if safe:
+                    return m.group(0)
+                raise ValueError("Invalid placeholder in string")
+            if safe and name not in values:
+                return m.group(0)
+            return str(values[name])
+        return re.sub(r"\$(?:(\$)|([_a-zA-Z][_a-zA-Z0-9]*)|\{([_a-zA-Z][_a-zA-Z0-9]*)\}|)", convert, self.template)
+
+    def substitute(self, mapping={}, /, **kws):
+        return self._replace(mapping, kws, False)
+
+    def safe_substitute(self, mapping={}, /, **kws):
+        return self._replace(mapping, kws, True)
