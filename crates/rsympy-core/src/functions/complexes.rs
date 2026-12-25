@@ -765,22 +765,56 @@ fn atan2(y: &Expr, x: &Expr) -> Expr {
 
 /// `arg.eval(arg)`.
 fn arg_eval(z: &Expr) -> Option<Expr> {
+    let arg_ = match arg_simplified(z) {
+        Ok(known) => return known,
+        Err(arg_) => arg_,
+    };
+    let (x, y) = arg_.as_real_imag();
+    let rv = atan2(&y, &x);
+    if rv.is_number() {
+        return Some(rv);
+    }
+    if arg_ != *z {
+        return Some(call_with(C::Arg, vec![arg_], Some(false)));
+    }
+    None
+}
+
+/// Whether `arg(z)` is one of `values`, for a number `z`.
+fn arg_is_one_of(z: &Expr, values: &[Expr]) -> Option<Expr> {
+    let pick = |a: &Expr| values.iter().find(|v| crate::numbers::py_eq(a, v)).cloned();
+    if !z.is_Atom()
+        && !z.has_cls(C::Float)
+        && let Err(arg_) = arg_simplified(z)
+    {
+        let (mut x, mut y) = arg_.as_real_imag();
+        if x.has_cls(C::Re) && y.has_cls(C::Im) {
+            // (the logarithm of these two, which takes long, is none of them)
+            return pick(&super::trigonometric::atan2_known(&mut y, &mut x)?);
+        }
+    }
+    pick(&arg(z))
+}
+
+/// `arg.eval(z)` up to the use of `atan2`: its value, or the expression with
+/// the same argument that `atan2` is asked for.
+fn arg_simplified(z: &Expr) -> Result<Option<Expr>, Expr> {
     let mut a = z;
     for k in 0..3 {
         if a.is_cls(C::Arg) {
             a = a.arg(0);
             if k == 2 {
-                return Some(s::nan());
+                return Ok(Some(s::nan()));
             }
         } else {
             if k == 2 && yes(a.is_extended_real()) {
-                return Some(s::nan());
+                return Ok(Some(s::nan()));
             }
             break;
         }
     }
     if z.is_cls(C::ExpPolar) {
-        return Some(periodic_argument(z, &s::infinity()));
+        return Ok(Some(periodic_argument(z, &s::infinity())));
     } else if is_exp(z) {
         let mut i_ = im(z.arg(0));
         if i_.is_comparable() {
@@ -789,7 +823,7 @@ fn arg_eval(z: &Expr) -> Option<Expr> {
             if py_gt(&i_, &s::pi()) {
                 i_ = ops::sub(&i_, &two_pi);
             }
-            return Some(i_);
+            return Ok(Some(i_));
         }
     }
 
@@ -813,17 +847,9 @@ fn arg_eval(z: &Expr) -> Option<Expr> {
         .iter()
         .any(|i| i.is_extended_positive().is_none())
     {
-        return None;
+        return Ok(None);
     }
-    let (x, y) = arg_.as_real_imag();
-    let rv = atan2(&y, &x);
-    if rv.is_number() {
-        return Some(rv);
-    }
-    if arg_ != *z {
-        return Some(call_with(C::Arg, vec![arg_], Some(false)));
-    }
-    None
+    Err(arg_)
 }
 
 /// `arg._eval_rewrite_as_atan2(arg)`.
@@ -1000,13 +1026,14 @@ impl Head for PolarLiftHead {
 /// `polar_lift.eval(arg)`.
 fn polar_lift_eval(z: &Expr) -> Option<Expr> {
     if z.is_number() {
-        let ar = arg(z);
         // In general we want to affirm that something is known,
         // e.g. `not ar.has(argument) and not ar.has(atan)`
         // but for now we will just be more restrictive and
         // see that it has evaluated to one of the known values.
         let half_pi = ops::div(&s::pi(), &Expr::integer(2));
-        if equal_zero(&ar) || ar == half_pi || ar == ops::neg(&half_pi) || ar == s::pi() {
+        let minus_half_pi = ops::neg(&half_pi);
+        let known = [s::zero(), half_pi, minus_half_pi, s::pi()];
+        if let Some(ar) = arg_is_one_of(z, &known) {
             return Some(ops::mul(&exp_polar(&ops::mul(&i(), &ar)), &ops::abs(z)));
         }
     }
