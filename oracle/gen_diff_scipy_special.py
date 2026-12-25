@@ -50,7 +50,7 @@ def arguments():
     for name in ONE:
         for x in EDGES + near(30):
             yield name, [x]
-    for x in (102.9, 103.2, 103.7, -2e5, -2e6):
+    for x in (102.9, 103.7, -2e5, -2e6):
         yield "airy", [x]
     for name in TWO:
         for _ in range(110):

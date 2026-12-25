@@ -77,7 +77,10 @@ fn allowed(name: &str, args: &[Value], expected: f64) -> f64 {
     match name {
         "jv" | "yv" => 1e-13 * expected.abs() + 1e-14,
         "iv" | "kv" | "powm1" | "betainc" | "spherical_jn" => 2e-13 * expected.abs(),
-        "airy" if number(&args[0]).abs() > 10.0 => 1e-12 * expected.abs(),
+        // (the sine of a big number, whose last digits scipy has rounded off)
+        "airy" if number(&args[0]).abs() > 10.0 => {
+            1e-12f64.max(1e-15 * number(&args[0]).abs().powf(1.5)) * expected.abs()
+        }
         "lambertw" => 1e-15 * expected.abs(),
         _ if name.starts_with("eval_") && real_order => 1e-11 * expected.abs() + 1e-13,
         _ => 0.0,
