@@ -18,6 +18,7 @@ use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::exprtools::{factor_nc, factor_terms};
 use crate::generated::{ClassId as C, Tag};
+use crate::memo;
 use crate::mul::keep_coeff;
 use crate::numbers::{self, s};
 use crate::ops;
@@ -783,7 +784,9 @@ fn cancel_in_ring(p: &Expr, q: &Expr, opt: &Options) -> Option<(Expr, Expr, Vec<
 
 /// `cancel(f)`.
 pub fn cancel(f: &Expr) -> Expr {
-    cancel_with(f, &Options::default(), true)
+    memo::of_one(memo::Call::Cancel, f, |f| {
+        cancel_with(f, &Options::default(), true)
+    })
 }
 
 /// `cancel(f, *gens, _signsimp=signsimp, **args)`, for an `f` that is no

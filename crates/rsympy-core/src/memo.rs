@@ -118,17 +118,33 @@ pub(crate) fn same(a: &Expr, b: &Expr) -> bool {
             && a.args().iter().zip(b.args()).all(|(a, b)| same(a, b))
 }
 
-/// Which constructor is called: of a class, evaluating.
+/// Which constructor is called: of a class, evaluating. Or one of the
+/// functions of one expression that polynomials and simplification call over
+/// and over with the same one.
 #[derive(Clone, Copy)]
 pub(crate) enum Call {
     New(ClassId),
+    /// `cancel(e)`.
+    Cancel,
+    /// `EX.simplify(e)`.
+    ExSimplify,
+    /// `e.expand()`.
+    Expand,
+    /// `expand_mul(e)`.
+    ExpandMul,
 }
 
 impl Call {
     /// With the global parameters that the answer can depend on.
     fn code(self) -> u32 {
-        let Call::New(cls) = self;
-        u32::from(cls as u16) << 5 | flags()
+        let what = match self {
+            Call::New(cls) => u32::from(cls as u16),
+            Call::Cancel => 1 << 16,
+            Call::ExSimplify => 2 << 16,
+            Call::Expand => 3 << 16,
+            Call::ExpandMul => 4 << 16,
+        };
+        what << 5 | flags()
     }
 }
 
@@ -147,6 +163,14 @@ pub(crate) fn flags() -> u32 {
 /// Whether nothing may be kept, because of objects of Python classes.
 pub(crate) fn paused() -> bool {
     PAUSED.get()
+}
+
+/// The value of `make(e)`, which is that of this call.
+pub(crate) fn of_one(what: Call, e: &Expr, make: impl FnOnce(&Expr) -> Expr) -> Expr {
+    if e.args().is_empty() {
+        return make(e);
+    }
+    call(what, vec![e.clone()], |v| make(&v[0]))
 }
 
 /// The value of `make(args)`, which is that of this call.

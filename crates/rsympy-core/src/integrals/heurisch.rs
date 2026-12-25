@@ -1075,6 +1075,9 @@ type LinearPoly = PyDict<Vec<i64>, Row>;
 /// all of them, a sum by number does at once.
 struct Linear<'a> {
     unknowns: PyDict<Expr, usize>,
+    /// The number of unknowns, and so the place of the constant part. (The
+    /// second try lists some symbols twice, of which only the last counts.)
+    n: usize,
     variables: &'a [Expr],
     ground: &'a Dom,
     constants: PyDict<Expr, El>,
@@ -1090,6 +1093,7 @@ impl Linear<'_> {
         }
         let mut linear = Linear {
             unknowns: generators(coeffs),
+            n: coeffs.ngens(),
             variables,
             ground,
             constants: PyDict::new(),
@@ -1117,7 +1121,7 @@ impl Linear<'_> {
         let mut m = vec![0; self.variables.len()];
         if let Some(i) = self.variables.iter().position(|v| v == e) {
             m[i] = 1;
-            return one(m, self.unknowns.len(), self.ground.one());
+            return one(m, self.n, self.ground.one());
         }
         if let Some(i) = self.unknowns.get(e) {
             return one(m, *i, self.ground.one());
@@ -1160,11 +1164,11 @@ impl Linear<'_> {
                 c
             }
         };
-        one(m, self.unknowns.len(), c)
+        one(m, self.n, c)
     }
 
     fn product(&self, a: &LinearPoly, b: &LinearPoly) -> Option<LinearPoly> {
-        let n = self.unknowns.len();
+        let n = self.n;
         let known = |p: &LinearPoly| p.values().all(|row| row.keys().all(|i| *i == n));
         let (a, b) = match (known(a), known(b)) {
             (_, true) => (a, b),
@@ -1318,5 +1322,16 @@ fn find_non_syms(e: &Expr, syms: &HashSet<Expr>, out: &mut Vec<Expr>) -> bool {
         // TODO: Non-polynomial expression. This should have been filtered
         // out at an earlier stage.
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn second_try_with_the_symbols_of_the_first() {
+        for s in ["integrate(cos(x)/x, x)", "integrate(tan(1/x), x)"] {
+            let e = crate::sympify::sympify_str(s, true);
+            assert!(!e.is_zero().unwrap_or(false), "{s}");
+        }
     }
 }

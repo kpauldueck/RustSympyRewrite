@@ -20,6 +20,7 @@ use crate::evalf::evalf;
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::memo;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
@@ -125,17 +126,23 @@ pub fn exraw_domain() -> Dom {
 
 /// `Expression.simplify(ex)`: `ex.cancel().expand(**eflags)`.
 pub fn ex_simplify(e: &Expr) -> Expr {
-    super::polytools::cancel(e).expand(
-        false,
-        &Hints::flags(&[
-            ("mul", true),
-            ("power_exp", false),
-            ("power_base", false),
-            ("basic", false),
-            ("multinomial", false),
-            ("log", false),
-        ]),
-    )
+    let simplify = |e: &Expr| {
+        super::polytools::cancel(e).expand(
+            false,
+            &Hints::flags(&[
+                ("mul", true),
+                ("power_exp", false),
+                ("power_base", false),
+                ("basic", false),
+                ("multinomial", false),
+                ("log", false),
+            ]),
+        )
+    };
+    if e.is_Number() && e.as_float().is_none() {
+        return e.clone();
+    }
+    memo::of_one(memo::Call::ExSimplify, e, simplify)
 }
 
 impl ExOps for CoreOps {
