@@ -2682,6 +2682,9 @@ impl Code {
                 old.clone()
             }
             (Obj::Set(_), _) => eval::binop(op, &old, &v),
+            (Obj::Inst(_), _) if crate::parsing::numpy::class_of(&old).is_some() => {
+                eval::binop(op, &old, &v)
+            }
             (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
                 dispatch::method(&old, "update", vec![v], vec![]);
                 old.clone()

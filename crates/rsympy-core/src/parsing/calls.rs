@@ -598,12 +598,17 @@ pub(crate) fn call_sympify(mut args: Args) -> Obj {
     {
         return v;
     }
-    if convert(&a).is_some() {
-        return sympify(&a);
+    let strict = strict.is_some_and(|v| v.truthy());
+    if let Some(e) = convert(&a) {
+        return if strict { Obj::Expr(e) } else { sympify(&a) };
     }
-    if strict.is_some_and(|v| v.truthy()) {
+    if strict {
         sympify_error(&a);
     }
+    let a = match &a {
+        Obj::Inst(i) if matches!(i.base(), Obj::Str(_)) => i.base(),
+        _ => a,
+    };
     if !matches!(a, Obj::Str(_) | Obj::List(_)) {
         return sympify(&a);
     }
@@ -794,7 +799,19 @@ pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             _,
         ) => invalid(type_name(n)),
         (Obj::Entry(e), _) if super::eval::is_opaque(e) => invalid(type_name(n)),
-        _ => not_ported(format!("Float of a {}", type_name(n))),
+        _ => match super::numpy::converted(n) {
+            // (what `complex` gives is no Float)
+            Some(e) if e.is_Number() => {
+                let precision = if default {
+                    e.as_float().map_or(precision, |(_, p)| p)
+                } else {
+                    precision
+                };
+                numbers::float_new(numbers::as_mpf_val(&e, precision), precision, false)
+            }
+            Some(e) => invalid(format!("a {}", e.class_name())),
+            None => not_ported(format!("Float of a {}", type_name(n))),
+        },
     }
 }
 

@@ -331,6 +331,11 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
         return classes.iter().any(|c| isinstance(o, c));
     }
+    if let Obj::Entry(e) = class
+        && let Some(v) = super::numpy::isinstance(o, e.target)
+    {
+        return v;
+    }
     if let Some(v) = super::pyrun::isinstance(o, class) {
         return v;
     }
@@ -416,6 +421,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
         }
+        // (mpmath's numbers are none of SymPy's)
+        Obj::Inst(i) if e.target.starts_with("sympy.") && super::core::mpnum::is_number(i) => false,
         Obj::Inst(i) if let Some(v) = error_derives(i.path(), e.target) => v,
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
@@ -2104,6 +2111,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ Obj::Complex(..) if name == "complex" => o,
             Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
             Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
+            o if name == "complex"
+                && let Some(rsympy_mpf::ctx::Value::Mpf(_)) = super::core::mpnum::value(&o) =>
+            {
+                let x = super::core::mpnum::py_float(&o).expect("an mpf");
+                Obj::Complex(x, 0.0)
+            }
             o if name == "float"
                 && let Some(x) = super::core::mpnum::py_float(&o) =>
             {
@@ -2233,6 +2246,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
             }
+            [o, Obj::Str(name)]
+                if let Some(module) = super::objects::module_name(o)
+                    && super::numpy::is_module(&module) =>
+            {
+                Obj::Bool(super::numpy::member(&module, name).is_some())
+            }
+            // (a generator)
+            [Obj::Iter(_), Obj::Str(name)] => Obj::Bool(matches!(
+                &**name,
+                "__iter__" | "__next__" | "send" | "throw" | "close" | "gi_frame" | "gi_running"
+            )),
             [Obj::Py(p), Obj::Str(name)]
                 if &**name == "signature" && p.text() == "Module_('inspect')" =>
             {

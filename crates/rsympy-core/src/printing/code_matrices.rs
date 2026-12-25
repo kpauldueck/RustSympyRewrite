@@ -389,10 +389,11 @@ impl CodePrinter {
                 if m.is_empty() {
                     return Some(zeros(m));
                 }
-                if self.known_function(e.class_name()).is_some() {
-                    return None;
-                }
-                format!("{}({})", f("array"), self.nested_list(m))
+                let f = match self.known_function(e.class_name()) {
+                    Some(_) => self.known_name(e.class_name()),
+                    None => f("array"),
+                };
+                format!("{f}({})", self.nested_list(m))
             }
             "_print_Identity" => {
                 let n = mex::shape(e).0;

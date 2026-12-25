@@ -192,12 +192,18 @@ fn eval_adjoint(e: &Expr) -> Expr {
 /// `QExpr._represent(e, basis=None, **options)`.
 pub(crate) fn represent(e: &Expr, options: &Options) -> Obj {
     let mut rest = options.clone();
+    let format = format_of(&rest);
+    // (the matrices of sho1d are made in the format; any other is changed
+    // to it at the end)
+    if format != "sympy" && !e.info().path.contains(".sho1d.") {
+        super::set_option(&mut rest, "format", Obj::str("sympy"));
+    }
     let basis = super::pop_option(&mut rest, "basis").filter(|b| !matches!(b, Obj::None));
     let result = match basis {
         None => call(e, "_represent_default_basis", vec![], &rest),
         Some(b) => dispatch_method(e, "_represent", &b, &rest),
     };
-    format_represent(&result, &format_of(&rest))
+    format_represent(&result, &format)
 }
 
 /// `QExpr._format_represent(result, format)`.
@@ -205,6 +211,14 @@ fn format_represent(result: &Obj, format: &str) -> Obj {
     match (format, result) {
         // to_sympy: a scalar stays
         ("sympy", o) => o.clone(),
+        ("numpy" | "scipy.sparse", o) if crate::parsing::numpy::on() => {
+            let name = match format {
+                "numpy" => "to_numpy",
+                _ => "to_scipy_sparse",
+            };
+            let path = format!("sympy.physics.quantum.matrixutils.{name}");
+            super::call_path(crate::py::intern(&path), false, vec![o.clone()])
+        }
         _ => not_ported(format!("the format {format}")),
     }
 }

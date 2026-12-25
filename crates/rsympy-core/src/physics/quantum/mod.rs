@@ -482,6 +482,21 @@ pub(crate) fn format_of(options: &Options) -> String {
     }
 }
 
+/// The function `module.name` for matrices of numpy's or scipy's, or where a
+/// format of theirs is asked for: SymPy's source runs.
+pub(crate) fn packages(module: &str, name: &str, a: &Args) -> Option<Obj> {
+    let asked = format_of(&a.kw);
+    if !crate::parsing::numpy::on()
+        || !matches!(&*asked, "numpy" | "scipy.sparse")
+            && !a.pos.iter().any(crate::parsing::numpy::is_foreign)
+    {
+        return None;
+    }
+    let path = format!("{PREFIX}{module}#packages.{name}");
+    let f = crate::parsing::pyrun::library::python_object(&path)?;
+    Some(dispatch::call(&f, a.pos.clone(), a.kw.clone()))
+}
+
 /// `a * b` for objects of any kind.
 pub(crate) fn obj_mul(a: &Obj, b: &Obj) -> Obj {
     crate::parsing::eval::binop(Op::Mult, a, b)
@@ -498,18 +513,27 @@ pub(crate) fn is_matrix(o: &Obj) -> bool {
 
 /// `matrix_zeros(m, n, **options)` of `matrixutils`.
 pub(crate) fn matrix_zeros(m: i64, n: i64, options: &Options) -> Obj {
+    let pos = vec![Obj::Int(m.into()), Obj::Int(n.into())];
     let format = format_of(options);
     if format != "sympy" {
-        not_ported(format!("the format {format}"));
+        let a = Args::new(pos, options.clone());
+        return packages("matrixutils", "matrix_zeros", &a)
+            .unwrap_or_else(|| not_ported(format!("the format {format}")));
     }
-    let pos = vec![Obj::Int(m.into()), Obj::Int(n.into())];
     call_path("sympy.matrices.dense.zeros", false, pos)
 }
 
 /// `matrix[i, j] = value`.
 pub(crate) fn set_item(matrix: &Obj, i: i64, j: i64, value: Expr) {
     let at = Obj::tuple(vec![Obj::Int(i.into()), Obj::Int(j.into())]);
-    crate::parsing::protocol::setitem(matrix, &at, Obj::Expr(value));
+    if crate::parsing::scipy::is_sparse(matrix) {
+        // (`float(value)`)
+        let float = dispatch::object("builtins.float", true);
+        let value = dispatch::call(&float, vec![Obj::Expr(value)], vec![]);
+        dispatch::set_subscript(matrix, &at, &value);
+    } else {
+        crate::parsing::protocol::setitem(matrix, &at, Obj::Expr(value));
+    }
 }
 
 /// `Matrix(rows)`.

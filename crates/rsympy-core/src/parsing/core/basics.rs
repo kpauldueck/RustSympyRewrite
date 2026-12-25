@@ -273,9 +273,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 format!("The argument '{text}' is not comparable."),
             )
         }
-        "sympy.matrices.dense.symarray" => {
-            raise(ErrorKind::ModuleNotFoundError, "No module named 'numpy'")
-        }
         _ if let Some(name) = target.strip_prefix("sympy.core.random.")
             && RANDOM_NAMES.contains(&name) =>
         {

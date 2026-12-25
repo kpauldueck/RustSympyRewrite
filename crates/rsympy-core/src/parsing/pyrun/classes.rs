@@ -1013,6 +1013,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None if e.target == derived::HYPER_REP && name == "rewrite" => true,
+        // (every attribute of Python's own classes is in the table)
+        None if e.target == "builtins.str" => {
+            crate::parsing::members::owner(e.target, name).is_some()
+        }
         None => not_ported(format!(
             "the attribute {name} of a class derived from {}",
             e.name
@@ -1839,7 +1843,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
-        "builtins.float" if args.kw.is_empty() && args.pos.len() == 1 => {
+        "builtins.float" | "builtins.str" if args.kw.is_empty() && args.pos.len() == 1 => {
             eval::call(base, std::mem::take(&mut args.pos), vec![])
         }
         // (object.__new__: what the class keeps in slots is set later)
@@ -2095,6 +2099,12 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
     if !is_instance(&made, &class) {
         return made;
     }
+    // (`__new__` can give an object of a class made from this one, whose own
+    // `__init__` runs)
+    let init = match class_of(&made) {
+        Some(of) if !Rc::ptr_eq(&of, c) => find(&of, "__init__", None),
+        _ => init,
+    };
     match init {
         Found::Own(f) => drop(with_self(&f, &made, args)),
         Found::Outside(b) if matrices::is_part(&b) => drop(matrices::call("__init__", &made, args)),
@@ -2650,6 +2660,14 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         return Some(eval::py_eq(&a, b));
     }
     Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)) || same_class(a, b))
+}
+
+/// `a == b` or `a != b` where the class of `a` says what that gives, which
+/// need not be a bool.
+pub(in crate::parsing) fn equality(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = class_of(a)?;
+    c.own_or_inherited(name)?;
+    special(a, name, vec![b.clone()])
 }
 
 /// `a == b` for a `Basic` (or a class) and an object that knows nothing of

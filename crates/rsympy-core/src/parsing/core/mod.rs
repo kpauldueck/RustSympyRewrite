@@ -74,7 +74,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 20] = [
+    let parts: [Call; 21] = [
         args::call,
         assume::call,
         basics::call,
@@ -85,6 +85,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         lra::call,
         helpers::call,
         misc::call,
+        mpctx::call,
         ntheory::call,
         odd::call,
         pickle::call,

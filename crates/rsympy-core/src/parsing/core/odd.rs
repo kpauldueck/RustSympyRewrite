@@ -32,9 +32,28 @@ fn wrapper(o: &Obj) -> Option<&Instance> {
     }
 }
 
+fn wrap(mat: &Obj, rows: usize, cols: usize) -> Obj {
+    let (rows, cols) = (int(rows as i64), int(cols as i64));
+    let state = vec![
+        ("mat", mat.clone()),
+        ("shape", Obj::tuple(vec![rows.clone(), cols.clone()])),
+        ("rows", rows),
+        ("cols", cols),
+    ];
+    Obj::Inst(Instance::new(WRAPPER, Obj::None, state))
+}
+
 /// The rows of the mpmath matrix that a `_MatrixWrapper` holds, sympified.
 fn wrapped_rows(w: &Instance) -> Vec<Vec<Obj>> {
-    let Obj::Inst(m) = w.get("mat") else {
+    let mut mat = w.get("mat");
+    if crate::parsing::scipy::is_sparse(&mat) {
+        mat = dispatch::method(&mat, "toarray", vec![], vec![]);
+    }
+    if let Some((shape, items)) = crate::parsing::numpy::entries(&mat) {
+        let items: Vec<Obj> = items.iter().map(eval::sympify).collect();
+        return items.chunks(shape[1].max(1)).map(<[Obj]>::to_vec).collect();
+    }
+    let Obj::Inst(m) = mat else {
         not_ported("a _MatrixWrapper of another matrix")
     };
     let row = |r: &Obj| dispatch::iterate(r).iter().map(eval::sympify).collect();
@@ -94,6 +113,17 @@ fn new_minimal(mut args: Args) -> Obj {
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     match target {
         MINIMAL => Ok(new_minimal(args)),
+        WRAPPER => {
+            let [mat, shape] = args.bind(["mat", "shape"], 1);
+            let mat = required(mat);
+            let shape = given(shape).unwrap_or_else(|| dispatch::attribute(&mat, "shape"));
+            let sizes = dispatch::iterate(&shape);
+            let size = |i: usize| match sizes.get(i).and_then(eval::index) {
+                Some(n) => n.as_i64().unwrap_or(0) as usize,
+                None => eval::type_error("a shape of two numbers is needed"),
+            };
+            Ok(wrap(&mat, size(0), size(1)))
+        }
         "sympy.polys.densebasic.dup_apply_pairs" | "sympy.polys.densebasic.dmp_apply_pairs" => {
             let v = args.pos.as_slice();
             let (u, k) = match v {
@@ -111,6 +141,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         // (rsympy has none of these packages)
         "sympy.external.importtools.import_module" => match args.pos.first() {
+            Some(Obj::Str(name)) if let Some(m) = crate::parsing::numpy::import_module(name) => {
+                Ok(m)
+            }
             Some(Obj::Str(name))
                 if matches!(
                     name.split('.').next(),
@@ -157,14 +190,20 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
                 let rows = dispatch::iterate(&m.base());
                 let cols = rows.first().map_or(0, |r| dispatch::iterate(r).len());
-                let (rows, cols) = (int(rows.len() as i64), int(cols as i64));
-                let state = vec![
-                    ("mat", mat.clone()),
-                    ("shape", Obj::tuple(vec![rows.clone(), cols.clone()])),
-                    ("rows", rows),
-                    ("cols", cols),
-                ];
-                Ok(Obj::Inst(Instance::new(WRAPPER, Obj::None, state)))
+                Ok(wrap(mat, rows.len(), cols))
+            }
+            [mat] | [mat, _]
+                if let Some((shape, _)) = crate::parsing::numpy::entries(mat)
+                    && let [rows, cols] = shape[..] =>
+            {
+                Ok(wrap(mat, rows, cols))
+            }
+            [mat] | [mat, _] if crate::parsing::scipy::is_sparse(mat) => {
+                let (class, shape) = (
+                    dispatch::object(WRAPPER, true),
+                    dispatch::attribute(mat, "shape"),
+                );
+                Ok(dispatch::call(&class, vec![mat.clone(), shape], vec![]))
             }
             _ => Err(args),
         },

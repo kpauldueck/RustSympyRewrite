@@ -132,6 +132,13 @@ direct() {
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py "$@" \
         || fail "the source of SymPy's own tests: fewer pass than before"
+    if [[ $# -eq 0 ]]; then
+        # Again with rsympy's own numpy and scipy (oracle/direct_packages_baseline.json).
+        beside_sympy "$py" scipy scipy==1.18.1
+        step "running the source of the tests that mention numpy or scipy, with both"
+        PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py --packages \
+            || fail "SymPy's own tests with numpy and scipy: fewer pass than before"
+    fi
 }
 
 # Like `docs` (oracle/api_baseline.json).

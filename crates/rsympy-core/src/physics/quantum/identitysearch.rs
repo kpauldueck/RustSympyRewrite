@@ -248,6 +248,12 @@ fn bfs_identity_search(
 }
 
 fn function(name: &str, a: &Args) -> Option<Obj> {
+    if crate::parsing::scipy::on() && matches!(name, "is_scalar_matrix" | "is_scalar_sparse_matrix")
+    {
+        let path = "sympy.physics.quantum.identitysearch#packages.is_scalar_sparse_matrix";
+        let f = crate::parsing::pyrun::library::python_object(path)?;
+        return Some(dispatch::call(&f, a.pos.clone(), a.kw.clone()));
+    }
     let mut a = a.clone();
     let truthy = |o: Option<Obj>| o.is_some_and(|o| o.truthy());
     let circuit = |o: &Obj| -> Circuit { dispatch::iterate(o).into_iter().map(expr).collect() };

@@ -117,6 +117,7 @@ pub enum ErrorKind {
     UserWarning,
     RuntimeWarning,
     DeprecationWarning,
+    PendingDeprecationWarning,
     /// (a `DeprecationWarning` subclass)
     SymPyDeprecationWarning,
     /// `sympy.multipledispatch.conflict.AmbiguityWarning`, a plain `Warning`
@@ -361,6 +362,7 @@ impl ErrorKind {
         ErrorKind::UserWarning,
         ErrorKind::RuntimeWarning,
         ErrorKind::DeprecationWarning,
+        ErrorKind::PendingDeprecationWarning,
         ErrorKind::SymPyDeprecationWarning,
         ErrorKind::AmbiguityWarning,
         ErrorKind::NonInvertibleCipherWarning,
@@ -474,6 +476,7 @@ impl ErrorKind {
             ErrorKind::UserWarning => "UserWarning",
             ErrorKind::RuntimeWarning => "RuntimeWarning",
             ErrorKind::DeprecationWarning => "DeprecationWarning",
+            ErrorKind::PendingDeprecationWarning => "PendingDeprecationWarning",
             ErrorKind::SymPyDeprecationWarning => "SymPyDeprecationWarning",
             ErrorKind::AmbiguityWarning => "AmbiguityWarning",
             ErrorKind::NonInvertibleCipherWarning => "NonInvertibleCipherWarning",

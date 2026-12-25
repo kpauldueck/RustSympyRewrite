@@ -16,6 +16,8 @@ use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj;
+use crate::parsing::eval::sympify_expr;
 use crate::relational;
 use crate::sets;
 use crate::symbol::symbol;
@@ -180,7 +182,7 @@ fn probability_doit(e: &Expr, hints: &Hints) -> Expr {
         return s::one();
     }
     if hints.is_set("numsamples") {
-        not_ported("sampling_P");
+        return sampling("sampling_P", condition, given_condition, hints, &[]);
     }
     if given_condition.is_some() {
         // If there is a condition, recompute on new conditional expr
@@ -198,6 +200,20 @@ fn probability_doit(e: &Expr, hints: &Hints) -> Expr {
     } else {
         result
     }
+}
+
+/// `name(e, condition, numsamples=numsamples, **kw)`.
+fn sampling(
+    name: &str,
+    e: &Expr,
+    condition: Option<&Expr>,
+    hints: &Hints,
+    kw: &[(String, HintValue)],
+) -> Expr {
+    let condition = condition.cloned().map_or(Obj::None, Obj::Expr);
+    let numsamples = hints.get("numsamples").expect("it is set").to_obj();
+    let pos = vec![Obj::Expr(e.clone()), condition];
+    sympify_expr(&super::routes::sampling(name, pos, numsamples, kw))
 }
 
 /// `isinstance(e, Expectation)`.
@@ -218,7 +234,11 @@ fn expectation_doit(e: &Expr, hints: &Hints) -> Expr {
         return expr;
     }
     if hints.is_set("numsamples") {
-        not_ported("sampling_E");
+        // Computing by monte carlo sampling?
+        let evalf = hints.get("evalf").cloned();
+        let evalf = evalf.unwrap_or(HintValue::Bool(true));
+        let kw = [("evalf".to_string(), evalf)];
+        return sampling("sampling_E", &expr, condition, hints, &kw);
     }
     if has_class(&expr, C::RandomIndexedSymbol) {
         return stochastic::compute_expectation(&pspace(&expr), &expr, condition);

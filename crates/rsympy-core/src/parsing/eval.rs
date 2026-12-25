@@ -692,6 +692,7 @@ pub fn sympify_error(o: &Obj) -> ! {
 pub fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
+        Obj::Inst(_) | Obj::Py(_) if let Some(e) = super::numpy::converted(o) => e,
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
@@ -752,6 +753,12 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         {
             return convert(&i.base());
         }
+        // (a kind of string)
+        Obj::Inst(i)
+            if super::protocol::handles(o).is_some() && matches!(i.base(), Obj::Str(_)) =>
+        {
+            return None;
+        }
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
@@ -785,6 +792,11 @@ pub fn sympify_strict(o: &Obj) -> Expr {
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
 /// Python objects).
 pub fn sympify(o: &Obj) -> Obj {
+    if let Obj::Py(_) | Obj::Inst(_) = o
+        && let Some(v) = super::numpy::sympified(o)
+    {
+        return v;
+    }
     if let Some(e) = convert(o) {
         return Obj::Expr(e);
     }
@@ -1578,6 +1590,16 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::numpy::compare(op, a, b) {
+        return v;
+    }
+    if matches!(op, Kind::Eq | Kind::NotEq)
+        && matches!(a, Obj::Inst(_))
+        && let name = if op == Kind::Eq { "__eq__" } else { "__ne__" }
+        && let Some(v) = super::pyrun::classes::equality(name, a, b)
+    {
+        return v;
+    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         match op {
             Kind::Eq => return Obj::Bool(x == y),
@@ -1683,6 +1705,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         return v;
     }
     if objects::involved(a) || objects::involved(b) {
+        if let Some(v) = super::numpy::compare(Kind::Eq, a, b) {
+            return v.truthy();
+        }
         return objects::eq(a, b);
     }
     if polyobj::is_ours(a) || polyobj::is_ours(b) {
@@ -1921,6 +1946,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Iter(x), Obj::Iter(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Dmp(x), Obj::Dmp(y)) if std::rc::Rc::ptr_eq(x, y) => true,
@@ -1938,6 +1964,8 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(_), o) | (o, Obj::Py(_)) if !matches!(o, Obj::Py(_)) => false,
+        (Obj::Py(_), Obj::Py(_)) if super::numpy::is_array(a) => false,
         (Obj::Py(x), _) if !x.eq(b) => false,
         (Obj::Py(x), Obj::Py(_)) => x
             .same(b)
@@ -2029,6 +2057,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
             },
             _ => not_ported("membership in a bytes"),
         },
+        // (a number of numpy's: Python compares it with each item)
+        Obj::PyRange(..)
+            if let Obj::Inst(i) = item
+                && super::numpy::is_number(i.path()) =>
+        {
+            super::dispatch::iterate(container)
+                .iter()
+                .any(|x| py_eq(x, item))
+        }
         Obj::PyRange(..) => not_ported(format!("membership in a {}", type_name(container))),
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
@@ -2323,6 +2360,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         return super::routes_polys::getattr(obj, name);
     }
     match obj {
+        Obj::Iter(_) if matches!(name, "__iter__" | "__next__") => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Entry(e) if name == "_op_priority" && matobj::matrix_class(e.target).is_some() => {
             Obj::Float(matobj::op_priority(
                 matobj::matrix_class(e.target).expect("a matrix class"),
@@ -2920,8 +2960,10 @@ impl Args {
 }
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    // (with numpy there, its own functions work on its numbers)
+    let numerical = |pos: &[Obj]| !super::numpy::on() && numeric::is_numerical(func, pos);
     if let Obj::Lambda(f) = func
-        && !numeric::is_numerical(func, &pos)
+        && !numerical(&pos)
     {
         return super::pyrun::call(f, pos, kw);
     }
@@ -2975,9 +3017,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
-        f if numeric::is_numerical(f, &args.pos) && args.kw.is_empty() => {
-            numeric::call(f, &args.pos)
-        }
+        f if numerical(&args.pos) && args.kw.is_empty() => numeric::call(f, &args.pos),
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)

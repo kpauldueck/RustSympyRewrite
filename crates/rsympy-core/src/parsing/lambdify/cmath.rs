@@ -3,12 +3,14 @@
 
 use std::f64::consts::{E, FRAC_PI_2, LN_2, LN_10};
 
+use rsympy_numpy::libm::asinh;
+
 use super::super::calls::complex_div;
 use super::super::dispatch;
 use super::super::eval::{Args, type_name};
 use super::super::namespace::builtin;
 use super::super::pyobj::Obj;
-use super::math::{asinh, double};
+use super::math::double;
 use crate::error::{ErrorKind, not_ported, raise};
 
 type Cx = (f64, f64);

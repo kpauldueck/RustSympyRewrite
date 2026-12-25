@@ -65,6 +65,10 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
                 let v: Vec<_> = a.pos.iter().map(matrixutils::to_mat).collect();
                 return Some(wrap(matrixutils::tensor_product(&v)));
             }
+            if a.pos.first().is_some_and(crate::parsing::numpy::is_foreign) {
+                let pos = Args::new(a.pos.clone(), vec![]);
+                return super::packages("matrixutils", "matrix_tensor_product", &pos);
+            }
             let v: Vec<Expr> = a.pos.iter().map(sympify_expr).collect();
             if v.first()?.is_cls(C::Tuple) {
                 return None;
