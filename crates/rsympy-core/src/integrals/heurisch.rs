@@ -47,6 +47,7 @@ use super::rationaltools::collect_i;
 
 mod linear;
 mod modular;
+mod sparse;
 
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;
@@ -1207,11 +1208,38 @@ impl Linear<'_> {
             return Some(sum);
         }
         if e.is_Mul() {
-            let mut args = e.args().iter();
-            let mut product = self.of(args.next()?)?;
-            for a in args {
-                let factor = self.of(a)?;
-                product = self.product(&product, &factor)?;
+            // one term of what is no sum
+            let (mut unknown, mut by) = (self.n, None);
+            let mut sums = Vec::new();
+            for a in e.args() {
+                if let Some(i) = self.variables.iter().position(|v| v == a) {
+                    m[i] += 1;
+                    continue;
+                }
+                let (b, x) = a.as_base_exp();
+                let variable = self.variables.iter().position(|v| *v == b);
+                if let (Some(i), true) = (variable, x.is_Integer() && x.p() > Int::ZERO) {
+                    m[i] += x.p().as_i64()?;
+                } else if let Some(i) = self.unknowns.get(a) {
+                    if unknown != self.n {
+                        return None;
+                    }
+                    unknown = *i;
+                } else if b.is_Add() && x.is_Integer() && x.p() > Int::ZERO {
+                    sums.push(a);
+                } else {
+                    let c = self.constant(a)?;
+                    by = Some(match by {
+                        None => c,
+                        Some(by) => self.ground.mul(&by, &c),
+                    });
+                }
+            }
+            let c = by.unwrap_or_else(|| self.ground.one());
+            let mut product = one(m, unknown, c)?;
+            for a in sums {
+                let sum = self.of(a)?;
+                product = self.product(&sum, &product)?;
             }
             return Some(product);
         }
@@ -1224,18 +1252,20 @@ impl Linear<'_> {
             }
             return Some(power);
         }
-        let c = match self.constants.get(e) {
-            Some(c) => c.clone(),
-            None => {
-                let c = catch_any(&[ErrorKind::CoercionFailed], || {
-                    convert_expr(self.ground, e)
-                });
-                let c = c.ok()?;
-                self.constants.insert(e.clone(), c.clone());
-                c
-            }
-        };
+        let c = self.constant(e)?;
         one(m, self.n, c)
+    }
+
+    fn constant(&mut self, e: &Expr) -> Option<El> {
+        if let Some(c) = self.constants.get(e) {
+            return Some(c.clone());
+        }
+        let c = catch_any(&[ErrorKind::CoercionFailed], || {
+            convert_expr(self.ground, e)
+        });
+        let c = c.ok()?;
+        self.constants.insert(e.clone(), c.clone());
+        Some(c)
     }
 
     fn product(&self, a: &LinearPoly, b: &LinearPoly) -> Option<LinearPoly> {
@@ -1262,6 +1292,7 @@ impl Linear<'_> {
             sum.insert(m.clone(), Row::new());
         }
         let own = sum.get_mut(m).expect("the row put there");
+        let by = by.filter(|by| !self.ground.is_one(by));
         for (i, c) in row {
             let c = by.map_or_else(|| c.clone(), |by| self.ground.mul(by, c));
             match own.get_mut(i) {
