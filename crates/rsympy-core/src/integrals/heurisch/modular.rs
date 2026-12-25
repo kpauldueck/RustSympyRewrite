@@ -44,14 +44,7 @@ pub(super) struct System<'a> {
 /// Whether it is certain that the system has no solution.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
     let n = s.monoms.len() + s.logs.len() + s.atans.len();
-    let t = std::time::Instant::now();
-    let r = if n <= MAX_UNKNOWNS {
-        s.refuted()
-    } else {
-        Err(Stop::Unlucky)
-    };
-    eprintln!("DBG modular n={n} {r:?} {:?}", t.elapsed());
-    r == Ok(true)
+    n <= MAX_UNKNOWNS && s.refuted() == Ok(true)
 }
 
 /// Why there is no value.
@@ -86,10 +79,11 @@ struct Field {
     neg_inverse: u64,
     one: u64,
     square: u64,
-    /// A multiple of 4 without a common factor with `rest`.
+    /// A multiple of 8 without a common factor with `rest`.
     order: u64,
     rest: u64,
-    i: u64,
+    /// The powers `z**n` of a number of this order.
+    units: Vec<u64>,
 }
 
 impl Field {
@@ -109,10 +103,10 @@ impl Field {
                 continue;
             }
             (f.order, f.rest) = (order, rest);
-            f.i = (2..)
-                .map(|g| f.pow(f.int(g), (f.p - 1) / 4))
-                .find(|i| f.mul(*i, *i) == f.neg(f.one))
-                .expect("half of them are no squares");
+            f.units = (2..)
+                .map(|g| f.powers(f.pow(f.int(g), rest), order))
+                .find(|units| !units[1..].contains(&f.one))
+                .expect("many numbers have the full order");
             return f;
         }
     }
@@ -131,7 +125,7 @@ impl Field {
             square: (u128::from(one) * u128::from(one) % u128::from(p)) as u64,
             order: 0,
             rest: 0,
-            i: 0,
+            units: Vec::new(),
         }
     }
 
@@ -191,6 +185,19 @@ impl Field {
         out
     }
 
+    /// `1, a, a**2, ...`
+    fn powers(&self, a: u64, count: u64) -> Vec<u64> {
+        let next = |y: &u64| Some(self.mul(*y, a));
+        std::iter::successors(Some(self.one), next)
+            .take(count as usize)
+            .collect()
+    }
+
+    /// `sqrt(-1)`.
+    fn i(&self) -> u64 {
+        self.units[self.units.len() / 4]
+    }
+
     fn power(&self, a: u64, n: i64) -> Result<u64, Stop> {
         let a = if n < 0 { self.inverse(a)? } else { a };
         Ok(self.pow(a, n.unsigned_abs()))
@@ -220,22 +227,22 @@ impl Field {
         self.pow(a, (self.p - 1) / 2) == self.one
     }
 
-    /// The root of degree `q`, a divisor of `order`: a power of the root
-    /// of degree `order`, so that all roots of one number go together.
+    /// The root of degree `q`, a divisor of `order`. Where there are others
+    /// than square roots, it is a power of the root of degree `order`: so all
+    /// roots of one number go together.
     fn root(&self, a: u64, q: u64) -> Result<u64, Stop> {
-        let known = self.pow(a, self.rest);
-        if self.order == 4 {
-            // (only square roots, and p is 5 modulo 8)
+        let part = self.pow(a, self.rest);
+        let n = self.units.iter().position(|z| *z == part);
+        let n = n.ok_or(Stop::Unlucky)?;
+        if self.order == 8 {
+            if n % 2 == 1 {
+                return Err(Stop::Unlucky);
+            }
+            // (the square of this power is a*z**n)
             let r = self.pow(a, self.rest.div_ceil(2));
-            return if known == self.one {
-                Ok(r)
-            } else if known == self.neg(self.one) {
-                Ok(self.mul(r, self.i))
-            } else {
-                Err(Stop::Unlucky)
-            };
+            return Ok(self.mul(r, self.units[(8 - n / 2) % 8]));
         }
-        if known != self.one {
+        if n != 0 {
             return Err(Stop::Unlucky);
         }
         let degree = inverse_modulo(self.order, self.rest);
@@ -270,7 +277,7 @@ struct Constants {
     radicands: Vec<Expr>,
     /// `exp(..)` and powers with a symbolic exponent.
     powers: Vec<Expr>,
-    /// The least common multiple of 4 and the degrees of the roots.
+    /// The least common multiple of 8 and the degrees of the roots.
     order: u64,
 }
 
@@ -401,7 +408,7 @@ impl Values {
         let c = if let Some(q) = e.is_Rational().then(|| e.as_rational()).flatten() {
             self.field.rational(&q)?
         } else if e.is_cls(C::ImaginaryUnit) {
-            self.field.i
+            self.field.i()
         } else if e.is_Add() || e.is_Mul() {
             let mut all = if e.is_Add() { 0 } else { self.field.one };
             for a in e.args() {
@@ -483,7 +490,7 @@ impl Values {
 impl System<'_> {
     fn refuted(&self) -> Result<bool, Stop> {
         let mut constants = Constants {
-            order: 4,
+            order: 8,
             ..Constants::default()
         };
         let all = [self.f, self.denom, self.head].into_iter();
@@ -495,12 +502,7 @@ impl System<'_> {
         let powers = powers.ok_or(Stop::Unknown)?;
 
         let mut random = Random(0);
-        let mut values = values(&constants, &mut random).inspect_err(|_| {
-            eprintln!(
-                "DBG {:?} {:?} {:?} {}",
-                constants.primes, constants.radicands, constants.powers, constants.order
-            )
-        })?;
+        let mut values = values(&constants, &mut random)?;
         let mut echelon = Echelon::new(self.monoms.len() + self.logs.len() + self.atans.len());
         let mut bad = 0;
         loop {
@@ -562,15 +564,8 @@ impl System<'_> {
             .map(|(x, d)| Ok(f.mul(*d, f.inverse(*x)?)))
             .collect::<Result<_, Stop>>()?;
         let last = f.neg(f.mul(head.1, over));
-        let degree = powers.iter().flatten().max().map_or(0, |n| *n as usize);
-        let table: Vec<Vec<u64>> = at
-            .iter()
-            .map(|(x, _)| {
-                std::iter::successors(Some(f.one), |y| Some(f.mul(*y, *x)))
-                    .take(degree + 1)
-                    .collect()
-            })
-            .collect();
+        let degree = powers.iter().flatten().max().copied().unwrap_or(0);
+        let table: Vec<Vec<u64>> = at.iter().map(|(x, _)| f.powers(*x, degree + 1)).collect();
         for m in powers {
             let (mut value, mut slope) = (over, last);
             for (i, n) in m.iter().enumerate().filter(|(_, n)| **n > 0) {
@@ -604,6 +599,7 @@ impl System<'_> {
 fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
     let mut rest = (1 << 58) / constants.order + random.next() % (1 << 40);
     let mut genuine = vec![false; constants.radicands.len()];
+    let mut squares = vec![0; constants.radicands.len()];
     for _ in 0..600 {
         let field = Field::after(constants.order, rest);
         rest = field.rest;
@@ -626,7 +622,7 @@ fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
         }
         let mut values = Values { field, known };
         let mut exist = true;
-        for (e, genuine) in constants.radicands.iter().zip(&mut genuine) {
+        for (i, e) in constants.radicands.iter().enumerate() {
             let x = match values.constant(e) {
                 Ok(x) if x != 0 => x,
                 Ok(_) | Err(Stop::Unlucky) => {
@@ -636,9 +632,13 @@ fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
                 Err(stop) => return Err(stop),
             };
             if !values.field.is_square(x) {
-                *genuine = true;
+                genuine[i] = true;
                 exist = false;
                 break;
+            }
+            squares[i] += 1;
+            if squares[i] == 40 && !genuine[i] {
+                return Err(Stop::Unknown);
             }
             if values.field.root(x, 2).is_err() {
                 exist = false;
@@ -723,7 +723,7 @@ pub(super) enum Hint {
 /// unknown is free if the ones after it can make up for it. `None` if the
 /// prime divides a denominator.
 pub(super) fn hint(rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
-    let f = &Field::after(4, (1 << 58) / 4);
+    let f = &Field::after(8, (1 << 58) / 8);
     let mut pivots: Vec<Option<Vec<(usize, u64)>>> = vec![None; unknowns];
     let mut used = Vec::new();
     // the row at work: its numbers, and which columns have one
