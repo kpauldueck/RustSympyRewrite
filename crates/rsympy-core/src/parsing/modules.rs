@@ -144,7 +144,8 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
                 .flatten()
                 .unwrap_or_else(|| dispatch::object(path, false)),
         },
-        "?" => not_ported(format!("{module}.{name}")),
+        "?" => super::pyrun::library::python_object(&path)
+            .unwrap_or_else(|| not_ported(format!("{module}.{name}"))),
         "." => {
             let path = at(rest);
             let name = path.strip_prefix("sympy.testing.pytest.");
@@ -340,7 +341,7 @@ pub(super) fn module(path: &str) -> Obj {
 }
 
 /// `from module import name`.
-pub(super) fn import_from(module: &str, name: &str) -> Obj {
+pub fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }

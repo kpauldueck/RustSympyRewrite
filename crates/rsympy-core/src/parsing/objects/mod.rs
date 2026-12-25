@@ -1141,6 +1141,9 @@ pub(super) fn len(o: &Obj) -> Obj {
     if raw_tuple(o).is_some() {
         return int(iterate(o).len() as i64);
     }
+    if matches!(o, Obj::Inst(i) if i.is(ARRAY)) {
+        return int(iterate(o).len() as i64);
+    }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
         _ if matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT)) => int(items(o).len() as i64),
@@ -1372,6 +1375,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{{{}}}", items.join(", "))
         }
         Obj::Int(i) => i.to_string(),
+        Obj::Float(x) => super::pyrepr::float_repr(*x),
         Obj::Str(t) if repr => super::pyrepr::str_repr(t),
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
@@ -1385,6 +1389,16 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
+        Obj::Inst(i) if [facts::AND, facts::OR, facts::NOT].contains(&i.path()) => {
+            let args: Vec<String> = items(&i.get("args"))
+                .iter()
+                .map(|a| match a {
+                    Obj::Str(s) => s.to_string(),
+                    a => py_str(a, false),
+                })
+                .collect();
+            format!("{}({})", i.class_name(), args.join(", "))
+        }
         Obj::Inst(i) if lie::is_type(i) => format!("{}()", i.class_name()),
         Obj::Inst(i)
             if i.path().starts_with("sympy.physics.quantum.kind.")

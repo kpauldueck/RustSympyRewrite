@@ -14,7 +14,7 @@ An extension argument is `(D, level)`, as in gen_diff_rde.py.
 import random
 
 from sympy import (Basic, Function, I, Integral, Lambda, Poly, Rational, RootSum, S, acos, asin, atan, cancel, cos, cot, diff,
-                   erf, exp, exp_polar, li, log, sin, sqrt, symbols, tan, tanh)
+                   erf, exp, exp_polar, li, log, sin, sqrt, symbols, tan, tanh, oo)
 from sympy.integrals import risch
 from sympy.integrals.risch import DifferentialExtension, NonElementaryIntegral, derivation
 
@@ -81,7 +81,7 @@ PRIMITIVES = [
 
 INTEGRANDS = [
     exp(x), exp(-x**2), exp(x**2), exp(x)/x, 1/log(x), log(x)/x, log(x)/(x + 1), 1/(x*log(x)), log(log(x)), exp(exp(x)),
-    exp(x)*log(x), x**x, x**x*(log(x) + 1), 1/(exp(x) + 1), exp(x)/(exp(x) + 1), x/(exp(x) + 1), exp(x*y), exp(x*y)*x,
+    exp(x)*log(x), x**x, oo**x, x**x*(log(x) + 1), 1/(exp(x) + 1), exp(x)/(exp(x) + 1), x/(exp(x) + 1), exp(x*y), exp(x*y)*x,
     exp(-y*x**2), x**y, y**x, 2**x, log(x)**2, log(x)**2/x, log(x)**y/x, x*log(x)/(x + 1)**2, S(1), S(0), y, x**2, 1/x, 1/(x**2 - 1),
     1/(x**2 + 1), 1/(x**2 - 2), 1/(x**3 - x), exp(x)/(exp(2*x) - 1), exp(x)/(exp(2*x) + 1), log(x)/x**3,
     (x + 1)*exp(x)/(x*exp(x) + 1), exp(x)*(1 + exp(x))**2, exp(x)/(x + 1) - exp(x)/(x + 1)**2, 1/(x + exp(x)),

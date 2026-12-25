@@ -46,6 +46,17 @@ impl CodePrinter {
         })
     }
 
+    /// `self.doprint(expr, lhs)` for an expression that prints as `rhs`.
+    pub fn doprint_printed_assign(&self, rhs: &str, lhs: &Expr) -> Obj {
+        self.finish(|| {
+            let lhs = self.print(lhs);
+            match self.find_method("Assignment").expect("a method") {
+                "MapleCodePrinter._print_Assignment" => format!("{lhs} := {rhs}"),
+                _ => self.statement(format!("{lhs} = {rhs}")),
+            }
+        })
+    }
+
     pub(super) fn print_list_item(&self, o: &Obj) -> String {
         let (name, items) = match o {
             Obj::Expr(e) => return self.print(&super::codeprinter::handle_unevaluated_expr(e)),

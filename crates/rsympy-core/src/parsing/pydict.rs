@@ -3,9 +3,9 @@
 //! [`PyDict`] reads as the `Vec` of its pairs; [`PyDict::position`] and
 //! [`PyDict::put`] find a key without looking at every one.
 
-use rsympy_num::HashMap;
+use rsympy_num::{FxHasher, HashMap};
 use std::cell::RefCell;
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 use std::rc::{Rc, Weak};
 
@@ -126,12 +126,12 @@ pub struct PyDict {
 /// Objects with different numbers are not equal, whatever their types are:
 /// `1`, `1.0`, `True` and `Integer(1)` have the same one.
 pub(super) fn hash_of(o: &Obj) -> Option<u64> {
-    let mut h = DefaultHasher::new();
+    let mut h = FxHasher::default();
     write_hash(o, &mut h).then(|| h.finish())
 }
 
-fn write_hash(o: &Obj, h: &mut DefaultHasher) -> bool {
-    let whole = |i: &rsympy_num::Int, h: &mut DefaultHasher| {
+fn write_hash(o: &Obj, h: &mut FxHasher) -> bool {
+    let whole = |i: &rsympy_num::Int, h: &mut FxHasher| {
         0u8.hash(h);
         i.hash(h);
         true

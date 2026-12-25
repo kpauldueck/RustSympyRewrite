@@ -639,6 +639,16 @@ pub(super) fn call_of(f: &Obj, me: &Obj, args: &Args) -> Option<Obj> {
     Some(call_method(d, args.clone()))
 }
 
+/// `MethodDispatcher.__get__(me, class)`, which returns the dispatcher.
+pub(super) fn get(f: &Obj, me: &Obj, class: &Obj) {
+    if let Some(d) = dispatcher(f)
+        && d.is(METHOD_DISPATCHER)
+    {
+        d.set("obj", me.clone());
+        d.set("cls", class.clone());
+    }
+}
+
 /// `MethodDispatcher.__call__`.
 fn call_method(d: &Instance, mut args: Args) -> Obj {
     let types = types_of(&args.pos);

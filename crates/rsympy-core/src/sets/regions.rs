@@ -26,6 +26,10 @@ pub(crate) fn polar_complex_region(sets: &Expr) -> Expr {
         // sets is Union of ProductSets
         sets.args().to_vec()
     };
+    // (a union of intervals has other parts)
+    if parts.iter().any(|v| v.args().len() < 2) {
+        raise(ErrorKind::IndexError, "tuple index out of range");
+    }
     // Normalize input theta
     let new = parts
         .iter()

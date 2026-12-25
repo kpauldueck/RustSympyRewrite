@@ -43,7 +43,7 @@ impl StrPrinter {
         let g = GroebnerBasis::of(e).expect("a GroebnerBasis");
         let order = order_str(&g.opt.order());
         let exprs: Vec<String> = (g.exprs().iter())
-            .map(|a| self.print_Add(a, Some(&order)))
+            .map(|a| self.print_sum(a, &order))
             .collect();
         let mut args = vec![format!("[{}]", exprs.join(", "))];
         args.extend(g.opt.gens.iter().map(|x| self.print(x)));
@@ -160,7 +160,7 @@ impl StrPrinter {
     }
     /// `_print_FracElement`.
     fn print_FracElement(&self, f: &FracElem) -> String {
-        if f.denom.is_one() {
+        if f.denom_is_one() {
             return self.print_PolyElement(&f.numer);
         }
         let ring = Dom::Poly(Arc::clone(&f.ring));
@@ -302,7 +302,7 @@ fn elem_precedence(k: &Dom, c: &El) -> f64 {
     };
     match c {
         El::Poly(p) => of_poly(p),
-        El::Frac(f) if f.denom.is_one() => of_poly(&f.numer),
+        El::Frac(f) if f.denom_is_one() => of_poly(&f.numer),
         El::Frac(_) => f64::from(PREC_MUL),
         El::Ex(_) if !k.is_ex() => {
             let e: Expr = to_sympy(k, c);
@@ -349,7 +349,7 @@ impl LatexPrinter {
             El::Frac(f) => {
                 let ring = Dom::Poly(Arc::clone(&f.ring));
                 let part = |p: &PolyElem| self.latex_elem(&ring, &El::Poly(Box::new(p.clone())));
-                match f.denom.is_one() {
+                match f.denom_is_one() {
                     true => part(&f.numer),
                     false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
                 }

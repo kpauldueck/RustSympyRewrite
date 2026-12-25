@@ -159,7 +159,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let rational = match &cls {
                 Some(Obj::Entry(c)) if c.target == "sympy.core.numbers.Integer" => false,
                 Some(Obj::Entry(c)) if c.target == "sympy.core.numbers.Rational" => true,
-                _ => return Ok(Obj::None),
+                Some(Obj::Entry(_) | Obj::UndefFunction(_) | Obj::Run(_)) => return Ok(Obj::None),
+                _ => type_error("issubclass() arg 1 must be a class"),
             };
             match nm::approximation_interval(e, rational) {
                 Some((a, b)) => pair(a, b),

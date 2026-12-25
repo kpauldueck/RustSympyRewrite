@@ -24,6 +24,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_pretty::{PRETTY_PRINT, ROOT};
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::parsing::eval::type_error;
 use crate::parsing::objects::stringpict;
 use crate::parsing::printers::{self, Custom, PrinterObj};
 
@@ -263,7 +264,10 @@ impl PrettyPrinter {
 
     /// `self.emptyPrinter(expr)`: `str(expr)`, with the class's own `__str__`.
     fn empty(&self, e: &Expr) -> Pict {
-        Pict::from(crate::parsing::areas::text(e, "__str__").unwrap_or_else(|| str_of(e)))
+        Pict::from(
+            crate::parsing::areas::text(e, "__str__")
+                .unwrap_or_else(|| crate::tensor::printing::py_str(e)),
+        )
     }
 
     /// `self._print(expr)`.
@@ -351,6 +355,8 @@ impl PrettyPrinter {
                 // _print_FunctionClass
                 Pict::from(self.sym.pretty_symbol(&name, false))
             }
+            // (_print_Fraction does what _print_Rational does)
+            Obj::Other(o) if let Some(e) = printers::standard_fraction(o) => self.print(&e),
             Obj::Other(o) if let Some(c) = printers::python_class(o) => {
                 self.nested(|| self.print_python(o, &c))
             }
@@ -727,6 +733,7 @@ impl PrettyPrinter {
             "_print_Variance" => self.print_named(e, "Var"),
             "_print_Probability" => self.print_named(e, "P"),
             "_print_Expectation" => {
+                self.with_keywords();
                 let args = self.print_seq(exprs(e.args()), &SEQ);
                 let args = args.brackets(sym, "[", "]", false);
                 self.application(Pict::from("E"), args)
@@ -1056,8 +1063,16 @@ impl PrettyPrinter {
         self.print_application(e.class_name(), e.args())
     }
 
+    /// The `_print_Function` of `VectorPrettyPrinter` takes no keywords.
+    fn with_keywords(&self) {
+        if self.vector {
+            type_error("VectorPrettyPrinter._print_Function() got an unexpected keyword argument");
+        }
+    }
+
     /// `self._print_Function(e, func_name=name)`.
     fn print_named(&self, e: &Expr, name: &str) -> Pict {
+        self.with_keywords();
         self.print_application(name, e.args())
     }
 
@@ -1067,6 +1082,11 @@ impl PrettyPrinter {
         let subscript = self.print(arg(e, 0));
         if self.unicode() && is_subscriptable_in_unicode(&subscript.picture) {
             let name = format!("{name}{}", subscript.text());
+            if self.vector {
+                let f = crate::functions::undefined_function(&name, &[]);
+                let f = crate::functions::call_undefined(&f, vec![arg(e, 1).clone()]);
+                return self.print(&f);
+            }
             return self.print_application(&name, std::slice::from_ref(arg(e, 1)));
         }
         self.print_Function(e)
@@ -1576,6 +1596,7 @@ impl PrettyPrinter {
             return self.print_Boolean(e, self.sym.atom_or(atom, ""), true);
         }
         // self._print_Function(e, sort=True)
+        self.with_keywords();
         let mut args = e.args().to_vec();
         crate::compare::sorted_default(&mut args);
         self.print_application(e.class_name(), &args)

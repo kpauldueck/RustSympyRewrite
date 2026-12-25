@@ -83,6 +83,7 @@ impl PyClass {
         let first = self.source.as_ref().map_or(&[][..], |s| &s.1);
         let names = self.outer.names.borrow();
         names
+            .list
             .iter()
             .filter(|(n, v)| {
                 let own =
@@ -181,6 +182,29 @@ pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) 
     }))))
 }
 
+/// `Generic[T]` or `A[T]` with a generic class `A`, as one of the bases of a
+/// class: the class, and its type variables.
+fn generic_base(code: &mut Code, b: &N) -> Option<(Obj, Obj)> {
+    let node = b.borrow();
+    if node.kind != Kind::Subscript {
+        return None;
+    }
+    let class = code.eval(&node.child("value"));
+    let generic = match &class {
+        Obj::Entry(e) => e.target == "typing.Generic",
+        Obj::Run(p) => p.class().is_some_and(|c| c.own("__parameters__").is_some()),
+        _ => false,
+    };
+    if !generic {
+        return None;
+    }
+    let given = match code.eval(&node.child("slice")) {
+        Obj::Tuple(t) => Obj::Tuple(t),
+        one => Obj::tuple(vec![one]),
+    };
+    Some((class, given))
+}
+
 /// Runs a `class` statement.
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
@@ -194,11 +218,25 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             _ => not_ported("a class with a metaclass or keywords"),
         }
     }
-    let bases: Vec<Obj> = node
-        .children("bases")
-        .iter()
-        .map(|b| code.eval(b))
-        .collect();
+    let mut parameters = None;
+    let mut bases = Vec::new();
+    for b in node.children("bases") {
+        if let Some((class, given)) = generic_base(code, &b) {
+            if matches!(class, Obj::Entry(_)) {
+                parameters = Some(given);
+            } else {
+                parameters.get_or_insert(given);
+                bases.push(class);
+            }
+        } else {
+            bases.push(match code.eval(&b) {
+                Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
+                    super::library::python_object(e.target).expect("it is written in Python")
+                }
+                b => b,
+            });
+        }
+    }
     for b in &bases {
         match b {
             Obj::Run(p) if p.class().is_some() => {
@@ -208,15 +246,24 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             b => not_ported(format!("a class derived from {b:?}")),
         }
     }
-    let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), vec![]);
+    let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), Rc::default());
     match Code(scope.clone()).block(&node.children("body")) {
         Flow::Next => {}
         _ => unreachable!("the compiler rejects return outside a function"),
     }
+    if let Some(v) = parameters {
+        scope.set("__parameters__", v);
+    }
+    let mut attributes = scope.names.borrow().list.clone();
+    if let Some(text) = super::docstring(&node.children("body"))
+        && !attributes.iter().any(|(k, _)| k == "__doc__")
+    {
+        attributes.insert(0, ("__doc__".to_string(), Obj::str(&text)));
+    }
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,
-        attributes: RefCell::new(scope.names.borrow().clone()),
+        attributes: RefCell::new(attributes),
         source,
         outer: code.0.clone(),
         singleton,
@@ -317,6 +364,51 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
         _ => false,
     });
     (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+}
+
+/// `cls.__dict__`.
+struct Names(Rc<PyClass>);
+
+impl crate::parsing::ext::PyObject for Names {
+    fn class(&self) -> &'static str {
+        "builtins.mappingproxy"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of the __dict__ of a class")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing the __dict__ of a class")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let Obj::Str(name) = item else {
+            return Some(false);
+        };
+        Some(match &**name {
+            "__module__" | "__doc__" | "__firstlineno__" | "__static_attributes__" => true,
+            // (only of a class whose bases have none)
+            "__dict__" | "__weakref__" | "__hash__" => not_ported(format!("{name} in a __dict__")),
+            name => self.0.own(name).is_some(),
+        })
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        match idx {
+            Obj::Str(name) if let Some(v) = self.0.own(name) => v,
+            _ if self.contains(idx) == Some(true) => not_ported("this key of a __dict__"),
+            _ => raise(ErrorKind::KeyError, super::methods::text(idx, "repr")),
+        }
+    }
 }
 
 /// The class object of a [`PyClass`].
@@ -672,6 +764,9 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 
 /// A class attribute as `obj.name` gives it.
 pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
+    if let Some(v) = described(&v, me, class) {
+        return v;
+    }
     match &v {
         Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
         Obj::Run(p) => match &**p {
@@ -681,12 +776,30 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, me, class);
+            v
+        }
     }
+}
+
+/// What the `__get__` of a class attribute gives, if its class has one.
+fn described(v: &Obj, me: &Obj, class: &Obj) -> Option<Obj> {
+    let Obj::Inst(_) = v else { return None };
+    let get = own_attribute(&class_of(v)?, "__get__")?;
+    Some(eval::call(
+        &get,
+        vec![v.clone(), me.clone(), class.clone()],
+        vec![],
+    ))
 }
 
 /// A class attribute as `cls.name` gives it.
 fn unbound(v: Obj, class: &Obj) -> Obj {
+    if let Some(v) = described(&v, &Obj::None, class) {
+        return v;
+    }
+    multidispatch::get(&v, &Obj::None, class);
     match &v {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
@@ -727,6 +840,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             return Some(v);
         }
         return Some(match found {
+            _ if name == "__doc__" && !is_property => c.own(name).unwrap_or(Obj::None),
             Found::Own(v) => bound(v, o, &class),
             Found::Outside(b) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
             Found::Outside(_) if name == "__class__" => class,
@@ -785,9 +899,20 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         Obj::Run(p) => Some(match &**p {
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
+                // (every class has its own, which is None without a docstring)
+                ("__doc__", _) => c.own(name).unwrap_or(Obj::None),
                 (_, Found::Own(v)) => unbound(v, o),
+                ("__module__", _) if let Some(name) = c.outer.module_name() => Obj::Str(name),
+                // `cls.__dict__.items()` without what Python adds, for the
+                // decorators in `glue.rs`
+                ("(own attributes)", _) => {
+                    let own = c.attributes.borrow();
+                    let pair = |(k, v): &(String, Obj)| Obj::tuple(vec![Obj::str(k), v.clone()]);
+                    Obj::list(own.iter().map(pair).collect())
+                }
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
+                ("__dict__", _) => Obj::Py(Rc::new(Names(c.clone()))),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)
@@ -848,6 +973,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
+                    None if name == "__globals__" && f.source.is_none() => f.globals(),
                     None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))

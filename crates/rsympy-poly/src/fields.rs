@@ -34,6 +34,19 @@ impl FracElem {
         FracElem::new_raw(&numer.ring, p, q)
     }
 
+    /// `f.denom == 1`, which compares the coefficient with an `int`: the one
+    /// of a Gaussian domain, of a number field or of an extension is not 1.
+    pub fn denom_is_one(&self) -> bool {
+        fn has_int_one(k: &Dom) -> bool {
+            match k {
+                Dom::ZZI | Dom::QQI | Dom::Alg(_) | Dom::Ext(_) => false,
+                Dom::Poly(r) | Dom::Frac(r) => has_int_one(&r.domain),
+                _ => true,
+            }
+        }
+        self.denom.is_one() && has_int_one(&self.ring.domain)
+    }
+
     pub fn is_zero(&self) -> bool {
         self.numer.is_zero()
     }

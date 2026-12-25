@@ -320,11 +320,11 @@ pub fn quad_error(f: &dyn Fn(&N) -> N, points: &[N], max_degree: Option<i64>) ->
     (v.pos(), err)
 }
 
-/// `ctx.quad(f, *points)` in one, two or three variables.
-pub fn quad_nd(f: &dyn Fn(&[N]) -> N, points: &[Vec<N>]) -> N {
+/// `ctx.quad(f, *points, maxdegree=max_degree)` in one, two or three variables.
+pub fn quad_nd(f: &dyn Fn(&[N]) -> N, points: &[Vec<N>], max_degree: Option<i64>) -> N {
     let wp = prec();
     let epsilon = eps() / 8;
-    let m = guess_degree(wp);
+    let m = max_degree.unwrap_or_else(|| guess_degree(wp));
     fn inner(f: &dyn Fn(&[N]) -> N, fixed: &[N], points: &[Vec<N>], rule: (i64, &N, i64)) -> N {
         let Some((first, rest)) = points.split_first() else {
             return f(fixed);

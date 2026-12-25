@@ -863,9 +863,13 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let [a, b, c] = args.bind(["coeffs", "f", "n"], 3);
                 [a, b, c, None]
             };
-            let coeffs = exprs(&coeffs.expect("required"));
             let f = sympify_expr(&f.expect("required"));
             let n = sympify_expr(&n.expect("required"));
+            // (SymPy looks at f first here)
+            if name == "rsolve_poly" && f.is_polynomial(one(&n)) != Some(true) {
+                return Ok(Obj::None);
+            }
+            let coeffs = exprs(&coeffs.expect("required"));
             let r = match name {
                 "rsolve_poly" => {
                     let shift = shift.map_or(0, |s_| small_int(&sympify_expr(&s_)));

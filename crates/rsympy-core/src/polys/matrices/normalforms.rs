@@ -147,8 +147,18 @@ fn decompose(mut m: Rows, k: &Dom, shape: Shape, full: bool) -> (Vec<El>, Option
             }
         }
     }
-    if m[0][0].truthy() {
-        let c = if k.is_field() {
+    // (`m[0][0] != 0`: the zero of these domains is not the int 0)
+    let no_int = matches!(k, Dom::ZZI | Dom::QQI | Dom::Alg(_));
+    if m[0][0].truthy() || no_int {
+        let c = if matches!(k, Dom::Alg(_)) {
+            raise(
+                ErrorKind::TypeError,
+                "unsupported operand type(s) for /: 'int' and 'ANP'",
+            )
+        } else if k.is_field() {
+            if !m[0][0].truthy() {
+                raise(ErrorKind::ZeroDivisionError, "1 / 0");
+            }
             k.truediv(&one, &m[0][0])
         } else {
             k.canonical_unit(&m[0][0])

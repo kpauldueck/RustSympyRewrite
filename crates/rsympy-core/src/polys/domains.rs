@@ -847,10 +847,12 @@ fn field_rebuild(
 
 /// `K.ext`, an `AlgebraicNumber`.
 pub fn generator(k: &AlgField) -> Expr {
-    let minpoly = Poly {
+    let given = k.given.as_ref().map(unwrap);
+    let given = given.as_ref().and_then(Poly::of);
+    let minpoly = given.cloned().unwrap_or_else(|| Poly {
         pure: true,
         ..Poly::new(modulus(k), vec![crate::symbol::dummy(Some("x"), &[])])
-    };
+    });
     let alias = k.alias.as_ref().map(unwrap);
     let of = Source::Pair(&minpoly, &unwrap(&k.ext));
     algebraicnumber::new(of, Coeffs::None, alias.as_ref(), None)
@@ -881,27 +883,35 @@ pub fn algebraic_field_as(ext: &[Expr], alias: Option<Expr>) -> Dom {
         }
         g = g.convert(&Dom::QQ);
     }
-    field_with(ext, &root, g.rep, alias)
+    field_with(ext, &root, g.rep, alias, None)
 }
 
 /// `QQ.algebraic_field((minpoly, root), alias=alias)`.
 pub fn algebraic_field_of_poly(minpoly: &Poly, root: &Expr, alias: Option<Expr>) -> Dom {
     let g = minpoly.rep.convert(&Dom::QQ);
-    field_with(std::slice::from_ref(root), root, g.rep, alias)
+    let ext = std::slice::from_ref(root);
+    field_with(ext, root, g.rep, alias, Some(minpoly.expr()))
 }
 
 /// `QQ.algebraic_field((minpoly, root))`.
 pub fn algebraic_field_of(modulus: Vec<El>, root: &Expr) -> Dom {
-    field_with(std::slice::from_ref(root), root, modulus, None)
+    field_with(std::slice::from_ref(root), root, modulus, None, None)
 }
 
-fn field_with(ext: &[Expr], root: &Expr, modulus: Vec<El>, alias: Option<Expr>) -> Dom {
+fn field_with(
+    ext: &[Expr],
+    root: &Expr,
+    modulus: Vec<El>,
+    alias: Option<Expr>,
+    given: Option<Expr>,
+) -> Dom {
     Dom::Alg(Arc::new(AlgField {
         ops: &OPS,
         orig_ext: wrap_all(ext),
         ext: wrap(root),
         alias: alias.as_ref().map(wrap),
         modulus,
+        given: given.as_ref().map(wrap),
         powers: Default::default(),
     }))
 }

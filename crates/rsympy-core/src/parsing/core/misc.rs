@@ -401,6 +401,10 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             args.no_more_keywords();
             rcall(e, &args.pos)
         }
+        "flatten" if e.is_Add() || e.is_Mul() => {
+            let class = super::dispatch::object(e.info().path, true);
+            super::dispatch::method(&class, name, args.pos, args.kw)
+        }
         _ => return Err(args),
     })
 }
@@ -414,6 +418,7 @@ fn rcall(e: &Expr, on: &[Obj]) -> Obj {
     let callable = crate::parsing::members::owner(e.info().path, "__call__").is_some();
     if matches!(e.cls(), C::Lambda | C::IdentityFunction)
         || e.is_a(Tag::Predicate)
+        || e.is_cls(C::Poly)
         || callable && e.info().area
     {
         return super::dispatch::call(&itself(), on.to_vec(), vec![]);

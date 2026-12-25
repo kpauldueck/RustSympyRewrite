@@ -1,7 +1,7 @@
 //! `sympy.printing.repr.ReprPrinter`.
 
 use rsympy_mpf as mlib;
-use rsympy_poly::{Dom, El, PolyElem, PolyRing};
+use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use std::rc::{Rc, Weak};
 
@@ -9,7 +9,7 @@ use super::str::Derived;
 use super::{Obj, obj_from_py, others, str_of, wild_function_name};
 use crate::codegen::printing::Printer;
 use crate::combinatorics::perm;
-use crate::error::{needs_set_order, not_ported};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId;
 use crate::generated_printing::PRINT_INFO;
@@ -66,6 +66,11 @@ impl ReprPrinter {
             derived: Some(derived),
             custom: None,
         }
+    }
+
+    /// Whether this is the `ReprPrinter` part of a `PythonPrinter`.
+    pub(crate) fn is_derived(&self) -> bool {
+        self.derived.is_some()
     }
 
     fn derived(&self) -> Option<Rc<dyn Derived>> {
@@ -288,6 +293,10 @@ impl ReprPrinter {
                     .expect("an object of Python code's class")
             }
             Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
+            // NDimArray.__repr__
+            Obj::Other(crate::parsing::Obj::Array(_)) => {
+                super::str::sstr_obj(o, super::str::StrSettings::default())
+            }
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)
@@ -322,6 +331,10 @@ impl ReprPrinter {
                     _ => format!("FractionField({field})"),
                 }
             }
+            O::Inst(i) if i.is("sympy.polys.domains.old_fractionfield.FractionField") => raise(
+                ErrorKind::AttributeError,
+                "'FractionField' object has no attribute 'field'",
+            ),
             O::Elem(e) => match &e.1 {
                 El::Poly(p) => format!(
                     "PolyElement({}, {})",
@@ -436,6 +449,22 @@ impl ReprPrinter {
     }
 
     fn print_terms(&self, p: &PolyElem) -> String {
+        // SymPy asks the order for the key of `(monom, coeff)`, not of the
+        // monomial: the graded orders add the two.
+        fn takes_pairs(order: &Order) -> bool {
+            match order {
+                Order::Lex => true,
+                Order::Grlex | Order::Grevlex => false,
+                Order::Inverse(o) => takes_pairs(o),
+                Order::Product(_) => not_ported("srepr of an element of a ring with this order"),
+            }
+        }
+        if !p.is_zero() && !takes_pairs(&p.ring.order) {
+            raise(
+                ErrorKind::TypeError,
+                "unsupported operand type(s) for +: 'int' and 'tuple'",
+            );
+        }
         let terms = p.terms(None).into_iter().map(|(m, c)| {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };

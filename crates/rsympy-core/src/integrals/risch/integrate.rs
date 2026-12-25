@@ -402,6 +402,12 @@ pub fn integrate_in(de: &DifferentialExtension, conds: &str) -> (Expr, Option<Ex
         };
         result = subs_list(&result, backsubs);
         let i = (i.is_zero() != Some(true)).then(|| {
+            if !i.is_cls(C::NonElementaryIntegral) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'function'", i.class_name()),
+                );
+            }
             let f = subs_list(i.arg(0), backsubs);
             non_elementary_integral(&f, &de.x)
         });

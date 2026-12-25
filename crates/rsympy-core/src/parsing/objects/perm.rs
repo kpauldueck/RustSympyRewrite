@@ -430,6 +430,8 @@ fn runs(a: &[usize]) -> Vec<Vec<usize>> {
 thread_local! {
     /// The permutations whose `_rank` is set, by their address.
     static RANKED: RefCell<HashMap<usize, (Expr, Int)>> = RefCell::default();
+    /// Those whose `_cyclic_form` is set.
+    static CYCLIC: RefCell<HashMap<usize, Expr>> = RefCell::default();
 }
 
 /// `e._rank = rank`.
@@ -449,15 +451,23 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
         "array_form" | "_array_form" => points(a),
         "size" | "_size" => point_obj(a.len()),
-        "cyclic_form" => lists(pm::cyclic_form(a)),
+        "cyclic_form" => {
+            CYCLIC.with_borrow_mut(|c| c.insert(e.address(), e.clone()));
+            lists(pm::cyclic_form(a))
+        }
         "full_cyclic_form" => lists(pm::full_cyclic_form(a)),
         "_rank" => RANKED.with_borrow(|r| match r.get(&e.address()) {
             Some((_, r)) => Obj::Int(r.clone()),
             None => Obj::None,
         }),
+        "_cyclic_form" if CYCLIC.with_borrow(|c| c.contains_key(&e.address())) => {
+            lists(pm::cyclic_form(a))
+        }
         "_cyclic_form" | "_cycle_structure" => Obj::None,
         "print_cyclic" => print_cyclic(),
-        "_hashable_content" => Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string()))),
+        "_hashable_content" | "copy" => {
+            Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())))
+        }
         "is_Permutation" => Obj::Bool(true),
         "is_even" => Obj::Bool(!odd()),
         "is_odd" => Obj::Bool(odd()),

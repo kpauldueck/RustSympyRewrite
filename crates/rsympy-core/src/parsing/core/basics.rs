@@ -325,7 +325,7 @@ thread_local! {
 }
 
 /// What `sympy.core.random.seed` does to it.
-pub(in crate::parsing) fn seed_assumptions(seed: &Int) {
+fn seed_assumptions(seed: &Int) {
     ASSUMPTIONS_RANDOM.with_borrow_mut(|rng| rng.seed(seed));
 }
 

@@ -1605,6 +1605,7 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
     IN_PLACE.contains(&name) && !cls.is_mutable()
         || SPARSE.contains(&name) && !cls.is_sparse()
         || name == "_mat" && cls.is_sparse()
+        || name == "rewrite" && cls.is_mutable()
 }
 
 /// The dotted name of the class.
@@ -2331,6 +2332,8 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "reshape" => {
             let [r, c] = args.bind(["rows", "cols"], 2);
+            // (the size of the result keeps the Integer)
+            let integer_size = matches!(c, Some(Obj::Expr(_)));
             let (r, c) = (whole(&required(r)), whole(&required(c)));
             if r * c != m.len() as i64 {
                 raise(
@@ -2341,7 +2344,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if r < 0 || c < 0 {
                 not_ported("reshape to a negative size");
             }
-            wrap(m.reshape(r as usize, c as usize))
+            let mut made = m.reshape(r as usize, c as usize);
+            made.integer_size = integer_size;
+            wrap(made)
         }
         "row" | "col" => {
             let [i] = args.bind([if name == "row" { "i" } else { "j" }], 1);
@@ -2518,7 +2523,12 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 true => (m.rows(), m.cols()),
                 false => (m.cols(), m.rows()),
             };
-            let (i, f) = (a2idx(&required(i), lines), required(f));
+            let (i, f) = (required(i), required(f));
+            if matches!(&i, Obj::Expr(e) if !e.is_number()) && !f.callable() {
+                // (self[i, j] is a MatrixElement)
+                type_error(format!("'{}' object is not callable", type_name(&f)));
+            }
+            let i = a2idx(&i, lines);
             for k in 0..n {
                 let (r, c) = if by_row { (i, k) } else { (k, i) };
                 let old = Obj::Expr(mutable().borrow().get(r, c));

@@ -394,6 +394,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             // (none is Basic)
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
+        o if e.target == super::core::mpiv::CLASS => super::core::mpiv::text(o).is_some(),
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
@@ -515,6 +516,11 @@ pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
             "long_frac_ratio" => match num(&v) {
                 Some(Num::I(i)) => st.long_frac_ratio = i.to_f64(),
                 Some(Num::F(x)) => st.long_frac_ratio = Some(x),
+                None if let Obj::Expr(e) = &v
+                    && e.is_Integer() =>
+                {
+                    st.long_frac_ratio = e.p().to_f64();
+                }
                 _ => not_ported("latex with this long_frac_ratio"),
             },
             "symbol_names" => {
@@ -1608,7 +1614,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             match crate::error::catch(|| protocol::getattr(i, attribute)) {
                 Ok(_) => true,
                 Err(e) if e.kind == ErrorKind::AttributeError => false,
-                Err(e) => crate::error::reraise(e),
+                Err(e) => super::members::hasattr(&args.pos[0], attribute)
+                    .unwrap_or_else(|| crate::error::reraise(e)),
             },
         ));
     }
@@ -1681,6 +1688,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
+            if name == "str"
+                && let Some(text) = super::core::mpiv::text(&o)
+            {
+                return Ok(Obj::str(&text));
+            }
             if let Obj::Py(p) = &o
                 && let Some(text) = p.repr()
             {
@@ -1695,7 +1707,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::List(_)
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
-            );
+                    | Obj::Kind(_)
+            ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
+            if let Obj::Complex(re, im) = &o {
+                return Ok(Obj::str(&super::pyrepr::complex_repr(*re, *im)));
+            }
             if let Obj::Str(s) = &o {
                 return Ok(match name {
                     "repr" => Obj::str(&super::pyrepr::str_repr(s)),
@@ -1730,7 +1746,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
             }
             Obj::Py(p)
-                if ["sympy.polys.", "sympy.external."]
+                if ["sympy.polys.", "sympy.external.", super::core::mpiv::CLASS]
                     .iter()
                     .any(|m| p.class().starts_with(m)) =>
             {
@@ -1828,6 +1844,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
+                type_error(format!("object of type '{}' has no len()", type_name(&o)))
+            }
+            // (an element of a ring is a dict of its terms)
+            Obj::Elem(e) if e.0.is_poly() => Obj::Int(Int::from(e.1.as_poly().d.len() as i64)),
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
@@ -2053,6 +2074,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let get = || super::dispatch::attribute(o, name);
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
+            [Obj::Lambda(_), Obj::Str(name)] if &**name == "__mro__" => Obj::Bool(false),
             [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
             [Obj::Inst(i), Obj::Str(name)]
                 if &**name == "__call__"
@@ -2931,6 +2953,13 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 _ => None,
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
+        }
+        "_eval_subs" if args.kw.is_empty() && e.python().is_none() => {
+            let [old, new] = args.bind(["old", "new"], 2).map(|o| o.expect("required"));
+            let (Obj::Expr(old), Obj::Expr(new)) = (&old, &new) else {
+                not_ported("_eval_subs of these objects");
+            };
+            crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
         }
         _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)

@@ -1135,6 +1135,9 @@ pub(crate) fn call(name: &str, args: &[Obj]) -> Option<Obj> {
             if m != facets.len() as i64 || !(usual || e.is_number()) {
                 not_ported("left_integral2D with other generators or fewer facets");
             }
+            if place(i) >= facets.len() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
             left_integral2d(place(i), &facets, &coordinates(x0), &e)
         }
         ("left_integral3D", [facets, i, e, v, hp, degree]) => {

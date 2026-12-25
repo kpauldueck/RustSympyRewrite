@@ -9,6 +9,7 @@
 //! whose result it does not know.
 
 use rsympy_num::Int;
+use rsympy_poly::Dom;
 
 use crate::construct::raw;
 use crate::containers;
@@ -40,6 +41,7 @@ use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
+use super::routes_polyrings;
 use super::routes_trig;
 use crate::matrices::operators;
 
@@ -104,6 +106,17 @@ pub(super) trait Names: Sized {
     /// Gives the variable `id` another value, for a method that changes a
     /// set; false if this can't be done here.
     fn change(&mut self, _id: &str, _value: Obj) -> bool {
+        false
+    }
+
+    /// How many variables hold this very object, as far as that is known.
+    fn held(&self, _o: &Obj) -> usize {
+        1
+    }
+
+    /// Gives all variables that hold `old` the object `new`; false if there
+    /// are none.
+    fn replace(&mut self, _old: &Obj, _new: &Obj) -> bool {
         false
     }
 
@@ -186,39 +199,43 @@ impl<T: Names> Evaluator<'_, T> {
     pub(super) fn eval(&mut self, n: &N) -> Obj {
         let node = n.borrow();
         match node.kind {
-            Kind::Constant => match node.get("value") {
+            Kind::Constant => match node.at(0, "value") {
                 V::Const(c) => constant(c),
                 _ => unreachable!("Constant.value"),
             },
-            Kind::Name => self.names.name(node.get("id").str().expect("Name.id")),
+            Kind::Name => self.names.name(node.at(0, "id").str().expect("Name.id")),
             Kind::BinOp => {
-                let op = super::ast::kind(&node.child("op"));
-                let a = self.eval(&node.child("left"));
-                let b = self.eval(&node.child("right"));
+                let op = super::ast::kind(node.node_at(1, "op"));
+                let a = self.eval(node.node_at(0, "left"));
+                let b = self.eval(node.node_at(2, "right"));
                 binop(op, &a, &b)
             }
             Kind::UnaryOp => {
-                let op = super::ast::kind(&node.child("op"));
-                unary(op, &self.eval(&node.child("operand")))
+                let op = super::ast::kind(node.node_at(0, "op"));
+                unary(op, &self.eval(node.node_at(1, "operand")))
             }
             Kind::BoolOp => self.bool_op(n),
             Kind::Compare => self.compare(n),
             Kind::IfExp => {
-                let branch = if self.eval(&node.child("test")).truthy() {
-                    "body"
-                } else {
-                    "orelse"
-                };
-                self.eval(&node.child(branch))
+                let test = self.eval(node.node_at(0, "test")).truthy();
+                self.eval(match test {
+                    true => node.node_at(1, "body"),
+                    false => node.node_at(2, "orelse"),
+                })
             }
             Kind::Call => self.call(n),
             Kind::Attribute => {
-                let obj = self.eval(&node.child("value"));
-                super::members::attribute(&obj, node.get("attr").str().expect("Attribute.attr"))
+                let obj = self.eval(node.node_at(0, "value"));
+                let name = node.at(1, "attr").str().expect("Attribute.attr");
+                let v = super::members::attribute(&obj, name);
+                if super::members::is_held(&v) {
+                    not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
+                }
+                v
             }
             Kind::Subscript => {
-                let obj = self.eval(&node.child("value"));
-                let index = self.eval(&node.child("slice"));
+                let obj = self.eval(node.node_at(0, "value"));
+                let index = self.eval(node.node_at(1, "slice"));
                 subscript(&obj, &index)
             }
             Kind::Slice => {
@@ -229,9 +246,9 @@ impl<T: Names> Evaluator<'_, T> {
                 let (lower, upper) = (end("lower"), end("upper"));
                 Obj::Slice(std::rc::Rc::new((lower, upper, end("step"))))
             }
-            Kind::Tuple => Obj::tuple(self.eval_all(&node.children("elts"))),
-            Kind::List => Obj::list(self.eval_all(&node.children("elts"))),
-            Kind::Set => new_set(self.eval_all(&node.children("elts"))),
+            Kind::Tuple => Obj::tuple(self.eval_all(node.at(0, "elts"))),
+            Kind::List => Obj::list(self.eval_all(node.at(0, "elts"))),
+            Kind::Set => new_set(self.eval_all(node.at(0, "elts"))),
             Kind::Dict => {
                 let mut pairs = Vec::new();
                 for (k, v) in node.get("keys").list().iter().zip(node.children("values")) {
@@ -250,9 +267,10 @@ impl<T: Names> Evaluator<'_, T> {
     }
 
     /// The items of a display or of a call's arguments.
-    fn eval_all(&mut self, nodes: &[N]) -> Vec<Obj> {
+    fn eval_all(&mut self, nodes: &V) -> Vec<Obj> {
+        let nodes = nodes.list();
         let mut out = Vec::with_capacity(nodes.len());
-        for n in nodes {
+        for n in nodes.iter().filter_map(V::node) {
             if super::ast::kind(n) == Kind::Starred {
                 let v = self.eval(&n.borrow().child("value"));
                 out.extend(super::dispatch::iterate(&v));
@@ -265,25 +283,25 @@ impl<T: Names> Evaluator<'_, T> {
 
     fn bool_op(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let is_and = super::ast::kind(&node.child("op")) == Kind::And;
-        let values = node.children("values");
-        let (last, init) = values.split_last().expect("a BoolOp has values");
-        for v in init {
-            let v = self.eval(v);
+        let is_and = super::ast::kind(node.node_at(0, "op")) == Kind::And;
+        let values = node.at(1, "values").list();
+        let mut values = values.iter().filter_map(V::node);
+        let mut v = self.eval(values.next().expect("a BoolOp has values"));
+        for next in values {
             if v.truthy() != is_and {
                 return v;
             }
+            v = self.eval(next);
         }
-        self.eval(last)
+        v
     }
 
     fn compare(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let ops = node.children("ops");
-        let comparators = node.children("comparators");
-        let mut left = self.eval(&node.child("left"));
-        let last = ops.len() - 1;
-        for (i, (op, right)) in ops.iter().zip(&comparators).enumerate() {
+        let nodes = |i, name| node.at(i, name).list().iter().filter_map(V::node);
+        let last = nodes(1, "ops").count() - 1;
+        let mut left = self.eval(node.node_at(0, "left"));
+        for (i, (op, right)) in nodes(1, "ops").zip(nodes(2, "comparators")).enumerate() {
             let right = self.eval(right);
             let r = compare_op(super::ast::kind(op), &left, &right);
             if i == last || !r.truthy() {
@@ -296,19 +314,39 @@ impl<T: Names> Evaluator<'_, T> {
 
     fn call(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let func = node.child("func");
+        let func = node.node_at(0, "func");
         // `obj.name(...)`: an area may know the call and no attribute
         let of = {
             let func = func.borrow();
             (func.kind == Kind::Attribute).then(|| {
-                let name = func.get("attr").str().expect("Attribute.attr").to_string();
-                (self.eval(&func.child("value")), name)
+                let name = func
+                    .at(1, "attr")
+                    .str()
+                    .expect("Attribute.attr")
+                    .to_string();
+                (self.eval(func.node_at(0, "value")), name)
             })
         };
+        // (the methods of lists, dicts and strings, which no area changes)
+        if let Some((obj, name)) = &of
+            && node.at(2, "keywords").list().is_empty()
+            && super::pyrun::methods::is_plain(obj, name)
+        {
+            let args = self.eval_all(node.at(1, "args"));
+            let args = Args {
+                name: name.clone(),
+                pos: args,
+                kw: vec![],
+            };
+            return match super::pyrun::methods::method(obj, name, args) {
+                Ok(v) => v,
+                Err(_) => unreachable!("one of its methods"),
+            };
+        }
         // (`sympy.sin(x)` calls a function, no method)
         let in_module = matches!(&of, Some((Obj::Inst(i), _)) if i.is(super::objects::MODULE));
         let func = match &of {
-            None => Ok(self.eval(&func)),
+            None => Ok(self.eval(func)),
             // (called at once, it need not be known whether it is a method)
             Some((obj, name)) if areas::may_be_method(obj, name) => {
                 Ok(Obj::Method(std::rc::Rc::new((obj.clone(), name.clone()))))
@@ -318,9 +356,9 @@ impl<T: Names> Evaluator<'_, T> {
                 f => f,
             },
         };
-        let args = self.eval_all(&node.children("args"));
+        let args = self.eval_all(node.at(1, "args"));
         let mut kwargs: Vec<(String, Obj)> = Vec::new();
-        for k in node.children("keywords") {
+        for k in node.at(2, "keywords").list().iter().filter_map(V::node) {
             let k = k.borrow();
             let v = self.eval(&k.child("value"));
             let Some(name) = k.get("arg").str() else {
@@ -398,6 +436,33 @@ impl<T: Names> Evaluator<'_, T> {
                 return answer;
             }
         }
+        let has_name = {
+            let func = node.child("func");
+            let func = func.borrow();
+            func.kind == Kind::Attribute && super::ast::kind(&func.child("value")) == Kind::Name
+        };
+        // (the elements do not change here: the variable gets a new one)
+        if let Some((obj, name)) = &of
+            && let Some(changes) = Changes::of(obj, name)
+        {
+            drop(func);
+            if !kwargs.is_empty() {
+                not_ported(format!("keyword arguments of {name}()"));
+            }
+            if !has_name && holders(obj) == 1 {
+                // (nobody sees the change)
+                return changes.made(obj, name, args).1;
+            }
+            // (the variables and `of`: nothing else sees the change)
+            if holders(obj) != self.names.held(obj) + 1 {
+                not_ported(format!("{name}() of an object that is in another one"));
+            }
+            let (new, answer) = changes.made(obj, name, args);
+            if !self.names.replace(obj, &new) {
+                not_ported(format!("{name}() here"));
+            }
+            return answer;
+        }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
@@ -424,6 +489,77 @@ impl<T: Names> Evaluator<'_, T> {
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
+        }
+    }
+}
+
+/// How many places hold an element or an expression.
+pub(super) fn holders(o: &Obj) -> usize {
+    match o {
+        Obj::Elem(e) => std::rc::Rc::strong_count(e),
+        Obj::Expr(e) => e.holders(),
+        _ => not_ported("a change of this object"),
+    }
+}
+
+/// A method that changes the object it belongs to, where the object is one
+/// that does not change here.
+enum Changes {
+    /// `PolyElement.imul_num` and the like.
+    Element,
+    /// The methods that `PolyElement` has as a `dict`.
+    Items,
+    /// `RegularPolygon.spin`.
+    Polygon,
+}
+
+impl Changes {
+    fn of(obj: &Obj, name: &str) -> Option<Changes> {
+        match (obj, name) {
+            (Obj::Elem(e), "imul_num" | "_iadd_monom" | "_iadd_poly_monom") if e.0.is_poly() => {
+                let p = e.1.as_poly();
+                // (the generators stay as they are)
+                (!p.ring.gens().contains(p)).then_some(Changes::Element)
+            }
+            (Obj::Elem(e), name) if e.0.is_poly() && routes_polyrings::OF_DICT.contains(&name) => {
+                let p = e.1.as_poly();
+                (!p.ring.gens().contains(p)).then_some(Changes::Items)
+            }
+            (Obj::Expr(e), "spin") if e.is_cls(C::RegularPolygon) => Some(Changes::Polygon),
+            _ => None,
+        }
+    }
+
+    /// The changed object, and what the method returns.
+    fn made(&self, obj: &Obj, name: &str, mut args: Vec<Obj>) -> (Obj, Obj) {
+        let as_poly = |o: &Obj| match o {
+            Obj::Elem(e) => e.1.as_poly().clone(),
+            _ => unreachable!("an element"),
+        };
+        match (self, obj) {
+            (Changes::Items, _) => {
+                let on = |dict: &Obj| super::dispatch::method(dict, name, args, vec![]);
+                routes_polyrings::as_dict(obj, on).expect("an element of a ring")
+            }
+            (Changes::Polygon, Obj::Expr(e)) => {
+                let [angle] = Args::new(std::mem::take(&mut args), vec![]).bind(["angle"], 1);
+                let angle = sympify(&angle.expect("required"));
+                let Obj::Expr(angle) = angle else {
+                    not_ported("an angle of this type");
+                };
+                (
+                    Obj::Expr(crate::geometry::polygon::spun(e, &angle)),
+                    Obj::None,
+                )
+            }
+            _ => {
+                let own = polyobj::poly_elem(as_poly(obj));
+                let new = super::dispatch::method(&own, name, args, vec![]);
+                match new {
+                    Obj::None => (polyobj::poly_elem(as_poly(obj).ring.zero()), Obj::None),
+                    new => (new.clone(), new),
+                }
+            }
         }
     }
 }
@@ -761,6 +897,9 @@ fn no_arguments() -> Args {
 
 /// `a op b`.
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
+        return int_binop(op, x, y, false, a, b);
+    }
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
     }
@@ -1333,6 +1472,17 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
+        match op {
+            Kind::Eq => return Obj::Bool(x == y),
+            Kind::NotEq => return Obj::Bool(x != y),
+            Kind::Lt => return Obj::Bool(x < y),
+            Kind::LtE => return Obj::Bool(x <= y),
+            Kind::Gt => return Obj::Bool(x > y),
+            Kind::GtE => return Obj::Bool(x >= y),
+            _ => {}
+        }
+    }
     match op {
         Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
             if let (Obj::Expr(e), Some(n)) = (a, numeric::python_number(b)) =>
@@ -1617,6 +1767,15 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 
 /// `a is b`, where that can be told.
 pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
+    if super::members::is_held(a) || super::members::is_held(b) {
+        // (its own comparison only knows whether it is the same attribute)
+        let (held, other) = if super::members::is_held(a) {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        return py_eq(held, other);
+    }
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1629,7 +1788,8 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
             if x.is_cls(C::Basic) && cached(x) {
                 return x.ptr_eq(y);
             }
-            if x == y && !x.ptr_eq(y) && !cached(x) {
+            // (`Application.__new__` is cached too)
+            if x == y && !x.ptr_eq(y) && !cached(x) && !x.is_a(Tag::Application) {
                 not_ported("whether two equal SymPy objects are the same object");
             }
             x == y
@@ -1654,7 +1814,21 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         // (SymPy has one name for each infinity, `ninf`)
         (Obj::Float(x), Obj::Float(_)) if x.is_infinite() => true,
         (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
+        (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(x), _) if !x.eq(b) => false,
+        (Obj::Py(x), Obj::Py(_)) => x
+            .same(b)
+            .unwrap_or_else(|| not_ported("whether two equal Python objects are the same object")),
+        (Obj::Domain(x), Obj::Domain(y)) if x != y => false,
+        // (there is one of each)
+        (Obj::Domain(Dom::Ext(x)), Obj::Domain(Dom::Ext(y))) => std::sync::Arc::ptr_eq(x, y),
+        (Obj::Domain(Dom::ZZ | Dom::QQ | Dom::ZZI | Dom::QQI), Obj::Domain(_)) => true,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
+        _ if [a, b].into_iter().any(super::members::is_held) => {
+            not_ported("whether the attribute of a class is this object")
+        }
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ if super::pyrun::same_class(a, b) => true,
         _ => not_ported("whether two equal Python objects are the same object"),
@@ -2482,6 +2656,11 @@ impl Args {
 }
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    if let Obj::Lambda(f) = func
+        && !numeric::is_numerical(func, &pos)
+    {
+        return super::pyrun::call(f, pos, kw);
+    }
     let args = Args {
         name: type_name(func),
         pos,

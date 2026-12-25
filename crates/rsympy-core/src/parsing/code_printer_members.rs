@@ -13,6 +13,7 @@ use crate::printing::obj_from_py;
 
 use super::dispatch;
 use super::eval::{Args, type_error, type_name};
+use super::printers;
 use super::pyobj::{Obj, PrinterObj};
 
 /// Every attribute that an object of any class derived from `CodePrinter`
@@ -175,7 +176,15 @@ pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Optio
     }
     let language = code.language_name();
     let of_c = matches!(language, Some("C" | "C++"));
+    let table = |pairs: &[(&str, &str)]| {
+        let pair = |(k, v): &(&str, &str)| (Obj::str(k), Obj::str(v));
+        Some(Obj::dict(pairs.iter().map(pair).collect()))
+    };
     match name {
+        "_default_settings" => printers::class_attribute(p.class, name),
+        "_operators" => table(code.operators()),
+        "_relationals" if language == Some("Fortran") => table(&[("!=", "/=")]),
+        "_relationals" => table(&[]),
         "standard" if of_c => Some(Obj::str(code.standard())),
         "_ns" if of_c => Some(Obj::str(&code.namespace())),
         "standard" | "_ns" | "headers" | "libraries" | "macros" | "math_macros" if !of_c => {

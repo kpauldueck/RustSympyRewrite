@@ -403,4 +403,23 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn arithmetic_gives_reduced_fractions() {
+        let big = &Int::from(6).pow(90) + &Int::from(30);
+        let nums = [0, 1, -1, 2, 6, -15, 30, 77].map(Int::from);
+        let nums: Vec<Int> = nums.iter().flat_map(|n| [n.clone(), n * &big]).collect();
+        let dens: Vec<&Int> = nums.iter().filter(|d| d.is_positive()).collect();
+        let all: Vec<Rational> = (nums.iter())
+            .flat_map(|n| dens.iter().map(move |d| (n, *d)))
+            .map(|(n, d)| Rational::new(n.clone(), d.clone()).unwrap())
+            .collect();
+        for (a, b) in all.iter().flat_map(|a| all.iter().map(move |b| (a, b))) {
+            let ((n1, d1), (n2, d2)) = ((&a.num, &a.den), (&b.num, &b.den));
+            let whole = |n: Int| Rational::new(n, d1 * d2).unwrap();
+            assert_eq!(a + b, whole(n1 * d2 + n2 * d1));
+            assert_eq!(a - b, whole(n1 * d2 - n2 * d1));
+            assert_eq!(a * b, whole(n1 * n2));
+        }
+    }
 }

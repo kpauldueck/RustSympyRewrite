@@ -120,12 +120,24 @@ use crate::py::PyDict;
 
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
+pub use modules::import_from;
 pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
+pub(crate) use pyrun::print;
 pub(crate) use routes_polyoptions::options_items;
 pub use routes_printing::doprint;
 pub(crate) use routes_printing::printer_object;
 pub(crate) use routes_sdm::order_option;
+
+/// `repr(o)` or `str(o)`.
+pub(crate) fn py_text(o: &Obj, repr: bool) -> String {
+    if let Obj::Str(s) = o
+        && !repr
+    {
+        return s.to_string();
+    }
+    objects::py_str(o, repr)
+}
 
 /// `sympify(text)` of a Python string.
 pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {
@@ -209,6 +221,16 @@ const TRANSFORMATION_NAMES: [(&str, Transformation); 13] = [
     ("rationalize", Transformation::Rationalize),
     ("split_symbols", Transformation::SplitSymbols),
 ];
+
+/// `sympy_parser.transformations`, which is also `str(T)`.
+pub(crate) fn transformations_text() -> String {
+    let line = |(i, t): (usize, &Transformation)| {
+        let name = TRANSFORMATION_NAMES.iter().find(|(_, of)| of == t);
+        format!("{i}: {}", name.expect("all have a name").0)
+    };
+    let lines: Vec<String> = TRANSFORMATIONS.iter().enumerate().map(line).collect();
+    lines.join("\n")
+}
 
 /// The transformation that is the function `name` of `sympy_parser`.
 pub fn transformation(name: &str) -> Option<Transformation> {

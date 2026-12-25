@@ -3,6 +3,7 @@
 import re
 from functools import wraps
 from sympy import *
+from sympy.combinatorics import Permutation
 from sympy.matrices.expressions.matexpr import MatrixExpr
 from sympy.core.alphabets import greeks
 from sympy.utilities.exceptions import sympy_deprecation_warning
@@ -167,6 +168,115 @@ def int_to_Integer(s):
     return out
 
 
+# sympy.combinatorics.tensor_can
+riemann_bsgs = [0, 2], [Permutation(0, 1)(4, 5), Permutation(2, 3)(4, 5),
+                        Permutation(5)(0, 2)(1, 3)]
+
+
+# sympy.strategies.util
+basic_fns = {"op": type,
+             "new": Basic.__new__,
+             "leaf": lambda x: not isinstance(x, Basic) or x.is_Atom,
+             "children": lambda x: x.args}
+expr_fns = {**basic_fns, "new": lambda op, *args: op(*args)}
+
+
+class PicklableWithSlots:
+    __slots__ = ()
+
+    def __getstate__(self, cls=None):
+        if cls is None:
+            cls = self.__class__
+        d = {}
+        for c in cls.__bases__:
+            if issubclass(c, PicklableWithSlots):
+                d.update(c.__getstate__(self, c))
+        for name in cls.__slots__:
+            if hasattr(self, name):
+                d[name] = getattr(self, name)
+        return d
+
+    def __setstate__(self, d):
+        for name, value in d.items():
+            setattr(self, name, value)
+
+
+class ResolventException(Exception):
+    pass
+
+
+class Resolvent:
+    def __init__(self, F, X, s):
+        self.F = F
+        self.X = X
+        self.s = s
+
+        self.m = len(s)
+        self.t = None
+        self.r = 0
+
+        for monom, coeff in Poly(F).terms():
+            if abs(coeff) != 1:
+                raise ResolventException('Resolvent class expects forms with unit coeffs')
+            t = sum(monom)
+            if t != self.t and self.t is not None:
+                raise ResolventException('Resolvent class expects homogeneous forms')
+            self.t = t
+            self.r += 1
+
+        m, t, r = self.m, self.t, self.r
+        if not m < r * 2**t:
+            raise ResolventException('Resolvent class expects m < r*2^t')
+        M = symbols('M')
+        self.coeff_prec_func = Poly(r**m*(m*t + 1)*M**(m*t - 1))
+        self.root_prec_func = Poly(r*(t + 1)*M**(t - 1))
+
+        self.root_lambdas = [
+            lambdify((~s[j])(X), F)
+            for j in range(self.m)
+        ]
+
+        Y = symbols('Y')
+        R = symbols(' '.join(f'R{i}' for i in range(m)))
+        f = 1
+        for r in R:
+            f *= (Y - r)
+        C = Poly(f, Y).coeffs()
+        self.esf_lambdas = [lambdify(R, c) for c in C]
+
+
+def _irref_of_numbers(a):
+    # (ddm_irref for numbers of Python, where aij**-1 is a float)
+    m = len(a)
+    n = len(a[0])
+    i = 0
+    pivots = []
+    for j in range(n):
+        aij = a[i][j]
+        if not aij:
+            for ip in range(i+1, m):
+                aij = a[ip][j]
+                if aij:
+                    a[i], a[ip] = a[ip], a[i]
+                    break
+            else:
+                continue
+        ai = a[i]
+        aijinv = 1/aij
+        for l in range(j, n):
+            ai[l] *= aijinv
+        for k, ak in enumerate(a):
+            if k == i or not ak[j]:
+                continue
+            akj = ak[j]
+            ak[j] -= akj
+            for l in range(j+1, n):
+                ak[l] -= akj * ai[l]
+        pivots.append(j)
+        i += 1
+        if i >= m:
+            break
+    return pivots
 # sympy.utilities.decorator
 def deprecated(message, *, deprecated_since_version,
                active_deprecations_target, stacklevel=3):
@@ -197,3 +307,61 @@ def deprecated(message, *, deprecated_since_version,
     return deprecated_decorator
 
 
+# sympy.utilities.decorator
+class no_attrs_in_subclass:
+    def __init__(self, cls, f):
+        self.cls = cls
+        self.f = f
+
+    def __get__(self, instance, owner=None):
+        if owner == self.cls:
+            if hasattr(self.f, '__get__'):
+                return self.f.__get__(instance, owner)
+            return self.f
+        raise AttributeError
+
+
+# sympy.utilities.decorator
+def public(obj):
+    if hasattr(obj, "__globals__"):  # (a function)
+        ns = obj.__globals__
+        name = obj.__name__
+    elif isinstance(obj, (type(type), type)):
+        import sys
+        ns = sys.modules[obj.__module__].__dict__
+        name = obj.__name__
+    else:
+        raise TypeError("expected a function or a class, got %s" % obj)
+
+    if "__all__" not in ns:
+        ns["__all__"] = [name]
+    else:
+        ns["__all__"].append(name)
+
+    return obj
+
+
+# sympy.parsing.sympy_parser
+class ParenthesisGroup(list):
+    """List of tokens representing an expression in parentheses."""
+
+
+# sympy.parsing.sympy_parser
+class AppliedFunction:
+    def __init__(self, function, args, exponent=None):
+        if exponent is None:
+            exponent = []
+        self.function = function
+        self.args = args
+        self.exponent = exponent
+        self.items = ['function', 'args', 'exponent']
+
+    def expand(self):
+        return [self.function, *self.args]
+
+    def __getitem__(self, index):
+        return getattr(self, self.items[index])
+
+    def __repr__(self):
+        return "AppliedFunction(%s, %s, %s)" % (self.function, self.args,
+                                                self.exponent)

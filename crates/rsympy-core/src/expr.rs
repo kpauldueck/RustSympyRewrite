@@ -681,6 +681,11 @@ impl Expr {
         Arc::ptr_eq(&self.0, &other.0)
     }
 
+    /// How many places hold this node.
+    pub(crate) fn holders(&self) -> usize {
+        Arc::strong_count(&self.0)
+    }
+
     /// `id(self)`.
     pub(crate) fn address(&self) -> usize {
         Arc::as_ptr(&self.0) as *const u8 as usize
