@@ -45,7 +45,6 @@ HELPERS = {
     "sympy.core.kind": "KindDispatcher",
     "sympy.core.mul": "NC_Marker",
     "sympy.core.multidimensional": "apply_on_element",
-    "sympy.core.numbers": "sympify_mpmath",
     "sympy.core.parameters": "distribute",
     "sympy.diffgeom.diffgeom": "dummyfy",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
@@ -90,7 +89,7 @@ HELPERS = {
         "sdm_particular_from_rref sdm_transpose unop_dict",
     "sympy.polys.monomials": "monomial_pow term_div",
     "sympy.polys.numberfields.galois_resolvents":
-        "Resolvent define_resolvents s_vars sparse_symmetrize_resolvent_coeffs wrap",
+        "Resolvent define_resolvents generate_lambda_lookup s_vars sparse_symmetrize_resolvent_coeffs wrap",
     "sympy.polys.numberfields.galoisgroups": "has_square_disc",
     "sympy.polys.partfrac": "apart_full_decomposition apart_list_full_decomposition",
     "sympy.polys.polyclasses": "init_normal_ANP init_normal_DMF",
