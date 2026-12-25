@@ -670,7 +670,6 @@ pub(crate) fn is_method_name(name: &str) -> bool {
 
 /// Where the names of the methods are in [`SOURCES`] and, behind them, in
 /// [`OBJECTS`], and how long they are; and how many there are.
-#[allow(long_running_const_eval)]
 const FOUND: ([(u32, u32); 256], usize) = methods();
 static METHODS: [(u32, u32); 256] = FOUND.0;
 
@@ -689,6 +688,7 @@ static METHOD_NAMES: Places<512> = {
 
 /// The names of methods (`b` of a line `def a__b(`), and how many there are:
 /// at most `N`.
+#[allow(long_running_const_eval)]
 const fn methods<const N: usize>() -> ([(u32, u32); N], usize) {
     let (mut found, mut count, mut before) = ([(0, 0); N], 0, 0);
     let mut texts: &[&str] = &[SOURCES, OBJECTS];
@@ -696,7 +696,8 @@ const fn methods<const N: usize>() -> ([(u32, u32); N], usize) {
         let text = text.as_bytes();
         let mut i = 0;
         while i + 5 < text.len() {
-            if let [b'\n', b'd', b'e', b'f', b' ', ..] = text.split_at(i).1 {
+            let word = text[i] == b'\n' && text[i + 1] == b'd' && text[i + 2] == b'e';
+            if word && text[i + 3] == b'f' && text[i + 4] == b' ' {
                 i += 5;
                 let mut start = 0;
                 while text[i] != b'(' {

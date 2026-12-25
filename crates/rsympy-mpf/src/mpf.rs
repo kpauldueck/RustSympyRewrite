@@ -1081,7 +1081,7 @@ pub(crate) fn mpf_dot(
         // notes it. (The products can have one bit less than `sbc`, `tbc`.)
         let near = |n: &i64| {
             let above = if *n > 0 { sbc - tbc } else { tbc - sbc };
-            n.abs() <= 1024 && (n.abs() <= 100 || above + n.abs() + 1 <= prec + 4)
+            n.abs() <= 1024 && (n.abs() <= 100 || above + n.abs() < prec + 4)
         };
         if let Some(n) = (&sexp - &texp).as_i64().filter(near) {
             let (ssign, tsign) = (a.sign ^ b.sign, c.sign ^ d.sign ^ u8::from(sub));
