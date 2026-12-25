@@ -87,10 +87,14 @@ are its own. `.cargo/config.toml` gives our programs on Linux a fixed address
 the tables at each start, which takes as long as the rest of the start and
 2.4 MB (5 before the tables were packed).
 
-- **A program in another workspace that uses these crates needs the same
-  setting in its own `.cargo/config.toml`.**
-- The system can't move such a program to a random address, a protection
-  against attacks through memory errors. There is no `unsafe` code here.
+- The setting reaches only what is built in this workspace: our examples,
+  benches and tests. A program elsewhere that uses these crates keeps the
+  defaults of Rust (tried). It can have the 2.4 MB and the time back with the
+  same setting in its own `.cargo/config.toml`.
+- What it gives up: the system can't move a program with a fixed address to a
+  random one, a protection against attacks through memory errors. We have no
+  `unsafe` code, but such a program may have some, or C libraries.
+- No tools are needed besides those of Rust itself: a C compiler that links.
 - The setting breaks macros made with `proc-macro`, unless cargo gets
   `--target`. We use none.
 - Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the

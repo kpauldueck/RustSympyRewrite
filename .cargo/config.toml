@@ -1,7 +1,7 @@
 # Programs get a fixed address. Otherwise the loader rewrites 5 MB of tables at
 # every start, and the tables stay in memory for each process of its own. The
 # setting reaches macros of other crates too, which it would break: we have none
-# (`cargo tree --workspace -e all`). It doesn't reach a program elsewhere that
-# uses these crates; see docs/PERFORMANCE.md. RUSTFLAGS replaces it.
+# (`cargo tree --workspace -e all`). A program elsewhere that uses these crates
+# keeps the defaults of Rust; see docs/PERFORMANCE.md. RUSTFLAGS replaces it.
 [target.'cfg(target_os = "linux")']
 rustflags = ["-Crelocation-model=static"]
