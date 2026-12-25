@@ -956,6 +956,12 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
+    if let ("dict_keys", "dict_keys") | ("dict_items", "dict_items") =
+        (&*type_name(a), &*type_name(b))
+    {
+        let [x, y] = [a, b].map(super::dispatch::iterate);
+        return x.len() == y.len() && x.iter().all(|x| y.iter().any(|y| super::eval::py_eq(x, y)));
+    }
     // Compound.__eq__, Variable.__eq__: `type(self) is type(other) and ...`
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Inst(x) = x
@@ -1068,9 +1074,11 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
-        None if type_name(o) == "dict_keys" => super::dispatch::iterate(o)
-            .iter()
-            .any(|y| super::eval::py_eq(y, x)),
+        None if ["dict_keys", "dict_values", "dict_items"].contains(&&*type_name(o)) => {
+            super::dispatch::iterate(o)
+                .iter()
+                .any(|y| super::eval::py_eq(y, x))
+        }
         None if holds_set(o) => items(o).iter().any(|y| super::eval::py_eq(y, x)),
         None => not_ported(format!("in for a {}", type_name(o))),
     }

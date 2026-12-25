@@ -220,6 +220,10 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
         }
+        // (a member of an `IntEnum`)
+        o if let Some(v) = crate::physics::biomechanics::musculotendon::member_value(o) => {
+            v.to_string()
+        }
         Obj::Entry(_) => not_ported("printing a function"),
         o if let Some((class, name, me)) = crate::parsing::bound_method(o) => {
             let class = class.rsplit('.').next().expect("a name");

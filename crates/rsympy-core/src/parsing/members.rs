@@ -9,8 +9,8 @@ use std::sync::{LazyLock, OnceLock};
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::kind::Kind;
 use crate::generated::{CLASSES, Tag};
+use crate::kind::Kind;
 use crate::testing;
 
 use super::dispatch;
@@ -541,7 +541,10 @@ pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
     if name == "_density" && path_of(o).is_some_and(|p| owner(&p, name).is_some()) {
         return None;
     }
-    if !matches!(name, "_reciprocal_of" | "_density" | "_free_indices" | "from_iterable") {
+    if !matches!(
+        name,
+        "_reciprocal_of" | "_density" | "_free_indices" | "_rot_order" | "from_iterable"
+    ) {
         return None;
     }
     let class = class_of(o);
@@ -565,9 +568,7 @@ pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
             crate::parsing::namespace::default_global_obj(reciprocal)
         }
         // (`FinitePSpace.__new__` keeps the dict that it is given)
-        "_density"
-            if path_of(o).is_some_and(|p| inherits(&p, "sympy.stats.frv.FinitePSpace")) =>
-        {
+        "_density" if path_of(o).is_some_and(|p| inherits(&p, "sympy.stats.frv.FinitePSpace")) => {
             let density = getattr(o, "density");
             Some(dispatch::call(
                 &dispatch::object("builtins.dict", true),
@@ -575,6 +576,12 @@ pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
                 vec![],
             ))
         }
+        "_rot_order" => match o {
+            Obj::Expr(e) if e.info().path.starts_with("sympy.vector.orienters.") => {
+                Some(Obj::str(e.args().get(3)?.name()?))
+            }
+            _ => None,
+        },
         // (`ArrayContraction` does not set it)
         "_free_indices"
             if path_of(o).is_some_and(|p| p.ends_with(".array_expressions.ArrayContraction")) =>

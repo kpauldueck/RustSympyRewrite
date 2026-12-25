@@ -124,6 +124,8 @@ pub(crate) fn method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -
             repr(&getattr(obj, "tau_d")),
             repr(&getattr(obj, "b")),
         )),
+        // (`def rhs(self): pass`)
+        (BASE, "rhs") => Obj::None,
         (ZEROTH, "rhs") => {
             args.bind::<0>([], 0);
             zeros(0, 1)

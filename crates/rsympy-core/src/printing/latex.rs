@@ -1189,6 +1189,12 @@ impl LatexPrinter {
                 }
             }
             Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
+            // (a member of an `IntEnum`)
+            Obj::Other(o)
+                if let Some(v) = crate::physics::biomechanics::musculotendon::member_value(o) =>
+            {
+                v.to_string()
+            }
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),

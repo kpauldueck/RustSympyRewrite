@@ -88,7 +88,8 @@ oracle_checks() {
         printf '%s\n' oracle/gen_diff_*.py oracle/gen_tables_*.py \
             | PYTHONHASHSEED=$seed xargs -P "$(nproc)" -n 1 "$py" \
             || fail "a generator failed (seed $seed)"
-        local generated=(oracle/cases oracle/diff ':(glob)crates/**/generated*.rs')
+        local generated=(oracle/cases oracle/diff ':(glob)crates/**/generated*.rs'
+            ':(glob)crates/**/generated*.py')
         git diff --exit-code --stat -- "${generated[@]}" \
             || fail "regenerated answers differ from the committed ones (seed $seed); see git diff"
         if [[ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]]; then

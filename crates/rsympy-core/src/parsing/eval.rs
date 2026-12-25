@@ -2465,6 +2465,15 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
         }
         return call(&f, args.pos, args.kw);
     }
+    if let ("Complement.reduce" | "SymmetricDifference.reduce", [Obj::Expr(a), Obj::Expr(b)]) = (
+        path.strip_prefix("sympy.sets.sets.").unwrap_or_default(),
+        args.pos.as_slice(),
+    ) {
+        return Obj::Expr(match path.contains("Complement") {
+            true => crate::sets::complement(a, b),
+            false => crate::sets::symmetric_difference(a, b),
+        });
+    }
     if !args.pos.first().is_some_and(ours) {
         return match super::members::part(e.target, name) {
             Some(f) => call(&f, args.pos, args.kw),

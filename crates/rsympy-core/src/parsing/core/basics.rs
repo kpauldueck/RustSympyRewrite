@@ -155,7 +155,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [Obj::Str(name), Obj::Tuple(bases), Obj::Dict(d)] if args.kw.is_empty() => {
                 let plain = |b: &Obj| match b {
-                    Obj::Entry(e) => e.target == "builtins.object",
+                    Obj::Entry(e) => {
+                        e.target == "builtins.object" || e.target.ends_with(".assume.Predicate")
+                    }
                     Obj::Run(p) => p.class().is_some_and(|c| !c.is_basic()),
                     _ => false,
                 };

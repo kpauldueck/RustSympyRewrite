@@ -495,7 +495,11 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 _ => made(r.gen_at(gen_named(r, name)?)),
             }
         }
-        Obj::Elem(e) => return elem_attribute(&e.1, name),
+        Obj::Elem(e) => match (&e.0, name) {
+            (Dom::FF(f), "mod") => Obj::Int(f.modulus.clone()),
+            (Dom::FF(_), "dom") => Obj::Domain(Dom::ZZ),
+            _ => return elem_attribute(&e.1, name),
+        },
         _ => return None,
     })
 }
@@ -1650,6 +1654,8 @@ pub(super) fn call_method(o: &Obj, name: &str, mut args: Args) -> Obj {
                 args.no_more_keywords();
                 match (name, a) {
                     ("parent", _) => Obj::Domain(e.0.clone()),
+                    ("modulus", El::Ff(_)) => super::dispatch::attribute(o, "mod"),
+                    ("invert", El::Ff(_)) => eval::binop(Kind::Pow, o, &int(-1)),
                     ("as_expr", El::Ex(_)) => Obj::Expr(domains::ex(a)),
                     ("quadrant", El::GaussZ(z)) => int(quadrant(z.0.signum(), z.1.signum())),
                     ("quadrant", El::GaussQ(z)) => {

@@ -284,6 +284,7 @@ class AssumptionKeys:
 #: sympy.assumptions.assume
 from contextlib import contextmanager as contextmanager
 from sympy.assumptions.assume import global_assumptions
+from sympy.utilities.iterables import is_sequence as is_sequence
 from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
 @contextmanager
 def assuming(*assumptions):
@@ -294,9 +295,20 @@ def assuming(*assumptions):
     finally:
         global_assumptions.clear()
         global_assumptions.update(old_global_assumptions)
+def Predicate__cls__register_many(cls, *types, **kwargs):
+
+    def _(func):
+        for t in types:
+            if not is_sequence(t):
+                t = (t,)
+            cls.register(*t, **kwargs)(func)
+    return _
 def UndefinedPredicate__add_handler(self, handler):
     sympy_deprecation_warning('\n            The AskHandler system is deprecated. Predicate.add_handler()\n            should be replaced with the multipledispatch handler of Predicate.\n            ', deprecated_since_version='1.8', active_deprecations_target='deprecated-askhandler')
     self.handlers.append(handler)
+def UndefinedPredicate__remove_handler(self, handler):
+    sympy_deprecation_warning('\n            The AskHandler system is deprecated. Predicate.remove_handler()\n            should be replaced with the multipledispatch handler of Predicate.\n            ', deprecated_since_version='1.8', active_deprecations_target='deprecated-askhandler')
+    self.handlers.remove(handler)
 #: sympy.assumptions.cnf
 from sympy.assumptions.cnf import EncodedCNF
 from sympy.assumptions.cnf import S
@@ -566,7 +578,9 @@ def CosetTable__process_deductions_check(self, R_c_x, R_c_x_inv):
     return True
 #: sympy.combinatorics.fp_groups
 from sympy.combinatorics.fp_groups import FpGroup
+from sympy.combinatorics.fp_groups import S
 from sympy.utilities.magic import pollute as pollute
+from itertools import product as product
 from sympy.core.symbol import symbols as symbols
 def xfp_group(fr_grp, relators=()):
     _fp_group = FpGroup(fr_grp, relators)
@@ -575,6 +589,78 @@ def vfp_group(fr_grpm, relators):
     _fp_group = FpGroup(symbols, relators)
     pollute([sym.name for sym in _fp_group.symbols], _fp_group.generators)
     return _fp_group
+def descendant_subgroups(S, C, R1_c_list, x, R2, N, Y):
+    A_dict = C.A_dict
+    A_dict_inv = C.A_dict_inv
+    if C.is_complete():
+        for w, alpha in product(R2, C.omega):
+            if not C.scan_check(alpha, w):
+                return
+        S.append(C)
+    else:
+        for alpha, x in product(range(len(C.table)), C.A):
+            if C.table[alpha][A_dict[x]] is None:
+                undefined_coset, undefined_gen = (alpha, x)
+                break
+        reach = C.omega + [C.n]
+        for beta in reach:
+            if beta < N:
+                if beta == C.n or C.table[beta][A_dict_inv[undefined_gen]] is None:
+                    try_descendant(S, C, R1_c_list, R2, N, undefined_coset, undefined_gen, beta, Y)
+def try_descendant(S, C, R1_c_list, R2, N, alpha, x, beta, Y):
+    D = C.copy()
+    if beta == D.n and beta < N:
+        D.table.append([None] * len(D.A))
+        D.p.append(beta)
+    D.table[alpha][D.A_dict[x]] = beta
+    D.table[beta][D.A_dict_inv[x]] = alpha
+    D.deduction_stack.append((alpha, x))
+    if not D.process_deductions_check(R1_c_list[D.A_dict[x]], R1_c_list[D.A_dict_inv[x]]):
+        return
+    for w in Y:
+        if not D.scan_check(0, w):
+            return
+    if first_in_class(D, Y):
+        descendant_subgroups(S, D, R1_c_list, x, R2, N, Y)
+def first_in_class(C, Y=()):
+    n = C.n
+    lamda = -1
+    nu = [None] * n
+    mu = [None] * n
+    next_alpha = False
+    for alpha in range(1, n):
+        for beta in range(lamda + 1):
+            nu[mu[beta]] = None
+        for w in Y:
+            if C.table[alpha][C.A_dict[w]] != alpha:
+                next_alpha = True
+                break
+        if next_alpha:
+            next_alpha = False
+            continue
+        mu[0] = alpha
+        nu[alpha] = 0
+        lamda = 0
+        for beta in range(n):
+            for x in C.A:
+                gamma = C.table[beta][C.A_dict[x]]
+                delta = C.table[mu[beta]][C.A_dict[x]]
+                if gamma is None or delta is None:
+                    next_alpha = True
+                    break
+                if nu[delta] is None:
+                    lamda += 1
+                    nu[delta] = lamda
+                    mu[lamda] = delta
+                if nu[delta] < gamma:
+                    return False
+                if nu[delta] > gamma:
+                    next_alpha = True
+                    break
+            if next_alpha:
+                next_alpha = False
+                break
+    return True
 #: sympy.combinatorics.rewritingsystem
 from sympy.combinatorics.rewritingsystem_fsm import StateMachine as StateMachine
 from collections import deque as deque
@@ -1327,6 +1413,10 @@ def apply_on_element(f, args, kwargs, n):
                 kwargs[n] = x
             return f(*args, **kwargs)
     return list(map(f_reduced, structure))
+#: sympy.core.numbers
+from sympy.core.expr import Expr as Expr
+def sympify_mpmath(x):
+    return Expr._from_mpmath(x, x.context.prec)
 #: sympy.core.operations
 def AssocOp__cls__flatten(cls, seq):
     new_seq = []
@@ -1508,6 +1598,15 @@ class DiffCache:
             cache[f.func(n - 1, z)] = d1 * dz
         return cache[f]
 #: sympy.integrals.intpoly
+def plot_polytope(poly):
+    from sympy.plotting.plot import Plot, List2DSeries
+    xl = [vertex.x for vertex in poly.vertices]
+    yl = [vertex.y for vertex in poly.vertices]
+    xl.append(poly.vertices[0].x)
+    yl.append(poly.vertices[0].y)
+    l2ds = List2DSeries(xl, yl)
+    p = Plot(l2ds, axes='label_axes=True')
+    p.show()
 def plot_polynomial(expr):
     from sympy.plotting.plot import plot3d, plot
     gens = expr.free_symbols
@@ -1561,6 +1660,18 @@ def rewriter(condition, rewrite):
                 if not isinstance(substep, DontKnowRule) and substep:
                     return RewriteRule(integrand, symbol, rewritten, substep)
     return _rewriter
+def proxy_rewriter(condition, rewrite):
+
+    def _proxy_rewriter(criteria):
+        criteria, integral = criteria
+        integrand, symbol = integral
+        debug('Integral: {} is rewritten with {} on symbol: {} and criteria: {}'.format(integrand, rewrite, symbol, criteria))
+        args = criteria + list(integral)
+        if condition(*args):
+            rewritten = rewrite(*args)
+            if rewritten != integrand:
+                return RewriteRule(integrand, symbol, rewritten, integral_steps(rewritten, symbol))
+    return _proxy_rewriter
 def multiplexer(conditions):
 
     def multiplexer_rl(expr):
@@ -1573,6 +1684,14 @@ def uncurry(func):
     def uncurry_rl(args):
         return func(*args)
     return uncurry_rl
+def trig_rewriter(rewrite):
+
+    def trig_rewriter_rl(args):
+        a, b, m, n, integrand, symbol = args
+        rewritten = rewrite(a, b, m, n, integrand, symbol)
+        if rewritten != integrand:
+            return RewriteRule(integrand, symbol, rewritten, integral_steps(rewritten, symbol))
+    return trig_rewriter_rl
 #: sympy.integrals.risch
 from sympy.core.symbol import Dummy as Dummy
 from sympy.polys.polytools import Poly as Poly
@@ -2187,6 +2306,38 @@ def matrix2numpy(m, dtype=object):
         for j in range(m.cols):
             a[i, j] = m[i, j]
     return a
+#: sympy.matrices.expressions.matexpr
+from sympy.core.add import Add as Add
+from sympy.matrices.expressions.matadd import MatAdd as MatAdd
+from sympy.matrices.expressions.matmul import MatMul as MatMul
+from sympy.matrices.expressions.matexpr import MatrixExpr
+from sympy.core.mul import Mul as Mul
+def get_postprocessor(cls):
+
+    def _postprocessor(expr):
+        mat_class = {Mul: MatMul, Add: MatAdd}[cls]
+        nonmatrices = []
+        matrices = []
+        for term in expr.args:
+            if isinstance(term, MatrixExpr):
+                matrices.append(term)
+            else:
+                nonmatrices.append(term)
+        if not matrices:
+            return cls._from_args(nonmatrices)
+        if nonmatrices:
+            if cls == Mul:
+                for i in range(len(matrices)):
+                    if not matrices[i].is_MatrixExpr:
+                        matrices[i] = matrices[i].__mul__(cls._from_args(nonmatrices))
+                        nonmatrices = []
+                        break
+            else:
+                return cls._from_args(nonmatrices + [mat_class(*matrices).doit(deep=False)])
+        if mat_class == MatAdd:
+            return mat_class(*matrices).doit(deep=False)
+        return mat_class(cls._from_args(nonmatrices), *matrices).doit(deep=False)
+    return _postprocessor
 #: sympy.matrices.expressions.slice
 from sympy.matrices.expressions.slice import MatrixSlice
 from sympy.core.containers import Tuple as Tuple
@@ -2400,6 +2551,16 @@ class FactorCache(MutableMapping):
         return None
 def FactorCache__get_external(self, n):
     return None
+#: sympy.parsing.c.c_parser
+class CCodeConverter:
+
+    def __init__(self, *args, **kwargs):
+        raise ImportError('Module not Installed')
+#: sympy.parsing.fortran.fortran_parser
+class ASR2PyVisitor:
+
+    def __init__(self, *args, **kwargs):
+        raise ImportError('lfortran not available')
 #: sympy.parsing.sympy_parser
 class ParenthesisGroup(list):
     pass
@@ -3353,11 +3514,13 @@ from sympy.polys.densetools import dup_eval as dup_eval
 from sympy.core.evalf import evalf as evalf
 from sympy.core.evalf import fastlog as fastlog
 from sympy.utilities.lambdify import lambdify as lambdify
+from sympy.polys.numberfields.galois_resolvents import lex
 from mpmath.libmp import prec_to_dps as prec_to_dps
 from sympy.polys.polyroots import preprocess_roots as preprocess_roots
 from sympy.core.evalf import quad_to_mpmath as quad_to_mpmath
 from sympy.core.symbol import symbols as symbols
 from sympy.polys.specialpolys import symmetric_poly as symmetric_poly
+from sympy.polys.rings import xring as xring
 class Resolvent:
 
     def __init__(self, F, X, s):
@@ -3512,6 +3675,29 @@ def sparse_symmetrize_resolvent_coeffs(F, X, s, verbose=False):
             print(f'took {t1 - t0} seconds')
             sys.stdout.flush()
     return (symmetrized, symmetrization_times)
+def define_resolvents():
+    from sympy.combinatorics.galois import PGL2F5
+    from sympy.combinatorics.permutations import Permutation
+    R4, X4 = xring('X0,X1,X2,X3', ZZ, lex)
+    X = X4
+    F40 = X[0] * X[1] ** 2 + X[1] * X[2] ** 2 + X[2] * X[3] ** 2 + X[3] * X[0] ** 2
+    s40 = [Permutation(3), Permutation(3)(0, 1), Permutation(3)(0, 2), Permutation(3)(0, 3), Permutation(3)(1, 2), Permutation(3)(2, 3)]
+    F41 = X[0] * X[2] + X[1] * X[3]
+    s41 = [Permutation(3), Permutation(3)(0, 1), Permutation(3)(0, 3)]
+    R5, X5 = xring('X0,X1,X2,X3,X4', ZZ, lex)
+    X = X5
+    F51 = X[0] ** 2 * (X[1] * X[4] + X[2] * X[3]) + X[1] ** 2 * (X[2] * X[0] + X[3] * X[4]) + X[2] ** 2 * (X[3] * X[1] + X[4] * X[0]) + X[3] ** 2 * (X[4] * X[2] + X[0] * X[1]) + X[4] ** 2 * (X[0] * X[3] + X[1] * X[2])
+    s51 = [Permutation(4), Permutation(4)(0, 1), Permutation(4)(0, 2), Permutation(4)(0, 3), Permutation(4)(0, 4), Permutation(4)(1, 4)]
+    R6, X6 = xring('X0,X1,X2,X3,X4,X5', ZZ, lex)
+    X = X6
+    H = PGL2F5()
+    term0 = X[0] ** 2 * X[5] ** 2 * (X[1] * X[4] + X[2] * X[3])
+    terms = {term0.compose(list(zip(X, s(X)))) for s in H.elements}
+    F61 = sum(terms)
+    s61 = [Permutation(5)] + [Permutation(5)(0, n) for n in range(1, 6)]
+    F62 = X[0] * X[1] * X[2] + X[3] * X[4] * X[5]
+    s62 = [Permutation(5)] + [Permutation(5)(i, j + 3) for i in range(3) for j in range(3)]
+    return {(4, 0): (F40, X4, s40), (4, 1): (F41, X4, s41), (5, 1): (F51, X5, s51), (6, 1): (F61, X6, s61), (6, 2): (F62, X6, s62)}
 #: sympy.polys.numberfields.galoisgroups
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.numberfields.galoisgroups import ZZ
@@ -4317,12 +4503,7 @@ def SeqPer___mul(self, other):
         start, stop = self._intersect_interval(other)
         return SeqPer(new_per, (self.variables[0], start, stop))
 #: sympy.sets.sets
-from sympy.sets.sets import Complement
 from sympy.core.symbol import Dummy as Dummy
-from sympy.sets.sets import Intersection
-from sympy.sets.sets import S
-from sympy.sets.sets import SymmetricDifference
-from sympy.sets.sets import Union
 from sympy.functions.elementary.exponential import exp as exp
 from sympy.functions.elementary.exponential import log as log
 from mpmath import mpf as mpf
@@ -4335,24 +4516,8 @@ def is_function_invertible_in_set(func, setv):
     if (fdiff > 0) == True or (fdiff < 0) == True:
         return True
     return None
-def Complement__static__reduce(A, B):
-    if B == S.UniversalSet or A.is_subset(B):
-        return S.EmptySet
-    if isinstance(B, Union):
-        return Intersection(*(s.complement(A) for s in B.args))
-    result = B._complement(A)
-    if result is not None:
-        return result
-    else:
-        return Complement(A, B, evaluate=False)
 def Interval__to_mpi(self, prec=53):
     return mpi(mpf(self.start._eval_evalf(prec)), mpf(self.end._eval_evalf(prec)))
-def SymmetricDifference__static__reduce(A, B):
-    result = B._symmetric_difference(A)
-    if result is not None:
-        return result
-    else:
-        return SymmetricDifference(A, B, evaluate=False)
 #: sympy.simplify.cse_main
 from sympy.core.containers import OrderedSet as OrderedSet
 from collections import defaultdict as defaultdict
@@ -5186,6 +5351,70 @@ def SingleFinitePSpace___density(self):
 #: sympy.stats.joint_rv
 from sympy.stats.rv import ProductDomain as ProductDomain
 from sympy.stats.rv import RandomSymbol as RandomSymbol
+from sympy.matrices.dense import list2numpy as list2numpy
+from sympy.matrices.dense import matrix2numpy as matrix2numpy
+from sympy.stats.joint_rv import prod
+class SampleJointScipy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_scipy(dist, size, seed)
+
+    @classmethod
+    def _sample_scipy(cls, dist, size, seed):
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        from scipy import stats as scipy_stats
+        scipy_rv_map = {'MultivariateNormalDistribution': lambda dist, size: scipy_stats.multivariate_normal.rvs(mean=matrix2numpy(dist.mu).flatten(), cov=matrix2numpy(dist.sigma), size=size, random_state=rand_state), 'MultivariateBetaDistribution': lambda dist, size: scipy_stats.dirichlet.rvs(alpha=list2numpy(dist.alpha, float).flatten(), size=size, random_state=rand_state), 'MultinomialDistribution': lambda dist, size: scipy_stats.multinomial.rvs(n=int(dist.n), p=list2numpy(dist.p, float).flatten(), size=size, random_state=rand_state)}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = scipy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        samples = scipy_rv_map[dist.__class__.__name__](dist, size)
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleJointNumpy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_numpy(dist, size, seed)
+
+    @classmethod
+    def _sample_numpy(cls, dist, size, seed):
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        numpy_rv_map = {'MultivariateNormalDistribution': lambda dist, size: rand_state.multivariate_normal(mean=matrix2numpy(dist.mu, float).flatten(), cov=matrix2numpy(dist.sigma, float), size=size), 'MultivariateBetaDistribution': lambda dist, size: rand_state.dirichlet(alpha=list2numpy(dist.alpha, float).flatten(), size=size), 'MultinomialDistribution': lambda dist, size: rand_state.multinomial(n=int(dist.n), pvals=list2numpy(dist.p, float).flatten(), size=size)}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = numpy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        samples = numpy_rv_map[dist.__class__.__name__](dist, prod(size))
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleJointPymc:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_pymc(dist, size, seed)
+
+    @classmethod
+    def _sample_pymc(cls, dist, size, seed):
+        try:
+            import pymc
+        except ImportError:
+            import pymc3 as pymc
+        pymc_rv_map = {'MultivariateNormalDistribution': lambda dist: pymc.MvNormal('X', mu=matrix2numpy(dist.mu, float).flatten(), cov=matrix2numpy(dist.sigma, float), shape=(1, dist.mu.shape[0])), 'MultivariateBetaDistribution': lambda dist: pymc.Dirichlet('X', a=list2numpy(dist.alpha, float).flatten()), 'MultinomialDistribution': lambda dist: pymc.Multinomial('X', n=int(dist.n), p=list2numpy(dist.p, float).flatten(), shape=(1, len(dist.p)))}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = pymc_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        import logging
+        logging.getLogger('pymc3').setLevel(logging.ERROR)
+        with pymc.Model():
+            pymc_rv_map[dist.__class__.__name__](dist)
+            samples = pymc.sample(draws=prod(size), chains=1, progressbar=False, random_seed=seed, return_inferencedata=False, compute_convergence_checks=False)[:]['X']
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
 def JointDistribution__domain(self):
     return ProductDomain(self.symbols)
 def MarginalDistribution__compute_pdf(self, expr, rvs):
@@ -5206,7 +5435,28 @@ def GeneralizedMultivariateLogGammaDistribution__check(self, delta, v, l, mu):
         _value_check(muk > 0, 'mu must be a positive vector.')
     _value_check(len(l) > 1, 'the distribution should have at least two random variables.')
 #: sympy.stats.matrix_distributions
+from sympy.matrices.dense import matrix2numpy as matrix2numpy
 from sympy.stats.matrix_distributions import prod
+class SampleMatrixScipy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_scipy(dist, size, seed)
+
+    @classmethod
+    def _sample_scipy(cls, dist, size, seed):
+        from scipy import stats as scipy_stats
+        import numpy
+        scipy_rv_map = {'WishartDistribution': lambda dist, size, rand_state: scipy_stats.wishart.rvs(df=int(dist.n), scale=matrix2numpy(dist.scale_matrix, float), size=size), 'MatrixNormalDistribution': lambda dist, size, rand_state: scipy_stats.matrix_normal.rvs(mean=matrix2numpy(dist.location_matrix, float), rowcov=matrix2numpy(dist.scale_matrix_1, float), colcov=matrix2numpy(dist.scale_matrix_2, float), size=size, random_state=rand_state)}
+        sample_shape = {'WishartDistribution': lambda dist: dist.scale_matrix.shape, 'MatrixNormalDistribution': lambda dist: dist.location_matrix.shape}
+        dist_list = scipy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        samp = scipy_rv_map[dist.__class__.__name__](dist, prod(size), rand_state)
+        return samp.reshape(size + sample_shape[dist.__class__.__name__](dist))
 class SampleMatrixNumpy:
 
     def __new__(cls, dist, size, seed=None):
@@ -5226,6 +5476,28 @@ class SampleMatrixNumpy:
             rand_state = seed
         samp = numpy_rv_map[dist.__class__.__name__](dist, prod(size), rand_state)
         return samp.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleMatrixPymc:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_pymc(dist, size, seed)
+
+    @classmethod
+    def _sample_pymc(cls, dist, size, seed):
+        try:
+            import pymc
+        except ImportError:
+            import pymc3 as pymc
+        pymc_rv_map = {'MatrixNormalDistribution': lambda dist: pymc.MatrixNormal('X', mu=matrix2numpy(dist.location_matrix, float), rowcov=matrix2numpy(dist.scale_matrix_1, float), colcov=matrix2numpy(dist.scale_matrix_2, float), shape=dist.location_matrix.shape), 'WishartDistribution': lambda dist: pymc.WishartBartlett('X', nu=int(dist.n), S=matrix2numpy(dist.scale_matrix, float))}
+        sample_shape = {'WishartDistribution': lambda dist: dist.scale_matrix.shape, 'MatrixNormalDistribution': lambda dist: dist.location_matrix.shape}
+        dist_list = pymc_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        import logging
+        logging.getLogger('pymc').setLevel(logging.ERROR)
+        with pymc.Model():
+            pymc_rv_map[dist.__class__.__name__](dist)
+            samps = pymc.sample(draws=prod(size), chains=1, progressbar=False, random_seed=seed, return_inferencedata=False, compute_convergence_checks=False)['X']
+        return samps.reshape(size + sample_shape[dist.__class__.__name__](dist))
 #: sympy.stats.random_matrix_models
 from sympy.stats.rv import Density as Density
 def RandomMatrixEnsembleModel__density(self, expr):
@@ -5272,6 +5544,20 @@ def StochasticStateSpaceOf__process(self):
 def ArrayContraction__free_indices(self):
     return self._free_indices[:]
 #: sympy.tensor.tensor
+from sympy.core.add import Add as Add
+from sympy.core.mul import Mul as Mul
+from sympy.tensor.tensor import TensAdd
+from sympy.tensor.tensor import TensExpr
+from sympy.tensor.tensor import TensMul
+def get_postprocessor(cls):
+
+    def _postprocessor(expr):
+        tens_class = {Mul: TensMul, Add: TensAdd}[cls]
+        if any((isinstance(a, TensExpr) for a in expr.args)):
+            return tens_class(*expr.args)
+        else:
+            return expr
+    return _postprocessor
 def TensorIndexType__set_metric(self, tensor):
     self._metric = tensor
 #: sympy.utilities.codegen
@@ -5280,6 +5566,8 @@ def CodeGenArgumentListError__missing_args(self):
 #: sympy.utilities.decorator
 import inspect as inspect
 from sympy.utilities.decorator import no_attrs_in_subclass
+import sys as sys
+import types as types
 def doctest_depends_on(exe=None, modules=None, disable_viewers=None, python_version=None, ground_types=None):
     dependencies = {}
     if exe is not None:
@@ -5312,6 +5600,31 @@ def doctest_depends_on(exe=None, modules=None, disable_viewers=None, python_vers
             fn.__doctest_skip__ = no_attrs_in_subclass(fn, fn.__doctest_skip__)
         return fn
     return depends_on_deco
+def public(obj):
+    if isinstance(obj, types.FunctionType):
+        ns = obj.__globals__
+        name = obj.__name__
+    elif isinstance(obj, (type(type), type)):
+        ns = sys.modules[obj.__module__].__dict__
+        name = obj.__name__
+    else:
+        raise TypeError('expected a function or a class, got %s' % obj)
+    if '__all__' not in ns:
+        ns['__all__'] = [name]
+    else:
+        ns['__all__'].append(name)
+    return obj
+#: sympy.utilities.exceptions
+import contextlib as contextlib
+import warnings as warnings
+@contextlib.contextmanager
+def ignore_warnings(warningcls):
+    with warnings.catch_warnings(record=True) as warnrec:
+        warnings.simplefilter('always', warningcls)
+        yield
+    for w in warnrec:
+        if not issubclass(w.category, warningcls):
+            warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
 #: sympy.utilities.iterables
 from sympy.utilities.decorator import deprecated as deprecated
 @deprecated('\n    Using interactive_traversal from the sympy.utilities.iterables submodule\n    is deprecated.\n\n    Instead, use interactive_traversal from the top-level sympy namespace,\n    like\n\n        sympy.interactive_traversal\n    ', deprecated_since_version='1.10', active_deprecations_target='deprecated-traversal-functions-moved')
@@ -5340,3 +5653,18 @@ ReplacementInfo = namedtuple('ReplacementInfo', 'replacement info')
 #: sympy.vector.orienters
 def ThreeAngleOrienter__rot_order(self):
     return self._rot_order
+#: sympy.vector.vector
+from sympy.core.add import Add as Add
+from sympy.vector.vector import VectorAdd
+from sympy.vector.kind import VectorKind as VectorKind
+def get_postprocessor(cls):
+
+    def _postprocessor(expr):
+        vec_class = {Add: VectorAdd}[cls]
+        vectors = []
+        for term in expr.args:
+            if isinstance(term.kind, VectorKind):
+                vectors.append(term)
+        if vec_class == VectorAdd:
+            return VectorAdd(*vectors).doit(deep=False)
+    return _postprocessor

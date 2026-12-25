@@ -1019,6 +1019,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 "setter" => Obj::Method(Rc::new((o.clone(), name.to_string()))),
                 _ => not_ported(format!("the attribute {name} of a property")),
             },
+            PyObj::Closure(c) if matches!(name, "__name__" | "__qualname__") => {
+                let own = c.name.rsplit('.').next().expect("a name");
+                Obj::str(if name == "__name__" { own } else { &c.name })
+            }
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
@@ -1172,6 +1176,12 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         }
         Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "distribute" => {
             crate::ctx::set_distribute(v.truthy());
+        }
+        Obj::Entry(e)
+            if e.target == "sympy.matrices.utilities._dotprodsimp_state" && name == "state" =>
+        {
+            let state = (!matches!(v, Obj::None)).then(|| v.truthy());
+            crate::matrices::simp::set_dotprodsimp_state(state);
         }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);

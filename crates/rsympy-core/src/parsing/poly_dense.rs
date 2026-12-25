@@ -1209,6 +1209,15 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     };
     let k = match at.map(|i| &args.pos[i]) {
         Some(Obj::Domain(k)) => k.clone(),
+        // (`dup_degree(f)`: any domain is good)
+        _ if name == "dup_degree" => match args.pos.first() {
+            Some(Obj::List(f)) => f
+                .borrow()
+                .first()
+                .and_then(own_domain)
+                .map_or(Dom::ZZ, |c| c.0),
+            _ => Dom::ZZ,
+        },
         _ => Dom::ZZ,
     };
     let end = at.unwrap_or(args.pos.len());

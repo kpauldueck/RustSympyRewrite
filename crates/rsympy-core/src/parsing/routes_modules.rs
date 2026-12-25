@@ -268,7 +268,16 @@ fn order_to(o: &Order) -> Obj {
     Obj::Inst(Instance::new(MODULE_ORDER, Obj::None, vec![("args", args)]))
 }
 
+/// A `ModuleOrder` for monomials with any number of generators.
+pub(super) fn order_from_rest(o: &Obj) -> Order {
+    order_with(o, &[rsympy_poly::orderings::REST])
+}
+
 fn order_from(o: &Obj, ngens: usize) -> Order {
+    order_with(o, &(1..=ngens).collect::<Vec<_>>())
+}
+
+fn order_with(o: &Obj, rest: &[usize]) -> Order {
     let bad = || -> ! { not_ported("this order of a module") };
     let Obj::Inst(i) = o else { bad() };
     let pairs = dispatch::iterate(&i.get("args"));
@@ -277,7 +286,7 @@ fn order_from(o: &Obj, ngens: usize) -> Order {
         let [o, Obj::Entry(f)] = &p[..] else { bad() };
         let ix = match f.target.strip_prefix(MODULES) {
             Some("_subs0") => vec![0],
-            Some("_subs1") => (1..=ngens).collect(),
+            Some("_subs1") => rest.to_vec(),
             _ => bad(),
         };
         (routes_sdm::order_of(o).unwrap_or_else(|| bad()), ix)

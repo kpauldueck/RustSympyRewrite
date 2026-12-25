@@ -1040,7 +1040,12 @@ pub(super) fn base_attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
     match name {
         "_settings" => return p.settings.borrow().clone(),
         "_print_level" => return Obj::Int((p.level.get() as i64).into()),
-        "_context" => return Obj::dict(vec![]),
+        "_context" => {
+            // (nothing in SymPy's printers reads it)
+            let context = Obj::dict(vec![]);
+            p.set(name, context.clone());
+            return context;
+        }
         "_special_function_classes" if p.class == LATEX => {
             let names = [
                 ("tensor_functions.KroneckerDelta", r"\delta"),
@@ -1118,7 +1123,7 @@ pub(super) fn set_attribute(p: &Rc<PrinterObj>, name: &str, v: Obj) {
         && (!is_code(p.class) || p.python.is_some());
     match (name, &v) {
         ("_settings", Obj::Dict(_)) => *p.settings.borrow_mut() = v,
-        _ if free => p.set(name, v),
+        _ if free || name == "_context" => p.set(name, v),
         _ => not_ported(format!("setting {name} of a {}", p.name())),
     }
 }
