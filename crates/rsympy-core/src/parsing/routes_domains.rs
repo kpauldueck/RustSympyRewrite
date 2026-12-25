@@ -409,6 +409,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                     true,
                 ),
                 ("dom" | "domain", Dom::Alg(_)) => Obj::Domain(Dom::QQ),
+                ("dom", Dom::FF(_)) => Obj::Domain(Dom::ZZ),
                 ("dom" | "domain", _) if k.is_composite() || k.is_gaussian() => {
                     Obj::Domain(k.dom())
                 }

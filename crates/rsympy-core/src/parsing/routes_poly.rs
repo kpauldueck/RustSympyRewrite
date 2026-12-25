@@ -1170,6 +1170,17 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             let j = j.map_or(0, |j| integer(&j));
             return value(p.eval(&convert(k, &a.expect("required")), j as usize));
         }
+        "inject" => {
+            let [front] = args.bind(["front"], 0);
+            return dmp_obj(p.inject(flag(front, false)));
+        }
+        "eject" => {
+            let [dom, front] = args.bind(["dom", "front"], 1);
+            let Some(Obj::Domain(dom)) = dom else {
+                not_ported("DMP.eject with this domain");
+            };
+            return dmp_obj(p.eject(&dom, flag(front, false)));
+        }
         "degree" => {
             let [j] = args.bind(["j"], 0);
             return int(p.degree(j.map_or(0, |j| integer(&j))));
@@ -1202,6 +1213,9 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "sub_ground" => dmp_obj(p.sub_ground(&c())),
         "abs" => dmp_obj(p.abs()),
         "neg" => dmp_obj(p.neg()),
+        // (without flint)
+        "to_best" => dmp_obj(p.clone()),
+        "ground_new" => dmp_obj(p.ground_new(c())),
         "add" => dmp_obj(p.add(&g())),
         "sub" => dmp_obj(p.sub(&g())),
         "mul" => dmp_obj(p.mul(&g())),

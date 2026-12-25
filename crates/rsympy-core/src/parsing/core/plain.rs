@@ -25,12 +25,15 @@ const PYTHON_PRINTER: &str = "sympy.printing.python.PythonPrinter";
 const LINEAR_ENTITY: &str = "sympy.geometry.line.LinearEntity";
 const PYTHON_ZZ: &str = "sympy.polys.domains.pythonintegerring.PythonIntegerRing";
 const PYTHON_QQ: &str = "sympy.polys.domains.pythonrationalfield.PythonRationalField";
+const GMPY_ZZ: &str = "sympy.polys.domains.gmpyintegerring.GMPYIntegerRing";
+const GMPY_QQ: &str = "sympy.polys.domains.gmpyrationalfield.GMPYRationalField";
+const DOMAINS: [&str; 4] = [PYTHON_ZZ, PYTHON_QQ, GMPY_ZZ, GMPY_QQ];
 const WARNING: &str = "sympy.utilities.exceptions.SymPyDeprecationWarning";
 
 /// The one that derives from `Basic`.
 pub(super) const BASIC: &[&str] = &[LINEAR_ENTITY];
 
-pub(super) const CLASSES: &[&str] = &[LOGIC, MONOMIAL_OPS, PYTHON_ZZ, PYTHON_QQ];
+pub(super) const CLASSES: &[&str] = &[LOGIC, MONOMIAL_OPS, PYTHON_ZZ, PYTHON_QQ, GMPY_ZZ, GMPY_QQ];
 
 /// Whether the objects of this class of exceptions are no more than their
 /// `args`.
@@ -57,8 +60,8 @@ fn is_plain_error(path: &str) -> bool {
 /// How the recordings write the domains.
 pub(in crate::parsing) fn domain_text(i: &Instance) -> Option<&'static str> {
     match i.path() {
-        PYTHON_ZZ => Some("ZZ"),
-        PYTHON_QQ => Some("QQ"),
+        PYTHON_ZZ | GMPY_ZZ => Some("ZZ"),
+        PYTHON_QQ | GMPY_QQ => Some("QQ"),
         _ => None,
     }
 }
@@ -67,11 +70,27 @@ pub(in crate::parsing) fn domain_text(i: &Instance) -> Option<&'static str> {
 /// methods it has of its own do what those of ZZ do.
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     let is = |path: &str| matches!(o, Obj::Inst(i) if i.is(path));
-    let integers = is(PYTHON_ZZ);
-    if !integers && !is(PYTHON_QQ) {
+    let integers = is(PYTHON_ZZ) || is(GMPY_ZZ);
+    if !integers && !is(PYTHON_QQ) && !is(GMPY_QQ) {
         return Err(args);
     }
     let own = |path: &str| Obj::Inst(Instance::new(path, Obj::None, vec![]));
+    if is(GMPY_ZZ) || is(GMPY_QQ) {
+        // (without gmpy its functions are None and its numbers take no value)
+        match name {
+            "get_ring" if args.pos.is_empty() && args.kw.is_empty() => return Ok(own(GMPY_ZZ)),
+            "factorial" | "sqrt" | "from_ZZ_gmpy" | "to_sympy" if integers => {}
+            "numer" | "denom" | "from_QQ_gmpy" if !integers => {}
+            "gcd" | "gcdex" | "lcm" if integers => type_error("'NoneType' object is not callable"),
+            "from_sympy" | "to_sympy" | "div" | "quo" | "exquo" | "from_QQ_python"
+            | "from_RealField"
+                if !integers =>
+            {
+                type_error("a number of gmpy takes no arguments")
+            }
+            _ => return Err(args),
+        }
+    }
     match name {
         "get_ring" if !args.pos.is_empty() || !args.kw.is_empty() => Err(args),
         "get_ring" => Ok(own(PYTHON_ZZ)),
@@ -140,7 +159,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [n] = args.bind(["ngens"], 1).map(required);
             new(vec![("ngens", n)])
         }
-        PYTHON_ZZ | PYTHON_QQ => {
+        PYTHON_ZZ | PYTHON_QQ | GMPY_ZZ | GMPY_QQ => {
             let [] = args.bind([], 0);
             new(vec![])
         }
@@ -191,9 +210,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let dtype = |o: &Obj| match o {
         Obj::Domain(d) if d.is_zz() => Some(PYTHON_ZZ),
         Obj::Domain(d) if d.is_qq() => Some(PYTHON_QQ),
-        o => [PYTHON_ZZ, PYTHON_QQ].into_iter().find(|p| is(o, p)),
+        o => DOMAINS.into_iter().find(|p| is(o, p)),
     };
-    if [a, b].iter().any(|o| is(o, PYTHON_ZZ) || is(o, PYTHON_QQ)) {
+    if [a, b].iter().any(|o| DOMAINS.iter().any(|p| is(o, p))) {
         return Some(dtype(a).is_some() && dtype(a) == dtype(b));
     }
     match (a, b) {
