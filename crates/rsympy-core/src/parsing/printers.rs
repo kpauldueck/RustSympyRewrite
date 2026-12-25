@@ -1400,10 +1400,16 @@ pub(crate) fn text(
                     .iter()
                     .all(|n| classes::own_attribute(&c, n).is_none())) =>
         {
-            // (`args` that the object itself has)
+            // (`args` that the object itself has, or that every exception has)
+            let own = |i: &super::instance::Instance| match i.find("args") {
+                None if c.bases.iter().any(super::pyrun::is_exception) => {
+                    Some(dispatch::attribute(o, "args"))
+                }
+                own => own,
+            };
             if p.class == REPR
                 && let Obj::Inst(i) = o
-                && let Some(own @ (Obj::List(_) | Obj::Tuple(_) | Obj::Inst(_))) = i.find("args")
+                && let Some(own @ (Obj::List(_) | Obj::Tuple(_) | Obj::Inst(_))) = own(i)
             {
                 let own = super::pyrun::python_value(&own).unwrap_or(own);
                 let v: Vec<String> = dispatch::iterate(&own)
