@@ -1,8 +1,6 @@
 //! Routes of `sympy.tensor.indexed` and `sympy.tensor.index_methods`, and
 //! of the methods `diff` and `doit`.
 
-use std::rc::Rc;
-
 use rsympy_num::Int;
 
 use crate::derivative;
@@ -28,7 +26,7 @@ fn optional(e: Option<Expr>) -> Obj {
 }
 
 fn set(v: Vec<Expr>) -> Obj {
-    Obj::Set(Rc::new(v.into_iter().map(expr).collect()))
+    Obj::set(v.into_iter().map(expr).collect())
 }
 
 fn int(n: usize) -> Obj {
@@ -140,7 +138,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.tensor.index_methods._remove_repeated" => {
             let [inds] = args.bind(["inds"], 1);
             let (u, r) = unique_and_repeated(&inds.expect("required"));
-            Obj::tuple(vec![Obj::Set(Rc::new(u)), Obj::tuple(r)])
+            Obj::tuple(vec![Obj::set(u), Obj::tuple(r)])
         }
         "sympy.tensor.index_methods._unique_and_repeated" => {
             let [inds] = args.bind(["inds"], 1);

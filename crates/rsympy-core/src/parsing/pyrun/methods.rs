@@ -11,14 +11,13 @@ use rsympy_poly::El;
 use std::hash::{Hash, Hasher};
 
 use crate::compare;
-use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, catch, needs_set_order, not_ported, raise, reraise};
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::instance::Instance;
 use crate::parsing::members;
-use crate::parsing::pydict::Keys;
-use crate::parsing::pyobj::{Obj, PyIter, Resume};
+use crate::parsing::pyobj::{Obj, PyIter, PySet, Resume};
 use crate::parsing::routes_sets;
 use crate::printing::repr::{ReprSettings, srepr_obj};
 use crate::relational::CmpOp;
@@ -440,7 +439,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             eval::new_dict(pairs)
         }
         ("frozenset", [o]) if plain => match eval::new_set(items(o).collect()) {
-            Obj::Set(v) => Obj::FrozenSet(v),
+            Obj::Set(v) => Obj::FrozenSet(v.copy()),
             _ => unreachable!("new_set makes a set"),
         },
         ("list" | "tuple", [o @ (Obj::Dict(_) | Obj::Iter(_))]) if plain => {
@@ -771,6 +770,9 @@ const SET: &[&str] = &[
     "intersection",
     "difference",
     "symmetric_difference",
+    "intersection_update",
+    "difference_update",
+    "symmetric_difference_update",
     "issubset",
     "issuperset",
     "isdisjoint",
@@ -1135,43 +1137,117 @@ pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
 
 /// The methods that make a new set. (One that changes a set is not ported:
 /// [`Obj::Set`] cannot be changed.)
-fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
+fn set_method(v: &PySet, name: &str, args: Args) -> Obj {
     args.no_more_keywords();
-    let others: Vec<Vec<Obj>> = match name {
-        "union" | "intersection" | "difference" | "issubset" | "issuperset" | "isdisjoint" => {
-            args.pos.iter().map(set_items).collect()
+    let one = || match args.pos.as_slice() {
+        [x] => {
+            eval::check_hashable(x);
+            x
         }
-        "copy" | "pop" if args.pos.is_empty() => vec![],
-        _ => not_ported(format!("set.{name}()")),
+        all => type_error(format!(
+            "set.{name}() takes exactly one argument ({} given)",
+            all.len()
+        )),
     };
-    let tables: Vec<Keys> = others.iter().map(|w| Keys::new(w)).collect();
-    let keep =
-        |f: &dyn Fn(&Obj) -> bool| Obj::Set(Rc::new(v.iter().filter(|x| f(x)).cloned().collect()));
-    match (name, others.as_slice()) {
-        ("copy", _) => Obj::Set(Rc::new(v.to_vec())),
-        ("union", o) => eval::new_set(v.iter().chain(o.iter().flatten()).cloned().collect()),
-        ("intersection", _) => keep(&|x| tables.iter().all(|w| w.has(x))),
-        ("difference", _) => keep(&|x| !tables.iter().any(|w| w.has(x))),
-        ("issubset", [_]) => Obj::Bool(v.iter().all(|x| tables[0].has(x))),
-        ("issuperset", [w]) => {
-            let all = Keys::new(v);
-            Obj::Bool(w.iter().all(|x| all.has(x)))
+    match name {
+        "add" => {
+            v.add(one().clone());
+            return Obj::None;
         }
-        ("isdisjoint", [_]) => Obj::Bool(!v.iter().any(|x| tables[0].has(x))),
-        ("pop", []) => match v.as_slice() {
-            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
-            [x] => x.clone(),
-            _ => not_ported("set.pop(): Python's set order"),
-        },
-        _ => type_error(format!("set.{name}() with these arguments")),
+        "discard" => {
+            v.discard(one());
+            return Obj::None;
+        }
+        "remove" => {
+            if !v.discard(one()) {
+                raise(ErrorKind::KeyError, text(one(), "repr"));
+            }
+            return Obj::None;
+        }
+        "clear" | "copy" | "pop" if !args.pos.is_empty() => type_error(format!(
+            "set.{name}() takes no arguments ({} given)",
+            args.pos.len()
+        )),
+        "clear" => {
+            v.clear();
+            return Obj::None;
+        }
+        "copy" => return Obj::Set(v.copy()),
+        "pop" => {
+            let Some(x) = v.first() else {
+                raise(ErrorKind::KeyError, "'pop from an empty set'");
+            };
+            if v.len() > 1 {
+                needs_set_order("set.pop(): Python's set order");
+            }
+            let x = x.clone();
+            v.discard(&x);
+            return x;
+        }
+        _ => {}
     }
-}
-
-/// The items of an operand of a set's method, whose order does not matter.
-fn set_items(o: &Obj) -> Vec<Obj> {
-    match o {
-        Obj::Set(v) | Obj::FrozenSet(v) => v.to_vec(),
-        o => dispatch::iterate(o),
+    let others: Vec<PySet> = (args.pos.iter())
+        .map(|o| match o {
+            Obj::Set(w) | Obj::FrozenSet(w) => w.clone(),
+            o => match eval::new_set(dispatch::iterate(o)) {
+                Obj::Set(w) => w,
+                _ => unreachable!("a set"),
+            },
+        })
+        .collect();
+    let in_all = |x: &Obj| others.iter().all(|w| w.has(x));
+    let in_one = |x: &Obj| others.iter().any(|w| w.has(x));
+    let keep =
+        |f: &dyn Fn(&Obj) -> bool| -> Vec<Obj> { v.iter().filter(|x| f(x)).cloned().collect() };
+    let only_one = || match others.as_slice() {
+        [w] => w,
+        _ => type_error(format!(
+            "set.{name}() takes exactly one argument ({} given)",
+            others.len()
+        )),
+    };
+    let replaced = |items: Vec<Obj>| {
+        v.clear();
+        items.into_iter().for_each(|x| v.add(x));
+        Obj::None
+    };
+    match name {
+        "union" => {
+            let all = v.copy();
+            others
+                .iter()
+                .flat_map(PySet::iter)
+                .for_each(|x| all.add(x.clone()));
+            Obj::Set(all)
+        }
+        "update" => {
+            let new: Vec<Obj> = others.iter().flat_map(PySet::iter).cloned().collect();
+            new.into_iter().for_each(|x| v.add(x));
+            Obj::None
+        }
+        "intersection" => Obj::Set(keep(&in_all).into()),
+        "difference" => Obj::Set(keep(&|x| !in_one(x)).into()),
+        "intersection_update" => replaced(keep(&in_all)),
+        "difference_update" => replaced(keep(&|x| !in_one(x))),
+        "symmetric_difference" | "symmetric_difference_update" => {
+            let w = only_one();
+            let mut all = keep(&|x| !w.has(x));
+            all.extend(w.iter().filter(|x| !v.has(x)).cloned());
+            match name {
+                "symmetric_difference" => Obj::Set(all.into()),
+                _ => replaced(all),
+            }
+        }
+        "issubset" => {
+            let w = only_one();
+            Obj::Bool(v.iter().all(|x| w.has(x)))
+        }
+        "issuperset" => Obj::Bool(only_one().iter().all(|x| v.has(x))),
+        "isdisjoint" => {
+            let w = only_one();
+            Obj::Bool(!v.iter().any(|x| w.has(x)))
+        }
+        _ => not_ported(format!("set.{name}()")),
     }
 }
 

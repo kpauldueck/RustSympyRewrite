@@ -564,7 +564,7 @@ pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
             let pairs = d.borrow();
             eval::new_dict(pairs.iter().map(|(k, v)| (part(k), part(v))).collect())
         }
-        Obj::Set(v) => Obj::Set(Rc::new(v.to_vec())),
+        Obj::Set(v) => Obj::set(v.to_vec()),
         Obj::Array(a) => Obj::Array(Rc::new(RefCell::new(a.borrow().clone()))),
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => pickle::copied(o, &part),
         // (it cannot change)

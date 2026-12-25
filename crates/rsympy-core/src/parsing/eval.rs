@@ -13,7 +13,7 @@ use rsympy_poly::Dom;
 
 use crate::construct::raw;
 use crate::containers;
-use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Expr};
 use crate::facts::Fact;
 use crate::functions::{self, head};
@@ -33,8 +33,8 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
-use super::pydict::{Keys, PyDict};
-use super::pyobj::Obj;
+use super::pydict::PyDict;
+use super::pyobj::{Obj, PySet};
 use super::pyrun::PyObj;
 use super::pyrun::library::{StandardNumber, standard_number};
 use super::routes;
@@ -398,52 +398,24 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
-        let mut of = of.filter(|_| !in_module);
-        if let Some((Obj::Set(items), name)) = &mut of
+        let of = of.filter(|_| !in_module);
+        // printer.reserved_words.add(...)
+        if let Some((Obj::Set(items), name)) = &of
             && kwargs.is_empty()
-            && SET_CHANGES.contains(&name.as_str())
+            && matches!(name.as_str(), "add" | "update")
         {
             let place = node.child("func").borrow().child("value");
             let place = place.borrow();
-            if place.kind == Kind::Name {
-                // (it holds the set too)
-                drop(func);
-                // the variable and `of`: nothing else sees the change
-                if std::rc::Rc::strong_count(items) != 2 {
-                    not_ported(format!("set.{name}() of a set with two names"));
-                }
-                let id = place.get("id").str().expect("Name.id");
-                let plain = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Str(_) | Obj::Expr(_));
-                if name == "add"
-                    && let [x] = args.as_slice()
-                    && plain(x)
-                    && items.iter().all(plain)
-                {
-                    if !items.iter().any(|y| py_eq(x, y)) {
-                        // (the set is `of`'s alone while it grows)
-                        if !self.names.change(id, Obj::None) {
-                            not_ported("set.add() here");
-                        }
-                        std::rc::Rc::make_mut(items).push(x.clone());
-                        self.names.change(id, Obj::Set(items.clone()));
-                    }
-                    return Obj::None;
-                }
-                let (left, answer) = change_set(items, name, &args);
-                if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
-                    return answer;
-                }
-                not_ported(format!("set.{name}() here"));
-            }
-            // printer.reserved_words.add(...)
             if place.kind == Kind::Attribute
                 && place.get("attr").str() == Some("reserved_words")
-                && matches!(name.as_str(), "add" | "update")
                 && place.child("value").borrow().kind == Kind::Name
                 && let Obj::Printer(p) = self.eval(&place.child("value"))
             {
-                let (all, answer) = change_set(items, name, &args);
-                let words = all.iter().filter(|w| !items.iter().any(|x| py_eq(x, w)));
+                let before = items.copy();
+                let args = Args::new(args, vec![]);
+                let answer =
+                    super::dispatch::method(&Obj::Set(items.clone()), name, args.pos, args.kw);
+                let words = items.iter().filter(|w| !before.has(w));
                 let words = words.map(|w| match w {
                     Obj::Str(w) => w.to_string(),
                     _ => not_ported("a reserved word that is no string"),
@@ -607,7 +579,7 @@ pub fn check_hashable(o: &Obj) {
 /// `{a, b, ...}`.
 pub fn new_set(items: Vec<Obj>) -> Obj {
     items.iter().for_each(check_hashable);
-    Obj::Set(std::rc::Rc::new(super::pydict::distinct(items)))
+    Obj::set(super::pydict::distinct(items))
 }
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
@@ -990,12 +962,10 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_)))
     {
         if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
-            let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let w = Keys::new(w);
+            let only = |v: &PySet, w: &PySet| -> Vec<Obj> {
                 v.iter().filter(|o| !w.has(o)).cloned().collect()
             };
-            let both = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let w = Keys::new(w);
+            let both = |v: &PySet, w: &PySet| -> Vec<Obj> {
                 v.iter().filter(|o| w.has(o)).cloned().collect()
             };
             let v = match op {
@@ -1005,7 +975,7 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
                 Kind::BitXor => only(x, y).into_iter().chain(only(y, x)).collect(),
                 _ => unsupported(op, a, b),
             };
-            return Obj::Set(std::rc::Rc::new(v));
+            return Obj::set(v);
         }
         not_ported("operators on two dicts or sets");
     }
@@ -1693,10 +1663,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     **x == **y
                 }
                 (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-                    let all = || {
-                        let y = Keys::new(y);
-                        x.iter().all(|a| y.has(a))
-                    };
+                    let all = || x.iter().all(|a| y.has(a));
                     x.len() == y.len() && all()
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
@@ -1879,7 +1846,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
-            super::pydict::set_has(v, item)
+            v.has(item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -2093,10 +2060,7 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             fail()
         }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-            let within = |x: &[Obj], y: &[Obj]| {
-                let y = Keys::new(y);
-                x.iter().all(|p| y.has(p))
-            };
+            let within = |x: &PySet, y: &PySet| x.iter().all(|p| y.has(p));
             Obj::Bool(match op {
                 CmpOp::Lt => x.len() < y.len() && within(x, y),
                 CmpOp::Le => within(x, y),
@@ -2295,47 +2259,6 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 }
                 not_ported(format!("the attribute {name} of a {}", type_name(obj)))
             }),
-    }
-}
-
-/// The methods that change a set.
-const SET_CHANGES: [&str; 6] = ["add", "clear", "discard", "pop", "remove", "update"];
-
-/// The items of a set after `s.name(*args)`, and what the call gives.
-fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
-    let without = |x: &Obj| -> Vec<Obj> {
-        let other = items.iter().filter(|y| !py_eq(x, y));
-        other.cloned().collect()
-    };
-    match (name, args) {
-        ("add", [x]) => {
-            let all = items.iter().chain([x]).cloned().collect();
-            (super::dispatch::iterate(&new_set(all)), Obj::None)
-        }
-        ("clear", []) => (vec![], Obj::None),
-        ("discard", [x]) => (without(x), Obj::None),
-        ("remove", [x]) => {
-            let left = without(x);
-            if left.len() == items.len() {
-                raise(ErrorKind::KeyError, format!("{x:?}"));
-            }
-            (left, Obj::None)
-        }
-        ("pop", []) => match items {
-            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
-            [x, left @ ..] => {
-                if !left.is_empty() {
-                    needs_set_order("set.pop(): Python's set order");
-                }
-                (left.to_vec(), x.clone())
-            }
-        },
-        ("update", more) => {
-            let more = more.iter().flat_map(super::dispatch::iterate);
-            let all = items.iter().cloned().chain(more).collect();
-            (super::dispatch::iterate(&new_set(all)), Obj::None)
-        }
-        _ => type_error(format!("set.{name}() with another number of arguments")),
     }
 }
 

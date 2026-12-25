@@ -146,7 +146,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
-        return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+        return Obj::frozenset(e.args().iter().cloned().map(Obj::Expr).collect());
     }
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
@@ -213,9 +213,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     match name {
         "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
         "free_symbols" => {
-            return Obj::Set(Rc::new(
-                e.free_symbols().into_iter().map(Obj::Expr).collect(),
-            ));
+            return Obj::set(e.free_symbols().into_iter().map(Obj::Expr).collect());
         }
         "kind" => return crate::kind::kind(e).to_obj(),
         "is_symbol" => return Obj::Bool(e.info().is_symbol),

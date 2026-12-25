@@ -94,7 +94,7 @@ fn is_expression(x: &V) -> bool {
 // Sets are lists without repeated items here, in no particular order.
 
 fn set(items: Vec<V>) -> Obj {
-    Obj::Set(std::rc::Rc::new(items.into_iter().map(|x| x.0).collect()))
+    Obj::set(items.into_iter().map(|x| x.0).collect())
 }
 
 /// `set().union(*sets)`

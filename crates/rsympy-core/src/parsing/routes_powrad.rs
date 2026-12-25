@@ -130,7 +130,7 @@ fn collect(mut args: Args) -> Obj {
     };
     // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
     match syms.expect("required") {
-        Obj::Set(v) => any_order(&v, &|v| {
+        Obj::Set(v) => any_order(&v.to_vec(), &|v| {
             run(&v.iter().map(sympify_expr).collect::<Vec<_>>())
         }),
         Obj::Dict(d) => {

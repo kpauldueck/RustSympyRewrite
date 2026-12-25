@@ -40,7 +40,7 @@ use crate::py::intern;
 use super::eval::type_name;
 use super::generated_objects::OBJECT_CLASSES;
 use super::namespace::{NsKind, default_global};
-use super::pyobj::Obj;
+use super::pyobj::{Obj, PySet};
 use super::pyrun::{self, Origin, PyClass, PyObj};
 
 /// A row of the table of classes.
@@ -663,9 +663,7 @@ pub(super) fn option_items(opt: &Options) -> Vec<(Obj, Obj)> {
         Value::Int(n) => Obj::Int(n.clone()),
         Value::Str(t) => Obj::str(t),
         Value::Extension(Extension::True) => Obj::Bool(true),
-        Value::Extension(Extension::Of(v)) => {
-            Obj::Set(Rc::new(v.iter().cloned().map(Obj::Expr).collect()))
-        }
+        Value::Extension(Extension::Of(v)) => Obj::set(v.iter().cloned().map(Obj::Expr).collect()),
     };
     let items = opt.items().into_iter();
     items.map(|(k, v)| (Obj::str(k), value(v))).collect()
@@ -717,7 +715,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::Dict(d) => container(out, Rc::as_ptr(d) as *const u8 as usize, |out| {
             write_dict(out, &d.borrow());
         }),
-        Obj::Set(v) => container(out, Rc::as_ptr(v) as *const u8 as usize, |out| {
+        Obj::Set(v) => container(out, v.address(), |out| {
             write_set(out, "Set_", v);
         }),
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
@@ -846,7 +844,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
     }
 }
 
-fn write_set(out: &mut String, name: &str, items: &[Obj]) {
+fn write_set(out: &mut String, name: &str, items: &PySet) {
     let mut items: Vec<(String, &Obj)> = items.iter().map(|x| (anonymous(x), x)).collect();
     items.sort_by(|a, b| a.0.cmp(&b.0));
     out.push_str(name);

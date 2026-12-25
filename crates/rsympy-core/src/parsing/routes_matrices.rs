@@ -765,7 +765,7 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::DotProduct, "is_scalar") => Some(Obj::Bool(true)),
         (_, "is_scalar") if matrix => Some(Obj::Bool(false)),
         (C::MatrixSymbol, "name") => Some(Obj::str(&mex::name(e))),
-        (C::MatrixSymbol, "free_symbols") => Some(Obj::Set(Rc::new(vec![expr(e.clone())]))),
+        (C::MatrixSymbol, "free_symbols") => Some(Obj::set(vec![expr(e.clone())])),
         (
             C::MatTranspose
             | C::MatAdjoint

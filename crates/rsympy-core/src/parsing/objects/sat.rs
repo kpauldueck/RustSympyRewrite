@@ -109,7 +109,7 @@ fn int_set(v: &[i64]) -> PyIntSet {
 }
 
 fn set_obj(s: &PyIntSet) -> Obj {
-    Obj::Set(Rc::new(literals(s).into_iter().map(int).collect()))
+    Obj::set(literals(s).into_iter().map(int).collect())
 }
 
 fn ints(v: &[i64]) -> Obj {

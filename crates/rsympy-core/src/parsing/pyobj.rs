@@ -21,6 +21,7 @@ use super::generated_namespace::CALLABLE_CLASSES;
 use super::instance::Inst;
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::pydict::PyDict;
+pub use super::pyset::PySet;
 
 /// A printer of `sympy.printing` (or `LatexPrinter`) as an object.
 pub struct PrinterObj {
@@ -73,7 +74,7 @@ pub enum Obj {
     Dict(Rc<RefCell<PyDict>>),
     /// A `set`, without repeated items. Its order here is not Python's:
     /// nothing may depend on it.
-    Set(Rc<Vec<Obj>>),
+    Set(PySet),
     /// `slice(start, stop, step)`.
     Slice(Rc<(Obj, Obj, Obj)>),
     /// A mutable N-dim array (an immutable one is an [`Obj::Expr`]).
@@ -102,7 +103,7 @@ pub enum Obj {
     /// `gruntz.SubsSet`, a `dict` with an attribute `rewrites`.
     SubsSet(Rc<crate::series::gruntz::SubsSet>),
     /// A `frozenset`.
-    FrozenSet(Rc<Vec<Obj>>),
+    FrozenSet(PySet),
     /// A generator.
     Iter(Rc<PyIter>),
     /// Any other object: a `FreeGroup`, a `Sieve`, ...
@@ -256,7 +257,11 @@ impl fmt::Debug for Obj {
             Obj::Run(p) => write!(f, "<{}>", p.type_name()),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
             Obj::SubsSet(s) => write!(f, "{s:?}"),
-            Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
+            Obj::FrozenSet(v) => {
+                f.write_str("frozenset(")?;
+                f.debug_list().entries(v.iter()).finish()?;
+                f.write_str(")")
+            }
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
@@ -281,6 +286,16 @@ pub(crate) fn py_range(start: i64, stop: i64, step: i64) -> impl Iterator<Item =
 impl Obj {
     pub fn str(s: &str) -> Obj {
         Obj::Str(Rc::from(s))
+    }
+
+    /// A `set` of these items, no two of which are equal.
+    pub fn set(items: Vec<Obj>) -> Obj {
+        Obj::Set(PySet::new(items))
+    }
+
+    /// The same for a `frozenset`.
+    pub fn frozenset(items: Vec<Obj>) -> Obj {
+        Obj::FrozenSet(PySet::new(items))
     }
 
     pub fn list(v: Vec<Obj>) -> Obj {

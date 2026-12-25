@@ -507,7 +507,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::CoordinateSymbol, "coord_sys") => Some(expr(coords::system_and_index(e).0)),
         (C::CoordinateSymbol, "index") => Some(Obj::Int(coords::system_and_index(e).1.into())),
         (C::BaseScalarField | C::DiffgeomPoint, "free_symbols") => {
-            Some(Obj::Set(Rc::new(exprs(e.free_symbols()))))
+            Some(Obj::set(exprs(e.free_symbols())))
         }
         (C::DiffgeomPoint, "patch" | "manifold" | "dim") => system(e.arg(0)),
         (C::BaseScalarField | C::BaseVectorField, "index")

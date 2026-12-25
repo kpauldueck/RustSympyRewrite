@@ -554,7 +554,7 @@ fn new_lattice(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     ));
     let attributes = vec![
         ("is_commutative", Obj::Bool(true)),
-        ("_argset", Obj::FrozenSet(Rc::new(items))),
+        ("_argset", Obj::frozenset(items)),
     ];
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(base), attributes))
 }
@@ -763,7 +763,7 @@ pub(super) fn class_method(class: &Obj, name: &str, args: &Args) -> Option<Obj> 
     match (name, args.pos.as_slice()) {
         ("make_args", [o]) if base(c) == Some(LATTICE) && args.kw.is_empty() => Some(match o {
             Obj::Inst(i) if classes::known_instance(o, class) == Some(true) => i.get("_argset"),
-            o => Obj::FrozenSet(Rc::new(vec![sympified(o)])),
+            o => Obj::frozenset(vec![sympified(o)]),
         }),
         _ => None,
     }

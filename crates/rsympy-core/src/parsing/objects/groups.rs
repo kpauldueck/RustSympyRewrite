@@ -208,7 +208,7 @@ fn transversals(degree: usize, o: &Obj) -> Vec<Transversal> {
 }
 
 fn point_set(v: impl IntoIterator<Item = usize>) -> Obj {
-    Obj::Set(Rc::new(v.into_iter().map(point_obj).collect()))
+    Obj::set(v.into_iter().map(point_obj).collect())
 }
 
 fn distr(o: &Obj) -> Vec<Vec<P>> {
@@ -331,7 +331,7 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
         }
         Obj::tuple(v.iter().map(|&x| point_obj(x)).collect())
     };
-    Obj::Set(Rc::new(orb.iter().map(tuple).collect()))
+    Obj::set(orb.iter().map(tuple).collect())
 }
 
 fn transversal_answer(t: &Transversal, pairs: bool, af: bool, slp: bool) -> Obj {
@@ -858,7 +858,7 @@ fn form(o: &Obj) -> Vec<usize> {
 }
 
 fn perm_set(v: &[P]) -> Obj {
-    Obj::Set(Rc::new(v.iter().map(p_obj).collect()))
+    Obj::set(v.iter().map(p_obj).collect())
 }
 
 fn elements(v: &[P], af: bool) -> Obj {

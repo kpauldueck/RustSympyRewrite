@@ -627,7 +627,7 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         ),
         "atoms" => {
             let [] = args.bind([], 0);
-            Obj::Set(Rc::new(ints(a.iter().map(|&i| i as i64))))
+            Obj::set(ints(a.iter().map(|&i| i as i64)))
         }
         "apply" => {
             let [i] = args.bind(["i"], 1);

@@ -537,7 +537,7 @@ impl TupleSet {
 
     /// The `set` object.
     pub fn obj(&self) -> Obj {
-        Obj::Set(Rc::new(self.iter().cloned().collect()))
+        Obj::set(self.iter().cloned().collect())
     }
 }
 

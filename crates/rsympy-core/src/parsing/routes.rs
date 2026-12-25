@@ -1327,7 +1327,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 boolalg::disjuncts(&e)
             };
-            Obj::FrozenSet(Rc::new(exprs(v)))
+            Obj::frozenset(exprs(v))
         }
         path if path.starts_with("sympy.logic.boolalg._simplify_patterns_") => {
             let name = &path["sympy.logic.boolalg._simplify_patterns_".len()..];
@@ -1869,7 +1869,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "tuple" => Obj::tuple(v),
                 "set" => eval::new_set(v),
                 _ => match eval::new_set(v) {
-                    Obj::Set(v) => Obj::FrozenSet(v),
+                    Obj::Set(v) => Obj::FrozenSet(v.copy()),
                     _ => unreachable!("new_set gives a set"),
                 },
             }
@@ -2319,7 +2319,7 @@ fn symbols(mut args: Args) -> Obj {
                     items.push(made);
                 }
             }
-            return Obj::Set(Rc::new(items));
+            return Obj::set(items);
         }
         o => not_ported(format!("symbols() of a {}", type_name(&o))),
     };
@@ -2669,7 +2669,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                         format!("repeated commutative arguments: {repeated:?}"),
                     );
                 }
-                return Obj::list(vec![Obj::Set(Rc::new(exprs(unique))), Obj::list(exprs(nc))]);
+                return Obj::list(vec![Obj::set(exprs(unique)), Obj::list(exprs(nc))]);
             }
             Obj::list(vec![Obj::list(exprs(c)), Obj::list(exprs(nc))])
         }
@@ -2761,7 +2761,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     )
             };
             if !args.pos.is_empty() && args.pos.iter().all(|o| foreign(&o)) {
-                return Obj::Set(Rc::new(vec![]));
+                return Obj::set(vec![]);
             }
             let types: Vec<Pattern> = args
                 .pos
@@ -2772,7 +2772,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     p => p,
                 })
                 .collect();
-            Obj::Set(Rc::new(exprs(basic::atoms(e, &types))))
+            Obj::set(exprs(basic::atoms(e, &types)))
         }
         "coeff" => {
             let [x, n, right, first] = args.bind(["x", "n", "right", "_first"], 1);
@@ -2843,7 +2843,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 let found = found.into_iter().map(|(e, n)| (expr(e), int(n as i64)));
                 return super::routes_gaps::dict(found.collect());
             }
-            Obj::Set(Rc::new(exprs(e.find(&query(&q, &filter)))))
+            Obj::set(exprs(e.find(&query(&q, &filter))))
         }
         "has_free" => {
             args.no_more_keywords();

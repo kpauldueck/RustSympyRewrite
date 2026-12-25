@@ -64,7 +64,7 @@ pub(super) fn dict(items: Vec<(Obj, Obj)>) -> Obj {
 }
 
 pub(super) fn set(v: Vec<Expr>) -> Obj {
-    Obj::Set(Rc::new(exprs(v)))
+    Obj::set(exprs(v))
 }
 
 pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {

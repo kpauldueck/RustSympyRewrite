@@ -308,7 +308,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let sets = dispatch::iterate(&v.expect("required"));
                 let items = sets.iter().flat_map(dispatch::iterate).collect();
                 match crate::parsing::eval::new_set(items) {
-                    Obj::Set(v) => Obj::FrozenSet(v),
+                    Obj::Set(v) => Obj::FrozenSet(v.copy()),
                     o => o,
                 }
             }
@@ -910,9 +910,9 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             }
             "_diff_wrt" => Obj::Bool(true),
             // {self}
-            "free_symbols" if !e.is_cls(C::RandomMatrixSymbol) => Obj::Set(std::rc::Rc::new(
-                e.free_symbols().into_iter().map(Obj::Expr).collect(),
-            )),
+            "free_symbols" if !e.is_cls(C::RandomMatrixSymbol) => {
+                Obj::set(e.free_symbols().into_iter().map(Obj::Expr).collect())
+            }
             _ => return None,
         });
     }
@@ -970,8 +970,8 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
             expr(rv::distribution_ops(&d).set(&d))
         }
         "value" => expr(ops.value(e)),
-        "values" if e.is_cls(C::MatrixPSpace) => Obj::Set(std::rc::Rc::new(exprs(ops.values(e)))),
-        "values" => Obj::FrozenSet(std::rc::Rc::new(exprs(ops.values(e)))),
+        "values" if e.is_cls(C::MatrixPSpace) => Obj::set(exprs(ops.values(e))),
+        "values" => Obj::frozenset(exprs(ops.values(e))),
         "rs_space_dict" if e.is_instance("sympy.stats.rv.IndependentProductPSpace") => {
             let of = |space: &Expr| {
                 let values = rv::values(space);

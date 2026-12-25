@@ -7,7 +7,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::ops::{Deref, DerefMut};
-use std::rc::{Rc, Weak};
 
 use crate::expr::FxHasher;
 use crate::generated::{ClassId as C, Tag};
@@ -18,17 +17,17 @@ use super::pyobj::Obj;
 type Pair = (Obj, Obj);
 
 /// Below this many pairs the keys are compared one by one.
-const SMALL: usize = 8;
+pub(super) const SMALL: usize = 8;
 
 #[derive(Default)]
-struct Index {
+pub(super) struct Index {
     by_hash: HashMap<u64, Vec<u32>, BuildHasherDefault<FxHasher>>,
     /// The places of the keys without a [`hash_of`].
     others: Vec<u32>,
 }
 
 impl Index {
-    fn add(&mut self, place: usize, key: &Obj) {
+    pub(super) fn add(&mut self, place: usize, key: &Obj) {
         let place = u32::try_from(place).expect("a dict that fits");
         match hash_of(key) {
             Some(h) => self.by_hash.entry(h).or_default().push(place),
@@ -45,7 +44,7 @@ impl Index {
     }
 
     /// The places of the keys that may equal one with this hash.
-    fn candidates(&self, hash: u64) -> impl Iterator<Item = usize> {
+    pub(super) fn candidates(&self, hash: u64) -> impl Iterator<Item = usize> {
         let same = self.by_hash.get(&hash).into_iter().flatten();
         same.chain(&self.others).map(|&i| i as usize)
     }
@@ -88,28 +87,6 @@ pub(super) fn distinct(items: Vec<Obj>) -> Vec<Obj> {
         }
     }
     out
-}
-
-/// `o in set`, with the table of the last large set that was asked.
-pub(super) fn set_has(set: &Rc<Vec<Obj>>, o: &Obj) -> bool {
-    /// Below this length no table is kept.
-    const LARGE: usize = 32;
-    thread_local! {
-        // (the `Weak` keeps the address from being another set's)
-        static LAST: RefCell<Option<(Weak<Vec<Obj>>, Index)>> = const { RefCell::new(None) };
-    }
-    let hash = if set.len() < LARGE { None } else { hash_of(o) };
-    let Some(hash) = hash else {
-        return set.iter().any(|x| py_eq(x, o));
-    };
-    let candidates: Vec<usize> = LAST.with_borrow_mut(|last| {
-        if !matches!(last, Some((of, _)) if of.as_ptr() == Rc::as_ptr(set)) {
-            *last = Some((Rc::downgrade(set), Index::of(set.iter())));
-        }
-        let (_, index) = last.as_ref().expect("just set");
-        index.candidates(hash).collect()
-    });
-    candidates.into_iter().any(|i| py_eq(&set[i], o))
 }
 
 /// The pairs of a `dict`.

@@ -1,7 +1,5 @@
 //! `sympy.physics.continuum_mechanics.arch.Arch`.
 
-use std::rc::Rc;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
@@ -117,8 +115,8 @@ fn init(me: &V, left: &V, right: &V, [crown_x, crown_y]: [Option<Obj>; 2]) {
         "_reaction_force",
         dict(["R_A_x", "R_A_y", "R_B_x", "R_B_y"].map(zero)),
     );
-    me.set("_points_disc_x", Obj::Set(Rc::default()));
-    me.set("_points_disc_y", Obj::Set(Rc::default()));
+    me.set("_points_disc_x", Obj::set(vec![]));
+    me.set("_points_disc_y", Obj::set(vec![]));
     for name in ["_moment_x", "_moment_y", "_load_x", "_load_y"] {
         me.set(name, empty());
     }
@@ -196,7 +194,7 @@ fn add_point(me: &V, name: &str, x: &V) {
 
 fn set_points(me: &V, name: &str, points: Vec<V>) {
     let points = points.into_iter().map(|p| p.0).collect();
-    me.set(name, Obj::Set(Rc::new(points)));
+    me.set(name, Obj::set(points));
 }
 
 /// `self.name.remove(x)` for a set.

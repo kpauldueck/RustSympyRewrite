@@ -6,7 +6,6 @@ use rsympy_num::Int;
 use super::tensor::{self as t, IndexTypeOptions, Repl};
 use super::{toperators, wild};
 use crate::containers::tuple;
-use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -898,7 +897,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Obj::Bool(t::is_canon_bp(e))
         }
         (C::Tensor | C::WildTensor | C::TensMul | C::TensAdd, "free_indices") => {
-            Obj::Set(Rc::new(exprs(t::get_free_indices(e))))
+            Obj::set(exprs(t::get_free_indices(e)))
         }
         (C::Tensor | C::WildTensor | C::TensMul, _) => match name {
             "free" => free_list(t::free(e)),

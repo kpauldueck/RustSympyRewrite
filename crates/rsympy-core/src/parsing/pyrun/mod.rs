@@ -2405,8 +2405,14 @@ impl Code {
             }
             // (matrices have no operators of this kind)
             (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
-                match c.own_or_inherited(&format!("__i{}__", classes::operator_name(op))) {
-                    Some(_) => not_ported("an operator of this kind in Python code"),
+                let name = format!("__i{}__", classes::operator_name(op));
+                let own = c.own_or_inherited(&name);
+                let new = own.map(|_| dispatch::method(&old, &name, vec![v.clone()], vec![]));
+                match new {
+                    Some(Obj::Entry(e)) if e.target == "builtins.NotImplemented" => {
+                        eval::binop(op, &old, &v)
+                    }
+                    Some(new) => new,
                     None => eval::binop(op, &old, &v),
                 }
             }
@@ -2417,7 +2423,18 @@ impl Code {
             {
                 eval::binop(op, &old, &v)
             }
-            // (a set is changed by giving its variable another)
+            (Obj::Set(_), Kind::BitOr | Kind::BitAnd | Kind::BitXor | Kind::Sub)
+                if matches!(v, Obj::Set(_) | Obj::FrozenSet(_)) =>
+            {
+                let name = match op {
+                    Kind::BitOr => "update",
+                    Kind::BitAnd => "intersection_update",
+                    Kind::BitXor => "symmetric_difference_update",
+                    _ => "difference_update",
+                };
+                dispatch::method(&old, name, vec![v], vec![]);
+                old.clone()
+            }
             (Obj::Set(_), _) => eval::binop(op, &old, &v),
             (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))

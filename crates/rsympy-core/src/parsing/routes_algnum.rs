@@ -474,7 +474,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "_own_minpoly" => (a.data.own_minpoly.get()).map_or(Obj::None, |p| node(p.clone())),
         "is_number" => Obj::Bool(true),
         // (a class attribute)
-        "free_symbols" => Obj::Set(Rc::new(vec![])),
+        "free_symbols" => Obj::set(vec![]),
         "is_aliased" => Obj::Bool(a.alias().is_some()),
         "is_primitive_element" => Obj::Bool(a.is_primitive_element()),
         _ => return None,

@@ -41,7 +41,7 @@ fn obj(v: &Value) -> Obj {
                     let poly = dispatch::object("sympy.polys.polytools.Poly", true);
                     dispatch::call(&poly, all(rest), vec![])
                 }
-                ("set", _) => Obj::Set(Rc::new(all(rest))),
+                ("set", _) => Obj::set(all(rest)),
                 ("class", [Value::Str(path)]) => dispatch::object(path, true),
                 ("QQ<>", [Value::Expr(e)]) => Obj::Domain(algebraic_field(std::slice::from_ref(e))),
                 _ => Obj::tuple(all(v)),
