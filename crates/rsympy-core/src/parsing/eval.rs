@@ -2661,6 +2661,20 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     {
         return super::pyrun::call(f, pos, kw);
     }
+    // what `sympify` writes for every number and name of a text
+    if let (Obj::Entry(e), [one]) = (func, pos.as_slice())
+        && kw.is_empty()
+    {
+        match (e.target, one) {
+            ("sympy.core.numbers.Integer", Obj::Int(i)) => {
+                return Obj::Expr(Expr::integer(i.clone()));
+            }
+            ("sympy.core.symbol.Symbol", Obj::Str(name)) => {
+                return Obj::Expr(crate::symbol::symbol_keys(name, &[]));
+            }
+            _ => {}
+        }
+    }
     let args = Args {
         name: type_name(func),
         pos,

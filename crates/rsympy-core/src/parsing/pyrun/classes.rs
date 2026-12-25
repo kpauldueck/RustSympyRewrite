@@ -357,7 +357,7 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     // (the classes that this port keeps as Python code know their module)
     let of_module = c.outer.kind == super::ScopeKind::Module
         && c.source.is_none()
-        && c.outer.own("__name__").is_none();
+        && !matches!(c.outer.own("__name__"), Some(Obj::Str(m)) if &*m != "__main__");
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
