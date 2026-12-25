@@ -34,6 +34,8 @@ pub mod modulargcd;
 pub mod monomials;
 pub mod orderings;
 pub mod orthopolys;
+mod packed;
+mod resultant;
 pub mod rings;
 pub mod rootisolation;
 pub mod specialpolys;

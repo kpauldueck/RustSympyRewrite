@@ -507,17 +507,20 @@ pub fn dup_deflate(f: &[El]) -> (i64, Dup) {
     (g, f.iter().step_by(g as usize).cloned().collect())
 }
 
-/// The gcds of the exponents of these terms, in each variable; 1 for 0.
-fn steps<'a>(polys: impl Iterator<Item = &'a Terms>, n: usize) -> Monom {
-    let mut b = vec![0; n];
-    for f in polys {
-        for m in f.keys() {
-            for (b, e) in b.iter_mut().zip(m) {
-                *b = gcd(*b, *e);
-            }
+/// The gcd of the exponents of each generator in `f`, and in `b` before.
+fn exponents(f: &[El], b: &mut [i64]) {
+    let n = f.len() as i64 - 1;
+    for (i, c) in f.iter().enumerate() {
+        let below = b.len() > 1;
+        if below && !dmp_zero_p(c.list(), b.len() - 2) {
+            exponents(c.list(), &mut b[1..]);
+        } else if below || !c.truthy() {
+            continue;
+        }
+        if b[0] != 1 {
+            b[0] = gcd(b[0], n - i as i64);
         }
     }
-    b.into_iter().map(|b| if b == 0 { 1 } else { b }).collect()
 }
 
 fn divided(m: &[i64], b: &[i64]) -> Monom {
@@ -528,11 +531,13 @@ pub fn dmp_deflate(f: &[El], u: usize, k: &Dom) -> (Monom, Dmp) {
     if dmp_zero_p(f, u) {
         return (vec![1; u + 1], f.to_vec());
     }
-    let F = dmp_to_dict(f, u);
-    let b = steps(std::iter::once(&F), u + 1);
+    let mut b = vec![0; u + 1];
+    exponents(f, &mut b);
+    b.iter_mut().for_each(|b| *b = (*b).max(1));
     if b.iter().all(|b| *b == 1) {
         return (b, f.to_vec());
     }
+    let F = dmp_to_dict(f, u);
     let h = remap(F, u, k, |m| divided(&m, &b));
     (b, h)
 }
@@ -555,11 +560,13 @@ pub fn dmp_multi_deflate(polys: &[Dmp], u: usize, k: &Dom) -> (Monom, Vec<Dmp>) 
         let (m, h) = dup_multi_deflate(polys);
         return (vec![m], h);
     }
-    let F: Vec<Terms> = polys.iter().map(|p| dmp_to_dict(p, u)).collect();
-    let b = steps(F.iter(), u + 1);
+    let mut b = vec![0; u + 1];
+    polys.iter().for_each(|p| exponents(p, &mut b));
+    b.iter_mut().for_each(|b| *b = (*b).max(1));
     if b.iter().all(|b| *b == 1) {
         return (b, polys.to_vec());
     }
+    let F: Vec<Terms> = polys.iter().map(|p| dmp_to_dict(p, u)).collect();
     let h = F
         .into_iter()
         .map(|f| remap(f, u, k, |m| divided(&m, &b)))

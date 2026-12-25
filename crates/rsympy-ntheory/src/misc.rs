@@ -311,6 +311,27 @@ pub fn multinomial_coefficients(m: usize, n: i64) -> Coefficients {
         .collect()
 }
 
+/// The exponents of `multinomial_coefficients(m, n)`, in the order of its
+/// dict, for `m > 1` and `n > 0`.
+pub fn multinomial_exponents(m: usize, n: i64, mut f: impl FnMut(&[i64])) {
+    if m == 2 {
+        for k in 0..=n / 2 {
+            f(&[k, n - k]);
+            if 2 * k != n {
+                f(&[n - k, k]);
+            }
+        }
+        return;
+    }
+    let mut first = vec![0; m];
+    first[0] = n;
+    f(&first);
+    exponents(m, n, |t, _, _| {
+        t[0] -= 1;
+        f(t);
+    });
+}
+
 /// `list(multinomial_coefficients_iterator(m, n))`.
 pub fn multinomial_coefficients_iterator(m: usize, n: i64) -> Coefficients {
     if (m as i64) < 2 * n || n == 1 {
