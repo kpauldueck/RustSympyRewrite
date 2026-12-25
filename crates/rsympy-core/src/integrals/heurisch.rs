@@ -45,6 +45,8 @@ use crate::traversal::iterfreeargs;
 
 use super::rationaltools::collect_i;
 
+mod linear;
+
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;
 
@@ -362,10 +364,12 @@ struct Call {
 
 /// `heurisch(f, x, **options)`: an antiderivative, `None` if none is found.
 pub fn heurisch_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<Expr> {
-    let run = |reversed| {
+    // (all tries need the same derivatives)
+    let mut dcache = DiffCache::new(x);
+    let mut run = |reversed| {
         run(
             f,
-            x,
+            &mut dcache,
             Call {
                 rewrite: o.rewrite,
                 hints: o.hints.clone(),
@@ -398,7 +402,8 @@ fn rewritables() -> [(Vec<Pattern>, &'static str); 2] {
 
 /// One call of `heurisch`: its result, and whether the order of the kernels
 /// was used.
-fn run(f: &Expr, x: &Expr, mut call: Call) -> (Option<Expr>, bool) {
+fn run(f: &Expr, dcache: &mut DiffCache, mut call: Call) -> (Option<Expr>, bool) {
+    let x = &dcache.x.clone();
     // There are some functions that Heurisch cannot currently handle, so do
     // not even try.
     if !call.try_heurisch {
@@ -435,11 +440,10 @@ fn run(f: &Expr, x: &Expr, mut call: Call) -> (Option<Expr>, bool) {
     }
 
     let mut terms = components(&f, x);
-    let mut dcache = DiffCache::new(x);
     if let Some(hints) = &call.hints {
         if hints.is_empty() {
             for g in terms.clone() {
-                hint(&g, x, &mut terms, &mut dcache);
+                hint(&g, x, &mut terms, dcache);
             }
         } else {
             unite(&mut terms, hints.clone());
@@ -532,14 +536,14 @@ fn run(f: &Expr, x: &Expr, mut call: Call) -> (Option<Expr>, bool) {
         Some((mapping, diffs, denom))
     };
     let found = match &mappings {
-        Mappings::Given(list) => list.iter().find_map(|m| attempt(m.clone(), &mut dcache)),
+        Mappings::Given(list) => list.iter().find_map(|m| attempt(m.clone(), dcache)),
         Mappings::Rest(rest) => loop {
             // (the borrow ends before the attempt)
             let next = rest.borrow_mut().next();
             match next {
                 None => break None,
                 Some(m) => {
-                    if let Some(found) = attempt(m, &mut dcache) {
+                    if let Some(found) = attempt(m, dcache) {
                         break Some(found);
                     }
                 }
@@ -552,7 +556,7 @@ fn run(f: &Expr, x: &Expr, mut call: Call) -> (Option<Expr>, bool) {
         }
         let (result, _) = run(
             &f,
-            x,
+            dcache,
             Call {
                 rewrite: true,
                 hints: call.hints.clone(),
@@ -610,7 +614,7 @@ fn run(f: &Expr, x: &Expr, mut call: Call) -> (Option<Expr>, bool) {
     call.retries -= 1;
     call.degree_offset = 0;
     call.try_heurisch = false;
-    let (result, _) = run(&f, x, call);
+    let (result, _) = run(&f, dcache, call);
     (result.map(|r| ops::mul(&indep, &r)), choice)
 }
 
@@ -785,6 +789,24 @@ fn monomials(variables: &[Expr], max_degree: i64) -> Vec<Expr> {
     out.into_iter().map(|(m, _)| m).collect()
 }
 
+/// The rational part of the antiderivative that is tried.
+struct Head {
+    monoms: Vec<Expr>,
+    denom: Expr,
+}
+
+impl Head {
+    /// `sum(coeffs[i]*monoms[i])/denom`.
+    fn with(&self, coeffs: &[Expr]) -> Expr {
+        let terms = coeffs.iter().zip(&self.monoms);
+        let terms = terms.filter(|(c, _)| !c.is_cls(C::Zero));
+        ops::div(
+            &add(terms.map(|(c, m)| ops::mul(c, m)).collect()),
+            &self.denom,
+        )
+    }
+}
+
 /// The integration problem in the variables `v` that stand for the kernels:
 /// the integrand, and the derivation `sum(numers[i]*d/dv[i])/denom`.
 struct Problem {
@@ -884,12 +906,10 @@ impl Problem {
         let degree = if a > 1 && b > 1 { a + b - 1 } else { a + b };
         let monoms = ordered(monomials(v, degree + degree_offset));
         let mut poly_coeffs = module_symbols("A", monoms.len());
-        let poly_part = add(poly_coeffs
-            .iter()
-            .zip(&monoms)
-            .map(|(c, m)| ops::mul(c, m))
-            .collect());
-        let head = ops::div(&poly_part, &poly_denom);
+        let head = Head {
+            monoms,
+            denom: poly_denom,
+        };
 
         let mut reducibles = Vec::new();
         for poly in ordered(polys) {
@@ -931,13 +951,12 @@ impl Problem {
         Some(self.integrate(irreducibles, &mut poly_coeffs, &head))
     }
 
-    /// `_integrate(field)` from the irreducibles on; `head` is
-    /// `poly_part/poly_denom`.
+    /// `_integrate(field)` from the irreducibles on.
     fn integrate(
         &self,
         mut irreducibles: Vec<Expr>,
         poly_coeffs: &mut Vec<Expr>,
-        head: &Expr,
+        head: &Head,
     ) -> Option<Expr> {
         let i = s::imaginary_unit();
         let mut atans: Vec<Expr> = Vec::new();
@@ -978,22 +997,49 @@ impl Problem {
         let b = module_symbols("B", irreducibles.len());
         let c = module_symbols("C", atans.len());
         // Note: the ordering matters here
-        let mut log_part = Vec::new();
+        let mut logs = Vec::new();
         for (poly, b) in ordered(irreducibles).iter().zip(&b).rev() {
             if has(poly, &v) {
                 poly_coeffs.push(b.clone());
-                log_part.push(ops::mul(b, &log(poly)));
+                logs.push(poly.clone());
             }
         }
-        let mut atan_part = Vec::new();
+        let mut angles = Vec::new();
         for (poly, c) in ordered(atans).iter().zip(&c).rev() {
             if has(poly, &v) {
                 poly_coeffs.push(c.clone());
-                atan_part.push(ops::mul(c, poly));
+                angles.push(poly.clone());
             }
         }
+        let candidate = |coeffs: &[Expr]| {
+            let (first, rest) = coeffs.split_at(head.monoms.len());
+            // (those of an earlier call are not in use)
+            let rest = &rest[rest.len() - logs.len() - angles.len()..];
+            let (b, c) = rest.split_at(logs.len());
+            let logs = b.iter().zip(&logs).map(|(b, p)| ops::mul(b, &log(p)));
+            let atans = c.iter().zip(&angles).map(|(c, a)| ops::mul(c, a));
+            let head = ops::add(&head.with(first), &add(logs.collect()));
+            ops::add(&head, &add(atans.collect()))
+        };
 
-        let candidate = ops::add(&ops::add(head, &add(log_part)), &add(atan_part));
+        let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
+        if angles.iter().all(|a| a.is_cls(C::Atan))
+            && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
+            && let Some(found) = linear::solve(
+                &d,
+                &linear::Candidate {
+                    monoms: &head.monoms,
+                    denom: &head.denom,
+                    logs: &logs,
+                    atans: &tangents,
+                },
+                &self.f,
+            )
+        {
+            return Some(candidate(&found?));
+        }
+
+        let candidate = candidate(poly_coeffs);
         let h = ops::sub(
             &self.f,
             &ops::div(&self.derivation(&candidate), &self.denom),

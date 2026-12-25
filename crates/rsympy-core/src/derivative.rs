@@ -462,12 +462,15 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         } else {
             eval_derivative_n_times(&expr, &v, count)
         };
-        // (Whether a first derivative is zero makes no difference if nothing
-        // is left to do with it.)
-        let only = variable_count.len() == 1 && old_v.is_none() && py_eq(count, &s::one());
+        // (a first derivative is the result as it is, zero or not)
+        let is_result = cls == C::Derivative
+            && i + 1 == variable_count.len()
+            && old_v.is_none()
+            && ops::add(&nderivs, count) == s::one();
         if let Some(o) = &obj
             && o.is_a(Tag::Expr)
-            && (only && !has_derivative(o) || o.is_zero() == Some(true))
+            && !(is_result && !has_derivative(o))
+            && o.is_zero() == Some(true)
         {
             return o.clone();
         }

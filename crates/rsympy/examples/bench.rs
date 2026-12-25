@@ -416,6 +416,7 @@ fn main() {
         .iter()
         .find(|w| w["name"] == name.as_str())
         .unwrap_or_else(|| panic!("no workload {name:?}"));
+    rsympy::install();
     let result = catch(|| measure(w, mode, seconds)).unwrap_or_else(|e| {
         let key = if e.kind == ErrorKind::NotPortedYet {
             "not_ported"
