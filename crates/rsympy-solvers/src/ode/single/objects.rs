@@ -205,6 +205,14 @@ impl PyObject for SolverObject {
         match name {
             "hint" if !base => Some(Obj::str(s.hint())),
             "has_integral" if !base => Some(Obj::Bool(s.has_integral())),
+            "_wilds_match" => match s.solver().attrs.get("_wilds_match")? {
+                Attr::Wilds(m) => {
+                    let pair =
+                        |(k, v): (&Expr, &Expr)| (Obj::Expr(k.clone()), Obj::Expr(v.clone()));
+                    Some(Obj::dict(m.iter().map(pair).collect()))
+                }
+                _ => Some(Obj::None),
+            },
             _ => None,
         }
     }

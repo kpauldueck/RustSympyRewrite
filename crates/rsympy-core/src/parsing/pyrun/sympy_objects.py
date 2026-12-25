@@ -289,50 +289,6 @@ class PicklableWithSlots:
             setattr(self, name, value)
 
 
-class ResolventException(Exception):
-    pass
-
-
-class Resolvent:
-    def __init__(self, F, X, s):
-        self.F = F
-        self.X = X
-        self.s = s
-
-        self.m = len(s)
-        self.t = None
-        self.r = 0
-
-        for monom, coeff in Poly(F).terms():
-            if abs(coeff) != 1:
-                raise ResolventException('Resolvent class expects forms with unit coeffs')
-            t = sum(monom)
-            if t != self.t and self.t is not None:
-                raise ResolventException('Resolvent class expects homogeneous forms')
-            self.t = t
-            self.r += 1
-
-        m, t, r = self.m, self.t, self.r
-        if not m < r * 2**t:
-            raise ResolventException('Resolvent class expects m < r*2^t')
-        M = symbols('M')
-        self.coeff_prec_func = Poly(r**m*(m*t + 1)*M**(m*t - 1))
-        self.root_prec_func = Poly(r*(t + 1)*M**(t - 1))
-
-        self.root_lambdas = [
-            lambdify((~s[j])(X), F)
-            for j in range(self.m)
-        ]
-
-        Y = symbols('Y')
-        R = symbols(' '.join(f'R{i}' for i in range(m)))
-        f = 1
-        for r in R:
-            f *= (Y - r)
-        C = Poly(f, Y).coeffs()
-        self.esf_lambdas = [lambdify(R, c) for c in C]
-
-
 def _irref_of_numbers(a):
     # (ddm_irref for numbers of Python, where aij**-1 is a float)
     m = len(a)
