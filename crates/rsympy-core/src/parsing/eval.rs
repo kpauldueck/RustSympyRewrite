@@ -2273,6 +2273,12 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     {
         return v;
     }
+    if let Obj::Entry(e) = obj
+        && matches!(name, "__mro__" | "__bases__" | "__base__")
+        && let Some(v) = super::members::line_of(e.target, name)
+    {
+        return v;
+    }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
     }
