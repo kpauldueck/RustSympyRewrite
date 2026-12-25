@@ -187,7 +187,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             None => type_error("an integer is required"),
         },
         ("object", []) if plain => Obj::Inst(Instance::new("builtins.object", Obj::None, vec![])),
-        ("str", [Obj::Inst(i)]) if plain && super::is_exception(&i.class()) => {
+        ("str", [Obj::Inst(i)])
+            if plain
+                && super::is_exception(&i.class())
+                && classes::class_of(&args.pos[0])
+                    .is_none_or(|c| classes::own_attribute(&c, "__str__").is_none()) =>
+        {
             match i.args().as_slice() {
                 [] => Obj::str(""),
                 // (that of a KeyError is the repr of its argument)
