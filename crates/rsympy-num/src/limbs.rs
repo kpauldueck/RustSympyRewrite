@@ -20,6 +20,8 @@ const ROOM: usize = 2 * MOST + 4;
 /// The same for the usual precisions. Room costs time: all of it is cleared
 /// and copied.
 const LITTLE: usize = 8;
+/// For a few hundred bits.
+const MIDDLE: usize = 18;
 
 /// How a magnitude loses its last bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -220,6 +222,9 @@ pub fn round(n: &Int, prec: u64, cut: Cut) -> Option<Odd> {
     if size(n) < LITTLE {
         return Some(Words::<LITTLE>::of(n, LITTLE - 1)?.round(prec, cut, false));
     }
+    if size(n) < MIDDLE {
+        return Some(Words::<MIDDLE>::of(n, MIDDLE - 1)?.round(prec, cut, false));
+    }
     Some(Words::<ROOM>::of(n, ROOM - 1)?.round(prec, cut, false))
 }
 
@@ -227,6 +232,9 @@ pub fn round(n: &Int, prec: u64, cut: Cut) -> Option<Odd> {
 pub fn mul_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
     if size(a) + size(b) < LITTLE {
         return mul_in::<LITTLE>(a, b, prec, cut);
+    }
+    if size(a) + size(b) < MIDDLE {
+        return mul_in::<MIDDLE>(a, b, prec, cut);
     }
     mul_in::<ROOM>(a, b, prec, cut)
 }
@@ -257,9 +265,13 @@ pub fn add_round(
     prec: u64,
     cut: impl FnOnce(bool) -> Cut,
 ) -> Result<Option<(bool, Odd)>, ()> {
-    let little = |(x, n): (&Int, u64)| size(x) as u64 + n / 64 + 2 <= LITTLE as u64;
-    if little(a) && little(b) {
+    let words = |(x, n): (&Int, u64)| (n / 64).saturating_add(size(x) as u64 + 2);
+    let most = words(a).max(words(b));
+    if most <= LITTLE as u64 {
         return add_in::<LITTLE>(a, b, subtract, prec, cut);
+    }
+    if most <= MIDDLE as u64 {
+        return add_in::<MIDDLE>(a, b, subtract, prec, cut);
     }
     add_in::<ROOM>(a, b, subtract, prec, cut)
 }
@@ -311,6 +323,9 @@ pub fn div_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
         .max(size(a) as u64);
     if most + 3 <= LITTLE as u64 {
         return div_in::<LITTLE>(a, b, prec, cut);
+    }
+    if most + 3 <= MIDDLE as u64 {
+        return div_in::<MIDDLE>(a, b, prec, cut);
     }
     div_in::<ROOM>(a, b, prec, cut)
 }
@@ -678,8 +693,8 @@ mod tests {
         let mut size = 7u64;
         for i in 0..60_000 {
             size = (size * 131 + 17) % 1024;
-            // (half of them for `LITTLE`)
-            let most = if i % 4 < 2 { 1024 } else { 230 };
+            // (for `ROOM`, `MIDDLE` and `LITTLE`)
+            let most = [1024, 500, 230][i as usize % 3];
             let a = random(&mut state, size % most + 1);
             let b = random(&mut state, (size * 7 + i) % most + 1);
             let prec = match i % 5 {

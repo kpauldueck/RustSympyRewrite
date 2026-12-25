@@ -26,16 +26,22 @@ use super::objects;
 use super::pyobj::Obj;
 use super::routes_gaps;
 use crate::expr::NameMap;
+use crate::places::{Places, places};
 use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
-static BY_TARGET: LazyLock<NameMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
-    BUILTINS
-        .iter()
-        .chain(DEFAULT_GLOBALS)
-        .map(|e| (e.target, e))
-        .collect()
-});
+fn by_target(target: &str) -> Option<&'static NsEntry> {
+    static PLACES: Places<4096> =
+        places!(4096; i < BUILTINS.len() + DEFAULT_GLOBALS.len() => entry(i).target);
+    PLACES.find(target, |i| entry(i).target).map(entry)
+}
+
+const fn entry(i: usize) -> &'static NsEntry {
+    match i.checked_sub(BUILTINS.len()) {
+        None => &BUILTINS[i],
+        Some(i) => &DEFAULT_GLOBALS[i],
+    }
+}
 
 /// Entries made for names outside the tables; one for each name.
 static OTHERS: LazyLock<Mutex<NameMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
@@ -57,7 +63,7 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.parsing.sympy_parser.standard_transformations" => {
             return super::pyfunc::named(&super::STANDARD_TRANSFORMATIONS);
         }
-        _ => BY_TARGET.get(target).copied(),
+        _ => by_target(target),
     };
     if let Some(e) = known {
         return Obj::from_entry(e);

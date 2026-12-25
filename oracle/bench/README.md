@@ -19,6 +19,7 @@ names the workload; rsympy's `not_ported` means that code is still missing.
 | `../../crates/rsympy/examples/bench.rs` | The same for rsympy |
 | `run.py` | Runs each workload in fresh processes and prints the table |
 | `heavy.py` | 59 problems that take SymPy milliseconds to seconds, answers compared |
+| `memory.py` | The memory of the same problems, without what the system shares |
 | `solvers.py` | One more equation of a kind that was solved before: 65 kinds; also compares two builds |
 
 ## What is measured

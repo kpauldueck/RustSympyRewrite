@@ -25,6 +25,9 @@ import heavy
 F = "Function('f')(x)"
 DIOPHANTINE = heavy.DIOPHANTINE
 LINEAR = ", ".join(f"{' + '.join(f'{(i * j + i + j * j) % 11 - 5}*a{j}' for j in range(10))} - {i}" for i in range(10))
+LETTERS = "[%s]" % ", ".join(
+    " + ".join(f"p{i}{j}*{v}" for j, v in enumerate("xyzt")) + f" - q{i}" for i in range(4)
+)
 SYMBOLIC = "[a*x + b*y + z - 1, x - b*y + c*z - 2, x + y + a*z - c]"
 
 PROBLEMS = {
@@ -55,6 +58,7 @@ PROBLEMS = {
     "solve system, 3 linear": "solve([x + y + z - 6, 2*x - y + z - 3, x + 2*y - z - 2], [x, y, z])",
     "solve system, 10 linear": f"solve([{LINEAR}], [{', '.join(f'a{j}' for j in range(10))}])",
     "solve system, letters": f"solve({SYMBOLIC}, [x, y, z])",
+    "solve system, 4 of letters only": f"solve({LETTERS}, [x, y, z, t])",
     "solve system, circle and line": "solve([x**2 + y**2 - 25, x + y - 7], [x, y])",
     "solve system, two quadrics": "solve([x**2 + x*y - 3, y**2 - x - 1], [x, y])",
     "solve system, three quadrics": "solve([x**2 + y - z, y**2 + z - x, x*y - z], [x, y, z])",
