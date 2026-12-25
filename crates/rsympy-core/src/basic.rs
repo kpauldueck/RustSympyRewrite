@@ -187,14 +187,17 @@ fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
             p_set.push(e);
         }
     }
-    let set: HashSet<&Expr> = p_set.iter().copied().collect();
-    for i in walk(expr) {
-        if set.contains(&i) {
+    let known = |i: &Expr| p_set.contains(&i) || types.iter().any(|t| t.isinstance(i));
+    // (without the generator where the order does not matter)
+    fn somewhere(e: &Expr, known: &impl Fn(&Expr) -> bool) -> bool {
+        known(e) || e.args().iter().any(|a| somewhere(a, known))
+    }
+    if free {
+        if walk(expr).any(|i| known(&i)) {
             return true;
         }
-        if types.iter().any(|t| t.isinstance(&i)) {
-            return true;
-        }
+    } else if somewhere(expr, &known) {
+        return true;
     }
 
     // use matcher if defined, e.g. operations defines

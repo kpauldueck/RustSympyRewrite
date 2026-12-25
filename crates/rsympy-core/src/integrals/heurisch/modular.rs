@@ -44,7 +44,21 @@ pub(super) struct System<'a> {
 /// Whether it is certain that the system has no solution.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
     let n = s.monoms.len() + s.logs.len() + s.atans.len();
-    n <= MAX_UNKNOWNS && s.refuted() == Ok(true)
+    let r = if n <= MAX_UNKNOWNS {
+        s.refuted()
+    } else {
+        Err(Stop::Unlucky)
+    };
+    if r != Ok(true) {
+        eprintln!(
+            "DBG {n} {r:?} {} | {} | {:?} | {:?}",
+            s.f,
+            s.denom,
+            s.logs.iter().map(|x| x.to_string()).collect::<Vec<_>>(),
+            s.numers.iter().map(|x| x.to_string()).collect::<Vec<_>>()
+        );
+    }
+    r == Ok(true)
 }
 
 /// Why there is no value.

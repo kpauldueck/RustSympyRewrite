@@ -279,11 +279,13 @@ pub fn matches_commutative(
     }
 
     // eliminate exact part from pattern: (2+a+w1+w2).matches(expr) -> (w1+w2).matches(expr-a-2)
+    let wild = |e: &Expr| e.has_cls(C::Wild) || e.has_cls(C::WildFunction);
+    let also_there = wild(expr);
     let (mut wild_part, exact_part): (Vec<Expr>, Vec<Expr>) = this
         .args()
         .iter()
         .cloned()
-        .partition(|p| (p.has_cls(C::Wild) || p.has_cls(C::WildFunction)) && !expr.has(p));
+        .partition(|p| wild(p) && !(also_there && expr.has(p)));
     if exact_part.is_empty() {
         wild_part = ordered(wild_part);
         if this.is_Add() {
@@ -507,14 +509,10 @@ fn number_or(rv: Expr) -> Expr {
 }
 
 /// Whether it is plain that `signsimp(e)` is no number. It only turns sums
-/// into their negatives, so that a sum without others inside stays one, and
-/// a factor without sums stays as it is and can cancel with nothing.
+/// into their negatives, so that a sum without others inside stays one. A
+/// factor without sums can then cancel with nothing, and a sum only with one
+/// of as many terms.
 fn has_term_that_stays(e: &Expr) -> bool {
-    let sum_inside = |e: &Expr| e.args().iter().any(|a| a.has_cls(C::Add));
-    let plain = |e: &Expr| {
-        let b = if e.is_Pow() { e.arg(0) } else { e };
-        (b.is_Symbol() || b.is_Function()) && !e.has_cls(C::Add)
-    };
     // (whether all sums in `e` are without others inside)
     fn flat(e: &Expr, below: bool) -> bool {
         if !e.has_cls(C::Add) {
@@ -522,14 +520,24 @@ fn has_term_that_stays(e: &Expr) -> bool {
         }
         !(below && e.is_Add()) && e.args().iter().all(|a| flat(a, below || e.is_Add()))
     }
+    let base = |e: &Expr| if e.is_Pow() { e.arg(0) } else { e }.clone();
+    let stays = |e: &Expr| {
+        let b = base(e);
+        b.is_Add() || (b.is_Symbol() || b.is_Function()) && !e.has_cls(C::Add)
+    };
     if e.is_Add() {
         let product_inside = |t: &Expr| t.is_Mul() && t.args().iter().any(Expr::is_Mul);
-        return !sum_inside(e) && !e.args().iter().any(product_inside);
+        return flat(e, false) && !e.args().iter().any(product_inside);
     }
     if e.is_Mul() {
-        return e.args().iter().any(plain) && flat(e, false);
+        let terms = |e: &Expr| Some(base(e)).filter(Expr::is_Add).map(|b| b.args().len());
+        let alone = |f: &Expr| {
+            let n = terms(f);
+            n.is_none() || e.args().iter().filter(|g| terms(g) == n).count() == 1
+        };
+        return e.args().iter().any(|f| stays(f) && alone(f)) && flat(e, false);
     }
-    plain(e)
+    stays(e) && flat(e, false)
 }
 
 /// `Add._combine_inverse(lhs, rhs)`: `lhs - rhs`, but treating oo like a
