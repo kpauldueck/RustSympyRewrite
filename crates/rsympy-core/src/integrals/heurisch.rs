@@ -47,6 +47,7 @@ use super::rationaltools::collect_i;
 
 mod linear;
 mod modular;
+mod sparse;
 
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;

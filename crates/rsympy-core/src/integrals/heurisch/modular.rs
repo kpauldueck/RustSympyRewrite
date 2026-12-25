@@ -3,7 +3,7 @@
 //! Most calls of `heurisch` end with that answer, after a linear system in
 //! hundreds of unknowns whose coefficients hold parameters and square roots.
 //! Here the same system is taken modulo a prime of 59 bits, with a random
-//! number for every parameter and one equation for each random point. A
+//! number for every parameter: see [`sparse`]. A
 //! solution would remain one there, unless the prime divides one of its
 //! denominators (one chance in 2**50 or so). So no solution there means that
 //! there is none, but for that chance. A second prime with other random numbers
@@ -21,8 +21,13 @@ use rsympy_num::{HashMap, Int, Rational};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 
-/// Larger systems would take seconds here too.
-const MAX_UNKNOWNS: usize = 1500;
+use super::sparse::{self, Row};
+
+/// Larger systems are left to the exact way.
+const MAX_UNKNOWNS: usize = 20_000;
+
+/// The products of an elimination that takes a few seconds.
+const MAX_STEPS: usize = 500_000_000;
 
 /// The largest prime factor looked for below a root.
 const MAX_FACTOR: u64 = 1 << 16;
@@ -32,9 +37,6 @@ const TESTS: u64 = 2;
 
 /// The primes of different tests are at least this far from each other.
 const APART: u64 = 1 << 50;
-
-/// The sums of products that fit before a reduction: 32 of 118 bits.
-const LAZY: usize = 31;
 
 /// `sum(A[i]*monoms[i])/head + sum(B[i]*log(logs[i])) + sum(C[i]*atan(atans[i]))`
 /// has to have the derivative `f`, where that of `v[i]` is `numers[i]/denom`.
@@ -58,7 +60,7 @@ pub(super) fn unsolvable(s: &System<'_>) -> bool {
 
 /// Why there is no value.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Stop {
+pub(super) enum Stop {
     /// Something else than numbers, parameters and polynomials.
     Unknown,
     /// A division by zero or a root that does not exist modulo p: other
@@ -82,7 +84,8 @@ impl Random {
 
 /// The integers modulo a prime `p = order*rest + 1` a little above 2**58,
 /// in Montgomery's form: `x` stands for `x/2**64`.
-struct Field {
+#[derive(Clone)]
+pub(super) struct Field {
     p: u64,
     /// `-1/p` modulo 2**64.
     neg_inverse: u64,
@@ -118,6 +121,10 @@ impl Field {
                 .expect("many numbers have the full order");
             return f;
         }
+    }
+
+    pub fn one(&self) -> u64 {
+        self.one
     }
 
     /// The numbers modulo the odd number `p`.
@@ -161,16 +168,16 @@ impl Field {
         if r >= self.p { r - self.p } else { r }
     }
 
-    fn mul(&self, a: u64, b: u64) -> u64 {
+    pub fn mul(&self, a: u64, b: u64) -> u64 {
         self.reduce(u128::from(a) * u128::from(b))
     }
 
-    fn add(&self, a: u64, b: u64) -> u64 {
+    pub fn add(&self, a: u64, b: u64) -> u64 {
         let c = a + b;
         if c >= self.p { c - self.p } else { c }
     }
 
-    fn neg(&self, a: u64) -> u64 {
+    pub fn neg(&self, a: u64) -> u64 {
         if a == 0 { 0 } else { self.p - a }
     }
 
@@ -178,11 +185,11 @@ impl Field {
         self.add(a, self.neg(b))
     }
 
-    fn int(&self, n: u64) -> u64 {
+    pub fn int(&self, n: u64) -> u64 {
         self.mul(n % self.p, self.square)
     }
 
-    fn pow(&self, mut a: u64, mut n: u64) -> u64 {
+    pub fn pow(&self, mut a: u64, mut n: u64) -> u64 {
         let mut out = self.one;
         while n > 0 {
             if n & 1 == 1 {
@@ -212,7 +219,7 @@ impl Field {
         Ok(self.pow(a, n.unsigned_abs()))
     }
 
-    fn inverse(&self, a: u64) -> Result<u64, Stop> {
+    pub fn inverse(&self, a: u64) -> Result<u64, Stop> {
         if a == 0 {
             return Err(Stop::Unlucky);
         }
@@ -399,8 +406,8 @@ fn factors(n: &Int) -> Result<Vec<(u64, i64)>, Stop> {
 }
 
 /// Numbers for the constants.
-struct Values {
-    field: Field,
+pub(super) struct Values {
+    pub field: Field,
     /// For each prime number below roots, its root of the least degree that
     /// all others are powers of, and that degree.
     roots: HashMap<u64, (u64, u64)>,
@@ -409,7 +416,7 @@ struct Values {
 
 impl Values {
     /// The value of an expression without variables.
-    fn constant(&mut self, e: &Expr) -> Result<u64, Stop> {
+    pub fn constant(&mut self, e: &Expr) -> Result<u64, Stop> {
         if let Some(c) = self.known.get(e) {
             return Ok(*c);
         }
@@ -456,44 +463,6 @@ impl Values {
         self.known.insert(e.clone(), c);
         Ok(c)
     }
-
-    /// The value of `e` and that of its derivative, where `at` has them for
-    /// the variables.
-    fn dual(&mut self, e: &Expr, v: &[Expr], at: &[(u64, u64)]) -> Result<(u64, u64), Stop> {
-        if let Some(i) = v.iter().position(|v| v == e) {
-            return Ok(at[i]);
-        }
-        if e.is_Add() {
-            let mut sum = (0, 0);
-            for a in e.args() {
-                let a = self.dual(a, v, at)?;
-                sum = (self.field.add(sum.0, a.0), self.field.add(sum.1, a.1));
-            }
-            return Ok(sum);
-        }
-        if e.is_Mul() {
-            let mut all = (self.field.one, 0);
-            for a in e.args() {
-                let a = self.dual(a, v, at)?;
-                let f = &self.field;
-                let slope = f.add(f.mul(all.0, a.1), f.mul(all.1, a.0));
-                all = (f.mul(all.0, a.0), slope);
-            }
-            return Ok(all);
-        }
-        if e.is_Pow() && e.arg(1).is_Integer() && !e.arg(0).is_cls(C::Exp1) {
-            let n = e.arg(1).p().as_i64().ok_or(Stop::Unknown)?;
-            let (b, slope) = self.dual(e.arg(0), v, at)?;
-            let f = &self.field;
-            if slope == 0 {
-                return Ok((f.power(b, n)?, 0));
-            }
-            let below = f.power(b, n.checked_sub(1).ok_or(Stop::Unknown)?)?;
-            let n = f.rational(&Rational::from(n))?;
-            return Ok((f.mul(below, b), f.mul(f.mul(n, below), slope)));
-        }
-        Ok((self.constant(e)?, 0))
-    }
 }
 
 impl System<'_> {
@@ -511,21 +480,11 @@ impl System<'_> {
         let powers: Option<Vec<Vec<u64>>> = self.monoms.iter().map(|m| self.exponents(m)).collect();
         let powers = powers.ok_or(Stop::Unknown)?;
 
-        let mut random = Random(test << 32);
-        let mut values = values(&constants, test, &mut random)?;
-        let mut echelon = Echelon::new(self.monoms.len() + self.logs.len() + self.atans.len());
-        let mut bad = 0;
-        loop {
-            match self.equation(&mut values, &powers, &mut random) {
-                Ok(row) => {
-                    if let Some(solvable) = echelon.add(&values.field, row) {
-                        return Ok(!solvable);
-                    }
-                }
-                Err(Stop::Unlucky) if bad < 20 => bad += 1,
-                Err(stop) => return Err(stop),
-            }
-        }
+        let mut values = values(&constants, test, &mut Random(test << 32))?;
+        let rows = sparse::rows(self, &mut values, &powers)?;
+        let unknowns = self.monoms.len() + self.logs.len() + self.atans.len();
+        let found = echelon(&values.field, rows.into_iter().map(Ok), unknowns)?;
+        Ok(found.is_none())
     }
 
     /// The exponents of a power product of the variables.
@@ -540,64 +499,6 @@ impl System<'_> {
             out[i] += n.is_Integer().then(|| n.p().as_u64())??;
         }
         Some(out)
-    }
-
-    /// The equation for the unknowns at a random point, with the constant
-    /// at the end.
-    fn equation(
-        &self,
-        values: &mut Values,
-        powers: &[Vec<u64>],
-        random: &mut Random,
-    ) -> Result<Vec<u64>, Stop> {
-        let v = self.v;
-        let mut at: Vec<(u64, u64)> = v
-            .iter()
-            .map(|_| (random.next() % values.field.p, 0))
-            .collect();
-        let slopes: Vec<u64> = self
-            .numers
-            .iter()
-            .map(|n| Ok(values.dual(n, v, &at)?.0))
-            .collect::<Result<_, Stop>>()?;
-        for (at, slope) in at.iter_mut().zip(slopes) {
-            at.1 = slope;
-        }
-        let mut row = Vec::with_capacity(powers.len() + self.logs.len() + self.atans.len() + 1);
-
-        let head = values.dual(self.head, v, &at)?;
-        let f = &values.field;
-        let over = f.inverse(head.0)?;
-        // the logarithmic derivatives of the variables and of 1/head
-        let logs: Vec<u64> = at
-            .iter()
-            .map(|(x, d)| Ok(f.mul(*d, f.inverse(*x)?)))
-            .collect::<Result<_, Stop>>()?;
-        let last = f.neg(f.mul(head.1, over));
-        let degree = powers.iter().flatten().max().copied().unwrap_or(0);
-        let table: Vec<Vec<u64>> = at.iter().map(|(x, _)| f.powers(*x, degree + 1)).collect();
-        for m in powers {
-            let (mut value, mut slope) = (over, last);
-            for (i, n) in m.iter().enumerate().filter(|(_, n)| **n > 0) {
-                value = f.mul(value, table[i][*n as usize]);
-                slope = f.add(slope, f.mul(f.int(*n), logs[i]));
-            }
-            row.push(f.mul(value, slope));
-        }
-        for e in self.logs {
-            let (x, d) = values.dual(e, v, &at)?;
-            row.push(values.field.mul(d, values.field.inverse(x)?));
-        }
-        for e in self.atans {
-            let (x, d) = values.dual(e, v, &at)?;
-            let f = &values.field;
-            let norm = f.add(f.one, f.mul(x, x));
-            row.push(f.mul(d, f.inverse(norm)?));
-        }
-        let (goal, _) = values.dual(self.f, v, &at)?;
-        let (denom, _) = values.dual(self.denom, v, &at)?;
-        row.push(values.field.mul(goal, denom));
-        Ok(row)
     }
 }
 
@@ -667,63 +568,6 @@ fn values(constants: &Constants, test: u64, random: &mut Random) -> Result<Value
     Err(Stop::Unknown)
 }
 
-/// The equations so far in echelon form.
-struct Echelon {
-    /// For each unknown the equation that starts with it, from it on and
-    /// divided by its coefficient.
-    pivots: Vec<Option<Vec<u64>>>,
-    /// The equations that followed from the ones before.
-    idle: usize,
-}
-
-impl Echelon {
-    fn new(unknowns: usize) -> Echelon {
-        Echelon {
-            pivots: vec![None; unknowns],
-            idle: 0,
-        }
-    }
-
-    /// Adds an equation: `Some(false)` if it contradicts the others, and
-    /// `Some(true)` if the last few brought nothing new.
-    fn add(&mut self, f: &Field, row: Vec<u64>) -> Option<bool> {
-        let unknowns = self.pivots.len();
-        // sums of products, whose reduction is the number
-        let lift = |x: u64| u128::from(x) * u128::from(f.one);
-        let mut sums: Vec<u128> = row.into_iter().map(lift).collect();
-        let mut pending = 0;
-        for column in 0..unknowns {
-            let lead = f.reduce(sums[column]);
-            if lead == 0 {
-                continue;
-            }
-            let Some(pivot) = &self.pivots[column] else {
-                let inverse = f.inverse(lead).expect("not zero");
-                let rest = sums[column..].iter();
-                let rest = rest.map(|x| f.mul(f.reduce(*x), inverse)).collect();
-                self.pivots[column] = Some(rest);
-                return None;
-            };
-            let k = u128::from(f.neg(lead));
-            for (sum, c) in sums[column..].iter_mut().zip(pivot) {
-                *sum += k * u128::from(*c);
-            }
-            pending += 1;
-            if pending == LAZY {
-                pending = 0;
-                for sum in &mut sums[column..] {
-                    *sum = lift(f.reduce(*sum));
-                }
-            }
-        }
-        if f.reduce(sums[unknowns]) != 0 {
-            return Some(false);
-        }
-        self.idle += 1;
-        (self.idle == 3).then_some(true)
-    }
-}
-
 /// What primes say about the equations `sum(c*unknown) = c'` with rational
 /// coefficients, where `c'` stands in the column `unknowns`.
 pub(super) enum Hint {
@@ -749,18 +593,28 @@ pub(super) fn hint(rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<H
     agreed.then_some(first)
 }
 
-fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
-    let mut pivots: Vec<Option<Vec<(usize, u64)>>> = vec![None; unknowns];
+/// For each unknown the equation that starts with it, divided by its
+/// coefficient there, and the numbers of the equations these came from.
+type Echelon = (Vec<Option<Row>>, Vec<usize>);
+
+/// `None` if the equations contradict each other.
+fn echelon(
+    f: &Field,
+    rows: impl Iterator<Item = Result<Row, Stop>>,
+    unknowns: usize,
+) -> Result<Option<Echelon>, Stop> {
+    let mut pivots: Vec<Option<Row>> = vec![None; unknowns];
     let mut used = Vec::new();
+    let mut steps = 0;
     // the row at work: its numbers, and which columns have one
     let mut work = vec![0u64; unknowns + 1];
-    for (number, row) in rows.iter().enumerate() {
+    for (number, row) in rows.enumerate() {
         let mut heap = std::collections::BinaryHeap::new();
         let mut there = vec![false; unknowns + 1];
-        for (i, c) in row {
-            work[*i] = f.rational(c).ok()?;
-            there[*i] = true;
-            heap.push(Reverse(*i));
+        for (i, c) in row? {
+            work[i] = c;
+            there[i] = true;
+            heap.push(Reverse(i));
         }
         while let Some(Reverse(column)) = heap.pop() {
             let lead = std::mem::take(&mut work[column]);
@@ -769,10 +623,10 @@ fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> O
                 continue;
             }
             if column == unknowns {
-                return Some(Hint::Unsolvable);
+                return Ok(None);
             }
             let Some(pivot) = &pivots[column] else {
-                let inverse = f.inverse(lead).ok()?;
+                let inverse = f.inverse(lead)?;
                 let mut out = vec![(column, f.one)];
                 while let Some(Reverse(i)) = heap.pop() {
                     let c = std::mem::take(&mut work[i]);
@@ -784,6 +638,10 @@ fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> O
                 used.push(number);
                 break;
             };
+            steps += pivot.len();
+            if steps > MAX_STEPS {
+                return Err(Stop::Unknown);
+            }
             there[column] = false;
             let k = f.neg(lead);
             for (i, c) in &pivot[1..] {
@@ -795,6 +653,17 @@ fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> O
             }
         }
     }
+    Ok(Some((pivots, used)))
+}
+
+fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
+    let numbers = rows.iter().map(|row| {
+        let numbers = row.iter().map(|(i, c)| Ok((*i, f.rational(c)?)));
+        numbers.collect()
+    });
+    let Some((pivots, used)) = echelon(f, numbers, unknowns).ok()? else {
+        return Some(Hint::Unsolvable);
+    };
     let mut values = vec![0; unknowns];
     let mut needed = Vec::new();
     for (column, row) in pivots.iter().enumerate().rev() {
