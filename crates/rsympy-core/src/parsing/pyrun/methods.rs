@@ -1241,14 +1241,15 @@ fn sequence_method(v: &[Obj], name: &str, args: &Args) -> Obj {
 }
 
 /// The place an index means, of `len`.
-fn place(i: &Obj, len: usize) -> usize {
+fn place(i: &Obj, len: usize, what: &str) -> usize {
     let Some(i) = eval::index(i) else {
         type_error("indices must be integers or slices")
     };
     let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
     match i {
         Some(i) if (0..len as i64).contains(&i) => i as usize,
-        _ => raise(ErrorKind::IndexError, "list index out of range"),
+        _ if what == "pop" && len == 0 => raise(ErrorKind::IndexError, "pop from empty list"),
+        _ => raise(ErrorKind::IndexError, format!("{what} index out of range")),
     }
 }
 
@@ -1288,8 +1289,8 @@ fn list_method(l: &Rc<RefCell<Vec<Obj>>>, name: &str, mut args: Args) -> Obj {
         ("pop", rest @ ([] | [_])) => {
             let len = l.borrow().len();
             let at = match rest {
-                [i] => place(i, len),
-                _ => place(&Obj::Int(Int::from(-1)), len),
+                [i] => place(i, len, "pop"),
+                _ => place(&Obj::Int(Int::from(-1)), len, "pop"),
             };
             return l.borrow_mut().remove(at);
         }
@@ -1394,7 +1395,7 @@ pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
             }
         }
         Obj::List(l) => {
-            let at = place(index, l.borrow().len());
+            let at = place(index, l.borrow().len(), "list assignment");
             l.borrow_mut()[at] = v;
         }
         Obj::Dict(d) => put(d, index, v),
@@ -1421,7 +1422,7 @@ pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
             });
         }
         Obj::List(l) => {
-            let at = place(index, l.borrow().len());
+            let at = place(index, l.borrow().len(), "list assignment");
             l.borrow_mut().remove(at);
         }
         Obj::Dict(d) => {

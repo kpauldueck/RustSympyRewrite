@@ -1364,6 +1364,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     Found::Own(v) => bound(v, me, &object(&c)),
                     Found::Outside(b)
                         if matches!(name, "__init__" | "__init_subclass__")
+                            || matches!(name, "__str__" | "__repr__")
+                                && super::is_exception(&b)
                             || printers::is_class(&b) =>
                     {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
@@ -1867,6 +1869,12 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                     }
                     Obj::None
                 }
+                (class, "__str__" | "__repr__")
+                    if super::is_exception(class)
+                        && let Obj::Inst(i) = me =>
+                {
+                    Obj::str(&exception_text(i, &m.1))
+                }
                 (Obj::Entry(e), "__init__")
                     if e.target == "builtins.object" || eval::basic_class(e).is_some() =>
                 {
@@ -1914,6 +1922,26 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         PyObj::Closure(f) => crate::parsing::strategies::call_closure(f, args),
         _ => type_error(format!("'{}' object is not callable", p.type_name())),
     })
+}
+
+/// `BaseException.__str__` and `__repr__`
+fn exception_text(i: &Instance, name: &str) -> String {
+    use super::methods::text;
+    let args = i.args();
+    match (name, args.as_slice()) {
+        ("__str__", []) => String::new(),
+        ("__str__", [one]) => {
+            let key = |c: &Obj| matches!(c, Obj::Entry(e) if e.target == "builtins.KeyError");
+            let of_key = match i.class() {
+                Obj::Run(p) => p.class().is_some_and(|c| mro(c).iter().any(key)),
+                c => key(&c),
+            };
+            text(one, if of_key { "repr" } else { "str" })
+        }
+        ("__str__", _) => text(&Obj::tuple(args), "str"),
+        (_, [one]) => format!("{}({})", i.class_name(), text(one, "repr")),
+        _ => format!("{}{}", i.class_name(), text(&Obj::tuple(args), "repr")),
+    }
 }
 
 pub(super) fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {

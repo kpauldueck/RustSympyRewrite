@@ -1103,7 +1103,9 @@ impl Scope {
         if function(self) && self.locals.iter().any(|l| l == name) {
             raise(
                 ErrorKind::UnboundLocalError,
-                format!("local variable '{name}' is not associated with a value"),
+                format!(
+                    "cannot access local variable '{name}' where it is not associated with a value"
+                ),
             );
         }
         let mut at = self.outer.clone();
@@ -1115,9 +1117,20 @@ impl Scope {
                     return v;
                 }
                 if function(&s) && s.locals.iter().any(|l| l == name) {
+                    // (a list comprehension is a part of its function)
+                    if inlined {
+                        raise(
+                            ErrorKind::UnboundLocalError,
+                            format!(
+                                "cannot access local variable '{name}' where it is not associated with a value"
+                            ),
+                        );
+                    }
                     raise(
                         ErrorKind::NameError,
-                        format!("free variable '{name}' is not associated with a value"),
+                        format!(
+                            "cannot access free variable '{name}' where it is not associated with a value in enclosing scope"
+                        ),
                     );
                 }
             }
@@ -2361,24 +2374,33 @@ impl Code {
                 }
             }
             Kind::Match => {
-                let subject = self.eval(&node.child("subject"));
-                for case in node.children("cases") {
-                    let case = case.borrow();
-                    let mut found = vec![];
-                    if !self.matches(&case.child("pattern"), &subject, &mut found) {
-                        continue;
-                    }
-                    for (name, v) in found {
-                        self.assign_name(&name, v);
-                    }
-                    if (case.get("guard").node()).is_none_or(|guard| self.eval(guard).truthy()) {
-                        return self.block_of(case.get("body"));
-                    }
+                if let Some(case) = self.matching_case(&node) {
+                    return self.block_of(case.borrow().get("body"));
                 }
             }
             k => not_ported(format!("{} in a Python function", k.name())),
         }
         Flow::Next
+    }
+
+    /// The case of a `match` statement whose body runs.
+    fn matching_case(&mut self, node: &ast::Node) -> Option<N> {
+        let subject = self.eval(&node.child("subject"));
+        for case in node.children("cases") {
+            let mut found = vec![];
+            let of_case = case.borrow();
+            if !self.matches(&of_case.child("pattern"), &subject, &mut found) {
+                continue;
+            }
+            for (name, v) in found {
+                self.assign_name(&name, v);
+            }
+            let guard = of_case.get("guard");
+            if (guard.node()).is_none_or(|guard| self.eval(guard).truthy()) {
+                return Some(case.clone());
+            }
+        }
+        None
     }
 
     /// Binds what `def` or `class` made, after its decorators.
