@@ -3,13 +3,15 @@
 //! `Expr.as_coeff_Mul`, and so on). The per-class bodies live with their
 //! class; the `Expr`/`Basic` defaults live here.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
+use crate::basic::{Pattern, has, has_free};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::Exponent;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
+use crate::ops;
 use crate::py::PyDict;
 
 impl Expr {
@@ -22,14 +24,37 @@ impl Expr {
             "Float" => *self.as_float().expect("Float").0 != rsympy_mpf::FZERO,
             "Relational" => raise(
                 ErrorKind::TypeError,
-                "cannot determine truth value of Relational",
+                format!("cannot determine truth value of Relational: {self}"),
             ),
+            "AppliedBinaryRelation" => crate::assumptions::truth(self),
             "" => match self.method_owner(Method::Len) {
                 "" => true,
-                "Tuple" | "FiniteSet" => !self.args().is_empty(),
+                "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                "NDimArray" => {
+                    crate::tensor::array::NDimArray::of_expr(self).is_some_and(|a| !a.is_empty())
+                }
+                "ArrayComprehension" => {
+                    let n = crate::tensor::array::comprehension::len(self);
+                    n != rsympy_num::Int::ZERO
+                }
+                "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
+                // Point.__len__
+                "Point" => !self.args().is_empty(),
+                // its dimension: the number of qubits
+                "QubitState" => !self.args().is_empty(),
+                // the product of the lengths, each of which may be missing
+                "ProductSet" => crate::sets::iter::len(self) != 0,
+                // 2**len(self.arg)
+                "PowerSet" => {
+                    crate::sets::iter::len(self.arg(0));
+                    true
+                }
                 o => not_ported(format!("{o}.__len__ for truthiness")),
             },
+            "Range" => crate::sets::range::truthy(self),
+            // all(self.sets)
+            "ProductSet" => self.args().iter().all(Expr::truthy),
             o => not_ported(format!("{o}.__bool__")),
         }
     }
@@ -41,37 +66,42 @@ impl Expr {
             // NaN, and Symbol's class attribute `is_comparable = False`
             "NaN" | "Symbol" => false,
             "Basic" => {
+                // Basic._eval_is_comparable is False, Expr's overrides it
+                if !self.is_a(Tag::Expr) {
+                    return false;
+                }
                 if self.is_extended_real() == Some(false) {
                     return false;
                 }
                 if !self.is_number() {
                     return false;
                 }
-                // n, i = self.as_real_imag(), evaluated to 2 digits
-                if self.is_Rational() {
-                    return true;
+                // XXX: as_real_imag() can be a very expensive operation. It
+                // should not be used here because is_comparable is used
+                // implicitly in many places.
+                let (mut n, mut i) = self.as_real_imag();
+                for part in [&mut n, &mut i] {
+                    if !part.is_Number() {
+                        *part = crate::evalf::evalf(part, 2);
+                        if !part.is_Number() {
+                            return false;
+                        }
+                    }
                 }
-                if let Some((_, prec)) = self.as_float() {
-                    return prec != 1;
+                if i.truthy() {
+                    // if _prec = 1 we can't decide and if not,
+                    // the answer is False because numbers with
+                    // imaginary parts can't be compared
+                    // so return False
+                    return false;
                 }
-                if self.is_NumberSymbol() {
-                    // re(c) = c and im(c) = 0 for the real constants, and c
-                    // evaluates to a Float with 2 digits.
-                    return true;
-                }
-                not_ported(format!("{}.is_comparable (needs evalf)", self.class_name()))
+                crate::numbers::num_prec(&n) != 1
             }
+            // class attributes `is_comparable = False`
+            "exp_polar" | "polar_lift" | "principal_branch" => false,
             o => not_ported(format!("{o}.is_comparable")),
         }
     }
-}
-
-/// `x in _illegal`: nan, oo, -oo or zoo.
-fn is_illegal(e: &Expr) -> bool {
-    matches!(
-        e.cls(),
-        C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
-    )
 }
 
 /// `a.args_cnc(cset=True, warn=warn)`: the commutative factors as a set
@@ -82,7 +112,7 @@ fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
     let set: HashSet<Expr> = c.iter().cloned().collect();
     if clen > 0 && warn && set.len() != clen {
         let mut rep: Vec<String> = Vec::new();
-        let mut shown = HashSet::new();
+        let mut shown = HashSet::default();
         for ci in &c {
             if a.args().iter().filter(|x| *x == ci).count() > 1 && shown.insert(ci.clone()) {
                 rep.push(ci.to_string());
@@ -94,6 +124,39 @@ fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
         );
     }
     (set, nc)
+}
+
+thread_local! {
+    static ADDITIVE_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `extract_additively` calling itself. When the coefficient
+/// it finds is no help (`0*zoo` is nan, which is true), nothing is taken
+/// away and SymPy recurses until Python gives up with a RecursionError.
+/// Every level that does take something away leaves less to extract from,
+/// so an extraction that ends stays far below the limit.
+struct AdditiveLevel;
+
+impl AdditiveLevel {
+    const LIMIT: u32 = 100;
+
+    fn enter() -> AdditiveLevel {
+        let level = ADDITIVE_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        ADDITIVE_LEVELS.set(level);
+        AdditiveLevel
+    }
+}
+
+impl Drop for AdditiveLevel {
+    fn drop(&mut self) {
+        ADDITIVE_LEVELS.set(ADDITIVE_LEVELS.get() - 1);
+    }
 }
 
 /// `find(l, sub, first)` in `Expr.coeff`: where `sub` appears in `l`, the
@@ -143,13 +206,7 @@ impl Expr {
     /// product, the dependent ones being those that have one of `deps`
     /// (a symbol in `deps` counts only when it is free). `as_add: None` is
     /// the default.
-    pub fn as_independent(
-        &self,
-        deps: &[crate::basic::Pattern],
-        as_add: Option<bool>,
-    ) -> (Expr, Expr) {
-        use crate::basic::Pattern;
-
+    pub fn as_independent(&self, deps: &[Pattern], as_add: Option<bool>) -> (Expr, Expr) {
         if !self.is_a(Tag::Expr) {
             raise(
                 ErrorKind::AttributeError,
@@ -183,6 +240,11 @@ impl Expr {
         // return the standard has() if there are no literal symbols, else
         // check to see that symbol-deps are in the free symbols.
         let has = |e: &Expr| -> bool {
+            if other.is_empty()
+                && let Some(has) = has_symbol(e, &sym)
+            {
+                return has;
+            }
             let has_other = crate::basic::has(e, &other);
             if sym.is_empty() {
                 return has_other;
@@ -198,7 +260,8 @@ impl Expr {
             }
         };
 
-        let (func_add, func_mul) = (self.is_Add(), self.is_Mul());
+        // (a MatAdd or a MatMul is neither, so it stays whole)
+        let (func_add, func_mul) = (self.is_cls(C::Add), self.is_cls(C::Mul));
         let want_is_func = if want_add { func_add } else { func_mul };
         if !want_is_func || !func_add && !func_mul {
             let identity = if want_add { s::zero() } else { s::one() };
@@ -502,6 +565,40 @@ impl Expr {
         }
     }
 
+    /// `self._eval_is_algebraic_expr(syms)`, which is
+    /// `self.is_algebraic_expr(*syms)` when `syms` are given.
+    pub fn eval_is_algebraic_expr(&self, syms: &[Expr]) -> Option<bool> {
+        use crate::basic::Pattern;
+
+        let patterns: Vec<Pattern> = syms.iter().cloned().map(Pattern::Expr).collect();
+        match self.cls() {
+            _ if self.is_a(Tag::AtomicExpr) => Some(true),
+            // all(...): the first that is not true makes it False
+            C::Add | C::Mul => Some(
+                self.args()
+                    .iter()
+                    .all(|a| a.eval_is_algebraic_expr(syms) == Some(true)),
+            ),
+            C::Pow => {
+                let (base, exp) = (self.arg(0), self.arg(1));
+                if crate::basic::has(exp, &patterns) {
+                    return Some(false);
+                }
+                if crate::basic::has(base, &patterns) {
+                    return match base.eval_is_algebraic_expr(syms) {
+                        Some(true) => Some(exp.is_Rational()),
+                        no => no,
+                    };
+                }
+                Some(true)
+            }
+            _ if syms.contains(self) => Some(true),
+            _ if !crate::basic::has_free(self, &patterns) => Some(true),
+            // subclasses should return True or False
+            _ => None,
+        }
+    }
+
     /// `self.is_rational_function(*syms)`: whether `self` is a ratio of
     /// polynomials in `syms` (all its free symbols when none are given).
     pub fn is_rational_function(&self, syms: &[Expr]) -> Option<bool> {
@@ -517,7 +614,7 @@ impl Expr {
         } else {
             let syms = self.free_symbols();
             if syms.is_empty() {
-                return Some(!is_illegal(self));
+                return Some(!crate::basic::is_illegal(self));
             }
             syms
         };
@@ -527,7 +624,7 @@ impl Expr {
     /// `self._eval_is_rational_function(syms)`.
     pub fn eval_is_rational_function(&self, syms: &[Expr]) -> Option<bool> {
         match self.method_owner(Method::EvalIsRationalFunction) {
-            "AtomicExpr" => Some(!is_illegal(self)),
+            "AtomicExpr" => Some(!crate::basic::is_illegal(self)),
             "Add" => crate::add::eval_is_rational_function(self, syms),
             "Mul" => crate::mul::eval_is_rational_function(self, syms),
             "Pow" => crate::power::eval_is_rational_function(self, syms),
@@ -581,6 +678,14 @@ impl Expr {
                 (self.clone(), s::one())
             };
         }
+        if crate::vector::basisdependent::Family::of(self).is_some() {
+            // BasisDependent.as_coeff_Mul
+            return (s::one(), self.clone());
+        }
+        if self.is_a(Tag::MatrixExpr) {
+            // MatrixExpr.as_coeff_Mul
+            return (s::one(), self.clone());
+        }
         if self.is_Mul() {
             return crate::mul::as_coeff_Mul(self, rational);
         }
@@ -633,6 +738,9 @@ impl Expr {
             }
             return (s::zero(), vec![self.clone()]);
         }
+        if crate::vector::basisdependent::Family::of(self).is_some() {
+            return crate::vector::basisdependent::as_coeff_add(self);
+        }
         if self.is_Add() {
             return crate::add::as_coeff_add(self);
         }
@@ -640,11 +748,171 @@ impl Expr {
         (s::zero(), vec![self.clone()])
     }
 
+    /// `self.as_coeff_mul(*deps)`: the factors of `self` free of `deps`, as
+    /// a product, and the others.
+    pub fn as_coeff_mul_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
+        if deps.is_empty() || self.is_Number() {
+            // Number.as_coeff_mul ignores deps
+            return self.as_coeff_mul();
+        }
+        if self.is_Mul() {
+            let (l1, l2) = self.args().iter().cloned().partition(|x| has(x, deps));
+            return (crate::mul::new_rawargs(self, l2), l1);
+        }
+        self.expr_default(Method::AsCoeffMul, "as_coeff_mul");
+        if !has(self, deps) {
+            return (self.clone(), vec![]);
+        }
+        (s::one(), vec![self.clone()])
+    }
+
+    /// `self.as_coeff_add(*deps)`: the terms of `self` free of `deps`, as a
+    /// sum, and the others.
+    pub fn as_coeff_add_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
+        if deps.is_empty() || self.is_Number() {
+            return self.as_coeff_add();
+        }
+        if self.is_Add() {
+            let (l1, l2) = self.args().iter().cloned().partition(|x| has_free(x, deps));
+            return (crate::add::new_rawargs(self, l2), l1);
+        }
+        self.expr_default(Method::AsCoeffAdd, "as_coeff_add");
+        if !has_free(self, deps) {
+            return (self.clone(), vec![]);
+        }
+        (s::zero(), vec![self.clone()])
+    }
+
+    /// `self.as_coefficient(expr)`: `c` with `self == c*expr` and no `expr`
+    /// in `c`, or `None`.
+    pub fn as_coefficient(&self, expr: &Expr) -> Option<Expr> {
+        self.extract_multiplicatively(expr)
+            .filter(|r| r.truthy() && !r.has(expr))
+    }
+
+    /// `self.as_coefficients_dict(*syms)`: each term of `self` and its
+    /// Number coefficient; with `syms`, each generator that depends on them
+    /// and its coefficient.
+    pub fn as_coefficients_dict(&self, syms: &[Pattern]) -> PyDict<Expr, Expr> {
+        let mut d: PyDict<Expr, Vec<Expr>> = PyDict::new();
+        if syms.is_empty() {
+            for ai in self.add_args() {
+                let (c, m) = ai.as_coeff_Mul(false);
+                d.setdefault_with(m, Vec::new).push(c);
+            }
+            return d
+                .into_iter()
+                .map(|(k, v)| match <[Expr; 1]>::try_from(v) {
+                    Ok([c]) => (k, c),
+                    Err(v) => (k, crate::add::add(v)),
+                })
+                .collect();
+        }
+        let (ind, dep) = self.as_independent(syms, Some(true));
+        for i in dep.add_args() {
+            if i.is_Mul() {
+                let (c, x) = i.as_coeff_mul_deps(syms);
+                let key = if c.is_cls(C::One) {
+                    i
+                } else {
+                    crate::mul::new_rawargs(&i, x)
+                };
+                d.setdefault_with(key, Vec::new).push(c);
+            } else if i.truthy() {
+                d.setdefault_with(i, Vec::new).push(s::one());
+            }
+        }
+        let mut di: PyDict<Expr, Expr> = d
+            .into_iter()
+            .map(|(k, v)| (k, crate::add::add(v)))
+            .collect();
+        if !ind.is_cls(C::Zero) {
+            di.insert(s::one(), ind);
+        }
+        di
+    }
+
+    /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
+    /// returned as `(z, n)`.
+    pub fn extract_branch_factor(&self) -> (Expr, Expr) {
+        self.extract_branch_factor_with(false)
+    }
+
+    /// `self.extract_branch_factor(allow_half)`: with `allow_half`, `n` may
+    /// be a half-integer.
+    pub fn extract_branch_factor_with(&self, allow_half: bool) -> (Expr, Expr) {
+        let mut res = s::one();
+        let mut exps = Vec::new();
+        for arg in self.mul_args() {
+            if arg.is_cls(C::ExpPolar) {
+                exps.push(arg.arg(0).clone());
+            } else {
+                res = crate::ops::mul(&res, &arg);
+            }
+        }
+        let mut piimult = s::zero();
+        let mut extras = Vec::new();
+        let ipi = crate::ops::mul(&s::pi(), &s::imaginary_unit());
+        while let Some(exp) = exps.pop() {
+            if exp.is_Add() {
+                exps.extend(exp.args().iter().cloned());
+                continue;
+            }
+            if exp.is_Mul()
+                && let Some(coeff) = exp.as_coefficient(&ipi)
+            {
+                piimult = crate::ops::add(&piimult, &coeff);
+                continue;
+            }
+            extras.push(exp);
+        }
+        let (coeff, tail) = if piimult.is_number() {
+            (piimult, Vec::new())
+        } else {
+            let deps: Vec<Pattern> = piimult
+                .free_symbols()
+                .into_iter()
+                .map(Pattern::Expr)
+                .collect();
+            piimult.as_coeff_add_deps(&deps)
+        };
+        // round down to nearest multiple of 2
+        let half = crate::ops::sub(&crate::ops::div(&coeff, &Expr::integer(2)), &s::half());
+        let branchfact = crate::functions::call(C::Ceiling, vec![half]) * 2;
+        let mut n = &branchfact / 2;
+        let mut c = coeff - branchfact;
+        if allow_half && let Some(nc) = c.extract_additively(&s::one()) {
+            n = n + s::half();
+            c = nc;
+        }
+        let mut c = vec![c];
+        c.extend(tail);
+        let newexp = ipi * crate::add::add(c) + crate::add::add(extras);
+        if !newexp.is_cls(C::Zero) {
+            res = res * crate::functions::call(C::ExpPolar, vec![newexp]);
+        }
+        (res, n)
+    }
+
+    /// `self.as_coeff_exponent(x)`: `c, e` with `self == c*x**e` (after
+    /// collecting on `x`), or the collected expression and 0.
+    pub fn as_coeff_exponent(&self, x: &Expr) -> (Expr, Expr) {
+        let collected = crate::simptools::collect(self, std::slice::from_ref(x), None, false);
+        let (c, p) = collected.as_coeff_mul_deps(&[Pattern::Expr(x.clone())]);
+        if let [p] = p.as_slice() {
+            let (b, e) = p.as_base_exp();
+            if b == *x {
+                return (c, e);
+            }
+        }
+        (collected, s::zero())
+    }
+
     /// `self.as_base_exp()`: `b, e` with `self == b**e`.
     pub fn as_base_exp(&self) -> (Expr, Expr) {
         match self.cls() {
             C::Pow => crate::power::as_base_exp(self),
-            C::Mul => crate::mul::as_base_exp(self),
+            C::Mul | C::MatMul => crate::mul::as_base_exp(self),
             C::ImaginaryUnit => (s::negative_one(), s::half()),
             C::Exp => crate::functions::exp_as_base_exp(self),
             _ if self.is_a(Tag::Application) => crate::functions::head_of(self).as_base_exp(self),
@@ -667,10 +935,26 @@ impl Expr {
             _ if self.is_a(Tag::Application) => {
                 crate::functions::head_of(self).as_numer_denom(self)
             }
+            // BasisDependent.as_numer_denom
+            _ if crate::vector::basisdependent::Family::of(self).is_some() => {
+                (self.clone(), s::one())
+            }
             _ => {
                 self.expr_default(Method::AsNumerDenom, "as_numer_denom");
                 (self.clone(), s::one())
             }
+        }
+    }
+
+    /// `self.normal()`: the expression as a fraction.
+    pub fn normal(&self) -> Expr {
+        let (n, d) = self.as_numer_denom();
+        if d.is_cls(C::One) {
+            n
+        } else if d.is_Number() {
+            crate::mul::unevaluated_mul(vec![n, ops::div(&s::one(), &d)])
+        } else {
+            ops::div(&n, &d)
         }
     }
 
@@ -680,8 +964,12 @@ impl Expr {
             return self.is_extended_negative() == Some(true);
         }
         match self.cls() {
-            C::Add => crate::add::could_extract_minus_sign(self),
-            C::Mul => crate::mul::could_extract_minus_sign(self),
+            C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => {
+                crate::add::could_extract_minus_sign(self)
+            }
+            C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => {
+                crate::mul::could_extract_minus_sign(self)
+            }
             _ => false,
         }
     }
@@ -707,7 +995,19 @@ impl Expr {
     /// `self.args_cnc(split_1=split_1)`: commutative and non-commutative
     /// factors, keeping order.
     pub fn args_cnc(&self, split_1: bool) -> (Vec<Expr>, Vec<Expr>) {
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'args_cnc'", self.class_name()),
+            );
+        }
         let args = self.mul_args();
+        if self.is_cls(C::MatMul) {
+            // MatMul.args_cnc
+            return args
+                .into_iter()
+                .partition(|a| a.is_commutative() == Some(true));
+        }
         let split = args
             .iter()
             .position(|a| a.is_commutative() != Some(true))
@@ -729,8 +1029,9 @@ impl Expr {
     /// `self.free_symbols`, as a list in first-seen order (SymPy returns a
     /// set; callers that iterate it in SymPy depend on hash order).
     pub fn free_symbols(&self) -> Vec<Expr> {
+        crate::stack::check();
         let mut out = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         collect_free_symbols(self, &mut out, &mut seen);
         out
     }
@@ -750,6 +1051,20 @@ impl Expr {
     /// `self.has(cls)` for a concrete class.
     pub fn has_cls(&self, cls: C) -> bool {
         self.cls() == cls || self.args().iter().any(|a| a.has_cls(cls))
+    }
+
+    /// `isinstance(self, Integral)`: an `Integral`, or a
+    /// `NonElementaryIntegral` of the Risch algorithm.
+    pub fn is_integral(&self) -> bool {
+        matches!(
+            self.cls(),
+            C::Integral | C::NonElementaryIntegral | C::IndexedIntegral
+        )
+    }
+
+    /// `self.has(Integral)`.
+    pub fn has_integral(&self) -> bool {
+        self.has_cls(C::Integral) || self.has_cls(C::NonElementaryIntegral)
     }
 
     /// `preorder_traversal(self)`.
@@ -996,6 +1311,16 @@ impl Expr {
     pub fn extract_additively(&self, c: &Expr) -> Option<Expr> {
         use crate::exprtools::{py_ge, py_gt, py_le, py_lt};
         use crate::ops;
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute 'extract_additively'",
+                    self.class_name()
+                ),
+            );
+        }
+        let _level = AdditiveLevel::enter();
         if self.is_cls(C::NaN) {
             return None;
         }
@@ -1032,6 +1357,8 @@ impl Expr {
         // `x or y` on SymPy objects: `x` unless it is falsy.
         let or_else = |x: Option<Expr>, y: Expr| x.filter(|x| x.truthy()).unwrap_or(y);
         let one = s::one();
+        // `diff.extract_additively(c) or diff`
+        let extract_rest = |diff: &Expr| or_else(diff.extract_additively(c), diff.clone());
 
         // handle the args[0].is_Number case separately
         // since we will have trouble looking for the coeff of
@@ -1042,7 +1369,7 @@ impl Expr {
             let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
             if xa0.truthy() {
                 let diff = ops::sub(self, &ops::mul(&co, c));
-                let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+                let rv = ops::add(&xa0, &extract_rest(&diff));
                 return rv.truthy().then_some(rv);
             }
             // term-wise
@@ -1070,7 +1397,7 @@ impl Expr {
         };
         let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
         if xa0.truthy() {
-            let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+            let rv = ops::add(&xa0, &extract_rest(&diff));
             return rv.truthy().then_some(rv);
         }
         // term-wise
@@ -1095,7 +1422,7 @@ impl Expr {
     /// here in preorder (callers do not depend on the order).
     pub fn atoms_where(&self, is_type: impl Fn(&Expr) -> bool) -> Vec<Expr> {
         let mut out: Vec<Expr> = Vec::new();
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for node in self.preorder() {
             if is_type(&node) && seen.insert(node.clone()) {
                 out.push(node);
@@ -1106,29 +1433,33 @@ impl Expr {
 }
 
 fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>) {
-    match e.method_owner(Method::FreeSymbols) {
-        "Basic" | "Symbol" | "Lambda" | "ExprWithLimits" | "Integral" | "Derivative" | "Subs" => {}
-        o => crate::error::not_ported(format!("{o}.free_symbols")),
-    }
     if e.is_Symbol() {
         if seen.insert(e.clone()) {
             out.push(e.clone());
         }
         return;
     }
-    if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
-        // Lambda.free_symbols: the body's, less the bound variables
-        for s in crate::functions::lambda::free_symbols(e) {
-            if seen.insert(s.clone()) {
-                out.push(s);
-            }
-        }
+    if let Some(syms) = crate::free_symbols::overridden(e) {
+        out.extend(syms.into_iter().filter(|s| seen.insert(s.clone())));
         return;
-    }
-    if e.is_a(Tag::ExprWithLimits) || matches!(e.cls(), C::Derivative | C::Subs) {
-        crate::error::not_ported(format!("{}.free_symbols", e.class_name()));
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);
+    }
+}
+
+/// Whether one of `symbols` occurs in `e`, if `e` is made of symbols and
+/// numbers by addition, multiplication and powers.
+fn has_symbol(e: &Expr, symbols: &[Expr]) -> Option<bool> {
+    match e.cls() {
+        C::Symbol | C::Dummy => Some(symbols.contains(e)),
+        C::Add | C::Mul | C::Pow => {
+            let mut found = false;
+            for a in e.args() {
+                found |= has_symbol(a, symbols)?;
+            }
+            Some(found)
+        }
+        _ => e.is_Number().then_some(false),
     }
 }

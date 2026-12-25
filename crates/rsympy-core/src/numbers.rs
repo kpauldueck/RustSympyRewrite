@@ -5,11 +5,14 @@
 //! MRO. Each `*_add`/`*_mul`/... function here is one class's method, and
 //! falls through to its base class's the same way.
 
+use rsympy_num::HashMap;
+use std::cell::RefCell;
 use std::sync::LazyLock;
 
 use rsympy_mpf::{self as mlib, Mpf, Rnd};
 use rsympy_num::{Int, Rational};
 
+use crate::codegen::fnodes::{is_literal, plain_float};
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise, raise_mpf};
 use crate::expr::{Data, Expr};
@@ -49,7 +52,7 @@ pub mod s {
         HALF,
         Expr::make(
             C::Half,
-            Data::Rat(Rational::from_reduced(Int::ONE, Int::small(2))),
+            Data::Rat(Box::new(Rational::from_reduced(Int::ONE, Int::small(2)))),
             vec![]
         )
     );
@@ -104,6 +107,17 @@ pub mod s {
 // ---------------------------------------------------------------------------
 // construction
 
+/// The least Integer that is made only once.
+const LEAST_SMALL: i64 = -128;
+/// How many are.
+const SMALL_INTEGERS: usize = 1024;
+
+thread_local! {
+    /// The Integers from [`LEAST_SMALL`] on, each as soon as it is needed.
+    /// (All that is known of an Integer follows from its value.)
+    static SMALL: RefCell<Vec<Option<Expr>>> = const { RefCell::new(Vec::new()) };
+}
+
 impl Expr {
     /// `Integer(i)`.
     pub fn integer(i: impl Into<Int>) -> Expr {
@@ -114,6 +128,17 @@ impl Expr {
                 1 => return s::one(),
                 -1 => return s::negative_one(),
                 _ => {}
+            }
+            if let Ok(at) = usize::try_from(v.wrapping_sub(LEAST_SMALL))
+                && at < SMALL_INTEGERS
+            {
+                return SMALL.with_borrow_mut(|all| {
+                    if all.is_empty() {
+                        all.resize(SMALL_INTEGERS, None);
+                    }
+                    let new = || Expr::make(C::Integer, Data::Int(i), vec![]);
+                    all[at].get_or_insert_with(new).clone()
+                });
             }
         }
         Expr::make(C::Integer, Data::Int(i), vec![])
@@ -134,6 +159,9 @@ impl Expr {
 pub(crate) fn rational_new(p: Int, q: Int, gcd: Option<Int>) -> Expr {
     if q.is_zero() {
         if p.is_zero() {
+            if crate::ctx::divide_error() {
+                raise(ErrorKind::ValueError, "Indeterminate 0/0");
+            }
             return s::nan();
         }
         return s::complex_infinity();
@@ -155,7 +183,11 @@ pub(crate) fn from_coprime_ints(p: Int, q: Int) -> Expr {
     if p.is_one() && q == 2 {
         return s::half();
     }
-    Expr::make(C::Rational, Data::Rat(Rational::from_reduced(p, q)), vec![])
+    Expr::make(
+        C::Rational,
+        Data::Rat(Box::new(Rational::from_reduced(p, q))),
+        vec![],
+    )
 }
 
 fn int(e: &Expr) -> &Int {
@@ -175,7 +207,7 @@ pub(crate) fn mpf_norm(m: &Mpf, prec: i64) -> Mpf {
         }
         return m.clone();
     }
-    mlib::normalize(m.sign, m.man.clone(), m.exp, m.bc, prec, RND)
+    mlib::normalize(m.sign, m.man.clone(), m.exp.clone(), m.bc, prec, RND)
 }
 
 /// `Float._new(_mpf_, _prec, zero)`.
@@ -192,7 +224,11 @@ pub fn float_new(m: Mpf, prec: i64, zero: bool) -> Expr {
     if m == mlib::FNINF {
         return s::negative_infinity();
     }
-    Expr::make(C::Float, Data::Float(mpf_norm(&m, prec), prec), vec![])
+    Expr::make(
+        C::Float,
+        Data::Float(Box::new((mpf_norm(&m, prec), prec))),
+        vec![],
+    )
 }
 
 /// `_literal_float(s)`.
@@ -229,7 +265,7 @@ fn literal_float(s: &str) -> bool {
 
 /// `(value, number of coefficient digits)` of `decimal.Decimal(s)` as
 /// `_decimal_to_Rational_prec` computes them, for a literal float string.
-fn decimal_rational_prec(s: &str) -> (Expr, usize) {
+pub(crate) fn decimal_rational_prec(s: &str) -> (Expr, usize) {
     let s = s.replace('_', "");
     let (mant, exp) = match s.find('e') {
         Some(k) => (&s[..k], s[k + 1..].parse::<i64>().expect("valid exponent")),
@@ -281,21 +317,38 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
             ErrorKind::ValueError,
             "Both decimal and binary precision supplied. Supply only one. ",
         ),
-        (None, None) => {
-            let isint = !num.contains('.');
-            let (value, ndigits) = decimal_rational_prec(&num);
-            let mut dps = ndigits as i64;
-            if value.is_Integer() && isint {
-                dps = dps.max(int(&value).num_decimal_digits() as i64);
-            }
-            mlib::dps_to_prec(dps.max(15))
-        }
+        (None, None) => mlib::dps_to_prec(string_digits(&num).max(15)),
         (Some(d), None) => mlib::dps_to_prec(d),
         (None, Some(p)) => p,
     };
     let m = mlib::from_str(&num.replace('_', ""), precision, RND)
         .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
     float_new(m, precision, false)
+}
+
+/// How many decimal digits a number's string has, or the integer it is.
+fn string_digits(num: &str) -> i64 {
+    let isint = !num.contains('.');
+    let (value, ndigits) = decimal_rational_prec(num);
+    let dps = ndigits as i64;
+    if value.is_Integer() && isint {
+        // 12e3 is shorthand for int, not float
+        return dps.max(int(&value).num_decimal_digits() as i64);
+    }
+    dps
+}
+
+/// `Float(s, '')` for a string that is a finite number: the precision comes
+/// from its digits.
+pub(crate) fn float_from_str_counted(text: &str) -> Expr {
+    let num = text.trim().replace(' ', "_").to_lowercase();
+    let precision = mlib::dps_to_prec(string_digits(&num));
+    float_from_str(text, None, Some(precision))
+}
+
+/// `Float(x, precision=prec)` for a finite Python float other than 0.
+pub(crate) fn float_from_f64_prec(x: f64, prec: i64) -> Expr {
+    float_new(mlib::from_float(x, prec, RND), prec, false)
 }
 
 /// `Float(x)` for a Python float.
@@ -340,13 +393,41 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
     match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => mlib::from_int(int(e), prec, RND),
         C::Rational | C::Half => mlib::from_rational(&e.p(), &e.q(), prec, RND).expect("q > 0"),
-        C::Float => mpf_norm(e.as_float().expect("Float").0, prec),
+        C::Float | C::FortranLiteral | C::LiteralSp | C::LiteralDp => {
+            mpf_norm(e.as_float().expect("Float").0, prec)
+        }
         C::Infinity => mlib::FINF,
         C::NegativeInfinity => mlib::FNINF,
         C::NaN => mlib::FNAN,
-        C::Pi => mlib::mpf_pi(prec, RND),
-        C::Exp1 => mlib::mpf_e(prec, RND),
-        C::GoldenRatio => mlib::mpf_phi(prec, RND),
+        C::Pi => mlib::mpf_pi(prec, mlib::ROUND_FAST),
+        C::Exp1 => mlib::mpf_e(prec, mlib::ROUND_FAST),
+        C::GoldenRatio | C::EulerGamma | C::Catalan => {
+            // XXX track down why this has to be increased
+            let v = match e.cls() {
+                C::GoldenRatio => mlib::phi_fixed(prec + 10),
+                C::EulerGamma => mlib::euler_fixed(prec + 10),
+                _ => mlib::catalan_fixed(prec + 10),
+            };
+            mpf_norm(&mlib::from_man_exp(&v, -prec - 10, 0, RND), prec)
+        }
+        C::TribonacciConstant => {
+            // self._eval_evalf(prec)._mpf_:
+            // rv = self._eval_expand_func(function=True)._eval_evalf(prec + 4)
+            // Float(rv, precision=prec)
+            let cbrt = |sign: i64| {
+                let sqrt33 = pow(&Expr::integer(33), &s::half());
+                let x = crate::ops::add(
+                    &Expr::integer(19),
+                    &crate::ops::mul(&Expr::integer(3 * sign), &sqrt33),
+                );
+                pow(&x, &Expr::rational(1, 3))
+            };
+            let sum = crate::ops::add(&crate::ops::add(&s::one(), &cbrt(-1)), &cbrt(1));
+            let x = crate::ops::div(&sum, &Expr::integer(3));
+            let rv = crate::evalf::evalf_prec(&x, prec + 4);
+            as_mpf_val(&rv, prec)
+        }
+        C::HBar => mlib::from_float(crate::physics::quantum::constants::HBAR, prec, RND),
         _ => not_ported(format!("{}._as_mpf_val", e.class_name())),
     }
 }
@@ -465,6 +546,9 @@ fn number_truediv(a: &Expr, b: &Expr) -> Expr {
 
 /// `a + b` where `a` is a Number.
 pub(crate) fn add(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return add(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -528,6 +612,9 @@ fn rational_add(a: &Expr, b: &Expr) -> Expr {
 
 /// `a - b` where `a` is a Number.
 pub(crate) fn sub(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return sub(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -585,6 +672,9 @@ fn rational_sub(a: &Expr, b: &Expr) -> Expr {
 
 /// `a * b` where `a` is a Number.
 pub(crate) fn mul(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return mul(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -651,6 +741,9 @@ fn rational_mul(a: &Expr, b: &Expr) -> Expr {
 
 /// `a / b` where `a` is a Number.
 pub(crate) fn truediv(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return truediv(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne | C::Rational | C::Half => {
@@ -709,6 +802,12 @@ pub(crate) fn truediv(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a` for a Number or numeric singleton.
 pub(crate) fn neg(a: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        if a.is_zero() == Some(true) {
+            return a.clone();
+        }
+        return neg(&plain_float(a));
+    }
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => Expr::integer(-int(a)),
         C::Rational | C::Half => Expr::rational(-a.p(), a.q()),
@@ -751,6 +850,12 @@ pub(crate) fn infinity_eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Exp
 /// `abs(a)` for a Number or numeric singleton, `None` where SymPy falls
 /// back to `Abs(a)`.
 pub(crate) fn abs(a: &Expr) -> Option<Expr> {
+    if is_literal(a.cls()) {
+        if a.is_zero() == Some(true) {
+            return Some(a.clone());
+        }
+        return abs(&plain_float(a));
+    }
     Some(match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             if int(a).is_negative() {
@@ -774,6 +879,9 @@ pub(crate) fn abs(a: &Expr) -> Option<Expr> {
 /// `a % b` where `a` is a Number, `None` where SymPy falls back to
 /// `Mod(a, b)`.
 pub(crate) fn rem(a: &Expr, b: &Expr) -> Option<Expr> {
+    if is_literal(a.cls()) {
+        return rem(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne if ev && b.is_Integer() => {
@@ -828,8 +936,59 @@ fn float_mod(a: &Expr, b: &Expr) -> Option<Expr> {
     None
 }
 
+/// `Float.__rmod__(self, other)` under `evaluate`, for a Number `other`.
+pub(crate) fn float_rmod(f: &Expr, other: &Expr) -> Expr {
+    if other.is_Float() {
+        return float_mod(other, f).expect("Float % Float");
+    }
+    let (m, prec) = f.as_float().expect("Float");
+    let (rhs, prec) = as_mpf_op(other, prec);
+    let r = mlib::mpf_mod(&rhs, m, prec, RND).unwrap_or_else(|e| raise_mpf(e));
+    float_new(r, prec, true)
+}
+
+/// `Number.__divmod__(self, other)[0]` for an Integer `self` and a Number
+/// `other` that is not one, which is what `self // other` means.
+pub(crate) fn integer_floordiv(a: &Expr, b: &Expr) -> Expr {
+    if b.is_cls(C::NaN) {
+        return s::nan();
+    }
+    if matches!(b.cls(), C::Infinity | C::NegativeInfinity) {
+        let i = int(a);
+        let same = i.is_zero() || i.is_negative() == b.is_cls(C::NegativeInfinity);
+        return Expr::integer(if same { 0 } else { -1 });
+    }
+    let exact = if b.is_Float() {
+        float_to_rational(b)
+    } else {
+        b.clone()
+    };
+    if exact.p().is_zero() {
+        raise(ErrorKind::ZeroDivisionError, "modulo by zero");
+    }
+    if !evaluate() {
+        not_ported("Integer // Number without evaluation");
+    }
+    let rat = truediv(a, &exact);
+    let mut w = number_int(&rat).expect("int of a Rational");
+    if rat.p().is_negative() {
+        w = w - Int::ONE;
+    }
+    let r = sub(a, &mul(b, &Expr::integer(w.clone())));
+    if number_eq(&r, &float_of_number(b, 53)) {
+        w = w + Int::ONE;
+    }
+    Expr::integer(w)
+}
+
+/// The bits of a shift, or "not ported" where Python would run out of memory.
+fn size(n: &Int) -> u64 {
+    let bits = n.as_u64().filter(|n| *n <= 1 << 36);
+    bits.unwrap_or_else(|| not_ported("an int of more than 8 GB"))
+}
+
 /// `Rational(f)` for a Float: its exact value (`_as_integer_ratio`).
-pub(crate) fn float_to_rational(f: &Expr) -> Expr {
+pub fn float_to_rational(f: &Expr) -> Expr {
     let (m, _) = f.as_float().expect("Float");
     let mut p = if m.sign == 1 {
         -m.man.clone()
@@ -837,9 +996,9 @@ pub(crate) fn float_to_rational(f: &Expr) -> Expr {
         m.man.clone()
     };
     let q = if m.exp < 0 {
-        Int::ONE << (-m.exp) as u64
+        Int::ONE << size(&-&m.exp)
     } else {
-        p = p << m.exp as u64;
+        p = p << size(&m.exp);
         Int::ONE
     };
     Expr::rational(p, q)
@@ -851,6 +1010,12 @@ pub(crate) fn float_to_rational(f: &Expr) -> Expr {
 /// `base._eval_power(expt)` for numeric bases. `None` leaves an
 /// unevaluated `Pow`.
 pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
+    if is_literal(base.cls()) {
+        return eval_power(&plain_float(base), expt);
+    }
+    if is_literal(expt.cls()) {
+        return eval_power(base, &plain_float(expt));
+    }
     match base.cls() {
         C::Zero => zero_eval_power(expt),
         C::One => Some(base.clone()),
@@ -865,7 +1030,7 @@ pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         C::ImaginaryUnit => imaginary_unit_eval_power(expt),
         C::Exp1 => {
             if ctx::exp_is_pow() {
-                not_ported("Exp1._eval_power_exp_is_pow");
+                return crate::functions::exponential::eval_power_exp_is_pow(expt);
             }
             Some(crate::functions::exp(expt))
         }
@@ -879,6 +1044,93 @@ fn pow(b: &Expr, e: &Expr) -> Expr {
 
 fn pow_uneval(b: &Expr, e: &Expr) -> Expr {
     crate::power::pow_with(b, e, false)
+}
+
+/// `Exp1._eval_power_exp_is_pow`.
+fn exp1_eval_power_exp_is_pow(arg: &Expr) -> Option<Expr> {
+    use crate::mul::mul;
+    use crate::ops;
+    let i = s::imaginary_unit();
+    if arg.is_cls(C::Infinity) {
+        return Some(s::infinity());
+    }
+    if arg.is_cls(C::NegativeInfinity) {
+        return Some(s::zero());
+    }
+    if arg.is_cls(C::Log) {
+        return Some(arg.arg(0).clone());
+    }
+    if !arg.is_Add() {
+        let ioo = ops::mul(&i, &s::infinity());
+        if *arg == ioo || *arg == ops::neg(&ioo) {
+            return Some(s::nan());
+        }
+        let two = Expr::integer(2);
+        let coeff = arg.coeff(&ops::mul(&s::pi(), &i), 1, false);
+        if coeff.truthy() {
+            if ops::mul(&two, &coeff).is_integer() == Some(true) {
+                if coeff.is_even() == Some(true) {
+                    return Some(s::one());
+                } else if coeff.is_odd() == Some(true) {
+                    return Some(s::negative_one());
+                } else if ops::add(&coeff, &s::half()).is_even() == Some(true) {
+                    return Some(ops::neg(&i));
+                } else if ops::add(&coeff, &s::half()).is_odd() == Some(true) {
+                    return Some(i);
+                }
+            } else if coeff.is_Rational() {
+                let mut ncoeff = ops::rem(&coeff, &two); // restrict to [0, 2pi)
+                if crate::exprtools::py_gt(&ncoeff, &s::one()) {
+                    // restrict to (-pi, pi]
+                    ncoeff = ops::sub(&ncoeff, &two);
+                }
+                if ncoeff != coeff {
+                    let e = ops::mul(&ops::mul(&ncoeff, &s::pi()), &i);
+                    return Some(pow(&s::exp1(), &e));
+                }
+            }
+        }
+
+        // look for a single log factor
+        let (coeff, terms) = arg.as_coeff_Mul(false);
+        // but it can't be multiplied by oo
+        if matches!(coeff.cls(), C::Infinity | C::NegativeInfinity) {
+            return None;
+        }
+        let mut coeffs = vec![coeff];
+        let mut log_term: Option<Expr> = None;
+        for term in terms.mul_args() {
+            if term.is_cls(C::Log) {
+                if log_term.is_some() {
+                    return None;
+                }
+                log_term = Some(term.arg(0).clone());
+            } else if term.is_comparable() {
+                coeffs.push(term.clone());
+            } else {
+                return None;
+            }
+        }
+        return log_term.filter(Expr::truthy).map(|l| pow(&l, &mul(coeffs)));
+    }
+    let mut out = Vec::new();
+    let mut add = Vec::new();
+    let mut argchanged = false;
+    for a in arg.args() {
+        if a.is_cls(C::One) {
+            add.push(a.clone());
+            continue;
+        }
+        let newa = pow(&s::exp1(), a);
+        if newa.is_cls(C::Pow) && newa.arg(0).is_cls(C::Exp1) {
+            argchanged |= newa.arg(1) != a;
+            add.push(newa.arg(1).clone());
+        } else {
+            out.push(newa);
+        }
+    }
+    (!out.is_empty() || argchanged)
+        .then(|| ops::mul(&mul(out), &pow_uneval(&s::exp1(), &crate::add::add(add))))
 }
 
 /// `Zero._eval_power`.
@@ -1007,6 +1259,53 @@ fn rational_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     None
 }
 
+thread_local! {
+    /// The answers of [`power_factors`] for large numbers.
+    static POWER_FACTORS: RefCell<HashMap<Int, Vec<(Int, Int)>>> = RefCell::new(HashMap::default());
+}
+
+/// Forgets the factors that powers of integers have needed.
+pub(crate) fn clear_power_factors() {
+    POWER_FACTORS.with(|m| m.borrow_mut().clear());
+}
+
+/// `Integer._eval_power`'s factors of a positive integer: `perfect_power(b)`
+/// or `Integer(b).factors(limit=2**15)`. SymPy caches the power, so the
+/// factors of a large number are found once.
+fn power_factors(b_pos: &Int) -> Vec<(Int, Int)> {
+    let large = b_pos.as_u64().is_none_or(|n| n >> 32 != 0);
+    if large && let Some(v) = POWER_FACTORS.with(|m| m.borrow().get(b_pos).cloned()) {
+        return v;
+    }
+    let factors = ctx::with_nt(|nt| match rsympy_ntheory::perfect_power(nt, b_pos) {
+        Some((b, e)) => vec![(b, Int::from(e))],
+        None => {
+            let opts = rsympy_ntheory::FactorOpts {
+                limit: Some(Int::small(1 << 15)),
+                use_trial: true,
+                use_rho: false,
+                use_pm1: false,
+                use_ecm: true,
+                verbose: false,
+            };
+            rsympy_ntheory::factorint(nt, b_pos, &opts)
+                .iter()
+                .map(|(k, v)| (k.clone(), Int::from(v)))
+                .collect()
+        }
+    });
+    if large {
+        POWER_FACTORS.with(|m| {
+            let mut m = m.borrow_mut();
+            if m.len() >= 1000 {
+                m.clear();
+            }
+            m.insert(b_pos.clone(), factors.clone());
+        });
+    }
+    factors
+}
+
 /// `Integer._eval_power`.
 fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     let p = int(base);
@@ -1044,9 +1343,12 @@ fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(pow(&rational_new(Int::ONE, p.clone(), Some(Int::ONE)), &ne));
     }
     let (ep, eq) = (expt.p(), expt.q());
-    let eq_u = eq.as_u64().unwrap_or_else(|| not_ported("huge root"));
-    let (x, exact) = rsympy_ntheory::integer_nthroot(&p.abs(), eq_u)
-        .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
+    let (x, exact) = match eq.as_u64() {
+        Some(q) => rsympy_ntheory::integer_nthroot(&p.abs(), q)
+            .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string())),
+        // (more than the bits of any integer)
+        None => (Int::ONE, p.abs().is_one()),
+    };
     if exact {
         let k = ep
             .abs()
@@ -1059,23 +1361,7 @@ fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(result);
     }
     let b_pos = p.abs();
-    let dict: Vec<(Int, Int)> =
-        ctx::with_nt(|nt| match rsympy_ntheory::perfect_power(nt, &b_pos) {
-            Some((b, e)) => vec![(b, Int::from(e))],
-            None => {
-                let opts = rsympy_ntheory::FactorOpts {
-                    limit: Some(Int::small(1 << 15)),
-                    use_trial: true,
-                    use_rho: false,
-                    use_pm1: false,
-                    use_ecm: true,
-                };
-                rsympy_ntheory::factorint(nt, &b_pos, &opts)
-                    .iter()
-                    .map(|(k, v)| (k.clone(), Int::from(v)))
-                    .collect()
-            }
-        });
+    let dict = power_factors(&b_pos);
     let mut out_int = Int::ONE;
     let mut out_rad = s::one();
     let mut sqr_int = Int::ONE;
@@ -1154,7 +1440,17 @@ fn float_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
             let b = float_eval_power(&neg(base), expt)?;
             return Some(crate::ops::mul(&a, &b));
         }
-        not_ported("mpf_pow for a non-integer Float power");
+        let (y, prec) = as_mpf_op(expt, prec);
+        return Some(match mlib::mpf_pow(m, &y, prec, RND) {
+            Ok(y) => float_new(y, prec, true),
+            Err(mlib::MpfError::ComplexResult(_)) => {
+                let z = mlib::mpc_pow(&(m.clone(), mlib::FZERO), &(y, mlib::FZERO), prec, RND);
+                let (re, im) = z.unwrap_or_else(|e| raise_mpf(e));
+                let im = crate::ops::mul(&float_new(im, prec, true), &s::imaginary_unit());
+                crate::ops::add(&float_new(re, prec, true), &im)
+            }
+            Err(e) => raise_mpf(e),
+        });
     }
     None
 }
@@ -1171,7 +1467,17 @@ fn infinity_eval_power(expt: &Expr) -> Option<Expr> {
         return Some(s::nan());
     }
     if expt.is_extended_real() == Some(false) && expt.is_number() {
-        not_ported("oo ** complex");
+        let expt_real = crate::functions::re(expt);
+        if expt_real.is_positive() == Some(true) {
+            return Some(s::complex_infinity());
+        }
+        if expt_real.is_negative() == Some(true) {
+            return Some(s::zero());
+        }
+        if expt_real.is_zero() == Some(true) {
+            return Some(s::nan());
+        }
+        return Some(pow(&s::infinity(), &crate::evalf::evalf(expt, 15)));
     }
     None
 }
@@ -1354,6 +1660,9 @@ pub fn number_eq(a: &Expr, b: &Expr) -> bool {
 
 /// `a.__eq__(b)` for two Numbers.
 fn number_eq_method(a: &Expr, b: &Expr) -> bool {
+    if is_literal(a.cls()) {
+        return number_eq_method(&plain_float(a), b);
+    }
     match a.cls() {
         // Integer.__eq__
         C::Integer | C::Zero | C::One | C::NegativeOne if b.is_Integer() => int(a) == int(b),
@@ -1406,6 +1715,9 @@ pub fn number_float(n: &Expr) -> f64 {
 /// (`Integer`, `Rational`, `Float` and the `NumberSymbol`s); `None` for
 /// any other class (`Expr.__int__` applies).
 pub(crate) fn number_int(n: &Expr) -> Option<Int> {
+    if is_literal(n.cls()) {
+        return number_int(&plain_float(n));
+    }
     Some(match n.cls() {
         // Integer.__int__
         C::Integer | C::Zero | C::One | C::NegativeOne => int(n).clone(),
@@ -1436,11 +1748,11 @@ pub(crate) fn number_int(n: &Expr) -> Option<Int> {
 
 /// Python's `x == y` for two SymPy objects: the Numbers' `__eq__`
 /// between two Numbers, `Basic.__eq__` (structural equality) otherwise.
-pub(crate) fn py_eq(x: &Expr, y: &Expr) -> bool {
+pub fn py_eq(x: &Expr, y: &Expr) -> bool {
     if x.is_Number() && y.is_Number() {
         number_eq(x, y)
     } else {
-        x == y
+        x == y || crate::polys::rootoftools::same_sums(x, y)
     }
 }
 
@@ -1468,11 +1780,7 @@ pub fn number_gcd(a: &Expr, b: &Expr) -> Expr {
         }
         return Expr::rational(igcd(&a.p(), &b.p()), a.q().lcm(&b.q()));
     }
-    not_ported(format!(
-        "Number.gcd (the polys gcd) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::exprtools::polys_gcd(a, b)
 }
 
 /// `self.lcm(other)` for a Number `self`: `Rational.lcm`, or `Number.lcm`
@@ -1488,11 +1796,9 @@ pub fn number_lcm(a: &Expr, b: &Expr) -> Expr {
         });
         return Expr::rational(&p * &b.p(), igcd(&a.q(), &b.q()));
     }
-    not_ported(format!(
-        "Number.lcm (the polys lcm) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::polys::polytools::lcm(a, b, &Default::default())
+        .0
+        .as_expr()
 }
 
 /// `equal_valued(x, y)`: `x == y`, except that a Float equals a Rational
@@ -1520,28 +1826,28 @@ pub fn equal_valued(x: &Expr, y: &Expr) -> bool {
     } else {
         m.man.clone()
     };
-    let exp = m.exp;
-    if exp == 0 {
+    let exp = &m.exp;
+    if exp.is_zero() {
         // y odd integer
         q.is_one() && man == p
-    } else if exp > 0 {
+    } else if exp.is_positive() {
         // y even integer
         if !q.is_one() {
             return false;
         }
-        if p.bit_length() != man.bit_length() + exp as u64 {
+        if Int::from(p.bit_length()) != exp + &Int::from(man.bit_length()) {
             return false;
         }
-        (&man << exp as u64) == p
+        (&man << size(exp)) == p
     } else {
         // y non-integer. Need p == man and q == 2**-exp
         if p != man {
             return false;
         }
-        let neg_exp = exp.unsigned_abs();
-        if q.bit_length() - 1 != neg_exp {
+        let neg_exp = -exp;
+        if Int::from(q.bit_length() - 1) != neg_exp {
             return false;
         }
-        (Int::ONE << neg_exp) == q
+        (Int::ONE << size(&neg_exp)) == q
     }
 }

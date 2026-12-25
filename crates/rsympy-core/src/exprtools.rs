@@ -123,6 +123,8 @@ pub(crate) fn py_ge(a: &Expr, b: &Expr) -> bool {
 pub enum Exponent {
     /// A Python `int`.
     Int(Int),
+    /// A Python `float`.
+    Float(f64),
     /// A SymPy object.
     Expr(Expr),
 }
@@ -137,6 +139,7 @@ impl Exponent {
     pub fn to_expr(&self) -> Expr {
         match self {
             Exponent::Int(i) => Expr::integer(i.clone()),
+            Exponent::Float(x) => crate::numbers::float_from_f64(*x),
             Exponent::Expr(e) => e.clone(),
         }
     }
@@ -144,7 +147,7 @@ impl Exponent {
     /// `_isnumber(self)`: a Python int or a SymPy Number.
     pub fn is_number(&self) -> bool {
         match self {
-            Exponent::Int(_) => true,
+            Exponent::Int(_) | Exponent::Float(_) => true,
             Exponent::Expr(e) => e.is_Number(),
         }
     }
@@ -153,6 +156,7 @@ impl Exponent {
     pub fn truthy(&self) -> bool {
         match self {
             Exponent::Int(i) => !i.is_zero(),
+            Exponent::Float(x) => *x != 0.0,
             Exponent::Expr(e) => e.truthy(),
         }
     }
@@ -166,6 +170,8 @@ impl Exponent {
                 e.is_Integer() && e.p() == *i
             }
             (Exponent::Expr(a), Exponent::Expr(b)) => a == b,
+            (Exponent::Float(a), Exponent::Float(b)) => a == b,
+            _ => crate::numbers::py_eq(&self.to_expr(), &other.to_expr()),
         }
     }
 
@@ -174,6 +180,10 @@ impl Exponent {
     pub fn add(&self, other: &Exponent) -> Exponent {
         match (self, other) {
             (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a + b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a + b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
             _ => Exponent::Expr(ops::add(&self.to_expr(), &other.to_expr())),
         }
     }
@@ -182,6 +192,10 @@ impl Exponent {
     pub fn sub(&self, other: &Exponent) -> Exponent {
         match (self, other) {
             (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a - b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a - b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
             _ => Exponent::Expr(ops::sub(&self.to_expr(), &other.to_expr())),
         }
     }
@@ -190,7 +204,20 @@ impl Exponent {
     pub fn neg(&self) -> Exponent {
         match self {
             Exponent::Int(a) => Exponent::Int(-a),
+            Exponent::Float(a) => Exponent::Float(-a),
             Exponent::Expr(e) => Exponent::Expr(ops::neg(e)),
+        }
+    }
+
+    /// `self * other`.
+    pub fn mul(&self, other: &Exponent) -> Exponent {
+        match (self, other) {
+            (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a * b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a * b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
+            _ => Exponent::Expr(ops::mul(&self.to_expr(), &other.to_expr())),
         }
     }
 
@@ -198,6 +225,7 @@ impl Exponent {
     pub fn mul_int(&self, n: &Int) -> Exponent {
         match self {
             Exponent::Int(a) => Exponent::Int(a * n),
+            Exponent::Float(_) => int_and_float(),
             Exponent::Expr(e) => Exponent::Expr(ops::mul(e, &Expr::integer(n.clone()))),
         }
     }
@@ -238,6 +266,7 @@ impl Exponent {
     fn extract_additively(&self, c: &Exponent) -> Option<Expr> {
         match self {
             Exponent::Int(_) => int_has_no("extract_additively"),
+            Exponent::Float(_) => not_ported("a float exponent in extract_additively"),
             Exponent::Expr(e) => e.extract_additively(&c.to_expr()),
         }
     }
@@ -247,9 +276,14 @@ impl Exponent {
     fn as_coeff_Add(&self) -> (Expr, Expr) {
         match self {
             Exponent::Int(_) => int_has_no("as_coeff_Add"),
+            Exponent::Float(_) => not_ported("a float exponent in as_coeff_Add"),
             Exponent::Expr(e) => e.as_coeff_Add(false),
         }
     }
+}
+
+fn int_and_float() -> ! {
+    not_ported("arithmetic of an int and a float exponent")
 }
 
 fn int_has_no(attr: &str) -> ! {
@@ -326,6 +360,7 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
     }
 
     // univariate polynomial
+    let dummy = |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
     let free = e.free_symbols();
     if free.len() == 1 {
         if via::is_polynomial(e) {
@@ -337,10 +372,8 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
             {
                 x0 = Some(s::zero());
             }
-            if x0.is_some() {
-                not_ported(
-                    "_monotonic_sign of a univariate polynomial (needs diff and real_roots)",
-                );
+            if let Some(x0) = x0 {
+                return monotonic_sign_univariate(e, x, &x0);
             }
         } else {
             let (n, d) = e.as_numer_denom();
@@ -354,9 +387,6 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
                 && (den.is_positive() == Some(true) || den.is_negative() == Some(true))
             {
                 let v = ops::mul(&n, &den);
-                let dummy = |name: &str, fact: Fact| {
-                    Some(crate::symbol::dummy(Some(name), &[(fact, true)]))
-                };
                 if v.is_positive() == Some(true) {
                     return dummy("pos", Fact::Positive);
                 } else if v.is_nonnegative() == Some(true) {
@@ -433,6 +463,61 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
         }
         if v.is_nonpositive() == Some(true) && rv.is_negative() == Some(true) {
             return Some(via::subs(&rv, &eps(), &s::zero()));
+        }
+    }
+    None
+}
+
+/// The branch of `_monotonic_sign` for a polynomial in the one Symbol `x`,
+/// whose own value closest to 0 is `x0`.
+fn monotonic_sign_univariate(e: &Expr, x: &Expr, x0: &Expr) -> Option<Expr> {
+    use crate::univariate::{RootSides, root_sides};
+    let yes = |v: Option<bool>| v == Some(true);
+    let dummy = |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
+    let d = e.diff(x);
+    let sides = if d.is_number() {
+        // no roots
+        RootSides {
+            none_above: true,
+            none_below: true,
+        }
+    } else {
+        root_sides(&d, x, x0)
+    };
+    let y = via::subs(e, x, x0);
+    if yes(x.is_nonnegative()) && sides.none_above {
+        if yes(y.is_nonnegative()) && yes(d.is_positive()) {
+            if !y.truthy() {
+                return dummy("nneg", Fact::Nonnegative);
+            } else if yes(y.is_positive()) {
+                return Some(y);
+            } else {
+                return dummy("pos", Fact::Positive);
+            }
+        }
+        if yes(y.is_nonpositive()) && yes(d.is_negative()) {
+            if !y.truthy() {
+                return dummy("npos", Fact::Nonpositive);
+            } else if yes(y.is_negative()) {
+                return Some(y);
+            } else {
+                return dummy("neg", Fact::Negative);
+            }
+        }
+    } else if yes(x.is_nonpositive()) && sides.none_below {
+        if yes(y.is_nonnegative()) && yes(d.is_negative()) {
+            return if y.truthy() {
+                dummy("pos", Fact::Positive)
+            } else {
+                dummy("nneg", Fact::Nonnegative)
+            };
+        }
+        if yes(y.is_nonpositive()) && yes(d.is_positive()) {
+            return if y.truthy() {
+                dummy("neg", Fact::Negative)
+            } else {
+                dummy("npos", Fact::Nonpositive)
+            };
         }
     }
     None
@@ -522,10 +607,52 @@ fn one_exp() -> Exponent {
     Exponent::Expr(s::one())
 }
 
+/// How `Factors(e)` fails for a `Basic` with args that is not an Expr: it
+/// is copied and used like a dict. A Tuple can be iterated and indexed, so
+/// one that holds 1, -1 or I gets as far as popping an item.
+fn non_expr_error(e: &Expr) -> ! {
+    if e.class_name() == "Dict" {
+        not_ported("Factors of a Dict");
+    }
+    if e.is_cls(C::Tuple) {
+        for k in e.args() {
+            if k.is_cls(C::ImaginaryUnit) {
+                raise(
+                    ErrorKind::TypeError,
+                    "tuple indices must be integers or slices",
+                );
+            }
+            let index = if k.is_cls(C::One) {
+                1
+            } else if k.is_cls(C::NegativeOne) {
+                e.args().len() - 1
+            } else {
+                continue;
+            };
+            match e.args().get(index) {
+                None => raise(ErrorKind::IndexError, "tuple index out of range"),
+                Some(v) if v.is_Number() => raise(
+                    ErrorKind::AttributeError,
+                    "'Tuple' object has no attribute 'pop'",
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+    raise(ErrorKind::TypeError, "expecting Expr or dictionary")
+}
+
+/// Whether sorting `e` among other expressions can raise: a nan (which
+/// does not compare) or an object that is not an Expr (which an Add or a
+/// Mul cannot order) somewhere in it.
+fn sorting_can_fail(e: &Expr) -> bool {
+    e.is_cls(C::NaN) || !e.is_a(Tag::Expr) || e.args().iter().any(sorting_can_fail)
+}
+
 /// `del d[k]`.
 fn del(d: &mut PyDict<Expr, Exponent>, k: &Expr) {
     if d.remove(k).is_none() {
-        raise(ErrorKind::KeyError, format!("{k:?}"));
+        raise(ErrorKind::KeyError, format!("{k}"));
     }
 }
 
@@ -533,7 +660,7 @@ fn del(d: &mut PyDict<Expr, Exponent>, k: &Expr) {
 fn getitem(d: &PyDict<Expr, Exponent>, k: &Expr) -> Exponent {
     d.get(k)
         .cloned()
-        .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{k:?}")))
+        .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{k}")))
 }
 
 impl Factors {
@@ -587,7 +714,7 @@ impl Factors {
                 } else {
                     raise(
                         ErrorKind::ValueError,
-                        format!("Expected Float|Rational|Integer, not {n:?}"),
+                        format!("Expected Float|Rational|Integer, not {n}"),
                     );
                 }
             }
@@ -605,8 +732,7 @@ impl Factors {
             };
         }
         if !factors.is_a(Tag::Expr) {
-            // `factors.copy()` (Basic.copy) and then indexing it as a dict
-            not_ported("Factors of a non-Expr Basic with args");
+            non_expr_error(factors);
         }
         let (mut c, nc) = factors.args_cnc(true);
         let i = c.iter().filter(|a| a.is_cls(C::ImaginaryUnit)).count();
@@ -654,13 +780,40 @@ impl Factors {
     /// `defaultdict(int)`): a copy, with numeric powers of -1, 1 and I
     /// made canonical.
     pub fn from_dict(d: &PyDict<Expr, Exponent>, defaultdict: bool) -> Factors {
+        Factors::from_dict_with(d, defaultdict, &[])
+    }
+
+    /// The same if the keys `units` were Python floats equal to 1 or -1,
+    /// which count as those.
+    pub fn from_dict_with(
+        d: &PyDict<Expr, Exponent>,
+        defaultdict: bool,
+        units: &[Expr],
+    ) -> Factors {
         let mut factors = d.clone();
+
+        // `factors in (None, S.One)` compares the dict with 1, which
+        // sympifies it: `Dict(factors)` sorts the items, and that can fail.
+        if factors.len() > 1
+            && factors
+                .iter()
+                .any(|(k, v)| sorting_can_fail(k) || sorting_can_fail(&v.to_expr()))
+        {
+            crate::compare::ordered(
+                factors
+                    .iter()
+                    .map(|(k, v)| crate::construct::raw(C::Tuple, vec![k.clone(), v.to_expr()]))
+                    .collect(),
+            );
+        }
 
         // tidy up -/+1 and I exponents if Rational
 
         let handle: Vec<Expr> = factors
             .keys()
-            .filter(|k| k.is_cls(C::ImaginaryUnit) || k.is_cls(C::NegativeOne) || k.is_cls(C::One))
+            .filter(|k| {
+                matches!(k.cls(), C::ImaginaryUnit | C::NegativeOne | C::One) || units.contains(k)
+            })
             .cloned()
             .collect();
         if !handle.is_empty() {
@@ -700,7 +853,7 @@ impl Factors {
                     } else {
                         raise(
                             ErrorKind::ValueError,
-                            format!("unexpected factor in i1: {a:?}"),
+                            format!("unexpected factor in i1: {a}"),
                         );
                     }
                 }
@@ -997,7 +1150,7 @@ impl Factors {
         }
         raise(
             ErrorKind::ValueError,
-            format!("expected non-negative integer, got {other:?}"),
+            format!("expected non-negative integer, got {other}"),
         )
     }
 
@@ -1005,7 +1158,7 @@ impl Factors {
     pub fn pow_expr(&self, other: &Expr) -> Factors {
         raise(
             ErrorKind::ValueError,
-            format!("expected non-negative integer, got {other:?}"),
+            format!("expected non-negative integer, got {other}"),
         )
     }
 
@@ -1438,7 +1591,14 @@ pub fn gcd_terms(e: &Expr, isprimitive: bool, clear: bool, fraction: bool) -> Ex
         gcd_terms(a, isprimitive, clear, fraction)
     }
 
-    // (SymPy's Dict, which gets its values handled, is not ported)
+    if e.is_cls(C::Dict) {
+        // Dict(*[(k, handle(v)) for k, v in terms.args])
+        let item = |i: &Expr| {
+            let v = handle(i.arg(1), isprimitive, clear, fraction);
+            i.func(vec![i.arg(0).clone(), v])
+        };
+        return e.func(e.args().iter().map(item).collect());
+    }
     e.func(
         e.args()
             .iter()
@@ -1522,7 +1682,7 @@ impl FactorTerms {
             return expr.func(newargs);
         }
 
-        if expr.is_cls(C::Sum) || expr.is_cls(C::Integral) {
+        if expr.is_cls(C::Sum) || expr.is_integral() {
             return self.factor_sum_int(expr);
         }
 
@@ -1553,7 +1713,13 @@ impl FactorTerms {
             p = crate::add::from_args(list_args, None);
             p = via::xreplace(&gcd_terms(&p, true, self.clear, self.fraction), &special);
         } else if !p.args().is_empty() {
-            p = p.func(p.args().iter().map(|a| self.run(a)).collect());
+            let args: Vec<Expr> = p.args().iter().map(|a| self.run(a)).collect();
+            // (SymPy's cache of Mul finds the old `p` again, with all that it
+            // has besides its args: a Quantity made with is_prefixed=True)
+            let new = p.func(args);
+            if new != p {
+                p = new;
+            }
         }
         keep_coeff(&cont, &p, self.clear, self.sign)
     }
@@ -1641,7 +1807,7 @@ pub fn mask_nc(eq: &Expr, name: Option<&str>) -> (Expr, Vec<(Expr, Expr)>, Vec<E
     let mut nc_syms: Vec<Expr> = Vec::new();
     // (`rep` is still empty during the traversal, so no subtree is skipped
     // for matching one of its keys, and the order of the traversal does not
-    // matter for the sets it fills)
+    // matter for the sets it fills; but sorting the args can raise)
     fn visit(a: &Expr, nc_obj: &mut Vec<Expr>, nc_syms: &mut Vec<Expr>) {
         if a.is_commutative() != Some(true) {
             if a.is_symbol() {
@@ -1655,6 +1821,10 @@ pub fn mask_nc(eq: &Expr, name: Option<&str>) -> (Expr, Vec<(Expr, Expr)>, Vec<E
                 }
                 return;
             }
+        }
+        if a.args().iter().any(sorting_can_fail) {
+            let key = |e: &Expr| crate::compare::default_sort_key(e, None);
+            crate::compare::ordered_with(a.args().to_vec(), &[&key], false);
         }
         for b in a.args() {
             visit(b, nc_obj, nc_syms);
@@ -1701,7 +1871,215 @@ pub fn factor_nc(e: &Expr) -> Expr {
     if !e.is_Add() {
         return e.func(e.args().iter().map(factor_nc).collect());
     }
-    not_ported("factor_nc of an Add (needs expand_power_exp and the polys gcd and factor)")
+    let expr = e.func(
+        e.args()
+            .iter()
+            .map(|i| crate::expand::expand_power_exp(i, true))
+            .collect(),
+    );
+    let (expr, rep, nc_symbols) = mask_nc(&expr, None);
+    if !rep.is_empty() {
+        return via::subs_dict(&crate::polys::polytools::factor(&expr), &rep);
+    }
+    let make_args = |x: &Expr, is: bool| {
+        if is {
+            x.args().to_vec()
+        } else {
+            vec![x.clone()]
+        }
+    };
+    let mut args: Vec<(Vec<Expr>, Vec<Expr>)> = make_args(&expr, expr.is_Add())
+        .iter()
+        .map(|a| a.args_cnc(true))
+        .collect();
+    let one = s::one();
+    let product = |v: &[Expr]| crate::mul::mul(v.to_vec());
+    let raw = |v: &[Expr]| crate::mul::from_args(v.to_vec(), None);
+    let (mut c, mut g, mut l, mut r) = (one.clone(), one.clone(), one.clone(), one.clone());
+    let mut hit = false;
+    // find any commutative gcd term
+    for (i, a) in args.iter().enumerate() {
+        c = if i == 0 {
+            raw(&a.0)
+        } else if a.0.is_empty() {
+            one.clone()
+        } else {
+            polys_gcd(&c, &raw(&a.0))
+        };
+    }
+    if c != one {
+        hit = true;
+        (c, g) = c.as_coeff_Mul(false);
+        if g != one {
+            for (cc, _) in &mut args {
+                let q = ops::div(&raw(cc), &g);
+                *cc = make_args(&q, q.is_Mul());
+            }
+        }
+        for (cc, _) in &mut args {
+            match cc.first_mut() {
+                Some(first) => *first = ops::div(first, &c),
+                None => *cc = vec![ops::div(&one, &c)],
+            }
+        }
+    }
+    // the power of one base that every term has at its start (end)
+    let common_power = |args: &[(Vec<Expr>, Vec<Expr>)], at: End| -> Option<(Expr, Expr)> {
+        let (b, mut e) = at.of(&args[0].1)?.as_base_exp();
+        if !e.is_Integer() {
+            return None;
+        }
+        for t in args {
+            let (bt, et) = at.of(&t.1)?.as_base_exp();
+            if !(et.is_Integer() && bt == b) {
+                return None;
+            }
+            if et.p() < e.p() {
+                e = et;
+            }
+        }
+        Some((ops::pow(&b, &e), ops::pow(&b, &ops::neg(&e))))
+    };
+    // find any noncommutative common prefix
+    let shared = |args: &[(Vec<Expr>, Vec<Expr>)], at: End| {
+        let mut n = args[0].1.clone();
+        for (_, a) in &args[1..] {
+            let len = match at {
+                End::First => n.iter().zip(a).take_while(|(x, y)| x == y).count(),
+                End::Last => (n.iter().rev().zip(a.iter().rev()))
+                    .take_while(|(x, y)| x == y)
+                    .count(),
+            };
+            match at {
+                End::First => n.truncate(len),
+                End::Last => drop(n.drain(..n.len() - len)),
+            }
+        }
+        n
+    };
+    let n = shared(&args, End::First);
+    if !n.is_empty() {
+        hit = true;
+        l = product(&n);
+        for (_, nc) in &mut args {
+            nc.drain(..n.len());
+        }
+    } else if let Some((power, inverse)) = common_power(&args, End::First) {
+        hit = true;
+        l = power;
+        for (_, nc) in &mut args {
+            nc[0] = ops::mul(&inverse, &nc[0]);
+        }
+    }
+    // find any noncommutative common suffix
+    let n = shared(&args, End::Last);
+    if !n.is_empty() {
+        hit = true;
+        r = product(&n);
+        for (_, nc) in &mut args {
+            nc.truncate(nc.len() - n.len());
+        }
+    } else if let Some((power, inverse)) = common_power(&args, End::Last) {
+        hit = true;
+        r = power;
+        for (_, nc) in &mut args {
+            let last = nc.last_mut().expect("a factor");
+            *last = ops::mul(last, &inverse);
+        }
+    }
+    let mid = if hit {
+        crate::add::add(
+            args.iter()
+                .map(|(cc, nc)| ops::mul(&product(cc), &product(nc)))
+                .collect(),
+        )
+    } else {
+        expr.clone()
+    };
+
+    // sort the symbols so the Dummys would appear in the same
+    // order as the original symbols
+    let mut sorted = nc_symbols;
+    crate::compare::sorted_default(&mut sorted);
+    let rep1: Vec<(Expr, Expr)> = sorted
+        .into_iter()
+        .map(|n| (n, crate::symbol::dummy(None, &[])))
+        .collect();
+    let unrep1: Vec<(Expr, Expr)> = rep1.iter().rev().cloned().map(|(k, v)| (v, k)).collect();
+    let (new_mid, r2, _) = mask_nc(&via::subs_list(&mid, &rep1), None);
+    let new_mid = crate::powsimp::powsimp(
+        &crate::polys::polytools::factor(&new_mid),
+        crate::powsimp::Combine::All,
+    );
+    let new_mid = via::subs_list(&via::subs_dict(&new_mid, &r2), &unrep1);
+    let keep = |x: Expr| keep_coeff(&c, &x, true, false);
+    let around = |x: &Expr| ops::mul(&ops::mul(&ops::mul(&g, &l), x), &r);
+    if new_mid.is_Pow() {
+        return keep(around(&new_mid));
+    }
+    if new_mid.is_Mul() {
+        let (mut cfac, mut ncfac) = (Vec::new(), Vec::new());
+        for f in new_mid.args() {
+            if f.is_commutative() == Some(true) {
+                cfac.push(f.clone());
+                continue;
+            }
+            let (b, e) = f.as_base_exp();
+            match e.is_Integer() {
+                true => {
+                    let n = e.p().as_i64().unwrap_or_else(|| not_ported("such a power"));
+                    ncfac.extend((0..n).map(|_| b.clone()));
+                }
+                false => ncfac.push(f.clone()),
+            }
+        }
+        let pre_mid = ops::mul(&ops::mul(&g, &product(&cfac)), &l);
+        let target = crate::expand::pemexpand(&ops::div(&expr, &c));
+        // variations(ncfac, len(ncfac))
+        let mut order: Vec<usize> = (0..ncfac.len()).collect();
+        loop {
+            let s = order.iter().map(|i| ncfac[*i].clone()).collect();
+            let ok = ops::mul(&ops::mul(&pre_mid, &crate::mul::mul(s)), &r);
+            if crate::expand::pemexpand(&ok) == target {
+                return keep(ok);
+            }
+            // the next permutation
+            let Some(i) = (1..order.len()).rev().find(|i| order[i - 1] < order[*i]) else {
+                break;
+            };
+            let j = (i..order.len())
+                .rev()
+                .find(|j| order[*j] > order[i - 1])
+                .expect("a larger one");
+            order.swap(i - 1, j);
+            order[i..].reverse();
+        }
+    }
+    // mid was an Add that didn't factor successfully
+    keep(around(&mid))
+}
+
+/// The first or the last factor of a term.
+#[derive(Clone, Copy)]
+enum End {
+    First,
+    Last,
+}
+
+impl End {
+    fn of(self, v: &[Expr]) -> Option<&Expr> {
+        match self {
+            End::First => v.first(),
+            End::Last => v.last(),
+        }
+    }
+}
+
+/// `gcd(a, b)` of sympy.polys, as an expression.
+pub(crate) fn polys_gcd(a: &Expr, b: &Expr) -> Expr {
+    crate::polys::polytools::gcd(a, b, &Default::default())
+        .0
+        .as_expr()
 }
 
 // ---------------------------------------------------------------------------
@@ -1722,8 +2100,8 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
             if ex.is_negative() == Some(true) {
                 if ex.is_cls(C::NegativeOne) {
                     denom.push(b);
-                } else if exact {
-                    not_ported("fraction(exact=True): Expr.is_constant");
+                } else if exact && !negative_exponent_is_constant(&ex) {
+                    numer.push(term);
                 } else {
                     denom.push(crate::power::pow(&b, &ops::neg(&ex)));
                 }
@@ -1751,6 +2129,52 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
         crate::mul::mul_with(numer, !exact),
         crate::mul::mul_with(denom, !exact),
     )
+}
+
+/// `ex.is_constant()` for the negative exponents [`fraction`] meets.
+///
+/// `Expr.is_constant` simplifies, then evaluates at 0, at 1 and at random
+/// points until two values differ. A polynomial in the free symbols that has
+/// a nonconstant term cannot pass that as a constant, so for those the
+/// answer is `False` without the search.
+fn negative_exponent_is_constant(ex: &Expr) -> bool {
+    let is_constant = || crate::simplify::constant::is_constant(ex, &[]) == Some(true);
+    if ex.is_number() {
+        return true;
+    }
+    // Symbol.is_constant() with no `wrt`: False
+    if ex.is_symbol() && ex.is_Symbol() {
+        return false;
+    }
+    if ex.free_symbols().is_empty() {
+        return true;
+    }
+    // The monomials' powers of symbols, each with a nonzero coefficient.
+    let mut monomials: Vec<Vec<(Expr, Int)>> = Vec::new();
+    for term in ex.add_args() {
+        let mut powers: Vec<(Expr, Int)> = Vec::new();
+        for f in term.mul_args() {
+            let (b, n) = match f.args() {
+                [b, n] if f.is_Pow() && n.is_Integer() && n.p() > Int::ZERO => (b.clone(), n.p()),
+                _ => (f.clone(), Int::ONE),
+            };
+            if b.is_Symbol() && b.is_commutative() == Some(true) {
+                match powers.iter_mut().find(|(s, _)| *s == b) {
+                    Some((_, m)) => *m = &*m + &n,
+                    None => powers.push((b, n)),
+                }
+            } else if !((f.is_Rational() || f.is_NumberSymbol()) && f.is_zero() == Some(false)) {
+                return is_constant();
+            }
+        }
+        powers.sort_by(|a, b| crate::compare::compare(&a.0, &b.0));
+        if !powers.is_empty() && monomials.contains(&powers) {
+            return is_constant();
+        }
+        monomials.push(powers);
+    }
+    // (some monomial has a symbol: the free symbols are not empty)
+    false
 }
 
 /// `numer(expr)`.

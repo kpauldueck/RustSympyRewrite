@@ -15,14 +15,15 @@
 //! different path in mpmath (`mpf * int`, `int / mpf`, `mpf ** int`) have
 //! their own functions.
 
+use rsympy_num::HashMap;
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::fmt;
 
 use rsympy_num::Int;
 
 use crate::constants::*;
 use crate::elefun::*;
+use crate::gammazeta::*;
 use crate::hyper::{
     HypArg, HypParam, HypValue, hyp_summator, mpc_agm, mpc_agm1, mpf_agm, mpf_agm1,
 };
@@ -42,6 +43,8 @@ pub enum CtxError {
     Attribute(String),
     /// Python `NotImplementedError` raised by the context code.
     NotImplemented(String),
+    /// Python `AssertionError`.
+    Assertion(String),
     /// mpmath's `NoConvergence`.
     NoConvergence(String),
     /// Python `RecursionError` (`mpc % mpf` recurses without end).
@@ -58,6 +61,7 @@ impl CtxError {
             CtxError::Type(_) => "TypeError",
             CtxError::Attribute(_) => "AttributeError",
             CtxError::NotImplemented(_) => "NotImplementedError",
+            CtxError::Assertion(_) => "AssertionError",
             CtxError::NoConvergence(_) => "NoConvergence",
             CtxError::Recursion => "RecursionError",
             CtxError::NotPorted(_) => "NotPortedYet",
@@ -72,6 +76,7 @@ impl fmt::Display for CtxError {
             CtxError::Type(m) => write!(f, "TypeError: {m}"),
             CtxError::Attribute(m) => write!(f, "AttributeError: {m}"),
             CtxError::NotImplemented(m) => write!(f, "NotImplementedError: {m}"),
+            CtxError::Assertion(m) => write!(f, "AssertionError: {m}"),
             CtxError::NoConvergence(m) => write!(f, "NoConvergence: {m}"),
             CtxError::Recursion => f.write_str("RecursionError"),
             CtxError::NotPorted(m) => write!(f, "NotPortedYet: {m}"),
@@ -125,7 +130,7 @@ fn update(f: impl FnOnce(&mut State)) {
 }
 
 /// `ctx._prec_rounding`.
-fn prec_rounding() -> (i64, Rnd) {
+pub(crate) fn prec_rounding() -> (i64, Rnd) {
     let s = state();
     (s.prec, s.rounding)
 }
@@ -192,41 +197,48 @@ pub fn reset_context() {
     set_rounding(Rnd::Nearest);
 }
 
+/// `finally: ctx.prec = orig`, also when the block unwinds.
+struct RestorePrec(i64);
+
+impl RestorePrec {
+    fn new() -> Self {
+        RestorePrec(prec())
+    }
+}
+
+impl Drop for RestorePrec {
+    fn drop(&mut self) {
+        set_prec(self.0);
+    }
+}
+
 /// `with ctx.workprec(n): f()`. The precision is restored however `f`
 /// returns.
 pub fn workprec<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_prec(n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 /// `with ctx.extraprec(n): f()`.
 pub fn extraprec<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
-    set_prec(orig + n);
-    let r = f();
-    set_prec(orig);
-    r
+    let _restore = RestorePrec::new();
+    set_prec(prec() + n);
+    f()
 }
 
 /// `with ctx.workdps(n): f()`.
 pub fn workdps<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_dps(n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 /// `with ctx.extradps(n): f()`.
 pub fn extradps<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_dps(dps() + n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 // ---------------------------------------------------------------------
@@ -335,7 +347,14 @@ pub fn mpf_new(x: &Num, prec: i64, rnd: Rnd) -> CtxResult<Mpf> {
             if v.is_special() {
                 return Ok(v.clone());
             }
-            return Ok(normalize(v.sign, v.man.clone(), v.exp, v.bc, prec, rnd));
+            return Ok(normalize(
+                v.sign,
+                v.man.clone(),
+                v.exp.clone(),
+                v.bc,
+                prec,
+                rnd,
+            ));
         }
         Num::Int(n) => from_int(n, 0, ROUND_FAST),
         Num::Float(f) => from_f64(*f),
@@ -392,7 +411,7 @@ impl CtxConstant {
             CtxConstant::Eps => Mpf {
                 sign: 0,
                 man: Int::ONE,
-                exp: 1 - prec,
+                exp: Int::from(1 - prec),
                 bc: 1,
             },
         }
@@ -581,9 +600,15 @@ pub fn eq(x: &Value, y: &Value) -> bool {
     }
 }
 
-fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool) -> CtxResult<bool> {
+/// `reflected`: whether `mpc OP y` reaches `mpf.__OP__` of `y` with the
+/// sides swapped (`mpc` defines no `__lt__`).
+fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool, reflected: bool) -> CtxResult<bool> {
     match (x, y) {
         (Value::Mpf(s), Value::Mpf(t)) => Ok(f(s, t)),
+        // mpf_lt(nan, <mpc>) and the like return False before they unpack
+        // their second argument, which is what raises for other numbers.
+        (Value::Mpf(s), Value::Mpc(_)) if *s == FNAN => Ok(false),
+        (Value::Mpc(_), Value::Mpf(t)) if reflected && *t == FNAN => Ok(false),
         _ => Err(CtxError::Type(
             "no ordering relation is defined for complex numbers".into(),
         )),
@@ -592,22 +617,22 @@ fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool) -> CtxResult<bool> {
 
 /// `x < y`.
 pub fn lt(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_lt)
+    order(x, y, mpf_lt, true)
 }
 
 /// `x <= y`.
 pub fn le(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_le)
+    order(x, y, mpf_le, false)
 }
 
 /// `x > y`.
 pub fn gt(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_gt)
+    order(x, y, mpf_gt, false)
 }
 
 /// `x >= y`.
 pub fn ge(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_ge)
+    order(x, y, mpf_ge, false)
 }
 
 // ---------------------------------------------------------------------
@@ -643,6 +668,12 @@ pub enum Builtin {
     Frac,
     Fib,
     Agm1,
+    Gamma,
+    Rgamma,
+    Loggamma,
+    Factorial,
+    Digamma,
+    Harmonic,
 }
 
 impl Builtin {
@@ -676,6 +707,12 @@ impl Builtin {
             "frac" => Frac,
             "fib" | "fibonacci" => Fib,
             "agm1" => Agm1,
+            "gamma" => Gamma,
+            "rgamma" => Rgamma,
+            "loggamma" => Loggamma,
+            "factorial" | "fac" => Factorial,
+            "digamma" => Digamma,
+            "harmonic" => Harmonic,
             _ => return None,
         })
     }
@@ -709,6 +746,12 @@ impl Builtin {
             Frac => Ok(mpf_frac(x, prec, rnd)),
             Fib => Ok(mpf_fibonacci(x, prec, rnd)),
             Agm1 => mpf_agm1(x, prec, rnd),
+            Gamma => mpf_gamma(x, prec, rnd, GammaType::Gamma),
+            Rgamma => mpf_gamma(x, prec, rnd, GammaType::Reciprocal),
+            Loggamma => mpf_loggamma(x, prec, rnd),
+            Factorial => mpf_gamma(x, prec, rnd, GammaType::Factorial),
+            Digamma => mpf_psi0(x, prec, rnd),
+            Harmonic => mpf_harmonic(x, prec, rnd),
         }
     }
 
@@ -741,6 +784,12 @@ impl Builtin {
             Frac => Ok(mpc_frac(z, prec, rnd)),
             Fib => mpc_fibonacci(z, prec, rnd),
             Agm1 => mpc_agm1(z, prec, rnd),
+            Gamma => mpc_gamma(z, prec, rnd, GammaType::Gamma),
+            Rgamma => mpc_gamma(z, prec, rnd, GammaType::Reciprocal),
+            Loggamma => mpc_loggamma(z, prec, rnd),
+            Factorial => mpc_gamma(z, prec, rnd, GammaType::Factorial),
+            Digamma => mpc_psi0(z, prec, rnd),
+            Harmonic => mpc_harmonic(z, prec, rnd),
         }
     }
 }
@@ -787,7 +836,9 @@ wrapped_builtins! {
     sinh => Sinh, cosh => Cosh, tanh => Tanh, asin => Asin, acos => Acos,
     asinh => Asinh, acosh => Acosh, atanh => Atanh, sinpi => Sinpi,
     cospi => Cospi, floor => Floor, ceil => Ceil, nint => Nint, frac => Frac,
-    fib => Fib, agm1 => Agm1,
+    fib => Fib, agm1 => Agm1, gamma => Gamma, rgamma => Rgamma,
+    loggamma => Loggamma, factorial => Factorial, digamma => Digamma,
+    harmonic => Harmonic,
 }
 
 // ---------------------------------------------------------------------
@@ -796,11 +847,8 @@ wrapped_builtins! {
 
 /// The `f_wrapped` that `defun_wrapped` makes: run `f` with 10 more bits,
 /// then round the result (`+retval`) at the caller's precision.
-fn defun_wrapped(f: impl FnOnce() -> CtxResult<Value>) -> CtxResult<Value> {
-    let p = prec();
-    set_prec(p + 10);
-    let r = f();
-    set_prec(p);
+pub(crate) fn defun_wrapped(f: impl FnOnce() -> CtxResult<Value>) -> CtxResult<Value> {
+    let r = extraprec(10, f);
     Ok(pos(&r?))
 }
 
@@ -1007,10 +1055,10 @@ pub fn root(x: &Value, n: i64, k: i64) -> CtxResult<Value> {
             return Ok(neg(&root(&neg(x), n, 0)?));
         }
         // Multiply by root of unity
-        let p = prec();
-        set_prec(p + 10);
-        let v = root(x, n, 0).and_then(|r| Ok(mul(&r, &rootof1(k, n)?)));
-        set_prec(p);
+        let v = extraprec(10, || {
+            let r = root(x, n, 0)?;
+            Ok::<_, CtxError>(mul(&r, &rootof1(k, n)?))
+        });
         return Ok(pos(&v?));
     }
     nthroot_impl(x, n)
@@ -1234,7 +1282,7 @@ pub enum Mag {
 
 impl Mag {
     /// Python's `self > other` between ints and mpf infinities or nan.
-    fn gt(self, other: Mag) -> bool {
+    pub(crate) fn gt(self, other: Mag) -> bool {
         use Mag::*;
         match (self, other) {
             (Nan, _) | (_, Nan) => false,
@@ -1250,7 +1298,7 @@ impl Mag {
 /// `ctx._mpf_mag(x)`.
 fn mpf_mag(x: &Mpf) -> Mag {
     if !x.man.is_zero() {
-        return Mag::Finite(x.exp + x.bc);
+        return Mag::Finite(x.mag());
     }
     if *x == FZERO {
         return Mag::NegInf;
@@ -1289,7 +1337,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         Value::Mpf(v) => (v, None),
         Value::Mpc((re, im)) => {
             let im_dist = if !im.man.is_zero() {
-                Some(im.exp + im.bc)
+                Some(im.mag())
             } else if *im == FZERO {
                 None
             } else {
@@ -1298,7 +1346,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
             (re, im_dist)
         }
     };
-    let mag = re.exp + re.bc;
+    let mag = re.mag();
     let (n, re_dist);
     // |x| < 0.5
     if mag < 0 {
@@ -1306,11 +1354,11 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         re_dist = Some(mag);
     } else if !re.man.is_zero() {
         let mut man = re.man.clone();
-        let exp = re.exp;
+        let exp = re.near_e();
         let mut nn;
         // exact integer
         if exp >= 0 {
-            nn = &man << exp as u64;
+            nn = &man << check_shift(exp);
             re_dist = None;
         }
         // exact half-integer
@@ -1344,7 +1392,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
 }
 
 /// `ctx.nint_distance(x)` for an `mpq`.
-fn nint_distance_mpq(p: &Int, q: &Int) -> CtxResult<(Int, Option<i64>)> {
+pub(crate) fn nint_distance_mpq(p: &Int, q: &Int) -> CtxResult<(Int, Option<i64>)> {
     let (mut n, r) = p
         .div_mod(q)
         .map_err(|_| CtxError::Mpf(MpfError::ZeroDivision))?;
@@ -1371,9 +1419,9 @@ pub fn convert_param(x: &Num) -> CtxResult<Converted> {
             if v.exp >= -4 {
                 let man = if v.sign == 1 { -&v.man } else { v.man.clone() };
                 if v.exp >= 0 {
-                    return Ok(Converted::Param(HypParam::Z(&man << v.exp as u64)));
+                    return Ok(Converted::Param(HypParam::Z(&man << v.e() as u64)));
                 }
-                let (p, q) = mpq_reduce(&man, &(&Int::ONE << (-v.exp) as u64))?;
+                let (p, q) = mpq_reduce(&man, &(&Int::ONE << (-v.e()) as u64))?;
                 return Ok(Converted::Param(HypParam::Q(p, q)));
             }
             return Ok(Converted::Param(HypParam::R(v.clone())));

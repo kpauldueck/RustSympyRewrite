@@ -3,31 +3,56 @@
 version = 4
 
 [[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "dashu-base"
-version = "0.6.1"
+name = "crc32fast"
+version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "861a614e79388a4c72aa66b0bdabc91e3a4f30d53e0c8d962953e207d75884d0"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
+name = "dashu-base"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b6683aa09e806b01f80e106d54304e6e2cfa8d435761765ee6bedbf4f1c0d38"
 dependencies = [
  "num-modular",
 ]
 
 [[package]]
 name = "dashu-int"
-version = "0.6.2"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64a0490b40a6a3f6427970035f17f76fd59c01d3cd9f9140809672863a0d64c8"
+checksum = "b86aeafa409cdad9e685d6288db306bae232e4b5820ddae30bd4ad0a2df5fa01"
 dependencies = [
  "cfg-if",
  "dashu-base",
  "num-modular",
  "num-order",
  "static_assertions",
+]
+
+[[package]]
+name = "flate2"
+version = "1.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+dependencies = [
+ "crc32fast",
+ "miniz_oxide",
 ]
 
 [[package]]
@@ -41,6 +66,16 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "miniz_oxide"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+dependencies = [
+ "adler2",
+ "simd-adler32",
+]
 
 [[package]]
 name = "num-modular"
@@ -79,8 +114,12 @@ dependencies = [
 name = "rsympy"
 version = "0.0.0"
 dependencies = [
+ "flate2",
+ "rsympy-core",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-solvers",
+ "serde",
  "serde_json",
 ]
 
@@ -91,6 +130,8 @@ dependencies = [
  "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-poly",
+ "rsympy-solvers",
  "serde_json",
 ]
 
@@ -115,6 +156,29 @@ name = "rsympy-num"
 version = "0.0.0"
 dependencies = [
  "dashu-int",
+ "serde_json",
+]
+
+[[package]]
+name = "rsympy-poly"
+version = "0.0.0"
+dependencies = [
+ "dashu-int",
+ "rsympy-mpf",
+ "rsympy-ntheory",
+ "rsympy-num",
+ "serde_json",
+]
+
+[[package]]
+name = "rsympy-solvers"
+version = "0.0.0"
+dependencies = [
+ "rsympy-core",
+ "rsympy-mpf",
+ "rsympy-ntheory",
+ "rsympy-num",
+ "rsympy-poly",
  "serde_json",
 ]
 
@@ -159,6 +223,12 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "simd-adler32"
+version = "0.3.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "static_assertions"

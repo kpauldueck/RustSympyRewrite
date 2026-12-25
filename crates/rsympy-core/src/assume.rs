@@ -14,6 +14,9 @@
 //! seed; rsympy gives SymPy's answer for fact order, and the oracle leaves
 //! those cases out (oracle/gen_diff_arith_facts.py).
 
+use rsympy_num::HashSet;
+use std::cell::RefCell;
+
 use crate::expr::Expr;
 use crate::facts::{Fact, Kb, facts_in};
 use crate::generated::{ClassId, PREREQ};
@@ -29,7 +32,12 @@ impl Expr {
         if let Some(v) = self.assumptions_kb().lookup(fact) {
             return v;
         }
-        ask(fact, self)
+        let Some(twin) = shared_node(self) else {
+            return ask(fact, self);
+        };
+        let v = twin.is(fact);
+        self.merge_kb(twin.assumptions_kb());
+        v
     }
 
     /// Records facts (and what they imply) in this node's KB.
@@ -40,9 +48,51 @@ impl Expr {
     }
 }
 
+/// How many nodes [`shared_node`] remembers before it starts over.
+const SHARED_NODES: usize = 1 << 14;
+
+thread_local! {
+    static NODES: RefCell<HashSet<Expr>> = RefCell::new(HashSet::default());
+}
+
+/// Forgets the nodes that share their facts.
+pub(crate) fn clear_shared_nodes() {
+    NODES.with(|n| n.borrow_mut().clear());
+    crate::functions::complexes::clear_parts();
+}
+
+/// The node, equal to `e` but not `e` itself, whose KB holds what is known
+/// about both.
+///
+/// In SymPy the constructors are cached, so building the same sum, product,
+/// power or function value again gives the same object, with the facts found
+/// so far. Without that, a handler that rebuilds its argument (`re`, `im`,
+/// `evalf`) asks for the same facts over and over, exponentially often in
+/// the depth of the expression.
+fn shared_node(e: &Expr) -> Option<Expr> {
+    if !(e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_Function()) || e.args().is_empty() {
+        return None;
+    }
+    NODES.with(|n| {
+        let mut nodes = n.borrow_mut();
+        if let Some(twin) = nodes.get(e) {
+            return (!twin.ptr_eq(e)).then(|| twin.clone());
+        }
+        if nodes.len() >= SHARED_NODES {
+            nodes.clear();
+        }
+        nodes.insert(e.clone());
+        None
+    })
+}
+
+/// [`PREREQ`], as a static (see `facts.rs`).
+static PREREQS: [u64; PREREQ.len()] = PREREQ;
+
 /// `_ask(fact, obj)`.
 fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     let handlers = obj.info().handlers;
+    let python = obj.python().is_some();
     let mut to_check = vec![fact];
     let mut queued = fact.bit();
     let mut i = 0;
@@ -52,7 +102,9 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
         if obj.assumptions_kb().contains(fact_i) {
             continue;
         }
-        let value = if handlers & fact_i.bit() != 0 {
+        let value = if python && let Some(v) = area_handler(obj, fact_i) {
+            v
+        } else if handlers & fact_i.bit() != 0 {
             handler(obj, fact_i)
         } else {
             None
@@ -63,7 +115,7 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
         if let Some(v) = obj.assumptions_kb().get(fact) {
             return Some(v);
         }
-        let new = PREREQ[fact_i as usize] & !queued;
+        let new = PREREQS[fact_i as usize] & !queued;
         to_check.extend(facts_in(new));
         queued |= new;
     }
@@ -76,19 +128,48 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     None
 }
 
+/// The `_eval_is_<fact>` of a class outside the core, if it has its own.
+fn area_handler(obj: &Expr, fact: Fact) -> Option<Option<bool>> {
+    use crate::parsing::{Obj, areas};
+    if obj.is_a(crate::generated::Tag::Application) && obj.python().is_none() {
+        return None; // (has a head)
+    }
+    let name = format!("_eval_is_{}", fact.name());
+    let v = areas::overridden(obj, &name, vec![], &crate::functions::Hints::default())?;
+    Some(match v {
+        Obj::Bool(b) => Some(b),
+        _ => None,
+    })
+}
+
 /// Calls `type(obj)._prop_handler[fact](obj)`. Only reached for facts the
 /// generated table says the class handles.
-fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
+pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
     use ClassId as C;
     match obj.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne | C::Rational | C::Half => {
             crate::numbers::rational_handler(obj, fact)
         }
-        C::Float => crate::numbers::float_handler(obj, fact),
-        C::Add => crate::add::handler(obj, fact),
-        C::Mul => crate::mul::handler(obj, fact),
+        C::Float | C::FortranLiteral | C::LiteralSp | C::LiteralDp => {
+            crate::numbers::float_handler(obj, fact)
+        }
+        C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => crate::add::handler(obj, fact),
+        C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
-        C::Symbol | C::Dummy | C::Wild => None,
+        C::Symbol | C::Dummy | C::Wild | C::CoordinateSymbol => None,
+        _ if obj.info().area
+            && let Some(v) = area_handler(obj, fact) =>
+        {
+            v
+        }
+        C::ComplexRootOf if matches!(fact, Fact::Real | Fact::Imaginary) => {
+            let r = crate::polys::rootoftools::RootOf::of(obj).expect("a CRootOf");
+            Some(match fact {
+                Fact::Real => r.is_real(),
+                _ => r.is_imaginary(),
+            })
+        }
+        C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
     }
 }

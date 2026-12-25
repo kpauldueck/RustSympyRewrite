@@ -4,7 +4,7 @@
 //! (in `add.rs`) with [`flatten`]. The `_eval_is_*` handlers live in
 //! [`handler`] at the bottom.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use rsympy_num::Int;
 
@@ -27,7 +27,39 @@ pub fn mul(args: Vec<Expr>) -> Expr {
 
 /// `Mul(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Mul.flatten`.
 pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
-    assoc_new(C::Mul, args, evaluate, flatten)
+    if evaluate {
+        crate::memo::call(crate::memo::Call::New(C::Mul), args, |args| {
+            new_mul(args, true)
+        })
+    } else {
+        new_mul(args, false)
+    }
+}
+
+fn new_mul(args: Vec<Expr>, evaluate: bool) -> Expr {
+    let mut order_symbols = None;
+    let obj = assoc_new(C::Mul, args, evaluate, |seq| {
+        flatten(seq, &mut order_symbols)
+    });
+    match order_symbols {
+        // TensExpr's entry in Basic._constructor_postprocessor_mapping
+        None if obj.is_Mul() && obj.args().iter().any(crate::tensor::tensor::is_tens_expr) => {
+            crate::tensor::tensor::tens_mul(obj.args().to_vec(), false)
+        }
+        None => obj,
+        Some(vp) if vp.is_empty() => crate::order::order(&obj, &[]),
+        Some(vp) => crate::order::order_at(&obj, vp),
+    }
+}
+
+/// `Mul.flatten(args)` for a product that is known to have no `Order`.
+pub(crate) fn flatten_factors(args: Vec<Expr>) -> Flattened {
+    let mut order_symbols = None;
+    let parts = flatten(args, &mut order_symbols);
+    if order_symbols.is_some() {
+        crate::error::not_ported("an Order times a vector");
+    }
+    parts
 }
 
 /// An entry of `Mul.flatten`'s work list: a factor, or `NC_Marker` ("there
@@ -82,19 +114,17 @@ fn divmod(p: &Int, q: &Int) -> (Int, Int) {
     p.div_mod(q).expect("q != 0")
 }
 
-/// `Rational.gcd(other)` (`Number.gcd` for anything else goes to polys).
-fn number_gcd(a: &Expr, b: &Expr) -> Expr {
-    if !(a.is_Rational() && b.is_Rational()) {
-        not_ported("Number.gcd (polys gcd) of a non-Rational");
-    }
-    if b.is_cls(C::Zero) {
-        return b.clone();
-    }
-    Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
+/// `Mul.flatten(seq)`: `(c_part, nc_part, order_symbols)`.
+#[allow(clippy::type_complexity)]
+pub fn flatten_parts(seq: Vec<Expr>) -> (Vec<Expr>, Vec<Expr>, Option<Vec<(Expr, Expr)>>) {
+    let mut order_symbols = None;
+    let (c, nc) = flatten(seq, &mut order_symbols);
+    (c, nc, order_symbols)
 }
 
-/// `Mul.flatten(seq)`.
-pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
+/// `Mul.flatten(seq)`. The third value it returns, the `(variable, point)`
+/// pairs of the Orders among the factors, goes to `order_symbols`.
+fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) -> Flattened {
     if seq.len() == 2 {
         let (mut a, mut b) = (seq[0].clone(), seq[1].clone());
         if b.is_Rational() {
@@ -155,11 +185,16 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
             Item::E(o) => Some(o),
             Item::NcMarker => None,
         };
-        if let Some(o) = &o {
-            if o.is_Order() {
-                // O(x)
-                not_ported("Mul.flatten with an Order factor");
+        let o = o.map(|o| {
+            if !o.is_Order() {
+                return o;
             }
+            // O(x)
+            let (o, symbols) = crate::order::as_expr_variables(&o, order_symbols.take());
+            *order_symbols = Some(symbols);
+            o
+        });
+        if let Some(o) = &o {
             if o.is_Mul() {
                 // Mul([...])
                 if o.is_commutative() == Some(true) {
@@ -193,11 +228,12 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
                         return nan();
                     }
                 } else if coeff.is_cls(C::AccumulationBounds) {
-                    not_ported("Mul.flatten with AccumBounds");
+                    coeff = ops::mul(&coeff, o);
                 }
                 continue;
             } else if o.is_cls(C::AccumulationBounds) {
-                not_ported("Mul.flatten with AccumBounds");
+                coeff = crate::accumbounds::mul(o, &coeff);
+                continue;
             } else if o.is_cls(C::ComplexInfinity) {
                 if !coeff.truthy() {
                     // 0 * zoo = NaN
@@ -281,7 +317,7 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
             // if a.is_commutative == False, but prohibits
             // a**x*a**y and x**a*x**b from combining (x,y commute).
             if b1 == b2 && !new_exp.is_Add() {
-                let o12 = pow(&b1, &new_exp);
+                let o12 = ops::pow(&b1, &new_exp);
                 // now o12 could be a commutative object
                 if o12.is_commutative() == Some(true) {
                     seq.push(Item::E(o12));
@@ -436,7 +472,7 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         let mut grow = Vec::new();
         for slot in num_rat.iter_mut().skip(i + 1) {
             let (bj, ej) = slot.clone();
-            let g = number_gcd(&bi, &bj);
+            let g = crate::numbers::number_gcd(&bi, &bj);
             if !g.is_cls(C::One) {
                 // 4**r1*6**r2 -> 2**(r1+r2)  *  2**r1 *  3**r2
                 // this might have a gcd with something else
@@ -491,6 +527,11 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     if neg1e.truthy() {
         // treat I as (-1)**(1/2) and compute -1's total exponent
         let (p, q) = neg1e.as_numer_denom();
+        if !(p.is_Integer() && q.is_Integer()) {
+            // under evaluate(False) these are products, `divmod(p, q)`
+            // leaves a Mod and Rational(p, q) rejects it
+            raise(ErrorKind::TypeError, "invalid input: a Mod");
+        }
         let (p, q) = (p.p(), q.p());
         // if the integer part is odd, extract -1
         let (n, p) = divmod(&p, &q);
@@ -567,6 +608,9 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         // 0
         // we know for sure the result will be 0 except the multiplicand
         // is infinity or a matrix
+        if nc_part.iter().any(crate::matrices::expressions::is_matrix) {
+            return (vec![coeff], nc_part);
+        }
         if c_part.iter().any(|c| c.is_finite() == Some(false)) {
             return nan();
         }
@@ -751,7 +795,25 @@ pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(ops::mul(&c, &pow_with(&from_args(nc, None), expt, false)));
     }
     if expt.is_Rational() && expt.q() == Int::small(2) && base.is_imaginary() == Some(true) {
-        not_ported("Mul._eval_power: sqrt of an imaginary Mul (needs as_real_imag)");
+        let a = base.as_real_imag().1;
+        if a.is_Rational() {
+            let (n, d) = ops::abs(&ops::div(&a, &Expr::integer(2))).as_numer_denom();
+            let root = |n: &Expr| -> Option<Int> {
+                let (r, rem) = n.p().sqrt_rem()?;
+                rem.is_zero().then_some(r)
+            };
+            if let Some(n) = root(&n)
+                && let Some(d) = root(&d)
+            {
+                let r = Expr::rational(n, d);
+                let p = Expr::integer(expt.p());
+                let i = ops::mul(&crate::functions::sign(&a), &s::imaginary_unit());
+                return Some(unevaluated_mul(vec![
+                    ops::pow(&r, &p),
+                    ops::pow(&ops::add(&s::one(), &i), &p),
+                ]));
+            }
+        }
     }
 
     let p = pow_with(base, expt, false);
@@ -800,7 +862,7 @@ fn subs_breakup(eq: &Expr) -> (PyDict<Expr, Expr>, Vec<NcFactor>) {
     let mut c: PyDict<Expr, Expr> = PyDict::new();
     let mut nc = Vec::new();
     for a in make_args(eq) {
-        let a = powdenest_factor(&a);
+        let a = crate::powsimp::powdenest(&a);
         let (mut b, mut e) = subs_base_exp(&a);
         if !e.is_cls(C::One) {
             let (co, _) = e.as_coeff_mul();
@@ -852,28 +914,8 @@ fn rational_sign(r: &Expr) -> i32 {
     r.p().signum()
 }
 
-/// `co_self.extract_multiplicatively(co_old)` for two different
-/// Rationals, as `Expr.extract_multiplicatively` does it.
-fn rational_extract_multiplicatively(e: &Expr, c: &Expr) -> Option<Expr> {
-    if c.is_cls(C::One) {
-        return Some(e.clone());
-    } else if c == e {
-        return Some(s::one());
-    }
-    let quotient = ops::div(e, c);
-    let ok = if e.is_Integer() {
-        quotient.is_Integer()
-    } else {
-        quotient.is_Rational()
-    };
-    if !ok || e.is_positive() == Some(true) && quotient.is_negative() == Some(true) {
-        return None;
-    }
-    Some(quotient)
-}
-
 /// `multiplicity(p, n)` (`sympy.ntheory.factor_`) for two Rationals.
-fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
+pub(crate) fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let m = |p: &Int, n: &Int| -> Int {
         match rsympy_ntheory::multiplicity(p, n) {
             Ok(k) => Int::from(k),
@@ -898,104 +940,6 @@ fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let like = std::cmp::min(m(&pp, &np), m(&pq, &nq));
     let cross = std::cmp::min(m(&pq, &np), m(&pp, &nq));
     like - cross
-}
-
-/// `powdenest(a)` (`sympy.simplify.powsimp`) for a factor that
-/// `Mul._eval_subs` breaks up: `powsimp(a)`, then `_denest_pow` on each
-/// outermost power. Both are only ported where they leave the factor
-/// alone: atoms, sums and products of symbols, undefined functions and
-/// rational numbers, and powers of a symbol or an undefined function with
-/// an integer, rational or symbol exponent. Everything else raises
-/// `NotPortedYet`.
-fn powdenest_factor(a: &Expr) -> Expr {
-    let new = powsimp_unchanged(a);
-    let transform = |m: &Expr| denest_pow_unchanged(m);
-    let filter = |m: &Expr| m.is_Pow() || m.is_cls(C::Exp);
-    crate::basic::xreplace_with(
-        &new,
-        &crate::basic::Transform {
-            transform: &transform,
-            filter: &filter,
-        },
-    )
-}
-
-/// A base whose powers `powsimp` and `_denest_pow` leave alone: a symbol
-/// or an undefined function (`as_base_exp()` is `(b, 1)`, it is not a Mul,
-/// a Rational, a Pow or exp, and its positive or polar cases all rebuild
-/// `b**e`).
-fn plain_base(b: &Expr) -> bool {
-    b.is_Symbol() || b.is_cls(C::AppliedUndef)
-}
-
-/// `powsimp(e)` (deep=False, combine='all') where it gives `e` back
-/// (rebuilt the way it rebuilds it).
-fn powsimp_unchanged(e: &Expr) -> Expr {
-    if e.is_Atom() {
-        return e.clone();
-    }
-    if e.is_Add() {
-        // expr.func(*[recurse(w) for w in expr.args]), then returned
-        return e.func(e.args().iter().map(powsimp_unchanged).collect());
-    }
-    if e.is_Mul() {
-        // A product of rationals, distinct commutative symbols and
-        // undefined functions, and non-commutative symbols no two
-        // neighbours alike: every exponent is 1, no base is a Pow, no
-        // base or its inverse or negation appears twice, so both the
-        // 'exp' and the 'base' passes rebuild the same product.
-        let mut seen = HashSet::new();
-        let mut prev_nc: Option<&Expr> = None;
-        let simple = e.args().iter().all(|t| {
-            if t.is_Rational() {
-                return true;
-            }
-            match t.is_commutative() {
-                Some(true) => plain_base(t) && seen.insert(t.clone()),
-                Some(false) if t.is_Symbol() => {
-                    let ok = prev_nc != Some(t);
-                    prev_nc = Some(t);
-                    ok
-                }
-                _ => false,
-            }
-        });
-        if simple {
-            return mul(e.args().to_vec());
-        }
-        not_ported(
-            "powsimp of a Mul other than a product of rationals, symbols and undefined functions",
-        );
-    }
-    if e.is_Pow() {
-        // recurse(expr*_y, deep=False)/_y: the product of b**e and a dummy
-        // rebuilds Pow(b, e) when e is an integer, a rational (bkey splits
-        // it as root(b, q)**p) or a symbol.
-        let (b, x) = (e.arg(0), e.arg(1));
-        let simple_exp = x.is_Rational() || (x.is_Symbol() && x.is_commutative() == Some(true));
-        if plain_base(b) && simple_exp && !x.is_cls(C::One) {
-            return pow(b, x);
-        }
-        not_ported(format!(
-            "powsimp of a Pow with a {} base and a {} exponent",
-            b.class_name(),
-            x.class_name()
-        ));
-    }
-    // not an Add, Mul or Pow: returned as it is
-    e.clone()
-}
-
-/// `_denest_pow(eq)` where it gives `eq` back.
-fn denest_pow_unchanged(eq: &Expr) -> Expr {
-    if eq.is_Pow() && plain_base(eq.arg(0)) {
-        return eq.clone();
-    }
-    not_ported(format!(
-        "_denest_pow of a {} with a {} base",
-        eq.class_name(),
-        eq.arg(0).class_name()
-    ));
 }
 
 /// `Mul._eval_subs(old, new)`: replaces a product `old` whose factors
@@ -1049,7 +993,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // if coeffs are the same there will be no updating to do
         // below after breakup() step; so skip (and keep co_xmul=None)
         if co_old != co_self {
-            co_xmul = rational_extract_multiplicatively(&co_self, &co_old);
+            co_xmul = co_self.extract_multiplicatively(&co_old);
         }
     } else if co_old.is_Rational() {
         return rv;

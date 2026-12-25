@@ -9,7 +9,7 @@ use common::{Value, Vector, run_partial};
 use rsympy_core::ClassId as C;
 use rsympy_core::logic::boolalg::{self as b, BitOp};
 use rsympy_core::relational::{self as r, Fuzzy};
-use rsympy_core::{Expr, compare, ctx, ops};
+use rsympy_core::{Expr, compare, ctx, ops, simplify};
 
 fn ex(e: Expr) -> Value {
     Value::Expr(e)
@@ -251,23 +251,9 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
     })
 }
 
-// The 2914 vectors that reach unported code:
-//   1366 `Expr.is_polynomial` in `_monotonic_sign` (exprtools still calls
-//        its stand-in, not the subs unit's port), from comparisons of
-//        sums and products of symbols
-//    774 the evalf of a non-Number difference in `_n2` (pi - 1, ...)
-//    508 `Abs.eval`, `arg.eval`, `RoundFunction.eval` (floor, ceiling)
-//    167 RoundFunction's `_eval_is_integer` and `_eval_is_finite`
-//     36 `And`, `Or`, `Xor` of Sets (sets)
-//     27 `simplify_logic` past its quick exits (`_get_truthtable` and the
-//        relational substitutions need Basic.xreplace)
-//     24 `_eval_evalf`
-//     10 `Relational._eval_simplify` (simplify)
-//      1 `Relational.equals` of sides that need `Expr.equals`
-//      1 `Expr.as_real_imag` under evaluate(False)
 #[test]
 fn relational_matches_sympy() {
-    run_partial("relational", 2635, |v| {
+    run_partial("relational", 0, |v| {
         let p = || v.expr(0);
         let q = || v.expr(1);
         match v.op.as_str() {
@@ -326,6 +312,12 @@ fn relational_matches_sympy() {
             "arith" => ex(arith_op(v.param_str("sym"), &p(), &q())),
             "neg" => ex(ops::neg(&p())),
             "abs" => ex(ops::abs(&p())),
+            "subs" => ex(p().subs(&q(), &v.expr(2))),
+            "signsimp" => ex(simplify::signsimp(&p(), v.params["evaluate"].as_bool())),
+            "clear_coefficients" => {
+                let (a, b) = simplify::clear_coefficients(&p(), &q());
+                Value::Tuple(vec![ex(a), ex(b)])
+            }
             op => form(op, v).unwrap_or_else(|| v.unknown_op()),
         }
     });

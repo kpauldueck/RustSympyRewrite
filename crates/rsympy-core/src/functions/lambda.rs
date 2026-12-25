@@ -5,7 +5,7 @@
 //! A Python tuple passed as a signature or as a call argument is a `Tuple`
 //! here, which is what `sympify` makes of it.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
@@ -14,6 +14,7 @@ use crate::functions::misc;
 use crate::functions::{Nargs, default_eval_is};
 use crate::generated::ClassId as C;
 use crate::generated_function::FUNCTION_INFO;
+use crate::printing::Obj;
 use crate::py::PyDict;
 
 /// `Lambda(signature, expr)`.
@@ -40,7 +41,7 @@ pub fn lambda(signature: &Expr, expr: &Expr) -> Expr {
 }
 
 /// `iterable(obj)` for a SymPy object.
-fn iterable(e: &Expr) -> bool {
+pub(crate) fn iterable(e: &Expr) -> bool {
     FUNCTION_INFO[e.cls() as usize].iterable
 }
 
@@ -52,7 +53,7 @@ fn tuple(args: Vec<Expr>) -> Expr {
 /// `Lambda._check_signature(sig)`.
 fn check_signature(sig: &Expr) {
     // (a set: only membership is asked)
-    let mut syms: HashSet<Expr> = HashSet::new();
+    let mut syms: HashSet<Expr> = HashSet::default();
 
     fn rcheck(args: &[Expr], syms: &mut HashSet<Expr>) {
         for a in args {
@@ -60,7 +61,7 @@ fn check_signature(sig: &Expr) {
                 if syms.contains(a) {
                     raise(
                         ErrorKind::BadSignatureError,
-                        format!("Duplicate symbol {a:?}"),
+                        format!("Duplicate symbol {a}"),
                     );
                 }
                 syms.insert(a.clone());
@@ -69,7 +70,7 @@ fn check_signature(sig: &Expr) {
             } else {
                 raise(
                     ErrorKind::BadSignatureError,
-                    format!("Lambda signature should be only tuples and symbols, not {a:?}"),
+                    format!("Lambda signature should be only tuples and symbols, not {a}"),
                 );
             }
         }
@@ -78,7 +79,7 @@ fn check_signature(sig: &Expr) {
     if !sig.is_cls(C::Tuple) {
         raise(
             ErrorKind::BadSignatureError,
-            format!("Lambda signature should be a tuple not {sig:?}"),
+            format!("Lambda signature should be a tuple not {sig}"),
         );
     }
     // Recurse through the signature:
@@ -140,6 +141,11 @@ pub fn is_identity(l: &Expr) -> bool {
     signature(l) == expr(l)
 }
 
+/// `l is S.IdentityFunction`, or a `Lambda` like it.
+pub fn is_identity_function(l: &Expr) -> bool {
+    l.is_cls(C::IdentityFunction) || is_identity(l)
+}
+
 /// `self(*args)`: `Lambda.__call__`.
 pub fn call(l: &Expr, args: &[Expr]) -> Expr {
     let n = args.len();
@@ -152,7 +158,7 @@ pub fn call(l: &Expr, args: &[Expr]) -> Expr {
         raise(
             ErrorKind::BadArgumentsError,
             format!(
-                "{l:?} takes exactly {k} argument{} ({n} given)",
+                "{l} takes exactly {k} argument{} ({n} given)",
                 if k != 1 { "s" } else { "" }
             ),
         );
@@ -160,7 +166,12 @@ pub fn call(l: &Expr, args: &[Expr]) -> Expr {
 
     let d = match_signature(&signature(l), args);
 
-    xreplace(&expr(l), &d)
+    crate::basic::xreplace(&expr(l), &d)
+}
+
+/// `str(v)` for a tuple of SymPy objects.
+fn py_tuple(v: &[Expr]) -> String {
+    Obj::Tuple(v.iter().cloned().map(Obj::Expr).collect()).py_str()
 }
 
 /// `self._match_signature(sig, args)`.
@@ -175,7 +186,7 @@ fn match_signature(sig: &Expr, args: &[Expr]) -> PyDict<Expr, Expr> {
                 if !arg.is_cls(C::Tuple) || args.len() != pars.len() {
                     raise(
                         ErrorKind::BadArgumentsError,
-                        format!("Can't match {args:?} and {pars:?}"),
+                        format!("Can't match {} and {}", py_tuple(args), py_tuple(pars)),
                     );
                 }
                 rmatch(par.args(), arg.args(), symargmap);
@@ -186,38 +197,6 @@ fn match_signature(sig: &Expr, args: &[Expr]) -> PyDict<Expr, Expr> {
     let mut symargmap = PyDict::new();
     rmatch(sig.args(), args, &mut symargmap);
     symargmap
-}
-
-/// `expr.xreplace(rule)` (`Atom.xreplace` for an atom, else
-/// `Basic._xreplace`).
-///
-/// `Basic.xreplace` belongs to the subs unit; this private copy serves
-/// `Lambda.__call__` until that port is merged.
-fn xreplace(e: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
-    if e.is_Atom() {
-        // Atom.xreplace: rule.get(self, self)
-        return rule.get(e).cloned().unwrap_or_else(|| e.clone());
-    }
-    xreplace_tracked(e, rule).0
-}
-
-/// `Basic._xreplace(rule)`: the result and whether anything was replaced.
-fn xreplace_tracked(e: &Expr, rule: &PyDict<Expr, Expr>) -> (Expr, bool) {
-    if let Some(v) = rule.get(e) {
-        return (v.clone(), true);
-    } else if !rule.is_empty() {
-        let mut args = Vec::with_capacity(e.args().len());
-        let mut changed = false;
-        for a in e.args() {
-            let (a_xr, hit) = xreplace_tracked(a, rule);
-            args.push(a_xr);
-            changed |= hit;
-        }
-        if changed {
-            return (e.func(args), true);
-        }
-    }
-    (e.clone(), false)
 }
 
 /// `Lambda._eval_evalf(prec)`: `self.func(self.args[0],

@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 
 use rsympy_num::{Int, PyRandom};
 
-use crate::ecm::ecm_one_factor;
+use crate::ecm::{Small, ecm_one_factor};
 use crate::external::{NtResult, bit_scan1, iroot, isqrt, md, remove, sqrtrem};
 use crate::generate::{primerange, sieve_contains, sieve_last};
 use crate::primetest::isprime;
@@ -113,6 +113,17 @@ impl FactorCache {
         }
     }
 
+    pub fn maxsize(&self) -> Option<usize> {
+        self.maxsize
+    }
+
+    /// `factor_cache.maxsize = n`: what is above it goes, the oldest first.
+    pub fn set_maxsize(&mut self, n: Option<usize>) {
+        self.maxsize = n;
+        let over = n.map_or(0, |n| self.entries.len().saturating_sub(n));
+        self.entries.drain(..over);
+    }
+
     /// `factor_cache.get(n)`.
     pub fn get(&mut self, n: &Int) -> Option<Int> {
         if let Some(v) = n.as_u64()
@@ -126,6 +137,18 @@ impl FactorCache {
         let f = entry.1.clone();
         self.entries.push_back(entry);
         Some(f)
+    }
+
+    /// `n in factor_cache`.
+    pub fn contains(&self, n: &Int) -> bool {
+        self.entries.iter().any(|(k, _)| k == n)
+    }
+
+    /// `del factor_cache[n]`; false if it is not there.
+    pub fn remove(&mut self, n: &Int) -> bool {
+        let before = self.entries.len();
+        self.entries.retain(|(k, _)| k != n);
+        self.entries.len() < before
     }
 
     /// `factor_cache.add(n, factors)`.
@@ -147,6 +170,8 @@ impl FactorCache {
 pub struct NtCtx {
     pub rng: PyRandom,
     pub factor_cache: FactorCache,
+    /// What `factorint(verbose=True)` printed.
+    pub printed: String,
 }
 
 impl Default for NtCtx {
@@ -156,6 +181,7 @@ impl Default for NtCtx {
         NtCtx {
             rng: PyRandom::new(&Int::ZERO),
             factor_cache: FactorCache::default(),
+            printed: String::new(),
         }
     }
 }
@@ -403,6 +429,7 @@ pub struct FactorOpts {
     pub use_rho: bool,
     pub use_pm1: bool,
     pub use_ecm: bool,
+    pub verbose: bool,
 }
 
 impl Default for FactorOpts {
@@ -413,6 +440,7 @@ impl Default for FactorOpts {
             use_rho: true,
             use_pm1: true,
             use_ecm: true,
+            verbose: false,
         }
     }
 }
@@ -426,7 +454,28 @@ impl FactorOpts {
     }
 }
 
-/// `_trial(factors, n, candidates)`.
+const COMPLETE: &str = "Factorization is complete.";
+
+/// `if verbose: print(line)`.
+fn say(nt: &mut NtCtx, opts: &FactorOpts, line: impl FnOnce() -> String) {
+    if opts.verbose {
+        nt.printed.push_str(&line());
+        nt.printed.push('\n');
+    }
+}
+
+/// `if verbose:` a line for each of the factors, in order.
+fn say_factors(nt: &mut NtCtx, opts: &FactorOpts, factors: &Factors, but: &[Int]) {
+    if opts.verbose {
+        for (p, e) in factors.sorted() {
+            if !but.contains(&p) {
+                say(nt, opts, || format!("\t{p} ** {e}"));
+            }
+        }
+    }
+}
+
+/// `_trial(factors, n, candidates, verbose=False)`.
 fn trial(nt: &mut NtCtx, factors: &mut Factors, n: &Int, candidates: &[Int]) -> (Int, bool) {
     let before = factors.len();
     let mut n = n.clone();
@@ -452,12 +501,15 @@ fn check_termination(
     opts: &FactorOpts,
     next_p: &Int,
 ) -> bool {
+    say(nt, opts, || "Check for termination".into());
     if n.is_one() {
+        say(nt, opts, || COMPLETE.into());
         return true;
     }
     if *n < next_p * next_p || isprime(n) {
         nt.factor_cache.set(n, n);
         factors.set(n.clone(), 1);
+        say(nt, opts, || COMPLETE.into());
         return true;
     }
     let np = next_p.as_u64().unwrap_or(u64::MAX);
@@ -470,13 +522,16 @@ fn check_termination(
     } else {
         let sub = FactorOpts {
             use_ecm: true,
+            verbose: false,
             ..opts.clone()
         };
         let facs = factorint(nt, &base, &sub);
         for (b, e) in facs.iter() {
+            say(nt, opts, || format!("\t{b} ** {e}"));
             factors.set(b.clone(), exp * e);
         }
     }
+    say(nt, opts, || COMPLETE.into());
     true
 }
 
@@ -571,15 +626,35 @@ pub fn pollard_rho(
     seed: &Int,
     max_steps: Option<&Int>,
 ) -> NtResult<Option<Int>> {
+    pollard_rho_from(nt, n, (Int::from(2), Int::ONE), retries, seed, max_steps)
+}
+
+/// `pollard_rho(n, s, a, retries, seed, max_steps)`.
+pub fn pollard_rho_from(
+    nt: &mut NtCtx,
+    n: &Int,
+    (mut v, mut a): (Int, Int),
+    retries: u64,
+    seed: &Int,
+    max_steps: Option<&Int>,
+) -> NtResult<Option<Int>> {
     if *n < 5 {
         return crate::external::value_err("pollard_rho should receive n > 4");
     }
     nt.rng.seed(&(seed + &Int::from(retries)));
-    let mut v = Int::from(2);
-    let mut a = Int::ONE;
     let two = Int::from(2);
     let max_steps = max_steps.filter(|m| !m.is_zero());
+    let small = Small::new(n);
     for _ in 0..=retries {
+        if let Some(small) = &small {
+            let g = small.rho(&v, &a, max_steps.map(|m| m + 1));
+            if let Some(g) = g.filter(|g| g != n) {
+                return Ok(Some(g));
+            }
+            v = nt.rng.randint(&Int::ZERO, &(n - 1)).expect("n > 4");
+            a = nt.rng.randint(&Int::ONE, &(n - 3)).expect("n > 4");
+            continue;
+        }
         let mut u = v.clone();
         let f = |x: &Int, a: &Int| md(&(&x.pow_mod(&two, n).expect("n > 0") + a), n);
         let mut j = Int::ZERO;
@@ -607,25 +682,87 @@ pub fn pollard_rho(
     Ok(None)
 }
 
+/// The `s` of each round of `pollard_rho(n, s, retries=retries, seed=seed)`.
+pub fn pollard_rho_starts(
+    nt: &mut NtCtx,
+    n: &Int,
+    s: Int,
+    retries: u64,
+    seed: &Int,
+) -> NtResult<Vec<Int>> {
+    if *n < 5 {
+        return crate::external::value_err("pollard_rho should receive n > 4");
+    }
+    nt.rng.seed(&(seed + &Int::from(retries)));
+    let mut starts = vec![s];
+    for _ in 0..retries {
+        starts.push(nt.rng.randint(&Int::ZERO, &(n - 1)).expect("n > 4"));
+        // (the next `a`, which only the default function uses)
+        nt.rng.randint(&Int::ONE, &(n - 3)).expect("n > 4");
+    }
+    Ok(starts)
+}
+
+/// One round of `pollard_rho(n, max_steps=max_steps, F=f)` from `v`.
+pub fn pollard_rho_round(
+    n: &Int,
+    mut v: Int,
+    max_steps: Option<&Int>,
+    f: &dyn Fn(&Int) -> Int,
+) -> Option<Int> {
+    let max_steps = max_steps.filter(|m| !m.is_zero());
+    let mut u = v.clone();
+    let mut j = Int::ZERO;
+    while max_steps.is_none_or(|m| j <= *m) {
+        j = &j + 1;
+        u = f(&u);
+        v = f(&f(&v));
+        let g = gcd(&(&u - &v), n);
+        if g == *n {
+            break;
+        }
+        if !g.is_one() {
+            return Some(g);
+        }
+    }
+    None
+}
+
 /// `pollard_pm1(n, B, a=2, retries=0, seed)`.
 pub fn pollard_pm1(nt: &mut NtCtx, n: &Int, b: &Int, seed: &Int) -> NtResult<Option<Int>> {
+    pollard_pm1_from(nt, n, b, Int::from(2), 0, seed)
+}
+
+/// `pollard_pm1(n, B, a, retries, seed)`.
+pub fn pollard_pm1_from(
+    nt: &mut NtCtx,
+    n: &Int,
+    b: &Int,
+    mut a: Int,
+    retries: i64,
+    seed: &Int,
+) -> NtResult<Option<Int>> {
     if *n < 4 || *b < 3 {
         return crate::external::value_err("pollard_pm1 should receive n > 3 and B > 2");
     }
     nt.rng.seed(&(seed + b));
-    let a = Int::from(2);
-    // retries = 0: one pass.
-    let mut am = a.clone();
-    for p in primerange(&Int::from(2), &(b + 1)) {
-        let e = log_base(b, &p) as u64;
-        am = am.pow_mod(&p.pow(e), n).expect("n > 0");
+    let small = Small::new(n).filter(|_| b.as_i64().is_some());
+    for _ in 0..=retries {
+        let powers = primerange(&Int::from(2), &(b + 1))
+            .into_iter()
+            .map(|p| p.pow(log_base(b, &p) as u64));
+        let am = match &small {
+            // (none is above `b`)
+            Some(small) => small.pows(&a, powers.map(|p| p.as_u64().expect("64 bits"))),
+            None => powers.fold(a, |am, p| am.pow_mod(&p, n).expect("n > 0")),
+        };
+        let g = gcd(&(&am - 1), n);
+        if g > 1 && g < *n {
+            return Ok(Some(g));
+        }
+        // (SymPy draws a new `a` even if no retry follows)
+        a = (nt.rng.randint(&Int::from(2), &(n - 2))).unwrap_or(Int::from(2));
     }
-    let g = gcd(&(&am - 1), n);
-    if g > 1 && g < *n {
-        return Ok(Some(g));
-    }
-    // SymPy draws a new `a` here even though no retry follows.
-    let _ = nt.rng.randint(&Int::from(2), &(n - 2));
     Ok(None)
 }
 
@@ -674,17 +811,34 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     }
 
     let mut factors = Factors::new();
+    say(nt, &opts, || {
+        let sn = n.to_string();
+        match sn.len() {
+            len @ 51.. => format!(
+                "Factoring {}..({} other digits)..{}",
+                &sn[..5],
+                len - 10,
+                &sn[len - 5..]
+            ),
+            _ => format!("Factoring {sn}"),
+        }
+    });
     let small: u64 = 1 << 15;
     let fail_max = 600;
     let small = match &limit {
         Some(l) if *l < Int::from(small) => l.as_u64().expect("small limit"),
         _ => small,
     };
+    say(nt, &opts, || {
+        format!("Trial division with ints [2 ... {small}] and fail_max={fail_max}")
+    });
     let (mut n, next_p) = factorint_small(&mut factors, n, small, fail_max, 2);
+    say_factors(nt, &opts, &factors, &[]);
     if next_p == 0 {
         if n > 1 {
             factors.set(n, 1);
         }
+        say(nt, &opts, || COMPLETE.into());
         return factors;
     }
     let mut next_p = Int::from(next_p);
@@ -696,6 +850,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     if let Some(l) = &limit
         && next_p > *l
     {
+        say(nt, &opts, || format!("Exceeded limit: {l}"));
         if check_termination(nt, &mut factors, &n, &opts, &next_p) {
             return factors;
         }
@@ -720,6 +875,9 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     for _ in 0..3 {
         let (b, rem) = sqrtrem(&b2);
         if rem.is_zero() {
+            say(nt, &opts, || {
+                "Close factors satisfying Fermat condition found.".into()
+            });
             // SymPy doesn't pass use_ecm here, so it is the default (on).
             let sub = FactorOpts {
                 use_ecm: true,
@@ -734,6 +892,7 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 let keys: Vec<Int> = facs.keys().cloned().collect();
                 nt.factor_cache.add(&n, &keys);
             }
+            say(nt, &opts, || COMPLETE.into());
             return factors;
         }
         b2 = &b2 + &((&a + 1) << 2);
@@ -747,8 +906,13 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     loop {
         let high_ = high.clone().min(lim.clone());
         let found_trial = if opts.use_trial {
+            say(nt, &opts, || {
+                format!("Trial division with primes [{low} ... {high_}]")
+            });
             let ps = primerange(&low, &high_);
+            let before: Vec<Int> = factors.keys().cloned().collect();
             let (rest, found) = trial(nt, &mut factors, &n, &ps);
+            say_factors(nt, &opts, &factors, &before);
             n = rest;
             next_p = high_.clone();
             if found && check_termination(nt, &mut factors, &n, &opts, &next_p) {
@@ -760,13 +924,20 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
         };
 
         if high > lim {
+            say(nt, &opts, || format!("Exceeded limit: {lim}"));
             if n > 1 {
                 factors.set(n, 1);
             }
+            say(nt, &opts, || COMPLETE.into());
             return factors;
         }
 
         if !found_trial {
+            if opts.use_pm1 {
+                say(nt, &opts, || {
+                    format!("Pollard's p-1 with smoothness bound {low} and seed {high_}")
+                });
+            }
             if opts.use_pm1
                 && let Ok(Some(c)) = pollard_pm1(nt, &n, &low, &high_)
             {
@@ -779,6 +950,11 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
                 if check_termination(nt, &mut factors, &n, &opts, &next_p) {
                     return factors;
                 }
+            }
+            if opts.use_rho {
+                say(nt, &opts, || {
+                    format!("Pollard's rho with retries 1, max_steps {low} and seed {high_}")
+                });
             }
             if opts.use_rho
                 && let Ok(Some(c)) = pollard_rho(nt, &n, 1, &high_, Some(&low))
@@ -806,6 +982,9 @@ pub fn factorint(nt: &mut NtCtx, n: &Int, opts: &FactorOpts) -> Factors {
     let mut b2 = &b1 * 100;
     let mut num_curves = Int::from(50);
     loop {
+        say(nt, &opts, || {
+            format!("Elliptic Curve with B1 bound {b1}, B2 bound {b2}, num_curves {num_curves}")
+        });
         let found = ecm_one_factor(nt, &n, &b1, &b2, &num_curves, &b1);
         if let Some(factor) = found {
             let ps = if factor < &next_p * &next_p || isprime(&factor) {

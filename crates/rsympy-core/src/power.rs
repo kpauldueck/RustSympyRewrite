@@ -3,6 +3,9 @@
 //! Ported from `sympy/core/power.py`. The `_eval_is_*` handlers live in
 //! [`handler`] at the bottom.
 
+use rsympy_num::HashMap;
+use std::cell::RefCell;
+
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -17,10 +20,53 @@ pub fn pow(b: &Expr, e: &Expr) -> Expr {
     pow_with(b, e, crate::ctx::evaluate())
 }
 
+thread_local! {
+    /// The powers of `CRootOf`s made so far (see [`pow_with`]).
+    static ROOT_POWERS: RefCell<HashMap<(Expr, Expr), Expr>> = RefCell::default();
+}
+
+/// Forgets the cached powers (`clear_cache()`).
+pub(crate) fn clear_cache() {
+    ROOT_POWERS.with_borrow_mut(HashMap::clear);
+}
+
 /// `Pow(b, e, evaluate=evaluate)`: `Pow.__new__`.
+///
+/// SymPy caches it (`@cacheit`). That shows for a root of a polynomial: roots
+/// that differ in the generator only are equal, so the power is that of the
+/// root that came first, and its sort key too.
 pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
+    /// How many results are kept (SymPy's `SYMPY_CACHE_SIZE`).
+    const SIZE: usize = 1000;
+    if !evaluate {
+        return new_pow(b, e, false);
+    }
+    if !b.is_cls(C::ComplexRootOf) {
+        let args = vec![b.clone(), e.clone()];
+        return crate::memo::call(crate::memo::Call::New(C::Pow), args, |args| {
+            new_pow(&args[0], &args[1], true)
+        });
+    }
+    let key = (b.clone(), e.clone());
+    if let Some(p) = ROOT_POWERS.with_borrow(|c| c.get(&key).cloned()) {
+        return p;
+    }
+    let p = new_pow(b, e, evaluate);
+    ROOT_POWERS.with_borrow_mut(|c| {
+        if c.len() == SIZE {
+            c.clear();
+        }
+        c.insert(key, p.clone());
+    });
+    p
+}
+
+fn new_pow(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
     if b.is_a(Tag::Relational) || e.is_a(Tag::Relational) {
         raise(ErrorKind::TypeError, "Relational cannot be used in Pow");
+    }
+    if !b.is_a(Tag::Expr) || !e.is_a(Tag::Expr) {
+        crate::ctx::warn_deprecated();
     }
     let mut base = b.clone();
     let exp = e.clone();
@@ -53,7 +99,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
         } else if exp.is_cls(C::NegativeOne) && !base.truthy() {
             return s::complex_infinity();
         } else if exp.is_cls(C::AccumulationBounds) {
-            not_ported("Pow with an AccumulationBounds exponent");
+            if base.is_cls(C::Exp1) {
+                return crate::accumbounds::new(&pow(&base, exp.arg(0)), &pow(&base, exp.arg(1)));
+            }
         } else if ((exp.is_Symbol() && exp.is_integer() == Some(true)) || exp.is_Integer())
             && ((base.is_number() && base.is_Mul()) || base.is_Number())
             && base.could_extract_minus_sign()
@@ -75,10 +123,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
             return s::one();
         } else {
             // recognize base as E
-            // (exp_polar is not modelled, so `not isinstance(base,
-            // exp_polar)` always holds)
             if !exp.is_Atom()
                 && !base.is_cls(C::Exp1)
+                && !base.is_cls(C::ExpPolar)
                 && let Some(r) = recognize_exp(&base, &exp)
             {
                 return r;
@@ -88,7 +135,7 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
             }
         }
     }
-    from_args(&base, &exp)
+    crate::postprocess::exec(from_args(&base, &exp))
 }
 
 /// The `factor_terms`/`fraction` test in `Pow.__new__` that turns
@@ -121,6 +168,12 @@ fn recognize_exp(base: &Expr, exp: &Expr) -> Option<Expr> {
 
 /// `base._eval_power(exp)`, dispatched on the class that defines it.
 pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
+    if let Some(v) = crate::parsing::areas::overridden_expr(base, "_eval_power", &[exp]) {
+        return v;
+    }
+    if base.is_a(Tag::MatrixExpr) {
+        return Some(crate::matrices::expressions::eval_power(base, exp));
+    }
     match base.method_owner(Method::EvalPower) {
         "Expr" => None,
         "" => raise(
@@ -137,6 +190,7 @@ pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
         "Pow" => eval_power(base, exp),
         "Mul" => crate::mul::eval_power(base, exp),
         "Add" => crate::add::eval_power(base, exp),
+        "AccumulationBounds" => Some(crate::accumbounds::pow(base, exp)),
         "BooleanAtom" => raise(
             ErrorKind::TypeError,
             "BooleanAtom not allowed in this context.",
@@ -166,6 +220,28 @@ fn half(e: &Expr) -> Option<bool> {
         return Some(true);
     }
     None
+}
+
+/// `exp(2*pi*I*expt*floor(x))` in `Pow._eval_power`, if it is 1 or -1.
+fn branch_sign(expt: &Expr, x: &Expr) -> Option<Expr> {
+    let floor = crate::functions::call(C::Floor, vec![x.clone()]);
+    let two_pi_i = crate::mul::mul(vec![Expr::integer(2), s::pi(), s::imaginary_unit()]);
+    let v = crate::functions::exp(&ops::mul(&ops::mul(&two_pi_i, expt), &floor));
+    // be careful to test that s is -1 or 1 b/c sign(I) == I:
+    // so check that s is real
+    if v.is_extended_real() != Some(true) {
+        return None;
+    }
+    let sign = crate::functions::call(C::Sign, vec![v.clone()]);
+    // _n2(e): e evaluated to a Number with 2 significant digits, else None
+    let opts = crate::evalf::EvalfOptions {
+        strict: true,
+        ..Default::default()
+    };
+    let n2 = crate::error::catch_kind(ErrorKind::PrecisionExhausted, || {
+        crate::evalf::evalf_with(&ops::sub(&sign, &v), 2, &opts)
+    })?;
+    n2.is_cls(C::Zero).then_some(sign)
 }
 
 /// `(a < b) == True` as `Pow._eval_power` writes it.
@@ -224,13 +300,23 @@ pub fn eval_power(p: &Expr, expt: &Expr) -> Option<Expr> {
             {
                 s = Some(s::one());
             } else if half(expt) == Some(true) {
-                not_ported("Pow._eval_power: exp(2*pi*I*expt*floor(...)) sign test (needs evalf)");
+                // floor(S.Half - e*arg(b)/(2*S.Pi))
+                let arg = crate::functions::call(C::Arg, vec![b.clone()]);
+                let two_pi = ops::mul(&Expr::integer(2), &s::pi());
+                let turns = ops::div(&ops::mul(&e, &arg), &two_pi);
+                s = branch_sign(expt, &ops::sub(&s::half(), &turns));
             }
         } else {
             // e.is_extended_real is False requires:
             //     _half(expt) with constant floor or
             //     floor(S.Half - im(e*log(b))/2/pi) == 0
-            not_ported("Pow._eval_power with a non-real exponent (needs evalf)");
+            s = crate::error::catch_kind(ErrorKind::PrecisionExhausted, || {
+                let log = crate::functions::call(C::Log, vec![b.clone()]);
+                let im = crate::functions::call(C::Im, vec![ops::mul(&e, &log)]);
+                let turns = ops::div(&ops::div(&im, &Expr::integer(2)), &s::pi());
+                branch_sign(expt, &ops::sub(&s::half(), &turns))
+            })
+            .flatten();
         }
     }
     s.map(|s| ops::mul(&s, &pow(&b, &ops::mul(&e, expt))))
@@ -269,6 +355,13 @@ pub fn as_content_primitive(p: &Expr, radical: bool, clear: bool) -> (Expr, Expr
             let mut c = pow(&b, &ceh);
             let mut r = s::zero();
             if !c.is_Rational() {
+                // (under `evaluate(False)`)
+                if !ceh.is_Rational() {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!("'{}' object has no attribute 'p'", ceh.class_name()),
+                    );
+                }
                 let (iceh, rr) = ceh.p().div_mod(&ceh.q()).expect("q != 0");
                 c = pow(&b, &Expr::integer(iceh));
                 r = Expr::integer(rr);
@@ -351,15 +444,23 @@ pub fn as_numer_denom(p: &Expr) -> (Expr, Expr) {
 pub(crate) fn eval_subs(p: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     let (base, exp) = (p.arg(0), p.arg(1));
     if exp.is_cls(C::AccumulationBounds) {
-        not_ported("Pow._eval_subs with an AccumulationBounds exponent");
+        let b = crate::basic::_subs(base, old, new);
+        let e = crate::basic::_subs(exp, old, new);
+        if e.is_cls(C::AccumulationBounds) {
+            return Some(crate::accumbounds::rpow(&e, &b));
+        }
+        return Some(pow(&b, &e));
     }
 
     // (`old == exp and self.base == S.Exp1` compares `old` with the class
     // `exp`, which no SymPy object equals.)
     if old == base {
         // `new.is_Function and isinstance(new, Callable)`: only a Lambda
-        if new.is_Function() && new.is_cls(C::Lambda) {
-            not_ported("Pow._eval_subs: calling a Lambda");
+        if matches!(new.cls(), C::Lambda | C::IdentityFunction) {
+            return Some(crate::functions::lambda::call(
+                new,
+                &[crate::basic::_subs(exp, old, new)],
+            ));
         }
         return Some(ops::pow(new, &crate::basic::_subs(exp, old, new)));
     }
@@ -528,7 +629,7 @@ fn subs_check(
         if old.is_commutative() == Some(true) {
             // Allow fractional powers for commutative objects
             let pw = ops::div(&coeff1, &coeff2);
-            let combines = if as_int_nonstrict(&pw) {
+            let combines = if crate::evalf::as_int_nonstrict(&pw) {
                 true
             } else {
                 let (b, e) = old.as_base_exp();
@@ -569,31 +670,6 @@ fn subs_check(
         }
     }
     (false, None, None)
-}
-
-/// Whether `as_int(n, strict=False)` succeeds: `int(n)` works and equals
-/// `n`. `int()` of an expression that is not a number raises TypeError
-/// (so ValueError here); of a number expression it needs evalf.
-fn as_int_nonstrict(n: &Expr) -> bool {
-    if n.is_Integer() {
-        return true;
-    }
-    if n.is_Rational() {
-        return false;
-    }
-    if n.is_Float() {
-        return crate::numbers::int_valued(n);
-    }
-    if matches!(
-        n.cls(),
-        C::Infinity | C::NegativeInfinity | C::NaN | C::ComplexInfinity
-    ) {
-        return false;
-    }
-    if !n.is_number() {
-        return false;
-    }
-    not_ported(format!("int() of {} (needs evalf)", n.class_name()))
 }
 
 /// `Pow._eval_expand_power_base()` with default hints.
@@ -1289,12 +1365,10 @@ fn eval_is_algebraic(p: &Expr, b: &Expr, x: &Expr) -> Option<bool> {
 }
 
 /// `Pow._eval_Mod(q)`: `b**e mod q`, dispatched by `Mod`.
-///
-/// The totient reductions (for large exponents, and for a power in the
-/// exponent) need `totient`, which is not ported yet.
 pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
     use rsympy_num::Int;
     let (base, exp) = (p.arg(0), p.arg(1));
+    let totient = |m: &Expr| crate::functions::call(C::Totient, vec![m.clone()]);
 
     if exp.is_integer() == Some(true) && exp.is_positive() == Some(true) {
         if q.is_integer() == Some(true) {
@@ -1309,7 +1383,10 @@ pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
             let (b, e, m) = (base.p(), exp.p(), q.p());
             let mb = m.bit_length();
             if mb <= 80 && e >= Int::from(mb) && Int::from(e.bit_length()).pow(4) >= m {
-                not_ported("Pow._eval_Mod: totient(m)");
+                let phi = totient(q);
+                let phi = phi.p();
+                let e = &phi + &e.py_mod(&phi).expect("totient(m) > 0");
+                return Some(Expr::integer(b.pow_mod(&e, &m).expect("m > 0")));
             }
             let r = b
                 .pow_mod(&e, &m)
@@ -1331,7 +1408,9 @@ pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
             // if this dispatched function returns None.
             // May need some fixes in the dispatcher itself.
             if qi.bit_length() <= 80 {
-                not_ported("Pow._eval_Mod: totient(q)");
+                let phi = totient(q);
+                let exp = &phi + crate::functions::mod_(exp, &phi);
+                return Some(crate::functions::mod_(&pow_with(base, &exp, false), q));
             }
         }
     }

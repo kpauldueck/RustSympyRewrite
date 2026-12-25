@@ -146,10 +146,18 @@ pub fn nextprime_ith(n: &Int, ith: u64) -> NtResult<Int> {
             let list = s.borrow();
             let idx = list.partition_point(|&p| p <= v);
             let want = idx + i as usize - 1;
-            list.get(want).copied()
+            match list.get(want) {
+                Some(&p) => Ok(p),
+                // Go on from the last prime of the sieve.
+                None => Err((list.last().copied(), (list.len() - idx) as u64)),
+            }
         });
-        if let Some(p) = found {
-            return Ok(Int::from(p));
+        match found {
+            Ok(p) => return Ok(Int::from(p)),
+            Err((last, passed)) => {
+                n = Int::from(last.expect("the sieve holds primes"));
+                i -= passed;
+            }
         }
     }
     let six = Int::from(6);

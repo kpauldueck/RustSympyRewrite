@@ -1,0 +1,118 @@
+# Performance
+
+The rule comes first: **an answer may not change**, not even the order of its
+terms or the number of a `Dummy`. Everything here is a faster way to the same
+object, and gives up (`None`) where it cannot be sure.
+
+## How to measure
+
+| Command | What |
+|---|---|
+| `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
+| `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
+| `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
+| `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
+
+Use the release build on an idle machine. For a profile build with
+`RUSTFLAGS="-Cforce-frame-pointers=yes -Crelocation-model=static"` and run `perf record --call-graph fp`
+on `ask` with one line many times. Look at the *children* column: the time
+itself is spread over thousands of small functions, and what pays is a
+subtree that need not run.
+
+## What there is
+
+- **Numbers** (`rsympy-num`). `Int` is an `i64` or a `dashu` number; products
+  and quotients up to 128 bits never reach `dashu`, and `a op &b` reuses the
+  memory of `a`. `Rational` divides by gcds of the parts before it multiplies.
+- **Floats** (`rsympy_num::limbs`, used by `rsympy-mpf`). One product, sum or
+  quotient of mantissas of up to 1,024 bits, rounded, on the stack.
+  `mul_shr` does the same for fixed-point series.
+  Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
+  it was most of the time.
+- **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
+  up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
+  something does not fit.
+- **`evalf/rough.rs`**: SymPy evaluates every factor of a product twice, the
+  first time only to find zeros and infinities. A look in machine floats
+  replaces it where it is certain, and leaves the options as the evaluation
+  would (the precision a symbol is kept with decides later accuracies).
+- **Expressions** (`expr.rs`). A node holds one or two args itself; its size is
+  asserted. Small integers are shared.
+- **`memo.rs`**: a small table of the last calls of constructors, `cancel`,
+  `expand` and a few more, in place of `@cacheit`. A call is found again only
+  with args that cannot be told apart (`same`, stricter than `==`), and never
+  if it made a `Dummy` or if classes of Python code are around. `evalf.rs`
+  and `compare.rs` have tables of their own for the same reason.
+- **`expand_poly.rs`**: `expand` of polynomials in symbols by packed
+  monomials, each term made once. Refuses objects made with
+  `evaluate=False`.
+- **Roots** (`rsympy-poly`). `sturm.rs`: signs of remainder sequences over the
+  integers instead of the rationals. `rootdiscs.rs`: certified discs around all
+  complex roots answer how many are in a rectangle; the rectangles stay those
+  of SymPy, and their edges are worked out when somebody looks.
+- **`heurisch`**: the equations for hundreds of unknown coefficients are
+  sparse rows, not polynomials in all of the unknowns.
+- **`parsing/direct.rs`**: the value of a plain formula in one pass over its
+  text. SymPy rewrites the text into Python code and runs that; this does at
+  once what the code would do. It looks through the whole text first and
+  leaves everything else to the long way: `parsing/transform.rs` rewrites, and
+  **`parsing/quick.rs`** makes the tree of plain code (the rest goes to
+  CPython's grammar).
+- **Tables** (`names.rs`, made by `oracle/pack.py`): a pointer in a constant
+  table costs memory that no two processes share, and time at every start,
+  because the system has to fill it in. So tables of names hold each text once
+  and numbers of texts.
+- **Linear systems with letters** (`without_fractions` in `polys/solvers.rs`):
+  the reduced row echelon form over a field of fractions is computed with
+  polynomials and exact division; fractions are made once, at the end. Systems
+  with many zeros go the old way.
+- **Cancelling** (`rsympy-poly/coprime.rs`): a fraction whose parts have
+  nothing in common is recognised from values modulo a prime, without a gcd.
+- **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
+  steps of `_det_bareiss` are done in the ring of the entries, or from the
+  minors of the first columns if there are many symbols. The one case where
+  SymPy leaves a fraction in an intermediate step is left to the plain way.
+- **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
+  fixed seed. Never let their order reach an answer.
+
+- **Set orders** (`integrals/set_order.rs`): where SymPy's answer depends on the
+  order of a Python set, integrals are worked out in both orders, and refused if
+  they differ. A program that can live with either of SymPy's answers calls
+  `ctx::allow_any_set_order()` and saves the second time.
+
+- **Places** (`places.rs`): where a name stands in a generated table, hashed by
+  the compiler. No map is built at the first use.
+
+## Start and memory of a program
+
+A process that has done nothing yet holds about 25 MB, nearly all of it the
+program itself, which the system can drop, read again and share. Only 0.3 MB
+are its own. `.cargo/config.toml` gives our programs on Linux a fixed address
+(`-Crelocation-model=static`); without that the loader fills in the pointers of
+the tables at each start, which takes as long as the rest of the start and
+2.4 MB (5 before the tables were packed).
+
+- The setting reaches only what is built in this workspace: our examples,
+  benches and tests. A program elsewhere that uses these crates keeps the
+  defaults of Rust (tried). It can have the 2.4 MB and the time back with the
+  same setting in its own `.cargo/config.toml`.
+- What it gives up: the system can't move a program with a fixed address to a
+  random one, a protection against attacks through memory errors. We have no
+  `unsafe` code, but such a program may have some, or C libraries.
+- No tools are needed besides those of Rust itself: a C compiler that links.
+- The setting breaks macros made with `proc-macro`, unless cargo gets
+  `--target`. We use none.
+- Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
+  noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
+  address space.
+
+## What to look out for
+
+- What every call of a function does costs more than any algorithm: a text
+  search in `python_object` once halved the speed of everything. After a merge
+  compare the times of a few hundred short lines (`RSYMPY_ASK_TIMES=1`).
+- A memo of a function that makes a `Dummy`, draws a random number or depends
+  on a global setting changes answers. `memo::flags` lists the settings.
+- `python oracle/bench/heavy.py` and the random problems found the mistakes
+  that the test suite did not, and the other way round. Run all of them.

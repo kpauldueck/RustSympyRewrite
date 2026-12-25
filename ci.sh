@@ -4,6 +4,16 @@
 #   ./ci.sh                 run everything (Rust checks, then the oracle)
 #   ./ci.sh rust            formatting, lints and tests only
 #   ./ci.sh oracle          regenerate the answer key and check it is unchanged
+#   ./ci.sh suite [...]     replay all of SymPy's own tests and print the score
+#                           (needs the recordings; options: docs/PORTING.md)
+#   ./ci.sh suite-record    record SymPy's own tests (about two hours;
+#                           can be stopped and continued)
+#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and pages, such
+#                           as sympy.series or doc/src/tutorials (all: two minutes)
+#   ./ci.sh direct [MODULE..]
+#                           run the source of SymPy's own tests (3 min)
+#   ./ci.sh api [MODULE..]  call SymPy's public functions, classes, methods and
+#                           properties, and compare (all: a minute)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -52,22 +62,34 @@ python_env() {
     echo .venv/bin/python
 }
 
+# Installs a package that SymPy must not see everywhere into oracle/.NAME.
+beside_sympy() {
+    local py="$1" name="$2" package="$3"
+    if ! "$py" -c "import $name" 2>/dev/null && [[ ! -d "oracle/.$name" ]]; then
+        "$py" -m pip install --quiet --target "oracle/.$name" "$package" \
+            || fail "installing $package"
+    fi
+}
+
 oracle_checks() {
     local py
     py="$(python_env)"
     "$py" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version' \
         || fail "the oracle needs Python 3.13 (set PYTHON=/path/to/python3.13)"
+    # Two generators run SymPy's ANTLR parsers; see oracle/antlr_runtime.py.
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
     export SYMPY_GROUND_TYPES=python
     for seed in 0 1; do
         step "regenerating the answer key (PYTHONHASHSEED=$seed)"
         PYTHONHASHSEED=$seed "$py" oracle/gen_cases.py
         PYTHONHASHSEED=$seed "$py" oracle/gen_diff.py
         PYTHONHASHSEED=$seed "$py" oracle/gen_core_tables.py
-        for gen in oracle/gen_diff_*.py oracle/gen_tables_*.py; do
-            [[ -e "$gen" ]] || continue
-            PYTHONHASHSEED=$seed "$py" "$gen"
-        done
-        local generated=(oracle/cases oracle/diff ':(glob)crates/**/generated*.rs')
+        # Independent of each other, so one per CPU at a time.
+        printf '%s\n' oracle/gen_diff_*.py oracle/gen_tables_*.py \
+            | PYTHONHASHSEED=$seed xargs -P "$(nproc)" -n 1 "$py" \
+            || fail "a generator failed (seed $seed)"
+        local generated=(oracle/cases oracle/diff ':(glob)crates/**/generated*.rs'
+            ':(glob)crates/**/generated*.py')
         git diff --exit-code --stat -- "${generated[@]}" \
             || fail "regenerated answers differ from the committed ones (seed $seed); see git diff"
         if [[ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]]; then
@@ -75,6 +97,66 @@ oracle_checks() {
             fail "generators wrote files that are not committed (seed $seed)"
         fi
     done
+}
+
+# Not part of the default run: the recordings are not all in git, and the
+# default `cargo test` already replays the part that is (see docs/PORTING.md,
+# "SymPy's own tests").
+suite() {
+    step "replaying SymPy's own tests"
+    RSYMPY_SUITE=all cargo test --release -p rsympy --test suite -- "$@" \
+        || fail "SymPy's own tests: a wrong answer, or fewer passes than the baseline"
+}
+
+# Not part of the default run either: it asks SymPy live, and `not the same`
+# may only go down (oracle/docs_baseline.json).
+docs() {
+    local py
+    py="$(python_env)"
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
+    step "comparing the examples in SymPy's documentation"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/docs_examples.py "$@" \
+        || fail "SymPy's documentation: more examples than before are not the same"
+}
+
+# Like `docs`, but the tests that pass may only become more
+# (oracle/direct_baseline.json).
+direct() {
+    local py
+    py="$(python_env)"
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
+    step "running the source of SymPy's own tests"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py "$@" \
+        || fail "the source of SymPy's own tests: fewer pass than before"
+}
+
+# Like `docs` (oracle/api_baseline.json).
+api() {
+    local py
+    py="$(python_env)"
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
+    step "comparing SymPy's public names"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/api.py "$@" \
+        || fail "SymPy's public names: more than before are not answered alike"
+}
+
+suite_record() {
+    local py="${SUITE_PYTHON:-}"
+    if [[ -z "$py" ]]; then
+        py="$(python_env)"
+        "$py" -c 'import pytest, hypothesis' 2>/dev/null \
+            || "$py" -m pip install --quiet -r oracle/suite/requirements.txt \
+            || fail "installing oracle/suite/requirements.txt"
+    fi
+    step "recording SymPy's own tests"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" oracle/suite/record.py "$@" \
+        || fail "recording"
 }
 
 install_hook() {
@@ -89,8 +171,13 @@ case "${1:-all}" in
     all) rust_checks; oracle_checks ;;
     rust) rust_checks ;;
     oracle) oracle_checks ;;
+    suite) suite "${@:2}" ;;
+    suite-record) suite_record "${@:2}" ;;
+    docs) docs "${@:2}" ;;
+    direct) direct "${@:2}" ;;
+    api) api "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, direct, docs, api, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'

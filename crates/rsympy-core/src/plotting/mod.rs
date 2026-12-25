@@ -1,0 +1,15 @@
+//! `sympy.plotting`: what plots are computed from, without the drawing.
+
+pub(crate) mod array;
+mod array_text;
+mod cmath;
+pub(crate) mod experimental_lambdify;
+mod generated_lambdify;
+mod generated_numpy;
+pub(crate) mod intervalmath;
+pub(crate) mod numeric;
+pub(crate) mod plot;
+pub(crate) mod plot_implicit;
+pub(crate) mod series;
+pub(crate) mod textplot;
+pub(crate) mod utils;

@@ -11,195 +11,110 @@
 //!
 //! `list.sort` lives in [`crate::compare`], next to SymPy's sort keys.
 
-use std::borrow::Borrow;
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hash};
+pub use rsympy_num::PyDict;
 
-use crate::error::not_ported;
-use crate::expr::FxHasher;
-
-type FxBuild = BuildHasherDefault<FxHasher>;
-
-/// A Python `dict`: a hash map that iterates in insertion order.
-///
-/// As in Python, assigning to an existing key keeps its position, and a
-/// key that is removed and inserted again moves to the end.
-#[derive(Clone)]
-pub struct PyDict<K, V> {
-    entries: Vec<Option<(K, V)>>,
-    index: HashMap<K, usize, FxBuild>,
-}
-
-impl<K: Hash + Eq + Clone, V> Default for PyDict<K, V> {
-    fn default() -> Self {
-        PyDict::new()
-    }
-}
-
-impl<K: Hash + Eq + Clone, V> PyDict<K, V> {
-    pub fn new() -> Self {
-        PyDict {
-            entries: Vec::new(),
-            index: HashMap::default(),
-        }
-    }
-
-    pub fn len(&self) -> usize {
-        self.index.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.index.is_empty()
-    }
-
-    pub fn contains_key<Q>(&self, k: &Q) -> bool
-    where
-        K: Borrow<Q>,
-        Q: Hash + Eq + ?Sized,
-    {
-        self.index.contains_key(k)
-    }
-
-    /// `d.get(k)`.
-    pub fn get<Q>(&self, k: &Q) -> Option<&V>
-    where
-        K: Borrow<Q>,
-        Q: Hash + Eq + ?Sized,
-    {
-        let &i = self.index.get(k)?;
-        self.entries[i].as_ref().map(|(_, v)| v)
-    }
-
-    pub fn get_mut<Q>(&mut self, k: &Q) -> Option<&mut V>
-    where
-        K: Borrow<Q>,
-        Q: Hash + Eq + ?Sized,
-    {
-        let &i = self.index.get(k)?;
-        self.entries[i].as_mut().map(|(_, v)| v)
-    }
-
-    /// `d[k] = v`. Returns the old value; an existing key keeps its place.
-    pub fn insert(&mut self, k: K, v: V) -> Option<V> {
-        if let Some(&i) = self.index.get(&k) {
-            let slot = self.entries[i].as_mut().expect("indexed entry");
-            return Some(std::mem::replace(&mut slot.1, v));
-        }
-        self.index.insert(k.clone(), self.entries.len());
-        self.entries.push(Some((k, v)));
-        None
-    }
-
-    /// `d.setdefault(k, default())`, returning the stored value.
-    pub fn setdefault_with(&mut self, k: K, default: impl FnOnce() -> V) -> &mut V {
-        let i = match self.index.get(&k) {
-            Some(&i) => i,
-            None => {
-                let i = self.entries.len();
-                self.index.insert(k.clone(), i);
-                self.entries.push(Some((k, default())));
-                i
-            }
-        };
-        &mut self.entries[i].as_mut().expect("indexed entry").1
-    }
-
-    /// `d.pop(k, None)` / `del d[k]`.
-    pub fn remove<Q>(&mut self, k: &Q) -> Option<V>
-    where
-        K: Borrow<Q>,
-        Q: Hash + Eq + ?Sized,
-    {
-        let i = self.index.remove(k)?;
-        let (_, v) = self.entries[i].take().expect("indexed entry");
-        if self.entries.len() > 32 && self.index.len() * 2 < self.entries.len() {
-            self.compact();
-        }
-        Some(v)
-    }
-
-    fn compact(&mut self) {
-        self.entries.retain(Option::is_some);
-        for (i, e) in self.entries.iter().enumerate() {
-            let (k, _) = e.as_ref().expect("retained");
-            *self.index.get_mut(k).expect("indexed key") = i;
-        }
-    }
-
-    /// `d.items()`, in insertion order.
-    pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
-        self.entries.iter().flatten().map(|(k, v)| (k, v))
-    }
-
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&K, &mut V)> {
-        self.entries.iter_mut().flatten().map(|(k, v)| (&*k, v))
-    }
-
-    /// `d.keys()`.
-    pub fn keys(&self) -> impl Iterator<Item = &K> {
-        self.iter().map(|(k, _)| k)
-    }
-
-    /// `d.values()`.
-    pub fn values(&self) -> impl Iterator<Item = &V> {
-        self.iter().map(|(_, v)| v)
-    }
-
-    /// `d.popitem()`: removes and returns the last-inserted item.
-    pub fn popitem(&mut self) -> Option<(K, V)> {
-        while let Some(e) = self.entries.pop() {
-            if let Some((k, v)) = e {
-                self.index.remove(&k);
-                return Some((k, v));
-            }
-        }
-        None
-    }
-}
-
-impl<K: Hash + Eq + Clone, V> IntoIterator for PyDict<K, V> {
-    type Item = (K, V);
-    type IntoIter = std::iter::Flatten<std::vec::IntoIter<Option<(K, V)>>>;
-    fn into_iter(self) -> Self::IntoIter {
-        self.entries.into_iter().flatten()
-    }
-}
-
-impl<K: Hash + Eq + Clone, V> FromIterator<(K, V)> for PyDict<K, V> {
-    /// `dict(pairs)`: a later duplicate key overwrites the value in place.
-    fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {
-        let mut d = PyDict::new();
-        for (k, v) in iter {
-            d.insert(k, v);
-        }
-        d
-    }
-}
-
-/// A Python `set` of non-negative `int`s, iterating in CPython 3.13's
+/// A Python `set` of `int`s, iterating in CPython 3.13's
 /// order: by slot in the open-addressing table `setobject.c` builds
 /// (`PySet_MINSIZE` 8, `LINEAR_PROBES` 9, `PERTURB_SHIFT` 5, resizing to
-/// `used*4` once `fill*5 >= mask*3`). Entries are never removed, so there
-/// are no dummy slots.
+/// `used*4` once `fill*5 >= mask*3`). A removed entry leaves a dummy slot
+/// with the hash -1, which no int has.
 #[derive(Clone, Debug)]
 pub struct PyIntSet {
     table: Vec<Option<(rsympy_num::Int, u64)>>,
     fill: usize,
     used: usize,
+    /// Where `pop` goes on looking.
+    finger: usize,
 }
 
 const SET_MINSIZE: usize = 8;
 const SET_LINEAR_PROBES: usize = 9;
 const SET_PERTURB_SHIFT: u32 = 5;
 
-/// `hash(k)` for a non-negative Python int: `k mod (2**61 - 1)`.
-fn py_int_hash(k: &rsympy_num::Int) -> u64 {
-    assert!(!k.is_negative(), "PyIntSet holds non-negative ints");
+/// The hash of a dummy slot.
+const SET_DUMMY: u64 = u64::MAX;
+
+/// `hash(k)` of a Python int: `|k| mod (2**61 - 1)` with the sign of `k`,
+/// and -2 for -1.
+pub fn py_int_hash(k: &rsympy_num::Int) -> u64 {
+    if let Some(small) = k.as_i64()
+        && small.unsigned_abs() < (1 << 61) - 1
+    {
+        return if small == -1 { -2i64 } else { small } as u64;
+    }
     let modulus = rsympy_num::Int::from((1u64 << 61) - 1);
-    k.py_mod(&modulus)
+    let h = k
+        .abs()
+        .py_mod(&modulus)
         .expect("nonzero modulus")
-        .as_u64()
-        .expect("reduced hash fits")
+        .as_i64()
+        .expect("reduced hash fits");
+    match k.is_negative() {
+        false => h as u64,
+        true if h == 1 => -2i64 as u64,
+        true => -h as u64,
+    }
+}
+
+/// `hash(t)` of a tuple whose items have these hashes (`tuplehash`).
+pub fn py_tuple_hash(items: &[u64]) -> u64 {
+    const PRIME_1: u64 = 11_400_714_785_074_694_791;
+    const PRIME_2: u64 = 14_029_467_366_897_019_727;
+    const PRIME_5: u64 = 2_870_177_450_012_600_261;
+    let acc = items.iter().fold(PRIME_5, |acc, lane| {
+        acc.wrapping_add(lane.wrapping_mul(PRIME_2))
+            .rotate_left(31)
+            .wrapping_mul(PRIME_1)
+    });
+    match acc.wrapping_add(items.len() as u64 ^ (PRIME_5 ^ 3_527_539)) {
+        u64::MAX => 1_546_275_796,
+        h => h,
+    }
+}
+
+/// `hash(e)` of an expression, if it is the same in every process: that of an
+/// Integer or of a Tuple of these. All others hash the name of their class.
+pub fn py_expr_hash(e: &crate::Expr) -> Option<u64> {
+    if e.is_Integer() {
+        return Some(py_int_hash(&e.p()));
+    }
+    if !e.is_cls(crate::ClassId::Tuple) {
+        return None;
+    }
+    let items: Option<Vec<u64>> = e.args().iter().map(py_expr_hash).collect();
+    Some(py_tuple_hash(&items?))
+}
+
+/// The order in which a `set` of objects with these hashes gives them, as
+/// positions in `hashes`. How the table came about is not known: if that
+/// matters, the order is the given one when it is possible, else `None`.
+pub fn py_set_order(hashes: &[u64]) -> Option<Vec<usize>> {
+    let n = hashes.len();
+    let number = |i: usize| rsympy_num::Int::from(i as i64);
+    let order = |s: &PyIntSet| -> Vec<usize> {
+        let at = s.iter().map(|i| i.as_usize().expect("a position"));
+        at.collect()
+    };
+    let given: Vec<usize> = (0..n).collect();
+    let mut found: Vec<Vec<usize>> = vec![];
+    for backwards in [false, true] {
+        let (mut added, mut copied) = (PyIntSet::new(), PyIntSet::new());
+        // (`set(other_set)` makes the table large enough at once)
+        if n * 5 >= (SET_MINSIZE - 1) * 3 {
+            copied.resize(n * 2);
+        }
+        for k in 0..n {
+            let i = if backwards { n - 1 - k } else { k };
+            added.add_hashed(number(i), hashes[i]);
+            copied.add_hashed(number(i), hashes[i]);
+        }
+        found.extend([order(&added), order(&copied)]);
+    }
+    if found.iter().all(|o| *o == found[0]) {
+        found.pop()
+    } else {
+        found.contains(&given).then_some(given)
+    }
 }
 
 /// The next slot of the probe sequence: `i = (i*5 + 1 + perturb) & mask`.
@@ -224,7 +139,21 @@ impl PyIntSet {
             table: vec![None; SET_MINSIZE],
             fill: 0,
             used: 0,
+            finger: 0,
         }
+    }
+
+    /// `set(d)` of a `dict` with these `len` keys: the table is made large
+    /// enough at once.
+    pub fn from_dict(len: usize, keys: impl Iterator<Item = rsympy_num::Int>) -> Self {
+        let mut s = PyIntSet::new();
+        if len * 5 >= (SET_MINSIZE - 1) * 3 {
+            s.resize(len * 2);
+        }
+        for k in keys {
+            s.add(k);
+        }
+        s
     }
 
     pub fn len(&self) -> usize {
@@ -238,6 +167,14 @@ impl PyIntSet {
     /// The slot holding `k`, or the first free slot of its probe sequence
     /// (`set_add_entry`'s search; the table always has a free slot).
     fn find(&self, k: &rsympy_num::Int, hash: u64) -> (usize, bool) {
+        let (j, found, _) = self.search(k, hash);
+        (j, found)
+    }
+
+    /// What [`Self::find`] gives, and the last dummy slot the search passed,
+    /// which `set_add_entry` uses again.
+    fn search(&self, k: &rsympy_num::Int, hash: u64) -> (usize, bool, Option<usize>) {
+        let mut dummy = None;
         let mask = self.table.len() - 1;
         let mut i = (hash as usize) & mask;
         let mut perturb = hash;
@@ -249,8 +186,9 @@ impl PyIntSet {
             };
             for j in i..=i + probes {
                 match &self.table[j] {
-                    None => return (j, false),
-                    Some((key, h)) if *h == hash && key == k => return (j, true),
+                    None => return (j, false, dummy),
+                    Some((_, SET_DUMMY)) => dummy = Some(j),
+                    Some((key, h)) if *h == hash && key == k => return (j, true, dummy),
                     Some(_) => {}
                 }
             }
@@ -263,11 +201,31 @@ impl PyIntSet {
         self.find(k, py_int_hash(k)).1
     }
 
+    /// `s.discard(k)`: whether it was there.
+    pub fn discard(&mut self, k: &rsympy_num::Int) -> bool {
+        let (j, found) = self.find(k, py_int_hash(k));
+        if found {
+            self.table[j] = Some((rsympy_num::Int::from(0), SET_DUMMY));
+            self.used -= 1;
+        }
+        found
+    }
+
     /// `s.add(k)` (`set_add_entry`).
     pub fn add(&mut self, k: rsympy_num::Int) {
         let hash = py_int_hash(&k);
-        let (j, found) = self.find(&k, hash);
+        self.add_hashed(k, hash);
+    }
+
+    /// `s.add(o)` for an object with this hash that `k` stands for.
+    pub fn add_hashed(&mut self, k: rsympy_num::Int, hash: u64) {
+        let (j, found, dummy) = self.search(&k, hash);
         if found {
+            return;
+        }
+        if let Some(j) = dummy {
+            self.table[j] = Some((k, hash));
+            self.used += 1;
             return;
         }
         self.table[j] = Some((k, hash));
@@ -275,13 +233,12 @@ impl PyIntSet {
         self.used += 1;
         let mask = self.table.len() - 1;
         if self.fill * 5 >= mask * 3 {
-            let minused = if self.used > 50000 {
-                self.used * 2
-            } else {
-                self.used * 4
-            };
-            self.resize(minused);
+            self.resize(self.growth());
         }
+    }
+
+    fn growth(&self) -> usize {
+        self.used * if self.used > 50000 { 2 } else { 4 }
     }
 
     /// `set_table_resize`: the smallest power-of-two table `> minused`,
@@ -291,31 +248,120 @@ impl PyIntSet {
         while newsize <= minused {
             newsize <<= 1;
         }
+        if newsize == SET_MINSIZE && self.table.len() == newsize && self.fill == self.used {
+            return; // No dummies, so no point doing anything.
+        }
         let old = std::mem::replace(&mut self.table, vec![None; newsize]);
-        let mask = newsize - 1;
-        for (k, hash) in old.into_iter().flatten() {
-            let mut perturb = hash;
-            let mut i = (hash as usize) & mask;
-            let slot = loop {
-                if self.table[i].is_none() {
-                    break i;
-                }
-                if i + SET_LINEAR_PROBES <= mask
-                    && let Some(j) =
-                        (i + 1..=i + SET_LINEAR_PROBES).find(|&j| self.table[j].is_none())
-                {
-                    break j;
-                }
-                i = set_next_slot(i, &mut perturb, mask);
-            };
-            self.table[slot] = Some((k, hash));
+        for (k, hash) in old.into_iter().flatten().filter(|(_, h)| *h != SET_DUMMY) {
+            self.insert_clean(k, hash);
         }
         self.fill = self.used;
     }
 
+    /// `set_insert_clean`: an entry that is not in the table.
+    fn insert_clean(&mut self, k: rsympy_num::Int, hash: u64) {
+        let mask = self.table.len() - 1;
+        let mut perturb = hash;
+        let mut i = (hash as usize) & mask;
+        let slot = loop {
+            if self.table[i].is_none() {
+                break i;
+            }
+            if i + SET_LINEAR_PROBES <= mask
+                && let Some(j) = (i + 1..=i + SET_LINEAR_PROBES).find(|&j| self.table[j].is_none())
+            {
+                break j;
+            }
+            i = set_next_slot(i, &mut perturb, mask);
+        };
+        self.table[slot] = Some((k, hash));
+    }
+
+    /// `self.update(other)` with a set (`set_merge`).
+    pub fn merge(&mut self, other: &PyIntSet) {
+        if other.is_empty() {
+            return;
+        }
+        if (self.fill + other.used) * 5 >= (self.table.len() - 1) * 3 {
+            self.resize((self.used + other.used) * 2);
+        }
+        if self.fill == 0 && self.table.len() == other.table.len() && other.fill == other.used {
+            self.table.clone_from(&other.table);
+            self.fill = other.fill;
+            self.used = other.used;
+            return;
+        }
+        let entries = other
+            .table
+            .iter()
+            .flatten()
+            .filter(|(_, h)| *h != SET_DUMMY);
+        if self.fill == 0 {
+            self.fill = other.used;
+            self.used = other.used;
+            for (k, hash) in entries {
+                self.insert_clean(k.clone(), *hash);
+            }
+        } else {
+            for (k, _) in entries {
+                self.add(k.clone());
+            }
+        }
+    }
+
+    /// `self.copy()`.
+    pub fn copy(&self) -> PyIntSet {
+        let mut out = PyIntSet::new();
+        out.merge(self);
+        out
+    }
+
+    /// `self - other` (`set_difference`).
+    pub fn difference(&self, other: &PyIntSet) -> PyIntSet {
+        if self.used >> 2 > other.used {
+            let mut out = self.copy();
+            for k in other.iter() {
+                out.discard(k);
+            }
+            // If more than 1/4th are dummies, then resize them away.
+            if out.fill - out.used > (out.table.len() - 1) / 4 {
+                out.resize(out.growth());
+            }
+            return out;
+        }
+        self.iter()
+            .filter(|k| !other.contains(k))
+            .cloned()
+            .collect()
+    }
+
+    /// `self.pop()`; `None` when it is empty.
+    pub fn pop(&mut self) -> Option<rsympy_num::Int> {
+        if self.is_empty() {
+            return None;
+        }
+        let mask = self.table.len() - 1;
+        let mut i = self.finger & mask;
+        loop {
+            if let Some((_, h)) = &self.table[i]
+                && *h != SET_DUMMY
+            {
+                let entry = self.table[i].replace((rsympy_num::Int::from(0), SET_DUMMY));
+                self.used -= 1;
+                self.finger = i + 1;
+                return entry.map(|(k, _)| k);
+            }
+            i = if i == mask { 0 } else { i + 1 };
+        }
+    }
+
     /// Iteration order (`set_next`: by slot).
     pub fn iter(&self) -> impl Iterator<Item = &rsympy_num::Int> {
-        self.table.iter().flatten().map(|(k, _)| k)
+        self.table
+            .iter()
+            .flatten()
+            .filter(|(_, h)| *h != SET_DUMMY)
+            .map(|(k, _)| k)
     }
 
     /// `self & other` (`set_intersection`): iterates the smaller set
@@ -348,66 +394,28 @@ impl FromIterator<rsympy_num::Int> for PyIntSet {
     }
 }
 
-/// `repr(s)` for a Python `str`.
-///
-/// Exact for ASCII, letters, digits, whitespace and control characters.
-/// Python's notion of "printable" for other non-ASCII characters needs the
-/// Unicode category tables, so those raise `NotPortedYet`.
-pub fn repr_str(s: &str) -> String {
-    let quote = if s.contains('\'') && !s.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push(quote);
-    for ch in s.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '\t' => out.push_str("\\t"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c if c.is_ascii() || c.is_alphanumeric() => out.push(c),
-            c if c.is_control() || c.is_whitespace() => {
-                let n = c as u32;
-                if n <= 0xff {
-                    out.push_str(&format!("\\x{n:02x}"));
-                } else if n <= 0xffff {
-                    out.push_str(&format!("\\u{n:04x}"));
-                } else {
-                    out.push_str(&format!("\\U{n:08x}"));
-                }
-            }
-            c => not_ported(format!("repr() of the character U+{:04X}", c as u32)),
-        }
+/// A string that lives as long as the program, one for each text: for the
+/// names of attributes.
+pub fn intern(s: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<std::collections::BTreeSet<&'static str>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut names = NAMES.lock().expect("no panic while it is held");
+    if let Some(n) = names.get(s) {
+        return n;
     }
-    out.push(quote);
-    out
+    let n: &'static str = Box::leak(s.to_string().into_boxed_str());
+    names.insert(n);
+    n
+}
+
+/// `repr(s)` for a Python `str`.
+pub fn repr_str(s: &str) -> String {
+    crate::parsing::pyrepr::str_repr(s)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn dict_keeps_insertion_order() {
-        let mut d: PyDict<&str, i32> = PyDict::new();
-        d.insert("b", 1);
-        d.insert("a", 2);
-        d.insert("b", 3);
-        assert_eq!(d.iter().collect::<Vec<_>>(), [(&"b", &3), (&"a", &2)]);
-        d.remove("b");
-        d.insert("b", 4);
-        assert_eq!(d.keys().copied().collect::<Vec<_>>(), ["a", "b"]);
-        assert_eq!(d.popitem(), Some(("b", 4)));
-    }
 
     #[test]
     fn int_set_iterates_like_cpython() {

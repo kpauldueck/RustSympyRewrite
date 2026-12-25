@@ -3,19 +3,30 @@
 //! `Function.class_key`, `Function._eval_evalf`, `UndefinedFunction` and
 //! `AppliedUndef`, and `WildFunction`.
 
+use rsympy_num::HashMap;
+use std::cell::RefCell;
 use std::fmt;
 use std::sync::Arc;
 
+use rsympy_mpf::ctx as mp;
+use rsympy_mpf::ctx_gamma as mpg;
+use rsympy_mpf::ctx_m1 as mpm1;
+use rsympy_mpf::pynum::N;
+
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr, UndefData, WildFunctionData, WildFunctionName};
+use crate::expr::{
+    AssumptionKey, Data, Expr, PythonObject, UndefData, WildFunctionData, WildFunctionName,
+};
 use crate::facts::{Fact, Kb};
+use crate::functions::imp::ClassFunction;
 use crate::functions::{Head, hook_owner};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::{
     FUNCTION_CLASS_KEY_FUNCS, FUNCTION_CLASS_KEY_NATURALS0, FUNCTION_CLASS_KEY_OTHER,
 };
 use crate::generated_function::{FUNCTION_INFO, Hook};
+use crate::parsing::Obj;
 use crate::py::PyDict;
 
 // ---------------------------------------------------------------------------
@@ -146,6 +157,8 @@ pub enum FunctionClass {
     /// An `UndefinedFunction` (`Function('f', **kwargs)`); equality is
     /// `UndefinedFunction.__eq__` (same `class_key()` and `_kwargs`).
     Undefined(Arc<UndefData>),
+    /// A class that Python code derives from `Function`.
+    Python(Arc<PythonObject>),
 }
 
 impl FunctionClass {
@@ -154,6 +167,7 @@ impl FunctionClass {
         match self {
             FunctionClass::Defined(c) => crate::functions::head(*c),
             FunctionClass::Undefined(u) => u,
+            FunctionClass::Python(p) => &**p,
         }
     }
 
@@ -215,10 +229,93 @@ pub fn function_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Option<b
 /// derives it from the class (and a `WildFunction` keeps its own).
 pub fn application_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
     let evaluate = evaluate.unwrap_or_else(ctx::evaluate);
-    if evaluate && let Some(evaluated) = h.eval(&args) {
+    if evaluate && let Some(evaluated) = eval_cached(h, &args) {
         return evaluated;
     }
     h.raw(args)
+}
+
+/// A call of `cls.eval`, with the global parameters it can depend on.
+#[derive(PartialEq, Eq, Hash)]
+struct MemoKey {
+    cls: C,
+    args: Vec<Expr>,
+    flags: (bool, bool, bool),
+}
+
+const EVAL_MEMO_SIZE: usize = 1000;
+
+thread_local! {
+    static EVAL_MEMO: RefCell<HashMap<MemoKey, Option<Expr>>> = RefCell::new(HashMap::default());
+}
+
+/// Forgets the values of [`eval_cached`].
+pub(crate) fn clear_eval_memo() {
+    EVAL_MEMO.with(|m| m.borrow_mut().clear());
+}
+
+/// The classes that call each other through `as_real_imag`, or for the parts
+/// of a multiple of pi.
+fn is_memoized(cls: C) -> bool {
+    matches!(
+        cls,
+        C::Abs
+            | C::Re
+            | C::Im
+            | C::Arg
+            | C::Atan2
+            | C::Sign
+            | C::Log
+            | C::Sin
+            | C::Cos
+            | C::Tan
+            | C::Cot
+    )
+}
+
+/// `cls.eval(*args)` as `Application.__new__` calls it: under `@cacheit`,
+/// whose handler of a `TypeError` looks at `e.args[0].startswith`. The
+/// message of `Relational.__bool__`'s `TypeError` is a
+/// `LazyExceptionMessage`, which has no such method.
+///
+/// The values of the classes in [`is_memoized`] are kept, as they are in
+/// SymPy: evaluating them recurses into each other's arguments, which takes
+/// exponential time without it.
+fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
+    let key = is_memoized(h.class_id()).then(|| MemoKey {
+        cls: h.class_id(),
+        args: args.to_vec(),
+        flags: (ctx::evaluate(), ctx::distribute(), ctx::exp_is_pow()),
+    });
+    if let Some(key) = &key
+        && let Some(known) = EVAL_MEMO.with(|m| m.borrow().get(key).cloned())
+    {
+        return known;
+    }
+    match crate::error::catch(|| h.eval(args)) {
+        Ok(v) => {
+            if let Some(key) = key {
+                EVAL_MEMO.with(|m| {
+                    let mut m = m.borrow_mut();
+                    if m.len() >= EVAL_MEMO_SIZE {
+                        m.clear();
+                    }
+                    m.insert(key, v.clone());
+                });
+            }
+            v
+        }
+        Err(e)
+            if e.kind == ErrorKind::TypeError
+                && e.message.starts_with("cannot determine truth value") =>
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'LazyExceptionMessage' object has no attribute 'startswith'",
+            )
+        }
+        Err(e) => crate::error::reraise(e),
+    }
 }
 
 /// `Function._should_evalf(arg)`: the precision of a Float argument (or
@@ -249,11 +346,13 @@ pub fn function_class_key(name: &str, nargs: &Nargs) -> (i32, i32, String) {
 
 /// `Function._eval_evalf(prec)`.
 pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
-    let _ = prec;
     // _eval_mpmath = getattr(self, '_eval_mpmath', None)
-    let eval_mpmath = hook_owner(h, Hook::EvalMpmath);
-    if !eval_mpmath.is_empty() {
-        not_ported(format!("{eval_mpmath}._eval_mpmath"));
+    match hook_owner(h, Hook::EvalMpmath) {
+        "" => {}
+        "betainc" | "betainc_regularized" => {
+            return super::special::betas::incomplete_evalf(e, prec);
+        }
+        o => not_ported(format!("{o}._eval_mpmath")),
     }
     // _get_mpmath_func(self.func.__name__): None for an AppliedUndef
     // ("Shouldn't lookup in mpmath but might have ._imp_")
@@ -264,13 +363,94 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
     };
     if func.is_empty() {
         // Fall-back evaluation
+        if let Some(imp) = e.undef_data().and_then(|u| u.imp) {
+            return super::imp::evalf(imp, e, prec);
+        }
         let imp = hook_owner(h, Hook::Imp);
         if !imp.is_empty() {
             not_ported(format!("{imp}._imp_"));
         }
         return None;
     }
-    not_ported(format!("Function._eval_evalf: mpmath.{func}"))
+    // Convert all args to mpf or mpc
+    // Convert the arguments to *higher* precision than requested for the
+    // final result. A ValueError gives None.
+    // (SymPy also looks for args that "failed to compute to a finite
+    // precision", a mantissa of one bit that is not 1: no mpf has one.)
+    let args: Option<Vec<N>> = e
+        .args()
+        .iter()
+        .map(|arg| super::special::to_n(arg, prec + 5))
+        .collect();
+    let args = args?;
+    let v = mp::workprec(prec, || mpmath_call(func, &args));
+    Some(crate::evalf::from_mpmath(&v, prec))
+}
+
+/// `mpmath.<func>(*args)`.
+pub(crate) fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
+    let value = |n: &N| match n {
+        N::V(v) => v.clone(),
+        N::I(i) => mp::convert_int(i),
+        _ => unreachable!("_to_mpmath gives ints and mpmath numbers"),
+    };
+    let args: Vec<mp::Value> = numbers.iter().map(value).collect();
+    let x = &args[0];
+    let r = match (func, args.len()) {
+        ("log", 1) => mp::log(x, None),
+        ("log", 2) => mp::log(x, Some(&args[1])),
+        ("cot", 1) => mp::cot(x),
+        ("sec", 1) => mp::sec(x),
+        ("csc", 1) => mp::csc(x),
+        ("coth", 1) => mp::coth(x),
+        ("sech", 1) => mp::sech(x),
+        ("csch", 1) => mp::csch(x),
+        ("acoth", 1) => mp::acoth(x),
+        ("asech", 1) => mp::asech(x),
+        ("acsch", 1) => mp::acsch(x),
+        ("acot", 1) => mp::acot(x),
+        ("asec", 1) => mp::asec(x),
+        ("acsc", 1) => mp::acsc(x),
+        ("sinc", 1) => mp::sinc(x),
+        ("sign", 1) => mp::sign(x),
+        ("arg", 1) => mp::arg(x),
+        ("fabs", 1) => Ok(mp::fabs(x)),
+        ("re", 1) => Ok(mp::re(x)),
+        ("im", 1) => Ok(mp::im(x)),
+        ("conj", 1) => Ok(mp::conj(x)),
+        ("log10", 1) => mp::log10(x),
+        ("expm1", 1) => mpm1::expm1(x),
+        ("log1p", 1) => mpm1::log1p(x),
+        ("hypot", 2) => mp::hypot(x, &args[1]),
+        ("atan2", 2) => mp::atan2(x, &args[1]),
+        ("lambertw", 1) => mpg::lambertw(x, &mp::convert_int(&rsympy_num::Int::ZERO)),
+        ("lambertw", 2) => mpg::lambertw(x, &args[1]),
+        ("binomial", 2) => mpg::binomial(x, &args[1]),
+        ("rf", 2) => mpg::rf(x, &args[1]),
+        ("ff", 2) => mpg::ff(x, &args[1]),
+        ("fac2", 1) => mpg::fac2(x),
+        ("zeta", 1) => mpg::zeta(x),
+        ("fibonacci", 2) => raise(
+            ErrorKind::TypeError,
+            "takes 2 positional arguments but 3 were given",
+        ),
+        // (an int, which `Expr._from_mpmath` refuses)
+        ("primepi", 1) if mp::isfinite(x) => {
+            raise(ErrorKind::TypeError, "expected mpmath number, got int")
+        }
+        (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
+        ("laguerre", 2) | ("beta", 1) => raise(
+            ErrorKind::TypeError,
+            format!("{func}() missing 1 required positional argument"),
+        ),
+        _ => rsympy_mpf::special::call(func, numbers).unwrap_or_else(|| {
+            not_ported(format!(
+                "Function._eval_evalf: mpmath.{func} of {} arguments",
+                args.len()
+            ))
+        }),
+    };
+    r.unwrap_or_else(|e| crate::error::raise_ctx(e))
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +471,30 @@ pub fn undefined_function(
     if !assumptions.iter().any(|(f, _)| *f == Fact::Commutative) {
         kwargs.remove(Fact::Commutative);
     }
-    make_undefined(name, kwargs, nargs)
+    make_undefined(name, kwargs, nargs, vec![])
+}
+
+/// The same with keywords that are no assumptions (`is_real=True`,
+/// `scalar=True`), which become attributes of the class.
+pub fn undefined_function_with(
+    name: &str,
+    keywords: &[(AssumptionKey, bool)],
+    nargs: Option<NargsArg>,
+) -> Arc<UndefData> {
+    let mut facts = vec![];
+    let mut attributes = vec![];
+    for (k, v) in keywords {
+        match k {
+            AssumptionKey::Fact(f) => facts.push((*f, *v)),
+            AssumptionKey::Other(k) => attributes.push((k.clone(), *v)),
+        }
+    }
+    attributes.sort();
+    let f = undefined_function(name, &facts, nargs);
+    if attributes.is_empty() {
+        return f;
+    }
+    make_undefined(name, f.kwargs, f.nargs.clone(), attributes)
 }
 
 /// `UndefinedFunction(sym, **kwargs)` for a Symbol `sym`: the function
@@ -305,6 +508,9 @@ pub fn undefined_function_from_symbol(
     let Some(d) = sym.symbol_data() else {
         raise(ErrorKind::TypeError, "expecting string or Symbol for name")
     };
+    if let Some((k, _)) = d.other_assumptions.first() {
+        crate::error::not_ported(format!("a Function with the keyword {k}"));
+    }
     // Symbol._merge: base = self.assumptions0, checked against the new ones
     let mut base = d.assumptions0;
     for &(k, v) in assumptions {
@@ -326,7 +532,7 @@ pub fn undefined_function_from_symbol(
     for &(k, v) in assumptions {
         base.tell(k, Some(v));
     }
-    make_undefined(&d.name, base, nargs)
+    make_undefined(&d.name, base, nargs, vec![])
 }
 
 fn py_bool(b: bool) -> &'static str {
@@ -337,8 +543,21 @@ fn py_bool(b: bool) -> &'static str {
 /// the class's `is_<fact>` attributes become its `default_assumptions`
 /// (`StdFactKB` of them; `AppliedUndef` adds none of its own), and `nargs`
 /// is canonicalized (raising for an empty tuple).
-fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefData> {
-    let assumptions = Kb::deduced(&kwargs.items(false));
+fn make_undefined(
+    name: &str,
+    kwargs: Kb,
+    nargs: Option<NargsArg>,
+    attributes: Vec<(Arc<str>, bool)>,
+) -> Arc<UndefData> {
+    // (`__dict__.update(kwargs)` comes after the `is_*` of the assumptions)
+    let mut defs = kwargs.items(false);
+    for (k, v) in &attributes {
+        if let Some(f) = k.strip_prefix("is_").and_then(Fact::from_name) {
+            defs.retain(|(g, _)| *g != f);
+            defs.push((f, Some(*v)));
+        }
+    }
+    let assumptions = Kb::deduced(&defs);
     if let Some(n) = &nargs {
         n.function_class_nargs();
     }
@@ -347,7 +566,50 @@ fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefD
         kwargs,
         assumptions,
         nargs,
+        attributes,
+        imp: None,
+        methods: vec![],
+        args: None,
     })
+}
+
+/// `UndefinedFunction(f.__name__, _imp_=staticmethod(...), **f._kwargs)`.
+pub fn with_imp(f: &UndefData, imp: super::imp::Imp) -> Arc<UndefData> {
+    let mut f = f.clone();
+    f.imp = Some(imp);
+    Arc::new(f)
+}
+
+/// The function with these keywords besides, which are functions.
+pub fn with_methods(
+    f: &Arc<UndefData>,
+    mut methods: Vec<(Arc<str>, ClassFunction)>,
+) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    methods.sort_by(|a, b| a.0.cmp(&b.0));
+    f.methods = methods;
+    Arc::new(f)
+}
+
+/// `cls.name(*args)` of a function that a keyword gave the class.
+fn own_method(
+    f: &Arc<UndefData>,
+    name: &str,
+    me: Option<&Expr>,
+    args: Vec<Obj>,
+) -> Option<Option<Expr>> {
+    let (_, m) = f.methods.iter().find(|(k, _)| **k == *name)?;
+    Some(match m.call(f, me, args) {
+        Obj::None => None,
+        v => Some(crate::parsing::eval::sympify_expr(&v)),
+    })
+}
+
+/// `UndefinedFunction(f.__name__, args=args, **f._kwargs)`.
+pub fn with_args(f: &Arc<UndefData>, args: Vec<Expr>) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    f.args = Some(args);
+    Arc::new(f)
 }
 
 impl Head for Arc<UndefData> {
@@ -380,7 +642,31 @@ impl Head for Arc<UndefData> {
     /// `AppliedUndef.__new__`: an `UndefinedFunction` (a class) cannot be an
     /// argument, which an `Expr` never is; then `Function.__new__`.
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
-        function_new(self, args, evaluate)
+        function_new(self, self.args.clone().unwrap_or(args), evaluate)
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let args = args.iter().cloned().map(Obj::Expr).collect();
+        own_method(self, "eval", None, args).flatten()
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        let i = Obj::Int((argindex as i64).into());
+        match own_method(self, "fdiff", Some(e), vec![i]) {
+            Some(Some(v)) => v,
+            Some(None) => not_ported("an fdiff that returns None"),
+            None => super::default_fdiff(self, e, argindex),
+        }
+    }
+
+    fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
+        if self.methods.iter().any(|(k, _)| &**k == "_eval_evalf") {
+            not_ported("a Function with its own _eval_evalf");
+        }
+        if self.methods.iter().any(|(k, _)| &**k == "_imp_") {
+            not_ported("a classmethod as _imp_");
+        }
+        super::default_eval_evalf(self, e, prec)
     }
 
     fn raw(&self, args: Vec<Expr>) -> Expr {
@@ -419,6 +705,11 @@ pub fn undefined_kwargs_repr(f: &UndefData) -> Vec<(String, String)> {
         .collect();
     if let Some(n) = &f.nargs {
         out.push(("nargs".to_string(), n.repr()));
+    }
+    let named = |(k, v): &(Arc<str>, bool)| (k.to_string(), py_bool(*v).to_string());
+    out.extend(f.attributes.iter().map(named));
+    if let Some(i) = f.imp {
+        out.push(("_imp_".to_string(), i.text()));
     }
     out.sort();
     out

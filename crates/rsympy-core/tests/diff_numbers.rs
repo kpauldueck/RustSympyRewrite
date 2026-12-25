@@ -8,8 +8,7 @@ use rsympy_core::{Fact, ops};
 
 #[test]
 fn numbers_match_sympy() {
-    // Unported: Abs.eval (abs of a non-number).
-    run_partial("numbers", 1, |v| {
+    run_partial("numbers", 0, |v| {
         let e = || Value::Expr;
         match v.op.as_str() {
             "add" => e()(ops::add(&v.expr(0), &v.expr(1))),

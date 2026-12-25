@@ -14,18 +14,24 @@
 //! is read from `generated_compare.rs`, which records the method Python's
 //! attribute lookup finds for each class.
 
+use rsympy_num::HashMap;
 use std::any::Any;
+use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
+use std::rc::Rc;
+use std::sync::LazyLock;
 
-use rsympy_mpf as mlib;
 use rsympy_num::Int;
 
+use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
-use crate::expr::Expr;
-use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
+use crate::expr::{Expr, WildProperty};
+use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
+use crate::polys::rootoftools::{RootOf, RootSum};
 use crate::py::PyDict;
 
 fn info(e: &Expr) -> &'static CompareInfo {
@@ -808,33 +814,47 @@ enum Hc {
     Str(String),
     Bool(bool),
     Tuple(Vec<Hc>),
+    /// A class or a Python function (in `Wild.exclude` and
+    /// `Wild.properties`), which only supports `==`.
+    Class(Pattern),
+    Function(WildProperty),
+    /// The representation of a `Poly`.
+    Rep(crate::polys::dmp::DMP),
+}
+
+/// `tuple(sorted(assumptions0.items()))` of the sorted items.
+fn fact_items<'a>(items: Vec<(&'a str, bool)>) -> impl Iterator<Item = Hc> + use<'a> {
+    items
+        .into_iter()
+        .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
 }
 
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
-        .items(false)
-        .into_iter()
-        .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
-        .collect();
-    items.sort();
     let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(
-        items
-            .into_iter()
-            .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
-    );
+    out.extend(fact_items(d.assumptions0_items()));
     out
 }
 
 /// `self._hashable_content()`.
 fn hashable_content(e: &Expr) -> Vec<Hc> {
-    match info(e).hashable_content {
-        "Basic._hashable_content" | "Expr._hashable_content" => {
+    match info(e).hashable_content() {
+        "Token._hashable_content" if crate::codegen::ast::is_string(e) => {
+            vec![Hc::Str(crate::codegen::ast::text(e).to_string())]
+        }
+        "Basic._hashable_content"
+        | "Expr._hashable_content"
+        | "Token._hashable_content"
+        | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
+        // (its args are no args of Basic's)
+        "Hyper_Function._hashable_content" | "G_Function._hashable_content" => {
             e.args().iter().cloned().map(Hc::Basic).collect()
+        }
+        "Pauli._hashable_content" => {
+            let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
+            vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]
         }
         "Rational._hashable_content" => vec![Hc::Int(e.p()), Hc::Int(e.q())],
         "Float._hashable_content" => {
@@ -842,12 +862,29 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             let mpf = Hc::Tuple(vec![
                 Hc::Int(Int::from(m.sign as i64)),
                 Hc::Int(m.man.clone()),
-                Hc::Int(Int::from(m.exp)),
+                Hc::Int(m.exp.clone()),
                 Hc::Int(Int::from(m.bc)),
             ]);
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        // (self.coord_sys, self.index) + tuple(sorted(self.assumptions0.items()))
+        "CoordinateSymbol._hashable_content" => {
+            let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+            let mut out = vec![Hc::Basic(sys), Hc::Int(Int::from(index))];
+            out.extend(symbol_hashable_content(e).into_iter().skip(1));
+            out
+        }
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            let mut items: Vec<(&str, bool)> = (e.assumptions_kb().items(false).into_iter())
+                .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
+                .collect();
+            items.sort();
+            out.extend(fact_items(items));
+            out
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");
@@ -855,15 +892,86 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             out
         }
         "Wild._hashable_content" => {
-            // + (self.exclude, self.properties), both () here.
+            // + (self.exclude, self.properties)
             let mut out = symbol_hashable_content(e);
-            out.push(Hc::Tuple(vec![]));
-            out.push(Hc::Tuple(vec![]));
+            let (mut exclude, mut properties) = (vec![], vec![]);
+            if let Some(w) = e.wild_data() {
+                exclude.extend(w.exclude.iter().map(|x| match x {
+                    Pattern::Expr(x) => Hc::Basic(x.clone()),
+                    x => Hc::Class(x.clone()),
+                }));
+                properties.extend(w.properties.iter().cloned().map(Hc::Function));
+            }
+            out.push(Hc::Tuple(exclude));
+            out.push(Hc::Tuple(properties));
             out
         }
+        // (the expression, then a tuple for each variable not in it)
+        "Subs._hashable_content" => match e.subs_content() {
+            Some([expr, rest @ ..]) => {
+                let mut out = vec![Hc::Basic(expr.clone())];
+                out.extend(
+                    rest.iter()
+                        .map(|vp| Hc::Tuple(vp.args().iter().cloned().map(Hc::Basic).collect())),
+                );
+                out
+            }
+            _ => not_ported("Subs._hashable_content of a malformed Subs"),
+        },
+        "Tr._hashable_content" => match e.subs_content() {
+            Some(v) => v.iter().cloned().map(Hc::Basic).collect(),
+            None => not_ported("Tr._hashable_content"),
+        },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
+        "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
+            .map(|&i| Hc::Int(Int::from(i as i64)))
+            .collect(),
+        "PurePoly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a PurePoly");
+            vec![Hc::Rep(p.rep.clone())]
+        }
+        "Poly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a Poly");
+            let gens = p.gens.iter().cloned().map(Hc::Basic);
+            std::iter::once(Hc::Rep(p.rep.clone()))
+                .chain(gens)
+                .collect()
+        }
+        "ComplexRootOf._hashable_content" => {
+            let r = RootOf::of(e).expect("a ComplexRootOf");
+            vec![Hc::Basic(r.poly.expr()), Hc::Int(Int::from(r.index as i64))]
+        }
+        "RootSum._hashable_content" => {
+            let r = RootSum::of(e).expect("a RootSum");
+            vec![Hc::Basic(r.poly.expr()), Hc::Basic(r.fun.clone())]
+        }
         other => not_ported(other),
     }
+}
+
+/// `f < g` of two `DMP`s: of the nested lists of coefficients.
+fn cmp_reps(f: &crate::polys::dmp::DMP, g: &crate::polys::dmp::DMP) -> Ordering {
+    use rsympy_poly::El;
+    fn lists(f: &[El], g: &[El]) -> Ordering {
+        for (a, b) in f.iter().zip(g) {
+            let c = match (a, b) {
+                (El::Int(a), El::Int(b)) => a.cmp(b),
+                (El::Rat(a), El::Rat(b)) => a.cmp(b),
+                (El::List(a), El::List(b)) => lists(a, b),
+                _ => not_ported("comparing Polys over this domain"),
+            };
+            if c != Ordering::Equal {
+                return c;
+            }
+        }
+        f.len().cmp(&g.len())
+    }
+    let (f, g) = f.unify(g);
+    lists(&f.rep, &g.rep)
 }
 
 /// Python's `(l > r) - (l < r)` on non-Basic hashable-content items.
@@ -877,11 +985,26 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
     }
     match (l, r) {
         (Hc::Str(a), Hc::Str(b)) => a.cmp(b),
+        (Hc::Rep(a), Hc::Rep(b)) => cmp_reps(a, b),
         (Hc::Tuple(a), Hc::Tuple(b)) => {
             // tuple_richcompare: the first items that differ decide.
             for (x, y) in a.iter().zip(b) {
-                let c = match x {
-                    Hc::Basic(_) => not_ported("Basic.compare: a Basic inside a tuple"),
+                let c = match (x, y) {
+                    (Hc::Basic(p), Hc::Basic(q)) if p == q => Ordering::Equal,
+                    (Hc::Class(p), Hc::Class(q)) if p == q => Ordering::Equal,
+                    (Hc::Function(p), Hc::Function(q)) if p == q => Ordering::Equal,
+                    // `l > r` is a Relational (or raises), and Relationals
+                    // cannot be subtracted
+                    (Hc::Basic(p), Hc::Basic(q)) if p.is_a(Tag::Expr) && q.is_a(Tag::Expr) => {
+                        raise(ErrorKind::TypeError, "unsupported operand type(s) for -")
+                    }
+                    (Hc::Class(_) | Hc::Function(_), _) | (_, Hc::Class(_) | Hc::Function(_)) => {
+                        raise(
+                            ErrorKind::TypeError,
+                            "'>' not supported between these objects",
+                        )
+                    }
+                    (Hc::Basic(_), _) => not_ported("Basic.compare: a Basic inside a tuple"),
                     _ => py_cmp(x, y),
                 };
                 if c != Ordering::Equal {
@@ -904,15 +1027,15 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
 /// `l.compare(r)` for a Basic `l` and a non-Basic `r`: `_cmp_name` sees a
 /// non-Basic class and returns -1.
 fn compare_with_non_basic(l: &Expr) -> Ordering {
-    if info(l).compare != "Basic.compare" {
-        not_ported(info(l).compare);
+    if info(l).compare() != "Basic.compare" {
+        not_ported(info(l).compare());
     }
     Ordering::Less
 }
 
 /// `a.compare(b)`: the `compare` method `a`'s class has.
 pub fn compare_method(a: &Expr, b: &Expr) -> Ordering {
-    match info(a).compare {
+    match info(a).compare() {
         "Basic.compare" => compare(a, b),
         // FiniteSet.compare returns hash(self) - hash(other), which depends
         // on Python's string hashing.
@@ -927,9 +1050,40 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     if a.ptr_eq(b) {
         return Ordering::Equal;
     }
-    let c = cmp_name(a.class_name(), b.class_name());
+    let c = cmp_class(a, b);
     if c != Ordering::Equal {
         return c;
+    }
+    // `_hashable_content()` without building it, for the frequent classes
+    match (info(a).hashable_content(), info(b).hashable_content()) {
+        ("Basic._hashable_content", "Basic._hashable_content")
+        | ("Expr._hashable_content", "Expr._hashable_content") => {
+            let (st, ot) = (a.args(), b.args());
+            let c = st.len().cmp(&ot.len());
+            if c != Ordering::Equal {
+                return c;
+            }
+            for (l, r) in st.iter().zip(ot) {
+                let c = compare_method(l, r);
+                if c != Ordering::Equal {
+                    return c;
+                }
+            }
+            return Ordering::Equal;
+        }
+        ("Rational._hashable_content", "Rational._hashable_content") => {
+            if let (Some(p), Some(q)) = (a.as_int(), b.as_int()) {
+                return p.cmp(q);
+            }
+        }
+        ("Symbol._hashable_content", "Symbol._hashable_content")
+        | ("Dummy._hashable_content", "Dummy._hashable_content") => {
+            let [d, o] = [a, b].map(|e| e.symbol_data().expect("a Symbol"));
+            if d.assumptions0 == o.assumptions0 && d.other_assumptions == o.other_assumptions {
+                return d.name.cmp(&o.name).then(d.dummy_index.cmp(&o.dummy_index));
+            }
+        }
+        _ => {}
     }
     let st = hashable_content(a);
     let ot = hashable_content(b);
@@ -950,18 +1104,43 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     Ordering::Equal
 }
 
+/// Each class's index in `ordering_of_classes`, as [`cmp_name`] finds it.
+static CLASS_RANKS: LazyLock<Vec<usize>> = LazyLock::new(|| {
+    CLASSES
+        .iter()
+        .map(|c| class_rank(c.name).unwrap_or(usize::MAX))
+        .collect()
+});
+
+/// The index of a class name in `ordering_of_classes`.
+fn class_rank(n: &str) -> Option<usize> {
+    ORDERING_OF_CLASSES.iter().position(|c| *c == n)
+}
+
+/// `_cmp_name(a.__class__, b.__class__)`.
+fn cmp_class(a: &Expr, b: &Expr) -> Ordering {
+    // (an applied undefined function has the name the user gave it, and a class
+    // of Python code its own)
+    let named = |e: &Expr| e.is_cls(C::AppliedUndef) || e.python().is_some();
+    if named(a) || named(b) {
+        return cmp_name(a.class_name(), b.class_name());
+    } else if a.cls() == b.cls() {
+        return Ordering::Equal;
+    }
+    let ranks = &*CLASS_RANKS;
+    match ranks[a.cls() as usize].cmp(&ranks[b.cls() as usize]) {
+        Ordering::Equal => cmp_name(a.class_name(), b.class_name()),
+        c => c,
+    }
+}
+
 /// `_cmp_name(a, b)` on the class names of two Basic classes.
 pub fn cmp_name(a: &str, b: &str) -> Ordering {
     if a == b {
         return Ordering::Equal;
     }
     let unknown = ORDERING_OF_CLASSES.len() + 1;
-    let index = |n: &str| {
-        ORDERING_OF_CLASSES
-            .iter()
-            .position(|c| *c == n)
-            .unwrap_or(unknown)
-    };
+    let index = |n: &str| class_rank(n).unwrap_or(unknown);
     let (i1, i2) = (index(a), index(b));
     if i1 == unknown && i2 == unknown {
         return a.cmp(b);
@@ -981,15 +1160,23 @@ pub enum SortKey {
     Str(String),
     /// A SymPy Number (the coefficient slot), compared with SymPy's `<`.
     Num(Expr),
-    Tuple(Vec<SortKey>),
+    /// (Shared, so that a key with this one in it copies nothing.)
+    Tuple(Rc<Vec<SortKey>>),
     /// A Python bool (`as_ordered_terms`' term keys).
     Bool(bool),
     /// A Python float (`as_ordered_terms`' term keys).
     Float(f64),
 }
 
+impl SortKey {
+    /// `tuple(v)`.
+    pub fn tuple(v: Vec<SortKey>) -> SortKey {
+        SortKey::Tuple(Rc::new(v))
+    }
+}
+
 fn tup(v: Vec<SortKey>) -> SortKey {
-    SortKey::Tuple(v)
+    SortKey::tuple(v)
 }
 
 fn py_int(i: &Int) -> i64 {
@@ -1003,11 +1190,48 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         // Function.class_key on the UndefinedFunction
         return crate::functions::head_of(e).class_key();
     }
-    let (a, b, n) = info(e).class_key;
+    let (a, b, n) = info(e).class_key();
+    if e.python().is_some() && e.is_a(Tag::Function) {
+        return crate::functions::head_of(e).class_key();
+    }
+    let n = if e.is_cls(C::Adjoint)
+        || e.python().is_some()
+        || matches!(e.data(), crate::expr::Data::Class(_))
+    {
+        e.class_name()
+    } else {
+        n
+    };
+    (a, b, n.to_string())
+}
+
+/// `cls.class_key()` for a class.
+pub(crate) fn key_of_class(c: C) -> (i32, i32, String) {
+    let (a, b, n) = COMPARE_INFO[c as usize].class_key();
     (a, b, n.to_string())
 }
 
 fn class_key_value(e: &Expr) -> SortKey {
+    thread_local! {
+        /// The key of each class whose objects all have the same.
+        static OF_CLASS: RefCell<HashMap<u16, SortKey>> = RefCell::default();
+    }
+    let own = matches!(e.cls(), C::AppliedUndef | C::Adjoint)
+        || matches!(e.data(), crate::expr::Data::Class(_))
+        || e.python().is_some();
+    if own {
+        return new_class_key(e);
+    }
+    let cls = e.cls() as u16;
+    if let Some(k) = OF_CLASS.with_borrow(|t| t.get(&cls).cloned()) {
+        return k;
+    }
+    let k = new_class_key(e);
+    OF_CLASS.with_borrow_mut(|t| t.insert(cls, k.clone()));
+    k
+}
+
+fn new_class_key(e: &Expr) -> SortKey {
     let (a, b, n) = class_key(e);
     tup(vec![
         SortKey::Int(a as i64),
@@ -1021,9 +1245,46 @@ fn one_sort_key() -> SortKey {
     sort_key(&s::one(), None)
 }
 
-/// `expr.sort_key(order)`.
+thread_local! {
+    /// The keys made so far (whether `exp` is a power changes them).
+    static KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::default();
+}
+
+/// Forgets the keys of [`sort_key`].
+pub(crate) fn clear_sort_keys() {
+    KEYS.with(|k| k.borrow_mut().clear());
+    let old = LAST_ORDERED.take();
+    drop(old);
+}
+
+/// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
+/// matter of taste: the key of a sum evaluates its numeric terms, whose
+/// functions sort sums again, so without it the work grows exponentially.
 pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
-    match info(e).sort_key {
+    const MOST: usize = 20_000;
+    if order.is_some() || e.args().is_empty() || !crate::ctx::evaluate() {
+        return new_sort_key(e, order);
+    }
+    let of = (e.clone(), crate::ctx::exp_is_pow());
+    if let Some(key) = KEYS.with(|k| k.borrow().get(&of).cloned()) {
+        return key;
+    }
+    let key = new_sort_key(e, order);
+    KEYS.with(|k| {
+        let mut k = k.borrow_mut();
+        if k.len() >= MOST {
+            k.clear();
+        }
+        k.insert(of, key.clone());
+    });
+    key
+}
+
+fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    if e.is_cls(C::TypeCast) {
+        return sort_key(e.arg(0), order);
+    }
+    match info(e).sort_key() {
         // Number.sort_key: self.class_key(), (0, ()), (), self
         "Number.sort_key" => tup(vec![
             class_key_value(e),
@@ -1070,6 +1331,7 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
                 SortKey::Num(s::one()),
             ])
         }
+        "TypeCast.sort_key" => sort_key(e.arg(0), order),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
@@ -1115,11 +1377,11 @@ fn expr_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
 }
 
 /// `self._sorted_args`.
-fn sorted_args(e: &Expr) -> Vec<Expr> {
-    match info(e).sorted_args {
+pub(crate) fn sorted_args(e: &Expr) -> Vec<Expr> {
+    match info(e).sorted_args() {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))
-        "Add._sorted_args" => {
+        "Add._sorted_args" | "Dict._sorted_args" => {
             let mut v = e.args().to_vec();
             sorted_default(&mut v);
             v
@@ -1203,7 +1465,8 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
         // tuple_richcompare: different lengths are unequal at once, then
         // items are compared with == until one differs.
         (K::Tuple(x), K::Tuple(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| key_eq(p, q))
+            Rc::ptr_eq(x, y)
+                || x.len() == y.len() && x.iter().zip(y.iter()).all(|(p, q)| key_eq(p, q))
         }
         (K::Str(x), K::Str(y)) => x == y,
         (K::Num(x), K::Num(y)) => x.ptr_eq(y) || numbers::number_eq(x, y),
@@ -1220,23 +1483,27 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
 
 /// Python's `a < b` on sort keys (`TypeError` on mismatched types).
 pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
+    key_unequal_lt(a, b).unwrap_or(false)
+}
+
+/// `None` if `a == b`, else `a < b`: both in one pass, as the first items
+/// that differ decide.
+fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
     use SortKey as K;
-    match (a, b) {
-        (K::Tuple(x), K::Tuple(y)) => {
-            // The first index where the items differ decides; if there is
-            // none, the shorter tuple is smaller.
-            for (p, q) in x.iter().zip(y) {
-                if !key_eq(p, q) {
-                    return key_lt(p, q);
-                }
-            }
-            x.len() < y.len()
-        }
+    if let (K::Tuple(x), K::Tuple(y)) = (a, b) {
+        // If no item differs, the shorter tuple is smaller.
+        let first = x
+            .iter()
+            .zip(y.iter())
+            .find_map(|(p, q)| key_unequal_lt(p, q));
+        return first.or_else(|| (x.len() != y.len()).then_some(x.len() < y.len()));
+    }
+    if key_eq(a, b) {
+        return None;
+    }
+    Some(match (a, b) {
         (K::Str(x), K::Str(y)) => x < y,
         (K::Num(x), K::Num(y)) => numbers::number_lt(x, y),
-        (K::Num(_), _) | (_, K::Num(_)) => {
-            not_ported("sort key: a SymPy Number compared with a Python value")
-        }
         _ => match (py_num(a), py_num(b)) {
             (Some(x), Some(y)) => py_num_cmp(&x, &y) == Some(Ordering::Less),
             _ => raise(
@@ -1244,12 +1511,24 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
                 "'<' not supported between instances of different types",
             ),
         },
-    }
+    })
 }
 
 /// `args.sort(key=_args_sortkey)`: sort by `Basic.compare`
 /// (`cmp_to_key(Basic.compare)`).
 pub fn sort_args(v: &mut [Expr]) {
+    match v {
+        [] | [_] => return,
+        [a, b] => {
+            if compare(b, a) == Ordering::Less {
+                std::mem::swap(a, b);
+            }
+            return;
+        }
+        // (most often they are in order: this is all of `count_run`)
+        _ if v.is_sorted_by(|a, b| compare(b, a) != Ordering::Less) => return,
+        _ => {}
+    }
     py_sort_by(v, |a, b| compare(a, b) == Ordering::Less);
 }
 
@@ -1272,7 +1551,7 @@ pub fn sorted_default(v: &mut [Expr]) {
 
 /// `expr.as_ordered_factors(order)`.
 pub fn as_ordered_factors(e: &Expr, order: Option<&str>) -> Vec<Expr> {
-    match info(e).as_ordered_factors {
+    match info(e).as_ordered_factors() {
         // Return list of ordered factors (if Mul) else [self].
         "Expr.as_ordered_factors" => vec![e.clone()],
         "Mul.as_ordered_factors" => {
@@ -1355,11 +1634,11 @@ fn negate(k: &SortKey) -> SortKey {
 }
 
 /// One entry of `as_terms`' result: `(term, ((re, im), monom, ncpart))`.
-struct TermData {
-    term: Expr,
-    coeff: (f64, f64),
-    monom: Vec<i64>,
-    ncpart: Vec<Expr>,
+pub(crate) struct TermData {
+    pub(crate) term: Expr,
+    pub(crate) coeff: (f64, f64),
+    pub(crate) monom: Vec<i64>,
+    pub(crate) ncpart: Vec<Expr>,
 }
 
 /// `Expr._parse_order(order)`'s key applied to a term.
@@ -1387,8 +1666,8 @@ fn numbers_first(mut v: Vec<Expr>) -> Vec<Expr> {
 
 /// `expr.as_ordered_terms(order)` (an Add's terms in printing order).
 pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
-    match info(e).as_ordered_terms {
-        "Expr.as_ordered_terms" => expr_as_ordered_terms(e, order),
+    match info(e).as_ordered_terms() {
+        "Expr.as_ordered_terms" => remembered_terms(e, order),
         "" => raise(
             ErrorKind::AttributeError,
             format!(
@@ -1400,8 +1679,65 @@ pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
     }
 }
 
+/// Sums that were ordered lately.
+type Ordered = Vec<Option<(Expr, Option<String>, u32, Rc<[Expr]>)>>;
+
+/// How many of them are kept.
+const ORDERED: usize = 1 << 7;
+
+thread_local! {
+    static LAST_ORDERED: RefCell<Ordered> = const { RefCell::new(Vec::new()) };
+}
+
+/// [`expr_as_ordered_terms`], once for all the printers that show the sum:
+/// its numeric factors are evaluated for the order.
+fn remembered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
+    if e.args().is_empty() || crate::memo::paused() {
+        return expr_as_ordered_terms(e, order);
+    }
+    let flags = crate::memo::flags();
+    let at = e.hash_value() as usize % ORDERED;
+    let known = LAST_ORDERED.with_borrow(|t| {
+        let (x, o, f, terms) = t.get(at)?.as_ref()?;
+        let found = *f == flags && o.as_deref() == order && crate::memo::same(x, e);
+        found.then(|| terms.clone())
+    });
+    if let Some(terms) = known {
+        return terms.to_vec();
+    }
+    let terms = expr_as_ordered_terms(e, order);
+    if !crate::memo::paused() {
+        let new = (
+            e.clone(),
+            order.map(str::to_string),
+            flags,
+            terms[..].into(),
+        );
+        let old = LAST_ORDERED.with_borrow_mut(|t| {
+            if t.is_empty() {
+                t.resize(ORDERED, None);
+            }
+            t[at].replace(new)
+        });
+        drop(old);
+    }
+    terms
+}
+
 /// `Expr.as_ordered_terms(order, data=False)`.
 fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
+    match ordered_term_data(e, order) {
+        Ok((terms, _)) => terms.into_iter().map(|t| t.term).collect(),
+        Err(terms) => terms,
+    }
+}
+
+/// `Expr.as_ordered_terms(order, data=True)`: `(ordered, gens)`, or the
+/// plain terms it returns for a number and a negative multiple.
+pub(crate) fn ordered_term_data(
+    e: &Expr,
+    order: Option<&str>,
+) -> Result<(Vec<TermData>, Vec<Expr>), Vec<Expr>> {
     if order.is_none() && e.is_Add() {
         // Spot the special case of Add(Number, Mul(Number, expr)) with the
         // first number positive and the second number negative
@@ -1413,7 +1749,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
                 && add_args[0].is_positive() == Some(true)
                 && mul_args[0].is_negative() == Some(true)
             {
-                return add_args;
+                return Err(add_args);
             }
         }
     }
@@ -1426,7 +1762,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         None => (None, false),
     };
     let monom_key = monomial_key(order);
-    let (terms, _gens) = as_terms(e);
+    let (terms, gens) = as_terms(e);
     let sort = |mut ts: Vec<TermData>, reverse: bool| {
         let keys = ts.iter().map(|t| term_key(&monom_key, order, t)).collect();
         sort_with_keys(&mut ts, keys, key_lt, reverse);
@@ -1441,12 +1777,12 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         out.extend(sort(order_terms, true));
         out
     };
-    ordered.into_iter().map(|t| t.term).collect()
+    Ok((ordered, gens))
 }
 
 /// `expr.as_terms()`: each term's complex coefficient, monomial over the
 /// sorted generators, and non-commutative factors; and the generators.
-fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
+pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // gens is a set in SymPy; it is sorted by default_sort_key below, so
     // only generators with equal sort keys depend on the set's order.
     // KNOWN LIMITATION: SymPy's order for such ties follows the set's hash
@@ -1520,99 +1856,7 @@ fn complex_mul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
 // complex() and float()
 // ===========================================================================
 
-/// `x.evalf()` with the default 15 digits, for the atoms whose entry in
-/// `evalf_table` (or `_eval_evalf`) needs nothing else; other expressions
-/// go to `evalf::evalf`.
-fn evalf15(x: &Expr) -> Expr {
-    // Infinity.evalf and NegativeInfinity.evalf return
-    // self._eval_evalf(prec), Float('inf') / Float('-inf'): themselves.
-    if x.is_cls(C::Infinity) || x.is_cls(C::NegativeInfinity) {
-        return x.clone();
-    }
-    let prec = mlib::dps_to_prec(15);
-    // result = evalf(self, prec + 4, options)
-    let wp = prec + 4;
-    let fast = mlib::ROUND_FAST;
-    type Parts = (
-        Option<mlib::Mpf>,
-        Option<mlib::Mpf>,
-        Option<i64>,
-        Option<i64>,
-    );
-    let real = |m: mlib::Mpf| -> Parts { (Some(m), None, Some(wp), None) };
-    let result: Parts = match x.cls() {
-        C::Float => real(x.as_float().expect("Float").0.clone()),
-        C::Rational => real(mlib::from_rational(&x.p(), &x.q(), wp, fast).expect("q > 0")),
-        C::Integer => real(mlib::from_int(&x.p(), wp, fast)),
-        C::Zero => (None, None, Some(wp), None),
-        C::One => real(mlib::FONE),
-        C::Half => real(mlib::FHALF),
-        C::Pi => real(mlib::mpf_pi(wp, fast)),
-        C::Exp1 => real(mlib::mpf_e(wp, fast)),
-        C::ImaginaryUnit => (None, Some(mlib::FONE), None, Some(wp)),
-        C::NegativeOne => real(mlib::FNONE),
-        C::ComplexInfinity => return s::complex_infinity(),
-        C::NaN => real(mlib::FNAN),
-        // Not in evalf_table: xe = x._eval_evalf(prec), here
-        // NumberSymbol._eval_evalf = Float._new(self._as_mpf_val(prec),
-        // prec); then re, im = xe.as_real_imag() is (xe, 0) and
-        // re._to_mpmath(prec) is Float._as_mpf_val(prec).
-        C::GoldenRatio | C::EulerGamma | C::Catalan => {
-            let xe = numbers::float_new(numbers::as_mpf_val(x, wp), wp, true);
-            if !xe.is_Float() {
-                not_ported("evalf: a NumberSymbol that is not a Float at this precision");
-            }
-            real(numbers::as_mpf_val(&xe, wp))
-        }
-        _ => return crate::evalf::evalf(x, 15),
-    };
-    let (re, im, re_acc, im_acc) = result;
-    let re = match re {
-        Some(m) => {
-            let p = prec.min(re_acc.expect("re_acc")).max(1);
-            numbers::float_new(m, p, true)
-        }
-        None => s::zero(),
-    };
-    match im {
-        Some(m) => {
-            let p = prec.min(im_acc.expect("im_acc")).max(1);
-            let im = numbers::float_new(m, p, true);
-            crate::ops::add(&re, &crate::ops::mul(&im, &s::imaginary_unit()))
-        }
-        None => re,
-    }
-}
-
-/// `x.as_real_imag()` (`(re(x), im(x))`) for an evalf result.
-fn as_real_imag(x: &Expr) -> (Expr, Expr) {
-    if !crate::ctx::evaluate() {
-        not_ported("Expr.as_real_imag under evaluate(False)");
-    }
-    // re.eval / im.eval
-    if x.is_cls(C::NaN) || x.is_cls(C::ComplexInfinity) {
-        return (s::nan(), s::nan());
-    }
-    if x.is_Number() && x.is_extended_real() == Some(true) {
-        return (x.clone(), s::zero());
-    }
-    not_ported(format!("as_real_imag of {}", x.class_name()))
-}
-
-/// `float(x)` for an expression: `Number.__float__`, else `Expr.__float__`.
-pub fn py_float(x: &Expr) -> f64 {
-    if x.is_Number() {
-        return numbers::number_float(x);
-    }
-    not_ported(format!("Expr.__float__ of {}", x.class_name()))
-}
-
-/// `complex(x)`: `Expr.__complex__`.
-pub fn py_complex(x: &Expr) -> (f64, f64) {
-    let result = evalf15(x);
-    let (re, im) = as_real_imag(&result);
-    (py_float(&re), py_float(&im))
-}
+pub use crate::rounding::{py_complex, py_float};
 
 // ===========================================================================
 // ordered
@@ -1629,7 +1873,16 @@ fn node_count(e: &Expr) -> f64 {
 /// `_nodes(e)` for an expression.
 pub fn nodes(e: &Expr) -> f64 {
     if e.is_Derivative() {
-        not_ported("_nodes of a Derivative");
+        // _nodes(e.expr) + sum(i[1] if i[1].is_Number else _nodes(i[1])
+        //                      for i in e.variable_count)
+        return nodes(e.arg(0))
+            + e.args()[1..]
+                .iter()
+                .map(|i| match i.arg(1).as_int() {
+                    Some(n) => n.as_i64().expect("a derivative's order is small") as f64,
+                    None => nodes(i.arg(1)),
+                })
+                .sum::<f64>();
     }
     node_count(e)
 }
@@ -1637,13 +1890,13 @@ pub fn nodes(e: &Expr) -> f64 {
 /// `d = defaultdict(list); for a in seq: d[f(a)].append(a)` followed by
 /// `sorted(d.items())`, for keys that are all distinct after grouping (so
 /// that the item comparison reduces to the keys').
-fn group_and_sort<K>(
-    seq: Vec<Expr>,
-    f: impl Fn(&Expr) -> K,
+fn group_and_sort<T, K>(
+    seq: Vec<T>,
+    f: impl Fn(&T) -> K,
     eq: impl Fn(&K, &K) -> bool,
     lt: impl Fn(&K, &K) -> bool,
-) -> Vec<Vec<Expr>> {
-    let mut groups: Vec<(K, Vec<Expr>)> = Vec::new();
+) -> Vec<Vec<T>> {
+    let mut groups: Vec<(K, Vec<T>)> = Vec::new();
     for a in seq {
         let k = f(&a);
         match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
@@ -1653,6 +1906,49 @@ fn group_and_sort<K>(
     }
     py_sort_by(&mut groups, |a, b| lt(&a.0, &b.0));
     groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// [`group_and_sort`] by sort keys, which finds the group of an item by a
+/// hash of its key, like the dict.
+fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+    let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
+    let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
+    for a in seq {
+        let k = f(&a);
+        let mut h = DefaultHasher::new();
+        hash_key(&k, &mut h);
+        let places = places.entry(h.finish()).or_default();
+        match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
+            Some(&i) => groups[i].1.push(a),
+            None => {
+                places.push(groups.len());
+                groups.push((k, vec![a]));
+            }
+        }
+    }
+    py_sort_by(&mut groups, |a, b| key_lt(&a.0, &b.0));
+    groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// A hash that is the same for keys that are [`key_eq`].
+fn hash_key(k: &SortKey, h: &mut DefaultHasher) {
+    // (0.0 and -0.0 are equal)
+    let float = |x: f64| (x + 0.0).to_bits();
+    match k {
+        SortKey::Tuple(v) => {
+            v.len().hash(h);
+            v.iter().for_each(|k| hash_key(k, h));
+        }
+        SortKey::Str(t) => t.hash(h),
+        SortKey::Num(e) if e.is_Rational() || e.is_Float() => {
+            float(numbers::number_float(e)).hash(h);
+        }
+        // (oo, nan, ...)
+        SortKey::Num(_) => 0.hash(h),
+        SortKey::Int(i) => float(*i as f64).hash(h),
+        SortKey::Bool(b) => float(f64::from(u8::from(*b))).hash(h),
+        SortKey::Float(x) => float(*x).hash(h),
+    }
 }
 
 /// `list(ordered(seq, keys, default=default))` for a list of key
@@ -1674,7 +1970,7 @@ pub fn ordered_with(
         return ordered(seq);
     };
     let mut out = Vec::new();
-    for value in group_and_sort(seq, |a| f(a), key_eq, key_lt) {
+    for value in group_by_sort_key(seq, |a| f(a)) {
         if value.len() > 1 {
             if !rest.is_empty() {
                 out.extend(ordered_with(value, rest, default));
@@ -1690,6 +1986,20 @@ pub fn ordered_with(
     out
 }
 
+/// `list(ordered(seq, key))` for one key function whose values are
+/// compared with `eq` and `lt`: ties are broken by the default keys.
+pub(crate) fn ordered_by<K>(
+    seq: Vec<Expr>,
+    key: impl Fn(&Expr) -> K,
+    eq: impl Fn(&K, &K) -> bool,
+    lt: impl Fn(&K, &K) -> bool,
+) -> Vec<Expr> {
+    group_and_sort(seq, key, eq, lt)
+        .into_iter()
+        .flat_map(ordered)
+        .collect()
+}
+
 /// `list(ordered(seq))` with the default keys: by `_nodes`, then
 /// `default_sort_key`, then input order.
 pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
@@ -1703,11 +2013,74 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         if group.len() > 1 {
             // ordered(value, [default_sort_key], default=False): ties keep
             // their order.
-            let groups = group_and_sort(group, |e| default_sort_key(e, None), key_eq, key_lt);
+            let groups = group_by_sort_key(group, |e| default_sort_key(e, None));
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);
         }
     }
     out
+}
+
+/// The sort key of a Python tuple or list of expressions.
+fn sequence_sort_key(name: &str, items: Vec<SortKey>) -> SortKey {
+    tup(vec![
+        tup(vec![
+            SortKey::Int(10),
+            SortKey::Int(0),
+            SortKey::Str(name.to_string()),
+        ]),
+        tup(vec![SortKey::Int(items.len() as i64), tup(items)]),
+        one_sort_key(),
+        SortKey::Num(s::one()),
+    ])
+}
+
+/// `list(ordered(seq))` for `(tuple, list)` pairs of expressions, such as
+/// the items of `radsimp`'s `collected` dict.
+pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>, Vec<Expr>)> {
+    let count = |v: &[Expr]| 1.0 + v.iter().map(nodes).sum::<f64>();
+    let keys = |v: &[Expr]| v.iter().map(|e| default_sort_key(e, None)).collect();
+    let key = |p: &(Vec<Expr>, Vec<Expr>)| {
+        let items = vec![
+            sequence_sort_key("tuple", keys(&p.0)),
+            sequence_sort_key("list", keys(&p.1)),
+        ];
+        sequence_sort_key("tuple", items)
+    };
+    group_and_sort(
+        seq,
+        |p| count(&p.0) + count(&p.1),
+        |a, b| a == b,
+        |a, b| a < b,
+    )
+    .into_iter()
+    .flat_map(|g| group_by_sort_key(g, key))
+    .flatten()
+    .collect()
+}
+
+/// `list(ordered(rows))` for tuples of one length; `items` gives the items
+/// of a row as SymPy objects (a Python int or bool sympified, as
+/// `default_sort_key` does).
+pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> Vec<T> {
+    let size = |row: &T| items(row).iter().map(nodes).sum::<f64>();
+    let key = |row: &T| -> Vec<SortKey> {
+        items(row)
+            .iter()
+            .map(|e| default_sort_key(e, None))
+            .collect()
+    };
+    let eq = |a: &Vec<SortKey>, b: &Vec<SortKey>| a.iter().zip(b).all(|(x, y)| key_eq(x, y));
+    let lt = |a: &Vec<SortKey>, b: &Vec<SortKey>| {
+        a.iter()
+            .zip(b)
+            .find(|(x, y)| !key_eq(x, y))
+            .is_some_and(|(x, y)| key_lt(x, y))
+    };
+    group_and_sort(rows, size, |a, b| a == b, |a, b| a < b)
+        .into_iter()
+        .flat_map(|group| group_and_sort(group, key, eq, lt))
+        .flatten()
+        .collect()
 }

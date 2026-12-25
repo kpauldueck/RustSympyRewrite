@@ -8,7 +8,7 @@
 //! statement: the same fixed-point updates in the same order, the same
 //! loop exits and the same errors.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use rsympy_num::Int;
 
@@ -62,7 +62,7 @@ pub enum HypValue {
 /// X = xm << offset` (or `>> -offset`).
 fn to_fixed_wp(x: &Mpf, wp: i64) -> Int {
     let xm = if x.sign == 1 { -&x.man } else { x.man.clone() };
-    let offset = x.exp + wp;
+    let offset = x.e() + wp;
     if offset >= 0 {
         &xm << offset as u64
     } else {
@@ -169,7 +169,7 @@ pub fn hyp_summator(
                 pre = fdiv(&(&pre * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pre = &(&pre * a) >> wp as u64;
+                pre = pre.mul_shr(a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pre = fdiv(&(&pre << wp as u64), b)?;
@@ -178,7 +178,7 @@ pub fn hyp_summator(
                 pim = fdiv(&(&pim * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pim = &(&pim * a) >> wp as u64;
+                pim = pim.mul_shr(a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pim = fdiv(&(&pim << wp as u64), b)?;
@@ -199,8 +199,8 @@ pub fn hyp_summator(
                 pre = &nre >> wp as u64;
                 pim = &nim >> wp as u64;
             } else {
-                pre = fdiv(&(&(&pre * &zre) >> wp as u64), &div)?;
-                pim = fdiv(&(&(&pim * &zre) >> wp as u64), &div)?;
+                pre = fdiv(&(pre.mul_shr(&zre, wp as u64)), &div)?;
+                pim = fdiv(&(pim.mul_shr(&zre, wp as u64)), &div)?;
             }
             for (cre, cim) in &acomplex {
                 let nre = &(&pre * cre) - &(&pim * cim);
@@ -220,7 +220,7 @@ pub fn hyp_summator(
                 pre = fdiv(&(&pre * &areal[k]), &breal[k])?;
             }
             for a in &areal[cancellable_real..] {
-                pre = &(&pre * a) >> wp as u64;
+                pre = pre.mul_shr(a, wp as u64);
             }
             for b in &breal[cancellable_real..] {
                 pre = fdiv(&(&pre << wp as u64), b)?;
@@ -228,7 +228,7 @@ pub fn hyp_summator(
             if has_multiplier {
                 pre = fdiv(&(&(&(&pre * &mul) * &zre) >> wp as u64), &div)?;
             } else {
-                pre = fdiv(&(&(&pre * &zre) >> wp as u64), &div)?;
+                pre = fdiv(&(pre.mul_shr(&zre, wp as u64)), &div)?;
             }
         }
 
@@ -272,23 +272,19 @@ pub fn hyp_summator(
         let b = from_man_exp(&sim, -wp, prec, Rnd::Nearest);
         let magn = if !sre.is_zero() {
             if !sim.is_zero() {
-                (a.exp + a.bc).max(b.exp + b.bc)
+                a.mag().max(b.mag())
             } else {
-                a.exp + a.bc
+                a.mag()
             }
         } else if !sim.is_zero() {
-            b.exp + b.bc
+            b.mag()
         } else {
             -wp + 1
         };
         Ok((HypValue::Complex((a, b)), true, magn))
     } else {
         let a = from_man_exp(&sre, -wp, prec, Rnd::Nearest);
-        let magn = if !sre.is_zero() {
-            a.exp + a.bc
-        } else {
-            -wp + 1
-        };
+        let magn = if !sre.is_zero() { a.mag() } else { -wp + 1 };
         Ok((HypValue::Real(a), false, magn))
     }
 }
@@ -321,8 +317,8 @@ pub fn mpf_agm(a: &Mpf, b: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     }
     let wp = prec + 20;
     let (mut a, mut b) = (a.clone(), b.clone());
-    let mut amag = a.exp + a.bc;
-    let mut bmag = b.exp + b.bc;
+    let mut amag = a.mag();
+    let mut bmag = b.mag();
     let mag_delta = amag - bmag;
     // Reduce to roughly the same magnitude using floating-point AGM
     let mut abs_mag_delta = mag_delta.abs();
@@ -334,8 +330,8 @@ pub fn mpf_agm(a: &Mpf, b: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             b = nb;
             abs_mag_delta = abs_mag_delta.div_euclid(2);
         }
-        amag = a.exp + a.bc;
-        bmag = b.exp + b.bc;
+        amag = a.mag();
+        bmag = b.mag();
     }
     // Use agm(a,b) = agm(x*a,x*b)/x to obtain a, b ~= 1
     let min_mag = amag.min(bmag);

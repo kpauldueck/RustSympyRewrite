@@ -42,6 +42,7 @@ import mpmath
 import sympy as sp
 from mpmath import mp
 from mpmath.libmp import backend
+from mpmath.libmp import gammazeta as G
 from mpmath.libmp import libelefun as E
 from mpmath.libmp import libhyper as H
 from mpmath.libmp import libintmath as LI
@@ -437,6 +438,14 @@ def elefun_vectors():
         for p in [1, 2, 10, 53, 100, 333, 1000, 3000]:
             for r in RNDS:
                 vec(name, [], lambda: f(p, r), m, p, r)
+    for name in ["mpf_euler", "mpf_catalan", "euler_fixed", "catalan_fixed"]:
+        f = getattr(G, name)
+        for p in [1, 2, 10, 53, 100, 333, 1000, 3000]:
+            if name.startswith("mpf"):
+                for r in RNDS:
+                    vec(name, [], lambda: f(p, r), m, p, r)
+            else:
+                vec(name, [p], lambda: f(p), I)
     for name in ["pi_fixed", "e_fixed", "ln2_fixed", "ln10_fixed", "phi_fixed", "degree_fixed",
                  "sqrtpi_fixed", "ln_sqrt2pi_fixed"]:
         f = getattr(E, name)
@@ -1029,6 +1038,29 @@ def seq_vectors():
     reset()
 
 
+def review_vectors():
+    """Inputs an adversarial read of the port found untested: int powers
+    past 64 bits, and orderings between a real nan and a complex number."""
+    near1 = M.mpf_add(M.fone, M.from_man_exp(1, -52))
+    below1 = M.mpf_sub(M.fone, M.from_man_exp(1, -70))
+    for s in [M.fone, M.fnone, M.fzero, M.finf, M.fninf, M.fnan, near1, M.mpf_neg(near1), below1]:
+        for n in [2**63 - 1, 2**63, 2**63 + 1, -(2**63), -(2**64) - 1, 10**20, 2**70, 2**70 + 1, -(2**70)]:
+            for p, r in [(53, "n"), (100, "f"), (30, "u")]:
+                vec("mpf_pow_int", [Mf(s), I(n)], lambda: M.mpf_pow_int(s, n, p, r), Mf, p, r)
+            t = M.from_int(n)
+            vec("mpf_pow", [Mf(s), Mf(t)], lambda: E.mpf_pow(s, t, 53, "n"), Mf, 53, "n")
+            vec("mpc_pow_int", [Cz((s, M.fzero)), I(n)], lambda: C.mpc_pow_int((s, M.fzero), n, 53, "n"), Cz, 53, "n")
+            vec("mpc_pow_int", [Cz((M.fzero, s)), I(n)], lambda: C.mpc_pow_int((M.fzero, s), n, 53, "n"), Cz, 53, "n")
+    zs = [mkv((M.fone, M.ftwo)), mkv((M.fnan, M.fone)), mkv((M.fone, M.fzero))]
+    for z in zs:
+        for x in [mkv(M.fnan), mkv(M.fone), mkv(M.finf), mkv(M.fninf)]:
+            for a, b in [(x, z), (z, x)]:
+                ctx_vec("ctx.lt", [V(a), V(b)], lambda: a < b, bool)
+                ctx_vec("ctx.le", [V(a), V(b)], lambda: a <= b, bool)
+                ctx_vec("ctx.gt", [V(a), V(b)], lambda: a > b, bool)
+                ctx_vec("ctx.ge", [V(a), V(b)], lambda: a >= b, bool)
+
+
 def main():
     elefun_vectors()
     kernel_vectors()
@@ -1037,6 +1069,7 @@ def main():
     ctx_vectors()
     hypsum_vectors()
     seq_vectors()
+    review_vectors()
     reset()
     doc = {"sympy_version": sp.__version__, "mpmath_version": mpmath.__version__,
            "vectors": VECTORS, "sequences": SEQUENCES}

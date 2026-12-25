@@ -16,7 +16,8 @@ Values are tagged JSON:
     {"error": "TypeError"} the exception class SymPy raised
 
 `enc(e)` is `srepr(e, order='none')` (args in storage order, not printing
-order) with undefined functions' assumptions spelled out, so that
+order) with undefined functions' assumptions and Wilds' `exclude` and `properties`
+(see `PROPERTIES`) spelled out, so that
 `dec(enc(e)) == e` holds; `enc` checks this for every value it encodes.
 """
 
@@ -25,6 +26,7 @@ import pathlib
 import random
 
 import sympy as sp
+from sympy.concrete.expr_with_limits import ExprWithLimits
 from sympy.core.function import AppliedUndef, UndefinedFunction
 from sympy.external.gmpy import GROUND_TYPES
 from sympy.printing.repr import ReprPrinter
@@ -55,6 +57,36 @@ def _mpmath_constant_memos():
 _MEMOS = _mpmath_constant_memos()
 
 
+def _mpmath_caches():
+    """libmp's caches of computed values whose contents change the last
+    guard bits of later results (rsympy-mpf's `clear_constant_cache`)."""
+    from mpmath.libmp import gammazeta
+
+    from mpmath import mp
+    from mpmath.functions import bessel
+
+    mp.stieltjes_cache = {}
+    return [gammazeta.bernoulli_cache, gammazeta.zeta_int_cache,
+            gammazeta.gamma_taylor_cache, mp._misc_const_cache,
+            mp.stieltjes_cache, mp._tanh_sinh.standard_cache,
+            mp._tanh_sinh.transformed_cache, mp._tanh_sinh.interval_count,
+            bessel.bessel_zero.__defaults__[-1]]
+
+
+_CACHES = _mpmath_caches()
+
+
+def reset_mpmath():
+    """mpmath as a fresh process has it: no memoized constants or values."""
+    from mpmath.libmp import libelefun
+
+    for f in _MEMOS:
+        f.memo_prec = -1
+        f.memo_val = None
+    for cache in _CACHES + [libelefun.atan_taylor_cache, libelefun.log_int_cache]:
+        cache.clear()
+
+
 def fresh_state():
     """Reset everything that makes SymPy's answers depend on history: its
     caches, the factorint cache, all random streams, and mpmath's memoized
@@ -70,12 +102,47 @@ def fresh_state():
     for f in _MEMOS:
         f.memo_prec = -1
         f.memo_val = None
+    for cache in _CACHES:
+        cache.clear()
+
+
+# The functions a Wild's `properties` can name in an encoding
+# (`prop_<name>`); the Rust side is `rsympy_core::testing::wild_property`.
+PROPERTIES = {
+    "prop_is_Integer": lambda e: e.is_Integer,
+    "prop_is_Symbol": lambda e: e.is_Symbol,
+    "prop_is_Add": lambda e: e.is_Add,
+    "prop_nonzero": lambda e: e != 0,
+    "prop_is_positive": lambda e: e.is_positive,
+}
+_PROPERTY_NAMES = {id(f): name for name, f in PROPERTIES.items()}
 
 
 class _Encoder(ReprPrinter):
+    def _print_Wild(self, expr):
+        text = self._print_Symbol(expr)
+        extra = ""
+        if expr.exclude:
+            items = "".join(
+                (x.__name__ if isinstance(x, type)
+                 and not isinstance(x, UndefinedFunction)
+                 else self._print(x)) + ", " for x in expr.exclude)
+            extra += f", exclude=({items})"
+        if expr.properties:
+            items = "".join(_PROPERTY_NAMES[id(f)] + ", "
+                            for f in expr.properties)
+            extra += f", properties=({items})"
+        head = f"Wild({expr.name!r}"
+        assert text.startswith(head)
+        return head + extra + text[len(head):]
+
     def _print_UndefinedFunction(self, expr):
         kw = "".join(f", {k}={v!r}" for k, v in sorted(expr._kwargs.items()))
-        return f"Function({expr.__name__!r}{kw})"
+        return f"Function({str.__repr__(expr.__name__)}{kw})"  # (a lark.Token is a str)
+
+    def _print_Heaviside(self, expr):
+        # srepr leaves out the second argument when it is 1/2
+        return self.emptyPrinter(expr)
 
 
 def _namespace():
@@ -88,14 +155,26 @@ def _namespace():
     from sympy.functions.elementary.miscellaneous import IdentityFunction
     from sympy.functions.elementary.piecewise import ExprCondPair
     from sympy.logic.boolalg import Exclusive, Xnor
+    from sympy.functions.combinatorial.numbers import udivisor_sigma
+    from sympy.logic.boolalg import Boolean
+    from sympy.sets.fancysets import CartesianComplexRegion, PolarComplexRegion
+    from sympy.sets.ordinals import (OmegaPower, Ordinal, OrdinalOmega,
+                                     OrdinalZero)
+    from sympy.sets.setexpr import SetExpr
 
+    ns.update(udivisor_sigma=udivisor_sigma, Boolean=Boolean,
+              PolarComplexRegion=PolarComplexRegion, OmegaPower=OmegaPower,
+              Ordinal=Ordinal, OrdinalOmega=OrdinalOmega,
+              OrdinalZero=OrdinalZero, SetExpr=SetExpr)
     ns.update(Str=Str, Equality=Equality, Unequality=Unequality,
               IdentityFunction=IdentityFunction,
               Xnor=Xnor, Exclusive=Exclusive,
               StrictLessThan=StrictLessThan, LessThan=LessThan,
               StrictGreaterThan=StrictGreaterThan, GreaterThan=GreaterThan,
-              ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
-              EmptySet=sp.S.EmptySet)
+              CartesianComplexRegion=CartesianComplexRegion,
+              UniversalSet=sp.S.UniversalSet, ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
+              EmptySet=sp.S.EmptySet, AccumulationBounds=sp.AccumBounds,
+              **PROPERTIES)
     return ns
 
 
@@ -110,21 +189,62 @@ def _raw(cls):
         return lambda *args: cls._from_args(args)
     if cls is sp.Pow:
         return lambda b, e: sp.Pow(b, e, evaluate=False)
-    if cls in (sp.Xor, sp.Equivalent):
+    if cls in (sp.Xor, sp.Equivalent, sp.Union, sp.Intersection):
         return _raw_argset(cls)
+    if cls.__name__ == "IdentityFunction":
+        return lambda: sp.S.IdentityFunction  # (tested with `is`)
+    if cls in (sp.FiniteSet, sp.Dict):
+        return _raw_with_elements(cls)
+    if cls is sp.Subs:
+        # (its __eq__ needs the `_expr` that __new__ sets; __new__ does not
+        # evaluate, and `enc` checks that the args come back)
+        return sp.Subs
+    if cls in (sp.IndexedBase, sp.Indexed):
+        # (likewise the assumptions they take from the label)
+        return cls
+    if cls is sp.ComplexRootOf:
+        # (its __eq__ needs the `poly` and the `index`)
+        return lambda f, i: cls._new(sp.PurePoly(f, greedy=False), int(i))
+    if issubclass(cls, ExprWithLimits):
+        return _raw_with_limits(cls)
     return lambda *args: sp.Basic.__new__(cls, *args)
+
+
+def _raw_with_limits(cls):
+    """Integral, Sum and Product get their `is_commutative` in `__new__`."""
+    def build(*args):
+        obj = sp.Basic.__new__(cls, *args)
+        if args:
+            obj.is_commutative = args[0].is_commutative
+        return obj
+    return build
 
 
 def _raw_argset(cls):
     """Xor and Equivalent answer `.args` from the `_argset` frozenset their
     `__new__` sets (`ordered(_argset)`, which is how `enc` prints them), and
-    Equivalent stores `(FiniteSet(*argset),)` as its `_args`."""
+    Equivalent stores `(FiniteSet(*argset),)` as its `_args`. Union and
+    Intersection only keep an `_argset` beside their args."""
     def build(*args):
         if cls is sp.Equivalent:
             obj = sp.Basic.__new__(cls, sp.FiniteSet(*args))
         else:
             obj = sp.Basic.__new__(cls, *args)
         obj._argset = frozenset(args)
+        return obj
+    return build
+
+
+def _raw_with_elements(cls):
+    """FiniteSet and Dict keep their elements in a frozenset (and a dict)
+    beside their args."""
+    def build(*args):
+        obj = sp.Basic.__new__(cls, *args)
+        if cls is sp.Dict:
+            obj.elements = frozenset(args)
+            obj._dict = dict(args)
+        else:
+            obj._args_set = set(args)
         return obj
     return build
 
@@ -197,10 +317,17 @@ def vector(op, args, fn, **params):
     return vec
 
 
-def write(area, vectors, doc):
-    """Writes oracle/diff/core_<area>.json; `doc` says what it tests."""
+def write(area, vectors, doc, names=None, **fields):
+    """Writes oracle/diff/core_<area>.json; `doc` says what it tests.
+
+    `names` maps names to texts that the vectors hold as `@name@` (the later
+    ones may hold earlier ones). `fields` go beside the vectors (`polys`: see
+    polyrec.py)."""
     path = DIFF / f"core_{area}.json"
-    body = {"doc": doc, "sympy": sp.__version__, "vectors": vectors}
+    body = {"doc": doc, "sympy": sp.__version__, "vectors": vectors,
+            **fields}
+    if names:
+        body = {**body, "names": names}
     path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {path} ({len(vectors)} vectors)")
 

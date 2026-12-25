@@ -9,6 +9,7 @@
 use std::fmt;
 
 use rsympy_num::Int;
+use rsympy_num::limbs::{self, Cut, Odd};
 
 use crate::constants::{mpf_ln2, mpf_ln10};
 use crate::intmath::{bin_to_radix, bitcount, isqrt, numeral, sqrtrem};
@@ -41,6 +42,15 @@ impl Rnd {
             Rnd::Down => true,
             Rnd::Up => false,
             Rnd::Nearest => unreachable!("nearest is handled separately"),
+        }
+    }
+
+    /// What it does to the magnitude of a number with this sign.
+    fn cut(self, sign: u8) -> Cut {
+        match self {
+            Rnd::Nearest => Cut::Nearest,
+            _ if self.shifts_down(sign) => Cut::Down,
+            _ => Cut::Up,
         }
     }
 
@@ -78,6 +88,8 @@ pub enum MpfError {
     Value(String),
     /// Python `NotImplementedError`.
     NotImplemented,
+    /// Python `UnboundLocalError`: a variable mpmath forgot to set.
+    UnboundLocal(&'static str),
 }
 
 impl MpfError {
@@ -88,6 +100,7 @@ impl MpfError {
             MpfError::ComplexResult(_) => "ComplexResult",
             MpfError::Value(_) => "ValueError",
             MpfError::NotImplemented => "NotImplementedError",
+            MpfError::UnboundLocal(_) => "UnboundLocalError",
         }
     }
 }
@@ -99,6 +112,10 @@ impl fmt::Display for MpfError {
             MpfError::ComplexResult(m) => write!(f, "ComplexResult: {m}"),
             MpfError::Value(m) => write!(f, "ValueError: {m}"),
             MpfError::NotImplemented => f.write_str("NotImplementedError"),
+            MpfError::UnboundLocal(v) => write!(
+                f,
+                "cannot access local variable '{v}' where it is not associated with a value"
+            ),
         }
     }
 }
@@ -107,12 +124,39 @@ impl std::error::Error for MpfError {}
 
 pub type MpfResult<T> = Result<T, MpfError>;
 
+/// The panic payload of a result this port cannot compute: a shift so large
+/// that Python would run out of memory, or a function that takes the
+/// exponent as an `i64` ([`Mpf::e`]) given a larger one. It is not a Python
+/// exception; `rsympy-core` reports it as `NotPortedYet`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExponentRange;
+
+/// Raises [`ExponentRange`].
+pub(crate) fn exponent_range() -> ! {
+    std::panic::panic_any(ExponentRange)
+}
+
+/// Largest exponent that [`Mpf::e`] gives, small enough that sums of a few
+/// exponents cannot overflow.
+const MAX_EXP: i64 = 1 << 60;
+
+/// Largest left shift performed (8 GB of mantissa).
+const MAX_SHIFT: i64 = 1 << 36;
+
+/// `n`, if a left shift by `n` bits can be stored.
+pub(crate) fn check_shift(n: i64) -> u64 {
+    if n > MAX_SHIFT {
+        exponent_range();
+    }
+    n as u64
+}
+
 /// A raw mpf: `(sign, man, exp, bc)`.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Mpf {
     pub sign: u8,
     pub man: Int,
-    pub exp: i64,
+    pub exp: Int,
     pub bc: i64,
 }
 
@@ -120,7 +164,7 @@ const fn raw(sign: u8, man: i64, exp: i64, bc: i64) -> Mpf {
     Mpf {
         sign,
         man: Int::small(man),
-        exp,
+        exp: Int::small(exp),
         bc,
     }
 }
@@ -149,7 +193,31 @@ impl fmt::Debug for Mpf {
 impl Mpf {
     /// Zero mantissa and nonzero exponent: inf, -inf or nan.
     pub fn is_special(&self) -> bool {
-        self.man.is_zero() && self.exp != 0
+        self.man.is_zero() && !self.exp.is_zero()
+    }
+
+    /// `exp`, if it is of a normal size.
+    pub fn e(&self) -> i64 {
+        match self.exp.as_i64() {
+            Some(e) if e.abs() <= MAX_EXP => e,
+            _ => exponent_range(),
+        }
+    }
+
+    /// `exp`, or a number as far from 0 as [`Mpf::e`] goes if it is farther:
+    /// for a function that has nothing to compute then.
+    pub(crate) fn near_e(&self) -> i64 {
+        self.mag() - self.bc
+    }
+
+    /// `exp + bc`, or a number as far from 0 as [`Mpf::e`] goes if it is
+    /// farther: to compare it with a precision.
+    pub fn mag(&self) -> i64 {
+        match self.exp.as_i64() {
+            Some(e) => e.clamp(-MAX_EXP, MAX_EXP) + self.bc,
+            None if self.exp.is_negative() => -MAX_EXP + self.bc,
+            None => MAX_EXP + self.bc,
+        }
     }
 
     pub fn is_nan(&self) -> bool {
@@ -195,13 +263,11 @@ fn round_man(man: &Int, n: i64, sign: u8, rnd: Rnd) -> Int {
     }
 }
 
-fn strip_trailing(man: Int, exp: i64, bc: i64) -> (Int, i64, i64) {
-    let mut man = man;
-    let (mut exp, mut bc) = (exp, bc);
+fn strip_trailing(mut man: Int, mut exp: Int, mut bc: i64) -> (Int, Int, i64) {
     if man.is_even() {
         let t = man.trailing_zeros().expect("nonzero") as i64;
         man = &man >> t as u64;
-        exp += t;
+        exp = exp + t;
         bc -= t;
     }
     if man.is_one() {
@@ -210,16 +276,34 @@ fn strip_trailing(man: Int, exp: i64, bc: i64) -> (Int, i64, i64) {
     (man, exp, bc)
 }
 
+/// `odd * 2**exp`.
+fn from_odd(sign: u8, odd: Odd, exp: Int) -> Mpf {
+    Mpf {
+        sign,
+        man: odd.man,
+        exp: if odd.exp == 0 { exp } else { exp + odd.exp },
+        bc: odd.bits,
+    }
+}
+
 /// `normalize(sign, man, exp, bc, prec, rnd)`.
-pub fn normalize(sign: u8, man: Int, exp: i64, bc: i64, prec: i64, rnd: Rnd) -> Mpf {
+pub fn normalize(sign: u8, man: Int, exp: impl Into<Int>, bc: i64, prec: i64, rnd: Rnd) -> Mpf {
     if man.is_zero() {
         return FZERO;
     }
-    let (mut man, mut exp, mut bc) = (man, exp, bc);
+    // (one step: the number that is only rounded never exists)
+    if bc > prec
+        && prec > 0
+        && !man.is_negative()
+        && let Some(odd) = limbs::round(&man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, exp.into());
+    }
+    let (mut man, mut exp, mut bc) = (man, exp.into(), bc);
     let n = bc - prec;
     if n > 0 {
         man = round_man(&man, n, sign, rnd);
-        exp += n;
+        exp = exp + n;
         bc = prec;
     }
     let (man, exp, bc) = strip_trailing(man, exp, bc);
@@ -227,12 +311,19 @@ pub fn normalize(sign: u8, man: Int, exp: i64, bc: i64, prec: i64, rnd: Rnd) -> 
 }
 
 /// `normalize1`: as `normalize`, for an odd (or zero) mantissa.
-pub fn normalize1(sign: u8, man: Int, exp: i64, bc: i64, prec: i64, rnd: Rnd) -> Mpf {
+pub fn normalize1(sign: u8, man: Int, exp: impl Into<Int>, bc: i64, prec: i64, rnd: Rnd) -> Mpf {
     if man.is_zero() {
         return FZERO;
     }
+    let exp = exp.into();
     if bc <= prec {
         return Mpf { sign, man, exp, bc };
+    }
+    if prec > 0
+        && !man.is_negative()
+        && let Some(odd) = limbs::round(&man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, exp);
     }
     let n = bc - prec;
     let man = round_man(&man, n, sign, rnd);
@@ -240,8 +331,48 @@ pub fn normalize1(sign: u8, man: Int, exp: i64, bc: i64, prec: i64, rnd: Rnd) ->
     Mpf { sign, man, exp, bc }
 }
 
+/// A nonzero mantissa of at most 128 bits, rounded to `prec` bits; `more`
+/// tells that it goes on with a bit that is set.
+fn normalize_u128(
+    sign: u8,
+    man: u128,
+    more: bool,
+    exp: impl Into<Int>,
+    prec: i64,
+    rnd: Rnd,
+) -> Mpf {
+    let bits = |m: u128| 128 - i64::from(m.leading_zeros());
+    let n = bits(man) - prec;
+    let (mut man, mut shift) = (man, 0);
+    if n > 0 {
+        let lost = if n < 128 { man & ((1 << n) - 1) } else { man };
+        let kept = if n < 128 { man >> n } else { 0 };
+        let up = match rnd {
+            Rnd::Nearest => {
+                let half = 1 << (n - 1);
+                lost > half || lost == half && (more || kept & 1 == 1)
+            }
+            _ => !rnd.shifts_down(sign) && (more || lost != 0),
+        };
+        (man, shift) = (kept + u128::from(up), n);
+    }
+    let zeros = i64::from(man.trailing_zeros());
+    man >>= zeros;
+    let exp = exp.into();
+    Mpf {
+        sign,
+        man: Int::from_magnitude(false, man),
+        exp: if shift + zeros == 0 {
+            exp
+        } else {
+            exp + (shift + zeros)
+        },
+        bc: bits(man),
+    }
+}
+
 /// `from_man_exp(man, exp, prec, rnd)`; `prec = 0` stores it exactly.
-pub fn from_man_exp(man: &Int, exp: i64, prec: i64, rnd: Rnd) -> Mpf {
+pub fn from_man_exp(man: &Int, exp: impl Into<Int>, prec: i64, rnd: Rnd) -> Mpf {
     let sign = u8::from(man.is_negative());
     let man = man.abs();
     let bc = bitcount(&man);
@@ -249,7 +380,7 @@ pub fn from_man_exp(man: &Int, exp: i64, prec: i64, rnd: Rnd) -> Mpf {
         if man.is_zero() {
             return FZERO;
         }
-        let (man, exp, bc) = strip_trailing(man, exp, bc);
+        let (man, exp, bc) = strip_trailing(man, exp.into(), bc);
         return Mpf { sign, man, exp, bc };
     }
     normalize(sign, man, exp, bc, prec, rnd)
@@ -257,7 +388,7 @@ pub fn from_man_exp(man: &Int, exp: i64, prec: i64, rnd: Rnd) -> Mpf {
 
 /// `from_int(n, prec, rnd)`.
 pub fn from_int(n: &Int, prec: i64, rnd: Rnd) -> Mpf {
-    from_man_exp(n, 0, prec, rnd)
+    from_man_exp(n, Int::ZERO, prec, rnd)
 }
 
 pub fn from_i64(n: i64) -> Mpf {
@@ -272,7 +403,7 @@ pub fn to_man_exp(s: &Mpf) -> MpfResult<(Int, i64)> {
             s.man
         )));
     }
-    Ok((s.man.clone(), s.exp))
+    Ok((s.man.clone(), s.e()))
 }
 
 /// `round_int(x, n, rnd)` for a signed `x`.
@@ -316,9 +447,9 @@ pub fn to_int(s: &Mpf, rnd: Option<Rnd>) -> MpfResult<Int> {
     }
     let signed = if s.sign == 1 { -&s.man } else { s.man.clone() };
     if s.exp >= 0 {
-        return Ok(&signed << s.exp as u64);
+        return Ok(&signed << check_shift(s.e()));
     }
-    let n = -s.exp;
+    let n = -s.near_e();
     match rnd {
         None => Ok(if s.sign == 1 {
             -(&s.man >> n as u64)
@@ -334,7 +465,7 @@ pub fn mpf_round_int(s: &Mpf, rnd: Rnd) -> MpfResult<Mpf> {
     if s.is_special() || s.exp >= 0 {
         return Ok(s.clone());
     }
-    let mag = s.exp + s.bc;
+    let mag = s.mag();
     if mag < 1 {
         return match rnd {
             Rnd::Ceiling => Ok(if s.sign == 1 { FZERO } else { FONE }),
@@ -473,15 +604,15 @@ pub fn to_float(s: &Mpf, strict: bool, rnd: Rnd) -> Option<f64> {
         });
     }
     let t = if s.bc > 53 {
-        normalize1(s.sign, s.man.clone(), s.exp, s.bc, 53, rnd)
+        normalize1(s.sign, s.man.clone(), s.exp.clone(), s.bc, 53, rnd)
     } else {
         s.clone()
     };
     let man = if t.sign == 1 { -&t.man } else { t.man.clone() };
-    match ldexp_int(&man, t.exp) {
+    match ldexp_int(&man, t.near_e()) {
         Some(v) => Some(v),
         None if strict => None,
-        None => Some(if t.exp + t.bc > 0 {
+        None => Some(if t.mag() > 0 {
             if t.sign == 1 {
                 f64::NEG_INFINITY
             } else {
@@ -512,18 +643,18 @@ pub fn to_rational(s: &Mpf) -> MpfResult<(Int, Int)> {
         )));
     }
     if s.exp >= 0 {
-        Ok((&man << s.exp as u64, Int::ONE))
+        Ok((&man << check_shift(s.e()), Int::ONE))
     } else {
-        Ok((man, &Int::ONE << s.exp.unsigned_abs()))
+        Ok((man, &Int::ONE << check_shift(-s.e())))
     }
 }
 
 /// `to_fixed(s, prec)`.
 pub fn to_fixed(s: &Mpf, prec: i64) -> Int {
-    let offset = s.exp + prec;
+    let offset = s.near_e() + prec;
     let man = if s.sign == 1 { -&s.man } else { s.man.clone() };
     if offset >= 0 {
-        &man << offset as u64
+        &man << check_shift(offset)
     } else {
         &man >> offset.unsigned_abs()
     }
@@ -553,11 +684,9 @@ pub fn mpf_hash(s: &Mpf) -> i64 {
         }
     }
     let mut h = s.man.py_mod(&modulus).expect("modulus > 0");
-    let e = if s.exp >= 0 {
-        s.exp % HASH_BITS
-    } else {
-        HASH_BITS - 1 - ((-1 - s.exp) % HASH_BITS)
-    };
+    // (exp % 61, or 60 - (-1 - exp) % 61 of a negative one: the same)
+    let e = s.exp.py_mod(&Int::from(HASH_BITS)).expect("61 > 0");
+    let e = e.as_i64().expect("< 61");
     h = (&h << e as u64).py_mod(&modulus).expect("modulus > 0");
     let mut h = h.as_i64().expect("< 2**61");
     if s.sign == 1 {
@@ -613,8 +742,8 @@ pub fn mpf_cmp(s: &Mpf, t: &Mpf) -> i32 {
         let gt = s.man > t.man;
         return if gt == (s.sign == 1) { -1 } else { 1 };
     }
-    let a = s.bc + s.exp;
-    let b = t.bc + t.exp;
+    let a = &s.exp + s.bc;
+    let b = &t.exp + t.bc;
     if s.sign == 1 {
         if a < b {
             return 1;
@@ -656,7 +785,7 @@ pub fn mpf_pos(s: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
         if s.is_special() {
             return s.clone();
         }
-        return normalize1(s.sign, s.man.clone(), s.exp, s.bc, prec, rnd);
+        return normalize1(s.sign, s.man.clone(), s.exp.clone(), s.bc, prec, rnd);
     }
     s.clone()
 }
@@ -664,7 +793,7 @@ pub fn mpf_pos(s: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
 /// `mpf_neg(s, prec, rnd)`.
 pub fn mpf_neg(s: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     if s.man.is_zero() {
-        if s.exp != 0 {
+        if !s.exp.is_zero() {
             if *s == FINF {
                 return FNINF;
             }
@@ -680,7 +809,7 @@ pub fn mpf_neg(s: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             ..s.clone()
         };
     }
-    normalize1(1 - s.sign, s.man.clone(), s.exp, s.bc, prec, rnd)
+    normalize1(1 - s.sign, s.man.clone(), s.exp.clone(), s.bc, prec, rnd)
 }
 
 /// `mpf_abs(s, prec, rnd)`.
@@ -697,18 +826,74 @@ pub fn mpf_abs(s: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             ..s.clone()
         };
     }
-    normalize1(0, s.man.clone(), s.exp, s.bc, prec, rnd)
+    normalize1(0, s.man.clone(), s.exp.clone(), s.bc, prec, rnd)
 }
 
 fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
-    let (ssign, sman, sexp, sbc) = (s.sign, &s.man, s.exp, s.bc);
-    let (tsign, tman, texp, tbc) = (t.sign ^ u8::from(sub), &t.man, t.exp, t.bc);
+    let (ssign, sman, sexp, sbc) = (s.sign, &s.man, &s.exp, s.bc);
+    let (tsign, tman, texp, tbc) = (t.sign ^ u8::from(sub), &t.man, &t.exp, t.bc);
     if !sman.is_zero() && !tman.is_zero() {
         let offset = sexp - texp;
-        if offset != 0 {
+        if let (Some(n), Some(a), Some(b)) = (
+            offset.as_i64().filter(|n| n.abs() <= 100),
+            sman.magnitude_u128(),
+            tman.magnitude_u128(),
+        ) && a & b & 1 == 1
+            && sbc + n.max(0) <= 126
+            && tbc + (-n).max(0) <= 126
+        {
+            let (a, b) = (a << n.max(0), b << (-n).max(0));
+            let exp = if n > 0 { texp } else { sexp };
+            let (man, sign) = if ssign == tsign {
+                (a + b, ssign)
+            } else if a >= b {
+                (a - b, ssign)
+            } else {
+                (b - a, tsign)
+            };
+            if man == 0 {
+                return FZERO;
+            }
+            let prec = if prec != 0 { prec } else { 128 };
+            return normalize_u128(sign, man, false, exp.clone(), prec, rnd);
+        }
+        // (what is far below the other is not added but only noted, further on)
+        let near = |n: &i64| {
+            let above = if *n > 0 { sbc - tbc } else { tbc - sbc };
+            let far = prec != 0 && n.abs() > 100 && above + n.abs() > prec + 4;
+            let odd = *n == 0 || sman.is_odd() && tman.is_odd();
+            n.abs() <= 1024 && prec >= 0 && odd && !far
+        };
+        if let Some(n) = offset.as_i64().filter(near) {
+            let (up, down) = (n.max(0) as u64, (-n).max(0) as u64);
+            let sign = |swapped| if swapped { tsign } else { ssign };
+            let sum = limbs::add_round(
+                (sman, up),
+                (tman, down),
+                ssign != tsign,
+                prec as u64,
+                |swapped| rnd.cut(sign(swapped)),
+            );
+            match sum {
+                Ok(None) => return FZERO,
+                Ok(Some((swapped, odd))) => {
+                    let exp = if n > 0 { texp } else { sexp };
+                    return from_odd(sign(swapped), odd, exp.clone());
+                }
+                Err(()) => {}
+            }
+        }
+        if !offset.is_zero() {
+            // (one past i64 is far more than any precision)
+            let limit = if offset.is_negative() {
+                -MAX_EXP
+            } else {
+                MAX_EXP
+            };
+            let offset = offset.as_i64().unwrap_or(limit);
             if offset > 0 {
                 if offset > 100 && prec != 0 {
-                    let delta = sbc + sexp - tbc - texp;
+                    let delta = sbc + offset - tbc;
                     if delta > prec + 4 {
                         let off = prec + 4;
                         let mut m = sman << off as u64;
@@ -718,20 +903,27 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
                     }
                 }
                 let (man, sign) = if ssign == tsign {
-                    (tman + &(sman << offset as u64), ssign)
+                    (tman + &(sman << check_shift(offset)), ssign)
                 } else {
                     let m = if ssign == 1 {
-                        tman - &(sman << offset as u64)
+                        tman - &(sman << check_shift(offset))
                     } else {
-                        &(sman << offset as u64) - tman
+                        &(sman << check_shift(offset)) - tman
                     };
                     if m.is_negative() { (-m, 1) } else { (m, 0) }
                 };
                 let bc = bitcount(&man);
-                return normalize1(sign, man, texp, bc, if prec != 0 { prec } else { bc }, rnd);
+                return normalize1(
+                    sign,
+                    man,
+                    texp.clone(),
+                    bc,
+                    if prec != 0 { prec } else { bc },
+                    rnd,
+                );
             } else {
                 if offset < -100 && prec != 0 {
-                    let delta = tbc + texp - sbc - sexp;
+                    let delta = tbc - offset - sbc;
                     if delta > prec + 4 {
                         let off = prec + 4;
                         let mut m = tman << off as u64;
@@ -741,17 +933,24 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
                     }
                 }
                 let (man, sign) = if ssign == tsign {
-                    (sman + &(tman << offset.unsigned_abs()), ssign)
+                    (sman + &(tman << check_shift(-offset)), ssign)
                 } else {
                     let m = if tsign == 1 {
-                        sman - &(tman << offset.unsigned_abs())
+                        sman - &(tman << check_shift(-offset))
                     } else {
-                        &(tman << offset.unsigned_abs()) - sman
+                        &(tman << check_shift(-offset)) - sman
                     };
                     if m.is_negative() { (-m, 1) } else { (m, 0) }
                 };
                 let bc = bitcount(&man);
-                return normalize1(sign, man, sexp, bc, if prec != 0 { prec } else { bc }, rnd);
+                return normalize1(
+                    sign,
+                    man,
+                    sexp.clone(),
+                    bc,
+                    if prec != 0 { prec } else { bc },
+                    rnd,
+                );
             }
         }
         let (man, sign) = if ssign == tsign {
@@ -761,7 +960,14 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
             if m.is_negative() { (-m, 1) } else { (m, 0) }
         };
         let bc = bitcount(&man);
-        return normalize(sign, man, texp, bc, if prec != 0 { prec } else { bc }, rnd);
+        return normalize(
+            sign,
+            man,
+            texp.clone(),
+            bc,
+            if prec != 0 { prec } else { bc },
+            rnd,
+        );
     }
     // Zeros and special numbers.
     let t = if sub {
@@ -770,8 +976,8 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
         t.clone()
     };
     if sman.is_zero() {
-        if sexp != 0 {
-            if *s == t || !t.man.is_zero() || t.exp == 0 {
+        if !sexp.is_zero() {
+            if *s == t || !t.man.is_zero() || t.exp.is_zero() {
                 return s.clone();
             }
             return FNAN;
@@ -782,11 +988,11 @@ fn add_impl(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd, sub: bool) -> Mpf {
         }
         return t;
     }
-    if t.exp != 0 {
+    if !t.exp.is_zero() {
         return t;
     }
     let p = if prec != 0 { prec } else { sbc };
-    normalize1(ssign, sman.clone(), sexp, sbc, p, rnd)
+    normalize1(ssign, sman.clone(), sexp.clone(), sbc, p, rnd)
 }
 
 /// `mpf_add(s, t, prec, rnd)`; `prec = 0` adds exactly.
@@ -802,7 +1008,7 @@ pub fn mpf_sub(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
 /// `mpf_sum(xs, prec, rnd, absolute)`.
 pub fn mpf_sum(xs: &[Mpf], prec: i64, rnd: Rnd, absolute: bool) -> Mpf {
     let mut man = Int::ZERO;
-    let mut exp: i64 = 0;
+    let mut exp = Int::ZERO;
     let max_extra_prec = if prec != 0 { prec * 2 } else { 1_000_000 };
     let mut special: Option<Mpf> = None;
     for x in xs {
@@ -812,29 +1018,35 @@ pub fn mpf_sum(xs: &[Mpf], prec: i64, rnd: Rnd, absolute: bool) -> Mpf {
             } else {
                 x.man.clone()
             };
-            let delta = x.exp - exp;
-            if x.exp >= exp {
+            let delta = &x.exp - &exp;
+            let limit = if delta.is_negative() {
+                -MAX_EXP
+            } else {
+                MAX_EXP
+            };
+            let delta = delta.as_i64().unwrap_or(limit);
+            if delta >= 0 {
                 if delta > max_extra_prec
                     && (man.is_zero() || delta - bitcount(&man.abs()) > max_extra_prec)
                 {
                     man = xman;
-                    exp = x.exp;
+                    exp = x.exp.clone();
                 } else {
-                    man = &man + &(&xman << delta as u64);
+                    man = &man + &(&xman << check_shift(delta));
                 }
             } else {
                 let delta = -delta;
                 if delta - x.bc > max_extra_prec {
                     if man.is_zero() {
                         man = xman;
-                        exp = x.exp;
+                        exp = x.exp.clone();
                     }
                 } else {
-                    man = &(&man << delta as u64) + &xman;
-                    exp = x.exp;
+                    man = &(&man << check_shift(delta)) + &xman;
+                    exp = x.exp.clone();
                 }
             }
-        } else if x.exp != 0 {
+        } else if !x.exp.is_zero() {
             let x = if absolute {
                 mpf_abs(x, 0, ROUND_FAST)
             } else {
@@ -854,6 +1066,21 @@ pub fn mpf_sum(xs: &[Mpf], prec: i64, rnd: Rnd, absolute: bool) -> Mpf {
 /// `mpf_mul(s, t, prec, rnd)` (mpmath's Python backend).
 pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let sign = s.sign ^ t.sign;
+    let cut = s.bc + t.bc - prec - 2;
+    if (1..=126).contains(&prec) && cut > 0 && s.man.is_odd() && t.man.is_odd() {
+        // (all but the bits that decide about the rounding never exist)
+        if let Some((man, more)) = s.man.mul_shr_u128(&t.man, cut as u64) {
+            return normalize_u128(sign, man, more, &s.exp + &t.exp + cut, prec, rnd);
+        }
+    }
+    if cut > 0
+        && prec > 0
+        && !s.man.is_zero()
+        && !t.man.is_zero()
+        && let Some(odd) = limbs::mul_round(&s.man, &t.man, prec as u64, rnd.cut(sign))
+    {
+        return from_odd(sign, odd, &s.exp + &t.exp);
+    }
     let man = &s.man * &t.man;
     if !man.is_zero() {
         let mut bc = s.bc + t.bc - 1;
@@ -861,12 +1088,12 @@ pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             bc += 1;
         }
         if prec != 0 {
-            return normalize1(sign, man, s.exp + t.exp, bc, prec, rnd);
+            return normalize1(sign, man, &s.exp + &t.exp, bc, prec, rnd);
         }
         return Mpf {
             sign,
             man,
-            exp: s.exp + t.exp,
+            exp: &s.exp + &t.exp,
             bc,
         };
     }
@@ -909,17 +1136,19 @@ pub fn mpf_mul_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> Mpf {
     if (&man >> bc as u64).is_one() {
         bc += 1;
     }
-    normalize(sign, man, s.exp, bc, prec, rnd)
+    normalize(sign, man, s.exp.clone(), bc, prec, rnd)
 }
 
 /// `mpf_shift(s, n)`: `s * 2**n`, exactly.
-pub fn mpf_shift(s: &Mpf, n: i64) -> Mpf {
+pub fn mpf_shift(s: &Mpf, n: impl Into<Int>) -> Mpf {
     if s.man.is_zero() {
         return s.clone();
     }
     Mpf {
-        exp: s.exp + n,
-        ..s.clone()
+        sign: s.sign,
+        man: s.man.clone(),
+        exp: &s.exp + n.into(),
+        bc: s.bc,
     }
 }
 
@@ -931,7 +1160,8 @@ pub fn mpf_frexp(x: &Mpf) -> MpfResult<(Mpf, i64)> {
         }
         return Err(MpfError::Value(String::new()));
     }
-    Ok((mpf_shift(x, -x.bc - x.exp), x.bc + x.exp))
+    let n = x.bc + x.e();
+    Ok((mpf_shift(x, -n), n))
 }
 
 /// `mpf_div(s, t, prec, rnd)`.
@@ -974,11 +1204,16 @@ pub fn mpf_div(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         return Ok(normalize1(
             sign,
             s.man.clone(),
-            s.exp - t.exp,
+            &s.exp - &t.exp,
             s.bc,
             prec,
             rnd,
         ));
+    }
+    if prec > 0
+        && let Some(odd) = limbs::div_round(&s.man, &t.man, prec as u64, rnd.cut(sign))
+    {
+        return Ok(from_odd(sign, odd, &s.exp - &t.exp));
     }
     let extra = (prec - s.bc + t.bc + 5).max(5);
     let (quot, rem) = (&s.man << extra as u64).div_mod(&t.man).expect("t.man > 0");
@@ -986,10 +1221,24 @@ pub fn mpf_div(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         let quot = &(&quot << 1) + 1;
         let extra = extra + 1;
         let bc = bitcount(&quot);
-        return Ok(normalize1(sign, quot, s.exp - t.exp - extra, bc, prec, rnd));
+        return Ok(normalize1(
+            sign,
+            quot,
+            &s.exp - &t.exp - extra,
+            bc,
+            prec,
+            rnd,
+        ));
     }
     let bc = bitcount(&quot);
-    Ok(normalize(sign, quot, s.exp - t.exp - extra, bc, prec, rnd))
+    Ok(normalize(
+        sign,
+        quot,
+        &s.exp - &t.exp - extra,
+        bc,
+        prec,
+        rnd,
+    ))
 }
 
 /// `mpf_rdiv_int(n, t, prec, rnd)`: `n / t`.
@@ -1010,10 +1259,10 @@ pub fn mpf_rdiv_int(n: &Int, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         let quot = &(&quot << 1) + 1;
         let extra = extra + 1;
         let bc = bitcount(&quot);
-        return Ok(normalize1(sign, quot, -t.exp - extra, bc, prec, rnd));
+        return Ok(normalize1(sign, quot, -&t.exp - extra, bc, prec, rnd));
     }
     let bc = bitcount(&quot);
-    Ok(normalize(sign, quot, -t.exp - extra, bc, prec, rnd))
+    Ok(normalize(sign, quot, -&t.exp - extra, bc, prec, rnd))
 }
 
 /// `mpf_mod(s, t, prec, rnd)`.
@@ -1021,17 +1270,18 @@ pub fn mpf_mod(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     if s.is_special() || t.is_special() {
         return Ok(FNAN);
     }
-    if s.sign == t.sign && t.exp > s.exp + s.bc {
+    if s.sign == t.sign && t.exp > &s.exp + s.bc {
         return Ok(s.clone());
     }
-    if t.man.is_one() && s.exp > t.exp + t.bc {
+    if t.man.is_one() && s.exp > &t.exp + t.bc {
         return Ok(FZERO);
     }
-    let base = s.exp.min(t.exp);
+    let base = (&s.exp).min(&t.exp).clone();
+    let shift = |x: &Int| check_shift((x - &base).as_i64().unwrap_or(i64::MAX));
     let sman = if s.sign == 1 { -&s.man } else { s.man.clone() };
     let tman = if t.sign == 1 { -&t.man } else { t.man.clone() };
-    let man = (&sman << (s.exp - base) as u64)
-        .py_mod(&(&tman << (t.exp - base) as u64))
+    let man = (&sman << shift(&s.exp))
+        .py_mod(&(&tman << shift(&t.exp)))
         .map_err(|_| MpfError::ZeroDivision)?;
     let (man, sign) = if man.is_negative() {
         (-man, 1)
@@ -1075,18 +1325,21 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         if s.man.is_zero() {
             return Ok(FZERO);
         }
+        if prec > 0 && s.man.is_odd() {
+            return Ok(mpf_mul(s, s, prec, rnd)); // (the same, exactly rounded)
+        }
         let man = &s.man * &s.man;
         if man.is_one() {
             return Ok(Mpf {
                 sign: 0,
                 man: Int::ONE,
-                exp: s.exp + s.exp,
+                exp: &s.exp + &s.exp,
                 bc: 1,
             });
         }
         let mut bc = s.bc + s.bc - 2;
         bc += bitcount(&(&man >> bc as u64));
-        return Ok(normalize1(0, man, s.exp + s.exp, bc, prec, rnd));
+        return Ok(normalize1(0, man, &s.exp + &s.exp, bc, prec, rnd));
     }
     if *n == -1 {
         return mpf_div(&FONE, s, prec, rnd);
@@ -1097,32 +1350,45 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     }
     let result_sign = s.sign & u8::from(n.is_odd());
     if s.man.is_one() {
-        let e = n
-            .as_i64()
-            .and_then(|n| s.exp.checked_mul(n))
-            .expect("exponent fits in i64");
         return Ok(Mpf {
             sign: result_sign,
             man: Int::ONE,
-            exp: e,
+            exp: &s.exp * n,
             bc: 1,
         });
     }
-    let nn = n.as_i64().expect("power fits in i64");
-    if s.bc.saturating_mul(nn) < 1000 {
-        let man = s.man.pow(nn as u64);
+    if s.man.is_zero() {
+        return Ok(FZERO);
+    }
+    if let Some(nn) = n.as_i64().filter(|nn| s.bc.saturating_mul(*nn) < 1000) {
+        let exp = &s.exp * n;
+        let half = nn as u64 / 2;
+        let low = s.man.pow(half);
+        let high = if nn % 2 == 0 {
+            low.clone()
+        } else {
+            &low * &s.man
+        };
+        // (the last product and its rounding in one step)
+        if prec > 0
+            && s.man.is_odd()
+            && let Some(odd) = limbs::mul_round(&low, &high, prec as u64, rnd.cut(result_sign))
+        {
+            return Ok(from_odd(result_sign, odd, exp));
+        }
+        let man = &low * &high;
         let bc = bitcount(&man);
-        return Ok(normalize1(result_sign, man, s.exp * nn, bc, prec, rnd));
+        return Ok(normalize1(result_sign, man, exp, bc, prec, rnd));
     }
     let rounds_down = rnd == Rnd::Nearest || rnd.shifts_down(result_sign);
     let workprec = prec + 4 * bitcount(n) + 4;
-    let (mut pm, mut pe, mut pbc) = (Int::ONE, 0i64, 1i64);
-    let (mut man, mut exp, mut bc) = (s.man.clone(), s.exp, s.bc);
-    let mut n = nn;
+    let (mut pm, mut pe, mut pbc) = (Int::ONE, Int::ZERO, 1i64);
+    let (mut man, mut exp, mut bc) = (s.man.clone(), s.exp.clone(), s.bc);
+    let mut n = n.clone();
     loop {
-        if n & 1 == 1 {
+        if n.is_odd() {
             pm = &pm * &man;
-            pe += exp;
+            pe = pe + &exp;
             pbc += bc - 2;
             pbc += bitcount(&(&pm >> pbc as u64));
             if pbc > workprec {
@@ -1132,16 +1398,16 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
                 } else {
                     -(&(-&pm) >> d)
                 };
-                pe += pbc - workprec;
+                pe = pe + (pbc - workprec);
                 pbc = workprec;
             }
-            n -= 1;
-            if n == 0 {
+            n = &n - 1;
+            if n.is_zero() {
                 break;
             }
         }
         man = &man * &man;
-        exp += exp;
+        exp = &exp + &exp;
         bc = bc + bc - 2;
         bc += bitcount(&(&man >> bc as u64));
         if bc > workprec {
@@ -1151,10 +1417,10 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             } else {
                 -(&(-&man) >> d)
             };
-            exp += bc - workprec;
+            exp = exp + (bc - workprec);
             bc = workprec;
         }
-        n /= 2;
+        n = &n >> 1;
     }
     Ok(normalize(result_sign, pm, pe, pbc, prec, rnd))
 }
@@ -1167,7 +1433,7 @@ pub fn mpf_perturb(x: &Mpf, eps_sign: u8, prec: i64, rnd: Rnd) -> Mpf {
     let eps = Mpf {
         sign: eps_sign,
         man: Int::ONE,
-        exp: x.exp + x.bc - prec - 1,
+        exp: &x.exp + (x.bc - prec - 1),
         bc: 1,
     };
     let away = if x.sign == 1 {
@@ -1183,37 +1449,37 @@ pub fn mpf_perturb(x: &Mpf, eps_sign: u8, prec: i64, rnd: Rnd) -> Mpf {
 }
 
 /// `to_digits_exp(s, dps)`: `(sign, digits, exponent)`, rounded toward zero.
-pub fn to_digits_exp(s: &Mpf, dps: i64) -> (&'static str, String, i64) {
+pub fn to_digits_exp(s: &Mpf, dps: i64) -> (&'static str, String, Int) {
     let (sign, s) = if s.sign == 1 {
         ("-", mpf_neg(s, 0, ROUND_FAST))
     } else {
         ("", s.clone())
     };
     if s.man.is_zero() {
-        return ("", "0".into(), 0);
+        return ("", "0".into(), Int::ZERO);
     }
     let log2_10 = 10f64.ln() / 2f64.ln();
     let bitprec = (dps as f64 * log2_10) as i64 + 10;
-    let exp_from_1 = s.exp + s.bc;
+    let exp_from_1 = s.mag();
     let (s, mut exponent) = if exp_from_1.abs() > 3500 {
-        let expprec = bitcount(&Int::from(s.exp.abs())) + 5;
-        let tmp = from_i64(s.exp);
+        let expprec = bitcount(&s.exp.abs()) + 5;
+        let tmp = from_int(&s.exp, 0, ROUND_FAST);
         let tmp = mpf_mul(&tmp, &mpf_ln2(expprec, ROUND_FAST), 0, ROUND_FAST);
         let tmp =
             mpf_div(&tmp, &mpf_ln10(expprec, ROUND_FAST), expprec, ROUND_FAST).expect("ln10 != 0");
         let b = to_int(&tmp, None).expect("finite");
         let p = mpf_pow_int(&FTEN, &b, bitprec, ROUND_FAST).expect("10**b is finite");
         let s = mpf_div(&s, &p, bitprec, ROUND_FAST).expect("10**b != 0");
-        (s, b.as_i64().expect("decimal exponent fits in i64"))
+        (s, b)
     } else {
-        (s, 0)
+        (s, Int::ZERO)
     };
-    let fixprec = (bitprec - s.exp - s.bc).max(0);
+    let fixprec = (bitprec - s.e() - s.bc).max(0);
     let fixdps = (fixprec as f64 / log2_10 + 0.5) as i64;
     let sf = to_fixed(&s, fixprec);
     let sd = bin_to_radix(&sf, fixprec, 10, fixdps);
     let digits = numeral(&sd, dps);
-    exponent += digits.len() as i64 - fixdps - 1;
+    exponent = exponent + (digits.len() as i64 - fixdps - 1);
     (sign, digits, exponent)
 }
 
@@ -1253,7 +1519,7 @@ pub fn to_str(
     let mut digits: Vec<u8> = digits.into_bytes();
     if dps == 0 {
         if b"56789".contains(&digits[0]) {
-            exponent += 1;
+            exponent = exponent + 1;
         }
         digits = b".0".to_vec();
     } else {
@@ -1274,13 +1540,17 @@ pub fn to_str(
                 digits = std::iter::once(b'1')
                     .chain(std::iter::repeat_n(b'0', d - 1))
                     .collect();
-                exponent += 1;
+                exponent = exponent + 1;
             }
         } else {
             digits.truncate(d);
         }
         let split;
-        if min_fixed < exponent && exponent < max_fixed {
+        // (one past i64 is not between them, unless they are infinite)
+        let small = exponent
+            .as_i64()
+            .filter(|e| min_fixed < *e && *e < max_fixed);
+        if let Some(exponent) = small {
             if exponent < 0 {
                 let mut z = vec![b'0'; (-exponent) as usize];
                 z.extend_from_slice(&digits);
@@ -1292,9 +1562,11 @@ pub fn to_str(
                     digits.extend(std::iter::repeat_n(b'0', split - d));
                 }
             }
-            exponent = 0;
         } else {
             split = 1;
+        }
+        if small.is_some() {
+            exponent = Int::ZERO;
         }
         let mut out = digits[..split].to_vec();
         out.push(b'.');
@@ -1310,7 +1582,7 @@ pub fn to_str(
         }
     }
     let digits = String::from_utf8(digits).expect("ASCII digits");
-    if exponent == 0 && dps != 0 && !show_zero_exponent {
+    if exponent.is_zero() && dps != 0 && !show_zero_exponent {
         return format!("{sign}{digits}");
     }
     if exponent >= 0 {
@@ -1366,7 +1638,7 @@ fn is_float_literal(x: &str) -> bool {
 }
 
 /// `str_to_man_exp(x, base=10)`.
-pub fn str_to_man_exp(x: &str) -> MpfResult<(Int, i64)> {
+pub fn str_to_man_exp(x: &str) -> MpfResult<(Int, Int)> {
     let x = x.to_lowercase();
     let x = x.trim_end_matches('l');
     if !is_float_literal(x.trim()) {
@@ -1375,21 +1647,18 @@ pub fn str_to_man_exp(x: &str) -> MpfResult<(Int, i64)> {
         )));
     }
     let (mut mant, mut exp) = match x.split_once('e') {
-        None => (x.to_string(), 0i64),
+        None => (x.to_string(), Int::ZERO),
         Some((m, e)) => {
             let e: Int = e
                 .replace('_', "")
                 .parse()
                 .map_err(|_| MpfError::Value(x.into()))?;
-            (
-                m.to_string(),
-                e.as_i64().ok_or_else(|| MpfError::Value(x.into()))?,
-            )
+            (m.to_string(), e)
         }
     };
     if let Some((a, b)) = mant.clone().split_once('.') {
         let b = b.trim_end_matches('0');
-        exp -= b.len() as i64;
+        exp = exp - b.len() as i64;
         mant = format!("{a}{b}");
     }
     let mant = mant.replace('_', "");
@@ -1422,11 +1691,12 @@ pub fn from_str(x: &str, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         return from_rational(&p, &q, prec, rnd);
     }
     let (man, exp) = str_to_man_exp(x)?;
-    if exp.abs() > 400 {
+    let small = exp.as_i64().filter(|e| e.abs() <= 400);
+    let Some(exp) = small else {
         let s = from_int(&man, prec + 10, ROUND_FAST);
-        let p = mpf_pow_int(&FTEN, &Int::from(exp), prec + 10, ROUND_FAST)?;
+        let p = mpf_pow_int(&FTEN, &exp, prec + 10, ROUND_FAST)?;
         return Ok(mpf_mul(&s, &p, prec, rnd));
-    }
+    };
     if exp >= 0 {
         Ok(from_int(
             &(&man * &Int::from(10).pow(exp as u64)),
@@ -1446,13 +1716,13 @@ pub fn mpf_sqrt(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     if s.man.is_zero() {
         return Ok(s.clone());
     }
-    let (mut man, mut exp, mut bc) = (s.man.clone(), s.exp, s.bc);
-    if exp & 1 == 1 {
-        exp -= 1;
+    let (mut man, mut exp, mut bc) = (s.man.clone(), s.exp.clone(), s.bc);
+    if exp.is_odd() {
+        exp = exp - 1;
         man = &man << 1;
         bc += 1;
     } else if man.is_one() {
-        return Ok(normalize1(s.sign, man, exp.div_euclid(2), bc, prec, rnd));
+        return Ok(normalize1(s.sign, man, &exp >> 1, bc, prec, rnd));
     }
     let mut shift = 4.max(2 * prec - bc + 4);
     shift += shift & 1;
@@ -1467,7 +1737,7 @@ pub fn mpf_sqrt(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             &(&m << 1) + 1
         }
     };
-    Ok(from_man_exp(&man, (exp - shift).div_euclid(2), prec, rnd))
+    Ok(from_man_exp(&man, &(exp - shift) >> 1, prec, rnd))
 }
 
 /// `mpf_hypot(x, y, prec, rnd)`.

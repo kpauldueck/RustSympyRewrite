@@ -36,11 +36,63 @@ impl Fact {
 
 /// Iterates the facts in a mask in fact order.
 pub(crate) fn facts_in(mask: u64) -> impl Iterator<Item = Fact> {
-    (0..NUM_FACTS)
-        .filter(move |i| mask >> i & 1 == 1)
-        .map(|i| ALL_FACTS[i])
+    let mut left = mask & ((1 << NUM_FACTS) - 1);
+    std::iter::from_fn(move || {
+        if left == 0 {
+            return None;
+        }
+        let i = left.trailing_zeros() as usize;
+        left &= left - 1;
+        Some(FACTS[i])
+    })
 }
 
+// The generated tables as statics: indexing a constant copies all of it to
+// the stack in a build without optimization.
+static FACTS: [Fact; NUM_FACTS] = ALL_FACTS;
+/// For each `(fact, value)` the facts that follow as true and as false, and
+/// the bits of a `Kb` that holds all of them.
+static IMPLICATIONS: [(u64, u64, u64); 2 * NUM_FACTS] = {
+    let mut out = [(0, 0, 0); 2 * NUM_FACTS];
+    let mut i = 0;
+    while i < out.len() {
+        let (t, f) = FULL_IMPLICATIONS[i];
+        out[i] = (t, f, held(t, f));
+        i += 1;
+    }
+    out
+};
+static TRIGGERS: [&[u16]; 2 * NUM_FACTS] = BETA_TRIGGERS;
+/// For each beta rule the bits of its conditions in a `Kb`, their mask, and
+/// what follows.
+static RULES: [(u64, u64, Fact, bool); BETA_RULES.len()] = {
+    let mut out = [(0, 0, Fact::Zero, false); BETA_RULES.len()];
+    let mut i = 0;
+    while i < out.len() {
+        let (t, f, fact, value) = BETA_RULES[i];
+        out[i] = (held(t, f), held(t | f, 0), fact, value);
+        i += 1;
+    }
+    out
+};
+
+/// The bits of a `Kb` in which the facts `t` are true and `f` are false.
+const fn held(t: u64, f: u64) -> u64 {
+    let mut out = 0;
+    let mut i = 0;
+    while i < NUM_FACTS {
+        if t >> i & 1 == 1 {
+            out |= STATE_TRUE << (2 * i);
+        } else if f >> i & 1 == 1 {
+            out |= STATE_FALSE << (2 * i);
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The low bit of each pair.
+const LOW: u64 = 0x5555_5555_5555_5555;
 const STATE_NONE: u64 = 1;
 const STATE_FALSE: u64 = 2;
 const STATE_TRUE: u64 = 3;
@@ -54,15 +106,22 @@ impl Kb {
 
     /// The KB holding exactly `known` (values from `truth`) plus `none`
     /// stored as `None`.
-    pub(crate) fn from_masks(known: u64, truth: u64, none: u64) -> Kb {
-        let mut kb = Kb::EMPTY;
-        for f in facts_in(known) {
-            kb.set(f, Some(truth & f.bit() != 0));
+    pub(crate) const fn from_masks(known: u64, truth: u64, none: u64) -> Kb {
+        let (mut kb, mut fact) = (0, 0);
+        while fact < 32 {
+            let state = if none >> fact & 1 != 0 {
+                STATE_NONE
+            } else if known & truth & 1 << fact != 0 {
+                STATE_TRUE
+            } else if known >> fact & 1 != 0 {
+                STATE_FALSE
+            } else {
+                0
+            };
+            kb |= state << (2 * fact);
+            fact += 1;
         }
-        for f in facts_in(none) {
-            kb.set(f, None);
-        }
-        kb
+        Kb(kb)
     }
 
     fn state(self, f: Fact) -> u64 {
@@ -149,14 +208,17 @@ impl Kb {
                 }
                 let Some(v) = v else { continue };
                 let idx = 2 * k as usize + v as usize;
-                let (t, fl) = FULL_IMPLICATIONS[idx];
-                for f in facts_in(t) {
-                    self.tell(f, Some(true));
+                let (t, fl, all) = IMPLICATIONS[idx];
+                // (a stored `None` or a contradiction needs the slow way)
+                if self.0 & (all | (all >> 1 & LOW)) != all {
+                    for f in facts_in(t) {
+                        self.tell(f, Some(true));
+                    }
+                    for f in facts_in(fl) {
+                        self.tell(f, Some(false));
+                    }
                 }
-                for f in facts_in(fl) {
-                    self.tell(f, Some(false));
-                }
-                for &b in BETA_TRIGGERS[idx] {
+                for &b in TRIGGERS[idx] {
                     beta_maytrigger |= 1 << b;
                 }
             }
@@ -164,13 +226,10 @@ impl Kb {
             // SymPy iterates a set of rule indices, whose order can differ
             // from this ascending one. The closure is the same either way;
             // only which contradiction is reported first could differ.
-            for (bidx, &(t, fl, f, v)) in BETA_RULES.iter().enumerate() {
-                if beta_maytrigger >> bidx & 1 == 0 {
-                    continue;
-                }
-                let ok = facts_in(t).all(|k| self.get(k) == Some(true))
-                    && facts_in(fl).all(|k| self.get(k) == Some(false));
-                if ok {
+            while beta_maytrigger != 0 {
+                let (all, mask, f, v) = RULES[beta_maytrigger.trailing_zeros() as usize];
+                beta_maytrigger &= beta_maytrigger - 1;
+                if self.0 & mask == all {
                     facts.push((f, Some(v)));
                 }
             }

@@ -30,9 +30,37 @@ impl PyRandom {
         r
     }
 
+    /// `random.Random()` after `setstate((3, state, None))`: 624 words and
+    /// the position.
+    pub fn from_state(state: &[u32]) -> Option<PyRandom> {
+        let (&mti, mt) = state.split_last()?;
+        let mti = usize::try_from(mti).ok().filter(|i| *i <= N)?;
+        Some(PyRandom {
+            mt: mt.try_into().ok()?,
+            mti,
+        })
+    }
+
+    /// `getstate()[1]`.
+    pub fn state(&self) -> Vec<u32> {
+        let mut out = self.mt.to_vec();
+        out.push(self.mti as u32);
+        out
+    }
+
     /// `seed(a)` for an int `a`: the key is `abs(a)` split into 32-bit
     /// words, least significant first (`[0]` for 0).
     pub fn seed(&mut self, a: &Int) {
+        if a.is_zero() {
+            // (every fresh state begins with it)
+            static ZERO: std::sync::OnceLock<PyRandom> = std::sync::OnceLock::new();
+            self.clone_from(ZERO.get_or_init(|| {
+                let mut r = self.clone();
+                r.init_by_array(&[0]);
+                r
+            }));
+            return;
+        }
         let mut n = a.abs();
         let mut key = Vec::new();
         let mask = Int::from(0xffff_ffffu32);
@@ -165,6 +193,43 @@ impl PyRandom {
         } else {
             Err(EmptyRange)
         }
+    }
+
+    /// `sample(range(n), k)`; `None` if `k > n` (a `ValueError`).
+    pub fn sample(&mut self, n: usize, k: usize) -> Option<Vec<usize>> {
+        if k > n {
+            return None;
+        }
+        // the size of a small set minus the size of an empty list
+        let mut setsize = 21;
+        if k > 5 {
+            // the table size for big sets
+            let log = ((k * 3) as f64).ln() / 4f64.ln();
+            setsize += 4usize.saturating_pow(log.ceil() as u32);
+        }
+        let mut below = |n: usize| {
+            let i = self.randbelow(&Int::from(n as i64));
+            i.as_usize().expect("smaller than n")
+        };
+        let mut result = Vec::with_capacity(k);
+        if n <= setsize {
+            let mut pool: Vec<usize> = (0..n).collect();
+            for i in 0..k {
+                let j = below(n - i);
+                result.push(pool[j]);
+                pool[j] = pool[n - i - 1]; // move the last one into the vacancy
+            }
+        } else {
+            let mut selected = std::collections::HashSet::new();
+            for _ in 0..k {
+                let mut j = below(n);
+                while !selected.insert(j) {
+                    j = below(n);
+                }
+                result.push(j);
+            }
+        }
+        Some(result)
     }
 
     /// `randint(a, b)`: uniform on [a, b].

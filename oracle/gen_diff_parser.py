@@ -22,6 +22,7 @@ undefined function), {"entry": name} (the default namespace's object),
 
 import ast
 import builtins
+import importlib
 import io
 import itertools
 import random
@@ -37,7 +38,8 @@ from sympy.parsing import sympy_parser as P
 import gen_core_tables
 from exprenc import enc, fresh_state, value, write
 
-MODELLED = {cls for _, cls in gen_core_tables.CLASSES}
+FACTS = set(importlib.import_module("sympy.core.assumptions")._assume_defined)
+MODELLED = {cls for _, cls in gen_core_tables.CORE_CLASSES}
 
 NAMES = {
     "lambda_notation": P.lambda_notation,
@@ -185,6 +187,11 @@ class Unencodable(Exception):
 def encodable(out):
     """value(out), when the Rust side can decode it."""
     if isinstance(out, sp.Basic) and not isinstance(out, type):
+        for a in sp.preorder_traversal(out):
+            if isinstance(a, sp.Symbol) and not set(a._assumptions_orig) <= FACTS:
+                raise Unencodable
+            if isinstance(a, sp.Float) and not abs(a._mpf_[2]) in range(10**4):
+                raise Unencodable
         if not all(type(a) in MODELLED for a in sp.preorder_traversal(out)):
             raise Unencodable
         try:
@@ -380,6 +387,145 @@ DICT_CASES = [
     ("x.y", {"x": x}, None, STD),
 ]
 
+# Python code for the evaluator alone (no transformations): the operators
+# and calls over Python and SymPy operands, which `parse_expr`'s own
+# tests reach only through auto_symbol's and auto_number's wrappers.
+EVAL_LOCALS = {"x": x, "y": y, "p": Symbol("p", positive=True),
+               "n": Symbol("n", integer=True), "b": x > y, "f": Function("f")}
+EVAL_OPERANDS = [
+    "2", "-3", "0", "1", "7", "True", "False", "0.5", "-2.5", "0.0", "1e300",
+    "2j", "(1+2j)", "None", "'x'", "'2*x'", "''", "(1, x)", "[1, 2]", "()",
+    "x", "y", "p", "n", "x + 1", "2*x*y", "x**2", "b", "x < 2", "f", "f(x)",
+    "Integer(2)", "Integer(-3)", "Integer(0)", "Rational(1, 2)", "Rational(-7, 3)",
+    "Float(0.5)", "Float('1.25', 5)", "S.true", "S.false", "oo", "-oo", "zoo",
+    "nan", "pi", "I", "E", "Symbol", "Add", "S", "sqrt(2)", "~b", "Q",
+]
+EVAL_BINARY = ["+", "-", "*", "/", "//", "%", "**", "&", "|", "^", "<<", ">>", "@",
+               "<", "<=", ">", ">=", "==", "!=", "in", "not in", "is", "is not",
+               "and", "or"]
+EVAL_ARGS = ["2", "-3", "0", "True", "0.25", "1j", "None", "'x'", "'1/3'", "'1.5'",
+             "' 12 '", "'1e3'", "'-2_0.5e-1'", "'1/0'", "'a/b'", "'nan'", "'-inf'",
+             "''", "x", "x + 1", "b", "f", "(1, 2)", "[x]", "Integer(4)",
+             "Rational(3, 4)", "Float(2.5)", "oo", "S.true", "Symbol", "pi"]
+EVAL_CALLS = ["Symbol", "Integer", "Float", "Rational", "Number", "Function", "Add",
+              "Mul", "Pow", "sqrt", "cbrt", "abs", "pow", "S", "sympify", "Eq", "Ne",
+              "Lt", "Le", "Gt", "Ge", "And", "Or", "Not", "Mod", "f", "x", "Tuple",
+              "2", "None", "'s'", "b", "Lambda"]
+EVAL_KEYWORDS = ["evaluate=False", "evaluate=True", "evaluate=None", "foo=1",
+                 "positive=True", "real=None", "dps=5", "precision=20", "name='z'",
+                 "b=2", "e=3", "q=5", "arg=8", "mod=7"]
+EVAL_INPUTS = [
+    "x if b else y", "x if x else y", "x if 0 else y", "1 < 2 < 3", "1 < x < 3",
+    "3 < 2 < x", "x == x == 1", "not x", "not b", "not 0", "-x", "+x", "-b", "+b",
+    "~x", "~2", "~True", "-True", "+True", "~2.0", "-'a'", "-None", "-S", "-1j",
+    "(1, 2)[0]", "(1, 2)[2]", "[1, x][-1]", "'abc'[1]", "x[0]", "f[0]", "2[0]",
+    "(1, 2)[x]", "(1, 2)[Integer(1)]", "(1, 2)[True]", "None[0]", "Symbol[0]",
+    "undefined", "undefined(x)", "x(undefined)", "(1).real", "S.Half", "S.Foo",
+    "S.true", "S.Zero", "S.EulerGamma", "x.subs(x, 2)", "(x + y).subs('x', y)",
+    "x.is_polynomial(x)", "sqrt(x).is_polynomial(x)", "f(x=1)", "f(x, x)", "f()",
+    "f(f)", "f(None)", "f([x])", "f('y + 1')", "f(1 < 2)", "x(1)", "sin(x, y)",
+    "sin(x, y, evaluate=False)", "sin(evaluate=False)", "sin(x, evaluate=False)",
+    "f(x, evaluate=False)", "f(evaluate=1, evaluate=2)", "f(*[x])", "f(**{})",
+    "(yield)", "await x", "*x", "*x, y", "lambda: 1", "[i for i in x]", "{1}",
+    "{1: 2}", "f'{x}'", "(z := 1)", "1 if b else yield", "pow(2, 5, 7)",
+    "pow(2, -1, 7)", "pow(Integer(3), 4, 5)", "pow(Integer(3), -1, 7)",
+    "pow(2, 3, 0)", "pow(2, 5, -7)", "'a' + 'b'", "'a' * 3", "3 * 'a'", "'a' * -1",
+    "'a' * x", "'a' * Integer(2)", "(x,) + (y,)", "[x] + [y]", "[x] + (y,)",
+    "(x,) * 2", "2**-1", "0**-1", "0.0**-1", "2**0.5", "(-8)**2.0", "1/0", "1%0",
+    "1.0//0", "-7//2", "-7%3", "7%-3", "-7.5//2", "-7.5%2", "7.5%-2", "1e308*10",
+    "10.0**400", "1<<3", "1<<-1", "-9>>1", "5&3", "5|3", "5^3", "True&False",
+    "True^True", "True+True", "True&1", "'b' in 'abc'", "1 in 'abc'", "1 in (1, 2)",
+    "x in (1, x)", "x in x", "1 in 2", "'a' < 'b'", "'a' < 1", "None < 1",
+    "1j < 2", "1 == 1.0", "True == 1", "1 == 1j", "'1' == 1", "2**53 == 2.0**53",
+    "...", "b'ab'", "__builtins__", "Eq(x, y)(x)", "And(b, b, evaluate=False)",
+    "And()", "Or()", "And(x)", "And(2)", "Add()", "Mul()", "Symbol('')",
+    "Symbol('x', positive=True, negative=True)", "Symbol('x', real=True)",
+    "Symbol('x', foo=True)", "Function('g')(x)", "Function(x)(y)", "Function(1)",
+    "Function('g', real=True)(x)", "Function()", "Rational(1.5)", "Rational(1, 2, 3)",
+    "Rational('1/3', 2)", "Rational('3', '7')", "Rational('1/2/3')", "Rational(1, 0)",
+    "Rational(0, 0)", "Rational(x, 2)", "Integer(2.7)", "Integer('2.7')",
+    "Integer(1e400)", "Float('oo')", "Float('1.5', dps=30)", "Float(1, 5)",
+    # the evaluate argument's bool() inside and outside @cacheit
+    "sqrt(4, b)", "sqrt(None, b)", "Pow(b, 2, b)", "Add(x, y, evaluate=b)",
+    "sin(x, evaluate=b)", "f(x, evaluate=b)", "Eq(x, y, evaluate=b)",
+    "And(x, y, evaluate=b)", "Not(x, evaluate=b)", "Not(x, y)",
+    "Not(x, y, evaluate=False)", "Not(x, foo=1)", "And(x, foo=1)",
+    "(1, x) < False", "7 // Rational(-1, 3)", "Integer(7) // Rational(-1, 3)",
+    "Integer(-1) // Rational(1, 3)", "Integer(-7) // Float(2)", "2.7 // Integer(2)",
+    "'5' // Integer(2)", "2.5 % oo", "3 % Float(0.5)", "3.5 / Rational(3, 7)",
+    "Gt(S, x)", "Gt(x, 'x')", "nan * S.true", "nan + (1, x)", "nan * f",
+    "Lambda(x, 'x')", "Lambda((x, y), x + y)", "Lambda([x], 2)", "Lambda('1/3', '')",
+    " + ".join(["x"] * 900), " + ".join(f"x**{i}" for i in range(300)),
+    "Float(3, precision=10)", "Number(1, 2)", "Number()", "Number('x')",
+]
+
+
+def eval_inputs():
+    """The operator and call matrices, sampled with a fixed seed."""
+    rng = random.Random(2024)
+    pairs = [f"({a}) {op} ({b})" for a in EVAL_OPERANDS for op in EVAL_BINARY
+             for b in EVAL_OPERANDS]
+    calls = [f"{c}({a})" for c in EVAL_CALLS for a in EVAL_ARGS]
+    calls += [f"{c}({a}, {k})" for c in EVAL_CALLS for a in EVAL_ARGS[::3]
+              for k in EVAL_KEYWORDS]
+    calls += [f"{c}({a}, {b})" for c in EVAL_CALLS for a in EVAL_ARGS
+              for b in EVAL_ARGS]
+
+    def nested(depth):
+        if depth == 0 or rng.random() < 0.15:
+            return rng.choice(EVAL_OPERANDS)
+        r = rng.random()
+        if r < 0.7:
+            op = rng.choice(EVAL_BINARY[:6] + EVAL_BINARY)
+            return f"({nested(depth - 1)}) {op} ({nested(depth - 1)})"
+        if r < 0.8:
+            return f"{rng.choice(['-', '~', '+', 'not '])}({nested(depth - 1)})"
+        c = rng.choice(EVAL_CALLS)
+        args = ", ".join(nested(depth - 1) for _ in range(rng.choice([1, 2, 2, 3])))
+        return f"{c}({args})"
+
+    out = EVAL_INPUTS + rng.sample(pairs, N_EVAL) + rng.sample(calls, N_EVAL // 2)
+    out += [nested(3) for _ in range(N_EVAL // 2)]
+    return list(dict.fromkeys(out))
+
+
+SET_ENDS = ["0", "1", "-1", "x", "p", "oo", "-oo", "I", "nan", "pi", "1.5", "S(1)/2",
+            "'2'", "True", "None", "[1]"]
+# (with a symbol in a FiniteSet, a Union can depend on the hash seed)
+SETS = ["Interval(0, 2)", "Interval.open(1, 3)", "Interval(1, oo)", "FiniteSet(1, 2)",
+        "S.EmptySet", "S.Reals", "S.Integers", "Interval(0, x)",
+        "Union(FiniteSet(5), Interval(0, 1))"]
+
+
+def set_inputs(count, seed):
+    """Calls of the set classes."""
+    rng = random.Random(seed)
+
+    def one():
+        name = rng.choice(["Interval", "Interval.open", "Interval.Lopen", "Interval.Ropen",
+                           "FiniteSet", "FiniteSet", "Union", "Intersection", "Complement",
+                           "SymmetricDifference"])
+        if name.startswith("Interval"):
+            args = [rng.choice(SET_ENDS) for _ in range(rng.choice([1, 2, 2, 2, 2, 2]))]
+            if name == "Interval" and rng.random() < 0.4:
+                args += rng.choice([["True"], ["False", "True"], ["right_open=True"],
+                                    ["left_open=True"], ["x"], ["true"]])
+        elif name == "FiniteSet":
+            args = [rng.choice(SET_ENDS + SETS[:4]) for _ in range(rng.randrange(4))]
+        else:
+            args = [rng.choice(SETS) for _ in range(rng.choice([2, 2, 2, 3, 1]))]
+            if rng.random() < 0.1:
+                args.append(rng.choice(SET_ENDS))
+        if rng.random() < 0.1:
+            args.append("evaluate=False")
+        return f"{name}({', '.join(args)})"
+    return list(dict.fromkeys(one() for _ in range(count)))
+
+
+# How many operator pairs eval_inputs samples (half as many calls and
+# half as many nested expressions).
+N_EVAL = 3000
+
 
 def main():
     vectors = []
@@ -440,6 +586,12 @@ def main():
                 parse(s, t, evaluate)
         for s, local, glob, t in DICT_CASES:
             parse(s, t, evaluate, local, glob)
+
+    for i, code in enumerate(eval_inputs()):
+        parse(code, [], i % 4 != 0, EVAL_LOCALS)
+
+    for code in set_inputs(600, 2025):
+        parse(code, [], True, EVAL_LOCALS)
 
     write("parser", vectors, __doc__.split("\n\n")[0])
 

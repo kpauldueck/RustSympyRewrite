@@ -21,6 +21,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Flag, Method, Tag};
 use crate::numbers::s;
+use crate::py::PyDict;
 use crate::relational::{binary_symbols, canonical, negated};
 use rsympy_num::Int;
 
@@ -43,7 +44,7 @@ pub fn eq_py_bool(e: &Expr, b: bool) -> bool {
         // `other is self`; Basic.__eq__ -> NotImplemented; NumberSymbol,
         // Tuple, Subs and FiniteSet answer False.
         "Rational" | "Float" | "Infinity" | "NegativeInfinity" | "NaN" | "Basic"
-        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" => false,
+        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" => false,
         o => not_ported(format!("{o}.__eq__ with a Python bool")),
     }
 }
@@ -61,7 +62,8 @@ fn eq_py_int(e: &Expr, n: i64) -> bool {
         // `BooleanTrue.__eq__(1)` -> Basic.__eq__ -> NotImplemented, and
         // `int.__eq__` -> NotImplemented, so identity decides.
         "Rational" | "Float" | "Infinity" | "NegativeInfinity" | "NaN" | "Basic"
-        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "BooleanTrue" | "BooleanFalse" => false,
+        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" | "BooleanTrue"
+        | "BooleanFalse" => false,
         o => not_ported(format!("{o}.__eq__ with a Python int")),
     }
 }
@@ -100,7 +102,7 @@ fn set_discard(set: &mut Vec<Expr>, e: &Expr) -> bool {
 /// `set.remove`: `KeyError` if `e` is not there.
 fn set_remove(set: &mut Vec<Expr>, e: &Expr) {
     if !set_discard(set, e) {
-        raise(ErrorKind::KeyError, format!("{e:?}"));
+        raise(ErrorKind::KeyError, format!("{e}"));
     }
 }
 
@@ -112,7 +114,7 @@ fn set_toggle(set: &mut Vec<Expr>, e: &Expr) {
 }
 
 /// `itertools.combinations(range(n), k)`, in its order.
-fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
+pub(crate) fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
     let mut out = Vec::new();
     if k > n {
         return out;
@@ -155,9 +157,11 @@ pub fn as_boolean(e: &Expr) -> Expr {
     if e.is_a(Tag::Boolean) {
         return e.clone();
     }
+    // Printing `e` for the message can itself fail (AttributeError for a sum
+    // of what is not an Expr).
     raise(
         ErrorKind::TypeError,
-        format!("expecting bool or Boolean, not `{e:?}`."),
+        format!("expecting bool or Boolean, not `{e}`."),
     )
 }
 
@@ -283,7 +287,11 @@ pub fn or(args: Vec<Expr>) -> Expr {
 /// `frozenset([expr])`.
 pub fn make_args(cls: C, expr: &Expr) -> Vec<Expr> {
     if expr.cls() == cls {
-        expr.args().to_vec()
+        let mut set = Vec::new();
+        for a in expr.args() {
+            set_add(&mut set, a.clone());
+        }
+        set
     } else {
         vec![expr.clone()]
     }
@@ -591,6 +599,27 @@ fn items_add(set: &mut Vec<Item>, x: Item) {
     }
 }
 
+/// `Equivalent.__new__` hands `frozenset(argset)` to `Application.__new__`,
+/// which sympifies it to a `FiniteSet`, and `FiniteSet.__new__` sorts its
+/// elements by infimum (`oo` for one that has none). Under
+/// `evaluate(False)` the comparison of `oo` with another infimum stays a
+/// Relational, whose truth value raises `TypeError`, and `cacheit` fails
+/// on that error's message with `AttributeError`.
+fn check_finite_set_order(argset: &[Expr]) {
+    let mut keys: Vec<Expr> = Vec::new();
+    for a in argset {
+        let key = crate::sets::infimum_key(a);
+        set_add(&mut keys, key);
+    }
+    let infinite = |k: &Expr| k.is_cls(C::Infinity) || k.is_cls(C::NegativeInfinity);
+    if keys.len() > 1 && keys.iter().any(infinite) {
+        raise(
+            ErrorKind::AttributeError,
+            "'LazyExceptionMessage' object has no attribute 'startswith'",
+        );
+    }
+}
+
 /// `Equivalent(*args)` (`Equivalent.__new__`, which ignores `evaluate`).
 pub fn equivalent(args: Vec<Expr>) -> Expr {
     let mut argset: Vec<Item> = Vec::new();
@@ -626,7 +655,7 @@ pub fn equivalent(args: Vec<Expr>) -> Expr {
     for (a, b) in remove {
         for x in [a, b] {
             if !items_discard(&mut argset, &Item::Obj(x.clone())) {
-                raise(ErrorKind::KeyError, format!("{x:?}"));
+                raise(ErrorKind::KeyError, format!("{x}"));
             }
         }
         items_add(&mut argset, Item::Bool(true));
@@ -641,6 +670,9 @@ pub fn equivalent(args: Vec<Expr>) -> Expr {
         return and(argset.iter().map(|a| not(&a.sympify())).collect());
     }
     let argset: Vec<Expr> = argset.iter().map(Item::sympify).collect();
+    if !ctx::evaluate() {
+        check_finite_set_order(&argset);
+    }
     crate::construct::raw(C::Equivalent, ordered(argset))
 }
 
@@ -770,7 +802,7 @@ pub fn new_boolfunc(cls: C, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
         C::Not | C::Nand | C::Nor | C::Xnor | C::Implies | C::Exclusive => {
             application_new(cls, args, evaluate.unwrap_or_else(ctx::evaluate))
         }
-        _ => unreachable!("{cls:?} is not a BooleanFunction"),
+        _ => crate::functions::call_with(cls, args, evaluate),
     }
 }
 
@@ -785,6 +817,32 @@ fn new_keep_true(cls: C, args: Vec<Expr>) -> Expr {
             "Unknown options: {'remove_true': False}",
         ),
     }
+}
+
+// ===========================================================================
+// equals
+// ===========================================================================
+
+/// `Boolean.equals(self, other)`: the same atoms and no assignment that
+/// tells them apart.
+pub fn boolean_equals(e: &Expr, other: &Expr) -> bool {
+    if e.has_a(Tag::Relational) || other.has_a(Tag::Relational) {
+        raise(ErrorKind::NotImplementedError, "handling of relationals");
+    }
+    let atoms = |e: &Expr| e.atoms_where(Expr::is_Atom);
+    let (a, b) = (atoms(e), atoms(other));
+    if a.len() != b.len() || !a.iter().all(|x| b.contains(x)) {
+        return false;
+    }
+    // not satisfiable(Not(Equivalent(self, other)))
+    let expr = not(&equivalent(vec![e.clone(), other.clone()]));
+    if expr.is_cls(C::BooleanTrue) || expr.is_cls(C::BooleanFalse) {
+        return expr.is_cls(C::BooleanFalse);
+    }
+    if a.len() > 16 || !a.iter().all(Expr::is_Symbol) {
+        not_ported("Boolean.equals: satisfiable");
+    }
+    get_truthtable(&a, &expr, &[]).is_empty()
 }
 
 // ===========================================================================
@@ -893,6 +951,14 @@ fn call_bit_method(slf: &Expr, other: &Expr, method: Method) -> Option<Expr> {
                 _ => unreachable!("{method:?} is not a bitwise operator"),
             }))
         }
+        // sympify_return([('other', 'Set')], NotImplemented)
+        "Set" if !other.is_a(Tag::Set) => None,
+        "Set" => match method {
+            Method::And => Some(crate::sets::intersection(vec![slf.clone(), other.clone()])),
+            Method::Or => Some(crate::sets::union(vec![slf.clone(), other.clone()])),
+            Method::Xor => Some(crate::sets::symmetric_difference(slf, other)),
+            _ => unreachable!("Set has no {method:?}"),
+        },
         o => not_ported(format!("{o}.{method:?}")),
     }
 }
@@ -1019,11 +1085,11 @@ pub fn invert(a: &Expr) -> Expr {
 // Literals and normal-form tests
 // ===========================================================================
 
-/// `is_literal(expr)` (no `AppliedPredicate` exists here).
+/// `is_literal(expr)`.
 pub fn is_literal(expr: &Expr) -> bool {
     if expr.is_cls(C::Not) {
         is_literal(first_arg(expr))
-    } else if in_true_false(expr) || expr.is_Atom() {
+    } else if in_true_false(expr) || crate::assumptions::is_applied(expr) || expr.is_Atom() {
         true
     } else {
         !expr.is_a(Tag::BooleanFunction) && expr.args().iter().all(Expr::is_Atom)
@@ -1125,7 +1191,7 @@ pub fn to_nnf(expr: &Expr, simplify: bool) -> Expr {
 }
 
 /// `expr.to_nnf(simplify)`, dispatched on its class.
-fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
+pub(crate) fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
     match e.method_owner(Method::ToNnf) {
         // Boolean.to_nnf: override where necessary
         "Boolean" => e.clone(),
@@ -1380,11 +1446,22 @@ fn to_normal_form(expr: &Expr, simplify: bool, force: bool, cnf: bool) -> Expr {
     }
 }
 
-/// `simplify_logic(expr, form, deep, force)` (no `dontcare`), as far as
-/// it goes without `Basic.xreplace`: the quick exit for an expression
-/// already in the requested form, and expressions that are not
-/// BooleanFunctions.
+/// `simplify_logic(expr, form, deep, force)`: the smallest sum of products
+/// or product of sums; with `deep`, the Relationals in `expr` are
+/// simplified first.
 pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) -> Expr {
+    simplify_logic_dontcare(expr, form, deep, force, None)
+}
+
+/// `simplify_logic(expr, form, deep, force, dontcare)`: the value of `expr`
+/// does not matter where `dontcare` is true.
+pub fn simplify_logic_dontcare(
+    expr: &Expr,
+    form: Option<&str>,
+    deep: bool,
+    force: bool,
+    dontcare: Option<&Expr>,
+) -> Expr {
     if !matches!(form, None | Some("cnf" | "dnf")) {
         raise(ErrorKind::ValueError, "form can be cnf or dnf only");
     }
@@ -1400,43 +1477,79 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
             return expr.clone();
         }
     }
-    // `expr.atoms(Relational)`; with none, `expr.xreplace({})` is `expr`
-    let has_relationals = expr.has_a(Tag::Relational);
-    if deep && has_relationals {
-        not_ported("simplify_logic: simplify of the Relationals (simplify, xreplace)");
+    let relationals_of = |e: &Expr| e.atoms_where(|e| e.is_a(Tag::Relational));
+    let mut expr = expr.clone();
+    if deep {
+        let simplified: PyDict<Expr, Expr> = relationals_of(&expr)
+            .into_iter()
+            .map(|r| (r.clone(), super::simplify::simplify(&r)))
+            .collect();
+        expr = expr.xreplace(&simplified);
     }
+    let expr = &expr;
     if !expr.is_a(Tag::BooleanFunction) {
         return expr.clone();
     }
-    if has_relationals {
-        not_ported("simplify_logic: replacing the Relationals with Dummies (xreplace)");
+    // Replace Relationals with Dummys to possibly reduce the number of
+    // variables. (SymPy pops them from a set, so with several the Dummys'
+    // order, and any answer that shows it, is not determined.)
+    let mut repl: PyDict<Expr, Expr> = PyDict::new();
+    let mut undo: PyDict<Expr, Expr> = PyDict::new();
+    let mut relationals = relationals_of(expr);
+    for r in dontcare.map(relationals_of).unwrap_or_default() {
+        set_add(&mut relationals, r);
     }
+    let mut relationals = ordered(relationals);
+    relationals.reverse();
+    while let Some(var) = relationals.pop() {
+        let d = crate::symbol::dummy(None, &[]);
+        undo.insert(d.clone(), var.clone());
+        repl.insert(var.clone(), d.clone());
+        let nvar = negated(&var);
+        if set_discard(&mut relationals, &nvar) {
+            repl.insert(nvar, not(&d));
+        }
+    }
+    let expr = &crate::basic::xreplace(expr, &repl);
+    let mut dontcare = dontcare.map(|d| d.xreplace(&repl));
     // Get new variables after replacing
-    let variables = find_predicates(expr);
+    let mut variables = find_predicates(expr);
     if !force && variables.len() > 8 {
-        // expr.xreplace(undo), with nothing to undo
-        return expr.clone();
+        return crate::basic::xreplace(expr, &undo);
+    }
+    if let Some(d) = &dontcare {
+        // Add variables from dontcare
+        for v in find_predicates(d) {
+            set_add(&mut variables, v);
+        }
+        // if too many restore to variables only
+        if !force && variables.len() > 8 {
+            variables = find_predicates(expr);
+            dontcare = None;
+        }
     }
     // group into constants and variable values
-    let (mut c, v): (Vec<Expr>, Vec<Expr>) = ordered(variables)
-        .into_iter()
-        .partition(|x| x.is_cls(C::BooleanTrue) || x.is_cls(C::BooleanFalse));
+    let (mut c, v): (Vec<Expr>, Vec<Expr>) =
+        ordered(variables).into_iter().partition(in_true_false);
     // standardize constants to be 1 or 0 in keeping with truthtable
-    let cbits: Vec<i64> = c
-        .iter()
-        .map(|i| i64::from(i.is_cls(C::BooleanTrue)))
-        .collect();
+    let cbits: Vec<i64> = c.iter().map(|i| i64::from(eq_py_bool(i, true))).collect();
     c.extend(v.iter().cloned());
     let variables = c;
-    let truthtable = get_truthtable(&v, expr, &cbits);
+    let mut truthtable = get_truthtable(&v, expr, &cbits);
+    let dctruthtable = match &dontcare {
+        Some(d) => get_truthtable(&v, d, &cbits),
+        None => Vec::new(),
+    };
+    truthtable.retain(|t| !dctruthtable.contains(t));
     // big = len(truthtable) >= 2 ** (len(variables) - 1)
     let big = 2.0 * (truthtable.len() as f64) >= 2f64.powi(variables.len() as i32);
-    // (undo is empty: there are no Relationals to restore)
-    if form == Some("dnf") || (form.is_none() && big) {
-        return sop_form_bits(&variables, truthtable, Vec::new());
-    }
-    let minterms: Vec<TermSpec> = truthtable.into_iter().map(TermSpec::Bits).collect();
-    pos_form(&variables, &minterms, &[])
+    let rv = if form == Some("dnf") || (form.is_none() && big) {
+        sop_form_bits(&variables, truthtable, dctruthtable)
+    } else {
+        let bits = |t: Vec<Vec<i64>>| t.into_iter().map(TermSpec::Bits).collect::<Vec<_>>();
+        pos_form(&variables, &bits(truthtable), &bits(dctruthtable))
+    };
+    crate::basic::xreplace(&rv, &undo)
 }
 
 /// `_get_truthtable(variables, expr, const)`: every combination of values
@@ -1455,7 +1568,7 @@ fn get_truthtable(variables: &[Expr], expr: &Expr, konst: &[i64]) -> Vec<Vec<i64
         let sub = |val: &Expr, bit: i64| -> Vec<(Expr, Vec<i64>)> {
             live.iter()
                 .map(|i| {
-                    let rule: crate::py::PyDict<Expr, Expr> =
+                    let rule: PyDict<Expr, Expr> =
                         std::iter::once((v.clone(), val.clone())).collect();
                     let mut bits = vec![bit];
                     bits.extend(i.1.iter().copied());
@@ -1505,7 +1618,7 @@ pub fn to_anf(expr: &Expr, deep: bool) -> Expr {
 }
 
 /// `expr.to_anf(deep=deep)`, dispatched on its class.
-fn to_anf_method(e: &Expr, deep: bool) -> Expr {
+pub(crate) fn to_anf_method(e: &Expr, deep: bool) -> Expr {
     let args = e.args();
     match e.method_owner(Method::ToAnf) {
         "And" => {
@@ -1615,7 +1728,7 @@ pub fn to_int_repr(clauses: &[Expr], symbols: &[Expr]) -> Vec<Vec<i64>> {
     let number = |e: &Expr| -> i64 {
         match symbols.iter().rposition(|s_| s_ == e) {
             Some(i) => i as i64 + 1,
-            None => raise(ErrorKind::KeyError, format!("{e:?}")),
+            None => raise(ErrorKind::KeyError, format!("{e}")),
         }
     };
     clauses
@@ -1670,7 +1783,7 @@ fn check_pair(minterm1: &[i64], minterm2: &[i64]) -> Option<usize> {
 }
 
 /// `_convert_to_varsSOP(minterm, variables)`.
-fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
+pub(crate) fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
     let temp = minterm
         .iter()
         .enumerate()
@@ -1684,7 +1797,7 @@ fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
 }
 
 /// `_convert_to_varsPOS(maxterm, variables)`.
-fn convert_to_vars_pos(maxterm: &[i64], variables: &[Expr]) -> Expr {
+pub(crate) fn convert_to_vars_pos(maxterm: &[i64], variables: &[Expr]) -> Expr {
     let temp = maxterm
         .iter()
         .enumerate()
@@ -1810,7 +1923,7 @@ fn rem_redundancy(l1: &[Vec<i64>], terms: &[Vec<i64>]) -> Vec<Vec<i64>> {
                 }
             }
         }
-        let mut colcache: std::collections::HashMap<usize, Vec<u8>> = Default::default();
+        let mut colcache: rsympy_num::HashMap<usize, Vec<u8>> = Default::default();
         for coli in 0..nl1 {
             // Still non-dominated?
             if colcount[coli] != 0 {
@@ -1955,7 +2068,7 @@ fn input_to_binlist(inputlist: &[TermSpec], variables: &[Expr]) -> Vec<Vec<i64>>
 }
 
 /// `itertools.product((0, 1), repeat=n)`, in its order.
-fn product01(n: usize) -> Vec<Vec<i64>> {
+pub(crate) fn product01(n: usize) -> Vec<Vec<i64>> {
     let mut out = vec![vec![]];
     for _ in 0..n {
         out = out

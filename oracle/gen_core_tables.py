@@ -15,16 +15,32 @@ live SymPy objects, so the Rust side never retypes SymPy's tables:
 
 CI regenerates the file and fails if it differs from what is committed.
 To model a new SymPy class, add it to CLASSES (and, if code needs to test
-for it, an abstract base to TAGS), rerun, then port its handlers.
+for it, an abstract base to TAGS), rerun, then port its handlers. The classes
+of one area of SymPy (sympy.geometry, sympy.stats, ...) are in a file of their
+own, oracle/core_classes/<area>.py, with a CLASSES and a TAGS list like those
+here; the files are read in alphabetical order.
 """
 
+import json
 import pathlib
+import runpy
 import subprocess
 
+import exprenc
+from pack import Pool
 import sympy as sp
+from sympy.assumptions.wrapper import AssumptionsWrapper
+import sympy.combinatorics
+import sympy.sets.ordinals
+import sympy.sets.setexpr
+import sympy.matrices.expressions as mex
+import sympy.matrices.expressions.applyfunc
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
+from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.series import formal, fourier, sequences, series_class
+from sympy.printing import rust
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -54,6 +70,7 @@ CLASSES = [
     ("Symbol", sp.Symbol),
     ("Dummy", sp.Dummy),
     ("Wild", sp.Wild),
+    ("DeferredVector", sp.DeferredVector),
     ("Add", sp.Add),
     ("Mul", sp.Mul),
     ("Pow", sp.Pow),
@@ -72,6 +89,9 @@ CLASSES = [
     ("Acos", sp.acos),
     ("Atan", sp.atan),
     ("Acot", sp.acot),
+    ("Asec", sp.asec),
+    ("Acsc", sp.acsc),
+    ("Sinc", sp.sinc),
     ("Sinh", sp.sinh),
     ("Cosh", sp.cosh),
     ("Tanh", sp.tanh),
@@ -83,11 +103,13 @@ CLASSES = [
     ("Conjugate", sp.conjugate),
     ("Floor", sp.floor),
     ("Ceiling", sp.ceiling),
+    ("Frac", sp.frac),
     ("Factorial", sp.factorial),
     ("Binomial", sp.binomial),
     ("Mod", sp.Mod),
     ("Min", sp.Min),
     ("Max", sp.Max),
+    ("Rem", sp.Rem),
     ("Asinh", sp.asinh),
     ("Acosh", sp.acosh),
     ("Atanh", sp.atanh),
@@ -143,7 +165,243 @@ CLASSES = [
     ("Equivalent", sp.Equivalent),
     ("ITE", sp.ITE),
     ("Exclusive", sp.logic.boolalg.Exclusive),
-]
+    ("ExpPolar", sp.exp_polar),
+    ("LambertW", sp.LambertW),
+    ("Transpose", sp.transpose),
+    ("Adjoint", sp.adjoint),
+    ("PolarLift", sp.polar_lift),
+    ("PeriodicArgument", sp.periodic_argument),
+    ("PrincipalBranch", sp.principal_branch),
+    ("Acoth", sp.acoth),
+    ("Sech", sp.sech),
+    ("Csch", sp.csch),
+    ("Asech", sp.asech),
+    ("Acsch", sp.acsch),
+    ("Subfactorial", sp.subfactorial),
+    ("Factorial2", sp.factorial2),
+    ("Fibonacci", sp.fibonacci),
+    ("Lucas", sp.lucas),
+    ("Tribonacci", sp.tribonacci),
+    ("Bernoulli", sp.bernoulli),
+    ("Bell", sp.bell),
+    ("Harmonic", sp.harmonic),
+    ("Euler", sp.euler),
+    ("CatalanNumber", sp.catalan),
+    ("Genocchi", sp.genocchi),
+    ("Andre", sp.andre),
+    ("Partition", sp.partition),
+    ("Motzkin", sp.motzkin),
+    ("DivisorSigma", sp.divisor_sigma),
+    ("LegendreSymbol", sp.legendre_symbol),
+    ("JacobiSymbol", sp.jacobi_symbol),
+    ("KroneckerSymbol", sp.kronecker_symbol),
+    ("Mobius", sp.mobius),
+    ("Primenu", sp.primenu),
+    ("Primeomega", sp.primeomega),
+    ("Totient", sp.totient),
+    ("ReducedTotient", sp.reduced_totient),
+    ("Primepi", sp.primepi),
+    ("Loggamma", sp.loggamma),
+    ("Polygamma", sp.polygamma),
+    ("Digamma", sp.digamma),
+    ("Trigamma", sp.trigamma),
+    ("Lowergamma", sp.lowergamma),
+    ("Uppergamma", sp.uppergamma),
+    ("Zeta", sp.zeta),
+    ("LeviCivita", sp.LeviCivita),
+    ("Chebyshevt", sp.chebyshevt),
+    ("Chebyshevu", sp.chebyshevu),
+    ("UniversalSet", sp.sets.sets.UniversalSet),
+    ("SymmetricDifference", sp.SymmetricDifference),
+    ("ProductSet", sp.ProductSet),
+    ("Naturals", sp.sets.fancysets.Naturals),
+    ("Naturals0", sp.sets.fancysets.Naturals0),
+    ("Integers", sp.sets.fancysets.Integers),
+    ("Rationals", sp.sets.fancysets.Rationals),
+    ("Reals", sp.sets.fancysets.Reals),
+    ("Complexes", sp.sets.fancysets.Complexes),
+    ("CartesianComplexRegion", sp.sets.fancysets.CartesianComplexRegion),
+    ("ImageSet", sp.ImageSet),
+    ("ConditionSet", sp.ConditionSet),
+    ("PowerSet", sp.PowerSet),
+    ("Contains", sp.Contains),
+    ("Dict", sp.Dict),
+    ("EmptySequence", sequences.EmptySequence),
+    ("SeqExpr", sequences.SeqExpr),
+    ("SeqPer", sequences.SeqPer),
+    ("SeqFormula", sequences.SeqFormula),
+    ("RecursiveSeq", sequences.RecursiveSeq),
+    ("SeqExprOp", sequences.SeqExprOp),
+    ("SeqAdd", sequences.SeqAdd),
+    ("SeqMul", sequences.SeqMul),
+    ("FourierSeries", fourier.FourierSeries),
+    ("FiniteFourierSeries", fourier.FiniteFourierSeries),
+    ("FormalPowerSeries", formal.FormalPowerSeries),
+    ("FiniteFormalPowerSeries", formal.FiniteFormalPowerSeries),
+    ("FormalPowerSeriesProduct", formal.FormalPowerSeriesProduct),
+    ("FormalPowerSeriesCompose", formal.FormalPowerSeriesCompose),
+    ("FormalPowerSeriesInverse", formal.FormalPowerSeriesInverse),
+    ("Coeff", formal.Coeff),
+    ("Basic", sp.Basic),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("AppliedBinaryRelation", sp.assumptions.relation.binrel.AppliedBinaryRelation),
+    ("UndefinedPredicate", sp.assumptions.assume.UndefinedPredicate),
+    # the classes of Q.positive, Q.gt, ...
+    *((cls.__name__, cls) for cls in sorted(
+        {type(getattr(sp.Q, n)) for n in dir(type(sp.Q)) if not n.startswith("_")},
+        key=lambda cls: cls.__name__)),
+    ("AssumptionsWrapper", AssumptionsWrapper),
+    ("TypeCast", rust.TypeCast),
+    ("FloatFloor", rust.float_floor),
+    ("FloatCeiling", rust.float_ceiling),
+    ("Permutation", sp.combinatorics.Permutation),
+    ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
+    ("UnevaluatedExpr", sp.UnevaluatedExpr),
+    ("UdivisorSigma", sp.functions.combinatorial.numbers.udivisor_sigma),
+    ("DisjointUnion", sp.sets.sets.DisjointUnion),
+    ("Ordinal", sp.sets.ordinals.Ordinal),
+    ("OmegaPower", sp.sets.ordinals.OmegaPower),
+    ("OrdinalZero", sp.sets.ordinals.OrdinalZero),
+    ("OrdinalOmega", sp.sets.ordinals.OrdinalOmega),
+    ("SetExpr", sp.sets.setexpr.SetExpr),
+    ("PolarComplexRegion", sp.sets.fancysets.PolarComplexRegion),
+    # `Expr(x)`, ...: instances of the base classes themselves
+    ("AtomBase", sp.Atom),
+    ("ExprBase", sp.Expr),
+    ("BooleanBase", sp.logic.boolalg.Boolean),
+    ("SetBase", sp.Set),
+    ("Erf", sp.erf),
+    ("Erfc", sp.erfc),
+    ("Erfi", sp.erfi),
+    ("Erf2", sp.erf2),
+    ("Erfinv", sp.erfinv),
+    ("Erfcinv", sp.erfcinv),
+    ("Erf2inv", sp.erf2inv),
+    ("Ei", sp.Ei),
+    ("Expint", sp.expint),
+    ("Li", sp.li),
+    ("LiOffset", sp.Li),
+    ("Si", sp.Si),
+    ("Ci", sp.Ci),
+    ("Shi", sp.Shi),
+    ("Chi", sp.Chi),
+    ("Fresnels", sp.fresnels),
+    ("Fresnelc", sp.fresnelc),
+    ("DirichletEta", sp.dirichlet_eta),
+    ("RiemannXi", sp.riemann_xi),
+    ("Stieltjes", sp.stieltjes),
+    ("Polylog", sp.polylog),
+    ("Lerchphi", sp.lerchphi),
+    ("Beta", sp.beta),
+    ("Betainc", sp.betainc),
+    ("BetaincRegularized", sp.betainc_regularized),
+    ("Besselj", sp.besselj),
+    ("Bessely", sp.bessely),
+    ("Besseli", sp.besseli),
+    ("Besselk", sp.besselk),
+    ("Hankel1", sp.hankel1),
+    ("Hankel2", sp.hankel2),
+    ("Jn", sp.jn),
+    ("Yn", sp.yn),
+    ("Hn1", sp.hn1),
+    ("Hn2", sp.hn2),
+    ("Airyai", sp.airyai),
+    ("Airybi", sp.airybi),
+    ("Airyaiprime", sp.airyaiprime),
+    ("Airybiprime", sp.airybiprime),
+    ("Marcumq", sp.marcumq),
+    ("Multigamma", sp.multigamma),
+    ("Jacobi", sp.jacobi),
+    ("Gegenbauer", sp.gegenbauer),
+    ("ChebyshevtRoot", sp.chebyshevt_root),
+    ("ChebyshevuRoot", sp.chebyshevu_root),
+    ("Legendre", sp.legendre),
+    ("AssocLegendre", sp.assoc_legendre),
+    ("Hermite", sp.hermite),
+    ("HermiteProb", sp.hermite_prob),
+    ("Laguerre", sp.laguerre),
+    ("AssocLaguerre", sp.assoc_laguerre),
+    ("Ynm", sp.Ynm),
+    ("Znm", sp.Znm),
+    ("EllipticK", sp.elliptic_k),
+    ("EllipticF", sp.elliptic_f),
+    ("EllipticE", sp.elliptic_e),
+    ("EllipticPi", sp.elliptic_pi),
+    ("Hyper", sp.hyper),
+    ("Meijerg", sp.meijerg),
+    ("Appellf1", sp.appellf1),
+    ("SingularityFunction", sp.SingularityFunction),
+    ("Mathieus", sp.mathieus),
+    ("Mathieuc", sp.mathieuc),
+    ("Mathieusprime", sp.mathieusprime),
+    ("Mathieucprime", sp.mathieucprime),
+    ("TupleArg", sp.functions.special.hyper.TupleArg),
+    ("HyperRepPower1", sp.functions.special.hyper.HyperRep_power1),
+    ("HyperRepPower2", sp.functions.special.hyper.HyperRep_power2),
+    ("HyperRepLog1", sp.functions.special.hyper.HyperRep_log1),
+    ("HyperRepAtanh", sp.functions.special.hyper.HyperRep_atanh),
+    ("HyperRepAsin1", sp.functions.special.hyper.HyperRep_asin1),
+    ("HyperRepAsin2", sp.functions.special.hyper.HyperRep_asin2),
+    ("HyperRepSqrts1", sp.functions.special.hyper.HyperRep_sqrts1),
+    ("HyperRepSqrts2", sp.functions.special.hyper.HyperRep_sqrts2),
+    ("HyperRepLog2", sp.functions.special.hyper.HyperRep_log2),
+    ("HyperRepCosasin", sp.functions.special.hyper.HyperRep_cosasin),
+    ("HyperRepSinasin", sp.functions.special.hyper.HyperRep_sinasin),
+    ("Erfs", sp.functions.special.error_functions._erfs),
+    ("Eis", sp.functions.special.error_functions._eis),
+    ("BesseliScaled", sp.functions.special.bessel._besseli),
+    ("BesselkScaled", sp.functions.special.bessel._besselk),
+    ("Poly", sp.Poly),
+    ("PurePoly", sp.PurePoly),
+    # Matrices. `Transpose` and `Adjoint` are the functions above.
+    ("ImmutableDenseMatrix", sp.ImmutableDenseMatrix),
+    ("ImmutableSparseMatrix", sp.ImmutableSparseMatrix),
+    ("MatrixSymbol", mex.matexpr.MatrixSymbol),
+    ("MatrixElement", mex.matexpr.MatrixElement),
+    ("MatAdd", mex.MatAdd),
+    ("MatMul", mex.MatMul),
+    ("MatPow", mex.MatPow),
+    ("MatTranspose", mex.transpose.Transpose),
+    ("MatAdjoint", mex.Adjoint),
+    ("MatInverse", mex.Inverse),
+    ("MatTrace", mex.Trace),
+    ("MatDeterminant", mex.Determinant),
+    ("MatPermanent", mex.Permanent),
+    ("Identity", mex.Identity),
+    ("GenericIdentity", mex.special.GenericIdentity),
+    ("ZeroMatrix", mex.ZeroMatrix),
+    ("GenericZeroMatrix", mex.special.GenericZeroMatrix),
+    ("OneMatrix", mex.OneMatrix),
+    ("HadamardProduct", mex.HadamardProduct),
+    ("HadamardPower", mex.HadamardPower),
+    ("KroneckerProduct", mex.KroneckerProduct),
+    ("BlockMatrix", mex.BlockMatrix),
+    ("BlockDiagMatrix", mex.BlockDiagMatrix),
+    ("DiagonalMatrix", mex.DiagonalMatrix),
+    ("DiagonalOf", mex.DiagonalOf),
+    ("DiagMatrix", mex.DiagMatrix),
+    ("MatrixSlice", mex.MatrixSlice),
+    ("FunctionMatrix", mex.FunctionMatrix),
+    ("PermutationMatrix", mex.PermutationMatrix),
+    ("MatrixPermute", mex.MatrixPermute),
+    ("MatrixSet", mex.MatrixSet),
+    ("CompanionMatrix", mex.CompanionMatrix),
+    ("DotProduct", mex.DotProduct),
+    ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
+    ("DFT", mex.fourier.DFT),
+    ("IDFT", mex.fourier.IDFT),
+] + [(_n, getattr(mex.factorizations, _n)) for _n in (
+    "Factorization", "LofLU", "UofLU", "LofCholesky", "UofCholesky", "QofQR", "RofQR",
+    "EigenVectors", "EigenValues", "UofSVD", "SofSVD", "VofSVD")]
+
+
+def bare_name(cls, area):
+    """Whether the test encodings (oracle/suite/codec.py) write the class
+    without its module: `from sympy import *` gives it, or it is a singleton
+    of the core."""
+    return (exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton) and not area
+            or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str))
+
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.
@@ -176,7 +434,25 @@ TAGS = [
     ("CombinatorialFunction", sp.functions.combinatorial.factorials.CombinatorialFunction),
     ("ReciprocalTrigonometricFunction", sp.functions.elementary.trigonometric.ReciprocalTrigonometricFunction),
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
+    ("SeqBase", sequences.SeqBase),
+    ("SeriesBase", series_class.SeriesBase),
+    ("Predicate", sp.assumptions.assume.Predicate),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("MatrixExpr", mex.MatrixExpr),
 ]
+
+# The classes above, before the areas add theirs.
+CORE_CLASSES = list(CLASSES)
+
+# The areas' own lists.
+for _file in sorted((pathlib.Path(__file__).parent / "core_classes").glob("*.py")):
+    _area = runpy.run_path(str(_file))
+    CLASSES += _area["CLASSES"]
+    TAGS += _area["TAGS"]
+assert len({n for n, _ in CLASSES}) == len(CLASSES), "two ClassId variants of one name"
+assert len({c for _, c in CLASSES}) == len(CLASSES), "a class listed twice"
+assert len({n for n, _ in TAGS}) == len(TAGS), "two tags of one name"
+assert len(TAGS) <= 128, "tags are bits of a u128"
 
 # SymPy's facts plus `polar`, which has a property but no inference rules.
 FACTS = sorted(_assume_defined)
@@ -198,6 +474,11 @@ def mask(facts):
 def camel(fact):
     return "".join(p.capitalize() for p in fact.split("_"))
 
+
+_FLAGS_AND_FACTS = {*FLAGS, *("is_" + f for f in FACTS), "default_assumptions"}
+
+NAMESPACE = {}
+exec("from sympy import *", NAMESPACE)
 
 # Methods whose defining class the Rust port dispatches on, so that a
 # class overriding one we have not ported raises NotPortedYet instead of
@@ -227,6 +508,7 @@ METHODS = [
 def lines():
     out = ["// @generated by oracle/gen_core_tables.py from SymPy 1.14.0. Do not edit.", ""]
     out.append("use crate::facts::Fact;")
+    out.append("use crate::names::{Pool, Span};")
     out.append("")
 
     # --- facts ---
@@ -345,10 +627,21 @@ def lines():
     out.append("pub(crate) struct ClassInfo {")
     out.append("    /// `cls.__name__`.")
     out.append("    pub name: &'static str,")
+    out.append("    /// `cls.__module__ + '.' + cls.__qualname__`.")
+    out.append("    pub path: &'static str,")
+    out.append("    /// The SymPy classes in `cls.__mro__`, by path, itself first.")
+    out.append("    pub(crate) mro: Span,")
+    out.append("    /// Whether an area (oracle/core_classes/*.py) lists the class.")
+    out.append("    pub area: bool,")
+    out.append("    /// For a class of an area: what it does not have from Basic, Expr and")
+    out.append("    /// their like, sorted. The core cannot answer for these names.")
+    out.append("    pub(crate) own: Span,")
+    out.append("    /// Whether `from sympy import *` gives this class by its name.")
+    out.append("    pub in_namespace: bool,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
-    out.append("    pub tags: u64,")
+    out.append("    pub tags: u128,")
     out.append("    /// Bit `Flag as u8` is set when `cls.is_<Flag>` is true.")
     out.append("    pub flags: u64,")
     out.append("    /// `cls.is_number` when it is a plain class attribute (`None`: the")
@@ -363,21 +656,23 @@ def lines():
     out.append("    pub default_none: u64,")
     out.append("    /// Facts with an `_eval_is_*` handler in `_prop_handler`.")
     out.append("    pub handlers: u64,")
-    out.append("    /// For each handled fact, the SymPy method that handles it.")
-    out.append("    pub handler_owners: &'static [(Fact, &'static str)],")
+    out.append("    /// For each handled fact its number, then the SymPy method that")
+    out.append("    /// handles it.")
+    out.append("    pub(crate) handler_owners: Span,")
     out.append("    /// For each [`Method`], the class that defines it for this class")
     out.append("    /// (`cls.__mro__`'s first class with it in `__dict__`), or \"\" if none.")
-    out.append("    pub method_owners: [&'static str; NUM_METHODS],")
+    out.append("    pub(crate) method_owners: [u16; NUM_METHODS],")
     out.append("}")
     out.append("")
     out.append("pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [")
+    pool = Pool([""])
     for name, cls in CLASSES:
         da = cls.default_assumptions
         known = mask(k for k, v in da.items() if v is not None)
         true = mask(k for k, v in da.items() if v)
         none = mask(k for k, v in da.items() if v is None)
         handled = sorted(cls._prop_handler.items())
-        owners = ", ".join(f'(Fact::{camel(k)}, "{fn.__qualname__}")' for k, fn in handled)
+        owners = [n for k, fn in handled for n in (FACTS.index(k), pool.name(fn.__qualname__))]
         tags = 0
         for i, (_, t) in enumerate(TAGS):
             if issubclass(cls, t):
@@ -396,6 +691,15 @@ def lines():
         out.append(f"    // {cls.__module__}.{cls.__qualname__}")
         out.append("    ClassInfo {")
         out.append(f'        name: "{cls.__name__}",')
+        out.append(f'        path: "{cls.__module__}.{cls.__qualname__}",')
+        mro = [f"{c.__module__}.{c.__qualname__}" for c in cls.__mro__
+               if c.__module__.split(".")[0] == "sympy"]
+        out.append(f"        mro: {pool.texts(mro)},")
+        area = (name, cls) not in CORE_CLASSES
+        own = own_names(cls) if area else []
+        out.append(f"        area: {str(area).lower()},")
+        out.append(f"        own: {pool.texts(own)},")
+        out.append(f"        in_namespace: {str(bare_name(cls, area)).lower()},")
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")
@@ -405,12 +709,13 @@ def lines():
         out.append(f"        default_true: {true:#x},")
         out.append(f"        default_none: {none:#x},")
         out.append(f"        handlers: {mask(k for k, _ in handled):#x},")
-        out.append(f"        handler_owners: &[{owners}],")
-        mowners = ", ".join(f'"{method_owner(cls, m)}"' for m in METHODS)
+        out.append(f"        handler_owners: {pool.span(owners)},")
+        mowners = ", ".join(str(pool.name(method_owner(cls, m))) for m in METHODS)
         out.append(f"        method_owners: [{mowners}],")
         out.append("    },")
     out.append("];")
     out.append("")
+    out.extend(pool.rust())
     return out
 
 
@@ -419,6 +724,35 @@ def method_variant(m):
     underscore, so `as_coeff_Add` -> `AsCoeff_Add` stays distinct."""
     return "".join("_" + w if w[:1].isupper() and i else w[:1].upper() + w[1:]
                    for i, w in enumerate(m.strip("_").split("_")))
+
+
+COMMON = {"Basic", "Expr", "AtomicExpr", "Atom", "EvalfMixin", "Printable", "Boolean", "object"}
+PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__firstlineno__",
+          "__static_attributes__", "__new__", "__init__", "__hash__", "__orig_bases__",
+          "__annotations__", "__parameters__", "__class_getitem__"}
+
+
+# Classes of an area that the core treats like its own matrix expressions.
+MATRIX_NODES = {"MatrixSolve"}
+
+
+def own_names(cls):
+    """The names of `cls` that a class other than Basic, Expr, ... defines."""
+    found = {}
+    computed = set()
+    for klass in reversed(cls.__mro__):
+        for m, v in vars(klass).items():
+            # (`is_foo` are facts and flags, which are in the tables, unless
+            # the class writes the property itself)
+            if m in _FLAGS_AND_FACTS and not (
+                    isinstance(v, property) and v.fget.__name__ == m):
+                continue
+            # (`Application.func` is the class, as `Basic.func`)
+            found[m] = (
+                klass.__name__ not in COMMON
+                and (klass.__name__, m) != ("Application", "func")
+                and not (klass.__name__ == "MatrixExpr" and cls.__name__ in MATRIX_NODES))
+    return sorted(m for m, own in found.items() if own and m not in PYTHON)
 
 
 def method_owner(cls, m):

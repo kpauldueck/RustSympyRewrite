@@ -8,9 +8,14 @@ mod common;
 
 use common::{Value, Vector, run_partial};
 use rsympy_core::basic::{self, Pattern, SubsArgs};
+use rsympy_core::binding;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};
+use rsympy_core::functions::FunctionClass;
+use rsympy_core::matching::{self, ReplaceQuery};
 use rsympy_core::numbers;
+use rsympy_core::powsimp;
 use rsympy_core::py::PyDict;
+use rsympy_core::subs_class::{self, SubsItem};
 use rsympy_core::traversal::{self, Keys};
 use rsympy_core::{ClassId as C, Tag};
 use rsympy_core::{Expr, testing};
@@ -106,6 +111,16 @@ fn class(name: &str) -> Pattern {
         "NegativeOne" => Pattern::Class(C::NegativeOne),
         "Infinity" => Pattern::Class(C::Infinity),
         "Integral" => Pattern::Class(C::Integral),
+        "Log" => Pattern::Class(C::Log),
+        "Re" => Pattern::Class(C::Re),
+        "Mod" => Pattern::Class(C::Mod),
+        "Min" => Pattern::Class(C::Min),
+        "Max" => Pattern::Class(C::Max),
+        "Lambda" => Pattern::Class(C::Lambda),
+        "IdentityFunction" => Pattern::Class(C::IdentityFunction),
+        "And" => Pattern::Class(C::And),
+        "Or" => Pattern::Class(C::Or),
+        "Not" => Pattern::Class(C::Not),
         "Derivative" => Pattern::Class(C::Derivative),
         _ => panic!("no class {name}"),
     }
@@ -145,6 +160,28 @@ fn str_pair(p: &Value) -> (Expr, Expr) {
         a => to_expr(a),
     };
     (old, new)
+}
+
+/// An `old` or `new` that may be a function class: `undef:<enc(f(x))>` or
+/// `class:<Name>`.
+fn subs_item(a: &Value) -> SubsItem {
+    match pattern(a) {
+        Pattern::Expr(e) => SubsItem::Expr(e),
+        Pattern::Undef(u) => SubsItem::Class(FunctionClass::Undefined(u)),
+        Pattern::Class(c) => SubsItem::Class(FunctionClass::Defined(c)),
+        t => panic!("{t:?} is not a function class"),
+    }
+}
+
+/// The items of an `[old, new]` pair list, classes allowed.
+fn item_pairs(v: &Vector, i: usize) -> Vec<(SubsItem, SubsItem)> {
+    items(v, i)
+        .iter()
+        .map(|p| match p {
+            Value::List(kv) if kv.len() == 2 => (subs_item(&kv[0]), subs_item(&kv[1])),
+            other => panic!("not an (old, new) pair: {other:?}"),
+        })
+        .collect()
 }
 
 fn param_bool(v: &Vector, key: &str) -> bool {
@@ -227,6 +264,65 @@ fn dispatch(v: &Vector) -> Value {
                 SubsArgs::Unordered(d.into_iter().collect()),
                 false,
             ))
+        }
+        "subs_class" => {
+            let e = ex(v, 0);
+            let unordered = param_bool(v, "unordered");
+            let simultaneous = param_bool(v, "simultaneous");
+            match subs_class::subs(&e, item_pairs(v, 1), unordered, simultaneous) {
+                SubsItem::Expr(e) => Value::Expr(e),
+                SubsItem::Class(c) => Value::Str(format!("class {}", c.head().name())),
+            }
+        }
+        "canonical_variables" => Value::Dict(
+            binding::canonical_variables(&ex(v, 0))
+                .into_iter()
+                .map(|(k, x)| (Value::Expr(k), Value::Expr(x)))
+                .collect(),
+        ),
+        "powdenest" => Value::Expr(powsimp::powdenest(&ex(v, 0))),
+        "powsimp" => Value::Expr(powsimp::powsimp(&ex(v, 0), powsimp::Combine::All)),
+        "powsimp_base" => Value::Expr(powsimp::powsimp(&ex(v, 0), powsimp::Combine::Base)),
+        "as_dummy" => Value::Expr(binding::as_dummy(&ex(v, 0))),
+        "dummy_eq" => Value::Bool(binding::dummy_eq(&ex(v, 0), &ex(v, 1), None)),
+        "dummy_eq_symbol" => Value::Bool(binding::dummy_eq(&ex(v, 0), &ex(v, 1), Some(&ex(v, 2)))),
+        "replace" => {
+            // value: `lambda *args: Tuple(*args)`, or a function class
+            let (e, cls) = (ex(v, 0), pattern(&v.args[1]));
+            let value = |args: Vec<Expr>| match pattern(&v.args[2]) {
+                Pattern::Class(C::Tuple) => {
+                    rsympy_core::construct::rebuild(&testing::parse("Tuple(Integer(1))"), args)
+                }
+                Pattern::Class(C::Add) => rsympy_core::add::add(args),
+                Pattern::Class(C::Mul) => rsympy_core::mul::mul(args),
+                _ => match subs_item(&v.args[2]) {
+                    SubsItem::Class(c) => c.call(args),
+                    SubsItem::Expr(e) => rsympy_core::functions::lambda::call(&e, &args),
+                },
+            };
+            let simultaneous = param_bool(v, "simultaneous");
+            Value::Expr(matching::replace_filter(
+                &e,
+                &|x| cls.isinstance(x),
+                &|x| value(x.args().to_vec()),
+                simultaneous,
+            ))
+        }
+        "find" => {
+            let (e, cls) = (ex(v, 0), pattern(&v.args[1]));
+            let query = ReplaceQuery::Type(cls);
+            let found = matching::find_group(&e, &query);
+            Value::Tuple(vec![
+                Value::List(
+                    found
+                        .into_iter()
+                        .map(|(e, n)| {
+                            Value::Tuple(vec![Value::Expr(e), Value::Int((n as i64).into())])
+                        })
+                        .collect(),
+                ),
+                Value::Int((matching::count(&e, &query) as i64).into()),
+            ])
         }
         "xreplace" => {
             let e = ex(v, 0);
@@ -325,5 +421,10 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn subs_matches_sympy() {
-    run_partial("subs", 235, dispatch);
+    run_partial("subs", 0, dispatch);
+}
+
+#[test]
+fn subs_review_matches_sympy() {
+    run_partial("subs_review", 2, dispatch);
 }

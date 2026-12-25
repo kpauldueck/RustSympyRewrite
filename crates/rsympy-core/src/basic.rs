@@ -10,7 +10,7 @@
 //! as vectors in first-seen order, because the iteration order of a Python
 //! set of expressions depends on the hash seed.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 use std::sync::Arc;
 
 use crate::compare::{SortKey, default_sort_key, nodes, ordered_with};
@@ -39,6 +39,9 @@ pub enum Pattern {
     Class(C),
     /// An undefined function `Function('f')`, used as a class.
     Undef(Arc<UndefData>),
+    /// A class of which no expression is an instance (`str`, or the type of
+    /// a Python function).
+    Never,
 }
 
 impl std::fmt::Debug for Pattern {
@@ -48,6 +51,34 @@ impl std::fmt::Debug for Pattern {
             Pattern::Tag(t) => write!(f, "Tag({t:?})"),
             Pattern::Class(c) => write!(f, "Class({c:?})"),
             Pattern::Undef(u) => write!(f, "Undef({})", u.name),
+            Pattern::Never => write!(f, "Never"),
+        }
+    }
+}
+
+impl PartialEq for Pattern {
+    fn eq(&self, other: &Pattern) -> bool {
+        match (self, other) {
+            (Pattern::Expr(a), Pattern::Expr(b)) => a == b,
+            (Pattern::Tag(a), Pattern::Tag(b)) => a == b,
+            (Pattern::Class(a), Pattern::Class(b)) => a == b,
+            (Pattern::Undef(a), Pattern::Undef(b)) => a == b,
+            (Pattern::Never, Pattern::Never) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Pattern {}
+
+impl std::hash::Hash for Pattern {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        match self {
+            Pattern::Expr(e) => e.hash(state),
+            Pattern::Tag(t) => (*t as u8).hash(state),
+            Pattern::Class(c) => c.hash(state),
+            Pattern::Undef(u) => u.hash(state),
+            Pattern::Never => {}
         }
     }
 }
@@ -70,7 +101,7 @@ impl Pattern {
     /// pattern, which is not a class).
     pub fn isinstance(&self, e: &Expr) -> bool {
         match self {
-            Pattern::Expr(_) => false,
+            Pattern::Expr(_) | Pattern::Never => false,
             Pattern::Tag(t) => e.is_a(*t),
             Pattern::Undef(u) => e.is_cls(C::AppliedUndef) && e.undef_data() == Some(u),
             Pattern::Class(c) => isinstance_class(e, *c),
@@ -78,21 +109,14 @@ impl Pattern {
     }
 }
 
-/// `isinstance(e, cls)` for a class of the class table. The only classes
-/// of the table with subclasses in it are `Integer` (`Zero`, `One`,
-/// `NegativeOne`), `Rational` (those, `Integer` and `Half`), `Symbol`
-/// (`Dummy`, `Wild`), which have tags of their own, `Tuple`
-/// (`ExprCondPair`), and the undefined functions, which all share
-/// `AppliedUndef`.
+/// `isinstance(e, cls)` for a class of the class table (`issubclass` is
+/// answered by the table the oracle generates).
 fn isinstance_class(e: &Expr, c: C) -> bool {
-    match c {
-        C::Integer => e.is_a(Tag::Integer),
-        C::Rational => e.is_a(Tag::Rational),
-        C::Symbol => e.is_a(Tag::Symbol),
-        C::Tuple => matches!(e.cls(), C::Tuple | C::ExprCondPair),
-        C::AppliedUndef => e.is_a(Tag::AppliedUndef),
-        _ => e.cls() == c,
+    if c == C::Exp {
+        // ExpMeta.__instancecheck__
+        return crate::functions::exponential::is_exp(e);
     }
+    crate::generated_function::FUNCTION_INFO[e.cls() as usize].derives(c)
 }
 
 // ---------------------------------------------------------------------------
@@ -161,14 +185,17 @@ fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
             p_set.push(e);
         }
     }
-    let set: HashSet<&Expr> = p_set.iter().copied().collect();
-    for i in walk(expr) {
-        if set.contains(&i) {
+    let known = |i: &Expr| p_set.contains(&i) || types.iter().any(|t| t.isinstance(i));
+    // (without the generator where the order does not matter)
+    fn somewhere(e: &Expr, known: &impl Fn(&Expr) -> bool) -> bool {
+        known(e) || e.args().iter().any(|a| somewhere(a, known))
+    }
+    if free {
+        if walk(expr).any(|i| known(&i)) {
             return true;
         }
-        if types.iter().any(|t| t.isinstance(&i)) {
-            return true;
-        }
+    } else if somewhere(expr, &known) {
+        return true;
     }
 
     // use matcher if defined, e.g. operations defines
@@ -191,7 +218,7 @@ fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
 /// `_ncsplit(expr)` in `AssocOp._has_matcher`: the commutative args (a
 /// set) and the others, in order.
 fn ncsplit(expr: &Expr) -> (HashSet<Expr>, Vec<Expr>) {
-    let mut c = HashSet::new();
+    let mut c = HashSet::default();
     let mut nc = Vec::new();
     for arg in expr.args() {
         if arg.is_commutative() == Some(true) {
@@ -237,7 +264,7 @@ fn has_matcher(pattern: &Expr, expr: &Expr) -> bool {
 /// types, those without args. A set in SymPy; here in preorder, each once.
 pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
     let nodes = preorder_traversal(expr, Keys::None);
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut out = Vec::new();
     if !types.is_empty() {
         let types2: Vec<Pattern> = types
@@ -269,6 +296,13 @@ pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
 /// `b` are the same tree, node by node, including each node's class (so
 /// `S.Half` and `Float(0.5)` differ).
 pub fn is_same(a: &Expr, b: &Expr) -> bool {
+    if a.ptr_eq(b) {
+        return true;
+    }
+    // the last pair is the trees themselves
+    if !node_same(a, b) {
+        return false;
+    }
     let pa = postorder_traversal(a, Keys::None);
     let pb = postorder_traversal(b, Keys::None);
     // zip_longest: a missing node (`None in t`) means the trees differ
@@ -365,7 +399,7 @@ fn py_iter(e: &Expr) -> Option<Vec<Expr>> {
 }
 
 /// `x in _illegal`: nan, oo, -oo or zoo.
-fn is_illegal(e: &Expr) -> bool {
+pub(crate) fn is_illegal(e: &Expr) -> bool {
     matches!(
         e.cls(),
         C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
@@ -480,6 +514,40 @@ pub fn _subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 /// `subs`) reaches the fallback of every node below, but not the `_subs`
 /// calls an `_eval_subs` makes itself.
 pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    // `_subs` is cached. That shows only where what it makes has a Dummy of
+    // its own: the `xi` of `Derivative._eval_subs`. The same substitution
+    // gives the same Dummy again, also in a Subs that is equal but has
+    // another `xi`, and a later `subs` finds what it gave.
+    if !e.is_cls(C::Subs) && !e.is_cls(C::Derivative) {
+        return subs_uncached(e, old, new, hack2);
+    }
+    let key = (e.clone(), old.clone(), new.clone(), hack2);
+    if let Some(known) = SUBS_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return known;
+    }
+    let rv = subs_uncached(e, old, new, hack2);
+    SUBS_CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= 1000 {
+            *c = PyDict::new();
+        }
+        c.insert(key, rv.clone());
+    });
+    rv
+}
+
+thread_local! {
+    /// What [`subs_hint`] gave for a Subs or a Derivative.
+    static SUBS_CACHE: std::cell::RefCell<PyDict<(Expr, Expr, Expr, bool), Expr>> =
+        std::cell::RefCell::new(PyDict::new());
+}
+
+/// Forgets what [`subs_hint`] gave, as `clear_cache()` does.
+pub(crate) fn clear_subs_cache() {
+    SUBS_CACHE.with(|c| *c.borrow_mut() = PyDict::new());
+}
+
+fn subs_uncached(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
     if is_same(e, old) {
         return new.clone();
     }
@@ -492,11 +560,16 @@ pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
 /// `fallback(self, old, new)` in `Basic._subs`: try to replace `old` with
 /// `new` in any of `self`'s arguments.
 fn fallback(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    fallback_with(e, &|a| subs_hint(a, old, new, hack2), hack2)
+}
+
+/// [`fallback`] with `arg._subs(old, new, **hints)` given as `sub`.
+pub(crate) fn fallback_with(e: &Expr, sub: &dyn Fn(&Expr) -> Expr, hack2: bool) -> Expr {
     let mut hit = false;
     let mut args = e.args().to_vec();
     for a in args.iter_mut() {
         // (every arg is a Basic, which has _eval_subs)
-        let arg = subs_hint(a, old, new, hack2);
+        let arg = sub(a);
         if !is_same(&arg, a) {
             hit = true;
             *a = arg;
@@ -539,9 +612,34 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Mul" => crate::mul::eval_subs(e, old, new),
         "Pow" => crate::power::eval_subs(e, old, new),
         // Application._eval_subs only acts when `old` is the function class
-        // itself and `new` a callable (`f(x).subs(f, g)`): `old == self.func`
-        // is false for every SymPy object `old`, so here it is always None.
+        // itself and `new` a callable (`f(x).subs(f, g)`, which
+        // `crate::subs_class` handles): `old == self.func` is false for
+        // every SymPy object `old`, so here it is always None.
         "Application" => None,
+        "And" | "Or" | "Xor" => crate::logic::subs::eval_subs(e, old, new),
+        "Derivative" => crate::derivative::eval_subs(e, old, new),
+        "Subs" => Some(crate::subs_node::eval_subs(e, old, new)),
+        "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
+        "Order" => crate::order::eval_subs(e, old, new),
+        "Quaternion" => Some(crate::algebras::quaternion::eval_subs(e, old, new)),
+        "TensMul" => crate::tensor::tensor::eval_subs(e, old, new),
+        // if old.has(self.x): return self
+        "FourierSeries" => has(old, &[Pattern::Expr(e.arg(1).arg(0).clone())]).then(|| e.clone()),
+        "FormalPowerSeries" => has(old, &[Pattern::Expr(e.arg(1).clone())]).then(|| e.clone()),
+        "Poly" => {
+            let p = crate::polys::poly::Poly::of(e).expect("a Poly");
+            Some(crate::polys::poly::eval_subs(p, old, new))
+        }
+        // don't allow subs to change anything
+        "ComplexRootOf" => Some(e.clone()),
+        "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
+        "Quantity" => crate::physics::units::quantities::eval_subs(e, old, new),
+        _ if e.is_a(Tag::GeometryEntity) => {
+            crate::geometry::entity::class(e).eval_subs(e, old, new)
+        }
+        _ if e.is_a(Tag::Application) || e.info().area => {
+            crate::functions::eval_subs_of(e, old, new)
+        }
         o => not_ported(format!("{o}._eval_subs")),
     }
 }
@@ -597,7 +695,8 @@ pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
 
 /// [`xreplace`] for any [`XreplaceRule`].
 pub fn xreplace_with(expr: &Expr, rule: &dyn XreplaceRule) -> Expr {
-    if expr.is_Atom() {
+    // (an Indexed has is_Atom = True, but it is no Atom)
+    if expr.is_a(Tag::Atom) {
         // Atom.xreplace: rule.get(self, self)
         return rule.lookup(expr).unwrap_or_else(|| expr.clone());
     }
@@ -609,14 +708,17 @@ pub fn _xreplace(e: &Expr, rule: &dyn XreplaceRule) -> (Expr, bool) {
     if let Some(v) = rule.lookup(e) {
         return (v, true);
     } else if rule.truthy() {
-        let mut args = Vec::with_capacity(e.args().len());
-        let mut changed = false;
-        for a in e.args() {
-            let (a_xr, c) = _xreplace(a, rule);
-            args.push(a_xr);
-            changed |= c;
-        }
-        if changed {
+        // (most expressions stay as they are: only then a new list)
+        let all = e.args();
+        let mut first = all.iter().enumerate().filter_map(|(i, a)| {
+            let (new, changed) = _xreplace(a, rule);
+            changed.then_some((i, new))
+        });
+        if let Some((i, new)) = first.next() {
+            let mut args = Vec::with_capacity(all.len());
+            args.extend_from_slice(&all[..i]);
+            args.push(new);
+            args.extend(all[i + 1..].iter().map(|a| _xreplace(a, rule).0));
             return (e.func(args), true);
         }
     }
