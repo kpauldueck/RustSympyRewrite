@@ -711,7 +711,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 factor_sets_slow(&eqs, obj_eq)
             };
-            Obj::set(sets.into_iter().map(|s| Obj::frozenset(s)).collect())
+            Obj::set(sets.into_iter().map(Obj::frozenset).collect())
         }
         "solve_biquadratic" => {
             let [f, g, opt] = args
