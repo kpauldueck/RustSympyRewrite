@@ -86,7 +86,7 @@ fn whole(o: &Obj) -> Option<Count> {
 
 /// `as_int(o)`.
 fn as_int(o: &Obj) -> Int {
-    index(o).unwrap_or_else(|| value_error(&format!("{o:?} is not an integer")))
+    index(o).unwrap_or_else(|| crate::parsing::routes::not_an_integer(o))
 }
 
 fn small(n: &Int) -> i64 {

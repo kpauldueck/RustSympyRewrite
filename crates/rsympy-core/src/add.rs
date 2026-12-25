@@ -611,7 +611,13 @@ pub fn primitive(e: &Expr) -> (Expr, Expr) {
     let mut terms: Vec<Expr> = terms
         .into_iter()
         .map(|(p, q, term)| {
-            let c = p.floor_div(&ngcd).expect("ngcd != 0") * dlcm.floor_div(&q).expect("q != 0");
+            let c = p.floor_div(&ngcd).unwrap_or_else(|_| {
+                // (terms built with evaluate=False may all be 0)
+                raise(
+                    ErrorKind::ZeroDivisionError,
+                    "integer division or modulo by zero",
+                )
+            }) * dlcm.floor_div(&q).expect("q != 0");
             keep_coeff(&Expr::integer(c), &term, true, false)
         })
         .collect();

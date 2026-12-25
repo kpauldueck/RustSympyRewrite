@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use rsympy_poly::{Dom, El, PolyElem, PolyRing};
+use rsympy_poly::{Dom, El, PolyElem, PolyRing, fields::FracElem};
 
 use crate::error::{ErrorKind, raise};
 
@@ -34,8 +34,130 @@ fn eliminate(row: &mut Row, c: &El, other: &Row, skip: usize, k: &Dom) {
     }
 }
 
+/// [`sdm_irref`] over a field of fractions of polynomials with rational
+/// coefficients, with polynomials alone: every step divides by the last
+/// pivot, as in Bareiss' determinants, and only the end has fractions. (The
+/// reduced form is the same whatever way leads to it.)
+///
+/// `None` for matrices with many zeros, where a step has less to do than
+/// that, and for other fields.
+fn without_fractions(rows: &[Row], k: &Dom) -> Option<Rref> {
+    let Dom::Frac(ring) = k else {
+        return None;
+    };
+    let columns: BTreeSet<usize> = rows.iter().flat_map(|r| r.keys().copied()).collect();
+    let (rows_used, filled) = rows
+        .iter()
+        .filter(|r| !r.is_empty())
+        .fold((0, 0), |(n, m), r| (n + 1, m + r.len()));
+    if !(ring.domain.is_zz() || ring.domain.is_qq())
+        || rows_used < 2
+        || columns.len() < 2
+        || 3 * filled < 2 * rows_used * columns.len()
+    {
+        return None;
+    }
+    let mut todo: Vec<BTreeMap<usize, PolyElem>> =
+        rows.iter().filter(|r| !r.is_empty()).map(cleared).collect();
+    let mut done: Vec<(usize, BTreeMap<usize, PolyElem>)> = Vec::new();
+    let mut last: Option<PolyElem> = None;
+    for &j in &columns {
+        // (the shortest pivot)
+        let sizes = todo.iter().enumerate();
+        let sizes = sizes.filter_map(|(i, r)| Some((r.get(&j)?.d.len(), i)));
+        let Some((_, at)) = sizes.min() else {
+            continue;
+        };
+        let top = todo.swap_remove(at);
+        let pivot = top[&j].clone();
+        for row in todo.iter_mut().chain(done.iter_mut().map(|(_, r)| r)) {
+            step(row, &top, &pivot, j, last.as_ref());
+        }
+        todo.retain(|r| !r.is_empty());
+        done.push((j, top));
+        last = Some(pivot);
+    }
+    let fraction = |a: &PolyElem, b: &PolyElem| El::Frac(Box::new(FracElem::new(a, b)));
+    let (rows, pivots) = done
+        .iter()
+        .map(|(j, row)| {
+            let pivot = &row[j];
+            let entry = |(l, a): (&usize, &PolyElem)| {
+                (*l, if l == j { k.one() } else { fraction(a, pivot) })
+            };
+            (row.iter().map(entry).collect::<Row>(), *j)
+        })
+        .unzip();
+    Some(Rref { rows, pivots })
+}
+
+/// A row of fractions times a common denominator.
+fn cleared(row: &Row) -> BTreeMap<usize, PolyElem> {
+    let of = |a: &El| match a {
+        El::Frac(a) => (a.numer.clone(), a.denom.clone()),
+        _ => unreachable!("an element of a field of fractions"),
+    };
+    let mut common: Option<PolyElem> = None;
+    for a in row.values() {
+        let (_, d) = of(a);
+        common = Some(match common {
+            None => d,
+            Some(c) if c == d => c,
+            Some(c) => c.lcm(&d),
+        });
+    }
+    let common = common.expect("a nonzero row");
+    let times = |a: &El| {
+        let (n, d) = of(a);
+        if d == common {
+            n
+        } else {
+            n.mul(&common.exquo(&d))
+        }
+    };
+    row.iter().map(|(j, a)| (*j, times(a))).collect()
+}
+
+/// `(pivot*row - row[j]*top) / last`.
+fn step(
+    row: &mut BTreeMap<usize, PolyElem>,
+    top: &BTreeMap<usize, PolyElem>,
+    pivot: &PolyElem,
+    j: usize,
+    last: Option<&PolyElem>,
+) {
+    let c = row.remove(&j);
+    let columns: BTreeSet<usize> = match &c {
+        Some(_) => row.keys().chain(top.keys()).copied().collect(),
+        None => row.keys().copied().collect(),
+    };
+    for l in columns.into_iter().filter(|l| *l != j) {
+        let own = row.get(&l).map(|a| a.mul(pivot));
+        let other = match (&c, top.get(&l)) {
+            (Some(c), Some(b)) => Some(c.mul(b)),
+            _ => None,
+        };
+        let v = match (own, other) {
+            (Some(a), Some(b)) => a.sub(&b),
+            (Some(a), None) => a,
+            (None, Some(b)) => b.neg(),
+            (None, None) => continue,
+        };
+        if v.is_zero() {
+            row.remove(&l);
+        } else {
+            row.insert(l, last.map_or_else(|| v.clone(), |d| v.exquo(d)));
+        }
+    }
+}
+
 /// `sdm_irref(A)`.
 pub fn sdm_irref(rows: Vec<Row>, k: &Dom) -> Rref {
+    without_fractions(&rows, k).unwrap_or_else(|| with_fractions(rows, k))
+}
+
+/// [`sdm_irref`] as SymPy does it.
+fn with_fractions(rows: Vec<Row>, k: &Dom) -> Rref {
     let mut todo: Vec<Row> = rows.into_iter().filter(|r| !r.is_empty()).collect();
     todo.sort_by_key(|r| *r.keys().next().expect("a nonzero row"));
     let mut done: BTreeMap<usize, Row> = BTreeMap::new();
@@ -256,4 +378,63 @@ pub(crate) fn solve_lin_rows(
         (pivots[i], Value::Poly(rhs.sub(&sum)))
     });
     Some(solved.collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rsympy_num::Int;
+    use rsympy_poly::{Obj, el::Name, orderings::Order};
+
+    /// The reduced form is the same with and without fractions.
+    #[test]
+    fn two_ways() {
+        let mut seed = 7_u64;
+        let mut next = |n: u64| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) % n
+        };
+        let mut done = 0;
+        for round in 0..300 {
+            let ground = if round % 2 == 0 { Dom::ZZ } else { Dom::QQ };
+            let gens = ["x", "y", "z"].map(|s| Obj::new(Name(s.into())));
+            let ring = PolyRing::new(gens.to_vec(), ground.clone(), Order::Lex);
+            let k = Dom::Frac(ring.clone());
+            let (m, n) = (2 + round % 3, 3 + round % 2);
+            let mut poly = || {
+                let term = |_| {
+                    let c = El::Int(Int::from(next(7) as i64 - 3));
+                    let m = (0..3).map(|_| (next(4) / 2) as i64).collect();
+                    (m, ground.convert(&c, &Dom::ZZ))
+                };
+                let terms: Vec<_> = (0..2).map(term).collect();
+                ring.from_terms(terms)
+            };
+            let mut rows: Vec<Row> = Vec::new();
+            for _ in 0..m {
+                let mut row = Row::new();
+                for j in 0..n {
+                    let (a, b) = (poly(), poly());
+                    let b = if b.is_zero() || j % 2 == 0 {
+                        ring.one()
+                    } else {
+                        b
+                    };
+                    if !a.is_zero() {
+                        row.insert(j, El::Frac(Box::new(FracElem::new(&a, &b))));
+                    }
+                }
+                rows.push(row);
+            }
+            if round % 5 == 0 {
+                rows[1] = rows[0].clone();
+            }
+            if let Some(got) = without_fractions(&rows, &k) {
+                let want = with_fractions(rows, &k);
+                assert_eq!((got.rows, got.pivots), (want.rows, want.pivots));
+                done += 1;
+            }
+        }
+        assert!(done > 200, "{done}");
+    }
 }

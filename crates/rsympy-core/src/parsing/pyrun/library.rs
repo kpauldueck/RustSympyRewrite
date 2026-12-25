@@ -548,6 +548,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.add" if name == "add" => OBJECTS,
         "sympy.core.mul" if name == "mul" => OBJECTS,
         "sympy.core.operations" if name == "AssocOpDispatcher" => OBJECTS,
+        "sympy.core.cache" if name == "lazy_function" => OBJECTS,
         "sympy.core.containers" if name == "OrderedSet" => OBJECTS,
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
@@ -725,6 +726,16 @@ class _GeneratorContextManager:
         except StopIteration:
             return False
         raise RuntimeError('generator didn\\'t stop')
+
+class suppress:
+    def __init__(self, *exceptions):
+        self._exceptions = exceptions
+
+    def __enter__(self):
+        pass
+
+    def __exit__(self, exctype, excinst, exctb):
+        return exctype is not None and issubclass(exctype, self._exceptions)
 
 def contextmanager(func):
     def helper(*args, **kwds):
@@ -930,8 +941,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .unwrap_or_else(|| type_error("reduce() of empty iterable with no initial value"));
             over.fold(first, |a, b| eval::call(f, vec![a, b], vec![]))
         }
-        "contextlib.contextmanager" => eval::call(
-            &glue::defined(CONTEXTLIB, "contextmanager"),
+        "contextlib.contextmanager" | "contextlib.suppress" => eval::call(
+            &glue::defined(CONTEXTLIB, &target["contextlib.".len()..]),
             args.pos,
             args.kw,
         ),

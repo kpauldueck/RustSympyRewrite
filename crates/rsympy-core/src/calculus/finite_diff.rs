@@ -8,6 +8,9 @@ use crate::generated::{ClassId as C, Tag};
 use crate::matching::replace_where;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::ast::Kind;
+use crate::parsing::eval;
+use crate::parsing::pyobj::Obj;
 
 /// What the weights are computed with: `Expr`, or a Python object, whose
 /// `int`s stay `int`s where SymPy's do.
@@ -22,6 +25,16 @@ pub trait Scalar: Clone {
     fn div(&self, other: &Self) -> Self;
 }
 
+fn is_poly(e: &Expr) -> bool {
+    e.is_cls(C::Poly) || e.is_cls(C::PurePoly)
+}
+
+/// `a op b` where one of them is a Poly, which has operators of its own.
+fn with_poly(op: Kind, a: &Expr, b: &Expr) -> Expr {
+    let v = eval::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()));
+    eval::sympify_expr(&v)
+}
+
 impl Scalar for Expr {
     fn int(i: i64) -> Expr {
         Expr::integer(i)
@@ -30,12 +43,18 @@ impl Scalar for Expr {
         s::one()
     }
     fn add(&self, other: &Expr) -> Expr {
+        if is_poly(self) || is_poly(other) {
+            return with_poly(Kind::Add, self, other);
+        }
         ops::add(self, other)
     }
     fn sub(&self, other: &Expr) -> Expr {
         ops::sub(self, other)
     }
     fn mul(&self, other: &Expr) -> Expr {
+        if is_poly(other) {
+            return with_poly(Kind::Mult, self, other);
+        }
         ops::mul(self, other)
     }
     fn div(&self, other: &Expr) -> Expr {

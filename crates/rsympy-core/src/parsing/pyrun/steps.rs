@@ -366,6 +366,11 @@ impl Steps {
                 let test = self.plain(&node.child("test")).truthy();
                 self.enter(n, if test { "body" } else { "orelse" });
             }
+            Kind::Match => {
+                if let Some(case) = self.code.matching_case(&node) {
+                    self.enter(&case, "body");
+                }
+            }
             Kind::While => {
                 if self.yields(&node.child("test")) {
                     inside();

@@ -21,13 +21,14 @@ use super::namespace::NsKind;
 use super::printers;
 use super::pyobj::Obj;
 use crate::expr::NameMap;
+use crate::places::{Places, places};
 
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
 
 fn row(path: &str) -> Option<Row> {
-    static PLACES: LazyLock<NameMap<&str, Row>> =
-        LazyLock::new(|| MEMBERS.iter().map(|r| (r.0, r)).collect());
-    PLACES.get(path).copied()
+    static PLACES: Places<4096> = places!(4096; i < MEMBERS.len() => MEMBERS[i].0);
+    let place = PLACES.find(path, |i| MEMBERS[i].0)?;
+    Some(&MEMBERS[place])
 }
 
 /// The names that a class has or inherits, each with the class that defines
@@ -92,6 +93,27 @@ pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
         && !name.starts_with("is_")
         && !matches!(name, "one" | "zero" | "default_assumptions")
         && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
+}
+
+/// `cls.__mro__`, `cls.mro()`, `cls.__bases__` and `cls.__base__` of a class
+/// in the table.
+pub(super) fn line_of(path: &str, name: &str) -> Option<Obj> {
+    let class = row(path)?;
+    let object = |r: Row| dispatch::object(r.0, true);
+    let bases = || {
+        // (the classes of the MRO that no other one before them has)
+        let known = |r: &Row| {
+            let others = mro(class).skip(1).filter(|o| o.0 != r.0);
+            !others.into_iter().any(|o| mro(o).any(|b| b.0 == r.0))
+        };
+        mro(class).skip(1).filter(known).map(object)
+    };
+    Some(match name {
+        "__mro__" => Obj::tuple(mro(class).map(object).collect()),
+        "mro" => Obj::list(mro(class).map(object).collect()),
+        "__bases__" => Obj::tuple(bases().collect()),
+        _ => bases().next().unwrap_or(Obj::None),
+    })
 }
 
 /// Whether the class of the object, if it is known, has a `__hash__`.
