@@ -41,7 +41,7 @@ HELPERS = {
     "sympy.integrals.heurisch": "BesselTable DiffCache",
     "sympy.integrals.laplace": "DEBUG_WRAP",
     "sympy.logic.algorithms.lra_theory": "Boundary LRARational LRASolver LRAVariable",
-    "sympy.matrices.expressions.slice": "normalize",
+    "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
@@ -63,6 +63,9 @@ HELPERS = {
     "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",
     "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
     "sympy.series.gruntz": "build_expression_tree",
+    "sympy.sets.sets": "is_function_invertible_in_set set_function",
+    "sympy.simplify.cse_main": "FuncArgTracker",
+    "sympy.solvers.ode.riccati": "compute_m_ybar",
     "sympy.utilities.matchpy_connector": "ReplacementInfo",
 }
 

@@ -2002,6 +2002,15 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Obj::Method(m) = obj
+        && let Some(property) = m.1.strip_suffix(PROPERTY)
+    {
+        if name != "fget" {
+            not_ported(format!("the attribute {name} of a property"));
+        }
+        let fget = (m.0.clone(), format!("{property}{FGET}"));
+        return Obj::Method(std::rc::Rc::new(fget));
+    }
     // (`protocol::call_method` does it)
     if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
         return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
@@ -2161,6 +2170,15 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                         name.to_string(),
                     ))))
                 }
+                // (`Matrix.T`, for its `fget`)
+                Obj::Entry(e)
+                    if e.kind == NsKind::Type && super::members::is_property(e.target, name) =>
+                {
+                    Some(Obj::Method(std::rc::Rc::new((
+                        obj.clone(),
+                        format!("{name}{PROPERTY}"),
+                    ))))
+                }
                 _ => None,
             })
             .unwrap_or_else(|| {
@@ -2219,6 +2237,11 @@ fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
         _ => type_error(format!("set.{name}() with another number of arguments")),
     }
 }
+
+/// What follows the name of a property in the "method" that is the property
+/// itself, and in its `fget`.
+const PROPERTY: &str = ".property";
+const FGET: &str = ".fget";
 
 /// `class.name(*args)`: a static method, or that of its first argument.
 fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
@@ -2567,6 +2590,18 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
+    if let Obj::Method(m) = func
+        && let Obj::Entry(class) = &m.0
+    {
+        if m.1.ends_with(PROPERTY) {
+            type_error("'property' object is not callable");
+        }
+        if let Some(property) = m.1.strip_suffix(FGET) {
+            let mut args = args;
+            let [me] = args.bind(["self"], 1);
+            return super::members::get_property(class.target, property, &me.expect("required"));
+        }
+    }
     let args = match func {
         Obj::Method(m) if let Obj::Printer(p) = &m.0 => {
             return super::printers::method(p, &m.1, args);

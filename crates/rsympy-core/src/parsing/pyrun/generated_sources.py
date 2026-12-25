@@ -1377,6 +1377,7 @@ class LRAVariable:
     def __hash__(self):
         return hash(self.var)
 #: sympy.matrices.expressions.slice
+from sympy.matrices.expressions.slice import MatrixSlice
 from sympy.core.containers import Tuple as Tuple
 def normalize(i, parentsize):
     if isinstance(i, slice):
@@ -1400,6 +1401,19 @@ def normalize(i, parentsize):
     if ((stop - start) * step < 1) == True:
         raise IndexError()
     return (start, stop, step)
+def slice_of_slice(s, t):
+    start1, stop1, step1 = s
+    start2, stop2, step2 = t
+    start = start1 + start2 * step1
+    step = step1 * step2
+    stop = start1 + step1 * stop2
+    if stop > stop1:
+        raise IndexError()
+    return (start, stop, step)
+def mat_slice_of_slice(parent, rowslice, colslice):
+    row = slice_of_slice(parent.rowslice, rowslice)
+    col = slice_of_slice(parent.colslice, colslice)
+    return MatrixSlice(parent.parent, row, col)
 #: sympy.multipledispatch.conflict
 from sympy.multipledispatch.conflict import supercedes
 def edge(a, b, tie_breaker=hash):
@@ -2358,6 +2372,107 @@ def build_expression_tree(Omega, rewrites):
                 if r.has(v2):
                     n.before.append(nodes[v2])
     return nodes
+#: sympy.sets.sets
+from sympy.core.symbol import Dummy as Dummy
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.functions.elementary.exponential import log as log
+def is_function_invertible_in_set(func, setv):
+    if func in (exp, log):
+        return True
+    u = Dummy('u')
+    fdiff = func(u).diff(u)
+    if (fdiff > 0) == True or (fdiff < 0) == True:
+        return True
+    return None
+def set_function(f, x):
+    from sympy.sets.handlers.functions import _set_function
+    return _set_function(f, x)
+#: sympy.simplify.cse_main
+from sympy.core.containers import OrderedSet as OrderedSet
+from collections import defaultdict as defaultdict
+class FuncArgTracker:
+
+    def __init__(self, funcs):
+        self.value_numbers = {}
+        self.value_number_to_value = []
+        self.arg_to_funcset = []
+        self.func_to_argset = []
+        for func_i, func in enumerate(funcs):
+            func_argset = OrderedSet()
+            for func_arg in func.args:
+                arg_number = self.get_or_add_value_number(func_arg)
+                func_argset.add(arg_number)
+                self.arg_to_funcset[arg_number].add(func_i)
+            self.func_to_argset.append(func_argset)
+
+    def get_args_in_value_order(self, argset):
+        return [self.value_number_to_value[argn] for argn in sorted(argset)]
+
+    def get_or_add_value_number(self, value):
+        nvalues = len(self.value_numbers)
+        value_number = self.value_numbers.setdefault(value, nvalues)
+        if value_number == nvalues:
+            self.value_number_to_value.append(value)
+            self.arg_to_funcset.append(OrderedSet())
+        return value_number
+
+    def stop_arg_tracking(self, func_i):
+        for arg in self.func_to_argset[func_i]:
+            self.arg_to_funcset[arg].remove(func_i)
+
+    def get_common_arg_candidates(self, argset, min_func_i=0):
+        count_map = defaultdict(lambda: 0)
+        if not argset:
+            return count_map
+        funcsets = [self.arg_to_funcset[arg] for arg in argset]
+        largest_funcset = max(funcsets, key=len)
+        for funcset in funcsets:
+            if largest_funcset is funcset:
+                continue
+            for func_i in funcset:
+                if func_i >= min_func_i:
+                    count_map[func_i] += 1
+        smaller_funcs_container, larger_funcs_container = sorted([largest_funcset, count_map], key=len)
+        for func_i in smaller_funcs_container:
+            if count_map[func_i] < 1:
+                continue
+            if func_i in larger_funcs_container:
+                count_map[func_i] += 1
+        return {k: v for k, v in count_map.items() if v >= 2}
+
+    def get_subset_candidates(self, argset, restrict_to_funcset=None):
+        iarg = iter(argset)
+        indices = OrderedSet((fi for fi in self.arg_to_funcset[next(iarg)]))
+        if restrict_to_funcset is not None:
+            indices &= restrict_to_funcset
+        for arg in iarg:
+            indices &= self.arg_to_funcset[arg]
+        return indices
+
+    def update_func_argset(self, func_i, new_argset):
+        new_args = OrderedSet(new_argset)
+        old_args = self.func_to_argset[func_i]
+        for deleted_arg in old_args - new_args:
+            self.arg_to_funcset[deleted_arg].remove(func_i)
+        for added_arg in new_args - old_args:
+            self.arg_to_funcset[added_arg].add(func_i)
+        self.func_to_argset[func_i].clear()
+        self.func_to_argset[func_i].update(new_args)
+#: sympy.solvers.ode.riccati
+from sympy.core.add import Add as Add
+from sympy.polys.polytools import Poly as Poly
+def compute_m_ybar(x, poles, choice, N):
+    ybar = 0
+    m = Poly(choice[-1][-1], x, extension=True)
+    dybar = []
+    for i, polei in enumerate(poles):
+        for j, cij in enumerate(choice[i]):
+            dybar.append(cij / (x - polei) ** (j + 1))
+        m -= Poly(choice[i][0], x, extension=True)
+    ybar += Add(*dybar)
+    for i in range(N + 1):
+        ybar += choice[-1][i] * x ** i
+    return (m.expr, ybar)
 #: sympy.utilities.matchpy_connector
 from typing import NamedTuple as NamedTuple
 class ReplacementInfo(NamedTuple):

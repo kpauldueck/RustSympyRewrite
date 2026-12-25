@@ -12625,8 +12625,8 @@
 "function sympy.assumptions.refine.refine_matrixelement as refine_matrixelement\nint 3 as int_3\nint 0 as int_0\nint 1 as int_1\n(refine_matrixelement(MatrixSymbol('X', int_3, int_3)[int_0, int_1], Q.symmetric(MatrixSymbol('X', int_3, int_3)))).symbol"
 ],
 "sympy.matrices.expressions.matexpr.MatrixExpr": [
-"class sympy.matrices.expressions.matexpr.MatrixExpr as MatrixExpr\nMatrixExpr()",
-"class sympy.matrices.expressions.matexpr.MatrixExpr as MatrixExpr\nMatrixExpr(Matrix([[1, 2], [3, 4]]))"
+"function builtins.issubclass as issubclass\nissubclass(MatrixSymbol, MatrixExpr)",
+"function builtins.issubclass as issubclass\nissubclass(MatMul, MatrixExpr)"
 ],
 "sympy.matrices.expressions.matexpr.MatrixExpr.I": [
 "(MatrixSymbol('A', 2, 2)).I",
@@ -14254,7 +14254,7 @@
 "function sympy.ntheory.egyptian_fraction.egypt_graham_jewett as egypt_graham_jewett\nint 2 as int_2\nint 3 as int_3\negypt_graham_jewett(int_2, int_3)"
 ],
 "sympy.ntheory.egyptian_fraction.egypt_greedy": [
-"function sympy.ntheory.egyptian_fraction.egypt_greedy as egypt_greedy\negypt_greedy(True, True)"
+"function sympy.ntheory.egyptian_fraction.egypt_greedy as egypt_greedy\nint 3 as int_3\nint 7 as int_7\negypt_greedy(int_3, int_7)"
 ],
 "sympy.ntheory.egyptian_fraction.egypt_harmonic": [
 "function sympy.ntheory.egyptian_fraction.egypt_harmonic as egypt_harmonic\nint 2 as int_2\negypt_harmonic(int_2)",
@@ -15716,7 +15716,7 @@
 "class sympy.physics.control.lti.MIMOFeedback as MIMOFeedback\nclass sympy.physics.control.lti.TransferFunction as TransferFunction\nclass sympy.physics.control.lti.TransferFunctionMatrix as TransferFunctionMatrix\nint 1 as int_1\nMIMOFeedback(TransferFunctionMatrix([[TransferFunction(Symbol('p'), int_1 - Symbol('p'), Symbol('p')), TransferFunction(int_1, Symbol('p'), Symbol('p'))], [TransferFunction(int_1, Symbol('p'), Symbol('p')), TransferFunction(Symbol('p'), int_1 - Symbol('p'), Symbol('p'))]]), TransferFunctionMatrix([[TransferFunction(Symbol('p'), int_1 - Symbol('p'), Symbol('p')), TransferFunction(int_1, int_1, Symbol('p'))], [TransferFunction(int_1, int_1, Symbol('p')), TransferFunction(int_1, Symbol('p'), Symbol('p'))]]), int_1).var"
 ],
 "sympy.physics.control.lti.MIMOLinearTimeInvariant": [
-"class sympy.physics.control.lti.MIMOLinearTimeInvariant as MIMOLinearTimeInvariant\nMIMOLinearTimeInvariant()"
+"function builtins.issubclass as issubclass\nclass sympy.physics.control.lti.TransferFunctionMatrix as TransferFunctionMatrix\nclass sympy.physics.control.lti.MIMOLinearTimeInvariant as MIMOLinearTimeInvariant\nissubclass(TransferFunctionMatrix, MIMOLinearTimeInvariant)"
 ],
 "sympy.physics.control.lti.MIMOParallel": [
 "class sympy.physics.control.lti.MIMOParallel as MIMOParallel\nclass sympy.physics.control.lti.StateSpace as StateSpace\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\nint 0 as int_0\nMIMOParallel(StateSpace(Matrix([[int_4, int_1], [int_2, -int_3]]), Matrix([[int_5, int_2], [-int_3, -int_3]]), Matrix([[int_2, -int_4], [int_0, int_1]]), Matrix([[int_3, int_2], [int_1, -int_1]])), StateSpace(Matrix([[-int_3, int_4, int_2], [-int_1, -int_3, int_0], [int_2, int_5, int_3]]), Matrix([[int_1, int_4], [-int_3, -int_3], [-int_2, int_1]]), Matrix([[int_4, int_2, -int_3], [int_1, int_4, int_3]]), Matrix([[-int_2, int_4], [int_0, int_1]])))",
@@ -15814,7 +15814,7 @@
 "class sympy.physics.control.lti.Parallel as Parallel\nclass sympy.physics.control.lti.Series as Series\nclass sympy.physics.control.lti.TransferFunction as TransferFunction\nint 0 as int_0\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\nint 6 as int_6\nParallel(-TransferFunction(int_0, Symbol('p') ** int_4 - int_1, Symbol('p')), Series(TransferFunction(Symbol('p') ** int_2 + int_2 * Symbol('p') + int_4, Symbol('p') - int_6, Symbol('p')), TransferFunction(Symbol('p'), int_4 - Symbol('p'), Symbol('p')))).var"
 ],
 "sympy.physics.control.lti.SISOLinearTimeInvariant": [
-"class sympy.physics.control.lti.SISOLinearTimeInvariant as SISOLinearTimeInvariant\nSISOLinearTimeInvariant()"
+"function builtins.issubclass as issubclass\nclass sympy.physics.control.lti.TransferFunction as TransferFunction\nclass sympy.physics.control.lti.SISOLinearTimeInvariant as SISOLinearTimeInvariant\nissubclass(TransferFunction, SISOLinearTimeInvariant)"
 ],
 "sympy.physics.control.lti.SISOLinearTimeInvariant.num_inputs": [
 "class sympy.physics.control.lti.PIDController as PIDController\n(PIDController(Symbol('kp'), Symbol('ki'), Symbol('kd')).doit()).num_inputs",
@@ -21908,8 +21908,7 @@
 "function sympy.polys.densebasic.dup_to_raw_dict as dup_to_raw_dict\nint 1 as int_1\nint 0 as int_0\nint 5 as int_5\nint 7 as int_7\ndup_to_raw_dict([int_1, int_0, int_5, int_0, int_7])"
 ],
 "sympy.polys.densebasic.dup_to_tuple": [
-"function sympy.polys.densebasic.dup_to_tuple as dup_to_tuple\ndup_to_tuple([x, y])",
-"function sympy.polys.densebasic.dup_to_tuple as dup_to_tuple\ndup_to_tuple({x: y})"
+"function sympy.polys.densebasic.dup_to_tuple as dup_to_tuple\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ndup_to_tuple([int_1, int_2, int_3])"
 ],
 "sympy.polys.densebasic.poly_LC": [
 "function sympy.polys.densebasic.poly_LC as poly_LC\npoly_LC([], ZZ)",
@@ -22257,8 +22256,7 @@
 "class sympy.polys.domains.complexfield.ComplexField as ComplexField\nComplexField()"
 ],
 "sympy.polys.domains.complexfield.ComplexField.almosteq": [
-"class sympy.polys.domains.complexfield.ComplexField as ComplexField\nint 3 as int_3\n(ComplexField()).almosteq(int_3, int_3)",
-"class sympy.polys.domains.complexfield.ComplexField as ComplexField\n(ComplexField()).almosteq(True, True)"
+"int 1 as int_1\nCC.almosteq(CC(int_1), CC(int_1, int_1))"
 ],
 "sympy.polys.domains.complexfield.ComplexField.dps": [
 "class sympy.polys.domains.complexfield.ComplexField as ComplexField\n(ComplexField()).dps"
@@ -24229,8 +24227,7 @@
 "class sympy.polys.fields.FracField as FracField\nFracField((x, y), QQ)"
 ],
 "sympy.polys.fields.FracField.domain_new": [
-"int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).domain_new(True)",
-"int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).domain_new(int_2)"
+"int 0 as int_0\nint 3 as int_3\nfield('x, y', ZZ)[int_0].domain_new(int_3)"
 ],
 "sympy.polys.fields.FracField.field_new": [
 "int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).field_new(True)",
@@ -24241,8 +24238,7 @@
 "int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).from_expr(x)"
 ],
 "sympy.polys.fields.FracField.ground_new": [
-"int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).ground_new(True)",
-"int 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\n(sfield((Symbol('x') * log(Symbol('x')) + int_4 * Symbol('x') ** int_2) * exp(int_1 / Symbol('x') + log(Symbol('x')) / int_3) / Symbol('x') ** int_2)[int_0]).ground_new(int_2)"
+"int 0 as int_0\nint 3 as int_3\nfield('x, y', ZZ)[int_0].ground_new(int_3)"
 ],
 "sympy.polys.fields.FracField.index": [
 "((field('x,y,z', ZZ))[0]).index((field('x,y,z', ZZ))[1])",
@@ -27418,8 +27414,7 @@
 "function sympy.polys.polyroots.roots_cubic as roots_cubic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint -3 as int__3\nint 3 as int_3\nint -1 as int__1\nint 0 as int_0\nroots_cubic(Poly.new(DMP([int_1, int__3, int_3, int__1], ZZ, int_0), Symbol('x')), False)"
 ],
 "sympy.polys.polyroots.roots_cyclotomic": [
-"function sympy.polys.polyroots.roots_cyclotomic as roots_cyclotomic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nroots_cyclotomic(Poly.new(DMP([int_1, int_1], ZZ, int_0), Symbol('x')), False)",
-"function sympy.polys.polyroots.roots_cyclotomic as roots_cyclotomic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nroots_cyclotomic(Poly.new(DMP([int_1, int_1, int_1], ZZ, int_0), Symbol('x')), False)"
+"function sympy.polys.polyroots.roots_cyclotomic as roots_cyclotomic\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nroots_cyclotomic(Poly(x ** int_4 + x ** int_3 + x ** int_2 + x + int_1, x))"
 ],
 "sympy.polys.polyroots.roots_linear": [
 "function sympy.polys.polyroots.roots_linear as roots_linear\nroots_linear(Poly(x**2 - 1, x))"
@@ -28494,11 +28489,10 @@
 "int 1 as int_1\nint 3 as int_3\nint 2 as int_2\nint 0 as int_0\n(ring('x, y', ZZ)[int_1] ** int_3).div((ring('x, y', ZZ)[int_1] - ring('x, y', ZZ)[int_2] ** int_2, ring('x, y', ZZ)[int_1] - ring('x, y', ZZ)[int_2]))[int_0][int_0]"
 ],
 "sympy.polys.rings.PolyElement.drop": [
-"int 1 as int_1\nint 3 as int_3\n(ring('x, y', ZZ)[int_1].imul_num(int_3)).drop(True)"
+"int 2 as int_2\nint 1 as int_1\n(ring('x, y', ZZ)[int_2] ** int_2 + int_1).drop(ring('x, y', ZZ)[int_1])"
 ],
 "sympy.polys.rings.PolyElement.drop_to_ground": [
-"int 1 as int_1\nint 3 as int_3\n(ring('x, y', ZZ)[int_1].imul_num(int_3)).drop_to_ground(True)",
-"int 1 as int_1\nint 2 as int_2\n((ring('x, y', ZZ)[int_1] + ring('x, y', ZZ)[int_2]) ** int_2).drop_to_ground(True)"
+"int 1 as int_1\nint 2 as int_2\n((ring('x, y', ZZ)[int_1] + ring('x, y', ZZ)[int_2]) ** int_2).drop_to_ground(ring('x, y', ZZ)[int_1])"
 ],
 "sympy.polys.rings.PolyElement.evaluate": [],
 "sympy.polys.rings.PolyElement.exquo": [
@@ -28653,8 +28647,7 @@
 "sympy.polys.rings.PolyElement.mul_monom": [],
 "sympy.polys.rings.PolyElement.mul_term": [],
 "sympy.polys.rings.PolyElement.new": [
-"int 1 as int_1\nint 3 as int_3\n(ring('x, y', ZZ)[int_1].imul_num(int_3)).new(ring('x, y', ZZ)[int_1].imul_num(int_3))",
-"int 2 as int_2\nint 1 as int_1\nint 3 as int_3\n(ZZ[Symbol('x')].from_sympy(Symbol('x') ** int_2 + int_1)).new(ring('x, y', ZZ)[int_1].imul_num(int_3))"
+"int 1 as int_1\nint 0 as int_0\nint 2 as int_2\nring('x, y', ZZ)[int_1].new({(int_1, int_0): int_2})"
 ],
 "sympy.polys.rings.PolyElement.norm": [],
 "sympy.polys.rings.PolyElement.parent": [
@@ -28685,8 +28678,7 @@
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\n((ring('x, y', ZZ)[int_1] + ring('x, y', ZZ)[int_2]) ** int_2).quo(ring('x, y', ZZ)[int_1].imul_num(int_3))"
 ],
 "sympy.polys.rings.PolyElement.quo_ground": [
-"int 1 as int_1\nint 3 as int_3\n(ring('x, y', ZZ)[int_1].imul_num(int_3)).quo_ground(x)",
-"int 2 as int_2\nint 1 as int_1\n(ZZ[Symbol('x')].from_sympy(Symbol('x') ** int_2 + int_1)).quo_ground(x)"
+"int 4 as int_4\nint 1 as int_1\nint 2 as int_2\n(int_4 * ring('x, y', ZZ)[int_1] + int_2).quo_ground(int_2)"
 ],
 "sympy.polys.rings.PolyElement.quo_term": [],
 "sympy.polys.rings.PolyElement.rem": [
@@ -28787,7 +28779,7 @@
 "((ring('x', QQ))[0]).compose((ring('t', ZZ))[0])"
 ],
 "sympy.polys.rings.PolyRing.domain_new": [
-"int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).domain_new(True)"
+"int 0 as int_0\nint 3 as int_3\nring('x,y,z', ZZ)[int_0].domain_new(int_3)"
 ],
 "sympy.polys.rings.PolyRing.drop": [
 "int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).drop()"
@@ -28803,18 +28795,17 @@
 "int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).from_expr(x**2 + 2*x)"
 ],
 "sympy.polys.rings.PolyRing.from_list": [
-"((ring('t', ZZ))[0]).from_list(Matrix([[1, 2], [3, 4]]))",
-"((ring('x', QQ))[0]).from_list(Matrix([[1, 2], [3, 4]]))"
+"int 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', ZZ)[int_0].from_list([int_1, int_2, int_3])"
 ],
 "sympy.polys.rings.PolyRing.from_terms": [
 "((ring('t', ZZ))[0]).from_terms((ring('t', ZZ))[1])",
 "((ring('x', QQ))[0]).from_terms((ring('t', ZZ))[1])"
 ],
 "sympy.polys.rings.PolyRing.ground_new": [
-"int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).ground_new(True)"
+"int 0 as int_0\nint 3 as int_3\nring('x,y,z', ZZ)[int_0].ground_new(int_3)"
 ],
 "sympy.polys.rings.PolyRing.index": [
-"int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).index(True)"
+"int 0 as int_0\nint 1 as int_1\nring('x,y,z', ZZ)[int_0].index(int_1)"
 ],
 "sympy.polys.rings.PolyRing.is_element": [
 "int 0 as int_0\nint 1 as int_1\nint 3 as int_3\n(ring('x,y,z', ZZ, lex)[int_0]).is_element(ring('x, y', ZZ)[int_1].imul_num(int_3))"
@@ -28835,7 +28826,7 @@
 "int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).one"
 ],
 "sympy.polys.rings.PolyRing.ring_new": [
-"int 0 as int_0\n(ring('x,y,z', ZZ, lex)[int_0]).ring_new(True)"
+"int 0 as int_0\nint 3 as int_3\nring('x,y,z', ZZ)[int_0].ring_new(int_3)"
 ],
 "sympy.polys.rings.PolyRing.symmetric_poly": [
 "int 0 as int_0\nint 2 as int_2\n(ring('x,y,z', ZZ, lex)[int_0]).symmetric_poly(int_2)"
@@ -29818,7 +29809,7 @@
 "sympy.printing.printer.print_function": [],
 "sympy.printing.printer.printer_context": [],
 "sympy.printing.pycode.AbstractPythonCodePrinter": [
-"int 0 as e\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as v\nclass sympy.printing.pycode.AbstractPythonCodePrinter as AbstractPythonCodePrinter\n[AbstractPythonCodePrinter().doprint(e) for e in [Piecewise((sin(x) ** int_2, x > int_1), (Rational(int_2, int_3) * y, True))] for v in [x ** int_2 + sqrt(y) / int_3]]"
+"function builtins.issubclass as issubclass\nclass sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nclass sympy.printing.pycode.AbstractPythonCodePrinter as AbstractPythonCodePrinter\nissubclass(PythonCodePrinter, AbstractPythonCodePrinter)"
 ],
 "sympy.printing.pycode.ArrayPrinter": [
 "int 0 as e\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 0 as v\nclass sympy.printing.numpy.NumPyPrinter as NumPyPrinter\n[NumPyPrinter().doprint(tensorproduct(MatrixSymbol('A', int_2, int_2), MatrixSymbol('B', int_2, int_2))) for e in [Piecewise((sin(x) ** int_2, x > int_1), (Rational(int_2, int_3) * y, True))] for v in [x ** int_2 + sqrt(y) / int_3]]"
@@ -29962,8 +29953,7 @@
 "function sympy.printing.tree.pprint_nodes as pprint_nodes\npprint_nodes(None)"
 ],
 "sympy.printing.tree.print_node": [
-"function sympy.printing.tree.print_node as print_node\nprint_node(Integer(3), True)",
-"function sympy.printing.tree.print_node as print_node\nclass sympy.core.symbol.Str as Str\nprint_node(MatrixSymbol(Str('A'), Integer(3), Integer(3)), True)"
+"function sympy.printing.tree.print_node as print_node\nprint_node(x)"
 ],
 "sympy.printing.tree.print_tree": [
 "function sympy.printing.tree.print_tree as print_tree\nprint_tree(x)"
@@ -30417,11 +30407,11 @@
 "int 1 as int_1\nint 2 as int_2\nint 0 as int_0\nSeqAdd(SeqPer((int_1, int_2), (Symbol('n'), int_0, oo)), EmptySequence)"
 ],
 "sympy.series.sequences.SeqAdd.reduce": [
-"class sympy.series.sequences.SeqAdd as SeqAdd\nSeqAdd.reduce([SeqPer(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Symbol('n'), Integer(0), oo))])",
-"class sympy.series.sequences.SeqAdd as SeqAdd\nSeqAdd.reduce([SeqFormula(Pow(Symbol('n'), Integer(2)), Tuple(Symbol('n'), Integer(0), oo)), SeqFormula(Pow(Symbol('n'), Integer(2)), Tuple(Symbol('n'), Integer(6), Integer(10)))])"
+"int 1 as int_1\nint 2 as int_2\nint 0 as int_0\nSeqAdd.reduce([SeqPer((int_1, int_2), (Symbol('n'), int_0, oo)), SeqFormula(Symbol('n') ** int_2, (Symbol('n'), int_0, oo))])"
 ],
 "sympy.series.sequences.SeqBase": [
-"class sympy.series.sequences.SeqBase as SeqBase\nSeqBase()"
+"function builtins.issubclass as issubclass\nclass sympy.series.sequences.SeqBase as SeqBase\nissubclass(SeqPer, SeqBase)",
+"function builtins.issubclass as issubclass\nclass sympy.series.sequences.SeqExpr as SeqExpr\nclass sympy.series.sequences.SeqBase as SeqBase\nissubclass(SeqExpr, SeqBase)"
 ],
 "sympy.series.sequences.SeqBase.coeff": [
 "int 2 as int_2\nint 7 as int_7\n(-SeqFormula(Symbol('n') ** int_2)).coeff(int_7)",
@@ -30533,8 +30523,7 @@
 "int 1 as int_1\nint 2 as int_2\nint 0 as int_0\nSeqMul(SeqPer((int_1, int_2), (Symbol('n'), int_0, oo)), EmptySequence)"
 ],
 "sympy.series.sequences.SeqMul.reduce": [
-"class sympy.series.sequences.SeqMul as SeqMul\nSeqMul.reduce([SeqPer(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Symbol('n'), Integer(0), oo))])",
-"class sympy.series.sequences.SeqMul as SeqMul\nSeqMul.reduce([SeqFormula(Pow(Symbol('n'), Integer(2)), Tuple(Symbol('n'), Integer(0), oo)), SeqFormula(Pow(Symbol('n'), Integer(2)), Tuple(Symbol('n'), Integer(6), Integer(10)))])"
+"int 1 as int_1\nint 2 as int_2\nint 0 as int_0\nSeqMul.reduce([SeqPer((int_1, int_2), (Symbol('n'), int_0, oo)), SeqFormula(Symbol('n') ** int_2, (Symbol('n'), int_0, oo))])"
 ],
 "sympy.series.sequences.SeqPer": [
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\nint 5 as int_5\nSeqPer((int_1, int_2, int_3), (int_0, int_5))[:]",
@@ -30561,11 +30550,11 @@
 "int 2 as int_2\nint 3 as int_3\nseries(tan(Symbol('x')), Symbol('x'), int_2, int_3, '-')"
 ],
 "sympy.series.series_class.SeriesBase": [
-"class sympy.series.series_class.SeriesBase as SeriesBase\nSeriesBase()"
+"function builtins.issubclass as issubclass\nclass sympy.series.fourier.FourierSeries as FourierSeries\nclass sympy.series.series_class.SeriesBase as SeriesBase\nissubclass(FourierSeries, SeriesBase)",
+"function builtins.issubclass as issubclass\nclass sympy.series.sequences.SeqBase as SeqBase\nclass sympy.series.series_class.SeriesBase as SeriesBase\nissubclass(SeqBase, SeriesBase)"
 ],
 "sympy.series.series_class.SeriesBase.free_symbols": [
-"class sympy.series.series_class.SeriesBase as SeriesBase\n(SeriesBase()).free_symbols",
-"((x).fps()).free_symbols"
+"fourier_series(y * x, (x, -pi, pi)).free_symbols"
 ],
 "sympy.series.series_class.SeriesBase.interval": [
 "fourier_series(x, (x, -pi, pi)).interval"
@@ -30584,8 +30573,7 @@
 "int 7 as int_7\n((x).fps()).term(int_7)"
 ],
 "sympy.series.series_class.SeriesBase.variables": [
-"class sympy.series.series_class.SeriesBase as SeriesBase\n(SeriesBase()).variables",
-"class sympy.series.series_class.SeriesBase as SeriesBase\n(SeriesBase((x, y), (x, y), [x, y])).variables"
+"fourier_series(x, (x, -pi, pi)).variables"
 ],
 "sympy.sets.conditionset.ConditionSet": [
 "int 1 as int_1\nConditionSet(Symbol('x'), Symbol('x') < int_1).base_set",
@@ -30867,8 +30855,7 @@
 "int 0 as int_0\nint 1 as int_1\n(Interval(int_0, int_1).complement(S.UniversalSet)).is_iterable"
 ],
 "sympy.sets.sets.Complement.reduce": [
-"class sympy.sets.sets.Complement as Complement\nComplement.reduce(Reals, EmptySet)",
-"class sympy.sets.sets.Complement as Complement\nComplement.reduce(Reals, Naturals)"
+"int 0 as int_0\nint 5 as int_5\nint 1 as int_1\nint 2 as int_2\nComplement.reduce(Interval(int_0, int_5), Interval(int_1, int_2))"
 ],
 "sympy.sets.sets.DisjointUnion": [
 "DisjointUnion(FiniteSet(Symbol('x'), Symbol('y'), Symbol('z')), FiniteSet(Symbol('x'), Symbol('y'), Symbol('z')))",
@@ -31150,8 +31137,7 @@
 "(SymmetricDifference(FiniteSet(Integer(0), Integer(1), Integer(2), Integer(3), Integer(4), Integer(5)), FiniteSet(Integer(2), Integer(4), Integer(6), Integer(8), Integer(10)))).is_iterable"
 ],
 "sympy.sets.sets.SymmetricDifference.reduce": [
-"class sympy.sets.sets.SymmetricDifference as SymmetricDifference\nSymmetricDifference.reduce(Set(Integer(1), Integer(2), Integer(3)), Set(Integer(2), Integer(3), Integer(4)))",
-"class sympy.sets.sets.SymmetricDifference as SymmetricDifference\nSymmetricDifference.reduce(FiniteSet(Integer(1), Integer(2), Integer(3)), FiniteSet(Integer(2), Integer(3), Integer(4)))"
+"int 0 as int_0\nint 5 as int_5\nint 1 as int_1\nint 2 as int_2\nSymmetricDifference.reduce(Interval(int_0, int_5), Interval(int_1, int_2))"
 ],
 "sympy.sets.sets.Union": [
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nUnion(Interval(int_1, int_2), Interval(int_2, int_3))",
@@ -31759,11 +31745,10 @@
 "int 2 as int_2\nsimplify((Symbol('x') + Symbol('x') ** int_2) / (Symbol('x') * sin(Symbol('y')) ** int_2 + Symbol('x') * cos(Symbol('y')) ** int_2))"
 ],
 "sympy.simplify.simplify.sum_add": [
-"function sympy.simplify.simplify.sum_add as sum_add\nsum_add(x, Matrix([[1, 2], [3, 4]]))",
-"function sympy.simplify.simplify.sum_add as sum_add\nsum_add(x**2 + 2*x, Matrix([[1, 2], [3, 4]]))"
+"function sympy.simplify.simplify.sum_add as sum_add\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 6 as int_6\nsum_add(Sum(x, (x, int_1, int_3)), Sum(x, (x, int_4, int_6)))"
 ],
 "sympy.simplify.simplify.sum_combine": [
-"function sympy.simplify.simplify.sum_combine as sum_combine\nsum_combine({x: y})"
+"function sympy.simplify.simplify.sum_combine as sum_combine\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 6 as int_6\nsum_combine([Sum(x, (x, int_1, int_3)), Sum(x, (x, int_4, int_6))])"
 ],
 "sympy.simplify.simplify.sum_simplify": [
 "function sympy.simplify.simplify.sum_simplify as sum_simplify\nsum_simplify(x)",
@@ -32594,17 +32579,13 @@
 "function sympy.solvers.solvers.denoms as denoms\ndenoms(Symbol('x') / (Symbol('y') * Symbol('z')))"
 ],
 "sympy.solvers.solvers.det_minor": [
-"function sympy.solvers.solvers.det_minor as det_minor\nint 1 as int_1\nint 4 as int_4\ndet_minor(Matrix([[int_1, Symbol('x')], [Symbol('y'), int_4]]))",
-"function sympy.solvers.solvers.det_minor as det_minor\ndet_minor(Matrix([[1, 2], [3, 4]]))",
-"function sympy.solvers.solvers.det_minor as det_minor\ndet_minor(MatrixSymbol('A', 2, 2))"
+"function sympy.solvers.solvers.det_minor as det_minor\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ndet_minor(Matrix([[int_1, int_2], [int_3, x]]))"
 ],
 "sympy.solvers.solvers.det_perm": [
 "function sympy.solvers.solvers.det_perm as det_perm\ndet_perm(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.solvers.solvers.det_quick": [
-"int 1 as int_1\nint 0 as int_0\nint 4 as int_4\ndet_quick(Matrix([[int_1, Symbol('x'), int_0], [Symbol('y'), int_4, int_0], [int_0, int_0, Symbol('z')]]))",
-"function sympy.solvers.solvers.det_quick as det_quick\ndet_quick(Matrix([[1, 2], [3, 4]]))",
-"function sympy.solvers.solvers.det_quick as det_quick\ndet_quick(MatrixSymbol('A', 2, 2))"
+"int 1 as int_1\nint 2 as int_2\nint 3 as int_3\ndet_quick(Matrix([[int_1, int_2], [int_3, x]]))"
 ],
 "sympy.solvers.solvers.inv_quick": [
 "function sympy.solvers.solvers.inv_quick as inv_quick\ninv_quick(Matrix([[1, 2], [3, 4]]))"
@@ -32779,7 +32760,7 @@
 "class sympy.stats.crv.ConditionalContinuousDomain as ConditionalContinuousDomain\nfunction sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.where as where\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(ConditionalContinuousDomain(where(Normal('x', int_0, int_1) ** int_2 < int_1), x > 1)).set"
 ],
 "sympy.stats.crv.ContinuousDistribution": [
-"class sympy.stats.crv.ContinuousDistribution as ContinuousDistribution\nContinuousDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.crv.SingleContinuousDistribution as SingleContinuousDistribution\nclass sympy.stats.crv.ContinuousDistribution as ContinuousDistribution\nissubclass(SingleContinuousDistribution, ContinuousDistribution)"
 ],
 "sympy.stats.crv.ContinuousDomain": [
 "class builtins.type as type\nclass sympy.stats.crv.ContinuousDomain as ContinuousDomain\ntype(ContinuousDomain({Symbol('x')}, Interval(-oo, oo, true, true)))",
@@ -32840,7 +32821,7 @@
 "class sympy.stats.crv.ProductContinuousDomain as ProductContinuousDomain\nfunction sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.where as where\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(ProductContinuousDomain(where(Normal('x', int_0, int_1) ** int_2 < int_1), where(Normal('x', int_0, int_1) ** int_2 < int_1))).compute_expectation(int_2)"
 ],
 "sympy.stats.crv.SingleContinuousDistribution": [
-"class sympy.stats.crv.SingleContinuousDistribution as SingleContinuousDistribution\nSingleContinuousDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.crv_types.NormalDistribution as NormalDistribution\nclass sympy.stats.crv.SingleContinuousDistribution as SingleContinuousDistribution\nissubclass(NormalDistribution, SingleContinuousDistribution)"
 ],
 "sympy.stats.crv.SingleContinuousDistribution.cdf": [
 "class sympy.stats.crv_types.NormalDistribution as NormalDistribution\nclass sympy.stats.rv.RandomSymbol as RandomSymbol\nclass sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\n(NormalDistribution(Integer(0), Integer(1))).cdf(((RandomSymbol(Symbol('x'), SingleContinuousPSpace(Symbol('x'), NormalDistribution(Integer(0), Integer(1))))).args)[0])"
@@ -33733,7 +33714,7 @@
 "class sympy.stats.drv.ConditionalDiscreteDomain as ConditionalDiscreteDomain\nclass sympy.stats.drv.SingleDiscreteDomain as SingleDiscreteDomain\n(ConditionalDiscreteDomain(SingleDiscreteDomain(Symbol('X'), Naturals), StrictGreaterThan(Symbol('X'), Integer(2)))).set"
 ],
 "sympy.stats.drv.DiscreteDistribution": [
-"class sympy.stats.drv.DiscreteDistribution as DiscreteDistribution\nDiscreteDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\nclass sympy.stats.drv.DiscreteDistribution as DiscreteDistribution\nissubclass(SingleDiscreteDistribution, DiscreteDistribution)"
 ],
 "sympy.stats.drv.DiscreteDomain": [
 "class sympy.stats.drv.DiscreteDomain as DiscreteDomain\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nDiscreteDomain([int_1, int_2, int_3], Poly(x**2 - 1, x))"
@@ -33769,7 +33750,7 @@
 "class sympy.stats.frv.ProductFiniteDomain as ProductFiniteDomain\n(ProductFiniteDomain()).as_boolean()"
 ],
 "sympy.stats.drv.SingleDiscreteDistribution": [
-"class sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\nSingleDiscreteDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.drv_types.PoissonDistribution as PoissonDistribution\nclass sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\nissubclass(PoissonDistribution, SingleDiscreteDistribution)"
 ],
 "sympy.stats.drv.SingleDiscreteDistribution.cdf": [
 "class sympy.stats.drv_types.PoissonDistribution as PoissonDistribution\nint 10 as int_10\n(PoissonDistribution(Integer(3))).cdf(int_10)"
@@ -33779,7 +33760,7 @@
 "class sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\nclass sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.ZetaDistribution as ZetaDistribution\nSingleDiscreteDistribution.characteristic_function((SingleDiscretePSpace(Symbol('Z'), ZetaDistribution(Integer(2)))).distribution, Rational(1, 2))"
 ],
 "sympy.stats.drv.SingleDiscreteDistribution.check": [
-"class sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\n(SingleDiscreteDistribution()).check()"
+"class sympy.stats.drv.SingleDiscreteDistribution as SingleDiscreteDistribution\nint 1 as int_1\nSingleDiscreteDistribution.check(int_1)"
 ],
 "sympy.stats.drv.SingleDiscreteDistribution.compute_cdf": [
 "class sympy.stats.drv_types.PoissonDistribution as PoissonDistribution\n(PoissonDistribution(Integer(3))).compute_cdf()"
@@ -34011,7 +33992,7 @@
 "class sympy.stats.frv.ConditionalFiniteDomain as ConditionalFiniteDomain\nclass sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\n(ConditionalFiniteDomain(SingleFiniteDomain(Symbol('X'), FiniteSet(Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6))), StrictGreaterThan(Symbol('X'), Integer(3)))).set"
 ],
 "sympy.stats.frv.FiniteDensity": [
-"class sympy.stats.frv.FiniteDensity as FiniteDensity\nFiniteDensity()"
+"class builtins.type as type\nfunction sympy.stats.rv.density as density\nfunction sympy.stats.frv_types.Die as Die\nint 3 as int_3\ntype(density(Die('X', int_3)))"
 ],
 "sympy.stats.frv.FiniteDensity.dict": [
 "class sympy.stats.frv.FinitePSpace as FinitePSpace\nclass sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\n((FinitePSpace(SingleFiniteDomain(Symbol('b'), FiniteSet(Integer(0), Integer(1))), Dict(Tuple(Integer(0), Rational(1, 2)), Tuple(Integer(1), Rational(1, 2))))).compute_density(Symbol('b'))).dict"
@@ -34097,10 +34078,10 @@
 "class sympy.stats.frv.ProductFinitePSpace as ProductFinitePSpace\nclass sympy.stats.frv.SingleFinitePSpace as SingleFinitePSpace\nclass sympy.stats.frv_types.DieDistribution as DieDistribution\n(ProductFinitePSpace(SingleFinitePSpace(Symbol('X'), DieDistribution(Integer(6))), SingleFinitePSpace(Symbol('Y'), DieDistribution(Integer(6))))).probability(StrictLessThan(Add(Symbol('X'), Symbol('Y')), Integer(5)))"
 ],
 "sympy.stats.frv.SingleFiniteDistribution": [
-"class sympy.stats.frv.SingleFiniteDistribution as SingleFiniteDistribution\nSingleFiniteDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.frv_types.DieDistribution as DieDistribution\nclass sympy.stats.frv.SingleFiniteDistribution as SingleFiniteDistribution\nissubclass(DieDistribution, SingleFiniteDistribution)"
 ],
 "sympy.stats.frv.SingleFiniteDistribution.check": [
-"class sympy.stats.frv.SingleFiniteDistribution as SingleFiniteDistribution\nSingleFiniteDistribution.check()"
+"class sympy.stats.frv.SingleFiniteDistribution as SingleFiniteDistribution\nint 1 as int_1\nSingleFiniteDistribution.check(int_1)"
 ],
 "sympy.stats.frv.SingleFiniteDistribution.dict": [
 "class sympy.stats.frv_types.DieDistribution as DieDistribution\n(DieDistribution(Integer(6))).dict",
@@ -34300,7 +34281,7 @@
 "class sympy.stats.frv_types.DiscreteUniformDistribution as DiscreteUniformDistribution\nDiscreteUniformDistribution()"
 ],
 "sympy.stats.frv_types.DiscreteUniformDistribution.check": [
-"class sympy.stats.frv_types.DiscreteUniformDistribution as DiscreteUniformDistribution\n(DiscreteUniformDistribution()).check()"
+"class sympy.stats.frv_types.DiscreteUniformDistribution as DiscreteUniformDistribution\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nDiscreteUniformDistribution.check(int_1, int_2, int_3)"
 ],
 "sympy.stats.frv_types.DiscreteUniformDistribution.dict": [
 "class sympy.stats.frv_types.DiscreteUniformDistribution as DiscreteUniformDistribution\n(DiscreteUniformDistribution()).dict"
@@ -34709,7 +34690,7 @@
 "class sympy.stats.matrix_distributions.MatrixDistribution as MatrixDistribution\nMatrixDistribution((x, y), (x, y), [x, y])"
 ],
 "sympy.stats.matrix_distributions.MatrixDistribution.check": [
-"class sympy.stats.matrix_distributions.MatrixDistribution as MatrixDistribution\n(MatrixDistribution()).check()"
+"class sympy.stats.matrix_distributions.MatrixDistribution as MatrixDistribution\nint 1 as int_1\nMatrixDistribution.check(int_1)"
 ],
 "sympy.stats.matrix_distributions.MatrixDistribution.sample": [],
 "sympy.stats.matrix_distributions.MatrixGamma": [
@@ -35007,7 +34988,7 @@
 "function sympy.stats.frv_types.Binomial as Binomial\nfunction sympy.stats.rv.density as density\n(density(Binomial('X', Symbol('n', positive=True, integer=True), S.Half)).dict).expr"
 ],
 "sympy.stats.rv.Distribution": [
-"class sympy.stats.rv.Distribution as Distribution\nDistribution()"
+"function builtins.issubclass as issubclass\nclass sympy.stats.crv.SingleContinuousDistribution as SingleContinuousDistribution\nclass sympy.stats.rv.Distribution as Distribution\nissubclass(SingleContinuousDistribution, Distribution)"
 ],
 "sympy.stats.rv.Distribution.sample": [],
 "sympy.stats.rv.IndependentProductPSpace": [
@@ -35195,8 +35176,7 @@
 "function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.where as where\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(where(Normal('x', int_0, int_1) ** int_2 < int_1)).symbols"
 ],
 "sympy.stats.rv.SinglePSpace": [
-"class sympy.stats.rv.SinglePSpace as SinglePSpace\nfunction sympy.stats.frv_types.Die as Die\nfunction sympy.stats.rv.density as density\nSinglePSpace(x, density(Die('Dn', Symbol('n', positive=True, integer=True))).dict)",
-"class sympy.stats.rv.SinglePSpace as SinglePSpace\nfunction sympy.stats.frv_types.Die as Die\nfunction sympy.stats.rv.density as density\nSinglePSpace(y, density(Die('Dn', Symbol('n', positive=True, integer=True))).dict)"
+"function builtins.issubclass as issubclass\nclass sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\nclass sympy.stats.rv.SinglePSpace as SinglePSpace\nissubclass(SingleContinuousPSpace, SinglePSpace)"
 ],
 "sympy.stats.rv.SinglePSpace.distribution": [
 "class sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.ZetaDistribution as ZetaDistribution\n(SingleDiscretePSpace(Symbol('Z'), ZetaDistribution(Integer(2)))).distribution",
@@ -37595,7 +37575,8 @@
 ],
 "sympy.vector.basisdependent.BasisDependentAdd": [],
 "sympy.vector.basisdependent.BasisDependentMul": [
-"class sympy.vector.basisdependent.BasisDependentMul as BasisDependentMul\nBasisDependentMul()"
+"function builtins.issubclass as issubclass\nclass sympy.vector.vector.VectorMul as VectorMul\nclass sympy.vector.basisdependent.BasisDependentMul as BasisDependentMul\nissubclass(VectorMul, BasisDependentMul)",
+"function builtins.issubclass as issubclass\nclass sympy.vector.dyadic.DyadicMul as DyadicMul\nclass sympy.vector.basisdependent.BasisDependentMul as BasisDependentMul\nissubclass(DyadicMul, BasisDependentMul)"
 ],
 "sympy.vector.basisdependent.BasisDependentZero": [],
 "sympy.vector.basisdependent.BasisDependentZero.normalize": [
@@ -37851,7 +37832,8 @@
 "class sympy.vector.orienters.BodyOrienter as BodyOrienter\nBodyOrienter(Symbol('a'), Symbol('b'), Symbol('c'), '123')"
 ],
 "sympy.vector.orienters.Orienter": [
-"class sympy.vector.orienters.Orienter as Orienter\nOrienter()"
+"function builtins.issubclass as issubclass\nclass sympy.vector.orienters.AxisOrienter as AxisOrienter\nclass sympy.vector.orienters.Orienter as Orienter\nissubclass(AxisOrienter, Orienter)",
+"function builtins.issubclass as issubclass\nclass sympy.vector.orienters.ThreeAngleOrienter as ThreeAngleOrienter\nclass sympy.vector.orienters.Orienter as Orienter\nissubclass(ThreeAngleOrienter, Orienter)"
 ],
 "sympy.vector.orienters.Orienter.rotation_matrix": [
 "class sympy.vector.orienters.QuaternionOrienter as QuaternionOrienter\nint 3 as int_3\n(QuaternionOrienter(int_3, int_3, int_3, int_3)).rotation_matrix()"

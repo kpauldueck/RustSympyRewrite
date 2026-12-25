@@ -109,6 +109,22 @@ pub(super) fn is_function(path: &str, name: &str) -> bool {
     owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
 }
 
+/// Whether `name` is a property of the class of this path.
+pub(super) fn is_property(path: &str, name: &str) -> bool {
+    !name.starts_with("__") && row(path).is_some_and(|r| lookup(r, name) == Some(Found::Code))
+}
+
+/// `class.name.fget(o)`, where `o` may be of a class with its own `name`.
+pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
+    let of = path_of(o).and_then(|p| owner(&p, name));
+    // (the old parts of a matrix do what `MatrixBase` does)
+    let part = path.starts_with("sympy.matrices.") && super::matobj::is_matrix(o);
+    if !part && (of.is_none() || of != owner(path, name)) {
+        not_ported(format!("{path}.{name}.fget of a {}", type_name(o)));
+    }
+    getattr(o, name)
+}
+
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
 /// than SymPy's and Python's own can have classes registered.)
 pub(super) fn derives(a: &str, b: &str) -> Option<bool> {
