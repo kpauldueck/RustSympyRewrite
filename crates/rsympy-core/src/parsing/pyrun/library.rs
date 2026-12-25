@@ -22,19 +22,98 @@ use super::methods::int;
 
 /// `inspect.signature` of the functions that `print_function` made.
 const SIGNATURE: &str = "
-class Parameter:
-    def __init__(self, name, **default):
+class _empty:
+    pass
+
+class _ParameterKind:
+    def __init__(self, name, value):
         self.name = name
-        if default:
-            self.default = default['default']
+        self.value = value
+
+    def __eq__(self, other):
+        return self.value == (other.value if isinstance(other, _ParameterKind) else other)
+
+    def __hash__(self):
+        return hash(self.value)
+
+    def __str__(self):
+        return self.name
+
+    def __repr__(self):
+        return '<_ParameterKind.' + self.name + ': ' + str(self.value) + '>'
+
+class Parameter:
+    POSITIONAL_ONLY = _ParameterKind('POSITIONAL_ONLY', 0)
+    POSITIONAL_OR_KEYWORD = _ParameterKind('POSITIONAL_OR_KEYWORD', 1)
+    VAR_POSITIONAL = _ParameterKind('VAR_POSITIONAL', 2)
+    KEYWORD_ONLY = _ParameterKind('KEYWORD_ONLY', 3)
+    VAR_KEYWORD = _ParameterKind('VAR_KEYWORD', 4)
+    empty = _empty
+
+    def __init__(self, name, kind, *, default=_empty, annotation=_empty):
+        self.name = name
+        self.kind = kind
+        self.default = default
+        self.annotation = annotation
+
+    def __str__(self):
+        text = self.name
+        if self.default is not _empty:
+            text += '=' + repr(self.default)
+        if self.kind == 2:
+            text = '*' + text
+        elif self.kind == 4:
+            text = '**' + text
+        return text
+
+    def __repr__(self):
+        return '<Parameter \"' + str(self) + '\">'
 
 class Signature:
-    def __init__(self, parameters):
-        self.parameters = {p.name: p for p in parameters}
+    empty = _empty
+
+    def __init__(self, parameters=None, *, return_annotation=_empty):
+        self.parameters = {p.name: p for p in parameters or ()}
+        self.return_annotation = return_annotation
+
+    def __str__(self):
+        result = []
+        slash = False
+        star = True
+        for p in self.parameters.values():
+            if p.kind == 0:
+                slash = True
+            elif slash:
+                result.append('/')
+                slash = False
+            if p.kind == 2:
+                star = False
+            elif p.kind == 3 and star:
+                result.append('*')
+                star = False
+            result.append(str(p))
+        if slash:
+            result.append('/')
+        return '(' + ', '.join(result) + ')'
+
+    def __repr__(self):
+        return '<Signature ' + str(self) + '>'
+
+def of_function(rows):
+    kinds = [Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD, Parameter.VAR_POSITIONAL,
+             Parameter.KEYWORD_ONLY, Parameter.VAR_KEYWORD]
+    return Signature([Parameter(name, kinds[kind], default=default[0] if default else _empty)
+                      for name, kind, default in rows])
 
 def of_printer(settings):
-    return Signature([Parameter('expr')] + [Parameter(k, default=v) for k, v in settings.items()])
+    return Signature([Parameter('expr', Parameter.POSITIONAL_OR_KEYWORD)]
+                     + [Parameter(k, Parameter.KEYWORD_ONLY, default=v) for k, v in settings.items()])
 ";
+
+/// The class `inspect.name`.
+pub(in crate::parsing) fn inspect_class(name: &str) -> Obj {
+    glue::defined(SIGNATURE, name)
+}
 
 /// `preview(expr, output, viewer, ...)` without the program `latex`, which
 /// SymPy needs for it.
@@ -824,16 +903,29 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     vec![],
                 )
             }
+            [Obj::Lambda(f)] => eval::call(
+                &glue::defined(SIGNATURE, "of_function"),
+                vec![f.signature()],
+                vec![],
+            ),
             _ => return Err(args),
         },
         "sympy.printing.preview.preview" => return preview(args),
         "functools.update_wrapper" => {
             let [wrapper, wrapped] = args.bind(["wrapper", "wrapped"], 2);
             let wrapper = wrapper.expect("required");
-            let Obj::Lambda(f) = &wrapper else {
-                not_ported("functools.update_wrapper of this");
-            };
-            f.wrap(&wrapped.expect("required"));
+            let wrapped = wrapped.expect("required");
+            match &wrapper {
+                Obj::Lambda(f) => f.wrap(&wrapped),
+                Obj::Inst(_) => {
+                    for name in ["__name__", "__doc__"] {
+                        let v = dispatch::attribute(&wrapped, name);
+                        super::classes::set_attribute(&wrapper, name, v);
+                    }
+                    super::classes::set_attribute(&wrapper, "__wrapped__", wrapped);
+                }
+                _ => not_ported("functools.update_wrapper of this"),
+            }
             wrapper
         }
         "functools.reduce" | "_functools.reduce" => {

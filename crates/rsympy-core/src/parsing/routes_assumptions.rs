@@ -692,7 +692,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         return match name {
             "name" if e.is_cls(C::UndefinedPredicate) => expr(e.arg(0).clone()),
             "handler" if e.is_cls(C::UndefinedPredicate) => Some(Obj::None),
-            "handlers" if e.is_cls(C::UndefinedPredicate) => Some(Obj::list(vec![])),
+            "handlers" if e.is_cls(C::UndefinedPredicate) => Some(handlers(e)),
             "name" => Some(Obj::str(&asm::name(e))),
             "reversed" if relation => expr(asm::predicate(asm::reversed_predicate(e.cls()))),
             "negated" if relation => expr(asm::predicate(asm::negated_predicate(e.cls()))),
@@ -732,4 +732,21 @@ fn iteration_limit(iterations: Option<Obj>) -> Option<i64> {
         Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
         Some(_) => not_ported("satask with other iterations"),
     }
+}
+
+thread_local! {
+    /// The `handlers` of the predicates that were asked for them.
+    static HANDLERS: std::cell::RefCell<Vec<(Expr, Obj)>> = const { std::cell::RefCell::new(vec![]) };
+}
+
+/// `p.handlers` of an `UndefinedPredicate`: a list of its own.
+fn handlers(p: &Expr) -> Obj {
+    HANDLERS.with_borrow_mut(|all| {
+        if let Some((_, l)) = all.iter().find(|(q, _)| q.ptr_eq(p)) {
+            return l.clone();
+        }
+        let l = Obj::list(vec![]);
+        all.push((p.clone(), l.clone()));
+        l
+    })
 }

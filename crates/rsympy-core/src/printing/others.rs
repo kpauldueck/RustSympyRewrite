@@ -237,6 +237,10 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
         }
+        // (a member of an `IntEnum`)
+        o if let Some(v) = crate::physics::biomechanics::musculotendon::member_value(o) => {
+            v.to_string()
+        }
         // (all that these two modules hold besides numbers)
         Obj::Entry(e)
             if let Some(name) =

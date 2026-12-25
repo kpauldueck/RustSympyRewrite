@@ -294,7 +294,13 @@ fn curve_method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
             let [x] = args.bind(["x"], 1);
             let x = x.expect("required");
             if over_rationals(&obj.get("_domain")) {
-                not_ported("EllipticCurve.points_x over QQ (needs solve)");
+                let ys = crate::solver_calls::solve_obj(py::method(
+                    &obj.get("_poly"),
+                    "subs",
+                    [&obj.get("x"), &x],
+                ));
+                let pairs = ys.into_iter().map(|y| Obj::tuple(vec![x.clone(), y]));
+                return Some(Obj::list(pairs.collect()));
             }
             let ys = congruence(obj, &x, &characteristic(obj));
             Obj::list(

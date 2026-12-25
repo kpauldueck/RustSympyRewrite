@@ -125,8 +125,15 @@ fn polyrings() {
             // (which of the objects inside are one and the same is not looked at)
             Ok(Ok(o)) if expected(&o) => continue,
             Ok(Ok(o)) => {
-                let text = catch(|| testing::number_objects(&instance::encode(&o)));
-                Json::String(text.unwrap_or_else(|e| e.message))
+                match catch(|| testing::number_objects(&instance::encode(&o))) {
+                    // (only its `as_expr()` is known)
+                    Err(e) if e.kind == ErrorKind::NotPortedYet => {
+                        let f = v["f"].as_str().expect("f");
+                        *unported.entry(format!("{f}: {}", e.message)).or_default() += 1;
+                        continue;
+                    }
+                    text => Json::String(text.unwrap_or_else(|e| e.message)),
+                }
             }
             Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => {
                 let f = v["f"].as_str().expect("f");

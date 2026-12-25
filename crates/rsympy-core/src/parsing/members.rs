@@ -10,6 +10,7 @@ use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{CLASSES, Tag};
+use crate::kind::Kind;
 use crate::testing;
 
 use super::dispatch;
@@ -217,7 +218,9 @@ pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
     if let Some(f) = overridden(path, name, o) {
         return super::dispatch::call(&f, vec![o.clone()], vec![]);
     }
-    if !part && (of.is_none() || of != owner(path, name)) {
+    // (an array knows no path)
+    let same = path.rsplit('.').next() == Some(&*type_name(o));
+    if !part && !same && (of.is_none() || of != owner(path, name)) {
         not_ported(format!("{path}.{name}.fget of a {}", type_name(o)));
     }
     getattr(o, name)
@@ -260,6 +263,20 @@ pub(super) fn path_of(o: &Obj) -> Option<String> {
         Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
         Obj::Py(p) if !is_held(o) => p.class().to_string(),
         Obj::Order(o) => order_path(o)?,
+        Obj::Kind(k) => match &**k {
+            Kind::Undefined => "sympy.core.kind._UndefinedKind",
+            Kind::Number => "sympy.core.kind._NumberKind",
+            Kind::Boolean => "sympy.core.kind._BooleanKind",
+            Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+            Kind::Array(_) => "sympy.tensor.array.ndim_array.ArrayKind",
+            Kind::Vector(_) => "sympy.vector.kind.VectorKind",
+            Kind::Tuple(_) => "sympy.core.containers.TupleKind",
+            Kind::Set(_) => "sympy.sets.sets.SetKind",
+            Kind::Ket => "sympy.physics.quantum.kind._KetKind",
+            Kind::Bra => "sympy.physics.quantum.kind._BraKind",
+            Kind::Operator => "sympy.physics.quantum.kind._OperatorKind",
+        }
+        .to_string(),
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
             "sympy.core.singleton.SingletonRegistry".to_string()
         }
@@ -341,6 +358,20 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => readable(o, name),
         None => false,
     })
+}
+
+/// Whether the class of this path, or one it inherits from, defines `name`;
+/// `None` for a class that is not in the tables.
+pub(super) fn class_has(path: &str, name: &str) -> Option<bool> {
+    Some(lookup(row(path)?, name).is_some())
+}
+
+/// Whether the class `path` is an object of the metaclass `meta`; `None` when
+/// one of them is not in the tables, or `meta` is no metaclass.
+pub(super) fn made_by(path: &str, meta: &str) -> Option<bool> {
+    let (class, meta) = (row(path)?, row(meta)?);
+    let of = |r: Row, p: &str| mro(r).any(|b| b.0 == p);
+    of(meta, "builtins.type").then(|| of(&MEMBERS[class.1], meta.0))
 }
 
 /// Whether a class of this path is in the tables.
@@ -541,6 +572,95 @@ fn own_names(row: Row) -> impl Iterator<Item = &'static str> {
     row.3.split(' ').map(|n| n.trim_end_matches(MARKS))
 }
 
+/// Attributes that only the code of SymPy itself reads.
+pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
+    // (a class of finite spaces can have a property of its own for it)
+    if name == "_density" && path_of(o).is_some_and(|p| owner(&p, name).is_some()) {
+        return None;
+    }
+    if !matches!(
+        name,
+        "_reciprocal_of"
+            | "_density"
+            | "_free_indices"
+            | "_rot_order"
+            | "from_iterable"
+            | "_op_priority"
+    ) {
+        return None;
+    }
+    let class = class_of(o);
+    match name {
+        "_reciprocal_of" => {
+            let of = match (class, o) {
+                (Some(row), _) => MEMBERS[row.1].0.to_string(),
+                _ => path_of(o)?,
+            };
+            let (module, name) = of.rsplit_once('.')?;
+            let module = module.strip_prefix("sympy.functions.elementary.")?;
+            let reciprocal = match (module, name) {
+                ("trigonometric", "sec") => "cos",
+                ("trigonometric", "csc") => "sin",
+                ("trigonometric", "cot") => "tan",
+                ("hyperbolic", "sech") => "cosh",
+                ("hyperbolic", "csch") => "sinh",
+                ("hyperbolic", "coth") => "tanh",
+                _ => return None,
+            };
+            crate::parsing::namespace::default_global_obj(reciprocal)
+        }
+        // (`FinitePSpace.__new__` keeps the dict that it is given)
+        "_density" if path_of(o).is_some_and(|p| inherits(&p, "sympy.stats.frv.FinitePSpace")) => {
+            let density = getattr(o, "density");
+            Some(dispatch::call(
+                &dispatch::object("builtins.dict", true),
+                vec![density],
+                vec![],
+            ))
+        }
+        "_op_priority" if matches!(o, Obj::Expr(_)) => {
+            let value = match owner(&path_of(o)?, name)? {
+                "sympy.logic.boolalg.Boolean" => return Some(Obj::Int(11.into())),
+                "sympy.series.sequences.SeqBase" => return Some(Obj::Int(15.into())),
+                "sympy.core.expr.Expr" => 10.0,
+                "sympy.polys.polytools.Poly" => 10.001,
+                "sympy.matrices.expressions.matexpr.MatrixExpr"
+                | "sympy.sets.setexpr.SetExpr"
+                | "sympy.calculus.accumulationbounds.AccumulationBounds"
+                | "sympy.tensor.array.ndim_array.ImmutableNDimArray"
+                | "sympy.algebras.quaternion.Quaternion" => 11.0,
+                "sympy.vector.vector.Vector" | "sympy.tensor.tensor.TensExpr" => 12.0,
+                "sympy.vector.vector.VectorZero" => 12.1,
+                "sympy.vector.dyadic.DyadicZero" => 13.1,
+                "sympy.physics.units.dimensions.Dimension"
+                | "sympy.physics.units.prefixes.Prefix"
+                | "sympy.vector.dyadic.Dyadic" => 13.0,
+                _ => return None,
+            };
+            Some(Obj::Float(value))
+        }
+        "_rot_order" => match o {
+            Obj::Expr(e) if e.info().path.starts_with("sympy.vector.orienters.") => {
+                Some(Obj::str(e.args().get(3)?.name()?))
+            }
+            _ => None,
+        },
+        // (`ArrayContraction` does not set it)
+        "_free_indices"
+            if path_of(o).is_some_and(|p| p.ends_with(".array_expressions.ArrayContraction")) =>
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'ArrayContraction' object has no attribute '_free_indices'",
+            )
+        }
+        "from_iterable" if matches!(o, Obj::Entry(e) if e.target == "itertools.chain") => {
+            Some(dispatch::object("itertools.chain.from_iterable", false))
+        }
+        _ => None,
+    }
+}
+
 /// What every object has.
 fn own(o: &Obj, name: &str) -> Option<Obj> {
     let class = class_of(o);
@@ -582,6 +702,7 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
             lookup(row(&path_of(o)?)?, name)?;
             instance_dict(o)
         }
+        _ if let Some(v) = private(o, name) => Some(v),
         // (nothing here makes a weak reference to an object)
         "__weakref__" if class.is_none() => lookup(row(&path_of(o)?)?, name).map(|_| Obj::None),
         _ => None,

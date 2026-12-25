@@ -19,15 +19,19 @@ pub(super) const AREA: Area = Area {
     ..Area::NONE
 };
 
-/// The class of a series with fractional exponents. Elements of rings have
-/// integers for exponents here, so only its expression is known.
+/// The class of a series with fractional exponents, or whose ring got its
+/// generators from a set. Elements of rings have integers for exponents here,
+/// and an order of their generators, so only its expression is known.
 const ELEMENT: &str = "sympy.polys.rings.PolyElement";
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::Inst(i) if i.is(ELEMENT) => match name {
             "as_expr" if args.pos.is_empty() && args.kw.is_empty() => Ok(i.get("expr")),
-            _ => not_ported("a series with fractional exponents, other than its as_expr()"),
+            _ => not_ported(
+                "a series with fractional exponents or generators from a set, other than \
+                 its as_expr()",
+            ),
         },
         _ => Err(args),
     }
@@ -72,6 +76,22 @@ fn series<T>(f: impl FnOnce() -> T, out: impl FnOnce(T) -> Obj) -> Obj {
     out(v)
 }
 
+/// The same for one element: with generators from a set, whose order is not
+/// known, only its expression is.
+fn element(f: impl FnOnce() -> PolyElem) -> Obj {
+    let (v, unordered) = rs::with_order(f);
+    if unordered && !crate::ctx::any_set_order() {
+        return only_expr(crate::polys::domains::poly_as_expr(&v, None));
+    }
+    poly_elem(v)
+}
+
+/// An element of which only `as_expr()` is known.
+fn only_expr(e: crate::Expr) -> Obj {
+    let v = vec![("expr", Obj::Expr(e))];
+    Obj::Inst(Instance::new(ELEMENT, Obj::None, v))
+}
+
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.polys.ring_series.") else {
         return Err(args);
@@ -85,7 +105,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         let x = symbol(&p, &x);
         let prec = small(&prec);
-        return Ok(series(|| f(&p, &x, prec), poly_elem));
+        return Ok(element(|| f(&p, &x, prec)));
     }
     let pair: Option<Pair> = match name {
         "rs_cos_sin" => Some(rs::rs_cos_sin),
@@ -179,7 +199,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 _ => not_ported("rs_pow with this exponent"),
             };
-            series(|| rs::rs_pow_rational(&p, a, b, &x, prec), poly_elem)
+            element(|| rs::rs_pow_rational(&p, a, b, &x, prec))
         }
         "_nth_root1" | "rs_nth_root" => {
             let [p, n, x, prec] = args.bind(["p", "n", "x", "prec"], 4).map(need);
@@ -252,7 +272,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let p = poly(p);
             let x = known(&p, x);
             let prec = small(prec);
-            series(|| rs::rs_fun(&p, f, &x, prec), poly_elem)
+            element(|| rs::rs_fun(&p, f, &x, prec))
         }
         "mul_xin" | "pow_xin" => {
             let [p, i, n] = args.bind(["p", "i", "n"], 3).map(need);
@@ -287,10 +307,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let prec = small(&prec);
             let (rooted, _) = rs::with_order(|| rs::rs_series_in_roots(&e, &a, prec));
             if let Some(v) = rooted {
-                let v = vec![("expr", Obj::Expr(v))];
-                return Ok(Obj::Inst(Instance::new(ELEMENT, Obj::None, v)));
+                return Ok(only_expr(v));
             }
-            series(|| rs::rs_series(&e, &a, prec), poly_elem)
+            element(|| rs::rs_series(&e, &a, prec))
         }
         _ => return Err(args),
     })

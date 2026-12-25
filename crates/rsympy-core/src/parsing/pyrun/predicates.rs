@@ -16,7 +16,7 @@ use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 
 use super::classes::{self, PyClass};
-use super::{Native, derived, nodes};
+use super::{Native, PyObj, derived, library, nodes};
 
 pub(super) const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
 pub(super) const RELATION: &str = "sympy.assumptions.relation.binrel.BinaryRelation";
@@ -117,7 +117,17 @@ pub(super) fn remove_handler(args: Args) -> Obj {
     HANDLERS.with(|t| {
         let mut t = t.borrow_mut();
         let Some((_, all)) = t.iter_mut().find(|(n, _)| *n == key) else {
-            not_ported("remove_handler for this predicate");
+            // (the classes of the predicates of Q lost theirs)
+            match crate::assumptions::q_attribute(&key) {
+                Some(p) => raise(
+                    ErrorKind::AttributeError,
+                    format!(
+                        "'{}' object has no attribute 'remove_handler'",
+                        eval::type_name(&Obj::Expr(p))
+                    ),
+                ),
+                None => not_ported("remove_handler for this predicate"),
+            }
         };
         match all.iter().position(|h| eval::py_eq(h, &handler)) {
             Some(i) => drop(all.remove(i)),
@@ -403,6 +413,12 @@ pub(super) fn attribute(c: &Rc<PyClass>, o: Option<&Obj>, name: &str) -> Option<
                 );
             }
             Obj::Method(Rc::new((handler, name.to_string())))
+        }
+        ("register_many", _) => {
+            let path = "sympy.assumptions.assume.Predicate__cls__register_many";
+            let f = library::python_object(path).expect("it is copied");
+            let class = Obj::Run(Rc::new(PyObj::Class(c.clone())));
+            Obj::Run(Rc::new(PyObj::Bound(f, class)))
         }
         ("name", Some(_)) => Obj::str(&c.name),
         ("is_reflexive" | "is_symmetric", _) if relation() => Obj::None,

@@ -121,7 +121,7 @@ pub(crate) const GTK: ObjectArea = ObjectArea {
         (path == "sympy.printing.gtk.print_gtk").then(|| {
             args.bind(["x", "start_viewer"], 1);
             // (importing lxml, which is not there)
-            not_ported("print_gtk, which needs lxml and mathmlviewer")
+            raise(ErrorKind::ModuleNotFoundError, "No module named 'lxml'")
         })
     },
     ..ObjectArea::NONE
