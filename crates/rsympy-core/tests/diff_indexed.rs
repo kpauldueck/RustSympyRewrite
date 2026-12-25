@@ -24,7 +24,7 @@ fn text(o: &Obj) -> String {
         Obj::None => "None".to_string(),
         Obj::Expr(e) => testing::encode(e),
         Obj::List(v) => format!("list({})", all(&v.borrow()).join(", ")),
-        Obj::Set(v) => format!("set({})", sorted(all(v))),
+        Obj::Set(v) => format!("set({})", sorted(all(&v.to_vec()))),
         Obj::Tuple(v) => format!("tuple({})", sorted(all(v))),
         Obj::Dict(d) => {
             let d = d.borrow();

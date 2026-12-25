@@ -481,7 +481,7 @@ pub(crate) fn result_variables(r: &Inst) -> Vec<Obj> {
 pub(crate) fn property(owner: &str, name: &str, o: &Rc<Inst>) -> Option<Obj> {
     Some(match (owner, name) {
         (VARIABLE, "name") => o.attr("_name"),
-        (ROUTINE, "variables") => Obj::Set(Rc::new(variables(o))),
+        (ROUTINE, "variables") => Obj::set(variables(o)),
         (ROUTINE, "result_variables") => Obj::list(result_variables(o)),
         _ => return None,
     })

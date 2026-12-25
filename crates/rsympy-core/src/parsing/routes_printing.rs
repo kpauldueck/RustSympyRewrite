@@ -407,8 +407,8 @@ pub(crate) fn py_from_obj(o: &P) -> Obj {
                 .map(|(k, v)| (py_from_obj(k), py_from_obj(v)))
                 .collect(),
         ))),
-        P::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
-        P::FrozenSet(v) => Obj::FrozenSet(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
+        P::Set(v) => Obj::set(v.iter().map(py_from_obj).collect()),
+        P::FrozenSet(v) => Obj::frozenset(v.iter().map(py_from_obj).collect()),
         P::Matrix(m) => super::matobj::wrap((**m).clone()),
         P::UndefFunction(u) => Obj::UndefFunction(u.clone()),
         P::Other(o) => o.clone(),
