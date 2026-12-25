@@ -145,6 +145,12 @@ pub(super) fn parse_expr(args: &mut Args) -> Obj {
     ];
     let [s, local, transformations, global, evaluate] = args.bind(names, 1);
     let mut ns = namespace(local, global);
+    if let (Some(Obj::Str(s)), None) = (&s, &transformations)
+        && evaluate.as_ref().is_none_or(Obj::truthy)
+        && let Some(v) = super::direct::evaluate(s, &mut ns, &super::STANDARD_TRANSFORMATIONS)
+    {
+        return v;
+    }
     let transformations = match transformations {
         None => named(&super::STANDARD_TRANSFORMATIONS),
         Some(t) if !t.truthy() => Obj::tuple(vec![]),

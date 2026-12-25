@@ -751,7 +751,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     }
     // the classes that have a method are those that have the attribute
-    let own = e.info().own.binary_search(&name).is_ok();
+    let own = e.info().own().has(name);
     Ok(match name {
         "rewrite" => match args.pos.as_slice() {
             [Obj::Entry(c)] if args.kw.is_empty() => {

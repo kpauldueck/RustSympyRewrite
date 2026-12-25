@@ -140,7 +140,7 @@ pub(crate) fn ask_handlers(name: &str, e: &Expr, assumptions: &Expr) -> Option<b
     if e.python().is_some() {
         not_ported("a handler of the old kind for a class of Python code");
     }
-    let line = crate::generated::CLASSES[e.cls() as usize].mro;
+    let line = crate::generated::CLASSES[e.cls() as usize].mro();
     let names = line.iter().filter_map(|path| path.rsplit('.').next());
     let names: Vec<&str> = names.collect();
     let (mut last, mut first): (Option<bool>, Option<bool>) = (None, None);

@@ -85,9 +85,8 @@ pub(super) fn rewrite(e: &Expr, target: &str, arg: &Expr) -> Option<Expr> {
     let o = reciprocal_of(e.cls(), e.arg(0));
     if o.is_Pow()
         && FUNCTION_INFO[C::Pow as usize]
-            .rewrites
-            .iter()
-            .any(|(t, _)| *t == target)
+            .rewrites()
+            .any(|(t, _)| t == target)
     {
         // cosh(asinh(x)) = sqrt(x**2 + 1)
         raise(

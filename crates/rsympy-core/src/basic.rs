@@ -116,9 +116,7 @@ fn isinstance_class(e: &Expr, c: C) -> bool {
         // ExpMeta.__instancecheck__
         return crate::functions::exponential::is_exp(e);
     }
-    crate::generated_function::FUNCTION_INFO[e.cls() as usize]
-        .supers
-        .contains(&c)
+    crate::generated_function::FUNCTION_INFO[e.cls() as usize].derives(c)
 }
 
 // ---------------------------------------------------------------------------

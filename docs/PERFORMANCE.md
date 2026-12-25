@@ -10,6 +10,7 @@ object, and gives up (`None`) where it cannot be sure.
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
 Use the release build on an idle machine. For a profile build with
@@ -26,6 +27,15 @@ subtree that need not run.
 - **Floats** (`rsympy_num::limbs`, used by `rsympy-mpf`). One product, sum or
   quotient of mantissas of up to 1,024 bits, rounded, on the stack.
   `mul_shr` does the same for fixed-point series.
+  Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
+  it was most of the time.
+- **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
+  up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
+  something does not fit.
+- **`evalf/rough.rs`**: SymPy evaluates every factor of a product twice, the
+  first time only to find zeros and infinities. A look in machine floats
+  replaces it where it is certain, and leaves the options as the evaluation
+  would (the precision a symbol is kept with decides later accuracies).
 - **Expressions** (`expr.rs`). A node holds one or two args itself; its size is
   asserted. Small integers are shared.
 - **`memo.rs`**: a small table of the last calls of constructors, `cancel`,
@@ -42,8 +52,20 @@ subtree that need not run.
   of SymPy, and their edges are worked out when somebody looks.
 - **`heurisch`**: the equations for hundreds of unknown coefficients are
   sparse rows, not polynomials in all of the unknowns.
-- **`parsing/quick.rs`**: reads plain expressions in one pass; everything else
-  goes to CPython's grammar.
+- **`parsing/direct.rs`**: the value of a plain formula in one pass over its
+  text. SymPy rewrites the text into Python code and runs that; this does at
+  once what the code would do. It looks through the whole text first and
+  leaves everything else to the long way: `parsing/transform.rs` rewrites, and
+  **`parsing/quick.rs`** makes the tree of plain code (the rest goes to
+  CPython's grammar).
+- **Tables** (`names.rs`, made by `oracle/pack.py`): a pointer in a constant
+  table costs memory that no two processes share, and time at every start,
+  because the system has to fill it in. So tables of names hold each text once
+  and numbers of texts.
+- **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
+  steps of `_det_bareiss` are done in the ring of the entries, or from the
+  minors of the first columns if there are many symbols. The one case where
+  SymPy leaves a fraction in an intermediate step is left to the plain way.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 
@@ -52,8 +74,19 @@ subtree that need not run.
   they differ. A program that can live with either of SymPy's answers calls
   `ctx::allow_any_set_order()` and saves the second time.
 
+## Start and memory of a program
+
+A process that has done nothing yet holds about 30 MB, nearly all of it the
+program itself, which the system can drop and read again. The tables that it
+has to fill in take 2.4 MB. A program (not a library that others load) can
+avoid even that: with `RUSTFLAGS=-Crelocation-model=static` it starts in 4.4 ms
+instead of 6.7 (9.1 before tables were packed).
+
 ## What to look out for
 
+- What every call of a function does costs more than any algorithm: a text
+  search in `python_object` once halved the speed of everything. After a merge
+  compare the times of a few hundred short lines (`RSYMPY_ASK_TIMES=1`).
 - A memo of a function that makes a `Dummy`, draws a random number or depends
   on a global setting changes answers. `memo::flags` lists the settings.
 - `python oracle/bench/heavy.py` and the random problems found the mistakes
