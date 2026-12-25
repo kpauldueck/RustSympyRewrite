@@ -58,12 +58,12 @@ fn replay(v: &Vector) -> Value {
             let class = dispatch::object(&format!("sympy.printing.{}", v.str(0)), true);
             let printer = dispatch::call(&class, vec![args[1].clone()], vec![]);
             let method = if op == "printer" { "doprint" } else { op };
-            to_value(&dispatch::method(
-                &printer,
-                method,
-                args[2..].to_vec(),
-                vec![],
-            ))
+            // (no name to assign to: some of the methods have no such argument)
+            let given = match &args[2..] {
+                [e, Obj::None] if op == "printer" => vec![e.clone()],
+                all => all.to_vec(),
+            };
+            to_value(&dispatch::method(&printer, method, given, vec![]))
         }
         _ => v.unknown_op(),
     }
