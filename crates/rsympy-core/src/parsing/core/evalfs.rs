@@ -74,6 +74,7 @@ fn options(o: Option<Obj>) -> Options {
         None | Some(Obj::None) => Options::default(),
         Some(Obj::Dict(d)) => {
             let (mut chop, mut maxprec, mut strict) = (Chop::No, None, false);
+            let mut subs = None;
             for (k, v) in d.borrow().iter() {
                 match (k, v) {
                     (Obj::Str(k), Obj::Bool(b)) if &**k == "chop" => {
@@ -81,6 +82,13 @@ fn options(o: Option<Obj>) -> Options {
                     }
                     (Obj::Str(k), Obj::Int(n)) if &**k == "maxprec" => maxprec = n.as_i64(),
                     (Obj::Str(k), v) if &**k == "strict" => strict = v.truthy(),
+                    (Obj::Str(k), Obj::Dict(d)) if &**k == "subs" => {
+                        let pair = |(k, v): &(Obj, Obj)| match (k, v) {
+                            (Obj::Expr(k), Obj::Expr(v)) => (k.clone(), v.clone()),
+                            _ => not_ported("these subs of evalf"),
+                        };
+                        subs = Some(d.borrow().iter().map(pair).collect());
+                    }
                     // (`verbose` is read nowhere)
                     (Obj::Str(k), _) if &**k == "verbose" => {}
                     _ => not_ported("these options of evalf"),
@@ -88,6 +96,9 @@ fn options(o: Option<Obj>) -> Options {
             }
             let mut options = Options::with_chop(chop);
             options.set_strict(strict);
+            if let Some(subs) = subs {
+                options.set_subs(subs);
+            }
             if let Some(n) = maxprec {
                 options.set_maxprec(n);
             }

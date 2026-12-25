@@ -197,6 +197,7 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        Obj::Entry(e) if e.target == "builtins.NotImplemented" => "NotImplemented".to_string(),
         // (a member of an Enum)
         Obj::Entry(e) if e.target.contains("TransitiveSubgroups.") => {
             e.target["sympy.combinatorics.galois.".len()..].to_string()

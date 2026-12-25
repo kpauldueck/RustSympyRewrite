@@ -22,8 +22,11 @@ import types
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/pyrun/generated_sources.py"
 
 HELPERS = {
+    "sympy.assumptions.lra_satask": "check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
+    "sympy.combinatorics.fp_groups": "xfp_group",
     "sympy.combinatorics.rewritingsystem": "RewritingSystem",
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
     "sympy.core.assumptions": "StdFactKB as_property",
@@ -31,6 +34,8 @@ HELPERS = {
     "sympy.core.expr": "ExprBuilder",
     "sympy.core.facts": "FactKB InconsistentAssumptions Prover TautologyDetected",
     "sympy.core.kind": "KindDispatcher",
+    "sympy.core.mul": "NC_Marker",
+    "sympy.core.multidimensional": "apply_on_element",
     "sympy.crypto.crypto": "NonInvertibleCipherWarning",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",

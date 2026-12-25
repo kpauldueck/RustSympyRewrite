@@ -383,6 +383,14 @@ pub fn import_from(module: &str, name: &str) -> Obj {
     })
 }
 
+/// The class or function at this path, as an import gives it.
+pub fn object_at(path: &str, is_class: bool) -> Obj {
+    (path.starts_with("sympy."))
+        .then(|| super::pyrun::library::python_object(path))
+        .flatten()
+        .unwrap_or_else(|| dispatch::object(path, is_class))
+}
+
 /// The names that `from module import *` gives.
 pub(super) fn star(module: &str) -> Vec<&'static str> {
     let Some(m) = table().get(module) else {

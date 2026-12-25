@@ -343,16 +343,26 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     if printers::is_function_class(c) {
         return Some(c.name.clone());
     }
-    // (the classes that this port keeps as Python code know their module)
-    let of_module = c.outer.kind == super::ScopeKind::Module
-        && c.source.is_none()
-        && c.outer.own("__name__").is_none();
+    if c.outer.kind != super::ScopeKind::Module {
+        return None;
+    }
+    // (the classes of `library` that do not know their module have an empty
+    // name for it)
+    let module = match c.outer.own("__name__") {
+        None if c.source.is_none() => "__main__".to_string(),
+        Some(Obj::Str(m)) if !m.is_empty() => m.to_string(),
+        _ => return None,
+    };
     let plain = (c.bases.iter()).all(|b| match b {
-        Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
+        Obj::Entry(e) => {
+            e.target.starts_with("builtins.")
+                || e.target.starts_with("collections.abc.")
+                || eval::basic_class(e).is_some()
+        }
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
-    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+    plain.then(|| format!("<class '{module}.{}'>", c.name))
 }
 
 /// The class object of a [`PyClass`].
@@ -597,6 +607,12 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if e.target == NOT_ITERABLE {
         return false;
+    }
+    if e.target == "collections.abc.MutableSet" {
+        return ["remove", "clear", "isdisjoint"].contains(&name);
+    }
+    if super::is_exception(&Obj::Entry(e)) {
+        return ["args", "add_note", "with_traceback"].contains(&name);
     }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),

@@ -33,6 +33,84 @@ def BM_elements(predicate, expr, assumptions):
     return all((ask(predicate(b), assumptions) for b in expr.blocks))
 def MS_elements(predicate, expr, assumptions):
     return ask(predicate(expr.parent), assumptions)
+#: sympy.assumptions.lra_satask
+from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
+from sympy.matrices.kind import MatrixKind as MatrixKind
+from sympy.assumptions.lra_satask import NumberKind
+from sympy.assumptions.lra_satask import Q
+from sympy.assumptions.lra_satask import S
+from sympy.logic.algorithms.lra_theory import UnhandledInput as UnhandledInput
+from sympy.assumptions.lra_satask import WHITE_LIST
+from sympy.assumptions.lra_satask import _preprocess
+from sympy.assumptions.lra_satask import extract_pred_from_old_assum
+from sympy.logic.inference import satisfiable as satisfiable
+def check_satisfiability(prop, _prop, factbase):
+    sat_true = factbase.copy()
+    sat_false = factbase.copy()
+    sat_true.add_from_cnf(prop)
+    sat_false.add_from_cnf(_prop)
+    all_pred, all_exprs = get_all_pred_and_expr_from_enc_cnf(sat_true)
+    for pred in all_pred:
+        if pred.function not in WHITE_LIST and pred.function != Q.ne:
+            raise UnhandledInput(f'LRASolver: {pred} is an unhandled predicate')
+    for expr in all_exprs:
+        if expr.kind == MatrixKind(NumberKind):
+            raise UnhandledInput(f'LRASolver: {expr} is of MatrixKind')
+        if expr == S.NaN:
+            raise UnhandledInput('LRASolver: nan')
+    for assm in extract_pred_from_old_assum(all_exprs):
+        n = len(sat_true.encoding)
+        if assm not in sat_true.encoding:
+            sat_true.encoding[assm] = n + 1
+        sat_true.data.append([sat_true.encoding[assm]])
+        n = len(sat_false.encoding)
+        if assm not in sat_false.encoding:
+            sat_false.encoding[assm] = n + 1
+        sat_false.data.append([sat_false.encoding[assm]])
+    sat_true = _preprocess(sat_true)
+    sat_false = _preprocess(sat_false)
+    can_be_true = satisfiable(sat_true, use_lra_theory=True) is not False
+    can_be_false = satisfiable(sat_false, use_lra_theory=True) is not False
+    if can_be_true and can_be_false:
+        return None
+    if can_be_true and (not can_be_false):
+        return True
+    if not can_be_true and can_be_false:
+        return False
+    if not can_be_true and (not can_be_false):
+        raise ValueError('Inconsistent assumptions')
+def get_all_pred_and_expr_from_enc_cnf(enc_cnf):
+    all_exprs = set()
+    all_pred = set()
+    for pred in enc_cnf.encoding.keys():
+        if isinstance(pred, AppliedPredicate):
+            all_pred.add(pred)
+            all_exprs.update(pred.arguments)
+    return (all_pred, all_exprs)
+#: sympy.assumptions.satask
+from sympy.logic.inference import satisfiable as satisfiable
+def check_satisfiability(prop, _prop, factbase):
+    sat_true = factbase.copy()
+    sat_false = factbase.copy()
+    sat_true.add_from_cnf(prop)
+    sat_false.add_from_cnf(_prop)
+    can_be_true = satisfiable(sat_true)
+    can_be_false = satisfiable(sat_false)
+    if can_be_true and can_be_false:
+        return None
+    if can_be_true and (not can_be_false):
+        return True
+    if not can_be_true and can_be_false:
+        return False
+    if not can_be_true and (not can_be_false):
+        raise ValueError('Inconsistent assumptions')
+#: sympy.combinatorics.fp_groups
+from sympy.combinatorics.fp_groups import FpGroup
+from sympy.utilities.decorator import public as public
+@public
+def xfp_group(fr_grp, relators=()):
+    _fp_group = FpGroup(fr_grp, relators)
+    return (_fp_group, _fp_group._generators)
 #: sympy.combinatorics.rewritingsystem
 from sympy.combinatorics.rewritingsystem_fsm import StateMachine as StateMachine
 from collections import deque as deque
@@ -700,6 +778,32 @@ class KindDispatcher:
             s = '\n'.join(amb_sigs)
             docs.append(s)
         return '\n\n'.join(docs)
+#: sympy.core.mul
+class NC_Marker:
+    is_Order = False
+    is_Mul = False
+    is_Number = False
+    is_Poly = False
+    is_commutative = False
+#: sympy.core.multidimensional
+def apply_on_element(f, args, kwargs, n):
+    if isinstance(n, int):
+        structure = args[n]
+        is_arg = True
+    elif isinstance(n, str):
+        structure = kwargs[n]
+        is_arg = False
+
+    def f_reduced(x):
+        if hasattr(x, '__iter__'):
+            return list(map(f_reduced, x))
+        else:
+            if is_arg:
+                args[n] = x
+            else:
+                kwargs[n] = x
+            return f(*args, **kwargs)
+    return list(map(f_reduced, structure))
 #: sympy.crypto.crypto
 import warnings as warnings
 class NonInvertibleCipherWarning(RuntimeWarning):

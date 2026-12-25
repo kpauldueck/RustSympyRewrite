@@ -2003,6 +2003,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
         return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
     }
+    // (Standard_Cartan.__init__ hides its method `series`)
+    if let Obj::Inst(i) = obj
+        && name == "series"
+        && let Some(v) = i.find(name)
+    {
+        return v;
+    }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
     }

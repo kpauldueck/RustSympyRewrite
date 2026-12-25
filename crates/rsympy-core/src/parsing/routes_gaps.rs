@@ -647,7 +647,8 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
         (C::And | C::Or, "make_args") => {
             let [e] = args.bind(["expr"], 1);
             let e = sympify_expr(&e.expect("required"));
-            set(crate::logic::boolalg::make_args(cls, &e))
+            let v = crate::logic::boolalg::make_args(cls, &e);
+            Obj::FrozenSet(std::rc::Rc::new(v.into_iter().map(expr).collect()))
         }
         (C::Add | C::Mul, "_combine_inverse") => {
             let [l, r] = args.bind(["lhs", "rhs"], 2);

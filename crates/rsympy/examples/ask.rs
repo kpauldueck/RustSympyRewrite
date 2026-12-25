@@ -24,7 +24,7 @@ use std::time::Duration;
 
 use rsympy::core::error::SympyError;
 use rsympy::core::parsing::pyrun::Session;
-use rsympy::core::parsing::{Obj, dispatch, import_from, instance, namespace};
+use rsympy::core::parsing::{Obj, import_from, instance, namespace, object_at};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
@@ -128,7 +128,7 @@ fn import(line: &str) -> (&str, Obj) {
             None => namespace::default_global_obj(path).expect("a name of sympy"),
             Some((module, name)) => import_from(&format!("sympy.{module}"), name),
         },
-        kind => dispatch::object(path, kind == "class"),
+        kind => object_at(path, kind == "class"),
     };
     (name, object)
 }

@@ -119,7 +119,7 @@ use crate::py::PyDict;
 
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
-pub use modules::import_from;
+pub use modules::{import_from, object_at};
 pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
 pub(crate) use routes_polyoptions::options_items;

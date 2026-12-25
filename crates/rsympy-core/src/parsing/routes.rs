@@ -372,6 +372,16 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 function
             } else if e.target == "sympy.core.function.UndefinedFunction" {
                 matches!(o, Obj::UndefFunction(_))
+            } else if let Some(base) = match e.target {
+                "sympy.core.kind.KindMeta" => Some("sympy.core.kind.Kind"),
+                // (with_metaclass(ExpMeta) of exp alone)
+                "sympy.functions.elementary.exponential.ExpMeta" => {
+                    Some("sympy.functions.elementary.exponential.exp")
+                }
+                _ => None,
+            } {
+                let Obj::Entry(f) = o else { return false };
+                f.target == base || class_mro(f.target).is_some_and(|m| m.contains(&base))
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
             } else {

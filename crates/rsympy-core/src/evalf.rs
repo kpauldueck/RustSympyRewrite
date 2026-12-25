@@ -186,6 +186,11 @@ impl Options {
         self.strict = strict;
     }
 
+    /// `options['subs'] = {...}`.
+    pub(crate) fn set_subs(&mut self, subs: Vec<(Expr, Expr)>) {
+        self.subs = Some(subs.into_iter().collect());
+    }
+
     pub(crate) fn given_maxprec(&self) -> Option<i64> {
         self.maxprec
     }
