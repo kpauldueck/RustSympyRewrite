@@ -5,7 +5,7 @@
 use std::any::Any;
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
@@ -13,10 +13,13 @@ use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 9] = [
+const MODULES: [&str; 11] = [
+    "gc",
     "inspect",
+    "linecache",
     "os",
     "os.path",
     "pathlib",
@@ -72,6 +75,7 @@ impl PyObject for Module {
                 _ => Obj::Py(Rc::new(Terminal)),
             },
             ("sys", name) => not_ported(format!("sys.{name}")),
+            ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
@@ -92,6 +96,88 @@ impl PyObject for Module {
 thread_local! {
     /// What `sys.stdout` was set to.
     static STDOUT: RefCell<Option<Obj>> = const { RefCell::new(None) };
+}
+
+/// How many functions lambdify has made, and those that may still be in use.
+type Lambdified = (usize, Vec<(usize, Weak<Function>)>);
+
+thread_local! {
+    /// The functions that `lambdify` made, each with its number.
+    static LAMBDIFIED: RefCell<Lambdified> =
+        const { RefCell::new((0, Vec::new())) };
+}
+
+/// Notes a function that `lambdify` made. (SymPy numbers them in the order
+/// that they are made in, and takes one out of `linecache.cache` when it is
+/// collected.)
+pub(in crate::parsing) fn note_lambdified(f: &Rc<Function>) {
+    LAMBDIFIED.with_borrow_mut(|(made, alive)| {
+        *made += 1;
+        alive.retain(|(_, f)| f.strong_count() > 0);
+        alive.push((*made, Rc::downgrade(f)));
+    });
+}
+
+/// The file that `lambdify` gives a function it makes.
+fn lambdified_name(number: usize) -> String {
+    format!("<lambdifygenerated-{number}>")
+}
+
+/// `linecache.cache`, of which only the functions of `lambdify` are known.
+struct LineCache;
+
+impl LineCache {
+    fn find(item: &Obj) -> Option<Rc<Function>> {
+        let Obj::Str(name) = item else {
+            not_ported("a key of linecache.cache that is no string")
+        };
+        if !name.starts_with("<lambdifygenerated-") {
+            not_ported("another file in linecache.cache");
+        }
+        LAMBDIFIED.with_borrow(|(_, alive)| {
+            let found = alive.iter().find(|(n, _)| lambdified_name(*n) == **name);
+            found.and_then(|(_, f)| f.upgrade())
+        })
+    }
+}
+
+impl PyObject for LineCache {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of linecache.cache")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing linecache.cache")
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        Some(LineCache::find(item).is_some())
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        let Some(f) = LineCache::find(idx) else {
+            raise(
+                ErrorKind::KeyError,
+                crate::py::repr_str(&text(Some(idx.clone()))),
+            )
+        };
+        let source = f.source.as_ref().expect("lambdify gave it one");
+        let lines = source.split_inclusive('\n').map(Obj::str).collect();
+        Obj::tuple(vec![
+            Obj::Int((source.chars().count() as i64).into()),
+            Obj::None,
+            Obj::list(lines),
+            idx.clone(),
+        ])
+    }
 }
 
 /// The `sys.stdout` that Python starts with.
@@ -155,6 +241,7 @@ pub(in crate::parsing) fn write_out(text: &str) -> bool {
 /// Forgets it.
 pub(in crate::parsing) fn reset() {
     STDOUT.set(None);
+    LAMBDIFIED.take();
 }
 
 /// `TmpFileManager.name`.
@@ -351,6 +438,21 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return path_function(name, &mut args).ok_or(args);
     }
     Ok(match target {
+        // (how many objects it found is Python's own matter)
+        "gc.collect" => crate::parsing::members::unknown("gc.collect()"),
+        "inspect.getsourcefile" => match args.pos.as_slice() {
+            [Obj::Lambda(f)] => {
+                let number = LAMBDIFIED.with_borrow(|(_, alive)| {
+                    let found = (alive.iter()).find(|(_, g)| g.as_ptr() == Rc::as_ptr(f));
+                    found.map(|(n, _)| *n)
+                });
+                match number {
+                    Some(n) => Obj::str(&lambdified_name(n)),
+                    None => return Err(args),
+                }
+            }
+            _ => return Err(args),
+        },
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);

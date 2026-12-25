@@ -282,6 +282,11 @@ fn held(class: Obj, name: &str) -> Obj {
     Obj::Py(Rc::new(Held { class, name }))
 }
 
+/// A value of which only this is known: it is no function.
+pub(super) fn unknown(what: &str) -> Obj {
+    held(Obj::None, what)
+}
+
 /// Whether nothing is known of the object but that it cannot be called.
 pub(super) fn is_held(o: &Obj) -> bool {
     matches!(o, Obj::Py(p) if p.as_any().is::<Held>())

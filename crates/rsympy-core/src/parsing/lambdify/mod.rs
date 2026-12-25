@@ -534,6 +534,7 @@ fn lambdify(mut args: Args) -> Obj {
         imp_mod_lines.join("\n")
     );
     func.set_attribute("__doc__", Obj::str(&doc));
+    super::core::stdlib::note_lambdified(&func);
     Obj::Lambda(func)
 }
 
