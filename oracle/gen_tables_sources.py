@@ -28,7 +28,8 @@ HELPERS = {
     "sympy.assumptions.assume": "assuming",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
-    "sympy.assumptions.lra_satask": "WHITE_LIST _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.lra_satask":
+        "WHITE_LIST _pred_to_binrel _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.wrapper": "make_eval_method",
     "sympy.combinatorics.fp_groups": "vfp_group xfp_group",
@@ -51,6 +52,7 @@ HELPERS = {
     "sympy.integrals.intpoly": "plot_polynomial",
     "sympy.integrals.laplace": "DEBUG_WRAP",
     "sympy.integrals.manualintegrate": "multiplexer rewriter uncurry",
+    "sympy.interactive.traversal": "interactive_traversal",
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.common": "_matrixify",
@@ -66,7 +68,7 @@ HELPERS = {
     "sympy.physics.quantum.matrixutils":
         "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
     "sympy.physics.quantum.qasm": "read_qasm_file",
-    "sympy.physics.quantum.shor": "shor",
+    "sympy.physics.quantum.shor": "period_find shor",
     "sympy.physics.secondquant": "KeyPrinter",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
@@ -176,18 +178,22 @@ PARTS = {
     "sympy.polys.polyerrors": "BasePolynomialError.new",
     "sympy.polys.rings": "PolyElement.new PolyElement.str",
     "sympy.series.sequences": "SeqAdd.reduce SeqFormula._add SeqFormula._mul SeqMul.reduce SeqPer._add SeqPer._mul",
-    "sympy.sets.sets": "Complement.reduce SymmetricDifference.reduce",
+    "sympy.sets.sets": "Complement.reduce Interval.to_mpi SymmetricDifference.reduce",
     "sympy.simplify.hyperexpand": "MeijerFormulaCollection.lookup_origin",
     "sympy.solvers.ode.single":
-        "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
+        "AlmostLinear._wilds Bernoulli._wilds FirstExact._wilds FirstLinear._wilds "
+        "HomogeneousCoeffSubsDepDivIndep._wilds HomogeneousCoeffSubsIndepDivDep._wilds LinearCoefficients._wilds "
+        "Liouville._wilds RationalRiccati._wilds RiccatiSpecial._wilds SecondNonlinearAutonomousConserved._wilds "
+        "Separable._wilds SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds "
+        "SinglePatternODESolver.wilds_match",
     "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
     "sympy.stats.crv":
         "ContinuousPSpace.compute_cdf ContinuousPSpace.compute_characteristic_function "
         "ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function "
         "ContinuousPSpace.compute_quantile",
     "sympy.stats.drv": "DiscretePSpace.eval_prob",
-    "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items",
-    "sympy.stats.joint_rv": "MarginalDistribution.compute_pdf",
+    "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items SingleFinitePSpace._density",
+    "sympy.stats.joint_rv": "JointDistribution.domain MarginalDistribution.compute_pdf",
     "sympy.stats.joint_rv_types": "GeneralizedMultivariateLogGammaDistribution.check",
     "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",
     "sympy.stats.rv": "ConditionalDomain.as_boolean PSpace.sample",
@@ -202,7 +208,10 @@ PARTS = {
 
 # The only methods taken from a large class.
 METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in (
-    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus")}
+    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus",
+    "dup_gf_sqf_list", "dup_gf_sqf_part", "dup_inner_isolate_negative_roots", "dup_inner_isolate_positive_roots",
+    "dup_inner_isolate_real_roots", "dup_inner_refine_real_root", "dup_outer_refine_real_root",
+    "dup_step_refine_real_root")}
 
 
 class Bare(ast.NodeTransformer):

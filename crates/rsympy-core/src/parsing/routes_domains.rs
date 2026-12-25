@@ -156,6 +156,27 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::tuple(vec![Obj::Ring(r), gens])
         }
         "sympy.polys.rings.PolyRing" => Obj::Ring(ring_args(args)),
+        // PolyElement.__init__: the very coefficients that it gets
+        "sympy.polys.rings.PolyElement" => {
+            let [ring, init] = args.bind(["ring", "init"], 2);
+            let (Some(Obj::Ring(r)), Some(init)) = (ring, init) else {
+                not_ported("a PolyElement of another ring");
+            };
+            let dict = super::dispatch::object("builtins.dict", true);
+            let init = super::dispatch::call(&dict, vec![init], vec![]);
+            let Obj::Dict(d) = &init else {
+                unreachable!("dict() makes a dict")
+            };
+            let own = |c: &Obj| match c {
+                Obj::Elem(e) => e.0 == r.domain,
+                Obj::Int(_) => r.domain.is_zz(),
+                _ => false,
+            };
+            if !d.borrow().iter().all(|(_, c)| own(c) && c.truthy()) {
+                not_ported("a PolyElement with other coefficients than its domain's");
+            }
+            super::dispatch::method(&Obj::Ring(r), "from_dict", vec![init.clone()], vec![])
+        }
         "sympy.polys.fields.field" => {
             let r = ring_args(args);
             let gens = field_gens(&r);

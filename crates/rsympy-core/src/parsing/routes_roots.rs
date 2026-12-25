@@ -1272,7 +1272,16 @@ fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
     let source = name.starts_with("gf_")
         || name.starts_with("dmp_gf_")
-        || matches!(name, "to_gf_dense" | "from_gf_dense" | "dup_zz_zassenhaus");
+        || name.starts_with("dup_gf_")
+        || name.starts_with("dup_inner_")
+        || matches!(
+            name,
+            "to_gf_dense"
+                | "from_gf_dense"
+                | "dup_zz_zassenhaus"
+                | "dup_outer_refine_real_root"
+                | "dup_step_refine_real_root"
+        );
     match class {
         Some(class) if source => {
             let f = super::dispatch::attribute(&class, name);

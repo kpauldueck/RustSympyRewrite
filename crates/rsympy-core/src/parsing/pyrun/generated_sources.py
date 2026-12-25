@@ -362,8 +362,8 @@ from sympy.assumptions.lra_satask import NumberKind
 from sympy.assumptions.lra_satask import Q
 from sympy.assumptions.lra_satask import S
 from sympy.logic.algorithms.lra_theory import UnhandledInput as UnhandledInput
-from sympy.assumptions.lra_satask import _pred_to_binrel
 from sympy.assumptions.lra_satask import extract_pred_from_old_assum
+from sympy.assumptions.lra_satask import pred_to_pos_neg_zero
 from sympy.logic.inference import satisfiable as satisfiable
 WHITE_LIST = ALLOWED_PRED | {Q.positive, Q.negative, Q.zero, Q.nonzero, Q.nonpositive, Q.nonnegative, Q.extended_positive, Q.extended_negative, Q.extended_nonpositive, Q.extended_negative, Q.extended_nonzero, Q.negative_infinite, Q.positive_infinite}
 def check_satisfiability(prop, _prop, factbase):
@@ -457,6 +457,27 @@ def _preprocess(enc_cnf):
     assert len(new_encoding) >= cur_enc - 1
     enc_cnf = EncodedCNF(new_data, new_encoding)
     return enc_cnf
+def _pred_to_binrel(pred):
+    if not isinstance(pred, AppliedPredicate):
+        return pred
+    if pred.function in pred_to_pos_neg_zero:
+        f = pred_to_pos_neg_zero[pred.function]
+        if f is False:
+            return False
+        pred = f(pred.arguments[0])
+    if pred.function == Q.positive:
+        pred = Q.gt(pred.arguments[0], 0)
+    elif pred.function == Q.negative:
+        pred = Q.lt(pred.arguments[0], 0)
+    elif pred.function == Q.zero:
+        pred = Q.eq(pred.arguments[0], 0)
+    elif pred.function == Q.nonpositive:
+        pred = Q.le(pred.arguments[0], 0)
+    elif pred.function == Q.nonnegative:
+        pred = Q.ge(pred.arguments[0], 0)
+    elif pred.function == Q.nonzero:
+        pred = Q.ne(pred.arguments[0], 0)
+    return pred
 def get_all_pred_and_expr_from_enc_cnf(enc_cnf):
     all_exprs = set()
     all_pred = set()
@@ -1570,6 +1591,86 @@ def DifferentialExtension__reset(self):
     self.backsubs = []
     self.Tfuncs = []
     self.newf = self.f
+#: sympy.interactive.traversal
+from sympy.core.basic import Basic as Basic
+from sympy.printing.pretty.pretty import pretty_print as pprint
+import random as random
+def interactive_traversal(expr):
+    RED, BRED = ('\x1b[0;31m', '\x1b[1;31m')
+    GREEN, BGREEN = ('\x1b[0;32m', '\x1b[1;32m')
+    YELLOW, BYELLOW = ('\x1b[0;33m', '\x1b[1;33m')
+    BLUE, BBLUE = ('\x1b[0;34m', '\x1b[1;34m')
+    MAGENTA, BMAGENTA = ('\x1b[0;35m', '\x1b[1;35m')
+    CYAN, BCYAN = ('\x1b[0;36m', '\x1b[1;36m')
+    END = '\x1b[0m'
+
+    def cprint(*args):
+        print(''.join(map(str, args)) + END)
+
+    def _interactive_traversal(expr, stage):
+        if stage > 0:
+            print()
+        cprint('Current expression (stage ', BYELLOW, stage, END, '):')
+        print(BCYAN)
+        pprint(expr)
+        print(END)
+        if isinstance(expr, Basic):
+            if expr.is_Add:
+                args = expr.as_ordered_terms()
+            elif expr.is_Mul:
+                args = expr.as_ordered_factors()
+            else:
+                args = expr.args
+        elif hasattr(expr, '__iter__'):
+            args = list(expr)
+        else:
+            return expr
+        n_args = len(args)
+        if not n_args:
+            return expr
+        for i, arg in enumerate(args):
+            cprint(GREEN, '[', BGREEN, i, GREEN, '] ', BLUE, type(arg), END)
+            pprint(arg)
+            print()
+        if n_args == 1:
+            choices = '0'
+        else:
+            choices = '0-%d' % (n_args - 1)
+        try:
+            choice = input('Your choice [%s,f,l,r,d,?]: ' % choices)
+        except EOFError:
+            result = expr
+            print()
+        else:
+            if choice == '?':
+                cprint(RED, '%s - select subexpression with the given index' % choices)
+                cprint(RED, 'f - select the first subexpression')
+                cprint(RED, 'l - select the last subexpression')
+                cprint(RED, 'r - select a random subexpression')
+                cprint(RED, 'd - done\n')
+                result = _interactive_traversal(expr, stage)
+            elif choice in ('d', ''):
+                result = expr
+            elif choice == 'f':
+                result = _interactive_traversal(args[0], stage + 1)
+            elif choice == 'l':
+                result = _interactive_traversal(args[-1], stage + 1)
+            elif choice == 'r':
+                result = _interactive_traversal(random.choice(args), stage + 1)
+            else:
+                try:
+                    choice = int(choice)
+                except ValueError:
+                    cprint(BRED, 'Choice must be a number in %s range\n' % choices)
+                    result = _interactive_traversal(expr, stage)
+                else:
+                    if choice < 0 or choice >= n_args:
+                        cprint(BRED, 'Choice must be in %s range\n' % choices)
+                        result = _interactive_traversal(expr, stage)
+                    else:
+                        result = _interactive_traversal(args[choice], stage + 1)
+        return result
+    return _interactive_traversal(expr, 0)
 #: sympy.logic.algorithms.lra_theory
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.core.symbol import Dummy as Dummy
@@ -2398,9 +2499,20 @@ from sympy.physics.quantum.qasm import Qasm
 def read_qasm_file(filename):
     return Qasm(*open(filename).readlines())
 #: sympy.physics.quantum.shor
+from sympy.physics.quantum.shor import CMod
+from sympy.core.mul import Mul as Mul
+from sympy.physics.quantum.shor import OrderFindingException
+from sympy.physics.quantum.qft import QFT as QFT
+from sympy.physics.quantum.qubit import Qubit as Qubit
+from sympy.physics.quantum.shor import getr
 from sympy.physics.quantum.shor import igcd
-from sympy.physics.quantum.shor import period_find
+from sympy.functions.elementary.exponential import log as log
+import math as math
+from sympy.physics.quantum.qubit import measure_partial_oneshot as measure_partial_oneshot
+from sympy.physics.quantum.qapply import qapply as qapply
 import random as random
+from sympy.functions.elementary.miscellaneous import sqrt as sqrt
+from sympy.utilities.iterables import variations as variations
 def shor(N):
     a = random.randrange(N - 2) + 2
     if igcd(N, a) != 1:
@@ -2410,6 +2522,38 @@ def shor(N):
         shor(N)
     answer = (igcd(a ** (r / 2) - 1, N), igcd(a ** (r / 2) + 1, N))
     return answer
+def period_find(a, N):
+    epsilon = 0.5
+    t = int(2 * math.ceil(log(N, 2)))
+    start = [0 for x in range(t)]
+    factor = 1 / sqrt(2 ** t)
+    qubits = 0
+    for arr in variations(range(2), t, repetition=True):
+        qbitArray = list(arr) + start
+        qubits = qubits + Qubit(*qbitArray)
+    circuit = (factor * qubits).expand()
+    circuit = CMod(t, a, N) * circuit
+    circuit = qapply(circuit)
+    for i in range(t):
+        circuit = measure_partial_oneshot(circuit, i)
+    circuit = qapply(QFT(t, t * 2).decompose() * circuit, floatingPoint=True)
+    for i in range(t):
+        circuit = measure_partial_oneshot(circuit, i + t)
+    if isinstance(circuit, Qubit):
+        register = circuit
+    elif isinstance(circuit, Mul):
+        register = circuit.args[-1]
+    else:
+        register = circuit.args[-1].args[-1]
+    n = 1
+    answer = 0
+    for i in range(len(register) / 2):
+        answer += n * register[i + t]
+        n = n << 1
+    if answer == 0:
+        raise OrderFindingException('Order finder returned 0. Happens with chance %f' % epsilon)
+    g = getr(answer, 2 ** t, N)
+    return g
 #: sympy.physics.secondquant
 from sympy.printing.str import StrPrinter as StrPrinter
 class KeyPrinter(StrPrinter):
@@ -2430,6 +2574,14 @@ from sympy.polys.factortools import dmp_gf_factor as dmp_gf_factor
 from sympy.polys.sqfreetools import dmp_gf_sqf_list as dmp_gf_sqf_list
 from sympy.polys.sqfreetools import dmp_gf_sqf_part as dmp_gf_sqf_part
 from sympy.polys.densebasic import dmp_to_dict as dmp_to_dict
+from sympy.polys.sqfreetools import dup_gf_sqf_list as dup_gf_sqf_list
+from sympy.polys.sqfreetools import dup_gf_sqf_part as dup_gf_sqf_part
+from sympy.polys.rootisolation import dup_inner_isolate_negative_roots as dup_inner_isolate_negative_roots
+from sympy.polys.rootisolation import dup_inner_isolate_positive_roots as dup_inner_isolate_positive_roots
+from sympy.polys.rootisolation import dup_inner_isolate_real_roots as dup_inner_isolate_real_roots
+from sympy.polys.rootisolation import dup_inner_refine_real_root as dup_inner_refine_real_root
+from sympy.polys.rootisolation import dup_outer_refine_real_root as dup_outer_refine_real_root
+from sympy.polys.rootisolation import dup_step_refine_real_root as dup_step_refine_real_root
 from sympy.polys.factortools import dup_zz_zassenhaus as dup_zz_zassenhaus
 from sympy.polys.galoistools import gf_LC as gf_LC
 from sympy.polys.galoistools import gf_Qmatrix as gf_Qmatrix
@@ -2497,12 +2649,37 @@ class IPolys:
         coeff, factors = dmp_gf_factor(self.to_dense(f), self.ngens - 1, self.domain)
         return (coeff, [(self.from_dense(g), k) for g, k in factors])
 
+    def dup_gf_sqf_part(self, f):
+        return self.from_dense(dup_gf_sqf_part(self.to_dense(f), self.domain))
+
     def dmp_gf_sqf_part(self, f):
         return self.from_dense(dmp_gf_sqf_part(self.to_dense(f), self.domain))
+
+    def dup_gf_sqf_list(self, f, all=False):
+        coeff, factors = dup_gf_sqf_list(self.to_dense(f), self.domain, all=all)
+        return (coeff, [(self.from_dense(g), k) for g, k in factors])
 
     def dmp_gf_sqf_list(self, f, all=False):
         coeff, factors = dmp_gf_sqf_list(self.to_dense(f), self.ngens - 1, self.domain, all=all)
         return (coeff, [(self.from_dense(g), k) for g, k in factors])
+
+    def dup_step_refine_real_root(self, f, M, fast=False):
+        return dup_step_refine_real_root(self.to_dense(f), M, self.domain, fast=fast)
+
+    def dup_inner_refine_real_root(self, f, M, eps=None, steps=None, disjoint=None, fast=False, mobius=False):
+        return dup_inner_refine_real_root(self.to_dense(f), M, self.domain, eps=eps, steps=steps, disjoint=disjoint, fast=fast, mobius=mobius)
+
+    def dup_outer_refine_real_root(self, f, s, t, eps=None, steps=None, disjoint=None, fast=False):
+        return dup_outer_refine_real_root(self.to_dense(f), s, t, self.domain, eps=eps, steps=steps, disjoint=disjoint, fast=fast)
+
+    def dup_inner_isolate_real_roots(self, f, eps=None, fast=False):
+        return dup_inner_isolate_real_roots(self.to_dense(f), self.domain, eps=eps, fast=fast)
+
+    def dup_inner_isolate_positive_roots(self, f, eps=None, inf=None, sup=None, fast=False, mobius=False):
+        return dup_inner_isolate_positive_roots(self.to_dense(f), self.domain, eps=eps, inf=inf, sup=sup, fast=fast, mobius=mobius)
+
+    def dup_inner_isolate_negative_roots(self, f, inf=None, sup=None, eps=None, fast=False, mobius=False):
+        return dup_inner_isolate_negative_roots(self.to_dense(f), self.domain, inf=inf, sup=sup, eps=eps, fast=fast, mobius=mobius)
 
     def to_gf_dense(self, element):
         return gf_strip([self.domain.dom.convert(c, self.domain) for c in self.wrap(element).to_dense()])
@@ -4148,6 +4325,8 @@ from sympy.sets.sets import SymmetricDifference
 from sympy.sets.sets import Union
 from sympy.functions.elementary.exponential import exp as exp
 from sympy.functions.elementary.exponential import log as log
+from mpmath import mpf as mpf
+from sympy.sets.sets import mpi
 def is_function_invertible_in_set(func, setv):
     if func in (exp, log):
         return True
@@ -4166,6 +4345,8 @@ def Complement__static__reduce(A, B):
         return result
     else:
         return Complement(A, B, evaluate=False)
+def Interval__to_mpi(self, prec=53):
+    return mpi(mpf(self.start._eval_evalf(prec)), mpf(self.end._eval_evalf(prec)))
 def SymmetricDifference__static__reduce(A, B):
     result = B._symmetric_difference(A)
     if result is not None:
@@ -4842,7 +5023,60 @@ def compute_m_ybar(x, poles, choice, N):
 from sympy.core.function import Function as Function
 from sympy.solvers.ode.single import S
 from sympy.core.symbol import Symbol as Symbol
+from sympy.core.symbol import Wild as Wild
 from sympy.utilities.iterables import numbered_symbols as numbered_symbols
+def AlmostLinear___wilds(self, f, x, order):
+    P = Wild('P', exclude=[f(x).diff(x)])
+    Q = Wild('Q', exclude=[f(x).diff(x)])
+    return (P, Q)
+def Bernoulli___wilds(self, f, x, order):
+    P = Wild('P', exclude=[f(x)])
+    Q = Wild('Q', exclude=[f(x)])
+    n = Wild('n', exclude=[x, f(x), f(x).diff(x)])
+    return (P, Q, n)
+def FirstExact___wilds(self, f, x, order):
+    P = Wild('P', exclude=[f(x).diff(x)])
+    Q = Wild('Q', exclude=[f(x).diff(x)])
+    return (P, Q)
+def FirstLinear___wilds(self, f, x, order):
+    P = Wild('P', exclude=[f(x)])
+    Q = Wild('Q', exclude=[f(x), f(x).diff(x)])
+    return (P, Q)
+def HomogeneousCoeffSubsDepDivIndep___wilds(self, f, x, order):
+    d = Wild('d', exclude=[f(x).diff(x), f(x).diff(x, 2)])
+    e = Wild('e', exclude=[f(x).diff(x)])
+    return (d, e)
+def HomogeneousCoeffSubsIndepDivDep___wilds(self, f, x, order):
+    d = Wild('d', exclude=[f(x).diff(x), f(x).diff(x, 2)])
+    e = Wild('e', exclude=[f(x).diff(x)])
+    return (d, e)
+def LinearCoefficients___wilds(self, f, x, order):
+    d = Wild('d', exclude=[f(x).diff(x), f(x).diff(x, 2)])
+    e = Wild('e', exclude=[f(x).diff(x)])
+    return (d, e)
+def Liouville___wilds(self, f, x, order):
+    d = Wild('d', exclude=[f(x).diff(x), f(x).diff(x, 2)])
+    e = Wild('e', exclude=[f(x).diff(x)])
+    k = Wild('k', exclude=[f(x).diff(x)])
+    return (d, e, k)
+def RationalRiccati___wilds(self, f, x, order):
+    b0 = Wild('b0', exclude=[f(x), f(x).diff(x)])
+    b1 = Wild('b1', exclude=[f(x), f(x).diff(x)])
+    b2 = Wild('b2', exclude=[f(x), f(x).diff(x)])
+    return (b0, b1, b2)
+def RiccatiSpecial___wilds(self, f, x, order):
+    a = Wild('a', exclude=[x, f(x), f(x).diff(x), 0])
+    b = Wild('b', exclude=[x, f(x), f(x).diff(x), 0])
+    c = Wild('c', exclude=[x, f(x), f(x).diff(x)])
+    d = Wild('d', exclude=[x, f(x), f(x).diff(x)])
+    return (a, b, c, d)
+def SecondNonlinearAutonomousConserved___wilds(self, f, x, order):
+    fy = Wild('fy', exclude=[0, f(x).diff(x), f(x).diff(x, 2)])
+    return (fy,)
+def Separable___wilds(self, f, x, order):
+    d = Wild('d', exclude=[f(x).diff(x), f(x).diff(x, 2)])
+    e = Wild('e', exclude=[f(x).diff(x)])
+    return (d, e)
 def SingleODEProblem__iter_numbered_constants(self, start=1, prefix='C'):
     atom_set = self.eq.free_symbols
     func_set = self.eq.atoms(Function)
@@ -4947,8 +5181,13 @@ def FinitePSpace__prob_of(self, elem):
     return density.get(tuple(elem)[0][1], S.Zero)
 def SingleFiniteDistribution__items(self):
     return self.dict.items
+def SingleFinitePSpace___density(self):
+    return {FiniteSet((self.symbol, val)): prob for val, prob in self.distribution.dict.items()}
 #: sympy.stats.joint_rv
+from sympy.stats.rv import ProductDomain as ProductDomain
 from sympy.stats.rv import RandomSymbol as RandomSymbol
+def JointDistribution__domain(self):
+    return ProductDomain(self.symbols)
 def MarginalDistribution__compute_pdf(self, expr, rvs):
     for rv in rvs:
         lpdf = 1

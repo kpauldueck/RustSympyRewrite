@@ -5,7 +5,7 @@ use rsympy_num::Rational;
 use rsympy_poly::rootisolation::{self as iso, Exclude, Isolate, Refine};
 use rsympy_poly::{Dom, El};
 
-use super::eval::{Args, type_error};
+use super::eval::{Args, py_eq, type_error};
 use super::polyobj::elem;
 use super::pyobj::Obj;
 use super::routes::{flag, given};
@@ -173,7 +173,12 @@ pub(super) fn call(name: &str, f: &[El], k: &Dom, mut args: Args) -> Obj {
                 disjoint: quotient(disjoint),
                 fast: flag(fast, false),
             };
-            let [s, t] = [s, t].map(|x| ratio(&x.expect("required")));
+            let [s, t] = [s, t].map(|x| x.expect("required"));
+            // (the very numbers that it was given)
+            if (k.is_qq() || k.is_zz()) && py_eq(&s, &t) {
+                return Obj::tuple(vec![s, t]);
+            }
+            let [s, t] = [s, t].map(|x| ratio(&x));
             mpq_pair(&iso::dup_refine_real_root(f, &s, &t, k, &o))
         }
         "dup_isolate_real_roots_sqf" | "dup_isolate_all_roots_sqf" => {

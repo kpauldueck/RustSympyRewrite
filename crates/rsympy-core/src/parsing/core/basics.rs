@@ -17,6 +17,7 @@ use crate::traversal::{self, Keys};
 use super::super::dispatch;
 use super::super::eval::{Args, basic_class, py_eq, sympify, type_error, type_name};
 use super::super::instance::Inst;
+use super::super::members;
 use super::super::namespace::NsKind;
 use super::super::pyobj::Obj;
 use super::super::routes::{basic, exprs, given, string};
@@ -140,7 +141,15 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "builtins.repr" if matches!(args.pos.as_slice(), [Obj::Entry(e)] if e.target == "object:SingletonRegistry") => {
             Obj::str("S")
         }
+        "itertools.chain.from_iterable" => {
+            let [parts] = args.bind(["iterable"], 1);
+            let parts = dispatch::iterate(&parts.expect("required"));
+            Obj::iter(parts.into_iter().flat_map(|p| dispatch::iterate(&p)))
+        }
         "builtins.type" => match args.pos.as_slice() {
+            [k @ Obj::Kind(_)] if let Some(class) = members::path_of(k) => {
+                dispatch::object(&class, true)
+            }
             [Obj::UndefFunction(_)] => {
                 dispatch::object("sympy.core.function.UndefinedFunction", true)
             }

@@ -1401,6 +1401,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.ntheory.generate.Sieve" => super::core::sieve::text(i),
+        Obj::Inst(i) if i.path() == "sympy.combinatorics.perm_groups.Coset" => {
+            crate::printing::obj_from_py(o).py_str()
+        }
         // _WildAbstract.__str__
         Obj::Inst(i)
             if i.path()

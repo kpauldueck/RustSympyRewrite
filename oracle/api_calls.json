@@ -4956,7 +4956,7 @@
 "class sympy.core.kind.KindDispatcher as KindDispatcher\nsympy core.kind.NumberKind as NumberKind\ndo k = KindDispatcher('k', commutative=True)\ndo k.register(NumberKind.__class__, NumberKind.__class__)(lambda p, q: p)\nk.dispatch_kinds(frozenset([NumberKind]))"
 ],
 "sympy.core.kind.KindDispatcher.register": [
-"class sympy.core.kind.KindDispatcher as KindDispatcher\nsympy core.kind.NumberKind as NumberKind\nsympy core.kind.BooleanKind as BooleanKind\ndo k = KindDispatcher('f', commutative=True)\ndo k.register(NumberKind.__class__, BooleanKind.__class__)(lambda p, q: q)\nk(NumberKind, BooleanKind)"
+"class sympy.core.kind.KindDispatcher as KindDispatcher\nsympy core.kind.NumberKind as NumberKind\nsympy core.kind.BooleanKind as BooleanKind\ndo k = KindDispatcher('f', commutative=True)\ndo k.register(NumberKind.__class__, BooleanKind.__class__)(lambda p, q: NumberKind)\nk(NumberKind, BooleanKind)"
 ],
 "sympy.core.kind.KindMeta": [
 "function builtins.isinstance as isinstance\nclass sympy.core.kind.KindMeta as KindMeta\nisinstance(NumberKind.__class__, KindMeta)"
@@ -21498,20 +21498,17 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_negative_roots": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_negative_roots((ring('x', ZZ)[int_1]**int_2 - int_1))",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_isolate_negative_roots(ring('x', QQ)[int_0](int_2))"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_negative_roots((ring('x', ZZ)[int_1]**int_2 - int_1))"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_positive_roots": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_positive_roots((ring('x', ZZ)[int_1]**int_2 - int_1))",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_isolate_positive_roots((ring('x', QQ)[int_1] + int_2))"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_positive_roots((ring('x', ZZ)[int_1]**int_2 - int_1))"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_real_roots": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_real_roots((ring('x', ZZ)[int_1]**int_2 - int_1))",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_isolate_real_roots((ring('x', QQ)[int_1] + int_2))"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_real_roots((ring('x', ZZ)[int_1]**int_2 - int_1))"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_refine_real_root": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', ZZ)[int_0].dup_inner_refine_real_root((ring('x', ZZ)[int_1]**int_2 - int_1), [ZZ(int_3), ZZ(int_1)])",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', QQ)[int_0].dup_inner_refine_real_root((ring('x', QQ)[int_1]**int_2 - int_1), [QQ(int_3), QQ(int_1)])"
+"sympy ring as ring\nsympy ZZ as ZZ\ndo R, u = ring('x', ZZ)\nR.dup_inner_refine_real_root(u ** 2 - 3, (1, 0, 0, 1), steps=3)",
+"sympy ring as ring\nsympy ZZ as ZZ\nsympy QQ as QQ\ndo R, u = ring('x', ZZ)\nR.dup_inner_refine_real_root(u ** 2 - 3, (1, 0, 0, 1), eps=QQ(1, 100))"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_subresultants": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_subresultants(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
@@ -21598,8 +21595,7 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_neg(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_outer_refine_real_root": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', ZZ)[int_0].dup_outer_refine_real_root((ring('x', ZZ)[int_1]**int_2 - int_1), ZZ(int_3), ZZ(int_0))",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', QQ)[int_0].dup_outer_refine_real_root((ring('x', QQ)[int_1]**int_2 - int_1), QQ(int_3), QQ(int_0))"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', ZZ)[int_0].dup_outer_refine_real_root((ring('x', ZZ)[int_1]**int_2 - int_1), ZZ(int_3), ZZ(int_0))"
 ],
 "sympy.polys.compatibility.IPolys.dup_pdiv": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_pdiv(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
@@ -21726,8 +21722,7 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqr(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_step_refine_real_root": [
-"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_step_refine_real_root((ring('x', ZZ)[int_1]**int_2 - int_1), (int_1, int_1, int_1, int_2))",
-"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_step_refine_real_root((ring('x', QQ)[int_1] + int_2), (int_1, int_1, int_1, int_2))"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_step_refine_real_root((ring('x', ZZ)[int_1]**int_2 - int_1), (int_1, int_1, int_1, int_2))"
 ],
 "sympy.polys.compatibility.IPolys.dup_sturm": [
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sturm(ring('x', QQ)[int_1]**int_2 - int_1)",

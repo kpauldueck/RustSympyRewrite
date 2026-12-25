@@ -9,6 +9,7 @@ use std::sync::{LazyLock, OnceLock};
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
+use crate::kind::Kind;
 use crate::generated::{CLASSES, Tag};
 use crate::testing;
 
@@ -239,6 +240,20 @@ pub(super) fn path_of(o: &Obj) -> Option<String> {
         Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
         Obj::Py(p) if !is_held(o) => p.class().to_string(),
         Obj::Order(o) => order_path(o)?,
+        Obj::Kind(k) => match &**k {
+            Kind::Undefined => "sympy.core.kind._UndefinedKind",
+            Kind::Number => "sympy.core.kind._NumberKind",
+            Kind::Boolean => "sympy.core.kind._BooleanKind",
+            Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+            Kind::Array(_) => "sympy.tensor.array.ndim_array.ArrayKind",
+            Kind::Vector(_) => "sympy.vector.kind.VectorKind",
+            Kind::Tuple(_) => "sympy.core.containers.TupleKind",
+            Kind::Set(_) => "sympy.sets.sets.SetKind",
+            Kind::Ket => "sympy.physics.quantum.kind._KetKind",
+            Kind::Bra => "sympy.physics.quantum.kind._BraKind",
+            Kind::Operator => "sympy.physics.quantum.kind._OperatorKind",
+        }
+        .to_string(),
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
             "sympy.core.singleton.SingletonRegistry".to_string()
         }
@@ -520,6 +535,62 @@ fn own_names(row: Row) -> impl Iterator<Item = &'static str> {
     row.3.split(' ').map(|n| n.trim_end_matches(MARKS))
 }
 
+/// Attributes that only the code of SymPy itself reads.
+pub(super) fn private(o: &Obj, name: &str) -> Option<Obj> {
+    // (a class of finite spaces can have a property of its own for it)
+    if name == "_density" && path_of(o).is_some_and(|p| owner(&p, name).is_some()) {
+        return None;
+    }
+    if !matches!(name, "_reciprocal_of" | "_density" | "_free_indices" | "from_iterable") {
+        return None;
+    }
+    let class = class_of(o);
+    match name {
+        "_reciprocal_of" => {
+            let of = match (class, o) {
+                (Some(row), _) => MEMBERS[row.1].0.to_string(),
+                _ => path_of(o)?,
+            };
+            let (module, name) = of.rsplit_once('.')?;
+            let module = module.strip_prefix("sympy.functions.elementary.")?;
+            let reciprocal = match (module, name) {
+                ("trigonometric", "sec") => "cos",
+                ("trigonometric", "csc") => "sin",
+                ("trigonometric", "cot") => "tan",
+                ("hyperbolic", "sech") => "cosh",
+                ("hyperbolic", "csch") => "sinh",
+                ("hyperbolic", "coth") => "tanh",
+                _ => return None,
+            };
+            crate::parsing::namespace::default_global_obj(reciprocal)
+        }
+        // (`FinitePSpace.__new__` keeps the dict that it is given)
+        "_density"
+            if path_of(o).is_some_and(|p| inherits(&p, "sympy.stats.frv.FinitePSpace")) =>
+        {
+            let density = getattr(o, "density");
+            Some(dispatch::call(
+                &dispatch::object("builtins.dict", true),
+                vec![density],
+                vec![],
+            ))
+        }
+        // (`ArrayContraction` does not set it)
+        "_free_indices"
+            if path_of(o).is_some_and(|p| p.ends_with(".array_expressions.ArrayContraction")) =>
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'ArrayContraction' object has no attribute '_free_indices'",
+            )
+        }
+        "from_iterable" if matches!(o, Obj::Entry(e) if e.target == "itertools.chain") => {
+            Some(dispatch::object("itertools.chain.from_iterable", false))
+        }
+        _ => None,
+    }
+}
+
 /// What every object has.
 fn own(o: &Obj, name: &str) -> Option<Obj> {
     let class = class_of(o);
@@ -561,6 +632,7 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
             lookup(row(&path_of(o)?)?, name)?;
             instance_dict(o)
         }
+        _ if let Some(v) = private(o, name) => Some(v),
         // (nothing here makes a weak reference to an object)
         "__weakref__" if class.is_none() => lookup(row(&path_of(o)?)?, name).map(|_| Obj::None),
         _ => None,

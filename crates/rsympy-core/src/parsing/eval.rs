@@ -475,6 +475,14 @@ impl<T: Names> Evaluator<'_, T> {
             let func = func.borrow();
             func.kind == Kind::Attribute && super::ast::kind(&func.child("value")) == Kind::Name
         };
+        // (`self.__class__(...)`)
+        if let Some((obj, name)) = &of
+            && name == "__class__"
+            && matches!(obj, Obj::Elem(_) | Obj::Inst(_))
+        {
+            drop(func);
+            return T::result(&Obj::None, call(&getattr_class(obj), args, kwargs));
+        }
         // (the elements do not change here: the variable gets a new one)
         if let Some((obj, name)) = &of
             && let Some(changes) = Changes::of(obj, name)
@@ -527,6 +535,11 @@ impl<T: Names> Evaluator<'_, T> {
             (Err(e), None) => crate::error::reraise(e),
         }
     }
+}
+
+/// `type(o)`.
+fn getattr_class(o: &Obj) -> Obj {
+    super::members::attribute(o, "__class__")
 }
 
 /// How many places hold an element or an expression.
@@ -2155,6 +2168,9 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(v) = super::members::private(obj, name) {
+        return v;
+    }
     if let Some(method) = super::members::embedded(obj, name) {
         if method.1 {
             return call(&method.0, vec![obj.clone()], vec![]);
