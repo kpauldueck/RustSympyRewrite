@@ -54,7 +54,7 @@ HELPERS = {
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.common": "_matrixify",
-    "sympy.matrices.dense": "list2numpy matrix2numpy",
+    "sympy.matrices.dense": "list2numpy matrix2numpy symarray",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
     "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",

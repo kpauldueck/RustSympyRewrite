@@ -708,6 +708,7 @@ pub fn sympify_error(o: &Obj) -> ! {
 pub fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
+        Obj::Inst(_) | Obj::Py(_) if let Some(e) = super::numpy::converted(o) => e,
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
@@ -801,6 +802,11 @@ pub fn sympify_strict(o: &Obj) -> Expr {
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
 /// Python objects).
 pub fn sympify(o: &Obj) -> Obj {
+    if let Obj::Py(_) | Obj::Inst(_) = o
+        && let Some(v) = super::numpy::sympified(o)
+    {
+        return v;
+    }
     if let Some(e) = convert(o) {
         return Obj::Expr(e);
     }
@@ -1515,6 +1521,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::numpy::compare(op, a, b) {
+        return v;
+    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         match op {
             Kind::Eq => return Obj::Bool(x == y),
@@ -2784,8 +2793,10 @@ impl Args {
 }
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    // (with numpy there, its own functions work on its numbers)
+    let numerical = |pos: &[Obj]| !super::numpy::on() && numeric::is_numerical(func, pos);
     if let Obj::Lambda(f) = func
-        && !numeric::is_numerical(func, &pos)
+        && !numerical(&pos)
     {
         return super::pyrun::call(f, pos, kw);
     }
@@ -2834,9 +2845,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
-        f if numeric::is_numerical(f, &args.pos) && args.kw.is_empty() => {
-            numeric::call(f, &args.pos)
-        }
+        f if numerical(&args.pos) && args.kw.is_empty() => numeric::call(f, &args.pos),
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)

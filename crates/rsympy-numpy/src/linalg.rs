@@ -73,8 +73,10 @@ fn factor<T: Number>(a: &mut [T], n: usize) -> (Vec<usize>, bool, bool) {
             order.swap(p, k);
             odd = !odd;
         }
+        let inverse = T::ONE.over(a[k * n + k]);
         for i in k + 1..n {
-            let f = a[i * n + k].over(a[k * n + k]);
+            // (times the reciprocal, as in OpenBLAS)
+            let f = a[i * n + k].times(inverse);
             a[i * n + k] = f;
             for j in k + 1..n {
                 a[i * n + j] = a[i * n + j].minus(f.times(a[k * n + j]));
@@ -182,18 +184,44 @@ pub fn inv<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
 
 /// `numpy.linalg.det(a)`, as an array of no dimension.
 pub fn det<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
-    fn product<T: Number>(mut a: Vec<T>, n: usize) -> (T, bool) {
-        let (_, odd, _) = factor(&mut a, n);
-        ((0..n).fold(T::ONE, |d, i| d.times(a[i * n + i])), odd)
-    }
+    // (the logarithms of the pivots are added up)
     let (t, n) = square(a)?;
     let d = if matches!(t, DType::Complex(_)) {
-        let (d, odd) = product(a.to_complexes()?, n);
-        let d = if odd { (-d.0, -d.1) } else { d };
-        NdArray::new(vec![], COMPLEX128, Buf::Complex(vec![d]))
+        let mut v = a.to_complexes()?;
+        let (_, odd, _) = factor(&mut v, n);
+        let (mut sign, mut log) = ((if odd { -1.0 } else { 1.0 }, 0.0), 0.0);
+        for i in 0..n {
+            let x = v[i * n + i];
+            let size = complex_abs(x);
+            sign = cmath::mul(sign, (x.0 / size, x.1 / size));
+            log += size.ln();
+        }
+        let d = cmath::mul(sign, (log.exp(), 0.0));
+        NdArray::new(
+            vec![],
+            COMPLEX128,
+            Buf::Complex(vec![if log == f64::NEG_INFINITY {
+                (0.0, 0.0)
+            } else {
+                d
+            }]),
+        )
     } else {
-        let (d, odd) = product(a.to_floats()?, n);
-        NdArray::floats(vec![], vec![if odd { -d } else { d }])
+        let mut v = a.to_floats()?;
+        let (_, odd, _) = factor(&mut v, n);
+        let (mut sign, mut log) = (if odd { -1.0 } else { 1.0 }, 0.0);
+        for i in 0..n {
+            let x = v[i * n + i];
+            sign *= if x < 0.0 { -1.0 } else { 1.0 };
+            log += x.abs().ln();
+        }
+        // (a singular matrix has the sign 0)
+        let d = if log == f64::NEG_INFINITY {
+            0.0
+        } else {
+            sign * log.exp()
+        };
+        NdArray::floats(vec![], vec![d])
     };
     d.as_type(t)
 }

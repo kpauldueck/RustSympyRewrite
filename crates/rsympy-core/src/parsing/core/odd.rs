@@ -111,6 +111,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         // (rsympy has none of these packages)
         "sympy.external.importtools.import_module" => match args.pos.first() {
+            Some(Obj::Str(name)) if let Some(m) = crate::parsing::numpy::import_module(name) => {
+                Ok(m)
+            }
             Some(Obj::Str(name))
                 if matches!(
                     name.split('.').next(),

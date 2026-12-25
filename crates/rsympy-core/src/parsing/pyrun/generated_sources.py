@@ -2073,6 +2073,8 @@ def MatrixArithmetic__rmultiply(self, other, dotprodsimp=None):
 def MatrixOperations__simplify(self, **kwargs):
     return self.applyfunc(lambda x: x.simplify(**kwargs))
 #: sympy.matrices.dense
+from sympy.core.symbol import Symbol as Symbol
+from sympy.utilities.decorator import doctest_depends_on as doctest_depends_on
 def list2numpy(l, dtype=object):
     from numpy import empty
     a = empty(len(l), dtype)
@@ -2086,6 +2088,13 @@ def matrix2numpy(m, dtype=object):
         for j in range(m.cols):
             a[i, j] = m[i, j]
     return a
+@doctest_depends_on(modules=('numpy',))
+def symarray(prefix, shape, **kwargs):
+    from numpy import empty, ndindex
+    arr = empty(shape, dtype=object)
+    for index in ndindex(shape):
+        arr[index] = Symbol('%s_%s' % (prefix, '_'.join(map(str, index))), **kwargs)
+    return arr
 #: sympy.matrices.expressions.slice
 from sympy.matrices.expressions.slice import MatrixSlice
 from sympy.core.containers import Tuple as Tuple

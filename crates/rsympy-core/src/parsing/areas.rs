@@ -87,6 +87,8 @@ impl Area {
 }
 
 static AREAS: &[&Area] = &[
+    // (before `ext`, for `len(a)` and `type(a)` of an array)
+    &super::numpy::AREA,
     &super::ext::AREA,
     &super::routes_core::AREA,
     &crate::printing::rust::AREA,

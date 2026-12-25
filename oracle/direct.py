@@ -2,6 +2,7 @@
 
     python oracle/direct.py [--show] [--update] [sympy.core ...]
     python oracle/direct.py --explain sympy.core.tests.test_add.test_add ...
+    python oracle/direct.py --numpy ...
 
 `./ci.sh suite` replays what SymPy's tests did when they were recorded, call by
 call. This gives rsympy the source of a test file instead, statement by
@@ -14,6 +15,10 @@ It fails when an area has fewer tests that pass than `direct_baseline.json`
 says (`--update` raises its numbers). `--show` prints for all tests that do not
 pass the first statement that does not go through; `--explain` does so for the
 tests that are named.
+
+With `--numpy`, rsympy has its numpy (`rsympy-numpy`), which is absent
+otherwise, and only the files that could use it run; their baseline is
+`direct_numpy_baseline.json`.
 """
 
 import ast
@@ -28,6 +33,10 @@ import os
 import pathlib
 import sys
 
+NUMPY = "--numpy" in sys.argv
+if NUMPY:  # (before SymPy looks for it; `ci.sh` installs it there)
+    sys.path.append(str(pathlib.Path(__file__).with_name(".numpy")))
+
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 import sympy
@@ -35,7 +44,7 @@ import sympy
 # (seconds for one statement; a busy machine needs them)
 os.environ.setdefault("RSYMPY_ASK_LIMIT", "60")
 
-BASELINE = pathlib.Path(__file__).with_name("direct_baseline.json")
+BASELINE = pathlib.Path(__file__).with_name("direct_numpy_baseline.json" if NUMPY else "direct_baseline.json")
 
 ROOT = pathlib.Path(sympy.__file__).parent
 # (these do not run in SymPy's own run either, or are expected to fail)
@@ -97,6 +106,8 @@ def runs(path):
 
 def sessions(path):
     """`(name, statements, how many come before the test)` for each test of this file."""
+    if NUMPY and not any(word in path.read_text() for word in ("numpy", "scipy", "lambdify")):
+        return []
     if not runs(path):
         return []
     tree = ast.parse(path.read_text())
@@ -154,9 +165,10 @@ def main(args):
              if module_of(p).startswith(asked) or any(n.startswith(module_of(p) + ".") for n in names)]
     with multiprocessing.Pool(fuzz.JOBS) as pool:
         made = [s for part in pool.map(sessions, files, chunksize=1) for s in part if s[0].startswith(asked)]
+    first = [["orders", "any"]] + [["packages", "numpy"]] * NUMPY
     parts = [made[i::fuzz.JOBS] for i in range(fuzz.JOBS)]
     with multiprocessing.pool.ThreadPool(fuzz.JOBS) as pool:
-        answers = pool.map(lambda p: fuzz.ask_rsympy([[["orders", "any"], *(["run", c] for c in s)] for _, s, _ in p]), parts)
+        answers = pool.map(lambda p: fuzz.ask_rsympy([[*first, *(["run", c] for c in s)] for _, s, _ in p]), parts)
     count, why = collections.defaultdict(collections.Counter), collections.defaultdict(list)
     for part, got in zip(parts, answers):
         for (name, code, before), g in zip(part, got):

@@ -350,6 +350,7 @@ impl Obj {
             | Obj::Iter(_)
             | Obj::Printer(_)
             | Obj::MadeClass(_) => true,
+            Obj::Inst(_) if let Some(b) = super::numpy::truthy(self) => b,
             Obj::Inst(_) => {
                 super::pyrun::classes::truthy(self).unwrap_or_else(|| super::objects::truthy(self))
             }

@@ -137,6 +137,8 @@ impl Value {
 pub(crate) fn python_number(o: &Obj) -> Option<Obj> {
     match o {
         Obj::Inst(i) if SCALARS.contains(&i.path()) => i.args().first().cloned(),
+        // (the other types, which only numpy itself makes)
+        Obj::Inst(i) if crate::parsing::numpy::is_number(i.path()) => i.args().first().cloned(),
         _ => None,
     }
 }

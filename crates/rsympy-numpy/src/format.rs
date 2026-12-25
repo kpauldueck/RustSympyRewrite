@@ -144,11 +144,11 @@ fn words<O: Object>(t: DType, items: &Buf<O>) -> Vec<String> {
     match items {
         Buf::Float(v) => floats(t, v, false),
         Buf::Int(v) => same_width(v.iter().map(|x| t.int_value(*x).to_string()).collect()),
-        Buf::Bool(v) => same_width(
-            v.iter()
-                .map(|x| if *x { "True" } else { "False" }.to_string())
-                .collect(),
-        ),
+        // (BoolFormat)
+        Buf::Bool(v) => v
+            .iter()
+            .map(|x| if *x { " True" } else { "False" }.to_string())
+            .collect(),
         Buf::Complex(v) => {
             let (re, im): (Vec<f64>, Vec<f64>) = v.iter().copied().unzip();
             floats(t, &re, false)

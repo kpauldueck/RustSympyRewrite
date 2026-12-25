@@ -113,6 +113,7 @@ pub(crate) fn module_name(o: &Obj) -> Option<Rc<str>> {
 fn module_attribute(module: &str, name: &str) -> Obj {
     match (module, name) {
         (_, "__dict__") => Obj::Py(Rc::new(ModuleDict(module.into()))),
+        ("numpy", name) if super::numpy::on() => super::modules::attribute("numpy", name),
         ("math" | "cmath" | "numpy", "pi") => Obj::Float(std::f64::consts::PI),
         ("math" | "cmath" | "numpy", "e") => Obj::Float(std::f64::consts::E),
         ("math" | "cmath" | "numpy", "inf") => Obj::Float(f64::INFINITY),
@@ -1260,6 +1261,9 @@ fn as_mpq(o: &Obj) -> Option<&Rational> {
 }
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
+    if let Some(t) = super::numpy::text(o, repr) {
+        return t;
+    }
     if let Some(q) = as_mpq(o) {
         return match repr {
             true => format!("MPQ({},{})", q.numer(), q.denom()),

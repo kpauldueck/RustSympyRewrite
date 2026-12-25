@@ -371,6 +371,7 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
         }
         // (hasattr(i, '__getitem__') and iterable(i))
         Obj::Inst(_) if pyrun::classes::is_sequence(o) => super::dispatch::iterate(o),
+        Obj::Py(_) if super::numpy::entries(o).is_some() => super::dispatch::iterate(o),
         _ => return None,
     })
 }
@@ -456,6 +457,18 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
         [o] => {
             if let Some(m) = matrix(o) {
                 return (m.rows(), m.cols(), m.flat());
+            }
+            if let Some((shape, flat)) = super::numpy::entries(o) {
+                // _handle_ndarray
+                let flat = flat.iter().map(sympify_expr).collect();
+                return match shape[..] {
+                    [n] => (n, 1, flat),
+                    [rows, cols] => (rows, cols, flat),
+                    _ => raise(
+                        ErrorKind::NotImplementedError,
+                        "SymPy supports just 1D and 2D matrices",
+                    ),
+                };
             }
             if let Obj::Expr(e) = o
                 && operators::is_symbolic(e)

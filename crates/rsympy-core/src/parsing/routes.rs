@@ -318,6 +318,11 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
         return classes.iter().any(|c| isinstance(o, c));
     }
+    if let Obj::Entry(e) = class
+        && let Some(v) = super::numpy::isinstance(o, e.target)
+    {
+        return v;
+    }
     if let Some(v) = super::pyrun::isinstance(o, class) {
         return v;
     }

@@ -12,7 +12,7 @@ use crate::testing;
 
 use super::core::{mpctx, stdlib};
 use super::pyobj::Obj;
-use super::{dispatch, instance, namespace, objects};
+use super::{dispatch, instance, namespace, numpy, objects};
 
 #[derive(Default)]
 struct Module {
@@ -78,11 +78,14 @@ pub(super) fn of_class(path: &str) -> &str {
 }
 
 fn is_module(path: &str) -> bool {
-    table().contains_key(path)
+    numpy::is_module(path) || table().contains_key(path)
 }
 
 /// `module.name`; `None` where the module has no such name.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
+    if numpy::is_module(module) {
+        return numpy::member(module, name);
+    }
     if module == "pytest" {
         let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
         return own.or_else(|| member("sympy.testing.pytest", name));
@@ -396,6 +399,9 @@ pub fn object_at(path: &str, is_class: bool) -> Obj {
 
 /// The names that `from module import *` gives.
 pub(super) fn star(module: &str) -> Vec<&'static str> {
+    if numpy::is_module(module) {
+        not_ported(format!("from {module} import *"));
+    }
     let Some(m) = table().get(module) else {
         self::module(module);
         unreachable!("no such module");
