@@ -20,6 +20,9 @@ const ROOM: usize = 2 * MOST + 4;
 /// The same for the usual precisions. Room costs time: all of it is cleared
 /// and copied.
 const LITTLE: usize = 8;
+/// For products of two numbers of 256 bits, as in `nroots` at degree 20 or
+/// with complex numbers of 60 digits.
+const FEW: usize = 12;
 /// For a few hundred bits.
 const MIDDLE: usize = 18;
 
@@ -55,6 +58,7 @@ impl<const R: usize> Words<R> {
         len: 0,
     };
 
+    #[inline(always)]
     fn of(n: &Int, most: usize) -> Option<Words<R>> {
         let mut own = Words::ZERO;
         if let Some(v) = n.as_i64() {
@@ -79,6 +83,7 @@ impl<const R: usize> Words<R> {
     }
 
     /// Sets the length, from the words up to `most`.
+    #[inline(always)]
     fn trim(mut self, most: usize) -> Words<R> {
         self.len = self.words[..most]
             .iter()
@@ -95,6 +100,7 @@ impl<const R: usize> Words<R> {
     }
 
     /// The number times `2**n`, if there is room for it.
+    #[inline(always)]
     fn shl(&self, n: u64) -> Option<Words<R>> {
         let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
         if self.len + by + 1 > R {
@@ -246,6 +252,7 @@ fn mul_in<const R: usize>(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> 
 
 impl<const R: usize> Words<R> {
     /// `|a*b|`, for which there must be room.
+    #[inline(always)]
     fn product(a: &Int, b: &Int) -> Option<Words<R>> {
         let (a, b) = (Words::<R>::of(a, MOST)?, Words::<R>::of(b, MOST)?);
         let mut out = Words::<R>::ZERO;
@@ -277,6 +284,9 @@ pub fn add_round(
     let most = words(a).max(words(b));
     if most <= LITTLE as u64 {
         return add_in::<LITTLE>(a, b, subtract, prec, cut);
+    }
+    if most <= FEW as u64 {
+        return add_in::<FEW>(a, b, subtract, prec, cut);
     }
     if most <= MIDDLE as u64 {
         return add_in::<MIDDLE>(a, b, subtract, prec, cut);
@@ -311,6 +321,9 @@ pub fn dot_round(
     let most = words(a).max(words(b));
     if most <= LITTLE as u64 {
         return dot_in::<LITTLE>(a, b, subtract, prec, cut);
+    }
+    if most <= FEW as u64 {
+        return dot_in::<FEW>(a, b, subtract, prec, cut);
     }
     if most <= MIDDLE as u64 {
         return dot_in::<MIDDLE>(a, b, subtract, prec, cut);
@@ -385,6 +398,9 @@ pub fn div_round(a: &Int, b: &Int, prec: u64, cut: Cut) -> Option<Odd> {
         .max(size(a) as u64);
     if most + 3 <= LITTLE as u64 {
         return div_in::<LITTLE>(a, b, prec, cut);
+    }
+    if most + 3 <= FEW as u64 {
+        return div_in::<FEW>(a, b, prec, cut);
     }
     if most + 3 <= MIDDLE as u64 {
         return div_in::<MIDDLE>(a, b, prec, cut);
