@@ -43,12 +43,10 @@ fn latex(_: &LatexPrinter, e: &Expr, _: Option<&str>) -> Option<String> {
     if ast::is_string(e) {
         return Some(format!("\\texttt{{\"{}\"}}", latex_escape(ast::text(e))));
     }
-    crate::generated_mro::MRO_NAMES[e.cls() as usize]
-        .contains(&"Type")
-        .then(|| {
-            let [class, name] = [e.class_name(), ast::text(e.arg(0))].map(latex_escape);
-            format!("\\text{{{class}}}\\left(\\texttt{{{name}}}\\right)")
-        })
+    crate::names::mro_names(e.cls()).contains("Type").then(|| {
+        let [class, name] = [e.class_name(), ast::text(e.arg(0))].map(latex_escape);
+        format!("\\text{{{class}}}\\left(\\texttt{{{name}}}\\right)")
+    })
 }
 
 pub(crate) const SUM_APPROX: &str = "sympy.codegen.approximations.SumApprox";
@@ -909,7 +907,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if is_function(e.cls()) {
         return Some(calls::expr_attribute(e, name));
     }
-    if e.info().own.binary_search(&name).is_ok() {
+    if e.info().own().has(name) {
         return None;
     }
     // what Basic has

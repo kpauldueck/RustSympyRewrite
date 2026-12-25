@@ -105,7 +105,7 @@ impl ReprPrinter {
     /// `self._print_<Class>(e)`, without asking the methods of a derived
     /// class.
     pub(crate) fn bare(&self, e: &Expr) -> String {
-        self.method(PRINT_INFO[e.cls() as usize].repr_print, e)
+        self.method(PRINT_INFO[e.cls() as usize].repr_print(), e)
     }
 
     /// `self.doprint(expr)`.
@@ -130,7 +130,7 @@ impl ReprPrinter {
             {
                 s
             }
-            None => self.method(PRINT_INFO[e.cls() as usize].repr_print, e),
+            None => self.method(PRINT_INFO[e.cls() as usize].repr_print(), e),
         }
     }
 

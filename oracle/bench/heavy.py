@@ -128,8 +128,8 @@ def on_rsympy(name):
         return times[-1] / 1e9 if len(times) == 2 else math.nan, (answers + ["crash"] * 2)[1]
 
     _, texts = ask(prefix + code)
-    # (the text of a truth value costs nothing)
-    seconds = min(ask(f"{prefix}bool([{code}])")[0] for _ in range(3))
+    # (the text of a number costs nothing)
+    seconds = min(ask(f"{prefix}len([{code}])")[0] for _ in range(3))
     return seconds, texts
 
 

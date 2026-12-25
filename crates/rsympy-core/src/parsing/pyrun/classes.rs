@@ -711,7 +711,7 @@ fn linearized(c: &Rc<PyClass>) -> Vec<Obj> {
         let Obj::Entry(e) = &out[i] else { return false };
         out[i + 1..]
             .iter()
-            .any(|later| info(later).is_some_and(|c| c.mro.contains(&e.target)))
+            .any(|later| info(later).is_some_and(|c| c.mro().contains(e.target)))
     };
     let keep: Vec<bool> = (0..out.len()).map(|i| !covered(i)).collect();
     let mut keep = keep.into_iter();
@@ -730,17 +730,17 @@ pub(crate) fn mro_names(c: &Rc<PyClass>) -> Option<Vec<String>> {
         names.push(p.class()?.name.clone());
     }
     let Obj::Entry(e) = last else { return None };
-    let assoc_op = [
+    const ASSOC_OP: &[&str] = &[
         "sympy.core.operations.AssocOp",
         "sympy.core.basic.Basic",
         "sympy.printing.defaults.Printable",
         "sympy.core.evalf.EvalfMixin",
     ];
     let paths = match e.target {
-        t if t == assoc_op[0] => &assoc_op[..],
+        t if t == ASSOC_OP[0] => crate::names::Names::Plain(ASSOC_OP),
         t => crate::parsing::routes::class_mro(t)?,
     };
-    let name = |p: &&str| p.rsplit('.').next().expect("a name").to_string();
+    let name = |p: &str| p.rsplit('.').next().expect("a name").to_string();
     names.extend(paths.iter().map(name));
     Some(names)
 }
@@ -1957,8 +1957,8 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
             }
             if let (Some(x), Some(_)) = (eval::basic_class(x), eval::basic_class(y)) {
                 return crate::generated::CLASSES[x as usize]
-                    .mro
-                    .contains(&y.target);
+                    .mro()
+                    .contains(y.target);
             }
             match (x.target, y.target) {
                 ("builtins.bool", "builtins.int") => true,
@@ -2032,7 +2032,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
         match (eval::basic_class(x), eval::basic_class(want)) {
             (Some(x), Some(_)) => {
                 let info = &crate::generated::CLASSES[x as usize];
-                info.mro.contains(&want.target)
+                info.mro().contains(want.target)
             }
             _ if x.target.starts_with("builtins.") && want.target.starts_with("sympy.") => false,
             _ if want.target.starts_with("builtins.") => false,
@@ -2214,7 +2214,7 @@ fn is_expr(c: &Rc<PyClass>) -> bool {
     mro(c).iter().any(|x| match x {
         Obj::Entry(e) => {
             e.target == EXPR
-                || crate::parsing::routes::class_mro(e.target).is_none_or(|m| m.contains(&EXPR))
+                || crate::parsing::routes::class_mro(e.target).is_none_or(|m| m.contains(EXPR))
         }
         _ => false,
     })

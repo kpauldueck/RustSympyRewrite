@@ -18,12 +18,12 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::generated::{ClassId as C, Tag};
-use crate::generated_codeprinters::PRINT_NAMES;
 use crate::generated_mathml::{
     CONTENT_METHODS, CONTENT_TAGS, CONTENT_TRANSLATE, PRESENTATION_METHODS, PRESENTATION_TAGS,
     PRESENTATION_TRANSLATE,
 };
 use crate::matrices::{Mat, expressions as mex};
+use crate::names::print_names;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj as Py;
@@ -266,10 +266,10 @@ impl MathMlPrinter {
                 "maximum recursion depth exceeded",
             );
         }
-        let names = PRINT_NAMES[e.cls() as usize].iter();
+        let names = print_names(e.cls()).iter();
         let found = match e.cls() {
             C::Adjoint if self.presentation && e.class_name() == "Dagger" => Some("_print_Dagger"),
-            _ => names.copied().find_map(|n| self.method_for(n)),
+            _ => names.into_iter().find_map(|n| self.method_for(n)),
         };
         let node = match (self.presentation, found) {
             (_, None) => no_method(),

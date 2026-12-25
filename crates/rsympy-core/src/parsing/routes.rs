@@ -372,7 +372,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             // (a class is an instance of its metaclass)
             let function = matches!(o, Obj::UndefFunction(_))
                 || matches!(o, Obj::Entry(f) if class_mro(f.target)
-                    .is_some_and(|m| m.contains(&"sympy.core.function.Application")));
+                    .is_some_and(|m| m.contains("sympy.core.function.Application")));
             if e.target == "sympy.core.function.FunctionClass" {
                 function
             } else if e.target == "sympy.core.function.UndefinedFunction" {
@@ -391,7 +391,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             } {
                 let Obj::Entry(f) = o else { return false };
                 f.target == base
-                    || class_mro(f.target).is_some_and(|m| m.contains(&base))
+                    || class_mro(f.target).is_some_and(|m| m.contains(base))
                     || super::members::inherits(f.target, base)
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
@@ -426,11 +426,11 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
 }
 
 /// `cls.__mro__` without `object`, for a class of either class table.
-pub(super) fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+pub(super) fn class_mro(path: &str) -> Option<crate::names::Names> {
     if let Some(row) = super::instance::class_row(path) {
-        return Some(row.mro);
+        return Some(crate::names::Names::Plain(row.mro));
     }
-    crate::testing::class_by_path(path).map(|c| CLASSES[c as usize].mro)
+    crate::testing::class_by_path(path).map(|c| CLASSES[c as usize].mro())
 }
 
 /// `issubclass(a, b)` for two exceptions of Python's or SymPy's.
@@ -452,7 +452,7 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
     match (cls, class) {
         (Obj::Entry(a), Obj::Entry(b)) if a.kind == NsKind::Type && b.kind == NsKind::Type => {
             match class_mro(a.target) {
-                Some(mro) => b.target == "builtins.object" || mro.contains(&b.target),
+                Some(mro) => b.target == "builtins.object" || mro.contains(b.target),
                 None => match a.target {
                     "sympy.core.function.BadSignatureError"
                     | "sympy.core.function.BadArgumentsError" => {
@@ -877,7 +877,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             if !super::areas::in_core(f)
                 && f.info().area
-                && f.info().own.binary_search(&"diff").is_ok()
+                && f.info().own().has("diff")
             {
                 not_ported(format!("{}.diff", f.class_name()));
             }
@@ -1941,7 +1941,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             // (a Point: `__len__`)
-            Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__len__").is_ok() => {
+            Obj::Expr(e) if e.info().area && e.info().own().has("__len__") => {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
