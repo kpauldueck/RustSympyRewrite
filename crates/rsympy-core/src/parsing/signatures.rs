@@ -248,6 +248,7 @@ fn signature(path: &str) -> Option<&'static Signature> {
     }))
 }
 
+#[allow(long_running_const_eval)]
 static PLACES: Places<16384> = places!(16384; i < SIGNATURES.len() => SIGNATURES[i].0);
 
 /// The parameters of the method `name` of a class.
