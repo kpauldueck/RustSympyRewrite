@@ -28,7 +28,7 @@ use super::trig::{
     hyperbolic_rule, trig_cotcsc_rule, trig_powers_products_rule, trig_product_rule, trig_rule,
     trig_sincos_rule, trig_sindouble_rule, trig_substitution_rule, trig_tansec_rule,
 };
-use super::with_state;
+use super::{memo, with_state};
 
 fn int(i: i64) -> Expr {
     Expr::integer(i)
@@ -785,11 +785,12 @@ fn parts_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     if matches!(u.cls(), C::Sin | C::Cos | C::Sinh | C::Cosh) || is_exp(u) {
         let cachekey = cache_key(u, symbol);
         let used_up = with_state(|s| {
-            let uses = s.parts_u_cache.entry(cachekey).or_insert(0);
-            let used_up = *uses > 2;
+            let uses = s.parts_u_cache.entry(cachekey.clone()).or_insert(0);
+            let used_up = *uses >= memo::MOST_USES;
             *uses += u32::from(!used_up);
             used_up
         });
+        memo::used(&cachekey, used_up);
         if used_up {
             return None;
         }
@@ -1375,11 +1376,18 @@ fn first_rule(integrand: &Expr, symbol: &Expr) -> RuleRef {
 /// `integral_steps(integrand, symbol)`.
 pub(super) fn integral_steps(integrand: &Expr, symbol: &Expr) -> RuleRef {
     let cachekey = cache_key(integrand, symbol);
-    if !with_state(|s| s.integral_cache.insert(cachekey.clone())) {
+    if with_state(|s| s.integral_cache.contains(&cachekey)) {
         // Stop this attempt, because it leads around in a loop
+        memo::refused(&cachekey);
         return dont_know(integrand, symbol);
     }
+    if let Some(rule) = memo::answer(&cachekey, integrand, symbol) {
+        return rule;
+    }
+    with_state(|s| s.integral_cache.insert(cachekey.clone()));
+    let search = memo::Search::start(&cachekey);
     let result = first_rule(integrand, symbol);
+    search.finish(integrand, symbol, &result);
     with_state(|s| s.integral_cache.remove(&cachekey));
     result
 }

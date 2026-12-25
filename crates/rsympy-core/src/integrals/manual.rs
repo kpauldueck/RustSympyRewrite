@@ -9,6 +9,7 @@
 //! this module raises `NotPortedYet`.
 
 mod deps;
+mod memo;
 pub mod rule;
 mod rules;
 mod substitutions;
@@ -61,6 +62,7 @@ fn guarded<T>(f: impl FnOnce() -> T) -> T {
         Err(e) => {
             if e.kind == ErrorKind::NotPortedYet {
                 with_state(|s| *s = saved);
+                memo::disturbed();
             }
             reraise(e)
         }
@@ -99,6 +101,7 @@ pub fn manualintegrate(f: &Expr, var: &Expr) -> Expr {
         let result = rules::integral_steps(f, var).eval();
         // Clear the cache of u-parts
         with_state(|s| s.parts_u_cache.clear());
+        memo::disturbed();
         // If we got Piecewise with two parts, put generic first
         if let (true, [first, second]) = (result.is_Piecewise(), result.args()) {
             let cond = first.arg(1);
