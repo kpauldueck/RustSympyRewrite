@@ -445,6 +445,7 @@ pub(crate) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         ("_mpc_", Value::Mpc((re, im))) => Obj::tuple(vec![mpf_tuple(re), mpf_tuple(im)]),
         ("real", v) => from_value(&Value::Mpf(v.real())),
         ("imag", v) => from_value(&Value::Mpf(v.imag())),
+        ("context", _) => super::mpctx::context(),
         _ => return None,
     })
 }

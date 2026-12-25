@@ -16,7 +16,7 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 13] = [
+const MODULES: [&str; 14] = [
     "_thread",
     "threading",
     "gc",
@@ -30,6 +30,7 @@ const MODULES: [&str; 13] = [
     "sys",
     "tempfile",
     "traceback",
+    "types",
 ];
 
 const FILES: &str = "sympy.testing.tmpfiles.TmpFileManager.";
@@ -86,6 +87,12 @@ impl PyObject for Module {
             }
             ("sys", name) => not_ported(format!("sys.{name}")),
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
+            ("inspect", "Parameter" | "Signature" | "_empty") => {
+                crate::parsing::pyrun::library::inspect_class(name)
+            }
+            ("threading", "local") | ("_thread", "_local") => {
+                crate::parsing::pyrun::library::python_object("threading._local")?
+            }
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
@@ -499,6 +506,27 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         // (how many objects it found is Python's own matter)
         "gc.collect" => crate::parsing::members::unknown("gc.collect()"),
+        // (there is no pytest here to run them)
+        "sympy.test" | "sympy.testing.runtests_pytest.test"
+            if !args.kw.iter().any(|(k, v)| match &**k {
+                "use_sympy_runner" | "parallel" | "store_durations" => true,
+                "tb" => !matches!(v, Obj::Str(s)
+                    if ["auto", "long", "short", "line", "native", "no"].contains(&&**s)),
+                _ => false,
+            }) =>
+        {
+            raise(
+                ErrorKind::OfPython("NoPytestError"),
+                "pytest must be installed to run tests via this function",
+            )
+        }
+        "sympy.testing.runtests.run_all_tests"
+            if args.pos.is_empty()
+                && (args.kw.iter())
+                    .any(|(k, v)| k == "test_kwargs" && matches!(v, Obj::Set(_))) =>
+        {
+            type_error("sympy.testing.runtests.test() argument after ** must be a mapping, not set")
+        }
         "inspect.getsourcefile" => match args.pos.as_slice() {
             [Obj::Lambda(f)] => {
                 let number = LAMBDIFIED.with_borrow(|(_, alive)| {
@@ -509,6 +537,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     Some(n) => Obj::str(&lambdified_name(n)),
                     None => return Err(args),
                 }
+            }
+            [o @ (Obj::Int(_) | Obj::Str(_) | Obj::List(_) | Obj::Expr(_) | Obj::None)] => {
+                type_error(format!(
+                    "module, class, method, function, traceback, frame, or code object was \
+                     expected, got {}",
+                    type_name(o)
+                ))
             }
             _ => return Err(args),
         },

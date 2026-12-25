@@ -79,6 +79,8 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
             o if classes::plain_format(o) => text(o, "str"),
             o if crate::parsing::numpy::class_of(o).is_some() => text(o, "str"),
+            // (where a function is in memory is not the same twice)
+            Obj::Lambda(f) => format!("<function {} at 0x7f0000000000>", f.name),
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
         Some('s') => text(o, "str"),
@@ -200,6 +202,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 [o] if i.path() == "builtins.KeyError" && i.find(super::EXACT).is_none() => {
                     Obj::str(&text(o, "repr"))
                 }
+                [o] if i.is(super::warns::CIPHER) => Obj::str(&format!("\n\t{}", text(o, "str"))),
                 [o] => Obj::str(&text(o, "str")),
                 many => Obj::str(&text(&Obj::tuple(many.to_vec()), "str")),
             }
@@ -647,6 +650,19 @@ fn identity(o: &Obj) -> Option<i64> {
         Obj::Dict(v) => Rc::as_ptr(v) as usize as i64,
         Obj::Matrix(v) => Rc::as_ptr(v) as *const u8 as usize as i64,
         Obj::Inst(v) => Rc::as_ptr(v) as usize as i64,
+        // (equal ones are one object, as the caches of SymPy have it)
+        Obj::Expr(e) if e.is_Symbol() || e.is_Integer() => {
+            thread_local! {
+                static ONE: RefCell<Vec<crate::Expr>> = const { RefCell::new(Vec::new()) };
+            }
+            ONE.with_borrow_mut(|all| match all.iter().find(|x| *x == e) {
+                Some(x) => x.address() as i64,
+                None => {
+                    all.push(e.clone());
+                    e.address() as i64
+                }
+            })
+        }
         Obj::Expr(e) => e.address() as i64,
         _ => return None,
     })
@@ -1092,6 +1108,13 @@ fn float_hex(x: f64) -> String {
 
 pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
+        Obj::Inst(i) if i.is(super::warns::CIPHER) && name == "warn" => {
+            let mut args = args;
+            let [level] = args.bind(["stacklevel"], 0);
+            let level = level.unwrap_or(Obj::Int(rsympy_num::Int::from(3)));
+            let kw = vec![("stacklevel".to_string(), level)];
+            super::warns::call("warnings.warn", Args::new(vec![o.clone()], kw))
+        }
         Obj::List(l) if LIST.contains(&name) => Ok(list_method(l, name, args)),
         Obj::Dict(d) if DICT.contains(&name) => Ok(dict_method(d, name, args)),
         Obj::Bytes(b) if matches!(name, "decode" | "hex") => Ok(bytes_method(b, name, args)),

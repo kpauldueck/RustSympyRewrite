@@ -9,7 +9,7 @@ pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod decorators;
-mod misc;
+pub(super) mod misc;
 pub(crate) mod partition_objects;
 pub(super) use partition_objects::{OBJECTS, PART, TRAVERSER};
 pub mod textwrap;

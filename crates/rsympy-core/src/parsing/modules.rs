@@ -103,6 +103,10 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
         let letters = letters.iter().map(|s| Obj::str(s)).collect();
         return Some(Obj::frozenset(letters));
     }
+    // (`import_module("numpy")` without NumPy)
+    if module == "sympy.physics.quantum.matrixutils" && matches!(name, "np" | "scipy" | "sparse") {
+        return Some(Obj::None);
+    }
     // (the context whose methods the functions of mpmath are)
     if path == "mpmath.mp" {
         return Some(mpctx::context());
@@ -364,7 +368,10 @@ pub(super) fn module(path: &str) -> Obj {
             return m;
         }
         let package = path.split('.').next().expect("a name");
-        if path.starts_with("sympy.") || super::pyrun::glue::OTHERS.contains(&package) {
+        if path.starts_with("sympy.")
+            || super::pyrun::glue::OTHERS.contains(&package)
+            || matches!(package, "pymc" | "pymc3")
+        {
             raise(
                 ErrorKind::ModuleNotFoundError,
                 format!("No module named '{path}'"),

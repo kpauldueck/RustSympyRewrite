@@ -30,10 +30,12 @@ HELPERS = {
     "sympy.assumptions.assume": "assuming",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
-    "sympy.assumptions.lra_satask": "WHITE_LIST _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.lra_satask":
+        "WHITE_LIST _pred_to_binrel _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf "
+        "pred_to_pos_neg_zero",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.wrapper": "make_eval_method",
-    "sympy.combinatorics.fp_groups": "vfp_group xfp_group",
+    "sympy.combinatorics.fp_groups": "descendant_subgroups first_in_class try_descendant vfp_group xfp_group",
     "sympy.combinatorics.rewritingsystem": "RewritingSystem",
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
     "sympy.core.assumptions": "StdFactKB _assume_rules as_property make_property",
@@ -45,24 +47,33 @@ HELPERS = {
     "sympy.core.kind": "KindDispatcher",
     "sympy.core.mul": "NC_Marker",
     "sympy.core.multidimensional": "apply_on_element",
+    "sympy.core.numbers": "sympify_mpmath",
     "sympy.core.parameters": "distribute",
     "sympy.diffgeom.diffgeom": "dummyfy",
     "sympy.external.importtools": "_component_re version_tuple",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
-    "sympy.integrals.intpoly": "plot_polynomial",
+    "sympy.integrals.intpoly": "plot_polynomial plot_polytope",
     "sympy.integrals.laplace": "DEBUG_WRAP",
-    "sympy.integrals.manualintegrate": "multiplexer rewriter uncurry",
+    "sympy.integrals.manualintegrate": "multiplexer proxy_rewriter rewriter trig_rewriter uncurry",
+    "sympy.interactive.traversal": "interactive_traversal",
+    "sympy.logic.algorithms.lra_theory":
+        "ALLOWED_PRED Boundary HANDLE_NEGATION LRAVariable _eval_binrel _list_terms "
+        "_sep_const_coeff _sep_const_terms",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.dense": "list2numpy matrix2numpy symarray",
+    "sympy.matrices.expressions.matexpr": "get_postprocessor",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
     "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
-    "sympy.multipledispatch.dispatcher": "warning_text",
+    "sympy.multipledispatch.dispatcher": "source warning_text",
     "sympy.ntheory.factor_": "FactorCache",
+    "sympy.parsing.c.c_parser": "CCodeConverter",
+    "sympy.parsing.fortran.fortran_parser": "ASR2PyVisitor",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
+    "sympy.physics.quantum.identitysearch": "random_identity_search",
     "sympy.physics.quantum.matrixutils":
         "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
     "sympy.physics.quantum.density#packages": "entropy",
@@ -73,7 +84,7 @@ HELPERS = {
         "matrix_dagger matrix_eye matrix_tensor_product matrix_to_zero matrix_zeros to_sympy",
     "sympy.physics.quantum.represent#packages": "_sympy_to_scalar represent",
     "sympy.physics.quantum.qasm": "read_qasm_file",
-    "sympy.physics.quantum.shor": "shor",
+    "sympy.physics.quantum.shor": "period_find shor",
     "sympy.physics.secondquant": "KeyPrinter",
     "sympy.plotting.series": "_adaptive_eval flat",
     "sympy.polys.compatibility": "IPolys",
@@ -89,7 +100,8 @@ HELPERS = {
         "binop_dict sdm_dotvec sdm_matmul sdm_matmul_exraw sdm_matvecmul sdm_nullspace_from_rref "
         "sdm_particular_from_rref sdm_transpose unop_dict",
     "sympy.polys.monomials": "monomial_pow term_div",
-    "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars sparse_symmetrize_resolvent_coeffs wrap",
+    "sympy.polys.numberfields.galois_resolvents":
+        "Resolvent define_resolvents s_vars sparse_symmetrize_resolvent_coeffs wrap",
     "sympy.polys.numberfields.galoisgroups": "has_square_disc",
     "sympy.polys.partfrac": "apart_full_decomposition apart_list_full_decomposition",
     "sympy.polys.polyclasses": "init_normal_ANP init_normal_DMF",
@@ -111,9 +123,10 @@ HELPERS = {
     "sympy.simplify.hyperexpand": "MeijerFormula add_formulae add_meijerg_formulae debug make_simp",
     "sympy.solvers.ode.ode":
         "_nonlinear_2eq_order1_type1 _nonlinear_2eq_order1_type2 _nonlinear_2eq_order1_type3 "
-        "_nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 check_linear_2eq_order1 "
-        "check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1 "
-        "sysode_nonlinear_2eq_order1",
+        "_nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 _nonlinear_3eq_order1_type1 "
+        "_nonlinear_3eq_order1_type2 _nonlinear_3eq_order1_type3 _nonlinear_3eq_order1_type4 "
+        "_nonlinear_3eq_order1_type5 check_linear_2eq_order1 check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 "
+        "sysode_linear_2eq_order1 sysode_nonlinear_2eq_order1 sysode_nonlinear_3eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
     "sympy.stats.joint_rv": "SampleJointNumpy SampleJointPymc SampleJointScipy _get_sample_class_jrv",
     "sympy.stats.matrix_distributions":
@@ -123,10 +136,12 @@ HELPERS = {
     "sympy.stats.sampling.sample_numpy": "do_sample_numpy",
     "sympy.stats.sampling.sample_pymc": "do_sample_pymc",
     "sympy.stats.sampling.sample_scipy": "do_sample_scipy",
+    "sympy.tensor.tensor": "get_postprocessor",
     "sympy.utilities.decorator": "doctest_depends_on",
     "sympy.utilities.iterables": "interactive_traversal",
     "sympy.utilities.magic": "pollute",
     "sympy.utilities.matchpy_connector": "ReplacementInfo Wildcard",
+    "sympy.vector.vector": "get_postprocessor",
 }
 
 # Methods of classes that are written in Rust: small ones that nothing else
@@ -135,7 +150,8 @@ HELPERS = {
 # becomes the function `GeometryEntity__is_similar`, a class method `C.m`
 # `C__cls__m` and a static one `C__static__m`.
 PARTS = {
-    "sympy.assumptions.assume": "UndefinedPredicate.add_handler",
+    "sympy.assumptions.assume":
+        "Predicate.register_many UndefinedPredicate.add_handler UndefinedPredicate.remove_handler",
     "sympy.assumptions.cnf": "CNF.add_clauses EncodedCNF.copy EncodedCNF.encode EncodedCNF.encode_arg",
     "sympy.combinatorics.coset_table":
         "CosetTable.merge CosetTable.modified_merge CosetTable.process_deductions "
@@ -156,7 +172,8 @@ PARTS = {
     "sympy.matrices.common": "MatrixArithmetic.multiply MatrixArithmetic.rmultiply MatrixOperations.simplify",
     "sympy.matrices.matrixbase": "MatrixBase.key2bounds",
     "sympy.multipledispatch.dispatcher":
-        "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help",
+        "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help "
+        "MethodDispatcher.get_func_params",
     "sympy.ntheory.factor_": "FactorCache.get_external",
     "sympy.physics.biomechanics.activation":
         "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order "
@@ -190,10 +207,14 @@ PARTS = {
     "sympy.polys.polyerrors": "BasePolynomialError.new",
     "sympy.polys.rings": "PolyElement.new PolyElement.str",
     "sympy.series.sequences": "SeqAdd.reduce SeqFormula._add SeqFormula._mul SeqMul.reduce SeqPer._add SeqPer._mul",
-    "sympy.sets.sets": "Complement.reduce SymmetricDifference.reduce",
+    "sympy.sets.sets": "Interval.to_mpi",
     "sympy.simplify.hyperexpand": "MeijerFormulaCollection.lookup_origin",
     "sympy.solvers.ode.single":
-        "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
+        "AlmostLinear._wilds Bernoulli._wilds FirstExact._wilds FirstLinear._wilds "
+        "HomogeneousCoeffSubsDepDivIndep._wilds HomogeneousCoeffSubsIndepDivDep._wilds LinearCoefficients._wilds "
+        "Liouville._wilds RationalRiccati._wilds RiccatiSpecial._wilds SecondNonlinearAutonomousConserved._wilds "
+        "Separable._wilds SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds "
+        "SinglePatternODESolver.wilds_match",
     "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
     "sympy.stats.crv":
         "SingleContinuousPSpace.sample "
@@ -201,8 +222,10 @@ PARTS = {
         "ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function "
         "ContinuousPSpace.compute_quantile",
     "sympy.stats.drv": "DiscretePSpace.eval_prob SingleDiscretePSpace.sample",
-    "sympy.stats.frv": "FinitePSpace.prob_of FinitePSpace.sample SingleFiniteDistribution.items",
-    "sympy.stats.joint_rv": "JointDistribution.sample JointPSpace.sample MarginalDistribution.compute_pdf",
+    "sympy.stats.frv":
+        "FinitePSpace.prob_of FinitePSpace.sample SingleFiniteDistribution.items SingleFinitePSpace._density",
+    "sympy.stats.joint_rv":
+        "JointDistribution.domain JointDistribution.sample JointPSpace.sample MarginalDistribution.compute_pdf",
     "sympy.stats.joint_rv_types": "GeneralizedMultivariateLogGammaDistribution.check",
     "sympy.stats.matrix_distributions": "MatrixDistribution.sample MatrixPSpace.sample",
     "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",
@@ -218,7 +241,10 @@ PARTS = {
 
 # The only methods taken from a large class.
 METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in (
-    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus")}
+    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dup_gf_factor", "dup_inner_gcd", "dup_inner_subresultants", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus",
+    "dup_gf_sqf_list", "dup_gf_sqf_part", "dup_inner_isolate_negative_roots", "dup_inner_isolate_positive_roots",
+    "dup_inner_isolate_real_roots", "dup_inner_refine_real_root", "dup_outer_refine_real_root",
+    "dup_step_refine_real_root")}
 
 
 class Bare(ast.NodeTransformer):

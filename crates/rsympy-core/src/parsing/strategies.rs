@@ -307,9 +307,10 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
         "core.debug" | "branch.core.debug" => {
             let [rule, file] =
                 args.bind([if module == "core" { "rule" } else { "brule" }, "file"], 1);
-            let Some(file) = file.filter(|f| !matches!(f, Obj::None)) else {
-                not_ported("a rule that prints to the terminal");
-            };
+            let file = file.filter(|f| !matches!(f, Obj::None)).unwrap_or_else(|| {
+                let sys = super::core::stdlib::module("sys").expect("it is known");
+                dispatch::attribute(&sys, "stdout")
+            });
             let (rule, file) = (required(rule), ("file", file));
             if module == "core" {
                 let name = "debug.<locals>.debug_rl";

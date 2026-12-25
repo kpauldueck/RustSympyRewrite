@@ -416,6 +416,8 @@ struct Params {
     vararg: Option<String>,
     keyword: Vec<String>,
     kwarg: Option<String>,
+    /// Whether one of them has an annotation, or the result.
+    annotated: bool,
 }
 
 enum Body {
@@ -615,6 +617,36 @@ impl Function {
     /// `f.__code__.co_argcount`.
     pub(crate) fn argument_count(&self) -> usize {
         self.params.names.len()
+    }
+
+    /// `(name, kind, (default,) or ())` of each parameter, for
+    /// `inspect.signature(f)`.
+    pub(crate) fn signature(&self) -> Obj {
+        let p = &self.params;
+        // (the copies of SymPy's own functions are without theirs)
+        let own = |s: &str| s.starts_with("sympy.");
+        if p.annotated || matches!(self.outer.lookup("__name__"), Obj::Str(s) if own(&s)) {
+            not_ported("inspect.signature of a function with annotations");
+        }
+        let row = |name: &str, kind: i64, default: Option<Obj>| {
+            let default = Obj::tuple(default.into_iter().collect());
+            Obj::tuple(vec![Obj::str(name), Obj::Int(kind.into()), default])
+        };
+        let defaults = self.defaults.borrow();
+        let first = p.names.len() - defaults.len();
+        let mut rows = Vec::new();
+        for (i, name) in p.names.iter().enumerate() {
+            let default = i.checked_sub(first).map(|k| defaults[k].clone());
+            rows.push(row(name, i64::from(i >= p.positional_only), default));
+        }
+        rows.extend(p.vararg.iter().map(|name| row(name, 2, None)));
+        let by_name = self.keyword_defaults.borrow();
+        for name in &p.keyword {
+            let default = by_name.iter().find(|(k, _)| k == name);
+            rows.push(row(name, 3, default.map(|(_, v)| v.clone())));
+        }
+        rows.extend(p.kwarg.iter().map(|name| row(name, 4, None)));
+        Obj::list(rows)
     }
 
     /// Whether [`Self::captured`] gives anything.
@@ -1195,6 +1227,16 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         vararg: args.get("vararg").node().map(arg),
         keyword: all("kwonlyargs"),
         kwarg: args.get("kwarg").node().map(arg),
+        annotated: ["posonlyargs", "args", "kwonlyargs"]
+            .iter()
+            .flat_map(|field| args.children(field))
+            .chain(
+                ["vararg", "kwarg"]
+                    .iter()
+                    .filter_map(|f| args.get(f).node().cloned()),
+            )
+            .any(|a| a.borrow().get("annotation").node().is_some())
+            || node.kind != Kind::Lambda && node.get("returns").node().is_some(),
     };
     let parameters = ["posonlyargs", "args"].map(|f| args.children(f)).concat();
     let parameters = parameters.iter().chain(args.get("vararg").node());
@@ -2938,11 +2980,44 @@ fn note_raised(i: &Rc<Instance>) {
     });
 }
 
-/// `ValueError(*args)` and the like, for Python's own classes.
+/// Whether this is an exception class of SymPy that has neither an `__init__`
+/// nor a `__str__` of its own.
+pub(in crate::parsing) fn is_plain_exception(path: &str) -> bool {
+    let known = |name: &str| ErrorKind::from_python_name(name).is_some();
+    let Some((module, name)) = path.rsplit_once('.') else {
+        return false;
+    };
+    let own = [
+        "ArgumentIndexError",
+        "ComputationFailed",
+        "ExactQuotientFailed",
+        "InconsistentAssumptions",
+        "IntegralTransformError",
+        "NonInvertibleCipherWarning",
+        "NotHolonomicError",
+        "NotHyperSeriesError",
+        "NotPowerSeriesError",
+        "OperationNotSupported",
+        "PolificationFailed",
+        "PolynomialDivisionFailed",
+        "PrintMethodNotImplementedError",
+        "ReorderError",
+        "SingularityError",
+        "SymPyDeprecationWarning",
+        "SympifyError",
+        "VectorTypeError",
+    ];
+    module.starts_with("sympy.") && known(name) && !own.contains(&name)
+}
+
+/// `ValueError(*args)` and the like, for classes without an `__init__` of
+/// their own.
 pub(in crate::parsing) fn exception(class: &Obj, args: Args) -> Result<Obj, Args> {
     match class {
         Obj::Entry(e)
-            if e.target.starts_with("builtins.")
+            if (e.target.starts_with("builtins.")
+                || is_plain_exception(e.target)
+                || (e.target == warns::CIPHER && args.pos.len() == 1))
                 && (is_catch_all(class) || exception_class(class).is_some())
                 && args.kw.is_empty() =>
         {
@@ -2977,6 +3052,9 @@ pub(in crate::parsing) fn exception_subclass(a: &Obj, b: &Obj) -> Option<bool> {
 /// Whether it is an exception of a class of Python's own whose arguments are
 /// known: a `KeyError` that rsympy raised has only its text.
 pub(crate) fn is_exception_object(i: &Instance) -> bool {
+    if is_plain_exception(i.path()) || i.is(warns::CIPHER) {
+        return true;
+    }
     let name = i.path().strip_prefix("builtins.");
     let kind = name.and_then(ErrorKind::from_python_name);
     kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())

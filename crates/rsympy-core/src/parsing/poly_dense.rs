@@ -761,6 +761,10 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
                 None => Val::None,
             }
         }
+        "zz_diophantine" if dup => {
+            let v = ft::dup_zz_diophantine(&x.ps(0), small(x.arg(1)) as usize, &x.int(2));
+            ps(v)
+        }
         "zz_diophantine" if !dup => {
             zz(x);
             if u > 0 && x.list(2).is_empty() {
@@ -1205,6 +1209,15 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     };
     let k = match at.map(|i| &args.pos[i]) {
         Some(Obj::Domain(k)) => k.clone(),
+        // (`dup_degree(f)`: any domain is good)
+        _ if name == "dup_degree" => match args.pos.first() {
+            Some(Obj::List(f)) => f
+                .borrow()
+                .first()
+                .and_then(own_domain)
+                .map_or(Dom::ZZ, |c| c.0),
+            _ => Dom::ZZ,
+        },
         _ => Dom::ZZ,
     };
     let end = at.unwrap_or(args.pos.len());
@@ -1271,6 +1284,8 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         ("dmp_convert", [_, u, ..]) => index(u),
         // (they do not know the level)
         ("dmp_validate" | "dmp_nest" | "dmp_LC" | "dmp_TC" | "poly_LC" | "poly_TC", _) => None,
+        // (its first argument is a list of polynomials)
+        ("dup_zz_diophantine" | "dmp_zz_diophantine", _) => return made().ok_or(args),
         (_, [.., u]) if name.starts_with("dmp_") => index(u),
         (_, [..]) => Some(Int::from(0)),
     };
@@ -1555,6 +1570,16 @@ fn ints(o: &Obj) -> Vec<Int> {
         .collect()
 }
 
+/// An integer, also as an element of a finite field.
+fn whole(c: &Obj) -> Option<Int> {
+    index(c).or_else(|| {
+        let int = super::dispatch::object("builtins.int", true);
+        matches!(c, Obj::Elem(_))
+            .then(|| super::dispatch::call(&int, vec![c.clone()], vec![]))
+            .and_then(|c| index(&c))
+    })
+}
+
 /// `galoistools`.
 fn galois(name: &str, args: Args) -> Result<Obj, Args> {
     let at = args.pos.iter().rposition(|o| matches!(o, Obj::Domain(_)));
@@ -1658,8 +1683,17 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
         "gf_to_int_poly" if symmetric == Some(true) => one(gf::gf_to_int_poly(&f(0), &int(1))),
         "gf_to_int_poly" if symmetric == Some(false) => one(f(0)),
         "gf_from_dict" => {
-            let Obj::Dict(d) = get(0) else {
-                return Err(args);
+            // (a PolyElement is a dict)
+            let d = match get(0) {
+                Obj::Dict(d) => d.clone(),
+                f @ Obj::Elem(_) => {
+                    let dict = super::dispatch::object("builtins.dict", true);
+                    match super::dispatch::call(&dict, vec![f.clone()], vec![]) {
+                        Obj::Dict(d) => d,
+                        _ => return Err(args),
+                    }
+                }
+                _ => return Err(args),
             };
             let mut top = 0;
             let d: Vec<(i64, Int)> = d
@@ -1670,7 +1704,7 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
                     top = top.max(m);
                     (
                         m,
-                        index(c).unwrap_or_else(|| not_ported("this coefficient")),
+                        whole(c).unwrap_or_else(|| not_ported("this coefficient")),
                     )
                 })
                 .collect();

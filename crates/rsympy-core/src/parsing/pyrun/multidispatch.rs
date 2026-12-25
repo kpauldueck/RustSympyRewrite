@@ -808,7 +808,7 @@ pub(super) fn method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
         "help" | "_help" => {
             let v = match choose(d, &types_of(&given.pos)) {
                 Some(f) => dispatch::attribute(&f, "__doc__"),
-                None => not_ported("the docstring of None"),
+                None => Obj::str("The type of the None singleton."),
             };
             if name == "_help" {
                 return Some(v);

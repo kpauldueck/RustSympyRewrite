@@ -448,6 +448,56 @@ fn pivot(m: &Obj, i: &Obj, j: &Obj) -> Obj {
     a
 }
 
+/// `LRASolver(A, slack, nonslack, enc_to_boundary, s_subs, testing_mode)`.
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target != SOLVER {
+        return Err(args);
+    }
+    let names = [
+        "A",
+        "slack_variables",
+        "nonslack_variables",
+        "enc_to_boundary",
+        "s_subs",
+        "testing_mode",
+    ];
+    let [a, slack, nonslack, encoding, subs, testing] = args.bind(names, 6).map(required);
+    let bounds = dispatch::iterate(&dispatch::method(&encoding, "values", vec![], vec![]));
+    let bounds = bounds.iter().map(|b| get(b, "bound"));
+    let rational = |o: Obj| matches!(&o, Obj::Expr(e) if e.as_rational().is_some());
+    if !dispatch::iterate(&a)
+        .into_iter()
+        .chain(bounds)
+        .all(rational)
+    {
+        crate::logic::lra_theory::unhandled("Non-rational numbers are not handled");
+    }
+    if !list(&slack).is_empty() {
+        not_ported("an LRASolver of a tableau");
+    }
+    let pairs = dispatch::iterate(&dispatch::method(&encoding, "items", vec![], vec![]));
+    let back = pairs.iter().map(|p| {
+        let p = dispatch::iterate(p);
+        (p[1].clone(), p[0].clone())
+    });
+    let back = dict(back.collect());
+    let all = [list(&nonslack), list(&slack)].concat();
+    let fields = vec![
+        ("run_checks", testing),
+        ("s_subs", subs),
+        ("enc_to_boundary", encoding),
+        ("boundary_to_enc", back),
+        ("A", a),
+        ("slack", slack),
+        ("nonslack", nonslack),
+        ("all_var", Obj::list(all)),
+        ("slack_set", Obj::set(vec![])),
+        ("is_sat", Obj::Bool(true)),
+        ("result", Obj::None),
+    ];
+    Ok(Obj::Inst(Instance::new(SOLVER, Obj::None, fields)))
+}
+
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     match (o, name) {
         (Obj::Entry(c), "from_encoded_cnf") if c.target == SOLVER => {

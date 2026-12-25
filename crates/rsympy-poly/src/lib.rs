@@ -12,6 +12,7 @@
 //! - Exceptions unwind as in the expression core ([`error`]).
 
 pub mod config;
+mod coprime;
 pub mod densearith;
 pub mod densebasic;
 pub mod densetools;
@@ -30,6 +31,7 @@ mod hensel;
 mod heugcd;
 pub(crate) mod kernels;
 pub mod matrices;
+mod modgcd;
 pub mod modulargcd;
 pub mod monomials;
 pub mod orderings;

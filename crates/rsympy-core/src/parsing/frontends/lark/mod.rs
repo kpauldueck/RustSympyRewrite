@@ -188,6 +188,15 @@ pub(crate) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [s] = args.bind(["s"], 1);
             Ok(parse_object(&text(s)))
         }
+        // (with its defaults it is what the module makes for itself)
+        "sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser"
+            if args.pos.is_empty() && args.kw.is_empty() =>
+        {
+            Ok(crate::parsing::dispatch::object(
+                "sympy.parsing.latex.lark.latex_parser._lark_latex_parser",
+                false,
+            ))
+        }
         "sympy.parsing.latex.check_matrix_delimiters" => {
             let [s] = args.bind(["latex_str"], 1);
             check_matrix_delimiters(&text(s));

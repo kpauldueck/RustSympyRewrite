@@ -13,6 +13,8 @@ use crate::parsing::utilities::textwrap;
 use crate::warnings::{self, Action, Warning};
 use rsympy_num::Int;
 
+/// Its text is `'\n\t' + msg`; the text of a [`Warning`] has that already.
+pub(in crate::parsing) const CIPHER: &str = "sympy.crypto.crypto.NonInvertibleCipherWarning";
 const SYMPY_DEPRECATION: &str = "sympy.utilities.exceptions.SymPyDeprecationWarning";
 
 /// The class of the warnings of this kind.
@@ -22,9 +24,7 @@ fn path(category: ErrorKind) -> String {
         ErrorKind::AmbiguityWarning => {
             "sympy.multipledispatch.conflict.AmbiguityWarning".to_string()
         }
-        ErrorKind::NonInvertibleCipherWarning => {
-            "sympy.crypto.crypto.NonInvertibleCipherWarning".to_string()
-        }
+        ErrorKind::NonInvertibleCipherWarning => CIPHER.to_string(),
         k => format!("builtins.{}", k.python_name()),
     }
 }
@@ -65,7 +65,13 @@ fn kind(class: &Obj) -> Option<ErrorKind> {
 
 /// The object that is the warning.
 fn object(w: &Warning) -> Obj {
-    let args = w.message.iter().map(|m| Obj::str(m)).collect();
+    let given = |m: &String| match w.category {
+        ErrorKind::NonInvertibleCipherWarning => {
+            Obj::str(m.strip_prefix("\n\t").unwrap_or(m.as_str()))
+        }
+        _ => Obj::str(m),
+    };
+    let args = w.message.iter().map(given).collect();
     Obj::Inst(Instance::new(&path(w.category), Obj::tuple(args), vec![]))
 }
 
@@ -254,6 +260,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     category: kind(&dispatch::object(i.path(), true))
                         .unwrap_or(ErrorKind::UserWarning),
                     message: match i.args().first() {
+                        Some(Obj::Str(s)) if i.is(CIPHER) => Some(format!("\n\t{s}")),
                         Some(Obj::Str(s)) => Some(s.to_string()),
                         _ => None,
                     },

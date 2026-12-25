@@ -437,8 +437,17 @@ fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Ar
         [o @ (Obj::List(_) | Obj::Tuple(_))] => {
             SubsArgs::Sequence(items(o, "subs").iter().map(old_new).collect())
         }
-        // (`d.items()`, a generator)
-        [o @ (Obj::Iter(_) | Obj::Run(_) | Obj::Inst(_))] => {
+        // (the items of a dict, a Mapping, ...)
+        [o @ Obj::Inst(_)] => {
+            let pairs = super::objects::facts::pairs_of(o).map(Obj::dict);
+            let given = match pairs.or_else(|| super::pyrun::python_value(o)) {
+                Some(d @ Obj::Dict(_)) => d,
+                _ => Obj::list(super::dispatch::iterate(o)),
+            };
+            return subs(e, Args::new(vec![given], vec![]), simultaneous, hack2);
+        }
+        // (a generator)
+        [o @ (Obj::Iter(_) | Obj::Run(_))] => {
             SubsArgs::Sequence(dispatch::iterate(o).iter().map(old_new).collect())
         }
         [Obj::Set(_) | Obj::FrozenSet(_)] => not_ported("simultaneous subs with a set"),

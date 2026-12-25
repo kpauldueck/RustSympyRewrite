@@ -116,6 +116,9 @@ pub(crate) fn order_of(o: &Obj) -> Option<Order> {
 }
 
 fn order_arg(o: &Obj) -> Order {
+    if matches!(o, Obj::Inst(i) if i.is(MODULE_ORDER)) {
+        return super::routes_modules::order_from_rest(o);
+    }
     order_of(o).unwrap_or_else(|| not_ported(format!("a {} for a monomial order", type_name(o))))
 }
 

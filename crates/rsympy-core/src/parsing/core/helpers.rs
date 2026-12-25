@@ -219,13 +219,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             if py_eq(&x1, &x2) {
                 return Ok(super::mpnum::read("mpf", vec![int(0)]));
             }
-            let args = vec![
-                required(a),
-                required(b),
-                x1,
-                x2,
-                reg.unwrap_or_else(|| int(0)),
-            ];
+            let mut args = vec![required(a), required(b), x1, x2];
+            // (0 is mpmath's own default for `regularized`)
+            args.extend(reg.filter(|r| r.truthy()));
             function("mpmath.betainc", args)
         }
         ("sympy.functions.special.error_functions", "real_to_real_as_real_imag") => {
