@@ -3,6 +3,7 @@
 //! ([`findpoly`], [`identify`]), at the context's working precision.
 
 use rsympy_num::Int;
+use rsympy_num::limbs::Fixed;
 
 use crate::ctx::{self, CtxError, CtxResult, Num, Value};
 use crate::intmath::sqrt_fixed;
@@ -92,6 +93,146 @@ impl Reduction {
     }
 }
 
+/// The state of [`pslq`] on the stack, for the usual precisions. `b` holds
+/// whole numbers, without the `prec` bits after the point, since all
+/// multiples are whole. Indices are from 0. Whatever does not fit gives
+/// `None`, and [`pslq`] starts again with [`Int`]s.
+struct Small<const N: usize> {
+    n: usize,
+    prec: u64,
+    y: Vec<Fixed<N>>,
+    b: Vec<i64>,
+    h: Vec<Fixed<N>>,
+}
+
+impl<const N: usize> Small<N> {
+    fn of(r: &Reduction) -> Option<Small<N>> {
+        let all = |v: &[Int]| v.iter().map(Fixed::of).collect::<Option<Vec<_>>>();
+        let b = r.b.a.iter().map(|b| (b >> r.prec).as_i64());
+        Some(Small {
+            n: r.n,
+            prec: r.prec,
+            y: all(&r.y[1..])?,
+            b: b.collect::<Option<Vec<_>>>()?,
+            h: all(&r.h.a)?,
+        })
+    }
+
+    /// The row whose `g**(i + 1) * |H[i,i]|` is the largest, the first of
+    /// equal ones.
+    fn largest(&self, g: &Int, g_size: f64) -> usize {
+        let n = self.n;
+        let sizes = (0..n - 1).map(|i| g_size.powi(i as i32) * self.h[i * n + i].size());
+        let sizes = sizes.collect::<Vec<_>>();
+        let most = sizes.iter().copied().fold(0.0, f64::max);
+        let mut near = (0..n - 1).filter(|i| sizes[*i] >= most * (1.0 - 1e-9));
+        if let (Some(m), None) = (near.next(), near.next()) {
+            return m;
+        }
+        let (mut m, mut most) = (0, Int::from(-1));
+        for i in 0..n - 1 {
+            let size =
+                (g.pow(i as u64 + 1) * self.h[i * n + i].int().abs()) >> (self.prec * i as u64);
+            if size > most {
+                (m, most) = (i, size);
+            }
+        }
+        m
+    }
+
+    /// The main loop.
+    fn run(
+        mut self,
+        g: &Int,
+        tol: &Int,
+        maxcoeff: i64,
+        maxsteps: usize,
+    ) -> Option<Option<Vec<Int>>> {
+        let (n, prec) = (self.n, self.prec);
+        let (tol, bound) = (Fixed::of(tol)?, u64::try_from(maxcoeff).ok()?);
+        let g_size = Fixed::<N>::of(g)?.size() / 2f64.powi(prec as i32);
+        for _rep in 0..maxsteps {
+            // Step 1
+            let m = self.largest(g, g_size);
+            // Step 2
+            self.y.swap(m, m + 1);
+            for i in 0..n {
+                self.h.swap(m * n + i, (m + 1) * n + i);
+                self.b.swap(i * n + m, i * n + m + 1);
+            }
+            // Step 3
+            if m + 2 < n {
+                let (hm, hm1) = (self.h[m * n + m], self.h[m * n + m + 1]);
+                let square = Fixed::sum_shr((&hm, &hm), (&hm1, &hm1), prec)?;
+                let t0 = sqrt_fixed(&square.int(), prec as i64);
+                if t0.is_zero() {
+                    return Some(None);
+                }
+                let t1 = Fixed::of(&div(hm.int() << prec, &t0))?;
+                let t2 = Fixed::of(&div(hm1.int() << prec, &t0))?;
+                let minus = t2.negated();
+                for row in self.h[m * n..].chunks_mut(n) {
+                    let (t3, t4) = (row[m], row[m + 1]);
+                    row[m] = Fixed::sum_shr((&t1, &t3), (&t2, &t4), prec)?;
+                    row[m + 1] = Fixed::sum_shr((&minus, &t3), (&t1, &t4), prec)?;
+                }
+            }
+            // Step 4
+            for i in m + 1..n {
+                for j in (0..=(i - 1).min(m + 1)).rev() {
+                    if self.h[j * n + j].is_zero() {
+                        break;
+                    }
+                    let t = self.h[i * n + j].nearest_quotient(&self.h[j * n + j])?;
+                    self.reduce(i, j, t)?;
+                }
+            }
+            for i in 0..n {
+                if self.y[i].cmp_abs(&tol).is_lt() {
+                    let column = self.b[i..].iter().step_by(n);
+                    if column.clone().all(|v| v.unsigned_abs() < bound) {
+                        return Some(Some(column.map(|v| Int::from(*v)).collect()));
+                    }
+                }
+            }
+            // norm = 2**prec // most
+            let most = self.h.iter().max_by(|a, b| a.cmp_abs(b))?;
+            if most.is_zero() {
+                return Some(None);
+            }
+            let norm = 2f64.powi(prec as i32) / most.size();
+            let limit = 100.0 * maxcoeff as f64;
+            let enough = if (norm / limit - 1.0).abs() < 1e-9 {
+                (Int::ONE << prec) >= &most.int().abs() * &(Int::from(maxcoeff) * Int::from(100))
+            } else {
+                norm > limit
+            };
+            if enough {
+                return Some(None);
+            }
+        }
+        Some(None)
+    }
+
+    /// [`Reduction::reduce`] with a whole `t`.
+    fn reduce(&mut self, i: usize, j: usize, t: i64) -> Option<()> {
+        if t == 0 {
+            return Some(());
+        }
+        let n = self.n;
+        self.y[j] = self.y[j].add(&self.y[i].times(t)?)?;
+        let minus = t.checked_neg()?;
+        for k in 0..=j {
+            let by = self.h[j * n + k].times(minus)?;
+            self.h[i * n + k] = self.h[i * n + k].add(&by)?;
+        }
+        for row in self.b.chunks_mut(n) {
+            row[j] = row[j].checked_add(t.checked_mul(row[i])?)?;
+        }
+        Some(())
+    }
+}
+
 /// `ctx.pslq(x, tol, maxcoeff, maxsteps)`: integers `c` with
 /// `|sum(c[k]*x[k])| < tol` and `max(|c[k]|) < maxcoeff`, or `None`.
 pub fn pslq(
@@ -99,6 +240,17 @@ pub fn pslq(
     tol: Option<&Value>,
     maxcoeff: i64,
     maxsteps: usize,
+) -> CtxResult<Option<Vec<Int>>> {
+    pslq_with(x, tol, maxcoeff, maxsteps, true)
+}
+
+/// [`pslq`]; without `small` it does not try [`Small`].
+fn pslq_with(
+    x: &[Value],
+    tol: Option<&Value>,
+    maxcoeff: i64,
+    maxsteps: usize,
+    small: bool,
 ) -> CtxResult<Option<Vec<Int>>> {
     let n = x.len();
     if n < 2 {
@@ -194,6 +346,15 @@ pub fn pslq(
         }
     }
     // Main algorithm
+    let done = match prec {
+        _ if !small => None,
+        ..180 => Small::<3>::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)),
+        180..240 => Small::<4>::of(&r).and_then(|s| s.run(&g, &tol, maxcoeff, maxsteps)),
+        _ => None,
+    };
+    if let Some(done) = done {
+        return Ok(done);
+    }
     for _rep in 0..maxsteps {
         // Step 1
         let mut m = 0;
@@ -559,4 +720,52 @@ pub fn identify(x: &Value, options: &IdentifyOptions) -> CtxResult<Vec<String>> 
     }
     solutions.sort_by_key(|s| s.chars().count());
     Ok(solutions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Numbers on the stack find the same relations as [`Int`]s.
+    #[test]
+    fn small_pslq() {
+        let mut seed = 11u64;
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (seed >> 33) % n
+        };
+        let whole = |n: u64| ctx::convert_int(&Int::from(n));
+        let (mut found, mut none) = (0, 0);
+        for case in 0..3000 {
+            let n = 2 + next(4) as usize;
+            let mut x = Vec::new();
+            for _ in 0..n {
+                let a = ctx::div(&whole(1 + next(500)), &whole(1 + next(50))).unwrap();
+                x.push(match next(4) {
+                    0 => a,
+                    1 => ctx::sqrt(&a).unwrap(),
+                    2 => ctx::exp(&ctx::div(&a, &whole(100)).unwrap()).unwrap(),
+                    _ => ctx::neg(&a),
+                });
+            }
+            if case % 2 == 0 {
+                // a relation with small numbers
+                let mut sum = ctx::mul(&x[0], &whole(1 + next(9)));
+                for v in &x[1..] {
+                    sum = ctx::add(&sum, &ctx::mul(v, &whole(next(12))));
+                }
+                x.push(ctx::div(&sum, &whole(1 + next(7))).unwrap());
+            }
+            let most = [10, 1000, 1 << 40][case % 3];
+            // (more digits than x has: relations of noise)
+            let dps = [15, 30, 50][case / 3 % 3];
+            let ask = |small| ctx::workdps(dps, || pslq_with(&x, None, most, 100, small));
+            let (got, want) = (ask(true).unwrap(), ask(false).unwrap());
+            assert_eq!(got, want, "{x:?}");
+            *(if got.is_some() { &mut found } else { &mut none }) += 1;
+        }
+        assert!(found > 300 && none > 300, "{found} {none}");
+    }
 }
