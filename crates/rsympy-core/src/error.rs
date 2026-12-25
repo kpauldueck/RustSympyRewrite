@@ -831,6 +831,7 @@ fn install_quiet_hook() {
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
             let quiet = p.is::<SympyError>()
+                || p.is::<rsympy_num::limit::TimeUp>()
                 || p.is::<rsympy_mpf::ExponentRange>()
                 || p.is::<rsympy_poly::error::PolyError>();
             // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error

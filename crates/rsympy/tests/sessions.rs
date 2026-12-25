@@ -5,7 +5,7 @@ use rsympy::core::parsing::pyrun::Session;
 
 /// What the statements print; each is one that must not fail.
 fn printed(code: &[&str]) -> String {
-    rsympy::install();
+    rsympy::raw::install();
     let mut session = Session::default();
     let mut out = String::new();
     for statement in code {
@@ -63,7 +63,7 @@ fn enum_members_and_decorated_functions_keep_their_names() {
 #[test]
 fn the_order_of_a_set_can_be_left_open() {
     let code = "S = {Symbol('a'), Symbol('b')}\nprint(S.pop() in (Symbol('a'), Symbol('b')))";
-    rsympy::install();
+    rsympy::raw::install();
     let run = || {
         let mut session = Session::default();
         session.import_all();
