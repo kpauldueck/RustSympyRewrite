@@ -4,282 +4,282 @@ class AssumptionKeys:
 
     @memoize_property
     def hermitian(self):
-        from .handlers.sets import HermitianPredicate
+        from sympy.assumptions.handlers.sets import HermitianPredicate
         return HermitianPredicate()
 
     @memoize_property
     def antihermitian(self):
-        from .handlers.sets import AntihermitianPredicate
+        from sympy.assumptions.handlers.sets import AntihermitianPredicate
         return AntihermitianPredicate()
 
     @memoize_property
     def real(self):
-        from .handlers.sets import RealPredicate
+        from sympy.assumptions.handlers.sets import RealPredicate
         return RealPredicate()
 
     @memoize_property
     def extended_real(self):
-        from .handlers.sets import ExtendedRealPredicate
+        from sympy.assumptions.handlers.sets import ExtendedRealPredicate
         return ExtendedRealPredicate()
 
     @memoize_property
     def imaginary(self):
-        from .handlers.sets import ImaginaryPredicate
+        from sympy.assumptions.handlers.sets import ImaginaryPredicate
         return ImaginaryPredicate()
 
     @memoize_property
     def complex(self):
-        from .handlers.sets import ComplexPredicate
+        from sympy.assumptions.handlers.sets import ComplexPredicate
         return ComplexPredicate()
 
     @memoize_property
     def algebraic(self):
-        from .handlers.sets import AlgebraicPredicate
+        from sympy.assumptions.handlers.sets import AlgebraicPredicate
         return AlgebraicPredicate()
 
     @memoize_property
     def transcendental(self):
-        from .predicates.sets import TranscendentalPredicate
+        from sympy.assumptions.predicates.sets import TranscendentalPredicate
         return TranscendentalPredicate()
 
     @memoize_property
     def integer(self):
-        from .handlers.sets import IntegerPredicate
+        from sympy.assumptions.handlers.sets import IntegerPredicate
         return IntegerPredicate()
 
     @memoize_property
     def noninteger(self):
-        from .predicates.sets import NonIntegerPredicate
+        from sympy.assumptions.predicates.sets import NonIntegerPredicate
         return NonIntegerPredicate()
 
     @memoize_property
     def rational(self):
-        from .handlers.sets import RationalPredicate
+        from sympy.assumptions.handlers.sets import RationalPredicate
         return RationalPredicate()
 
     @memoize_property
     def irrational(self):
-        from .handlers.sets import IrrationalPredicate
+        from sympy.assumptions.handlers.sets import IrrationalPredicate
         return IrrationalPredicate()
 
     @memoize_property
     def finite(self):
-        from .handlers.calculus import FinitePredicate
+        from sympy.assumptions.handlers.calculus import FinitePredicate
         return FinitePredicate()
 
     @memoize_property
     def infinite(self):
-        from .handlers.calculus import InfinitePredicate
+        from sympy.assumptions.handlers.calculus import InfinitePredicate
         return InfinitePredicate()
 
     @memoize_property
     def positive_infinite(self):
-        from .handlers.calculus import PositiveInfinitePredicate
+        from sympy.assumptions.handlers.calculus import PositiveInfinitePredicate
         return PositiveInfinitePredicate()
 
     @memoize_property
     def negative_infinite(self):
-        from .handlers.calculus import NegativeInfinitePredicate
+        from sympy.assumptions.handlers.calculus import NegativeInfinitePredicate
         return NegativeInfinitePredicate()
 
     @memoize_property
     def positive(self):
-        from .handlers.order import PositivePredicate
+        from sympy.assumptions.handlers.order import PositivePredicate
         return PositivePredicate()
 
     @memoize_property
     def negative(self):
-        from .handlers.order import NegativePredicate
+        from sympy.assumptions.handlers.order import NegativePredicate
         return NegativePredicate()
 
     @memoize_property
     def zero(self):
-        from .handlers.order import ZeroPredicate
+        from sympy.assumptions.handlers.order import ZeroPredicate
         return ZeroPredicate()
 
     @memoize_property
     def extended_positive(self):
-        from .handlers.order import ExtendedPositivePredicate
+        from sympy.assumptions.handlers.order import ExtendedPositivePredicate
         return ExtendedPositivePredicate()
 
     @memoize_property
     def extended_negative(self):
-        from .handlers.order import ExtendedNegativePredicate
+        from sympy.assumptions.handlers.order import ExtendedNegativePredicate
         return ExtendedNegativePredicate()
 
     @memoize_property
     def nonzero(self):
-        from .handlers.order import NonZeroPredicate
+        from sympy.assumptions.handlers.order import NonZeroPredicate
         return NonZeroPredicate()
 
     @memoize_property
     def nonpositive(self):
-        from .handlers.order import NonPositivePredicate
+        from sympy.assumptions.handlers.order import NonPositivePredicate
         return NonPositivePredicate()
 
     @memoize_property
     def nonnegative(self):
-        from .handlers.order import NonNegativePredicate
+        from sympy.assumptions.handlers.order import NonNegativePredicate
         return NonNegativePredicate()
 
     @memoize_property
     def extended_nonzero(self):
-        from .handlers.order import ExtendedNonZeroPredicate
+        from sympy.assumptions.handlers.order import ExtendedNonZeroPredicate
         return ExtendedNonZeroPredicate()
 
     @memoize_property
     def extended_nonpositive(self):
-        from .handlers.order import ExtendedNonPositivePredicate
+        from sympy.assumptions.handlers.order import ExtendedNonPositivePredicate
         return ExtendedNonPositivePredicate()
 
     @memoize_property
     def extended_nonnegative(self):
-        from .handlers.order import ExtendedNonNegativePredicate
+        from sympy.assumptions.handlers.order import ExtendedNonNegativePredicate
         return ExtendedNonNegativePredicate()
 
     @memoize_property
     def even(self):
-        from .handlers.ntheory import EvenPredicate
+        from sympy.assumptions.handlers.ntheory import EvenPredicate
         return EvenPredicate()
 
     @memoize_property
     def odd(self):
-        from .handlers.ntheory import OddPredicate
+        from sympy.assumptions.handlers.ntheory import OddPredicate
         return OddPredicate()
 
     @memoize_property
     def prime(self):
-        from .handlers.ntheory import PrimePredicate
+        from sympy.assumptions.handlers.ntheory import PrimePredicate
         return PrimePredicate()
 
     @memoize_property
     def composite(self):
-        from .handlers.ntheory import CompositePredicate
+        from sympy.assumptions.handlers.ntheory import CompositePredicate
         return CompositePredicate()
 
     @memoize_property
     def commutative(self):
-        from .handlers.common import CommutativePredicate
+        from sympy.assumptions.handlers.common import CommutativePredicate
         return CommutativePredicate()
 
     @memoize_property
     def is_true(self):
-        from .handlers.common import IsTruePredicate
+        from sympy.assumptions.handlers.common import IsTruePredicate
         return IsTruePredicate()
 
     @memoize_property
     def symmetric(self):
-        from .handlers.matrices import SymmetricPredicate
+        from sympy.assumptions.handlers.matrices import SymmetricPredicate
         return SymmetricPredicate()
 
     @memoize_property
     def invertible(self):
-        from .handlers.matrices import InvertiblePredicate
+        from sympy.assumptions.handlers.matrices import InvertiblePredicate
         return InvertiblePredicate()
 
     @memoize_property
     def orthogonal(self):
-        from .handlers.matrices import OrthogonalPredicate
+        from sympy.assumptions.handlers.matrices import OrthogonalPredicate
         return OrthogonalPredicate()
 
     @memoize_property
     def unitary(self):
-        from .handlers.matrices import UnitaryPredicate
+        from sympy.assumptions.handlers.matrices import UnitaryPredicate
         return UnitaryPredicate()
 
     @memoize_property
     def positive_definite(self):
-        from .handlers.matrices import PositiveDefinitePredicate
+        from sympy.assumptions.handlers.matrices import PositiveDefinitePredicate
         return PositiveDefinitePredicate()
 
     @memoize_property
     def upper_triangular(self):
-        from .handlers.matrices import UpperTriangularPredicate
+        from sympy.assumptions.handlers.matrices import UpperTriangularPredicate
         return UpperTriangularPredicate()
 
     @memoize_property
     def lower_triangular(self):
-        from .handlers.matrices import LowerTriangularPredicate
+        from sympy.assumptions.handlers.matrices import LowerTriangularPredicate
         return LowerTriangularPredicate()
 
     @memoize_property
     def diagonal(self):
-        from .handlers.matrices import DiagonalPredicate
+        from sympy.assumptions.handlers.matrices import DiagonalPredicate
         return DiagonalPredicate()
 
     @memoize_property
     def fullrank(self):
-        from .handlers.matrices import FullRankPredicate
+        from sympy.assumptions.handlers.matrices import FullRankPredicate
         return FullRankPredicate()
 
     @memoize_property
     def square(self):
-        from .handlers.matrices import SquarePredicate
+        from sympy.assumptions.handlers.matrices import SquarePredicate
         return SquarePredicate()
 
     @memoize_property
     def integer_elements(self):
-        from .handlers.matrices import IntegerElementsPredicate
+        from sympy.assumptions.handlers.matrices import IntegerElementsPredicate
         return IntegerElementsPredicate()
 
     @memoize_property
     def real_elements(self):
-        from .handlers.matrices import RealElementsPredicate
+        from sympy.assumptions.handlers.matrices import RealElementsPredicate
         return RealElementsPredicate()
 
     @memoize_property
     def complex_elements(self):
-        from .handlers.matrices import ComplexElementsPredicate
+        from sympy.assumptions.handlers.matrices import ComplexElementsPredicate
         return ComplexElementsPredicate()
 
     @memoize_property
     def singular(self):
-        from .predicates.matrices import SingularPredicate
+        from sympy.assumptions.predicates.matrices import SingularPredicate
         return SingularPredicate()
 
     @memoize_property
     def normal(self):
-        from .predicates.matrices import NormalPredicate
+        from sympy.assumptions.predicates.matrices import NormalPredicate
         return NormalPredicate()
 
     @memoize_property
     def triangular(self):
-        from .predicates.matrices import TriangularPredicate
+        from sympy.assumptions.predicates.matrices import TriangularPredicate
         return TriangularPredicate()
 
     @memoize_property
     def unit_triangular(self):
-        from .predicates.matrices import UnitTriangularPredicate
+        from sympy.assumptions.predicates.matrices import UnitTriangularPredicate
         return UnitTriangularPredicate()
 
     @memoize_property
     def eq(self):
-        from .relation.equality import EqualityPredicate
+        from sympy.assumptions.relation.equality import EqualityPredicate
         return EqualityPredicate()
 
     @memoize_property
     def ne(self):
-        from .relation.equality import UnequalityPredicate
+        from sympy.assumptions.relation.equality import UnequalityPredicate
         return UnequalityPredicate()
 
     @memoize_property
     def gt(self):
-        from .relation.equality import StrictGreaterThanPredicate
+        from sympy.assumptions.relation.equality import StrictGreaterThanPredicate
         return StrictGreaterThanPredicate()
 
     @memoize_property
     def ge(self):
-        from .relation.equality import GreaterThanPredicate
+        from sympy.assumptions.relation.equality import GreaterThanPredicate
         return GreaterThanPredicate()
 
     @memoize_property
     def lt(self):
-        from .relation.equality import StrictLessThanPredicate
+        from sympy.assumptions.relation.equality import StrictLessThanPredicate
         return StrictLessThanPredicate()
 
     @memoize_property
     def le(self):
-        from .relation.equality import LessThanPredicate
+        from sympy.assumptions.relation.equality import LessThanPredicate
         return LessThanPredicate()
 #: sympy.assumptions.assume
 from contextlib import contextmanager as contextmanager
@@ -307,6 +307,17 @@ def EncodedCNF__copy(self):
     return EncodedCNF(new_data, dict(self.encoding))
 def EncodedCNF__encode(self, clause):
     return {self.encode_arg(arg) if not arg.lit == S.false else 0 for arg in clause}
+def EncodedCNF__encode_arg(self, arg):
+    literal = arg.lit
+    value = self.encoding.get(literal, None)
+    if value is None:
+        n = len(self._symbols)
+        self._symbols.append(literal)
+        value = self.encoding[literal] = n + 1
+    if arg.is_Not:
+        return -value
+    else:
+        return value
 #: sympy.assumptions.handlers.common
 from sympy.core.numbers import NaN as NaN
 from sympy.assumptions.ask import ask as ask
@@ -343,7 +354,7 @@ def BM_elements(predicate, expr, assumptions):
 def MS_elements(predicate, expr, assumptions):
     return ask(predicate(expr.parent), assumptions)
 #: sympy.assumptions.lra_satask
-from sympy.assumptions.lra_satask import ALLOWED_PRED
+from sympy.logic.algorithms.lra_theory import ALLOWED_PRED
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.matrices.kind import MatrixKind as MatrixKind
 from sympy.assumptions.lra_satask import NumberKind
@@ -808,7 +819,8 @@ class StateMachine:
 #: sympy.core.assumptions
 from sympy.core.facts import FactKB as FactKB
 from sympy.core.assumptions import _ask
-from sympy.core.assumptions import _assume_rules
+from sympy.core.assumptions import _load_pre_generated_assumption_rules
+_assume_rules = _load_pre_generated_assumption_rules()
 class StdFactKB(FactKB):
 
     def __init__(self, facts=None):
@@ -1194,6 +1206,23 @@ class KindDispatcher:
             s = '\n'.join(amb_sigs)
             docs.append(s)
         return '\n\n'.join(docs)
+#: sympy.core.logic
+from sympy.core.logic import Logic
+def AndOr_Base__cls__flatten(cls, args):
+    args_queue = list(args)
+    res = []
+    while True:
+        try:
+            arg = args_queue.pop(0)
+        except IndexError:
+            break
+        if isinstance(arg, Logic):
+            if isinstance(arg, cls):
+                args_queue.extend(arg.args)
+                continue
+        res.append(arg)
+    args = tuple(res)
+    return args
 #: sympy.core.mul
 class NC_Marker:
     is_Order = False
@@ -1220,6 +1249,17 @@ def apply_on_element(f, args, kwargs, n):
                 kwargs[n] = x
             return f(*args, **kwargs)
     return list(map(f_reduced, structure))
+#: sympy.core.operations
+def AssocOp__cls__flatten(cls, seq):
+    new_seq = []
+    while seq:
+        o = seq.pop()
+        if o.__class__ is cls:
+            seq.extend(o.args)
+        else:
+            new_seq.append(o)
+    new_seq.reverse()
+    return ([], new_seq, None)
 #: sympy.core.parameters
 from contextlib import contextmanager as contextmanager
 from sympy.core.parameters import global_parameters
@@ -1231,9 +1271,6 @@ def distribute(x):
         yield
     finally:
         global_parameters.distribute = old
-#: sympy.core.traversal
-def preorder_traversal__skip(self):
-    self._skip_flag = True
 #: sympy.crypto.crypto
 import warnings as warnings
 class NonInvertibleCipherWarning(RuntimeWarning):
@@ -1260,6 +1297,9 @@ def CoordSystem__coord_tuple_transform_to(self, to_sys, coords):
         coords = transf[1].subs(list(zip(transf[0], coords)))
     return coords
 #: sympy.functions.elementary.trigonometric
+def ReciprocalTrigonometricFunction___calculate_reciprocal(self, method_name, *args, **kwargs):
+    t = self._call_reciprocal(method_name, *args, **kwargs)
+    return 1 / t if t is not None else t
 def ReciprocalTrigonometricFunction__fdiff(self, argindex=1):
     return -self._calculate_reciprocal('fdiff', argindex) / self ** 2
 #: sympy.geometry.entity
@@ -2005,6 +2045,7 @@ def MatrixBase__key2bounds(self, keys):
     return (rlo, rhi, clo, chi)
 #: sympy.matrices.utilities
 from sympy.matrices.utilities import _dotprodsimp_state
+from sympy.matrices.utilities import _get_intermediate_simp
 from contextlib import contextmanager as contextmanager
 from _thread import _local as local
 class DotProdSimpState(local):
@@ -2019,6 +2060,8 @@ def dotprodsimp(x):
         yield
     finally:
         _dotprodsimp_state.state = old
+def _get_intermediate_simp_bool(default=False, dotprodsimp=None):
+    return _get_intermediate_simp(default, False, True, dotprodsimp)
 #: sympy.multipledispatch.conflict
 from sympy.multipledispatch.conflict import supercedes
 def edge(a, b, tie_breaker=hash):
@@ -2034,7 +2077,6 @@ def ismethod(func):
     signature = inspect.signature(func)
     return signature.parameters.get('self', None) is not None
 #: sympy.multipledispatch.dispatcher
-from sympy.multipledispatch.dispatcher import annotations
 import inspect as inspect
 from sympy.multipledispatch.dispatcher import str_signature
 from sympy.multipledispatch.conflict import super_signature as super_signature
@@ -2052,7 +2094,7 @@ def Dispatcher__dispatch_iter(self, *types):
         if len(signature) == n and all(map(issubclass, types, signature)):
             result = self.funcs[signature]
             yield result
-def Dispatcher__get_func_annotations(cls, func):
+def Dispatcher__cls__get_func_annotations(cls, func):
     params = cls.get_func_params(func)
     if params:
         Parameter = inspect.Parameter
@@ -2060,7 +2102,7 @@ def Dispatcher__get_func_annotations(cls, func):
         annotations = tuple((param.annotation for param in params))
         if not any((ann is Parameter.empty for ann in annotations)):
             return annotations
-def Dispatcher__get_func_params(cls, func):
+def Dispatcher__cls__get_func_params(cls, func):
     if hasattr(inspect, 'signature'):
         sig = inspect.signature(func)
         return sig.parameters.values()
@@ -2181,6 +2223,12 @@ class KeyPrinter(StrPrinter):
 #: sympy.polys.agca.ideals
 def Ideal__reduce_element(self, x):
     return x
+#: sympy.polys.agca.modules
+from sympy.polys.polyerrors import CoercionFailed as CoercionFailed
+def Module__convert(self, elem, M=None):
+    if not isinstance(elem, self.dtype):
+        raise CoercionFailed
+    return elem
 #: sympy.polys.compatibility
 from sympy.polys.densebasic import dmp_to_dict as dmp_to_dict
 from sympy.polys.galoistools import gf_LC as gf_LC
@@ -2461,10 +2509,19 @@ def dmp_slice_in(f, m, n, j, u, K):
         else:
             g[monom] = coeff
     return dmp_from_dict(g, u, K)
+#: sympy.polys.domains.expressionrawdomain
+from sympy.core.sympify import sympify as sympify
+def ExpressionRawDomain__cls__new(self, a):
+    return sympify(a)
 #: sympy.polys.domains.fractionfield
 def FractionField__factorial(self, a):
     return self.dtype(self.domain.factorial(a))
 #: sympy.polys.domains.gaussiandomains
+def GaussianElement__cls__new(cls, x, y):
+    obj = super().__new__(cls)
+    obj.x = x
+    obj.y = y
+    return obj
 def GaussianIntegerRing__normalize(self, d, *args):
     unit = self.canonical_unit(d)
     d *= unit
@@ -2520,7 +2577,7 @@ def PolynomialRingBase__from_ZZ_python(K1, a, K0):
     return K1._ground_new(K1.dom.convert(a, K0))
 #: sympy.polys.domains.realfield
 from sympy.external.pythonmpq import PythonMPQ as MPQ
-from sympy.polys.domains.realfield import _mpmath_to_rational
+from mpmath.libmp import to_rational as _mpmath_to_rational
 def to_rational(s, max_denom, limit=True):
     p, q = _mpmath_to_rational(s._mpf_)
     p = int(p)
@@ -2868,7 +2925,7 @@ from sympy.polys.densetools import dup_eval as dup_eval
 from sympy.core.evalf import evalf as evalf
 from sympy.core.evalf import fastlog as fastlog
 from sympy.utilities.lambdify import lambdify as lambdify
-from sympy.polys.numberfields.galois_resolvents import prec_to_dps
+from mpmath.libmp import prec_to_dps as prec_to_dps
 from sympy.polys.polyroots import preprocess_roots as preprocess_roots
 from sympy.core.evalf import quad_to_mpmath as quad_to_mpmath
 from sympy.core.symbol import symbols as symbols
@@ -3236,7 +3293,14 @@ def expr_from_dict(rep, *gens):
         result.append(Mul(*term))
     return Add(*result)
 #: sympy.polys.ring_series
-from sympy.polys.ring_series import _rs_series
+from sympy.core.expr import Expr as Expr
+from sympy.core.function import Function as Function
+from sympy.polys.ring_series import QQ
+from sympy.polys.ring_series import _convert_func
+from sympy.functions.elementary.integers import ceiling as ceiling
+from sympy.polys.ring_series import rs_pow
+from sympy.polys.ring_series import rs_trunc
+from sympy.polys.rings import sring as sring
 def rs_min_pow(expr, series_rs, a):
     series = 0
     n = 2
@@ -3247,6 +3311,59 @@ def rs_min_pow(expr, series_rs, a):
     a = R(a)
     i = R.gens.index(a)
     return min(series, key=lambda t: t[i])[i]
+def _rs_series(expr, series_rs, a, prec):
+    args = expr.args
+    R = series_rs.ring
+    if not any((arg.has(Function) for arg in args)) and (not expr.is_Function):
+        return series_rs
+    if not expr.has(a):
+        return series_rs
+    elif expr.is_Function:
+        arg = args[0]
+        if len(args) > 1:
+            raise NotImplementedError
+        R1, series = sring(arg, domain=QQ, expand=False, series=True)
+        series_inner = _rs_series(arg, series, a, prec)
+        R = R.compose(R1).compose(series_inner.ring)
+        series_inner = series_inner.set_ring(R)
+        series = eval(_convert_func[str(expr.func)])(series_inner, R(a), prec)
+        return series
+    elif expr.is_Mul:
+        n = len(args)
+        for arg in args:
+            if not arg.is_Number:
+                R1, _ = sring(arg, expand=False, series=True)
+                R = R.compose(R1)
+        min_pows = list(map(rs_min_pow, args, [R(arg) for arg in args], [a] * len(args)))
+        sum_pows = sum(min_pows)
+        series = R(1)
+        for i in range(n):
+            _series = _rs_series(args[i], R(args[i]), a, ceiling(prec - sum_pows + min_pows[i]))
+            R = R.compose(_series.ring)
+            _series = _series.set_ring(R)
+            series = series.set_ring(R)
+            series *= _series
+        series = rs_trunc(series, R(a), prec)
+        return series
+    elif expr.is_Add:
+        n = len(args)
+        series = R(0)
+        for i in range(n):
+            _series = _rs_series(args[i], R(args[i]), a, prec)
+            R = R.compose(_series.ring)
+            _series = _series.set_ring(R)
+            series = series.set_ring(R)
+            series += _series
+        return series
+    elif expr.is_Pow:
+        R1, _ = sring(expr.base, domain=QQ, expand=False, series=True)
+        R = R.compose(R1)
+        series_inner = _rs_series(expr.base, R(expr.base), a, prec)
+        return rs_pow(series_inner, expr.exp, series_inner.ring(a), prec)
+    elif isinstance(expr, Expr) and expr.is_constant():
+        return sring(expr, domain=QQ, expand=False, series=True)[1]
+    else:
+        raise NotImplementedError
 #: sympy.polys.rings
 from sympy.polys.rings import ring
 def PolyElement__new(self, init):
@@ -3355,10 +3472,13 @@ class RawMatrix(MutableDenseMatrix):
                 self[i, j] = val_sympy
         self.ring = domain
 #: sympy.polys.sqfreetools
-from sympy.polys.sqfreetools import _dup_check_degrees
 from sympy.polys.densebasic import dup_convert as dup_convert
+from sympy.polys.densebasic import dup_degree as dup_degree
 from sympy.polys.galoistools import gf_sqf_list as gf_sqf_list
 from sympy.polys.galoistools import gf_sqf_part as gf_sqf_part
+def _dup_check_degrees(f, result):
+    deg = sum((k * dup_degree(fac) for fac, k in result))
+    assert deg == dup_degree(f)
 def dup_gf_sqf_part(f, K):
     f = dup_convert(f, K, K.dom)
     g = gf_sqf_part(f, K.mod, K.dom)
@@ -3562,11 +3682,56 @@ def build_expression_tree(Omega, rewrites):
                 if r.has(v2):
                     n.before.append(nodes[v2])
     return nodes
-#: sympy.sets.handlers.functions
-from sympy.multipledispatch.dispatcher import Dispatcher as Dispatcher
-_set_function = Dispatcher('_set_function')
+#: sympy.series.sequences
+from sympy.series.sequences import SeqAdd
+from sympy.series.sequences import SeqMul
+def SeqAdd__static__reduce(args):
+    new_args = True
+    while new_args:
+        for id1, s in enumerate(args):
+            new_args = False
+            for id2, t in enumerate(args):
+                if id1 == id2:
+                    continue
+                new_seq = s._add(t)
+                if new_seq is not None:
+                    new_args = [a for a in args if a not in (s, t)]
+                    new_args.append(new_seq)
+                    break
+            if new_args:
+                args = new_args
+                break
+    if len(args) == 1:
+        return args.pop()
+    else:
+        return SeqAdd(args, evaluate=False)
+def SeqMul__static__reduce(args):
+    new_args = True
+    while new_args:
+        for id1, s in enumerate(args):
+            new_args = False
+            for id2, t in enumerate(args):
+                if id1 == id2:
+                    continue
+                new_seq = s._mul(t)
+                if new_seq is not None:
+                    new_args = [a for a in args if a not in (s, t)]
+                    new_args.append(new_seq)
+                    break
+            if new_args:
+                args = new_args
+                break
+    if len(args) == 1:
+        return args.pop()
+    else:
+        return SeqMul(args, evaluate=False)
 #: sympy.sets.sets
+from sympy.sets.sets import Complement
 from sympy.core.symbol import Dummy as Dummy
+from sympy.sets.sets import Intersection
+from sympy.sets.sets import S
+from sympy.sets.sets import SymmetricDifference
+from sympy.sets.sets import Union
 from sympy.functions.elementary.exponential import exp as exp
 from sympy.functions.elementary.exponential import log as log
 def is_function_invertible_in_set(func, setv):
@@ -3577,9 +3742,22 @@ def is_function_invertible_in_set(func, setv):
     if (fdiff > 0) == True or (fdiff < 0) == True:
         return True
     return None
-def set_function(f, x):
-    from sympy.sets.handlers.functions import _set_function
-    return _set_function(f, x)
+def Complement__static__reduce(A, B):
+    if B == S.UniversalSet or A.is_subset(B):
+        return S.EmptySet
+    if isinstance(B, Union):
+        return Intersection(*(s.complement(A) for s in B.args))
+    result = B._complement(A)
+    if result is not None:
+        return result
+    else:
+        return Complement(A, B, evaluate=False)
+def SymmetricDifference__static__reduce(A, B):
+    result = B._symmetric_difference(A)
+    if result is not None:
+        return result
+    else:
+        return SymmetricDifference(A, B, evaluate=False)
 #: sympy.simplify.cse_main
 from sympy.core.containers import OrderedSet as OrderedSet
 from collections import defaultdict as defaultdict
@@ -3848,21 +4026,23 @@ def MeijerFormulaCollection__lookup_origin(self, func):
 from sympy.core.add import Add as Add
 from sympy.core.function import Derivative as Derivative
 from sympy.core.symbol import Dummy as Dummy
+from sympy.core.relational import Equality as Eq
+from sympy.core.relational import Equality as Equality
+from sympy.core.function import Function as Function
+from sympy.integrals.integrals import Integral as Integral
 from sympy.core.mul import Mul as Mul
 from sympy.solvers.ode.ode import S
 from sympy.core.symbol import Symbol as Symbol
 from sympy.core.symbol import Wild as Wild
 from sympy.solvers.ode.ode import _linear_2eq_order1_type6
 from sympy.solvers.ode.ode import _linear_2eq_order1_type7
-from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type1
-from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type2
-from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type3
-from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type4
-from sympy.solvers.ode.ode import _nonlinear_2eq_order1_type5
 from sympy.polys.polytools import cancel as cancel
 from sympy.simplify.radsimp import collect_const as collect_const
 from sympy.core.function import diff as diff
+from sympy.solvers.ode.ode import dsolve
 from sympy.functions.elementary.exponential import exp as exp
+from sympy.solvers.ode.ode import get_numbered_constants
+from sympy.functions.elementary.exponential import log as log
 from sympy.solvers.solvers import solve as solve
 from sympy.core.symbol import symbols as symbols
 def check_linear_2eq_order1(eq, func, func_coef):
@@ -4112,6 +4292,123 @@ def sysode_nonlinear_2eq_order1(match_):
     elif match_['type_of_equation'] == 'type4':
         sol = _nonlinear_2eq_order1_type4(x, y, t, eq)
     return sol
+def _nonlinear_2eq_order1_type1(x, y, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    n = Wild('n', exclude=[x(t), y(t)])
+    f = Wild('f')
+    u, v = symbols('u, v')
+    r = eq[0].match(diff(x(t), t) - x(t) ** n * f)
+    g = ((diff(y(t), t) - eq[1]) / r[f]).subs(y(t), v)
+    F = r[f].subs(x(t), u).subs(y(t), v)
+    n = r[n]
+    if n != 1:
+        phi = (C1 + (1 - n) * Integral(1 / g, v)) ** (1 / (1 - n))
+    else:
+        phi = C1 * exp(Integral(1 / g, v))
+    phi = phi.doit()
+    sol2 = solve(Integral(1 / (g * F.subs(u, phi)), v).doit() - t - C2, v)
+    sol = []
+    for sols in sol2:
+        sol.append(Eq(x(t), phi.subs(v, sols)))
+        sol.append(Eq(y(t), sols))
+    return sol
+def _nonlinear_2eq_order1_type2(x, y, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    n = Wild('n', exclude=[x(t), y(t)])
+    f = Wild('f')
+    u, v = symbols('u, v')
+    r = eq[0].match(diff(x(t), t) - exp(n * x(t)) * f)
+    g = ((diff(y(t), t) - eq[1]) / r[f]).subs(y(t), v)
+    F = r[f].subs(x(t), u).subs(y(t), v)
+    n = r[n]
+    if n:
+        phi = -1 / n * log(C1 - n * Integral(1 / g, v))
+    else:
+        phi = C1 + Integral(1 / g, v)
+    phi = phi.doit()
+    sol2 = solve(Integral(1 / (g * F.subs(u, phi)), v).doit() - t - C2, v)
+    sol = []
+    for sols in sol2:
+        sol.append(Eq(x(t), phi.subs(v, sols)))
+        sol.append(Eq(y(t), sols))
+    return sol
+def _nonlinear_2eq_order1_type3(x, y, t, eq):
+    C1, C2, C3, C4 = get_numbered_constants(eq, num=4)
+    v = Function('v')
+    u = Symbol('u')
+    f = Wild('f')
+    g = Wild('g')
+    r1 = eq[0].match(diff(x(t), t) - f)
+    r2 = eq[1].match(diff(y(t), t) - g)
+    F = r1[f].subs(x(t), u).subs(y(t), v(u))
+    G = r2[g].subs(x(t), u).subs(y(t), v(u))
+    sol2r = dsolve(Eq(diff(v(u), u), G / F))
+    if isinstance(sol2r, Equality):
+        sol2r = [sol2r]
+    for sol2s in sol2r:
+        sol1 = solve(Integral(1 / F.subs(v(u), sol2s.rhs), u).doit() - t - C2, u)
+    sol = []
+    for sols in sol1:
+        sol.append(Eq(x(t), sols))
+        sol.append(Eq(y(t), sol2s.rhs.subs(u, sols)))
+    return sol
+def _nonlinear_2eq_order1_type4(x, y, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    u, v = symbols('u, v')
+    U, V = symbols('U, V', cls=Function)
+    f = Wild('f')
+    g = Wild('g')
+    f1 = Wild('f1', exclude=[v, t])
+    f2 = Wild('f2', exclude=[v, t])
+    g1 = Wild('g1', exclude=[u, t])
+    g2 = Wild('g2', exclude=[u, t])
+    r1 = eq[0].match(diff(x(t), t) - f)
+    r2 = eq[1].match(diff(y(t), t) - g)
+    num, den = (r1[f].subs(x(t), u).subs(y(t), v) / r2[g].subs(x(t), u).subs(y(t), v)).as_numer_denom()
+    R1 = num.match(f1 * g1)
+    R2 = den.match(f2 * g2)
+    phi = r1[f].subs(x(t), u).subs(y(t), v) / num
+    F1 = R1[f1]
+    F2 = R2[f2]
+    G1 = R1[g1]
+    G2 = R2[g2]
+    sol1r = solve(Integral(F2 / F1, u).doit() - Integral(G1 / G2, v).doit() - C1, u)
+    sol2r = solve(Integral(F2 / F1, u).doit() - Integral(G1 / G2, v).doit() - C1, v)
+    sol = []
+    for sols in sol1r:
+        sol.append(Eq(y(t), dsolve(diff(V(t), t) - F2.subs(u, sols).subs(v, V(t)) * G2.subs(v, V(t)) * phi.subs(u, sols).subs(v, V(t))).rhs))
+    for sols in sol2r:
+        sol.append(Eq(x(t), dsolve(diff(U(t), t) - F1.subs(u, U(t)) * G1.subs(v, sols).subs(u, U(t)) * phi.subs(v, sols).subs(u, U(t))).rhs))
+    return set(sol)
+def _nonlinear_2eq_order1_type5(func, t, eq):
+    C1, C2 = get_numbered_constants(eq, num=2)
+    f = Wild('f')
+    g = Wild('g')
+
+    def check_type(x, y):
+        r1 = eq[0].match(t * diff(x(t), t) - x(t) + f)
+        r2 = eq[1].match(t * diff(y(t), t) - y(t) + g)
+        if not (r1 and r2):
+            r1 = eq[0].match(diff(x(t), t) - x(t) / t + f / t)
+            r2 = eq[1].match(diff(y(t), t) - y(t) / t + g / t)
+        if not (r1 and r2):
+            r1 = (-eq[0]).match(t * diff(x(t), t) - x(t) + f)
+            r2 = (-eq[1]).match(t * diff(y(t), t) - y(t) + g)
+        if not (r1 and r2):
+            r1 = (-eq[0]).match(diff(x(t), t) - x(t) / t + f / t)
+            r2 = (-eq[1]).match(diff(y(t), t) - y(t) / t + g / t)
+        return [r1, r2]
+    for func_ in func:
+        if isinstance(func_, list):
+            x = func[0][0].func
+            y = func[0][1].func
+            [r1, r2] = check_type(x, y)
+            if not (r1 and r2):
+                [r1, r2] = check_type(y, x)
+                x, y = (y, x)
+    x1 = diff(x(t), t)
+    y1 = diff(y(t), t)
+    return {Eq(x(t), C1 * t + r1[f].subs(x1, C1).subs(y1, C2)), Eq(y(t), C2 * t + r2[g].subs(x1, C1).subs(y1, C2))}
 #: sympy.solvers.ode.riccati
 from sympy.core.add import Add as Add
 from sympy.polys.polytools import Poly as Poly

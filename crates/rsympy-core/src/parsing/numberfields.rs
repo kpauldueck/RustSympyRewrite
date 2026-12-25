@@ -1008,6 +1008,10 @@ impl PyObject for Field {
                 sub(hom_kernel(&m.domain, n, |x| m.image(x), p.as_ref()))
             }
             (Field::Powers(p), "get") => ints(&p.get(small_of(&one(args, "e")))),
+            (Field::Powers(p), "compute_up_through") => {
+                p.get(small_of(&one(args, "e")));
+                Obj::None
+            }
             (Field::Powers(p), "red") => {
                 let [e] = args.bind(["exp"], 1);
                 let e = need(e);

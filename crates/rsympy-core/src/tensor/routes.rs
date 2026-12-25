@@ -733,7 +733,11 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             "get_epsilon" => {
                 none(&mut args);
                 crate::ctx::warn_deprecated();
-                Ok(t::epsilon(e).map_or(Obj::None, expr))
+                // (it asks for `_epsilon`, which nothing sets)
+                raise(
+                    ErrorKind::AttributeError,
+                    "'TensorIndexType' object has no attribute '_epsilon'",
+                )
             }
             _ => Err(args),
         };

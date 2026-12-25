@@ -670,3 +670,47 @@ def fnmatchcase(name, pat):
 
 def fnmatch(name, pat):
     return fnmatchcase(name, pat)
+
+
+# `mpmath.libmp.to_rational`.
+def to_rational(s):
+    sign, man, exp, bc = s
+    if sign:
+        man = -man
+    if bc == -1:
+        raise ValueError("required a finite number")
+    if exp >= 0:
+        return man * (1 << exp), 1
+    return man, 1 << (-exp)
+
+
+# `threading.local`, for the only thread.
+class _local:
+    pass
+
+
+# `functools.singledispatch`.
+class singledispatch:
+    def __init__(self, func):
+        self.func = func
+        self.registry = []
+        self.__name__ = func.__name__
+
+    def register(self, cls, func=None):
+        if func is None:
+            return lambda f: self.register(cls, f)
+        self.registry.insert(0, (cls, func))
+        return func
+
+    def dispatch(self, cls):
+        found = [(c, f) for c, f in self.registry if issubclass(cls, c)]
+        for c, f in found:
+            if all(issubclass(c, d) for d, _ in found):
+                return f
+        return self.func
+
+    def __call__(self, *args, **kwargs):
+        for c, f in self.registry:
+            if isinstance(args[0], c):
+                return self.dispatch(type(args[0]))(*args, **kwargs)
+        return self.func(*args, **kwargs)

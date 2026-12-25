@@ -12,9 +12,11 @@ the names that the helpers of this module take from elsewhere, and the helpers
 without their docstrings and annotations.
 """
 
+import __future__
 import ast
 import builtins
 import importlib
+import importlib.util
 import inspect
 import pathlib
 import types
@@ -26,13 +28,14 @@ HELPERS = {
     "sympy.assumptions.assume": "assuming",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
-    "sympy.assumptions.lra_satask": "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.lra_satask":
+        "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.wrapper": "make_eval_method",
     "sympy.combinatorics.fp_groups": "vfp_group xfp_group",
     "sympy.combinatorics.rewritingsystem": "RewritingSystem",
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
-    "sympy.core.assumptions": "StdFactKB as_property make_property",
+    "sympy.core.assumptions": "StdFactKB _assume_rules as_property make_property",
     "sympy.core.containers": "OrderedSet",
     "sympy.core.coreerrors": "LazyExceptionMessage",
     "sympy.core.evalf": "evalf_symbol",
@@ -51,7 +54,7 @@ HELPERS = {
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
-    "sympy.matrices.utilities": "DotProdSimpState dotprodsimp",
+    "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp_bool dotprodsimp",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.multipledispatch.dispatcher": "warning_text",
@@ -78,21 +81,22 @@ HELPERS = {
     "sympy.polys.polyquinticconst": "PolyQuintic",
     "sympy.polys.polytools": "named_poly",
     "sympy.polys.polyutils": "expr_from_dict",
-    "sympy.polys.ring_series": "rs_min_pow",
+    "sympy.polys.ring_series": "_rs_series rs_min_pow",
     "sympy.polys.rootisolation": "_mobius_from_interval dup_outer_refine_real_root",
     "sympy.polys.solvers": "RawMatrix",
-    "sympy.polys.sqfreetools": "dmp_gf_sqf_list dmp_gf_sqf_part dup_gf_sqf_list dup_gf_sqf_part",
+    "sympy.polys.sqfreetools": "_dup_check_degrees dmp_gf_sqf_list dmp_gf_sqf_part dup_gf_sqf_list dup_gf_sqf_part",
     "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
     "sympy.printing.pretty.pretty_symbology": "U",
     "sympy.printing.printer": "print_function printer_context",
     "sympy.series.fourier": "fourier_cos_seq fourier_sin_seq",
     "sympy.series.gruntz": "SubsSet build_expression_tree mrv_max1 mrv_max3",
-    "sympy.sets.handlers.functions": "_set_function",
-    "sympy.sets.sets": "is_function_invertible_in_set set_function",
+    "sympy.sets.sets": "is_function_invertible_in_set",
     "sympy.simplify.cse_main": "FuncArgTracker",
     "sympy.simplify.hyperexpand": "MeijerFormula add_formulae add_meijerg_formulae debug make_simp",
     "sympy.solvers.ode.ode":
-        "check_linear_2eq_order1 check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1"
+        "_nonlinear_2eq_order1_type1 _nonlinear_2eq_order1_type2 _nonlinear_2eq_order1_type3"
+        " _nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 check_linear_2eq_order1"
+        " check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1"
         " sysode_nonlinear_2eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
     "sympy.stats.matrix_distributions": "SampleMatrixNumpy",
@@ -108,16 +112,19 @@ HELPERS = {
 # Methods of classes that are written in Rust: small ones that nothing else
 # asks for, and those of a base class that every object has another version of
 # (`GeometryEntity.is_similar(Point(0, 0), x)`). `GeometryEntity.is_similar`
-# becomes the function `GeometryEntity__is_similar`.
+# becomes the function `GeometryEntity__is_similar`, a class method `C.m`
+# `C__cls__m` and a static one `C__static__m`.
 PARTS = {
     "sympy.assumptions.assume": "UndefinedPredicate.add_handler",
-    "sympy.assumptions.cnf": "CNF.add_clauses EncodedCNF.copy EncodedCNF.encode",
+    "sympy.assumptions.cnf": "CNF.add_clauses EncodedCNF.copy EncodedCNF.encode EncodedCNF.encode_arg",
     "sympy.combinatorics.coset_table":
         "CosetTable.merge CosetTable.modified_merge CosetTable.process_deductions"
         " CosetTable.process_deductions_check",
-    "sympy.core.traversal": "preorder_traversal.skip",
+    "sympy.core.logic": "AndOr_Base.flatten",
+    "sympy.core.operations": "AssocOp.flatten",
     "sympy.diffgeom.diffgeom": "CoordSystem.coord_tuple_transform_to",
-    "sympy.functions.elementary.trigonometric": "ReciprocalTrigonometricFunction.fdiff",
+    "sympy.functions.elementary.trigonometric":
+        "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction.fdiff",
     "sympy.geometry.entity": "GeometryEntity.bounds GeometryEntity.intersection GeometryEntity.is_similar",
     "sympy.geometry.line": "LinearEntity.contains",
     "sympy.holonomic.holonomicerrors": "BaseHolonomicError.new",
@@ -131,8 +138,10 @@ PARTS = {
         "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order"
         " ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
     "sympy.polys.agca.ideals": "Ideal.reduce_element",
+    "sympy.polys.agca.modules": "Module.convert",
+    "sympy.polys.domains.expressionrawdomain": "ExpressionRawDomain.new",
     "sympy.polys.domains.fractionfield": "FractionField.factorial",
-    "sympy.polys.domains.gaussiandomains": "GaussianIntegerRing.normalize",
+    "sympy.polys.domains.gaussiandomains": "GaussianElement.new GaussianIntegerRing.normalize",
     "sympy.polys.domains.old_fractionfield":
         "FractionField.factorial FractionField.from_QQ_gmpy FractionField.from_QQ_python"
         " FractionField.from_RealField FractionField.from_ZZ FractionField.from_ZZ_gmpy"
@@ -149,6 +158,8 @@ PARTS = {
     "sympy.polys.numberfields.utilities": "AlgIntPowers.compute_up_through",
     "sympy.polys.polyclasses": "DMF.frac_unify DMF.poly_unify",
     "sympy.polys.rings": "PolyElement.new PolyElement.str",
+    "sympy.series.sequences": "SeqAdd.reduce SeqMul.reduce",
+    "sympy.sets.sets": "Complement.reduce SymmetricDifference.reduce",
     "sympy.simplify.hyperexpand": "MeijerFormulaCollection.lookup_origin",
     "sympy.solvers.ode.single":
         "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
@@ -170,7 +181,10 @@ METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in ("to_gf_dens
 
 
 class Bare(ast.NodeTransformer):
-    """Takes out docstrings and annotations."""
+    """Takes out docstrings and annotations, for a module of the package."""
+
+    def __init__(self, package):
+        self.package = package
 
     def body(self, node):
         self.generic_visit(node)
@@ -195,6 +209,12 @@ class Bare(ast.NodeTransformer):
         node.returns = None
         return self.body(node)
 
+    def visit_ImportFrom(self, node):
+        if node.level:
+            name = "." * node.level + (node.module or "")
+            node.module, node.level = importlib.util.resolve_name(name, self.package), 0
+        return node
+
     def visit_arg(self, node):
         node.annotation = None
         return node
@@ -210,10 +230,15 @@ def imported(module, name):
         return f"import {o.__name__} as {name}"
     home = getattr(o, "__module__", None) or ""
     if home.startswith("mpmath."):
-        home = "mpmath"
+        home = "mpmath" if hasattr(importlib.import_module("mpmath"), o.__name__) else "mpmath.libmp"
     if isinstance(o, (type, types.FunctionType)) and home != module.__name__ and "." not in o.__qualname__ \
             and getattr(importlib.import_module(home), o.__name__, None) is o:
         return f"from {home} import {o.__name__} as {name}"
+    # (a table that another of these modules has)
+    for path, names in HELPERS.items():
+        if name in names.split() and isinstance(o, (dict, set)) \
+                and getattr(importlib.import_module(path), name, None) is o:
+            return f"from {path} import {name}"
     return f"from {module.__name__} import {name}"
 
 
@@ -222,7 +247,9 @@ def base_method(tree, name):
     c = next(n for n in tree.body if getattr(n, "name", None) == owner)
     for n in c.body:
         if getattr(n, "name", None) == name:
-            n.name, n.decorator_list = f"{owner}__{name}", []
+            kind = {"classmethod": "cls__", "staticmethod": "static__"}
+            kind = "".join(kind.get(ast.unparse(d), "") for d in n.decorator_list)
+            n.name, n.decorator_list = f"{owner}__{kind}{name}", []
             return n
         # (`process = property(lambda self: self.args[0])`)
         if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == name:
@@ -236,12 +263,14 @@ def base_method(tree, name):
 def section(path, names, methods):
     module = importlib.import_module(path)
     tree = ast.parse(inspect.getsource(module))
-    found = [Bare().visit(n) for n in tree.body
+    bare = Bare(module.__package__)
+    found = [bare.visit(n) for n in tree.body
              if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in names]
     assert len(found) == len(names), (path, names)
-    found += [Bare().visit(base_method(tree, m)) for m in methods]
+    found += [bare.visit(base_method(tree, m)) for m in methods]
     used = {n.id for f in found for n in ast.walk(f) if isinstance(n, ast.Name)}
-    lines = [imported(module, n) for n in sorted(used - set(names)) if n in vars(module) and not hasattr(builtins, n)]
+    lines = [imported(module, n) for n in sorted(used - set(names)) if n in vars(module) and not hasattr(builtins, n)
+             and n not in __future__.all_feature_names]
     if "namedtuple" in used and "namedtuple" not in vars(module):
         lines.append("from collections import namedtuple")
     return "\n".join([f"#: {path}", *lines, *(ast.unparse(ast.fix_missing_locations(f)) for f in found)])

@@ -657,6 +657,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     {
         return Some(int(crate::combinatorics::coset::max_stack() as i64));
     }
+    if global(o) == Some("FactorCache") && name == "maxsize" {
+        return nt::global_method("FactorCache", name, Args::new(vec![], vec![]));
+    }
     if global(o) == Some("Sieve")
         && let Some(v) = super::core::sieve::shared_attribute(name)
     {
@@ -1395,7 +1398,21 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
-        Obj::Inst(i) if [facts::AND, facts::OR, facts::NOT].contains(&i.path()) => {
+        Obj::Inst(i)
+            if matches!(
+                &*i.class_name(),
+                "SymmetricPermutationGroup" | "Polyhedron" | "PermutationGroup"
+            ) =>
+        {
+            crate::printing::obj_from_py(o).py_str()
+        }
+        Obj::Inst(i) if [
+                facts::AND,
+                facts::OR,
+                facts::NOT,
+                "sympy.core.logic.Logic",
+            ]
+            .contains(&i.path()) => {
             let args: Vec<String> = items(&i.get("args"))
                 .iter()
                 .map(|a| match a {

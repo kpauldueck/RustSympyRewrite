@@ -361,6 +361,11 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
         "bisect" | "_bisect" => STANDARD,
+        "mpmath.libmp" | "mpmath.libmp.libmpf" if name == "to_rational" => STANDARD,
+        "_thread" | "threading" | "_threading_local" if matches!(name, "_local" | "local") => {
+            STANDARD
+        }
+        "functools" if name == "singledispatch" => STANDARD,
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
         "sympy.core.power" if name == "power" => OBJECTS,

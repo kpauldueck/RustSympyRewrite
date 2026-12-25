@@ -374,6 +374,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 matches!(o, Obj::UndefFunction(_))
             } else if let Some(base) = match e.target {
                 "sympy.core.kind.KindMeta" => Some("sympy.core.kind.Kind"),
+                "sympy.polys.polyoptions.OptionType" => Some("sympy.polys.polyoptions.Option"),
                 "sympy.assumptions.assume.PredicateMeta" => {
                     Some("sympy.assumptions.assume.Predicate")
                 }
@@ -408,6 +409,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         o if e.target == super::core::mpiv::CLASS => super::core::mpiv::text(o).is_some(),
+        Obj::Py(p) if let Some(v) = super::members::derives(p.class(), e.target) => v,
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
@@ -455,6 +457,8 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                 },
             }
         }
+        // (a class that runs from SymPy's source)
+        (_, Obj::Run(_)) | (Obj::Run(_), _) => super::pyrun::issubclass(cls, class),
         _ => not_ported("issubclass with these arguments"),
     }
 }
@@ -1759,11 +1763,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
             }
             Obj::Py(p)
-                if ["sympy.polys.", "sympy.external.", super::core::mpiv::CLASS]
+                if ["sympy.", super::core::mpiv::CLASS]
                     .iter()
                     .any(|m| p.class().starts_with(m)) =>
             {
                 super::dispatch::object(p.class(), true)
+            }
+            Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
+                super::dispatch::object("builtins.function", true)
             }
             o @ (Obj::Int(_)
             | Obj::Bool(_)

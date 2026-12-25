@@ -2140,6 +2140,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         let bound = super::pyrun::PyObj::Bound(method.0, obj.clone());
         return Obj::Run(std::rc::Rc::new(bound));
     }
+    if name == "__class__" && matches!(obj, Obj::Kind(_)) {
+        return call(
+            &super::dispatch::object("builtins.type", true),
+            vec![obj.clone()],
+            vec![],
+        );
+    }
     if let Obj::Method(m) = obj
         && let Some(property) = m.1.strip_suffix(PROPERTY)
     {
@@ -2410,8 +2417,17 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
         )
         .truthy()
     };
+    if let Some((f, of_class)) = super::members::without_self(e.target, name) {
+        if of_class {
+            args.pos.insert(0, class.clone());
+        }
+        return call(&f, args.pos, args.kw);
+    }
     if !args.pos.first().is_some_and(ours) {
-        not_ported(format!("{path} of these arguments"));
+        return match super::members::part(e.target, name) {
+            Some(f) => call(&f, args.pos, args.kw),
+            None => not_ported(format!("{path} of these arguments")),
+        };
     }
     if let Some(f) = super::members::overridden(e.target, name, &args.pos[0]) {
         return call(&f, args.pos, args.kw);

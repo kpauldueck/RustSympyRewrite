@@ -264,7 +264,11 @@ impl Obj {
                 crate::physics::py::repr(o)
             }
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
-            Obj::Other(o @ (crate::parsing::Obj::Inst(_) | crate::parsing::Obj::Py(_))) => {
+            Obj::Other(
+                o @ (crate::parsing::Obj::Inst(_)
+                | crate::parsing::Obj::Py(_)
+                | crate::parsing::Obj::Dmp(_)),
+            ) => {
                 crate::physics::py::repr(o)
             }
             o => o.py_str(),

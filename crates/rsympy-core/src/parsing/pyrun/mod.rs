@@ -2205,8 +2205,10 @@ impl Code {
             }
             // (matrices have no operators of this kind)
             (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
-                match c.own_or_inherited(&format!("__i{}__", classes::operator_name(op))) {
-                    Some(_) => not_ported("an operator of this kind in Python code"),
+                let name = format!("__i{}__", classes::operator_name(op));
+                match c.own_or_inherited(&name) {
+                    Some(_) => classes::special(&old, &name, vec![v.clone()])
+                        .unwrap_or_else(|| eval::binop(op, &old, &v)),
                     None => eval::binop(op, &old, &v),
                 }
             }

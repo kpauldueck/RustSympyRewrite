@@ -56,7 +56,10 @@ pub(in crate::parsing) fn set_operation(op: Kind, a: &Obj, b: &Obj) -> Option<Ob
 }
 
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
-    // (`preorder_traversal(e).skip()`)
+    // (`preorder_traversal(e).skip()`, which is a list outside of Python code)
+    if matches!(o, Obj::List(_)) && name == "skip" && args.pos.is_empty() && args.kw.is_empty() {
+        return Ok(Obj::None);
+    }
     if let Obj::Iter(it) = o
         && name == "skip"
         && args.pos.is_empty()

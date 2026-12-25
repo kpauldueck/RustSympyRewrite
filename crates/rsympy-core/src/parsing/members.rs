@@ -136,6 +136,41 @@ pub(super) fn overridden(path: &str, name: &str, o: &Obj) -> Option<Obj> {
     super::pyrun::library::python_object(&format!("{path}__{name}"))
 }
 
+/// The class that defines the method, its name and its object, for a method
+/// of an object.
+pub(crate) fn bound_method(o: &Obj) -> Option<(String, String, Obj)> {
+    let (me, name) = match o {
+        Obj::Method(m) if !matches!(m.0, Obj::Entry(_)) => (m.0.clone(), m.1.clone()),
+        Obj::Run(p) => match &**p {
+            super::pyrun::PyObj::Bound(Obj::Lambda(f), me) => {
+                (me.clone(), f.name.rsplit_once("__")?.1.to_string())
+            }
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let class = owner(&path_of(&me)?, &name)?;
+    Some((class.to_string(), name, me))
+}
+
+/// The method that `path.name` is, if `oracle/gen_tables_sources.py` copies
+/// it.
+pub(super) fn part(path: &str, name: &str) -> Option<Obj> {
+    let class = owner(path, name)?;
+    super::pyrun::library::python_object(&format!("{class}__{name}"))
+}
+
+/// The same for a static or a class method, and whether it takes the class.
+pub(super) fn without_self(path: &str, name: &str) -> Option<(Obj, bool)> {
+    let class = owner(path, name)?;
+    [("static", false), ("cls", true)]
+        .into_iter()
+        .find_map(|(kind, of_class)| {
+            let f = format!("{class}__{kind}__{name}");
+            Some((super::pyrun::library::python_object(&f)?, of_class))
+        })
+}
+
 /// `class.name.fget(o)`, where `o` may be of a class with its own `name`.
 pub(super) fn get_property(path: &str, name: &str, o: &Obj) -> Obj {
     let of = path_of(o).and_then(|p| owner(&p, name));

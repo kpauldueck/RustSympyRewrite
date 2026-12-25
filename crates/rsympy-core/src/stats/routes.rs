@@ -845,12 +845,23 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 expr(ops.where_(e, &sympified(c)))
             }
             "probability" => {
+                if e.is_instance("sympy.stats.stochastic_process.StochasticPSpace") {
+                    for name in ["evaluate", "given_condition"] {
+                        let at = if name == "evaluate" { 3 } else { 2 };
+                        if args.pos.len() == at {
+                            let v = args.pos.pop().expect("just counted");
+                            args.kw.push((name.into(), v));
+                        }
+                    }
+                }
                 let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
                 expr(ops.probability(e, &sympified(c), &kw))
             }
             "conditional_space" => {
                 // (`normalize`, which the finite and discrete ones lack)
-                if args.pos.len() == 2 && !e.is_instance("sympy.stats.frv.FinitePSpace") {
+                let lacks = e.is_instance("sympy.stats.frv.FinitePSpace")
+                    && !e.is_instance("sympy.stats.rv.IndependentProductPSpace");
+                if args.pos.len() == 2 && !lacks {
                     let normalize = args.pos.pop().expect("two of them");
                     args.kw.push(("normalize".into(), normalize));
                 }

@@ -1119,6 +1119,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "evaluate" => {
             crate::ctx::set_evaluate(v.truthy());
         }
+        Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "distribute" => {
+            crate::ctx::set_distribute(v.truthy());
+        }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }
@@ -1427,7 +1430,13 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
         return is_subclass(c, b);
     }
     match (a, b) {
-        (Obj::Entry(_), Obj::Run(p)) if p.class().is_some() => false,
+        // (a class of SymPy that runs from its source)
+        (Obj::Entry(e), Obj::Run(p)) if let Some(c) = p.class() => class_text(c)
+            .and_then(|t| {
+                let path = t.strip_prefix("<class '")?.strip_suffix("'>")?.to_string();
+                crate::parsing::members::derives(e.target, &path)
+            })
+            .unwrap_or(false),
         (Obj::Entry(x), Obj::Entry(y)) if x.kind == NsKind::Type && y.kind == NsKind::Type => {
             if x.target == y.target || y.target == "builtins.object" {
                 return true;

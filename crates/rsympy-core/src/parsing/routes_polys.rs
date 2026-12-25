@@ -787,6 +787,10 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("construct_domain() takes 1 positional argument");
             }
             let opt = Options::build(&[], &args.kw);
+            let obj = match &obj {
+                Obj::Set(_) | Obj::FrozenSet(_) => Obj::list(super::dispatch::iterate(&obj)),
+                _ => obj,
+            };
             match &obj {
                 Obj::Dict(d) => {
                     let d = d.borrow();
