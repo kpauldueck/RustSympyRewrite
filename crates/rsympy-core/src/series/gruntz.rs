@@ -11,6 +11,7 @@
 
 use rsympy_num::HashMap;
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use rsympy_num::Int;
 
@@ -24,6 +25,7 @@ use crate::functions::{self, HintValue, Hints, exp, exponential::is_exp, log};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj;
 use crate::powsimp::{powdenest, powsimp_deep_exp};
 use crate::py::PyDict;
 use crate::series::protocol;
@@ -143,6 +145,15 @@ impl SubsSet {
 
     pub fn is_empty(&self) -> bool {
         self.vars.is_empty()
+    }
+
+    /// The dict that it is, and `self.rewrites`.
+    pub(crate) fn dicts(&self) -> [Obj; 2] {
+        [&self.vars, &self.rewrites].map(|d| {
+            let pair = |(k, v): (&Expr, &Expr)| (Obj::Expr(k.clone()), Obj::Expr(v.clone()));
+            let pairs: Vec<_> = d.iter().map(pair).collect();
+            Obj::Dict(Rc::new(RefCell::new(pairs.into())))
+        })
     }
 
     /// `self[key]`: the dummy for `key`, a new one if it has none.

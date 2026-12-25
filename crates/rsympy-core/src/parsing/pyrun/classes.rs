@@ -6,7 +6,7 @@
 //! defines, and what a SymPy base class would have to do is
 //! `NotPortedYet`.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -40,6 +40,9 @@ pub struct PyClass {
     outer: Rc<Scope>,
     /// Whether its metaclass is `Singleton`, itself or by inheritance.
     singleton: bool,
+    path: OnceCell<&'static str>,
+    /// Its `__mro__` behind itself.
+    inherited: OnceCell<Vec<Obj>>,
 }
 
 thread_local! {
@@ -62,6 +65,11 @@ pub(crate) fn singleton(name: &str) -> Option<Obj> {
 }
 
 impl PyClass {
+    /// Its name with a module, for the tables of classes.
+    pub(in crate::parsing) fn path(&self) -> &'static str {
+        (self.path).get_or_init(|| crate::py::intern(&format!("test.{}", self.name)))
+    }
+
     /// `cls.__name__`.
     pub(super) fn shown_name(&self) -> Rc<str> {
         match self.own("__name__") {
@@ -179,6 +187,8 @@ pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) 
         source: None,
         outer: Scope::module(vec![]),
         singleton: false,
+        path: OnceCell::new(),
+        inherited: OnceCell::new(),
     }))))
 }
 
@@ -267,6 +277,8 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         source,
         outer: code.0.clone(),
         singleton,
+        path: OnceCell::new(),
+        inherited: OnceCell::new(),
     });
     // FunctionClass.__init__
     let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));
@@ -354,16 +366,21 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     if printers::is_function_class(c) {
         return Some(c.name.clone());
     }
-    // (the classes that this port keeps as Python code know their module)
-    let of_module = c.outer.kind == super::ScopeKind::Module
-        && c.source.is_none()
-        && !matches!(c.outer.own("__name__"), Some(Obj::Str(m)) if &*m != "__main__");
+    // (a class inside a function has the function's name in its own; the
+    // classes that this port keeps as Python code know their module)
+    if c.outer.kind != super::ScopeKind::Module || c.source.is_some() {
+        return None;
+    }
+    let module = c.outer.module_name()?;
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
-    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+    plain.then(|| match &*module {
+        "builtins" => format!("<class '{}'>", c.name),
+        module => format!("<class '{module}.{}'>", c.name),
+    })
 }
 
 /// `cls.__dict__`.
@@ -430,6 +447,13 @@ pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
 /// `cls.__mro__`, where a class of SymPy or Python stands for all of its own
 /// bases.
 pub(crate) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
+    let mut all = vec![object(c)];
+    // (the class does not hold itself: it would never go)
+    all.extend_from_slice(c.inherited.get_or_init(|| linearized(c).split_off(1)));
+    all
+}
+
+fn linearized(c: &Rc<PyClass>) -> Vec<Obj> {
     let line = |b: &Obj| match b {
         Obj::Run(p) => mro(p.class().expect("a base is a class")),
         b => vec![b.clone()],
@@ -806,7 +830,10 @@ fn unbound(v: Obj, class: &Obj) -> Obj {
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, &Obj::None, class);
+            v
+        }
     }
 }
 

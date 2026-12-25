@@ -602,6 +602,62 @@ fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
     Obj::Bool(pa.len() == pb.len())
 }
 
+/// The error of a function that asks its first argument for an attribute of
+/// expressions, before it is sympified or without that, where this is a
+/// Python object that has no such attribute.
+fn no_expression(target: &str, args: &Args) -> Option<(ErrorKind, String)> {
+    let first = args.pos.first()?;
+    if !matches!(
+        first,
+        Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Bool(_)
+    ) {
+        return None;
+    }
+    let list = matches!(first, Obj::List(_));
+    let text = matches!(first, Obj::Str(_));
+    let truthy = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
+    let name = match target {
+        "sympy.simplify.gammasimp.gammasimp" | "sympy.simplify.combsimp.combsimp" => "rewrite",
+        "sympy.simplify.radsimp.radsimp" => "func",
+        "sympy.calculus.util.periodicity" => "subs",
+        // (str has a method of that name, for texts)
+        "sympy.core.function.expand_log"
+            if args.pos.len() < 4 && !args.kw.iter().any(|(n, _)| n == "factor") =>
+        {
+            "replace"
+        }
+        "sympy.simplify.simplify.besselsimp" => "replace",
+        "sympy.simplify.powsimp.powdenest" if truthy("force") => "atoms",
+        "sympy.simplify.powsimp.powdenest" if list || matches!(first, Obj::None) => "xreplace",
+        "sympy.simplify.simplify.nsimplify" if list => "xreplace",
+        "sympy.simplify.simplify.separatevars" if list => "free_symbols",
+        "sympy.simplify.sqrtdenest.sqrtdenest" if list => "expand",
+        "sympy.core.function.expand_func"
+        | "sympy.core.function.expand_trig"
+        | "sympy.core.function.expand_mul"
+        | "sympy.core.function.expand_complex"
+        | "sympy.core.function.expand"
+            if list =>
+        {
+            "expand"
+        }
+        "sympy.functions.elementary.complexes.polarify" if list => "is_polar",
+        "sympy.functions.elementary.complexes.unpolarify" if list => "subs",
+        "sympy.simplify.radsimp.collect" if list => "is_Add",
+        "sympy.simplify.simplify.simplify" if list => "replace",
+        "sympy.simplify.ratsimp.ratsimp" if list => "is_Number",
+        "sympy.core.evalf.N" if list || matches!(first, Obj::None) => "evalf",
+        _ => return None,
+    };
+    if text && name == "replace" {
+        let what = "replace() argument 1 must be str, not function";
+        return Some((ErrorKind::TypeError, what.to_string()));
+    }
+    let class = type_name(first);
+    let what = format!("'{class}' object has no attribute '{name}'");
+    Some((ErrorKind::AttributeError, what))
+}
+
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
 pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -621,6 +677,9 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     if let Some(k) = super::routes_matrices::kind_call(target, &args) {
         return Ok(k);
+    }
+    if let Some((kind, what)) = no_expression(target, &args) {
+        raise(kind, what);
     }
     if target.starts_with("sympy.matrices.") {
         return super::matobj::call_function(target, args)
@@ -1439,7 +1498,7 @@ pub(super) fn as_int_plain(o: &Option<Obj>) -> Int {
 }
 
 /// The functions of `sympy.external.ntheory`, on Python ints.
-fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
+pub(super) fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
     use rsympy_ntheory as nt;
     args.no_more_keywords();
     let Some(v) = args
@@ -1709,6 +1768,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Dict(_)
                     | Obj::Kind(_)
             ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
+            // `super().__repr__() + ', ' + self.rewrites.__repr__()`
+            if let Obj::SubsSet(s) = &o {
+                let texts = s.dicts().each_ref().map(|d| obj_from_py(d).py_str());
+                return Ok(Obj::str(&texts.join(", ")));
+            }
             if let Obj::Complex(re, im) = &o {
                 return Ok(Obj::str(&super::pyrepr::complex_repr(*re, *im)));
             }
@@ -1844,6 +1908,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            Obj::SubsSet(s) => Obj::Int(s.vars.len().into()),
             o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
                 type_error(format!("object of type '{}' has no len()", type_name(&o)))
             }
@@ -2428,6 +2493,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(crate) const METHODS: &[&str] = &[
+    "_eval_subs",
     "sort_key",
     "adjoint",
     "apart",
@@ -2956,10 +3022,8 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "_eval_subs" if args.kw.is_empty() && e.python().is_none() => {
             let [old, new] = args.bind(["old", "new"], 2).map(|o| o.expect("required"));
-            let (Obj::Expr(old), Obj::Expr(new)) = (&old, &new) else {
-                not_ported("_eval_subs of these objects");
-            };
-            crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
+            crate::basic::eval_subs(e, &sympify_expr(&old), &sympify_expr(&new))
+                .map_or(Obj::None, expr)
         }
         _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)

@@ -4,6 +4,7 @@
 use std::any::Any;
 use std::collections::BTreeSet;
 use std::rc::Rc;
+use std::sync::{LazyLock, OnceLock};
 
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
@@ -18,12 +19,39 @@ use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
 use super::printers;
 use super::pyobj::Obj;
+use crate::expr::NameMap;
 
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
 
 fn row(path: &str) -> Option<Row> {
-    let i = MEMBERS.binary_search_by_key(&path, |r| r.0).ok()?;
-    Some(&MEMBERS[i])
+    static PLACES: LazyLock<NameMap<&str, Row>> =
+        LazyLock::new(|| MEMBERS.iter().map(|r| (r.0, r)).collect());
+    PLACES.get(path).copied()
+}
+
+/// The names that a class has or inherits, each with the class that defines
+/// it and its mark.
+type Names = NameMap<&'static str, (Row, &'static str)>;
+
+fn names(class: Row) -> &'static Names {
+    static NAMES: LazyLock<Vec<OnceLock<Names>>> =
+        LazyLock::new(|| MEMBERS.iter().map(|_| OnceLock::new()).collect());
+    let place = std::ptr::from_ref(class).addr() - MEMBERS.as_ptr().addr();
+    NAMES[place / size_of_val(class)].get_or_init(|| {
+        let mut all = Names::default();
+        for r in mro(class) {
+            for n in r.3.split(' ') {
+                let name = n.trim_end_matches(MARKS);
+                all.entry(name).or_insert((r, &n[name.len()..]));
+            }
+        }
+        all
+    })
+}
+
+/// The class and those that it inherits from.
+fn mro(class: Row) -> impl Iterator<Item = Row> {
+    std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]))
 }
 
 const MARKS: [char; 4] = ['*', '+', '=', '('];
@@ -45,20 +73,13 @@ enum Found {
 
 /// `name` in the `__dict__` of the class or of one that it inherits from.
 fn lookup(class: Row, name: &str) -> Option<Found> {
-    let own = |r: Row| {
-        r.3.split(' ').find_map(|n| {
-            let rest = n.strip_prefix(name)?;
-            match rest {
-                "" => Some(Found::Plain),
-                "*" => Some(Found::Code),
-                "+" => Some(Found::Slot),
-                "=" => Some(Found::Data),
-                "(" => Some(Found::Method),
-                _ => None,
-            }
-        })
-    };
-    own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
+    names(class).get(name).map(|(_, mark)| match *mark {
+        "*" => Found::Code,
+        "+" => Found::Slot,
+        "=" => Found::Data,
+        "(" => Found::Method,
+        _ => Found::Plain,
+    })
 }
 
 /// Whether `name` is a public method of this class of matrices. (Of what is
@@ -95,18 +116,14 @@ pub(super) fn mro_length(path: &str) -> Option<usize> {
 
 /// The class in the MRO of `path` that defines `name`.
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
-    let class = row(path)?;
-    let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
-    (mro.filter(|r| r.3.split(' ').any(|n| n.trim_end_matches(MARKS) == name)))
-        .map(|r| r.0)
-        .next()
+    names(row(path)?).get(name).map(|(r, _)| r.0)
 }
 
 /// Whether `name` is a function in the class of this path, or in the first of
 /// its MRO that has the name.
 pub(super) fn is_function(path: &str, name: &str) -> bool {
-    let owner = owner(path, name).and_then(row);
-    owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
+    let found = row(path).and_then(|r| names(r).get(name));
+    found.is_some_and(|(_, mark)| matches!(*mark, "" | "("))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
@@ -259,6 +276,15 @@ impl PyObject for Held {
             .is_some_and(|h| h.name == self.name && py_eq(&h.class, &self.class)));
         same || not_ported(format!("comparing the attribute {} of a class", self.name))
     }
+
+    fn iterate(&self) -> Vec<Obj> {
+        let Some(row) = class_of(&self.class).filter(|_| self.name == "__dict__") else {
+            not_ported(format!("iterating the attribute {} of a class", self.name));
+        };
+        // (Python has them in the order of the definitions)
+        crate::error::needs_set_order("the order of a class's __dict__");
+        own_names(row).map(Obj::str).collect()
+    }
 }
 
 fn held(class: Obj, name: &str) -> Obj {
@@ -294,6 +320,15 @@ fn is_value(o: &Obj, name: &str) -> bool {
         row.and_then(|row| lookup(row, name)),
         Some(Found::Data | Found::Code | Found::Slot)
     )
+}
+
+/// Whether the class of the object `o` is in the tables, without this name.
+fn lacks(o: &Obj, name: &str) -> bool {
+    if class_of(o).is_some() || matches!(o, Obj::Entry(_)) {
+        return false;
+    }
+    let row = path_of(o).and_then(|path| row(&path));
+    row.is_some_and(|r| lookup(r, name).is_none() && lookup(r, "__getattr__").is_none())
 }
 
 /// `Expr.expr_free_symbols` and those of the classes below it.
@@ -521,6 +556,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     let e = match catch(|| getattr(o, name)) {
         // (a method is what an object may seem to have under any name)
         Ok(Obj::Method(_)) if is_value(o, name) => None,
+        Ok(Obj::Method(_)) if name.starts_with("__") && lacks(o, name) => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", type_name(o)),
+        ),
         Ok(v) => return v,
         Err(e) => Some(e),
     };

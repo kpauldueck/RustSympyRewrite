@@ -19,13 +19,13 @@ struct Module {
     /// `__all__`
     all: Option<Vec<&'static str>>,
     /// The rest of the entry by its name.
-    names: HashMap<&'static str, &'static str>,
+    names: crate::expr::NameMap<&'static str, &'static str>,
 }
 
-fn table() -> &'static HashMap<&'static str, Module> {
-    static TABLE: OnceLock<HashMap<&str, Module>> = OnceLock::new();
+fn table() -> &'static crate::expr::NameMap<&'static str, Module> {
+    static TABLE: OnceLock<crate::expr::NameMap<&str, Module>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = HashMap::default();
+        let mut table = crate::expr::NameMap::default();
         let mut path = "";
         for line in include_str!("generated_modules.txt").lines().skip(1) {
             if let Some(p) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
