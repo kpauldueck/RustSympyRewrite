@@ -57,12 +57,46 @@ fn is_plain_error(path: &str) -> bool {
             .all(pythons)
 }
 
+/// ZZ or QQ for another class of the same domain.
+pub(crate) fn same_domain(i: &Instance) -> Option<rsympy_poly::Dom> {
+    Some(match domain_text(i)? {
+        "ZZ" => rsympy_poly::Dom::ZZ,
+        _ => rsympy_poly::Dom::QQ,
+    })
+}
+
 /// How the recordings write the domains.
 pub(in crate::parsing) fn domain_text(i: &Instance) -> Option<&'static str> {
     match i.path() {
         PYTHON_ZZ | GMPY_ZZ => Some("ZZ"),
         PYTHON_QQ | GMPY_QQ => Some("QQ"),
         _ => None,
+    }
+}
+
+fn type_name_error(o: &Obj, name: &str) -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        format!("'{}' object has no attribute '{name}'", type_name(o)),
+    )
+}
+
+/// `GMPYIntegerRing().from_X(a, K0)`: `a` as an integer, or None.
+fn whole(name: &str, a: &Obj) -> Obj {
+    if name.starts_with("from_FF") {
+        return dispatch::call(
+            &dispatch::object("builtins.int", true),
+            vec![a.clone()],
+            vec![],
+        );
+    }
+    let (test, value, one) = match name {
+        "from_GaussianIntegerRing" => ("y", "x", 0),
+        _ => ("denominator", "numerator", 1),
+    };
+    match py_eq(&dispatch::attribute(a, test), &Obj::Int(one.into())) {
+        true => dispatch::attribute(a, value),
+        false => Obj::None,
     }
 }
 
@@ -88,8 +122,16 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
             {
                 type_error("a number of gmpy takes no arguments")
             }
+            "from_FF_gmpy" | "from_FF_python" | "from_GaussianIntegerRing" | "from_QQ"
+            | "from_QQ_gmpy" | "from_QQ_python"
+                if let ([a, _], []) = (&args.pos[..], &args.kw[..]) =>
+            {
+                return Ok(whole(name, a));
+            }
             _ => return Err(args),
         }
+    } else if name == "from_QQ_gmpy" && args.pos.len() == 2 {
+        type_name_error(&args.pos[0], "denom");
     }
     match name {
         "get_ring" if !args.pos.is_empty() || !args.kw.is_empty() => Err(args),

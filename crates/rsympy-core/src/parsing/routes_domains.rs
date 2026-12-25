@@ -435,6 +435,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
                 ("dps", Dom::RR(p) | Dom::CC(p)) => int(rsympy_mpf::prec_to_dps(*p)),
+                ("_max_denom", Dom::RR(p)) => {
+                    let (bound, _) = Int::from(2).pow(*p as u64).div_mod(&Int::from(200)).ok()?;
+                    Obj::Int(bound.max(Int::from(99)))
+                }
                 ("dtype", Dom::ZZ) => Obj::from_entry(super::namespace::builtin("int")?),
                 ("rep", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::FF(_)) => Obj::str("FF"),

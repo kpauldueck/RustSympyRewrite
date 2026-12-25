@@ -1229,6 +1229,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         } else if let Some(n) = name.strip_prefix("dmp_") {
             match (n, before.split_last()) {
                 ("LC" | "TC", _) => run(n, true, &src(before, 0)),
+                ("zz_wang_non_divisors", _) => run(n, false, &src(before, 0)),
                 // f, u, K0, K1
                 ("convert", Some((_, [_, u]))) if index(u).is_some_and(|u| !u.is_negative()) => {
                     special(name, &src(&pos, small(u) as usize), &pos)

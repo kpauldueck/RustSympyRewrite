@@ -384,6 +384,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
             OBJECTS
         }
         "sympy.polys.polyutils" if name == "PicklableWithSlots" => OBJECTS,
+        "sympy.polys.monomials" if name.starts_with("MonomialOps__") => OBJECTS,
         "sympy.polys.numberfields.galois_resolvents" if name == "Resolvent" => OBJECTS,
         "sympy.polys.matrices.dense" if name == "_irref_of_numbers" => OBJECTS,
         "sympy.utilities.decorator"
@@ -416,7 +417,8 @@ fn helpers(module: &str) -> Option<&'static str> {
 /// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
 pub(crate) fn is_method_name(name: &str) -> bool {
     static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-        let functions = SOURCES.split("\ndef ").skip(1);
+        let all = [SOURCES, OBJECTS].into_iter();
+        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
         let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
         functions.filter_map(method).collect()
     });

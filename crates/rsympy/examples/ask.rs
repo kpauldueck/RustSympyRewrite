@@ -43,6 +43,10 @@ const LIMIT: u64 = 20;
 fn failure(e: &SympyError) -> Json {
     match e.kind {
         ErrorKind::NotPortedYet => json!({"unported": e.message}),
+        // (to look into a difference)
+        kind if std::env::var_os("RSYMPY_ASK_MESSAGES").is_some() => {
+            json!({"error": format!("{}: {}", kind.python_name(), e.message)})
+        }
         kind => json!({"error": kind.python_name()}),
     }
 }

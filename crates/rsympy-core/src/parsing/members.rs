@@ -561,7 +561,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     }
     let e = match catch(|| getattr(o, name)) {
         // (a method is what an object may seem to have under any name)
-        Ok(Obj::Method(_)) if is_value(o, name) => None,
+        // (that of a class can be the property itself)
+        Ok(Obj::Method(m)) if is_value(o, name) && m.1 == name => None,
         Ok(v) => return v,
         Err(e) => Some(e),
     };

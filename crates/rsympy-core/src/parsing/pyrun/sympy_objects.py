@@ -365,3 +365,35 @@ class AppliedFunction:
     def __repr__(self):
         return "AppliedFunction(%s, %s, %s)" % (self.function, self.args,
                                                 self.exponent)
+
+
+# The functions that `MonomialOps(n)` writes. (`n` is only the length.)
+def MonomialOps__mul(self):
+    return lambda A, B: tuple([a + b for a, b in zip(A, B)])
+
+
+def MonomialOps__pow(self):
+    return lambda A, k: tuple([a*k for a in A])
+
+
+def MonomialOps__mulpow(self):
+    return lambda A, B, k: tuple([a + b*k for a, b in zip(A, B)])
+
+
+def MonomialOps__ldiv(self):
+    return lambda A, B: tuple([a - b for a, b in zip(A, B)])
+
+
+def MonomialOps__div(self):
+    def monomial_div(A, B):
+        C = tuple([a - b for a, b in zip(A, B)])
+        return C if all(c >= 0 for c in C) else None
+    return monomial_div
+
+
+def MonomialOps__lcm(self):
+    return lambda A, B: tuple([a if a >= b else b for a, b in zip(A, B)])
+
+
+def MonomialOps__gcd(self):
+    return lambda A, B: tuple([a if a <= b else b for a, b in zip(A, B)])

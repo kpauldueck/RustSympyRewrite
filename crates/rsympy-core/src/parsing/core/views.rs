@@ -29,13 +29,13 @@ pub(crate) fn text(i: &Instance) -> Option<String> {
 }
 
 /// `d.keys()`, `d.values()` or `d.items()` for the pairs of `d`.
-pub(crate) fn of_pairs(name: &str, pairs: &[(Obj, Obj)]) -> Obj {
+pub(crate) fn of_pairs<'a>(name: &str, pairs: impl Iterator<Item = &'a (Obj, Obj)>) -> Obj {
     let (path, items): (_, Vec<Obj>) = match name {
-        "keys" => (KEYS, pairs.iter().map(|(k, _)| k.clone()).collect()),
-        "values" => (VALUES, pairs.iter().map(|(_, v)| v.clone()).collect()),
+        "keys" => (KEYS, pairs.map(|(k, _)| k.clone()).collect()),
+        "values" => (VALUES, pairs.map(|(_, v)| v.clone()).collect()),
         _ => {
             let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
-            (ITEMS, pairs.iter().map(pair).collect())
+            (ITEMS, pairs.map(pair).collect())
         }
     };
     Obj::Inst(Instance::with_base(path, Obj::list(items)))
@@ -73,7 +73,7 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     args.bind::<0>([], 0);
     let items = containers::dict_items(e).into_iter();
     let pairs: Vec<_> = items.map(|(k, v)| (Obj::Expr(k), Obj::Expr(v))).collect();
-    Ok(of_pairs(name, &pairs))
+    Ok(of_pairs(name, pairs.iter()))
 }
 
 pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
