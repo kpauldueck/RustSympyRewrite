@@ -207,6 +207,9 @@ fn python_text(o: &Obj) -> String {
         Obj::Entry(e) if e.target.contains("TransitiveSubgroups.") => {
             e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
+        Obj::Entry(e) if e.target == "sympy.parsing.sympy_parser.T" => {
+            crate::parsing::transformations_text()
+        }
         Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")

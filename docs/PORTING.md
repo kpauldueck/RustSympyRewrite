@@ -375,6 +375,17 @@ matplotlib: there `plot` draws with characters.
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.
 
+## Random comparison
+
+`oracle/fuzz.py SEED N [KIND ...]` compares single random expressions of the
+namespace of `from sympy import *`; its kind `domains` takes polynomials over
+ZZ, QQ, GF(p), algebraic fields and rings. `oracle/fuzz_objects.py SEED N
+[KIND ...]` makes sessions of several statements with elements of rings and
+fields, domain matrices, number fields, shapes, transfer functions, beams,
+optics and quantities. Both print only what differs, and ask again with other
+hash seeds first. They take the release build of `examples/ask` from
+`RSYMPY_ASK`; both files say how to start them. Take a new seed each time.
+
 ## The source of SymPy's own tests
 
 `./ci.sh suite` replays recordings: each call of a test from a fresh state,

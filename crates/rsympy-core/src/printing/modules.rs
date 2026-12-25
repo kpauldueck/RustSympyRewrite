@@ -10,6 +10,8 @@ use crate::error::{ErrorKind, raise};
 use crate::parsing::pyop::P;
 use crate::parsing::{Obj, numberfields, routes_agca, routes_modules};
 
+const FRACTION_FIELD: &str = "sympy.polys.domains.old_fractionfield.FractionField";
+
 /// The part of a printer's method name after `_print_`.
 #[derive(Clone, Copy)]
 enum Kind {
@@ -99,6 +101,14 @@ impl LatexPrinter {
     pub(super) fn print_module(&self, o: &Obj) -> String {
         // (`emptyPrinter`)
         let Some(kind) = kind(o) else {
+            if matches!(o, Obj::Inst(i) if i.is(FRACTION_FIELD)) {
+                // _print_FractionField
+                let o = P(o.clone());
+                let symbols = o.a("symbols").items();
+                let symbols: Vec<String> = symbols.iter().map(|x| self.part(x)).collect();
+                let domain = self.part(&o.a("domain"));
+                return format!(r"{domain}\left({}\right)", symbols.join(", "));
+            }
             return self.print_obj(&super::Obj::Str(P(o.clone()).text(false)));
         };
         let py = o;
@@ -178,6 +188,13 @@ impl PrettyPrinter {
         let py = o;
         let o = P(o.clone());
         let Some(kind) = kind(py) else {
+            if matches!(py, Obj::Inst(i) if i.is(FRACTION_FIELD)) {
+                // (`_print_FractionField` reads it)
+                raise(
+                    ErrorKind::AttributeError,
+                    "'FractionField' object has no attribute 'order'",
+                );
+            }
             return Pict::from(o.text(false));
         };
         let part = |name: &str| self.part(&o.a(name));

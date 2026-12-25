@@ -964,7 +964,10 @@ pub fn nullspace_from_rref(
         .map(|j| {
             let mut row: Row = [(*j, k.one())].into_iter().collect();
             for i in columns.get(j).into_iter().flatten() {
-                row.insert(pivots[*i], k.neg(&a[i][j]));
+                let Some(pivot) = pivots.get(*i) else {
+                    raise(ErrorKind::IndexError, "list index out of range");
+                };
+                row.insert(*pivot, k.neg(&a[i][j]));
             }
             row
         })

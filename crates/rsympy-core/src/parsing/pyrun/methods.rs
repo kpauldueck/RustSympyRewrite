@@ -982,7 +982,7 @@ pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
 }
 
 /// `del o[index]`.
-pub(super) fn delete_item(o: &Obj, index: &Obj) {
+pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
     match o {
         Obj::List(l) if !matches!(index, Obj::Slice(_)) => {
             let at = place(index, l.borrow().len());

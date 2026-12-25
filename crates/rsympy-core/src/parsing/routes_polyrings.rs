@@ -39,23 +39,47 @@ fn polys(v: impl IntoIterator<Item = PolyElem>) -> Obj {
     Obj::tuple(v.into_iter().map(poly_elem).collect())
 }
 
-/// `p` after `p[monom] = coeff`, for an element of a ring.
-pub(super) fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
+/// The methods of `dict` that change it.
+pub(super) const OF_DICT: &[&str] = &["clear", "pop", "popitem", "setdefault", "update"];
+
+/// An element of a ring after `change`, which gets the element as a `dict`,
+/// and what `change` gives.
+pub(super) fn as_dict<T>(obj: &Obj, change: impl FnOnce(&Obj) -> T) -> Option<(Obj, T)> {
     let Obj::Elem(e) = obj else { return None };
     let El::Poly(p) = &e.1 else { return None };
-    let Obj::Tuple(m) = index else {
-        not_ported("this key of a PolyElement");
-    };
-    if m.len() != p.ring.ngens() {
-        not_ported("a monomial of another length in a PolyElement");
-    }
-    let c = match own_domain(value) {
-        Some((k, c)) if k == p.ring.domain => c,
-        _ => not_ported("a PolyElement with a coefficient of another domain"),
+    let k = &p.ring.domain;
+    let monom = |m: &Vec<i64>| Obj::tuple(m.iter().map(|&n| int(n)).collect());
+    let terms = p.d.iter().map(|(m, c)| (monom(m), elem(k, c.clone())));
+    let dict = super::eval::new_dict(terms.collect());
+    let answer = change(&dict);
+    let Obj::Dict(dict) = dict else {
+        unreachable!("made above")
     };
     let mut p = (**p).clone();
-    p.d.insert(m.iter().map(small).collect(), c);
-    Some(poly_elem(p))
+    p.d = Default::default();
+    for (m, c) in dict.borrow().to_vec() {
+        let Obj::Tuple(m) = &m else {
+            not_ported("this key of a PolyElement");
+        };
+        if m.len() != p.ring.ngens() {
+            not_ported("a monomial of another length in a PolyElement");
+        }
+        let c = match own_domain(&c) {
+            Some((k, c)) if k == p.ring.domain => c,
+            _ => not_ported("a PolyElement with a coefficient of another domain"),
+        };
+        p.d.insert(m.iter().map(small).collect(), c);
+    }
+    Some((poly_elem(p), answer))
+}
+
+/// `p` after `p[monom] = coeff`, or `del p[monom]`, for an element of a ring.
+pub(super) fn with_item(obj: &Obj, index: &Obj, value: Option<&Obj>) -> Option<Obj> {
+    let (new, ()) = as_dict(obj, |dict| match value {
+        Some(v) => _ = super::dispatch::set_subscript(dict, index, v),
+        None => super::pyrun::methods::delete_item(dict, index),
+    })?;
+    Some(new)
 }
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -223,6 +247,10 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Elem(e) => match &e.1 {
             El::Poly(p) if matches!(name, "imul_num" | "_iadd_monom" | "_iadd_poly_monom") => {
                 Ok(in_place(obj, p, name, args))
+            }
+            El::Poly(_) if name == "get" => {
+                let of = |dict: &Obj| super::dispatch::method(dict, name, args.pos, args.kw);
+                Ok(as_dict(obj, of).expect("an element of a ring").1)
             }
             El::Poly(p) => elem_method(p, name, args),
             _ => Err(args),

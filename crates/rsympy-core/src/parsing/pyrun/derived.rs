@@ -131,73 +131,8 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ))),
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
-        POW => new_power(class, args),
-        ADD | MUL => Some(new_operation(target, class, args)),
+        ADD | MUL | POW => new_operation(target, class, args),
         _ => None,
-    }
-}
-
-/// `Pow.__new__(cls, b, e)` of a symbol or a plain object of Python code
-/// with at least one of the latter: nothing evaluates.
-fn new_power(class: &Obj, args: &mut Args) -> Option<Obj> {
-    let of_python = |o: &Obj| {
-        classes::class_of(o).is_some_and(|c| {
-            matches!(o, Obj::Inst(i) if i.args().is_empty())
-                && c.bases
-                    .iter()
-                    .all(|b| matches!(b, Obj::Entry(e) if e.target == EXPR))
-                && ["is_Atom", "_eval_power", "is_commutative", "__eq__"]
-                    .iter()
-                    .all(|name| classes::own_attribute(&c, name).is_none())
-        })
-    };
-    let symbol = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_cls(C::Symbol));
-    let known = args.kw.is_empty()
-        && args.pos.len() == 2
-        && args.pos.iter().any(of_python)
-        && (args.pos.iter()).all(|o| of_python(o) || symbol(o));
-    known.then(|| {
-        let args = std::mem::take(&mut args.pos);
-        // `base.is_commutative and exp.is_commutative`
-        let commutative = |o: &Obj| dispatch::attribute(o, "is_commutative");
-        let both = match commutative(&args[0]) {
-            v if v.truthy() => commutative(&args[1]),
-            v => v,
-        };
-        let attributes = vec![("is_commutative", both)];
-        Obj::Inst(Instance::of(class.clone(), Obj::tuple(args), attributes))
-    })
-}
-
-/// `Add.__new__(cls, *args)` or `Mul.__new__(cls, *args)`: what is left of
-/// the arguments, in an object of the class.
-fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
-    if !args.kw.is_empty() || !crate::ctx::evaluate() {
-        not_ported(format!(
-            "{target}.__new__ with keywords for a derived class"
-        ));
-    }
-    let given = args.pos.iter().map(eval::sympify_strict).collect();
-    let (mut parts, rest, order) = if target == ADD {
-        let (c, nc) = crate::add::flatten(given);
-        (c, nc, None)
-    } else {
-        crate::mul::flatten_parts(given)
-    };
-    if order.is_some() {
-        not_ported(format!("an Order in a class derived from {target}"));
-    }
-    let commutative = rest.is_empty();
-    parts.extend(rest);
-    match parts.as_slice() {
-        [] if target == ADD => Obj::Expr(crate::numbers::s::zero()),
-        [] => Obj::Expr(crate::numbers::s::one()),
-        [one] => Obj::Expr(one.clone()),
-        _ => {
-            let parts = parts.into_iter().map(Obj::Expr).collect();
-            let attributes = vec![("is_commutative", Obj::Bool(commutative))];
-            Obj::Inst(Instance::of(class.clone(), Obj::tuple(parts), attributes))
-        }
     }
 }
 
@@ -677,6 +612,73 @@ fn new_assoc(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     }
     flat.reverse();
     made(flat, false)
+}
+
+/// `Add.__new__`, `Mul.__new__` or `Pow.__new__` of a class of Python code
+/// that adds nothing to it. Objects of Python code among the arguments are
+/// like Symbols to it: it only looks whether they commute.
+fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    let _ = args.take("_sympify");
+    if !args.kw.is_empty() {
+        return None;
+    }
+    let mut held: Vec<(Obj, crate::expr::Expr)> = Vec::new();
+    let mut given = Vec::new();
+    for a in std::mem::take(&mut args.pos).iter().map(sympified) {
+        given.push(match &a {
+            Obj::Expr(e) => e.clone(),
+            a => match held.iter().find(|(o, _)| eval::py_eq(o, a)) {
+                Some((_, e)) => e.clone(),
+                None => {
+                    let commutes = is_true(&dispatch::attribute(a, "is_commutative")) == Some(true);
+                    let known = [(crate::facts::Fact::Commutative, commutes)];
+                    let e = crate::symbol::dummy(Some("held"), &known);
+                    held.push((a.clone(), e.clone()));
+                    e
+                }
+            },
+        });
+    }
+    let (cls, made) = match (target, given.as_slice()) {
+        (ADD, _) => (C::Add, crate::add::add_with(given, evaluate)),
+        (MUL, _) => (C::Mul, crate::mul::mul_with(given, evaluate)),
+        (_, [b, e]) => (C::Pow, crate::power::pow_with(b, e, evaluate)),
+        _ => type_error("Pow takes 2 arguments"),
+    };
+    let back = |e: &crate::expr::Expr| match held.iter().find(|(_, d)| d == e) {
+        Some((o, _)) => o.clone(),
+        None if held.iter().any(|(_, d)| e.has(d)) => {
+            not_ported("an object of Python code inside another term")
+        }
+        None => Obj::Expr(e.clone()),
+    };
+    if !made.is_cls(cls) {
+        return Some(back(&made));
+    }
+    let mut parts: Vec<Obj> = made.args().iter().map(back).collect();
+    if cls == C::Add {
+        // (a class without a place in `ordering_of_classes` comes last)
+        if held.len() > 1 {
+            not_ported("the order of objects of Python code in a sum");
+        }
+        parts.sort_by_key(|o| !matches!(o, Obj::Expr(_)));
+    }
+    let commutes = if cls == C::Pow {
+        // (b.is_commutative and e.is_commutative)
+        let of = |o: &Obj| dispatch::attribute(o, "is_commutative");
+        match of(&parts[0]) {
+            Obj::Bool(true) => of(&parts[1]),
+            no => no,
+        }
+    } else {
+        Obj::Bool(made.is_commutative() == Some(true))
+    };
+    Some(Obj::Inst(Instance::of(
+        class.clone(),
+        Obj::tuple(parts),
+        vec![("is_commutative", commutes)],
+    )))
 }
 
 /// The bases whose `__eq__` is that of `Basic` or `Expr`.

@@ -332,6 +332,12 @@ fn regular(e: &Expr) -> [&Expr; 4] {
     [e.arg(0), e.arg(1), e.arg(2), e.arg(3)]
 }
 
+/// The `RegularPolygon` that `e.spin(angle)` makes of `e`.
+pub fn spun(e: &Expr, angle: &Expr) -> Expr {
+    let [c, r, n, rot] = regular(e).map(Expr::clone);
+    Expr::make(C::RegularPolygon, Data::None, vec![c, r, n, rot + angle])
+}
+
 /// `e.vertices`.
 pub fn vertices(e: &Expr) -> Vec<Expr> {
     if !is_regular(e) {

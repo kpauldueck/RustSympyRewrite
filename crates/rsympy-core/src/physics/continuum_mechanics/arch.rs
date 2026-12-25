@@ -297,7 +297,10 @@ fn remove_load(me: &V, label: &V) {
         d.put(start, d.at(start).op(sign, value));
     };
     let (even, point) = (me.attr("_distributed_loads"), me.attr("_conc_loads"));
-    // (SymPy also prints what it removed)
+    let removed = |load: V| {
+        let text = |o: &V| crate::parsing::py_text(&o.0, false);
+        crate::parsing::print(&format!("removed load {}: {}\n", text(label), text(&load)));
+    };
     if even.has(label) {
         applied.pop(label);
         let load = even.at(label);
@@ -308,6 +311,7 @@ fn remove_load(me: &V, label: &V) {
         change("_load_y", &start, "-", force.clone());
         change("_moment_y", &start, "+", force * arm);
         even.pop(label);
+        removed(load);
     } else if point.has(label) {
         applied.pop(label);
         let load = point.at(label);
@@ -320,6 +324,7 @@ fn remove_load(me: &V, label: &V) {
         change("_load_x", &start, "-", f_x);
         change("_load_y", &start, "-", f_y);
         point.pop(label);
+        removed(load);
     } else {
         value_error("label not found");
     }
@@ -409,7 +414,7 @@ fn solve(me: &V) {
     let (roller_left, roller_right) = (roller("left"), roller("right"));
     let member = me.attr("_member");
     if (roller_left || roller_right) && !member.truthy() {
-        // (SymPy prints that a member must be added)
+        crate::parsing::print("member must be added if any of the supports is roller\n");
         return;
     }
     let [ax, ay, bx, by, t] = &["R_A_x", "R_A_y", "R_B_x", "R_B_y", "T"].map(sym);
