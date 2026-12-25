@@ -47,6 +47,12 @@ pub(super) fn look(x: &Expr, prec: i64, options: &mut Options) -> bool {
     {
         return false;
     }
+    if options.value.is_none()
+        && let Some(subs) = &options.subs
+    {
+        let value = subs.iter().next().and_then(|(_, v)| v.as_float());
+        options.value = value.and_then(|v| to_float(&v.0, true, ROUND_FAST));
+    }
     let mut walk = Walk {
         options,
         symbol: None,
@@ -83,11 +89,13 @@ impl Walk<'_> {
             C::Exp1 => exact(std::f64::consts::E),
             C::Float => exact(to_float(&x.as_float()?.0, true, ROUND_FAST)?),
             C::Symbol | C::Dummy => {
-                let value = self.options.subs.as_ref()?.get(x)?;
-                let v = to_float(&value.as_float()?.0, true, ROUND_FAST)?;
+                let v = self.options.value?;
                 match &mut self.symbol {
-                    Some((_, most)) => *most = prec.max(*most),
-                    None => self.symbol = Some((x.clone(), prec)),
+                    Some((same, most)) if same == x => *most = prec.max(*most),
+                    None if self.options.subs.as_ref()?.get(x).is_some() => {
+                        self.symbol = Some((x.clone(), prec));
+                    }
+                    _ => return None,
                 }
                 exact(v)
             }

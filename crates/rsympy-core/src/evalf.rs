@@ -172,6 +172,8 @@ pub struct Options {
     mpf_subs: bool,
     /// `options.get('quad') == 'osc'`.
     quadosc: bool,
+    /// The only value of `subs`, for [`rough`].
+    value: Option<f64>,
 }
 
 impl Options {
@@ -1926,6 +1928,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         chop: opts.chop,
         strict: opts.strict,
         quadosc: opts.quadosc,
+        value: None,
         text_subs: opts.text_subs.clone(),
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::default(),
