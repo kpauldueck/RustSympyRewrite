@@ -385,6 +385,9 @@ pub fn import_from(module: &str, name: &str) -> Obj {
 
 /// The class or function at this path, as an import gives it.
 pub fn object_at(path: &str, is_class: bool) -> Obj {
+    if let Some(name) = path.strip_prefix("operator.") {
+        return import_from("operator", name);
+    }
     (path.starts_with("sympy."))
         .then(|| super::pyrun::library::python_object(path))
         .flatten()

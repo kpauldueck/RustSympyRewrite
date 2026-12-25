@@ -45,18 +45,29 @@ HELPERS = {
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
-    "sympy.polys.densebasic": "dmp_slice",
+    "sympy.polys.compatibility": "IPolys",
+    "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
+    "sympy.polys.domains.realfield": "to_rational",
+    "sympy.polys.euclidtools": "_collins_crt",
+    "sympy.polys.factortools": "dmp_zz_wang_lead_coeffs dmp_zz_wang_test_points",
     "sympy.polys.groebnertools": "sig_key",
     "sympy.polys.matrices.linsolve": "sympy_dict_to_dm",
     "sympy.polys.matrices.normalforms": "add_columns",
     "sympy.polys.matrices.sdm": "binop_dict sdm_dotvec sdm_matmul sdm_matvecmul sdm_matmul_exraw sdm_nullspace_from_rref"
                                 " sdm_particular_from_rref sdm_transpose unop_dict",
-    "sympy.polys.monomials": "monomial_pow",
+    "sympy.polys.monomials": "monomial_pow term_div",
+    "sympy.polys.numberfields.galoisgroups": "has_square_disc",
+    "sympy.polys.polyquinticconst": "PolyQuintic",
+    "sympy.polys.polyutils": "expr_from_dict",
+    "sympy.polys.rootisolation": "dup_outer_refine_real_root",
     "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",
-    "sympy.polys.subresultants_qq_zz": "final_touches find_degree",
+    "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
     "sympy.series.gruntz": "build_expression_tree",
     "sympy.utilities.matchpy_connector": "ReplacementInfo",
 }
+
+# The only methods taken from a large class.
+METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in ("to_gf_dense", "from_gf_dense")}
 
 
 class Bare(ast.NodeTransformer):
@@ -68,7 +79,11 @@ class Bare(ast.NodeTransformer):
             node.body = node.body[1:] or [ast.Pass()]
         return node
 
-    visit_ClassDef = body
+    def visit_ClassDef(self, node):
+        if keep := METHODS.get(node.name):
+            node.decorator_list = []
+            node.body = [n for n in node.body if isinstance(n, ast.FunctionDef) and keep(n.name)]
+        return self.body(node)
 
     def visit_FunctionDef(self, node):
         node.returns = None

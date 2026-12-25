@@ -636,6 +636,12 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "SubModulePolyRing" | "SubModuleQuotientRing" | "SubQuotientModule" => {
+            // (`order` and `TOP`)
+            if name != "SubModuleQuotientRing" && args.pos.len() > 2 {
+                let more = args.pos.split_off(2);
+                let names = ["order", "TOP"].map(String::from);
+                args.kw.extend(names.into_iter().zip(more));
+            }
             let o = if name == "SubModuleQuotientRing" {
                 Options::default()
             } else {

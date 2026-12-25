@@ -804,6 +804,9 @@ fn no_arguments() -> Args {
 
 /// `a op b`.
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::core::views::set_operation(op, a, b) {
+        return v;
+    }
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
     }

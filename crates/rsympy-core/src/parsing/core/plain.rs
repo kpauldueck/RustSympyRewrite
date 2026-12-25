@@ -63,6 +63,29 @@ pub(in crate::parsing) fn domain_text(i: &Instance) -> Option<&'static str> {
     }
 }
 
+/// `PythonIntegerRing().name(*args)`: with Python's numbers alone, the
+/// methods it has of its own do what those of ZZ do.
+pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let is = |path: &str| matches!(o, Obj::Inst(i) if i.is(path));
+    let integers = is(PYTHON_ZZ);
+    if !integers && !is(PYTHON_QQ) {
+        return Err(args);
+    }
+    let own = |path: &str| Obj::Inst(Instance::new(path, Obj::None, vec![]));
+    match name {
+        "get_ring" if !args.pos.is_empty() || !args.kw.is_empty() => Err(args),
+        "get_ring" => Ok(own(PYTHON_ZZ)),
+        // (which give a domain made from this one)
+        "frac_field" | "poly_ring" | "algebraic_field" | "unify" | "get_exact" | "inject"
+        | "old_poly_ring" | "old_frac_field" => Err(args),
+        _ => {
+            let same = crate::parsing::namespace::default_global_obj(if integers { "ZZ" } else { "QQ" });
+            let same = same.expect("a name of sympy");
+            Ok(dispatch::method(&same, name, args.pos, args.kw))
+        }
+    }
+}
+
 /// `SymPyDeprecationWarning(message, *, deprecated_since_version,
 /// active_deprecations_target)`.
 fn deprecation(mut args: Args) -> Obj {

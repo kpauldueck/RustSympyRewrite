@@ -20430,60 +20430,60 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nring('x, y', QQ)[int_0].clone()"
 ],
 "sympy.polys.compatibility.IPolys.dmp_LC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_LC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_LC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_LC(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_LC(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_TC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_TC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_TC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_TC(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_TC(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_abs": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_abs(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_abs(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_abs(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_abs(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_add": [
-"((ring('t', ZZ))[0]).dmp_add(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_add(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_add(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_add(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_add_ground": [
-"((ring('t', ZZ))[0]).dmp_add_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_add_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_add_ground(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_add_ground(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_add_mul": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_add_mul(int_7, int_7, int_7)",
-"((ring('t', ZZ))[0]).dmp_add_mul(True, True, True)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_add_mul(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_add_mul(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_add_term": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_add_term(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_add_term(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_cancel": [
-"((ring('t', ZZ))[0]).dmp_cancel(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_cancel(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_cancel(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_cancel(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_clear_denoms": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_clear_denoms(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_clear_denoms(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_clear_denoms(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_clear_denoms(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_compose": [
-"((ring('t', ZZ))[0]).dmp_compose(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_compose(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_compose(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_compose(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_content": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_content(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_content(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_degree": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_degree(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_degree(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_degree(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_degree(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_degree_in": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_degree_in(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_degree_in(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_diff": [
-"((ring('t', ZZ))[0]).dmp_diff(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_diff(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_diff(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_diff(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_diff_eval_in": [],
 "sympy.polys.compatibility.IPolys.dmp_diff_in": [
@@ -20491,12 +20491,12 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_diff_in(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_discriminant": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_discriminant(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_discriminant(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_discriminant(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_discriminant(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_div": [
-"((ring('t', ZZ))[0]).dmp_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_div(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_div(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_euclidean_prs": [
 "((ring('t', ZZ))[0]).dmp_euclidean_prs(True, True)",
@@ -20519,40 +20519,40 @@
 "((ring('t', ZZ))[0]).dmp_expand(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.polys.compatibility.IPolys.dmp_exquo": [
-"((ring('t', ZZ))[0]).dmp_exquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_exquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_exquo(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_exquo(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_exquo_ground": [
-"((ring('t', ZZ))[0]).dmp_exquo_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_exquo_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_exquo_ground(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_exquo_ground(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ext_factor": [
 "int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ext_factor(int_7)",
 "int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ext_factor(int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_factor_list": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_factor_list(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_factor_list(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_factor_list(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_factor_list(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_factor_list_include": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_factor_list_include(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_factor_list_include(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_factor_list_include(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_factor_list_include(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ff_div": [
-"((ring('t', ZZ))[0]).dmp_ff_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ff_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ff_div(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ff_div(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ff_lcm": [
-"((ring('t', ZZ))[0]).dmp_ff_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ff_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ff_lcm(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ff_lcm(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ff_prs_gcd": [
-"((ring('t', ZZ))[0]).dmp_ff_prs_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ff_prs_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ff_prs_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ff_prs_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_gcd": [
-"((ring('t', ZZ))[0]).dmp_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_gcdex": [],
 "sympy.polys.compatibility.IPolys.dmp_gf_factor": [],
@@ -20563,45 +20563,45 @@
 "int 2 as int_2\n((ring('t', ZZ))[0]).dmp_gff_list(int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_LC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_LC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ground_LC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_LC(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_LC(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_TC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_TC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ground_TC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_TC(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_TC(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_content": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_content(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ground_content(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_content(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_content(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_extract": [
-"((ring('t', ZZ))[0]).dmp_ground_extract(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_extract(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_extract(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_extract(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_monic": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_monic(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ground_monic(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_monic(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_monic(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_primitive": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_primitive(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_ground_primitive(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_primitive(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_primitive(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_ground_trunc": [
-"((ring('t', ZZ))[0]).dmp_ground_trunc(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_ground_trunc(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_ground_trunc(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_ground_trunc(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_half_gcdex": [],
 "sympy.polys.compatibility.IPolys.dmp_inner_gcd": [
-"((ring('t', ZZ))[0]).dmp_inner_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_inner_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_inner_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_inner_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_inner_subresultants": [
-"((ring('t', ZZ))[0]).dmp_inner_subresultants(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_inner_subresultants(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_inner_subresultants(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_inner_subresultants(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_integrate": [
-"((ring('t', ZZ))[0]).dmp_integrate(True, True)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_integrate(int_2, int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_integrate(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_integrate(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_integrate_in": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_integrate_in(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_0)",
@@ -20609,62 +20609,62 @@
 ],
 "sympy.polys.compatibility.IPolys.dmp_invert": [],
 "sympy.polys.compatibility.IPolys.dmp_irreducible_p": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_irreducible_p(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_irreducible_p(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_irreducible_p(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_irreducible_p(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_l1_norm": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_l1_norm(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_l1_norm(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_l1_norm(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_l1_norm(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_l2_norm_squared": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_l2_norm_squared(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_l2_norm_squared(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_l2_norm_squared(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_l2_norm_squared(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_lcm": [
-"((ring('t', ZZ))[0]).dmp_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_lcm(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_lcm(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_lift": [],
 "sympy.polys.compatibility.IPolys.dmp_max_norm": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_max_norm(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_max_norm(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_max_norm(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_max_norm(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_mul": [
-"((ring('t', ZZ))[0]).dmp_mul(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_mul(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_mul(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_mul(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_mul_ground": [
-"((ring('t', ZZ))[0]).dmp_mul_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_mul_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_mul_ground(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_mul_ground(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_mul_term": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_mul_term(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_mul_term(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_neg": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_neg(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_neg(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_neg(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_neg(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_norm": [],
 "sympy.polys.compatibility.IPolys.dmp_pdiv": [
-"((ring('t', ZZ))[0]).dmp_pdiv(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_pdiv(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_pdiv(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_pdiv(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_pexquo": [
-"((ring('t', ZZ))[0]).dmp_pexquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_pexquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_pexquo(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_pexquo(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_pow": [
-"((ring('t', ZZ))[0]).dmp_pow(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_pow(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_pow(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_pow(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_pquo": [
-"((ring('t', ZZ))[0]).dmp_pquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_pquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_pquo(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_pquo(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_prem": [
-"((ring('t', ZZ))[0]).dmp_prem(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_prem(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_prem(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_prem(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_primitive": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_primitive(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
@@ -20688,77 +20688,77 @@
 ],
 "sympy.polys.compatibility.IPolys.dmp_qq_i_factor": [],
 "sympy.polys.compatibility.IPolys.dmp_quo": [
-"((ring('t', ZZ))[0]).dmp_quo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_quo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_quo(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_quo(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_quo_ground": [
-"((ring('t', ZZ))[0]).dmp_quo_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_quo_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_quo_ground(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_quo_ground(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_rem": [
-"((ring('t', ZZ))[0]).dmp_rem(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_rem(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_rem(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_rem(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_resultant": [
-"((ring('t', ZZ))[0]).dmp_resultant(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_resultant(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_resultant(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_resultant(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_rr_div": [
-"((ring('t', ZZ))[0]).dmp_rr_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_rr_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_rr_div(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_rr_div(ring('x, y', QQ)[int_1] - ring('x, y', QQ)[int_2], ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_rr_lcm": [
-"((ring('t', ZZ))[0]).dmp_rr_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_rr_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_rr_lcm(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_rr_lcm(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_rr_prs_gcd": [
-"((ring('t', ZZ))[0]).dmp_rr_prs_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_rr_prs_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_rr_prs_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_rr_prs_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_shift": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_shift(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, [int_1, int_2])",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_shift(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, [int_1, int_2])"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sqf_list": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sqf_list(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_sqf_list(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sqf_list(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sqf_list(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sqf_list_include": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sqf_list_include(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_sqf_list_include(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sqf_list_include(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sqf_list_include(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sqf_norm": [],
 "sympy.polys.compatibility.IPolys.dmp_sqf_p": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sqf_p(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_sqf_p(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sqf_p(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sqf_p(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sqf_part": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sqf_part(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_sqf_part(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sqf_part(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sqf_part(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sqr": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sqr(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_sqr(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sqr(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sqr(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sub": [
-"((ring('t', ZZ))[0]).dmp_sub(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sub(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sub(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sub(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sub_ground": [
-"((ring('t', ZZ))[0]).dmp_sub_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sub_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sub_ground(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sub_ground(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sub_mul": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_sub_mul(int_7, int_7, int_7)",
-"((ring('t', ZZ))[0]).dmp_sub_mul(True, True, True)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sub_mul(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sub_mul(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_sub_term": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_sub_term(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_sub_term(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_subresultants": [
-"((ring('t', ZZ))[0]).dmp_subresultants(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_subresultants(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_subresultants(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_subresultants(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_trial_division": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_trial_division(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, [ring('x, y', ZZ)[int_1] - ring('x, y', ZZ)[int_2]])",
@@ -20774,17 +20774,15 @@
 ],
 "sympy.polys.compatibility.IPolys.dmp_zz_diophantine": [],
 "sympy.polys.compatibility.IPolys.dmp_zz_factor": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_zz_factor(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_zz_factor(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_factor(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_zz_heu_gcd": [
-"((ring('t', ZZ))[0]).dmp_zz_heu_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_zz_heu_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_heu_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_zz_heu_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_zz_i_factor": [],
 "sympy.polys.compatibility.IPolys.dmp_zz_mignotte_bound": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dmp_zz_mignotte_bound(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dmp_zz_mignotte_bound(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_mignotte_bound(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dmp_zz_modular_resultant": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_modular_resultant(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_2)",
@@ -20805,131 +20803,132 @@
 "class sympy.polys.compatibility.IPolys as IPolys\nIPolys.drop(vring('x,y,z', ZZ, lex), x)"
 ],
 "sympy.polys.compatibility.IPolys.dup_LC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_LC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_LC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_LC(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_LC(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_TC": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_TC(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_TC(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_TC(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_TC(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_abs": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_abs(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_abs(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_abs(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_abs(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_add": [
-"((ring('t', ZZ))[0]).dup_add(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_add(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_add(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_add(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_add_ground": [
-"((ring('t', ZZ))[0]).dup_add_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_add_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_add_ground(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_add_ground(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_add_mul": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_add_mul(int_7, int_7, int_7)",
-"((ring('t', ZZ))[0]).dup_add_mul(True, True, True)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_add_mul(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_add_mul(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_add_term": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_add_term(int_7, int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_add_term(ring('x', ZZ)[int_1]**int_2 - int_1, int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_add_term(ring('x', QQ)[int_1]**int_2 - int_1, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_cancel": [
-"((ring('t', ZZ))[0]).dup_cancel(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_cancel(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_cancel(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_cancel(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_clear_denoms": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_clear_denoms(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_clear_denoms(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_clear_denoms(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_clear_denoms(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_compose": [
-"((ring('t', ZZ))[0]).dup_compose(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_compose(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_compose(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_compose(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_content": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_content(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_content(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_content(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_content(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_count_complex_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_count_complex_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_count_complex_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_count_complex_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_count_complex_roots(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_count_real_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_count_real_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_count_real_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_count_real_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_count_real_roots(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_cyclotomic_p": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_cyclotomic_p(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_cyclotomic_p(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_cyclotomic_p(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_cyclotomic_p(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_decompose": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_decompose(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_decompose(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_decompose(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_decompose(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_degree": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_degree(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_degree(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_degree(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_degree(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_diff": [
-"((ring('t', ZZ))[0]).dup_diff(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_diff(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_diff(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_diff(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_discriminant": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_discriminant(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_discriminant(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_discriminant(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_discriminant(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_div": [
-"((ring('t', ZZ))[0]).dup_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_div(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_div(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_euclidean_prs": [
-"((ring('t', ZZ))[0]).dup_euclidean_prs(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_euclidean_prs(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_euclidean_prs(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_euclidean_prs(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_eval": [
-"((ring('t', ZZ))[0]).dup_eval(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_eval(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_eval(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_eval(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_expand": [
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\n((ring('t', ZZ))[0]).dup_expand([int_1, int_2, int_3])",
 "((ring('t', ZZ))[0]).dup_expand(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.polys.compatibility.IPolys.dup_exquo": [
-"((ring('t', ZZ))[0]).dup_exquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_exquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_exquo(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_exquo(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_exquo_ground": [
-"((ring('t', ZZ))[0]).dup_exquo_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_exquo_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_exquo_ground(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_exquo_ground(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_ext_factor": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_ext_factor(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_ext_factor(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nring('x', ZZ)[int_0].dup_ext_factor(ring('x', ZZ)[int_1] - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nring('x', QQ)[int_0].dup_ext_factor(ring('x', QQ)[int_1] - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_extract": [
-"((ring('t', ZZ))[0]).dup_extract(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_extract(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_extract(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_extract(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_factor_list": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_factor_list(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_factor_list(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_factor_list(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_factor_list(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_factor_list_include": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_factor_list_include(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_factor_list_include(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_factor_list_include(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_factor_list_include(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_ff_div": [
-"((ring('t', ZZ))[0]).dup_ff_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_ff_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_ff_div(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_ff_div(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_ff_lcm": [
-"((ring('t', ZZ))[0]).dup_ff_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_ff_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_ff_lcm(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_ff_lcm(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_ff_prs_gcd": [
-"((ring('t', ZZ))[0]).dup_ff_prs_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_ff_prs_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_ff_prs_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_ff_prs_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_gcd": [
-"((ring('t', ZZ))[0]).dup_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_gcdex": [
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_gcdex(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)",
@@ -20948,237 +20947,240 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].dup_gf_sqf_part(ring('x', GF(int_5))[int_1] - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_gff_list": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_gff_list(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_gff_list(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_gff_list(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_gff_list(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_half_gcdex": [
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_half_gcdex(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_half_gcdex(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1] - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_gcd": [
-"((ring('t', ZZ))[0]).dup_inner_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_inner_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_negative_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_inner_isolate_negative_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_inner_isolate_negative_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_negative_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nring('x', QQ)[int_0].dup_inner_isolate_negative_roots(ring('x', QQ)[int_1] - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_positive_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_inner_isolate_positive_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_inner_isolate_positive_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_positive_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', QQ)[int_0].dup_inner_isolate_positive_roots(ring('x', QQ)[int_1]**int_3 + int_2*ring('x', QQ)[int_1] + int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_isolate_real_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_inner_isolate_real_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_inner_isolate_real_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_isolate_real_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x', QQ)[int_0].dup_inner_isolate_real_roots(ring('x', QQ)[int_1]**int_3 + int_2*ring('x', QQ)[int_1] + int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_refine_real_root": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_refine_real_root(ring('x', ZZ)[int_1]**int_2 - int_1, [int_1, int_2])",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_refine_real_root(ring('x', QQ)[int_1]**int_2 - int_1, [int_1, int_2])"
 ],
 "sympy.polys.compatibility.IPolys.dup_inner_subresultants": [
-"((ring('t', ZZ))[0]).dup_inner_subresultants(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_inner_subresultants(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_inner_subresultants(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_inner_subresultants(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_integrate": [
-"((ring('t', ZZ))[0]).dup_integrate(True, True)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_integrate(int_2, int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_integrate(ring('x', ZZ)[int_1]**int_2 - int_1, int_0)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_integrate(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_invert": [
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_invert(ring('x', QQ)[int_1]**int_2 - int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_invert(ring('x', QQ)[int_1]**int_2 - int_1, int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dup_irreducible_p": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_irreducible_p(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_irreducible_p(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_irreducible_p(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_irreducible_p(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_all_roots": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_isolate_all_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_isolate_all_roots(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_all_roots_sqf": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_isolate_all_roots_sqf(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_isolate_all_roots_sqf(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_isolate_all_roots_sqf(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_isolate_all_roots_sqf(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_complex_roots_sqf": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_isolate_complex_roots_sqf(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_isolate_complex_roots_sqf(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_isolate_complex_roots_sqf(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_isolate_complex_roots_sqf(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_real_roots": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_isolate_real_roots(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_isolate_real_roots(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_isolate_real_roots(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_isolate_real_roots(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_real_roots_list": [
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\n((ring('t', ZZ))[0]).dup_isolate_real_roots_list([int_1, int_2, int_3])",
 "((ring('t', ZZ))[0]).dup_isolate_real_roots_list(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.polys.compatibility.IPolys.dup_isolate_real_roots_sqf": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_isolate_real_roots_sqf(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_isolate_real_roots_sqf(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_isolate_real_roots_sqf(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_isolate_real_roots_sqf(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_l1_norm": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_l1_norm(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_l1_norm(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_l1_norm(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_l1_norm(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_l2_norm_squared": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_l2_norm_squared(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_l2_norm_squared(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_l2_norm_squared(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_l2_norm_squared(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_lcm": [
-"((ring('t', ZZ))[0]).dup_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_lcm(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_lcm(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_lshift": [
-"((ring('t', ZZ))[0]).dup_lshift(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_lshift(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_lshift(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_lshift(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_max_norm": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_max_norm(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_max_norm(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_max_norm(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_max_norm(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_mirror": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_mirror(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_mirror(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_mirror(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_mirror(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_monic": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_monic(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_monic(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_monic(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_monic(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_mul": [
-"((ring('t', ZZ))[0]).dup_mul(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_mul(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_mul(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_mul(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_mul_ground": [
-"((ring('t', ZZ))[0]).dup_mul_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_mul_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_mul_ground(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_mul_ground(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_mul_term": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_mul_term(int_7, int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_mul_term(ring('x', ZZ)[int_1]**int_2 - int_1, int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_mul_term(ring('x', QQ)[int_1]**int_2 - int_1, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_neg": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_neg(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_neg(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_neg(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_neg(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_outer_refine_real_root": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_outer_refine_real_root(ring('x', ZZ)[int_1]**int_2 - int_1, int_2, int_0)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_outer_refine_real_root(ring('x', QQ)[int_1]**int_2 - int_1, int_2, int_0)"
 ],
 "sympy.polys.compatibility.IPolys.dup_pdiv": [
-"((ring('t', ZZ))[0]).dup_pdiv(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_pdiv(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_pdiv(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_pdiv(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_pexquo": [
-"((ring('t', ZZ))[0]).dup_pexquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_pexquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_pexquo(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_pexquo(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_pow": [
-"((ring('t', ZZ))[0]).dup_pow(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_pow(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_pow(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_pow(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_pquo": [
-"((ring('t', ZZ))[0]).dup_pquo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_pquo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_pquo(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_pquo(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_prem": [
-"((ring('t', ZZ))[0]).dup_prem(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_prem(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_prem(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_prem(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_primitive": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_primitive(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_primitive(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_primitive(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_primitive(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_primitive_prs": [
-"((ring('t', ZZ))[0]).dup_primitive_prs(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_primitive_prs(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_primitive_prs(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_primitive_prs(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_prs_resultant": [
-"((ring('t', ZZ))[0]).dup_prs_resultant(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_prs_resultant(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_prs_resultant(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_prs_resultant(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_qq_heu_gcd": [
-"((ring('t', ZZ))[0]).dup_qq_heu_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_qq_heu_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_qq_heu_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_qq_heu_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_qq_i_factor": [],
 "sympy.polys.compatibility.IPolys.dup_quo": [
-"((ring('t', ZZ))[0]).dup_quo(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_quo(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_quo(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_quo(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_quo_ground": [
-"((ring('t', ZZ))[0]).dup_quo_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_quo_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_quo_ground(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_quo_ground(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_real_imag": [
 "class sympy.polys.compatibility.IPolys as IPolys\nIPolys.dup_real_imag(vring('x,y,z', ZZ, lex), True)",
 "class sympy.polys.compatibility.IPolys as IPolys\nint 2 as int_2\nIPolys.dup_real_imag(vring('x,y,z', ZZ, lex), int_2)"
 ],
 "sympy.polys.compatibility.IPolys.dup_refine_real_root": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_refine_real_root(int_7, int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_refine_real_root(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_refine_real_root(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_rem": [
-"((ring('t', ZZ))[0]).dup_rem(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_rem(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_rem(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_rem(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_resultant": [
-"((ring('t', ZZ))[0]).dup_resultant(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_resultant(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_resultant(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_resultant(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_revert": [
-"((ring('t', ZZ))[0]).dup_revert(True, True)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_revert(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_revert(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_root_lower_bound": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_root_lower_bound(int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_root_lower_bound(ring('x', ZZ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_root_upper_bound": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_root_upper_bound(int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_root_upper_bound(ring('x', ZZ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_rr_div": [
-"((ring('t', ZZ))[0]).dup_rr_div(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_rr_div(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_rr_div(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_rr_div(ring('x', QQ)[int_1] - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_rr_lcm": [
-"((ring('t', ZZ))[0]).dup_rr_lcm(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_rr_lcm(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_rr_lcm(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_rr_lcm(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_rr_prs_gcd": [
-"((ring('t', ZZ))[0]).dup_rr_prs_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_rr_prs_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_rr_prs_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_rr_prs_gcd(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_rshift": [
-"((ring('t', ZZ))[0]).dup_rshift(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_rshift(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_rshift(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_rshift(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_scale": [
-"((ring('t', ZZ))[0]).dup_scale(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_scale(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_scale(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_scale(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_shift": [
-"((ring('t', ZZ))[0]).dup_shift(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_shift(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_shift(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_shift(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sign_variations": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sign_variations(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sign_variations(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sign_variations(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sign_variations(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sqf_list": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sqf_list(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sqf_list(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sqf_list(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqf_list(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sqf_list_include": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sqf_list_include(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sqf_list_include(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sqf_list_include(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqf_list_include(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sqf_norm": [],
 "sympy.polys.compatibility.IPolys.dup_sqf_p": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sqf_p(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sqf_p(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sqf_p(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqf_p(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sqf_part": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sqf_part(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sqf_part(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sqf_part(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqf_part(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sqr": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sqr(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_sqr(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sqr(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sqr(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_step_refine_real_root": [],
 "sympy.polys.compatibility.IPolys.dup_sturm": [
@@ -21186,37 +21188,40 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nring('x', QQ)[int_0].dup_sturm(ring('x', QQ)[int_1] - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sub": [
-"((ring('t', ZZ))[0]).dup_sub(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sub(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sub(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sub(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sub_ground": [
-"((ring('t', ZZ))[0]).dup_sub_ground(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sub_ground(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sub_ground(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sub_ground(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sub_mul": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sub_mul(int_7, int_7, int_7)",
-"((ring('t', ZZ))[0]).dup_sub_mul(True, True, True)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sub_mul(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sub_mul(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_sub_term": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_sub_term(int_7, int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_sub_term(ring('x', ZZ)[int_1]**int_2 - int_1, int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_sub_term(ring('x', QQ)[int_1]**int_2 - int_1, int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_subresultants": [
-"((ring('t', ZZ))[0]).dup_subresultants(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_subresultants(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_subresultants(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_subresultants(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_transform": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_transform(int_7, int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_transform(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_transform(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_trial_division": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_trial_division(ring('x', ZZ)[int_1]**int_2 - int_1, [ring('x', ZZ)[int_1] - int_1])",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_trial_division(ring('x', QQ)[int_1]**int_2 - int_1, [ring('x', QQ)[int_1] - int_1])"
 ],
 "sympy.polys.compatibility.IPolys.dup_trunc": [
-"((ring('t', ZZ))[0]).dup_trunc(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_trunc(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_trunc(ring('x', ZZ)[int_1]**int_2 - int_1, int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_trunc(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_cyclotomic_factor": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_cyclotomic_factor(int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_cyclotomic_factor(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_zz_cyclotomic_factor(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_cyclotomic_poly": [
 "int 2 as int_2\n((ring('t', ZZ))[0]).dup_zz_cyclotomic_poly(int_2)",
@@ -21226,29 +21231,28 @@
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\n((ring('t', ZZ))[0]).dup_zz_diophantine([int_1, int_2, int_3], int_2, int_5)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_factor": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_factor(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_zz_factor(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_factor(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_zz_factor(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_factor_sqf": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_factor_sqf(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_zz_factor_sqf(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_factor_sqf(ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_zz_factor_sqf(ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_hensel_lift": [],
 "sympy.polys.compatibility.IPolys.dup_zz_hensel_step": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_hensel_step(int_7, int_7, int_7, int_7, int_7, int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_zz_hensel_step(int_2, int_2, int_2, int_2, int_2, int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_hensel_step(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_zz_hensel_step(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1, int_0, ring('x', QQ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_heu_gcd": [
-"((ring('t', ZZ))[0]).dup_zz_heu_gcd(True, True)",
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_heu_gcd(int_7, int_7)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_heu_gcd(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_zz_heu_gcd(ring('x', QQ)[int_1]**int_2 - int_1, int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_i_factor": [],
 "sympy.polys.compatibility.IPolys.dup_zz_irreducible_p": [
 "int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_irreducible_p(int_7)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_mignotte_bound": [
-"int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_mignotte_bound(int_7)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).dup_zz_mignotte_bound(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_mignotte_bound(ring('x', ZZ)[int_1]**int_2 - int_1)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_zassenhaus": [],
 "sympy.polys.compatibility.IPolys.fateman_poly_F_1": [
@@ -21476,16 +21480,16 @@
 "class sympy.polys.compatibility.IPolys as IPolys\nIPolys.ground_new(vring('x,y,z', ZZ, lex), x)"
 ],
 "sympy.polys.compatibility.IPolys.to_dense": [
-"((ring('t', ZZ))[0]).to_dense(True)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).to_dense(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].to_dense(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].to_dense(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.compatibility.IPolys.to_gf_dense": [],
 "sympy.polys.compatibility.IPolys.to_ground": [
 "class sympy.polys.compatibility.IPolys as IPolys\nIPolys.to_ground(vring('x,y,z', ZZ, lex))"
 ],
 "sympy.polys.compatibility.IPolys.wrap": [
-"((ring('t', ZZ))[0]).wrap(True)",
-"int 2 as int_2\n((ring('t', ZZ))[0]).wrap(int_2)"
+"function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].wrap(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
+"function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].wrap(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
 "sympy.polys.constructor.construct_domain": [
 "int 2 as int_2\nconstruct_domain([sqrt(int_2)])",

@@ -4,6 +4,7 @@
 use crate::containers;
 use crate::error::ErrorKind;
 use crate::generated::ClassId as C;
+use crate::parsing::ast::Kind;
 use crate::parsing::eval::Args;
 use crate::parsing::instance::{self, Instance};
 use crate::parsing::pyobj::Obj;
@@ -38,6 +39,20 @@ pub(crate) fn of_pairs(name: &str, pairs: &[(Obj, Obj)]) -> Obj {
         }
     };
     Obj::Inst(Instance::with_base(path, Obj::list(items)))
+}
+
+/// `a & b`, `a | b`, `a - b` and `a ^ b` for what `dict.keys()` and
+/// `dict.items()` give.
+pub(in crate::parsing) fn set_operation(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if !matches!(op, Kind::BitAnd | Kind::BitOr | Kind::BitXor | Kind::Sub) {
+        return None;
+    }
+    let view = |o: &Obj| matches!(o, Obj::Inst(i) if i.is(KEYS) || i.is(ITEMS));
+    if !view(a) && !view(b) {
+        return None;
+    }
+    let set = |o: &Obj| crate::parsing::eval::new_set(crate::parsing::dispatch::iterate(o));
+    Some(crate::parsing::eval::binop(op, &set(a), &set(b)))
 }
 
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {

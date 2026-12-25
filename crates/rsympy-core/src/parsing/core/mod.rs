@@ -110,7 +110,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             Err(args) => args,
         };
     }
-    let parts: [Method; 15] = [
+    let parts: [Method; 16] = [
         assume::method,
         basics::method,
         evalfs::method,
@@ -121,6 +121,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         misc::method,
         mpctx::method,
         odd::method,
+        plain::method,
         registry::method,
         rules::method,
         sieve::method,

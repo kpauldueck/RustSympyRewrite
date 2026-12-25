@@ -261,7 +261,90 @@ fn stats_class(target: &str) -> Option<C> {
     class_by_path(target).filter(|_| target.starts_with("sympy.stats."))
 }
 
-fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+/// `cls.check(*args)` and the functions `rv` and `multivariate_rv`, for any
+/// class of a distribution.
+fn general(target: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::parsing::routes::sympified;
+    // (these do not look at their arguments)
+    if matches!(
+        target,
+        "sympy.stats.crv.SingleContinuousDistribution.check"
+            | "sympy.stats.drv.SingleDiscreteDistribution.check"
+            | "sympy.stats.frv.SingleFiniteDistribution.check"
+    ) {
+        args.no_more_keywords();
+        return Ok(Obj::None);
+    }
+    if let Some(cls) = target.strip_suffix(".check").and_then(stats_class) {
+        args.no_more_keywords();
+        if cls != C::MatrixDistribution {
+            let given = args.pos.into_iter().map(|a| sympified(Some(a)));
+            let d = crate::construct::raw(cls, given.collect());
+            rv::distribution_ops(&d).check(&d);
+        }
+        return Ok(Obj::None);
+    }
+    let class = |o: &Obj| match o {
+        Obj::Entry(e) => crate::parsing::eval::basic_class(e),
+        _ => None,
+    };
+    let finite = target == "sympy.stats.frv_types.rv";
+    let space = match target {
+        "sympy.stats.crv_types.rv" => C::SingleContinuousPSpace,
+        "sympy.stats.drv_types.rv" => C::SingleDiscretePSpace,
+        "sympy.stats.frv_types.rv" => C::SingleFinitePSpace,
+        "sympy.stats.matrix_distributions.rv" => {
+            let [sym, cls, given] = args.bind(["symbol", "cls", "args"], 3);
+            let sym = super::stochastic::symbol_converter(&sym.expect("required"));
+            let Some(cls) = class(&cls.expect("required")) else {
+                not_ported("rv() of this class");
+            };
+            let given = dispatch::iterate(&given.expect("required"));
+            return Ok(expr(super::matrix::matrix_rv(cls, &sym, &given)));
+        }
+        "sympy.stats.joint_rv_types.multivariate_rv" => {
+            args.no_more_keywords();
+            let [cls, sym, given @ ..] = args.pos.as_slice() else {
+                return Err(args);
+            };
+            let Some(cls) = class(cls) else {
+                return Err(args);
+            };
+            let sym = super::stochastic::symbol_converter(sym);
+            return Ok(expr(super::joint::multivariate_rv(cls, &sym, given)));
+        }
+        _ => return Err(args),
+    };
+    let check = args.take("check").is_none_or(|c| c.truthy());
+    if args.pos.len() < 2 || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let Some(cls) = class(&args.pos[1]) else {
+        return Err(args);
+    };
+    // (that of crv_types takes the arguments as one)
+    let given = match target {
+        "sympy.stats.crv_types.rv" => dispatch::iterate(&args.pos[2]),
+        _ => args.pos[2..].to_vec(),
+    };
+    let given: Vec<Expr> = given.into_iter().map(|a| sympified(Some(a))).collect();
+    let symbol = super::stochastic::symbol_converter(&args.pos[0]);
+    Ok(expr(if finite {
+        super::frv_types::rv(|| symbol, cls, given, check)
+    } else {
+        let dist = match check {
+            true => super::distribution::checked(cls, given),
+            false => crate::construct::raw(cls, given),
+        };
+        rv::single_rv(space, &symbol, &dist)
+    }))
+}
+
+fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match general(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     use crate::parsing::routes::sympified;
     let module = |m: &str| target.strip_prefix(m);
     let inequalities =
@@ -760,6 +843,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 expr(ops.probability(e, &sympified(c), &kw))
             }
             "conditional_space" => {
+                // (`normalize`, which the finite and discrete ones lack)
+                if args.pos.len() == 2 && !e.is_instance("sympy.stats.frv.FinitePSpace") {
+                    let normalize = args.pos.pop().expect("two of them");
+                    args.kw.push(("normalize".into(), normalize));
+                }
                 let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
                 expr(ops.conditional_space(e, &sympified(c), &kw))
             }

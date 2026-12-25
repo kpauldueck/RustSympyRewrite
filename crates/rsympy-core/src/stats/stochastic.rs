@@ -629,7 +629,7 @@ pub(crate) fn density(p: &Expr, x: &Expr) -> Expr {
 
 /// `process.simple_rv(rv)`: the plain random variable with the same
 /// distribution.
-fn simple_rv(p: &Expr, rv: &Expr) -> Expr {
+pub(crate) fn simple_rv(p: &Expr, rv: &Expr) -> Expr {
     // rv.name
     let name = crate::printing::str::sstr(rv.arg(0));
     let space = match p.cls() {
