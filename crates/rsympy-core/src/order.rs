@@ -597,7 +597,39 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
     {
         return Some(rv);
     }
+    if let [(symbol, _)] = vp.as_slice()
+        && point == s::zero()
+        && let (Some(p), Some(q)) = (degree(slf, symbol), degree(expr, symbol))
+    {
+        // what the limit of `symbol**d` at 0 says, for `d = p - q`
+        let d = &p - &q;
+        if d != Rational::from(0) && d != Rational::from(1) {
+            // (as in [`limit_is_nonzero`])
+            crate::ctx::next_dummy_index();
+        }
+        return Some(d <= Rational::from(0));
+    }
     contains(o, &order(expr, &o.args()[1..]))
+}
+
+/// `p`, if `e` is `x**p` times a nonzero rational number and other symbols.
+fn degree(e: &Expr, x: &Expr) -> Option<Rational> {
+    if e == x {
+        return Some(Rational::from(1));
+    }
+    if e.is_Mul() {
+        let mut sum = Rational::from(0);
+        for a in e.args() {
+            sum = &sum + &degree(a, x)?;
+        }
+        return Some(sum);
+    }
+    if e.is_Pow() && e.arg(0) == x {
+        return e.arg(1).as_rational();
+    }
+    let constant = e.is_Rational() && *e != s::zero()
+        || e.is_symbol() && e.is_commutative() == Some(true) && e.is_zero() != Some(true);
+    constant.then(|| Rational::from(0))
 }
 
 /// `expr in o`: raises when that cannot be told.

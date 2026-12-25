@@ -63,8 +63,9 @@ pub struct ReHead;
 /// The head of `im`.
 pub struct ImHead;
 
-/// An argument, whether of `im`, and the state `eval` can depend on.
-type PartKey = (Expr, bool, bool, bool);
+/// The class, its first argument, its period (of polar numbers), and the
+/// state `eval` can depend on.
+type PartKey = (C, Expr, Option<Expr>, bool, bool);
 
 thread_local! {
     static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::new());
@@ -73,23 +74,31 @@ thread_local! {
 /// How many values the cache holds before it starts anew.
 const PARTS_MAX: usize = 2000;
 
-/// `clear_cache()`, for the values of `re` and `im`.
+/// `clear_cache()`, for the values that [`cached`] keeps.
 pub(crate) fn clear_parts() {
     PARTS.with(|c| c.borrow_mut().clear());
 }
 
-/// [`re_im_eval`] under the `@cacheit` of `Application.__new__`. The parts
-/// of nested sums and powers ask for each other again and again, so without
-/// the cache the work grows exponentially.
-fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+/// `eval` under the `@cacheit` of `Application.__new__`. The parts of nested
+/// sums and powers ask for each other again and again, so without the cache
+/// the work grows exponentially. The arguments of complex numbers need
+/// their numeric values, and integrals by G-functions ask for the same ones
+/// at every step.
+fn cached(
+    cls: C,
+    arg: &Expr,
+    period: Option<&Expr>,
+    eval: impl FnOnce() -> Option<Expr>,
+) -> Option<Expr> {
     if arg.is_Atom() || !ctx::evaluate() {
-        return re_im_eval(arg, imag);
+        return eval();
     }
-    let key = (arg.clone(), imag, ctx::exp_is_pow(), ctx::distribute());
+    let (powers, distribute) = (ctx::exp_is_pow(), ctx::distribute());
+    let key = (cls, arg.clone(), period.cloned(), powers, distribute);
     if let Some(v) = PARTS.with(|c| c.borrow().get(&key).cloned()) {
         return v;
     }
-    let v = re_im_eval(arg, imag);
+    let v = eval();
     PARTS.with(|c| {
         let mut c = c.borrow_mut();
         if c.len() >= PARTS_MAX {
@@ -98,6 +107,11 @@ fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
         c.insert(key, v.clone());
     });
     v
+}
+
+fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+    let cls = if imag { C::Im } else { C::Re };
+    cached(cls, arg, None, || re_im_eval(arg, imag))
 }
 
 /// `re.eval(arg)` (`imag` false) and `im.eval(arg)`, which differ in what
@@ -726,7 +740,7 @@ impl Head for ArgHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        arg_eval(&args[0])
+        cached(C::Arg, &args[0], None, || arg_eval(&args[0]))
     }
 
     /// `arg._eval_derivative(t)`.
@@ -969,7 +983,7 @@ impl Head for PolarLiftHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        polar_lift_eval(&args[0])
+        cached(C::PolarLift, &args[0], None, || polar_lift_eval(&args[0]))
     }
 
     /// Careful! any evalf of polar numbers is flaky.
@@ -1032,7 +1046,10 @@ impl Head for PeriodicArgumentHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        periodic_argument_eval(&args[0], &args[1])
+        let (x, period) = (&args[0], &args[1]);
+        cached(C::PeriodicArgument, x, Some(period), || {
+            periodic_argument_eval(x, period)
+        })
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
@@ -1130,7 +1147,10 @@ impl Head for PrincipalBranchHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        principal_branch_eval(&args[0], &args[1])
+        let (x, period) = (&args[0], &args[1]);
+        cached(C::PrincipalBranch, x, Some(period), || {
+            principal_branch_eval(x, period)
+        })
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {

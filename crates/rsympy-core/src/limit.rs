@@ -227,6 +227,10 @@ pub(crate) fn doit(slf: &Expr, hints: &Hints) -> Expr {
         );
     }
 
+    if let Some(l) = crate::series::taylor::limit(&e, &z, &z0, &dir) {
+        return l;
+    }
+
     if z0.is_infinite() == Some(true) {
         let cdir = sign(&z0);
         let cdir = ops::div(&cdir, &abs(&cdir));
