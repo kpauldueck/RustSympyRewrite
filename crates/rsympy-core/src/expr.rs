@@ -1078,6 +1078,25 @@ impl Hash for Expr {
     }
 }
 
+/// So that a function that takes `impl Into<Expr>` also takes `&x` and `2`.
+impl From<&Expr> for Expr {
+    fn from(e: &Expr) -> Expr {
+        e.clone()
+    }
+}
+
+impl From<i64> for Expr {
+    fn from(n: i64) -> Expr {
+        Expr::integer(n)
+    }
+}
+
+impl From<i32> for Expr {
+    fn from(n: i32) -> Expr {
+        Expr::integer(i64::from(n))
+    }
+}
+
 impl fmt::Display for Expr {
     /// `str(self)`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

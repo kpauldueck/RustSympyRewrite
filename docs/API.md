@@ -1,0 +1,104 @@
+# The Rust API
+
+`rsympy` is what an application depends on. It is a thin layer: every answer
+comes from the ported functions, called by their SymPy names on the way that
+SymPy's own tests check. The layer adds what those lack for a Rust program:
+errors as values, time limits, a stack that is large enough, and types.
+
+`cargo doc -p rsympy --open` shows the functions with examples;
+[`examples/homework.rs`](../crates/rsympy/examples/homework.rs) marks homework.
+
+```rust
+use rsympy::{Parser, equivalent, latex, parse, set_time_limit};
+
+set_time_limit(Some(Duration::from_secs(5)));
+let reader = Parser::new().implicit_multiplication().only(["x"]);
+let right = equivalent(parse("(x + 1)/2")?, reader.parse("0.5x + 1/2")?)?;
+```
+
+## What hurt before
+
+A program outside the workspace, written with the functions as they were:
+
+| It hurt that | Now |
+|---|---|
+| SymPy's exceptions unwound into the caller, so `parse("2 x")` ended the program unless it was wrapped in `catch` | Every function gives `Result<_, rsympy::Error>`, and a panic inside is `Error::Bug` |
+| `9**9**9`, `factorial(10**9)` or `expand((a+b+c+d+e)**200)` ran for minutes, and `10**(10**10)` panicked | `set_time_limit`, `run_within`: `Error::TimeLimit` |
+| `open('/etc/passwd').read()` as a student's answer read the file | No text reaches files; `Parser::only` lets nothing but plain formulas through |
+| Deep expressions overflowed the stack of an ordinary thread, which ends the program | Calculations run on a stack of 256 MB, and what is too deep even for it is an error |
+| `factor`, `solve`, `integrate` had no Rust function; `dispatch::object("sympy.factor")` was "not ported", its full module path worked | Functions with SymPy's names; `call(name, ...)` for the rest |
+| Answers were `Obj`, the evaluator's object, which cannot leave its thread | `Expr`, `Matrix`, `Vec<Expr>`, or `Value`; all can |
+| `install()` had to be called first | It happens by itself |
+| No `2 * &x`, no `impl Into<Expr>` for numbers | Both |
+
+## Decisions
+
+**Errors.** One type. Its variants are what a caller does something different
+about: `Unreadable` and `NotAllowed` (tell who wrote the text), `Raised`
+(SymPy's exception, with its kind), `TimeLimit`, `NotPorted`, `OtherKind` (the
+answer is a list where an expression is expected) and `Bug`.
+
+**Where calculations run.** Each calling thread gets one helper thread with a
+large stack, started by its first call and ended with it. Rust cannot enlarge
+the stack of the caller nor tell how large it is, and an overflow cannot be
+caught, so this is the only safe way without `unsafe`. The caller waits, so
+nothing changes for it, and several threads calculate at the same time. A call
+within a call (`run`) changes no thread.
+
+**Time limits.** Long calculations look at the clock
+(`rsympy_num::limit::tick`) in the recursion check that nearly every function
+of the core has, in products of large numbers and in products of polynomials.
+Without a limit this costs one comparison. A number of more than 2^28 bits is
+refused under a limit, as one product of it cannot be stopped. If a
+calculation does not look at the clock within 50 ms after its end, the caller
+gets `TimeLimit` anyway and the next call another helper thread; the old one
+ends with the step that it is in. The limit belongs to the calling thread and
+holds for each call.
+
+**Same call, same answer.** SymPy keeps state: caches, counters, settings that
+a text can change. Each call starts as a new Python process would, so an
+answer depends neither on earlier calls nor on strangers. Only the numbers of
+`Dummy`s go on, so that those of two calls never coincide.
+
+**Reading.** `parse` is `sympify`. A student's answer is something else:
+`Parser` has the options SymPy has for it (implicit multiplication, exact
+decimals, unevaluated, both LaTeX readers), `name` to give a name a meaning,
+and `only`. That one checks the characters and names of the text before
+anything is evaluated, and makes the variables symbols even where SymPy means
+something else by `E`, `I`, `S`, `N`, `O` or `Q`. It is the switch for
+untrusted text; `evaluate` and `parse` can call all of SymPy, only no files.
+
+**Expressions keep their operators.** `&x + 1` gives an `Expr`, not a
+`Result`, as formulas would be unreadable otherwise. Operators and
+`to_string()` run in the calling thread without the safety net. For what comes
+from strangers and is large, use `run(|| ...)` and `text(e)`.
+
+**No methods on `Expr`.** `Expr` belongs to `rsympy-core`, whose methods of
+the same names (`subs`, `diff`, `expand`) raise. So the API has functions, in
+the order of SymPy's arguments.
+
+**`rsympy::raw`** has the functions without the net, as they were, for the
+tests of this repository and for speed.
+
+## Not here
+
+- Policy of an application: which form of an answer counts, how decimals are
+  rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more.
+- A subclass of `LatexPrinter`, which SymPy's users write to print logarithms
+  with a base, for example. `latex_with` has all of SymPy's settings.
+- Objects that are neither expressions nor Python's own (rings, domains,
+  iterators, objects of Python classes): `Value::Other` only shows them. Do the whole
+  calculation in one `evaluate`.
+
+## What it costs
+
+The program `examples/homework.rs` as an application of its own, on 4 CPUs:
+
+| | |
+|---|---|
+| Release build from nothing | 369 s |
+| Release build after a change of the application only | 1 s |
+| Program, stripped | 64 MB (25 MB with gzip) |
+
+Not measured yet: the time that a call takes beyond the work itself (two
+changes of thread and the reset of SymPy's state), and the start-up.

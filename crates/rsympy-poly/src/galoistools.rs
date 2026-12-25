@@ -177,6 +177,7 @@ pub fn gf_sub(f: &[Int], g: &[Int], p: &Int) -> Gf {
 }
 
 pub fn gf_mul(f: &[Int], g: &[Int], p: &Int) -> Gf {
+    rsympy_num::limit::tick();
     if f.is_empty() || g.is_empty() {
         return vec![];
     }
@@ -215,6 +216,7 @@ pub fn gf_expand(lc: &Int, factors: &[(Gf, i64)], p: &Int) -> Gf {
 }
 
 pub fn gf_div(f: &[Int], g: &[Int], p: &Int) -> (Gf, Gf) {
+    rsympy_num::limit::tick();
     if g.is_empty() {
         zero_division();
     }
@@ -244,6 +246,7 @@ pub fn gf_div(f: &[Int], g: &[Int], p: &Int) -> (Gf, Gf) {
 }
 
 pub fn gf_rem(f: &[Int], g: &[Int], p: &Int) -> Gf {
+    rsympy_num::limit::tick();
     gf_div(f, g, p).1
 }
 

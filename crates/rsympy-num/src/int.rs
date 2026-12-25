@@ -83,7 +83,10 @@ impl Int {
         };
         match small {
             Some(s) => Int(Repr::Small(s)),
-            None => Int(Repr::Big(v)),
+            None => {
+                crate::limit::tick();
+                Int(Repr::Big(v))
+            }
         }
     }
 
@@ -391,6 +394,7 @@ impl Int {
                 }
             }
         }
+        crate::limit::before_bits(self.bit_length().saturating_mul(exp));
         let e = usize::try_from(exp).expect("exponent too large");
         Int::from_ibig(self.to_ibig().pow(e))
     }

@@ -1,0 +1,399 @@
+//! Reading what people type.
+
+use rsympy_core::parsing::{Obj, STANDARD_TRANSFORMATIONS, Transformation, parse_expr_with};
+use rsympy_core::py::PyDict;
+use rsympy_core::symbol::symbol;
+use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
+use rsympy_core::{Expr, Tag};
+
+use crate::error::{Error, Result};
+use crate::value::{Value, call_objects, expr_of};
+use crate::worker::run;
+
+/// The names that [`Parser::only`] allows besides the variables.
+pub const SCHOOL_NAMES: &[&str] = &[
+    "Abs",
+    "E",
+    "I",
+    "Max",
+    "Min",
+    "abs",
+    "acos",
+    "acosh",
+    "acot",
+    "acoth",
+    "acsc",
+    "asec",
+    "asin",
+    "asinh",
+    "atan",
+    "atan2",
+    "atanh",
+    "binomial",
+    "cbrt",
+    "ceiling",
+    "cos",
+    "cosh",
+    "cot",
+    "coth",
+    "csc",
+    "csch",
+    "exp",
+    "factorial",
+    "floor",
+    "ln",
+    "log",
+    "oo",
+    "pi",
+    "root",
+    "sec",
+    "sech",
+    "sign",
+    "sin",
+    "sinh",
+    "sqrt",
+    "tan",
+    "tanh",
+];
+
+/// Reads an expression as `sympify` does: `x**2` or `x^2`, `2*x`, `sqrt(x)`,
+/// `Integral(x, x)`. Every name of SymPy means what it means there, so `E` is
+/// Euler's number; [`Parser`] reads otherwise.
+///
+/// ```
+/// use rsympy::parse;
+///
+/// assert_eq!(parse("(x^2 - 1)/2")?.to_string(), "x**2/2 - 1/2");
+/// assert!(parse("(x + ").unwrap_err().is_unreadable());
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn parse(text: &str) -> Result<Expr> {
+    Parser::new().parse(text)
+}
+
+/// Reads LaTeX as `parse_latex` does.
+///
+/// ```
+/// use rsympy::parse_latex;
+///
+/// assert_eq!(parse_latex(r"\frac{x^2}{2}")?.to_string(), "x**2/2");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn parse_latex(text: &str) -> Result<Expr> {
+    Parser::new().parse_latex(text)
+}
+
+/// The value of a text in Python with SymPy's names: `sympify(text)`, for
+/// answers of every kind. The text can call all of SymPy (but reach no
+/// files), so it should be yours, not a stranger's.
+///
+/// ```
+/// use rsympy::evaluate;
+///
+/// let point = evaluate("Triangle((0, 0), (3, 0), (0, 3)).centroid.x")?;
+/// assert_eq!(point.into_expr()?.to_string(), "1");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn evaluate(text: &str) -> Result<Value> {
+    let text = text.to_string();
+    run(move || {
+        let read = sympify_str_with(&text, SympifyOptions::default());
+        Ok(Value::from_obj(&read))
+    })
+}
+
+/// Which of SymPy's two readers of LaTeX.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum LatexBackend {
+    /// `parse_latex(text)`.
+    #[default]
+    Antlr,
+    /// `parse_latex(text, backend="lark")`.
+    Lark,
+}
+
+/// How to read a text, for more than [`parse`].
+///
+/// ```
+/// use rsympy::Parser;
+///
+/// let answers = Parser::new().implicit_multiplication().only(["x", "y"]);
+/// assert_eq!(answers.parse("2x y + sin x")?.to_string(), "2*x*y + sin(x)");
+/// // Neither other variables nor the rest of SymPy or Python:
+/// assert!(answers.parse("2z").unwrap_err().is_unreadable());
+/// assert!(answers.parse("solve(x)").is_err());
+/// assert!(answers.parse("x.func").is_err());
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+#[derive(Clone, Debug, Default)]
+pub struct Parser {
+    implicit: bool,
+    exact: bool,
+    as_written: bool,
+    latex: LatexBackend,
+    names: Vec<(String, Expr)>,
+    /// The variables and functions of [`Parser::only`].
+    only: Option<(Vec<String>, Vec<String>)>,
+}
+
+impl Parser {
+    pub fn new() -> Parser {
+        Parser::default()
+    }
+
+    /// Also reads `2x`, `x y`, `(x + 1)(x - 1)` and `sin x`
+    /// (`implicit_multiplication_application`): `xy` is `x*y`.
+    pub fn implicit_multiplication(mut self) -> Parser {
+        self.implicit = true;
+        self
+    }
+
+    /// Reads decimals as fractions: `0.5` is `1/2`, not a float.
+    ///
+    /// ```
+    /// # use rsympy::Parser;
+    /// assert_eq!(Parser::new().exact_decimals().parse("0.1 + 0.2")?.to_string(), "3/10");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn exact_decimals(mut self) -> Parser {
+        self.exact = true;
+        self
+    }
+
+    /// Leaves the expression as it is written (`evaluate=False`), to see
+    /// whether an answer is simplified. It holds for texts, not for LaTeX.
+    ///
+    /// ```
+    /// # use rsympy::Parser;
+    /// assert_eq!(Parser::new().as_written().parse("x + x")?.to_string(), "x + x");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn as_written(mut self) -> Parser {
+        self.as_written = true;
+        self
+    }
+
+    pub fn latex_backend(mut self, backend: LatexBackend) -> Parser {
+        self.latex = backend;
+        self
+    }
+
+    /// What a name in the text means: a symbol with assumptions, a unit, ...
+    ///
+    /// ```
+    /// use rsympy::{Parser, units::unit};
+    ///
+    /// let reads = Parser::new().name("m", unit("meter")?);
+    /// assert_eq!(reads.parse("3*m")?.to_string(), "3*meter");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn name(mut self, name: &str, means: impl Into<Expr>) -> Parser {
+        self.names.retain(|(n, _)| n != name);
+        self.names.push((name.into(), means.into()));
+        self
+    }
+
+    /// Reads nothing but plain formulas with these variables, numbers and
+    /// [`SCHOOL_NAMES`]: use it for every text of a stranger. All else is
+    /// [`Error::NotAllowed`], before any of it is evaluated.
+    ///
+    /// The variables are symbols even where SymPy has another meaning for the
+    /// name:
+    ///
+    /// ```
+    /// # use rsympy::Parser;
+    /// let charge = Parser::new().only(["Q", "E"]).parse("Q*E")?;
+    /// assert_eq!(charge.to_string(), "E*Q");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn only<'a>(mut self, variables: impl IntoIterator<Item = &'a str>) -> Parser {
+        let functions = match self.only {
+            Some((_, functions)) => functions,
+            None => SCHOOL_NAMES.iter().map(|s| s.to_string()).collect(),
+        };
+        let variables = variables.into_iter().map(str::to_string).collect();
+        self.only = Some((variables, functions));
+        self
+    }
+
+    /// The functions and constants that [`Parser::only`] allows, in place of
+    /// [`SCHOOL_NAMES`].
+    pub fn functions<'a>(mut self, names: impl IntoIterator<Item = &'a str>) -> Parser {
+        let variables = self
+            .only
+            .map(|(variables, _)| variables)
+            .unwrap_or_default();
+        self.only = Some((variables, names.into_iter().map(str::to_string).collect()));
+        self
+    }
+
+    /// Reads a text.
+    pub fn parse(&self, text: &str) -> Result<Expr> {
+        self.check(text)?;
+        let (reader, text) = (self.clone(), text.to_string());
+        let read = run(move || {
+            let read = reader.read(&text);
+            let e = expr_of(&read)?;
+            reader.check_symbols(&e)?;
+            Ok(e)
+        });
+        read.map_err(Error::while_reading)
+    }
+
+    /// Reads LaTeX.
+    pub fn parse_latex(&self, text: &str) -> Result<Expr> {
+        let (reader, text) = (self.clone(), text.to_string());
+        let read = run(move || {
+            let options = match reader.latex {
+                LatexBackend::Antlr => vec![],
+                LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
+            };
+            let args = vec![Obj::str(&text)];
+            let mut e = expr_of(&call_objects("parsing.latex.parse_latex", args, options))?;
+            if reader.exact {
+                let options = vec![("rational".to_string(), Obj::Bool(true))];
+                e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
+            }
+            reader.check_symbols(&e)?;
+            if !reader.names.is_empty() {
+                let mut pairs = PyDict::new();
+                for (name, means) in &reader.names {
+                    pairs.insert(symbol(name), means.clone());
+                }
+                e = e.xreplace(&pairs);
+            }
+            Ok(e)
+        });
+        read.map_err(Error::while_reading)
+    }
+
+    fn read(&self, text: &str) -> Obj {
+        let mut locals = PyDict::new();
+        for name in self.only.iter().flat_map(|(variables, _)| variables) {
+            locals.insert(name.clone(), Obj::Expr(symbol(name)));
+        }
+        for (name, means) in &self.names {
+            locals.insert(name.clone(), Obj::Expr(means.clone()));
+        }
+        if !self.implicit {
+            let options = SympifyOptions {
+                locals: Some(locals),
+                rational: self.exact,
+                evaluate: Some(!self.as_written),
+                ..SympifyOptions::default()
+            };
+            return sympify_str_with(text, options);
+        }
+        let mut transformations = STANDARD_TRANSFORMATIONS.to_vec();
+        transformations.push(Transformation::ImplicitMultiplicationApplication);
+        if self.exact {
+            transformations.push(Transformation::Rationalize);
+        }
+        transformations.push(Transformation::ConvertXor);
+        let text = text.replace('\n', "");
+        parse_expr_with(
+            &text,
+            Some(locals),
+            &transformations,
+            None,
+            !self.as_written,
+        )
+    }
+
+    fn knows(&self, name: &str) -> bool {
+        let named = self.names.iter().any(|(n, _)| n == name);
+        named
+            || self.only.as_ref().is_none_or(|(variables, functions)| {
+                variables.iter().chain(functions).any(|n| n == name)
+            })
+    }
+
+    /// For [`Parser::only`]: that the text holds nothing but numbers, names
+    /// that are allowed, and signs that have no meaning beyond formulas.
+    fn check(&self, text: &str) -> Result<()> {
+        if self.only.is_none() {
+            return Ok(());
+        }
+        let refuse = |what: &str| Err(Error::NotAllowed(what.to_string()));
+        let mut rest = text;
+        while let Some(c) = rest.chars().next() {
+            let length = if c.is_ascii_digit() || c == '.' {
+                match number(rest) {
+                    Some(length) => length,
+                    None => return refuse(&c.to_string()),
+                }
+            } else if c.is_alphanumeric() || c == '_' {
+                let ends = |c: char| !c.is_alphanumeric() && c != '_';
+                let name = &rest[..rest.find(ends).unwrap_or(rest.len())];
+                // (`xy` is `x*y`)
+                let mut letters = name.chars();
+                let product =
+                    self.implicit && letters.all(|c| self.knows(c.encode_utf8(&mut [0; 4])));
+                if !self.knows(name) && !product {
+                    return refuse(name);
+                }
+                name.len()
+            } else if c.is_ascii_whitespace() || "+-*/^(),!<>=".contains(c) {
+                1
+            } else {
+                return refuse(&c.to_string());
+            };
+            rest = &rest[length..];
+        }
+        Ok(())
+    }
+
+    /// For [`Parser::only`]: that no other variable or unknown function came
+    /// out, however it was written.
+    fn check_symbols(&self, e: &Expr) -> Result<()> {
+        if self.only.is_none() {
+            return Ok(());
+        }
+        let mut open = vec![e.clone()];
+        while let Some(e) = open.pop() {
+            let name = if e.is_a(Tag::Symbol) {
+                e.name().unwrap_or_default().to_string()
+            } else if e.is_a(Tag::AppliedUndef) {
+                e.class_name().to_string()
+            } else {
+                open.extend(e.args().iter().cloned());
+                continue;
+            };
+            if !self.knows(&name) {
+                return Err(Error::NotAllowed(name));
+            }
+            open.extend(e.args().iter().cloned());
+        }
+        Ok(())
+    }
+}
+
+/// The length of the decimal number that the text begins with. No `0x10`,
+/// `1_000` or `1.real`.
+fn number(text: &str) -> Option<usize> {
+    let digits = |from: usize| {
+        let more = text[from..].bytes().take_while(u8::is_ascii_digit).count();
+        from + more
+    };
+    let mut end = digits(0);
+    if text[end..].starts_with('.') {
+        let after = digits(end + 1);
+        if after == 1 {
+            return None;
+        }
+        end = after;
+    }
+    let exponent = text[end..].strip_prefix(['e', 'E']);
+    if let Some(power) = exponent {
+        let sign = usize::from(power.starts_with(['+', '-']));
+        let from = end + 1 + sign;
+        let after = digits(from);
+        if after > from {
+            end = after;
+        }
+    }
+    let next = text[end..].chars().next();
+    let odd = text.starts_with('0') && end == 1 && next.is_some_and(|c| "xXoObB".contains(c));
+    (!odd && next != Some('_')).then_some(end)
+}

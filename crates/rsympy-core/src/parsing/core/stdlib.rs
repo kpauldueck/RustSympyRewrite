@@ -289,6 +289,7 @@ impl PyObject for FilePath {
     }
 
     fn method(&self, name: &str, mut args: Args) -> Obj {
+        crate::ctx::need_files();
         // (all text here is UTF-8)
         if let Some(e) = args.take("encoding")
             && !matches!(&e, Obj::Str(s) if &**s == "utf-8")
@@ -485,6 +486,10 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    let files = ["os.", "_io.open", "pathlib.", "shutil.", "tempfile.", FILES];
+    if files.iter().any(|f| target.starts_with(f)) {
+        crate::ctx::need_files();
+    }
     if let Some(name) = target.strip_prefix("os.path.") {
         return path_function(name, &mut args).ok_or(args);
     }

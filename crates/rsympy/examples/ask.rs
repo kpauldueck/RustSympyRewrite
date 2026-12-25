@@ -32,7 +32,7 @@ use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
 use rsympy::core::printing::{obj_from_py, str::sstr_obj};
 use rsympy::core::{ErrorKind, catch, ctx, polys, testing};
-use rsympy::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
+use rsympy::raw::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
 use serde_json::{Value as Json, json};
 
 #[path = "../tests/common/decode.rs"]
@@ -226,7 +226,7 @@ fn main() {
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
     let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
-    rsympy::install();
+    rsympy::raw::install();
     std::thread::spawn(move || {
         // (the ticks that the line has had)
         let (mut line, mut ticks) = (0, 0);

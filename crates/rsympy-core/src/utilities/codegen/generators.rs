@@ -1318,6 +1318,7 @@ pub fn write(g: &Inst, routines: &[Obj], prefix: &Obj, layout: Layout) -> Vec<(S
 /// the files (`to_files=True`).
 pub(super) fn output(files: &[(String, String)], to_files: bool) -> Obj {
     if to_files {
+        crate::ctx::need_files();
         for (name, text) in files {
             if let Err(e) = std::fs::write(name, text) {
                 not_ported(format!("OSError: {name}: {e}"));
