@@ -1701,6 +1701,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
                     | Obj::Kind(_)
+                    | Obj::SubsSet(_)
             ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
             if let Obj::Str(s) = &o {
                 return Ok(match name {
