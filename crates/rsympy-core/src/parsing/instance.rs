@@ -751,6 +751,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write(out, &i.base());
             out.push(')');
         }
+        // (see routes_ring_series.rs)
+        Obj::Inst(i) if i.is("sympy.polys.rings.PolyElement") => {
+            not_ported("an element of a ring with the order of a set of symbols")
+        }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
             let items = option_items(opt);

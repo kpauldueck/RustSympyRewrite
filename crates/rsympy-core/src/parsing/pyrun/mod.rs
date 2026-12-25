@@ -3049,7 +3049,7 @@ pub(in crate::parsing) fn exception_subclass(a: &Obj, b: &Obj) -> Option<bool> {
 /// Whether it is an exception of a class of Python's own whose arguments are
 /// known: a `KeyError` that rsympy raised has only its text.
 pub(crate) fn is_exception_object(i: &Instance) -> bool {
-    if is_plain_exception(i.path()) {
+    if is_plain_exception(i.path()) || i.is(warns::CIPHER) {
         return true;
     }
     let name = i.path().strip_prefix("builtins.");
