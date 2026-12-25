@@ -17,6 +17,7 @@ use crate::domain::Dom;
 use crate::el::{Dmp, El, Obj};
 use crate::error::{Kind, catch, raise, zero_division};
 use crate::euclidtools as et;
+use crate::kernels;
 use crate::monomials::*;
 use crate::orderings::Order;
 
@@ -438,6 +439,10 @@ impl PolyElem {
             return self.ring.zero();
         }
         let k = self.dom();
+        let (f, g): (Vec<_>, Vec<_>) = (self.d.iter().collect(), other.d.iter().collect());
+        if let Some(terms) = kernels::sparse_product(&f, Some(&g), k) {
+            return self.ring.raw(terms.into_iter().collect());
+        }
         if let Some(mut sums) = Sums::new(&[self, other], 1) {
             let (a, b) = (sums.pack(self), sums.pack(other));
             for (m, a) in &a {
@@ -460,6 +465,10 @@ impl PolyElem {
     /// `square()`.
     pub fn square(&self) -> PolyElem {
         let k = self.dom();
+        let f: Vec<_> = self.d.iter().collect();
+        if let Some(terms) = kernels::sparse_product(&f, None, k) {
+            return self.ring.raw(terms.into_iter().collect());
+        }
         if let Some(mut sums) = Sums::new(&[self], 2) {
             let terms = sums.pack(self);
             for (i, (m, a)) in terms.iter().enumerate() {

@@ -226,6 +226,13 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
         }
+        // (all that these two modules hold besides numbers)
+        Obj::Entry(e)
+            if let Some(name) =
+                (e.target.strip_prefix("math.")).or_else(|| e.target.strip_prefix("cmath.")) =>
+        {
+            format!("<built-in function {name}>")
+        }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         Obj::PyRange(a, b, 1) => format!("range({a}, {b})"),
