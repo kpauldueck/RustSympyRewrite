@@ -740,6 +740,37 @@ mod tests {
     }
 
     #[test]
+    fn systems_with_and_without_a_solution() {
+        let e = |t: &str| crate::sympify::sympify_str(t, true);
+        let all = |l: &[&str]| l.iter().map(|t| e(t)).collect::<Vec<_>>();
+        // x' = 1, y' = y (y = exp(x)); a is a parameter
+        let (v, numers) = (all(&["x", "y"]), all(&["1", "y"]));
+        let (monoms, one) = (all(&["1", "x", "y", "x*y", "x**2"]), e("1"));
+        let solved = |f: &str, head: &str, logs: &[&str], atans: &[&str]| {
+            let system = System {
+                v: &v,
+                f: &e(f),
+                numers: &numers,
+                denom: &one,
+                monoms: &monoms,
+                head: &e(head),
+                logs: &all(logs),
+                atans: &all(atans),
+            };
+            !unsolvable(&system)
+        };
+        assert!(solved("sqrt(a)*x*y + 3", "1", &[], &[]));
+        assert!(!solved("x**2*y", "1", &[], &[]));
+        assert!(!solved("y/x", "x", &["x"], &[]));
+        assert!(solved("a/(x + a) + y", "1", &["x + a"], &[]));
+        assert!(!solved("a/(x + 1) + y", "1", &["x + a"], &[]));
+        assert!(solved("(x - 1)*y/x**2", "x", &[], &[]));
+        assert!(solved("sqrt(2)/(x**2 + 2)", "1", &[], &["x/sqrt(2)"]));
+        assert!(!solved("sqrt(2)/(x**2 + 3)", "1", &[], &["x/sqrt(2)"]));
+        assert!(solved("y/(y + a)", "1", &["y + a"], &[]));
+    }
+
+    #[test]
     fn hints_for_rational_systems() {
         let q = |n: i64| Rational::from(n);
         // a + 2*b = 5, b + c = 0: c is free, so b = 0
