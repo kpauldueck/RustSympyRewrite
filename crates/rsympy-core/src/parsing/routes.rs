@@ -1828,6 +1828,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            Obj::SubsSet(s) => Obj::Int(s.vars.len().into()),
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
