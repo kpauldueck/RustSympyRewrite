@@ -392,6 +392,11 @@ pub fn next(iterator: &Obj) -> Option<Obj> {
 
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
+    match obj {
+        Obj::Tuple(t) => return t.to_vec(),
+        Obj::List(l) => return l.borrow().clone(),
+        _ => {}
+    }
     if let Some(v) = areas::iterate(obj) {
         return v;
     }
@@ -403,8 +408,6 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
     }
     match obj {
         o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
-        Obj::Tuple(t) => t.to_vec(),
-        Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c)
             .take(ENDLESS)

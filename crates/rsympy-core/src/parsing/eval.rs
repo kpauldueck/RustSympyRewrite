@@ -2384,8 +2384,12 @@ fn singleton(name: &str) -> Obj {
         return made;
     }
     if name == "_classes_to_install" {
-        // (every class of it is made while SymPy is imported)
-        return Obj::dict(vec![]);
+        // (the two whose names nothing asks for: `S.true` is no name of a class)
+        let class = |name: &str| {
+            let path = format!("sympy.logic.boolalg.{name}");
+            (Obj::str(name), super::dispatch::object(&path, true))
+        };
+        return Obj::dict(["BooleanTrue", "BooleanFalse"].map(class).to_vec());
     }
     Obj::Expr(match name {
         "Zero" => s::zero(),
@@ -2459,6 +2463,23 @@ fn py_range_len(o: &Obj) -> usize {
 }
 
 pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    // (no area has a part in the items of a list or a tuple)
+    if let Obj::Int(i) = idx
+        && let Some(i) = i.as_i64()
+    {
+        let item = |v: &[Obj]| {
+            let i = if i < 0 { i + v.len() as i64 } else { i };
+            usize::try_from(i).ok().and_then(|i| v.get(i).cloned())
+        };
+        let found = match obj {
+            Obj::List(v) => item(&v.borrow()),
+            Obj::Tuple(v) => item(v),
+            _ => None,
+        };
+        if let Some(v) = found {
+            return v;
+        }
+    }
     if let Some(v) = areas::subscript(obj, idx) {
         return v;
     }
@@ -2666,6 +2687,15 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     {
         return super::pyrun::call(f, pos, kw);
     }
+    let mut pos = pos;
+    if let Obj::Entry(e) = func
+        && kw.is_empty()
+    {
+        pos = match call_with_numbers(e, pos) {
+            Ok(v) => return v,
+            Err(pos) => pos,
+        };
+    }
     let args = Args {
         name: type_name(func),
         pos,
@@ -2841,35 +2871,40 @@ pub fn application_class(o: &Obj) -> Option<C> {
 /// A function of Python itself, or of `sympy.external.ntheory`, of plain
 /// numbers, and `len` of a plain container: no area has objects of its own
 /// there, so none is asked. Loops spend most of their time in these.
-fn call_with_numbers(target: &str, args: Args) -> Result<Obj, Args> {
+fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
     let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_));
-    if !args.kw.is_empty() || args.pos.is_empty() {
-        return Err(args);
-    }
-    if !args.pos.iter().all(number) {
-        return match (target, args.pos.as_slice()) {
+    if !pos.iter().all(number) {
+        return match (e.target, pos.as_slice()) {
             ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
             ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
-            _ => Err(args),
+            _ => Err(pos),
         };
     }
-    if let Some(name) = target.strip_prefix("sympy.external.ntheory.") {
-        return routes::external_ntheory(name, args);
+    if pos.is_empty() {
+        return Err(pos);
     }
-    match (target, args.pos.as_slice()) {
-        ("builtins.pow", [Obj::Int(b), Obj::Int(e), Obj::Int(m)]) => Ok(pow_mod(
-            &Obj::Int(b.clone()),
-            &Obj::Int(e.clone()),
-            &Obj::Int(m.clone()),
-        )),
+    let args = |pos| Args {
+        name: e.name.to_string(),
+        pos,
+        kw: vec![],
+    };
+    if let Some(name) = e.target.strip_prefix("sympy.external.ntheory.") {
+        return routes::external_ntheory(name, args(pos)).map_err(|args| args.pos);
+    }
+    match (e.target, pos.as_slice()) {
+        ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
+            Ok(pow_mod(b, x, m))
+        }
         ("builtins.abs", [Obj::Int(i)]) => Ok(Obj::Int(i.abs())),
-        ("builtins.range" | "builtins.int", _) => (super::pyrun::AREA.call)(target, args),
+        ("builtins.range" | "builtins.int", _) => {
+            (super::pyrun::AREA.call)(e.target, args(pos)).map_err(|args| args.pos)
+        }
         ("builtins.max" | "builtins.min", [Obj::Int(first), rest @ ..]) if !rest.is_empty() => {
-            let max = target.ends_with("max");
+            let max = e.target.ends_with("max");
             let mut best = first;
             for o in rest {
                 let Obj::Int(i) = o else {
-                    return Err(args);
+                    return Err(pos);
                 };
                 if if max { i > best } else { i < best } {
                     best = i;
@@ -2877,7 +2912,7 @@ fn call_with_numbers(target: &str, args: Args) -> Result<Obj, Args> {
             }
             Ok(Obj::Int(best.clone()))
         }
-        _ => Err(args),
+        _ => Err(pos),
     }
 }
 
@@ -2888,10 +2923,6 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
         return super::dispatch::call(&f, args.pos, args.kw);
     }
-    let args = match call_with_numbers(e.target, args) {
-        Ok(v) => return v,
-        Err(args) => args,
-    };
     let mut args = match areas::call(e.target, args) {
         Ok(v) => return v,
         Err(args) => args,
