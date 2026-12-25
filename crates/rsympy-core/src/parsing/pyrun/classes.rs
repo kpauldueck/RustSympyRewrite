@@ -354,16 +354,21 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     if printers::is_function_class(c) {
         return Some(c.name.clone());
     }
-    // (the classes that this port keeps as Python code know their module)
-    let of_module = c.outer.kind == super::ScopeKind::Module
-        && c.source.is_none()
-        && c.outer.own("__name__").is_none();
+    if c.outer.kind != super::ScopeKind::Module || c.source.is_some() {
+        return None;
+    }
+    let module = match c.outer.own("__name__") {
+        None => "__main__".into(),
+        // (some classes that this port keeps as Python code have no module)
+        Some(Obj::Str(module)) if !module.is_empty() => module,
+        Some(_) => return None,
+    };
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
-    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+    plain.then(|| format!("<class '{module}.{}'>", c.name))
 }
 
 /// `cls.__dict__`.
@@ -973,7 +978,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
-                    None if name == "__globals__" && f.source.is_none() => f.globals(),
+                    None if name == "__globals__" => f.globals(),
                     None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))

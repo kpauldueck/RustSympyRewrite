@@ -1708,7 +1708,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
                     | Obj::Kind(_)
-            ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some());
+            ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some()
+                || e.target.starts_with("math.")
+                || e.target.starts_with("cmath."));
             if let Obj::Complex(re, im) = &o {
                 return Ok(Obj::str(&super::pyrepr::complex_repr(*re, *im)));
             }

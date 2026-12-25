@@ -638,7 +638,10 @@ impl Function {
     }
 
     /// `f.__globals__`.
-    fn globals(&self) -> Obj {
+    fn globals(self: &Rc<Self>) -> Obj {
+        if self.source.is_some() {
+            return Obj::Py(Rc::new(Captured(self.clone())));
+        }
         globals(&self.outer)
             .unwrap_or_else(|| not_ported("the attribute __globals__ of this function"))
     }
@@ -834,6 +837,43 @@ pub struct Scope {
 
 /// `globals()` of the code of a module.
 struct Globals(Rc<Scope>);
+
+/// The globals of a function that was made with only the names it uses, as
+/// lambdify makes them.
+struct Captured(Rc<Function>);
+
+impl super::ext::PyObject for Captured {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of the globals of this function")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing the globals of this function")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        let captured = self.0.captured();
+        let found = captured
+            .iter()
+            .find(|(k, _)| matches!(idx, Obj::Str(name) if **name == **k));
+        found.map_or_else(
+            || not_ported("a global that this function does not use"),
+            |(_, v)| v.clone(),
+        )
+    }
+}
 
 /// `globals()` of code in this scope, if its module is known.
 fn globals(mut scope: &Rc<Scope>) -> Option<Obj> {
