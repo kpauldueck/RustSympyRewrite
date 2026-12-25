@@ -12,6 +12,8 @@
 //! independent of each other. So the shortcut is only for those that are:
 //! see [`Constants::note`].
 
+use std::cmp::Reverse;
+
 use rsympy_num::{HashMap, Int, Rational};
 
 use crate::expr::Expr;
@@ -41,7 +43,15 @@ pub(super) struct System<'a> {
 
 /// Whether it is certain that the system has no solution.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
-    s.monoms.len() + s.logs.len() + s.atans.len() <= MAX_UNKNOWNS && s.refuted() == Ok(true)
+    let n = s.monoms.len() + s.logs.len() + s.atans.len();
+    let t = std::time::Instant::now();
+    let r = if n <= MAX_UNKNOWNS {
+        s.refuted()
+    } else {
+        Err(Stop::Unlucky)
+    };
+    eprintln!("DBG modular n={n} {r:?} {:?}", t.elapsed());
+    r == Ok(true)
 }
 
 /// Why there is no value.
@@ -692,4 +702,85 @@ impl Echelon {
         self.idle += 1;
         (self.idle == 3).then_some(true)
     }
+}
+
+/// What a prime says about the equations `sum(c*unknown) = c'` with rational
+/// coefficients, where `c'` stands in the column `unknowns`.
+pub(super) enum Hint {
+    /// They contradict each other.
+    Unsolvable,
+    /// The unknowns that are not zero in the solution where the free ones are
+    /// zero, and the numbers of equations that are enough for them.
+    Needed(Vec<usize>, Vec<usize>),
+}
+
+/// Solves sparse equations modulo a prime. As in a reduced echelon form, an
+/// unknown is free if the ones after it can make up for it. `None` if the
+/// prime divides a denominator.
+pub(super) fn hint(rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
+    let f = &Field::after(4, (1 << 58) / 4);
+    let mut pivots: Vec<Option<Vec<(usize, u64)>>> = vec![None; unknowns];
+    let mut used = Vec::new();
+    // the row at work: its numbers, and which columns have one
+    let mut work = vec![0u64; unknowns + 1];
+    for (number, row) in rows.iter().enumerate() {
+        let mut heap = std::collections::BinaryHeap::new();
+        let mut there = vec![false; unknowns + 1];
+        for (i, c) in row {
+            work[*i] = f.rational(c).ok()?;
+            there[*i] = true;
+            heap.push(Reverse(*i));
+        }
+        while let Some(Reverse(column)) = heap.pop() {
+            let lead = std::mem::take(&mut work[column]);
+            if lead == 0 {
+                there[column] = false;
+                continue;
+            }
+            if column == unknowns {
+                return Some(Hint::Unsolvable);
+            }
+            let Some(pivot) = &pivots[column] else {
+                let inverse = f.inverse(lead).ok()?;
+                let mut out = vec![(column, f.one)];
+                while let Some(Reverse(i)) = heap.pop() {
+                    let c = std::mem::take(&mut work[i]);
+                    if c != 0 {
+                        out.push((i, f.mul(c, inverse)));
+                    }
+                }
+                pivots[column] = Some(out);
+                used.push(number);
+                break;
+            };
+            there[column] = false;
+            let k = f.neg(lead);
+            for (i, c) in &pivot[1..] {
+                if !there[*i] {
+                    there[*i] = true;
+                    heap.push(Reverse(*i));
+                }
+                work[*i] = f.add(work[*i], f.mul(k, *c));
+            }
+        }
+    }
+    let mut values = vec![0; unknowns];
+    let mut needed = Vec::new();
+    for (column, row) in pivots.iter().enumerate().rev() {
+        let Some(row) = row else { continue };
+        let mut value = 0;
+        for (i, c) in &row[1..] {
+            value = if *i == unknowns {
+                f.add(value, *c)
+            } else {
+                f.sub(value, f.mul(*c, values[*i]))
+            };
+        }
+        values[column] = value;
+        if value != 0 {
+            needed.push(column);
+        }
+    }
+    needed.reverse();
+    Some(Hint::Needed(needed, used))
 }

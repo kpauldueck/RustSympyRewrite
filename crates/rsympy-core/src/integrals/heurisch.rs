@@ -1025,20 +1025,6 @@ impl Problem {
 
         let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
         if angles.iter().all(|a| a.is_cls(C::Atan))
-            && modular::unsolvable(&modular::System {
-                v: &self.v,
-                f: &self.f,
-                numers: &self.numers,
-                denom: &self.denom,
-                monoms: &head.monoms,
-                head: &head.denom,
-                logs: &logs,
-                atans: &tangents,
-            })
-        {
-            return None;
-        }
-        if angles.iter().all(|a| a.is_cls(C::Atan))
             && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
             && let Some(found) = linear::solve(
                 &d,
@@ -1052,6 +1038,20 @@ impl Problem {
             )
         {
             return Some(candidate(&found?));
+        }
+        if angles.iter().all(|a| a.is_cls(C::Atan))
+            && modular::unsolvable(&modular::System {
+                v: &self.v,
+                f: &self.f,
+                numers: &self.numers,
+                denom: &self.denom,
+                monoms: &head.monoms,
+                head: &head.denom,
+                logs: &logs,
+                atans: &tangents,
+            })
+        {
+            return None;
         }
 
         let candidate = candidate(poly_coeffs);

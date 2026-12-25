@@ -22,6 +22,8 @@ use crate::mul::mul;
 use crate::ops;
 use crate::polys::domains::wrap_all;
 
+use super::modular::{self, Hint};
+
 /// The exponents of a power product.
 type Monom = Vec<i64>;
 
@@ -266,15 +268,71 @@ fn terms(p: &PolyElem) -> Option<Vec<(Monom, Rational)>> {
 /// column `unknowns`, with zero for every unknown that they leave free. As in
 /// a reduced echelon form, an unknown is free if the ones after it
 /// can make up for it.
+///
+/// A prime tells whether there is a solution, which unknowns it needs, and
+/// which equations are enough to find them. Only these are solved exactly.
 fn eliminate(mut rows: Vec<Row>, unknowns: usize) -> Option<Vec<Rational>> {
     rows.retain_mut(|row| {
         row.retain(|(_, c)| !c.is_zero());
         !row.is_empty()
     });
     rows.sort_by_key(Vec::len);
+    match modular::hint(&rows, unknowns) {
+        Some(Hint::Unsolvable) => return None,
+        Some(Hint::Needed(needed, _)) => {
+            if let Some(found) = for_needed(&rows, unknowns, &needed) {
+                return Some(found);
+            }
+        }
+        None => {}
+    }
+    exactly(&rows, unknowns)
+}
+
+/// The solution that is zero except for the unknowns `needed`, if it is one.
+fn for_needed(rows: &[Row], unknowns: usize, needed: &[usize]) -> Option<Vec<Rational>> {
+    let place = |i: usize| {
+        if i == unknowns {
+            return Some(needed.len());
+        }
+        needed.binary_search(&i).ok()
+    };
+    let short = |row: &Row| -> Row {
+        let there = row
+            .iter()
+            .filter_map(|(i, c)| Some((place(*i)?, c.clone())));
+        there.collect()
+    };
+    let rows: Vec<Row> = rows.iter().map(short).filter(|r| !r.is_empty()).collect();
+    let Some(Hint::Needed(_, enough)) = modular::hint(&rows, needed.len()) else {
+        return None;
+    };
+    let some: Vec<Row> = enough.iter().map(|i| rows[*i].clone()).collect();
+    let found = exactly(&some, needed.len())?;
+    let holds = |row: &Row| {
+        let mut sum = Rational::from(0);
+        for (i, c) in row {
+            sum = match found.get(*i) {
+                Some(x) => &sum + &(c * x),
+                None => &sum - c,
+            };
+        }
+        sum.is_zero()
+    };
+    rows.iter().all(holds).then_some(())?;
+    let mut all = vec![Rational::from(0); unknowns];
+    for (i, x) in needed.iter().zip(found) {
+        all[*i] = x;
+    }
+    Some(all)
+}
+
+/// [`eliminate`] without a prime.
+fn exactly(rows: &[Row], unknowns: usize) -> Option<Vec<Rational>> {
     // the row that starts with each unknown, whose coefficient there is 1
     let mut pivots: Vec<Option<Row>> = vec![None; unknowns];
-    for mut row in rows {
+    for row in rows {
+        let mut row = row.clone();
         while let Some((column, lead)) = row.first().cloned() {
             if column == unknowns {
                 return None; // 0 = 1
