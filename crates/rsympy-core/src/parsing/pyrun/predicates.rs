@@ -16,7 +16,7 @@ use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 
 use super::classes::{self, PyClass};
-use super::{Native, derived, nodes};
+use super::{Native, PyObj, derived, library, nodes};
 
 pub(super) const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
 pub(super) const RELATION: &str = "sympy.assumptions.relation.binrel.BinaryRelation";
@@ -403,6 +403,12 @@ pub(super) fn attribute(c: &Rc<PyClass>, o: Option<&Obj>, name: &str) -> Option<
                 );
             }
             Obj::Method(Rc::new((handler, name.to_string())))
+        }
+        ("register_many", _) => {
+            let path = "sympy.assumptions.assume.Predicate__cls__register_many";
+            let f = library::python_object(path).expect("it is copied");
+            let class = Obj::Run(Rc::new(PyObj::Class(c.clone())));
+            Obj::Run(Rc::new(PyObj::Bound(f, class)))
         }
         ("name", Some(_)) => Obj::str(&c.name),
         ("is_reflexive" | "is_symmetric", _) if relation() => Obj::None,

@@ -29,7 +29,8 @@ HELPERS = {
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
     "sympy.assumptions.lra_satask":
-        "WHITE_LIST _pred_to_binrel _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+        "WHITE_LIST _pred_to_binrel _preprocess check_satisfiability get_all_pred_and_expr_from_enc_cnf "
+        "pred_to_pos_neg_zero",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.wrapper": "make_eval_method",
     "sympy.combinatorics.fp_groups": "descendant_subgroups first_in_class try_descendant vfp_group xfp_group",

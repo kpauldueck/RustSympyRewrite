@@ -239,7 +239,14 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     match basic_class(e) {
         Some(c) => Pattern::Class(c),
         // (nothing in an expression is an object of these)
-        None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
+        None if [
+            "builtins.str",
+            "builtins.int",
+            "builtins.float",
+            super::core::mpnum::MPF,
+        ]
+        .contains(&e.target) =>
+        {
             Pattern::Never
         }
         // (the only class that derives from it)
@@ -406,6 +413,10 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             !basic || super::instance::is_basic(i)
         }
         Obj::Elem(x) if e.target == "sympy.external.pythonmpq.PythonMPQ" => x.0.is_qq(),
+        o if e.target == super::core::mpnum::MPF => {
+            // (those of `RR` are of a class of their own)
+            !matches!(o, Obj::Elem(_)) && type_name(o) == "mpf"
+        }
         o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
             // (none is Basic)
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))

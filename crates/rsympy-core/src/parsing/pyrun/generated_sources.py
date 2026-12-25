@@ -375,7 +375,6 @@ from sympy.assumptions.lra_satask import Q
 from sympy.assumptions.lra_satask import S
 from sympy.logic.algorithms.lra_theory import UnhandledInput as UnhandledInput
 from sympy.assumptions.lra_satask import extract_pred_from_old_assum
-from sympy.assumptions.lra_satask import pred_to_pos_neg_zero
 from sympy.logic.inference import satisfiable as satisfiable
 WHITE_LIST = ALLOWED_PRED | {Q.positive, Q.negative, Q.zero, Q.nonzero, Q.nonpositive, Q.nonnegative, Q.extended_positive, Q.extended_negative, Q.extended_nonpositive, Q.extended_negative, Q.extended_nonzero, Q.negative_infinite, Q.positive_infinite}
 def check_satisfiability(prop, _prop, factbase):
@@ -490,6 +489,7 @@ def _pred_to_binrel(pred):
     elif pred.function == Q.nonzero:
         pred = Q.ne(pred.arguments[0], 0)
     return pred
+pred_to_pos_neg_zero = {Q.extended_positive: Q.positive, Q.extended_negative: Q.negative, Q.extended_nonpositive: Q.nonpositive, Q.extended_negative: Q.negative, Q.extended_nonzero: Q.nonzero, Q.negative_infinite: False, Q.positive_infinite: False}
 def get_all_pred_and_expr_from_enc_cnf(enc_cnf):
     all_exprs = set()
     all_pred = set()

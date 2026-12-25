@@ -573,6 +573,21 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             publish(i);
             Obj::None
         }
+        // (`set.update`)
+        (CONTEXT, "update") => {
+            args.no_more_keywords();
+            let mut v = items(&i.base());
+            for a in args.pos.iter().flat_map(super::super::dispatch::iterate) {
+                add(&mut v, a);
+            }
+            i.set_base(set(v));
+            publish(i);
+            Obj::None
+        }
+        (CONTEXT, "copy") => {
+            args.bind([], 0);
+            Obj::Inst(Instance::new(CONTEXT, i.base(), vec![]))
+        }
         (CONTEXT, "clear") => {
             args.bind([], 0);
             i.set_base(set(vec![]));

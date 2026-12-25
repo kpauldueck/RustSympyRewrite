@@ -2474,6 +2474,20 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
             false => crate::sets::symmetric_difference(a, b),
         });
     }
+    if name == "_from_args"
+        && let Some(cls) = match e.target {
+            "sympy.core.add.Add" => Some(C::Add),
+            "sympy.core.mul.Mul" => Some(C::Mul),
+            _ => None,
+        }
+        && let [Obj::List(_) | Obj::Tuple(_)] = args.pos.as_slice()
+        && args.kw.is_empty()
+    {
+        let v = super::dispatch::iterate(&args.pos[0]);
+        if let Some(v) = v.iter().map(|o| o.as_expr().cloned()).collect() {
+            return Obj::Expr(crate::construct::assoc_from_args(cls, v, None));
+        }
+    }
     if !args.pos.first().is_some_and(ours) {
         return match super::members::part(e.target, name) {
             Some(f) => call(&f, args.pos, args.kw),
