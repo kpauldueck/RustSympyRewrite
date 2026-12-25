@@ -204,7 +204,7 @@ fn modulo(f: &[u64], g: &[u64], len: (&[usize], &[usize]), tops: &[usize], p: u6
 }
 
 /// The coefficients (by exponents up to `tops`) as nested lists.
-fn nested(c: &mut [Option<El>], tops: &[usize], zero: &El) -> Dmp {
+pub(crate) fn nested(c: &mut [Option<El>], tops: &[usize], zero: &El) -> Dmp {
     let step = c.len() / (tops[0] + 1);
     let mut out = Dmp::new();
     for c in c.chunks_exact_mut(step).rev() {
