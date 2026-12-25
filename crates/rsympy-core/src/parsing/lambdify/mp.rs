@@ -250,6 +250,9 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             false => not_ported("calling a constant of mpmath with settings"),
         };
     }
+    if name == "mpi" {
+        return Ok(super::super::core::mpiv::mpi(&mut args));
+    }
     if name == "libmp.libmpf.from_float"
         && let ([Obj::Float(x)], []) = (args.pos.as_slice(), args.kw.as_slice())
     {
