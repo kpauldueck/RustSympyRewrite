@@ -6,7 +6,7 @@
 //! defines, and what a SymPy base class would have to do is
 //! `NotPortedYet`.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -40,6 +40,7 @@ pub struct PyClass {
     outer: Rc<Scope>,
     /// Whether its metaclass is `Singleton`, itself or by inheritance.
     singleton: bool,
+    path: OnceCell<&'static str>,
 }
 
 thread_local! {
@@ -62,6 +63,11 @@ pub(crate) fn singleton(name: &str) -> Option<Obj> {
 }
 
 impl PyClass {
+    /// Its name with a module, for the tables of classes.
+    pub(in crate::parsing) fn path(&self) -> &'static str {
+        (self.path).get_or_init(|| crate::py::intern(&format!("test.{}", self.name)))
+    }
+
     /// `cls.__name__`.
     pub(super) fn shown_name(&self) -> Rc<str> {
         match self.own("__name__") {
@@ -179,6 +185,7 @@ pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) 
         source: None,
         outer: Scope::module(vec![]),
         singleton: false,
+        path: OnceCell::new(),
     }))))
 }
 
@@ -267,6 +274,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         source,
         outer: code.0.clone(),
         singleton,
+        path: OnceCell::new(),
     });
     // FunctionClass.__init__
     let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));

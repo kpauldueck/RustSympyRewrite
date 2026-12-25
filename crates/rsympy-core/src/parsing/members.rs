@@ -2,8 +2,9 @@
 //! ([`MEMBERS`]), and what an object has of its own.
 
 use std::any::Any;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::{LazyLock, OnceLock};
 
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
@@ -22,8 +23,34 @@ use super::pyobj::Obj;
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
 
 fn row(path: &str) -> Option<Row> {
-    let i = MEMBERS.binary_search_by_key(&path, |r| r.0).ok()?;
-    Some(&MEMBERS[i])
+    static PLACES: LazyLock<HashMap<&str, Row>> =
+        LazyLock::new(|| MEMBERS.iter().map(|r| (r.0, r)).collect());
+    PLACES.get(path).copied()
+}
+
+/// The names that a class has or inherits, each with the class that defines
+/// it and its mark.
+type Names = HashMap<&'static str, (Row, &'static str)>;
+
+fn names(class: Row) -> &'static Names {
+    static NAMES: LazyLock<Vec<OnceLock<Names>>> =
+        LazyLock::new(|| MEMBERS.iter().map(|_| OnceLock::new()).collect());
+    let place = std::ptr::from_ref(class).addr() - MEMBERS.as_ptr().addr();
+    NAMES[place / size_of_val(class)].get_or_init(|| {
+        let mut all = Names::new();
+        for r in mro(class) {
+            for n in r.3.split(' ') {
+                let name = n.trim_end_matches(MARKS);
+                all.entry(name).or_insert((r, &n[name.len()..]));
+            }
+        }
+        all
+    })
+}
+
+/// The class and those that it inherits from.
+fn mro(class: Row) -> impl Iterator<Item = Row> {
+    std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]))
 }
 
 const MARKS: [char; 4] = ['*', '+', '=', '('];
@@ -45,20 +72,13 @@ enum Found {
 
 /// `name` in the `__dict__` of the class or of one that it inherits from.
 fn lookup(class: Row, name: &str) -> Option<Found> {
-    let own = |r: Row| {
-        r.3.split(' ').find_map(|n| {
-            let rest = n.strip_prefix(name)?;
-            match rest {
-                "" => Some(Found::Plain),
-                "*" => Some(Found::Code),
-                "+" => Some(Found::Slot),
-                "=" => Some(Found::Data),
-                "(" => Some(Found::Method),
-                _ => None,
-            }
-        })
-    };
-    own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
+    names(class).get(name).map(|(_, mark)| match *mark {
+        "*" => Found::Code,
+        "+" => Found::Slot,
+        "=" => Found::Data,
+        "(" => Found::Method,
+        _ => Found::Plain,
+    })
 }
 
 /// Whether `name` is a public method of this class of matrices. (Of what is
@@ -95,18 +115,14 @@ pub(super) fn mro_length(path: &str) -> Option<usize> {
 
 /// The class in the MRO of `path` that defines `name`.
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
-    let class = row(path)?;
-    let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
-    (mro.filter(|r| r.3.split(' ').any(|n| n.trim_end_matches(MARKS) == name)))
-        .map(|r| r.0)
-        .next()
+    names(row(path)?).get(name).map(|(r, _)| r.0)
 }
 
 /// Whether `name` is a function in the class of this path, or in the first of
 /// its MRO that has the name.
 pub(super) fn is_function(path: &str, name: &str) -> bool {
-    let owner = owner(path, name).and_then(row);
-    owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
+    let found = row(path).and_then(|r| names(r).get(name));
+    found.is_some_and(|(_, mark)| matches!(*mark, "" | "("))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others

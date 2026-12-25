@@ -412,8 +412,24 @@ impl<T: Names> Evaluator<'_, T> {
                 if std::rc::Rc::strong_count(items) != 2 {
                     not_ported(format!("set.{name}() of a set with two names"));
                 }
-                let (left, answer) = change_set(items, name, &args);
                 let id = place.get("id").str().expect("Name.id");
+                let plain = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Str(_) | Obj::Expr(_));
+                if name == "add"
+                    && let [x] = args.as_slice()
+                    && plain(x)
+                    && items.iter().all(plain)
+                {
+                    if !items.iter().any(|y| py_eq(x, y)) {
+                        // (the set is `of`'s alone while it grows)
+                        if !self.names.change(id, Obj::None) {
+                            not_ported("set.add() here");
+                        }
+                        std::rc::Rc::make_mut(items).push(x.clone());
+                        self.names.change(id, Obj::Set(items.clone()));
+                    }
+                    return Obj::None;
+                }
+                let (left, answer) = change_set(items, name, &args);
                 if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
                     return answer;
                 }
@@ -2877,6 +2893,23 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
         return match (e.target, pos.as_slice()) {
             ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
             ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
+            // (only the area of categories has classes of its own)
+            ("builtins.isinstance", [o, class])
+                if match class {
+                    Obj::Entry(c) => {
+                        c.kind == NsKind::Type && !c.target.starts_with("sympy.categories.")
+                    }
+                    Obj::Tuple(_) => true,
+                    _ => false,
+                } && match o {
+                    Obj::Expr(e) => !e.info().area && e.python().is_none(),
+                    Obj::Int(_) | Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) => true,
+                    Obj::None | Obj::Dict(_) | Obj::Set(_) | Obj::Bool(_) => true,
+                    _ => false,
+                } =>
+            {
+                Ok(Obj::Bool(routes::isinstance(o, class)))
+            }
             _ => Err(pos),
         };
     }
@@ -2896,6 +2929,9 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
             Ok(pow_mod(b, x, m))
         }
         ("builtins.abs", [Obj::Int(i)]) => Ok(Obj::Int(i.abs())),
+        ("builtins.str" | "builtins.repr", [Obj::Int(i)]) => {
+            Ok(Obj::str(&crate::printing::py_int_str(i)))
+        }
         ("builtins.range" | "builtins.int", _) => {
             (super::pyrun::AREA.call)(e.target, args(pos)).map_err(|args| args.pos)
         }
