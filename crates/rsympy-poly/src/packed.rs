@@ -134,7 +134,7 @@ impl Layout {
 
 /// Where the coefficients are taken from.
 trait Ring {
-    type C: Clone;
+    type C: Clone + PartialEq;
     fn is_zero(c: &Self::C) -> bool;
     fn mul(&self, a: &Self::C, b: &Self::C) -> Self::C;
     fn neg(&self, a: &Self::C) -> Self::C;
@@ -248,7 +248,7 @@ impl Ring for Modulo {
 }
 
 /// A polynomial, its greatest monomial first.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Poly<C> {
     keys: Vec<u128>,
     c: Vec<C>,
@@ -766,7 +766,20 @@ impl<R: Ring> Basis<'_, R> {
 
     /// The reduced basis of `f`, the greatest leading monomial first.
     fn run(&mut self, f: Vec<Poly<R::C>>) -> Option<Vec<Poly<R::C>>> {
-        let mut f = f;
+        // each reduced by those before it, until nothing changes: without it
+        // the coefficients of a system with many polynomials explode
+        self.f = f;
+        let mut f = loop {
+            let reduced: Option<Vec<_>> = (0..self.f.len())
+                .map(|i| self.normal(Rest::new(&self.f[i]), &(0..i).collect::<Vec<_>>()))
+                .collect();
+            let mut reduced = reduced?;
+            reduced.retain(|f| !f.keys.is_empty());
+            if reduced == self.f {
+                break std::mem::take(&mut self.f);
+            }
+            self.f = reduced;
+        };
         f.sort_by_key(|f| f.keys[0]);
         for f in f {
             let h = self.normal(Rest::new(&f), &self.active)?;
@@ -973,7 +986,12 @@ mod tests {
                 for order in &orders()[..4] {
                     let r = ring(3, k.clone(), order.clone());
                     let n = 2 + round % 2;
-                    let f: Vec<_> = (0..n).map(|_| dice.poly(&r, 3, 3, 9)).collect();
+                    let mut f: Vec<_> = (0..n).map(|_| dice.poly(&r, 3, 3, 9)).collect();
+                    if round % 3 == 0 {
+                        // many, some of them more than once
+                        f.extend((0..6).map(|_| dice.poly(&r, 3, 3, 9)));
+                        f.push(f[0].clone());
+                    }
                     both(&format!("{f:?} {order:?}"), || {
                         let g = catch(&[Kind::ZeroDivisionError], || {
                             groebner(&f, &r, Some("buchberger"))
