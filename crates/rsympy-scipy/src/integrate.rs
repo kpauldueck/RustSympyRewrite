@@ -505,7 +505,7 @@ pub fn quad(
             } else {
                 last
             };
-            for _ in nrmax..jupbnd {
+            while nrmax < jupbnd {
                 maxerr = iord[nrmax];
                 errmax = elist[maxerr];
                 if (blist[maxerr] - alist[maxerr]).abs() > small {
