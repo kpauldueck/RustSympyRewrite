@@ -7,6 +7,8 @@
 //! of its own. Here all of them but the last stay on the stack. The
 //! functions give `None` for numbers that are too long.
 
+use std::cmp::Ordering;
+
 use dashu_int::{IBig, UBig, Word};
 
 use crate::int::Int;
@@ -506,6 +508,98 @@ impl<const N: usize> Fixed<N> {
         .floored(rest)
     }
 
+    /// The magnitude in machine floats.
+    pub fn size(&self) -> f64 {
+        let words = self.words.iter().rev();
+        words.fold(0.0, |size, w| size * 2f64.powi(64) + *w as f64)
+    }
+
+    /// Compares the magnitudes.
+    pub fn cmp_abs(&self, rhs: &Fixed<N>) -> Ordering {
+        self.words.iter().rev().cmp(rhs.words.iter().rev())
+    }
+
+    pub fn times(&self, k: i64) -> Option<Fixed<N>> {
+        let mut carry = 0;
+        let words = self.words.map(|w| {
+            let wide = u128::from(w) * u128::from(k.unsigned_abs()) + u128::from(carry);
+            carry = (wide >> 64) as u64;
+            wide as u64
+        });
+        let mut product = Fixed {
+            negative: self.negative != (k < 0),
+            words,
+        };
+        product.negative &= !product.is_zero();
+        (carry == 0).then_some(product)
+    }
+
+    /// `floor(self/rhs + 1/2)` for a `rhs` that is not zero.
+    pub fn nearest_quotient(&self, rhs: &Fixed<N>) -> Option<i64> {
+        let size = self.size() / rhs.size();
+        if size.is_nan() || size >= 2f64.powi(50) {
+            return None;
+        }
+        // the quotient is `up // twice`, and `twice` is positive
+        let sign = if rhs.negative { -1 } else { 1 };
+        let twice = rhs.times(2 * sign)?;
+        let up = self.times(2 * sign)?.add(&rhs.times(sign)?)?;
+        let same = self.negative == rhs.negative;
+        let mut q = (if same { size } else { -size } + 0.5).floor() as i64;
+        // (the guess is wrong by one at most)
+        for _ in 0..3 {
+            let rest = up.add(&twice.times(-q)?)?;
+            if rest.negative {
+                q -= 1;
+            } else if rest.cmp_abs(&twice).is_ge() {
+                q += 1;
+            } else {
+                return Some(q);
+            }
+        }
+        None
+    }
+
+    /// `(a*b + c*d) >> n`.
+    pub fn sum_shr(
+        (a, b): (&Fixed<N>, &Fixed<N>),
+        (c, d): (&Fixed<N>, &Fixed<N>),
+        n: u64,
+    ) -> Option<Fixed<N>> {
+        const { assert!(2 * N <= LITTLE) };
+        // (one word more, for the carry of the sum)
+        let product = |a: &Fixed<N>, b: &Fixed<N>| {
+            let mut words = [0u64; LITTLE + 1];
+            for (i, x) in a.words.iter().enumerate() {
+                let mut carry = 0;
+                for (o, y) in words[i..i + N].iter_mut().zip(&b.words) {
+                    let wide = u128::from(*x) * u128::from(*y) + u128::from(*o) + carry;
+                    (*o, carry) = (wide as u64, wide >> 64);
+                }
+                words[i + N] = carry as u64;
+            }
+            Fixed {
+                negative: a.negative != b.negative,
+                words,
+            }
+        };
+        let sum = product(a, b).add(&product(c, d))?;
+        let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
+        let word = |i: usize| sum.words.get(i).copied().unwrap_or(0);
+        let part = |i: usize| {
+            ((u128::from(word(i + by + 1)) << 64 | u128::from(word(i + by))) >> bit) as u64
+        };
+        if (N..=LITTLE).any(|i| part(i) != 0) {
+            return None;
+        }
+        let rest = (0..by).any(|i| word(i) != 0) || word(by) & ((1 << bit) - 1) != 0;
+        Fixed {
+            negative: sum.negative,
+            words: std::array::from_fn(part),
+        }
+        .floored(rest)
+    }
+
     /// `self // k` for `k > 0`.
     pub fn div_floor(mut self, k: u64) -> Option<Fixed<N>> {
         let mut rest = 0;
@@ -649,6 +743,12 @@ mod tests {
             for b in numbers {
                 let Some(y) = Fixed::<N>::of(b) else { continue };
                 same(x.add(&y), a + b);
+                assert_eq!(x.cmp_abs(&y), a.abs().cmp(&b.abs()));
+                if let Some(q) = (!y.is_zero()).then(|| x.nearest_quotient(&y)).flatten() {
+                    let twice = b * &Int::from(2);
+                    let up = a * &Int::from(2) + b;
+                    assert_eq!(Int::from(q), up.floor_div(&twice).unwrap(), "{a} {b}");
+                }
                 for n in [1, 63, 64, 64 * N as u64 - 5] {
                     let z = x.mul_shr(&y, n);
                     checked += usize::from(z.is_some());
@@ -674,5 +774,40 @@ mod tests {
         fixed::<2>(&numbers);
         fixed::<4>(&numbers);
         fixed::<8>(&numbers);
+        sums::<2>(&numbers);
+        sums::<3>(&numbers);
+        sums::<4>(&numbers);
+    }
+
+    fn sums<const N: usize>(numbers: &[Int]) {
+        let numbers = numbers.iter().filter_map(|n| Some((n, Fixed::<N>::of(n)?)));
+        let numbers = numbers.collect::<Vec<_>>();
+        let mut checked = 0;
+        for (i, (a, x)) in numbers.iter().enumerate() {
+            assert!((x.size() / a.abs().to_f64().unwrap() - 1.0).abs() < 1e-15 || a.is_zero());
+            for k in [0, 1, -1, 5, -77, i64::MAX, i64::MIN] {
+                match x.times(k) {
+                    Some(v) => assert_eq!(v.int(), *a * &Int::from(k)),
+                    None => assert!((*a * &Int::from(k)).bit_length() > 64 * N as u64),
+                }
+            }
+            for (j, (b, y)) in numbers.iter().enumerate() {
+                let ((c, z), (d, w)) = (
+                    &numbers[(i * 7 + j) % numbers.len()],
+                    &numbers[(i + j * 5) % numbers.len()],
+                );
+                for n in [1, 64, 113, 163] {
+                    let exact = (*a * *b + *c * *d) >> n;
+                    match Fixed::sum_shr((x, y), (z, w), n) {
+                        Some(v) => {
+                            checked += 1;
+                            assert_eq!(v.int(), exact, "{a}*{b} + {c}*{d} >> {n}");
+                        }
+                        None => assert!(exact.bit_length() >= 64 * N as u64),
+                    }
+                }
+            }
+        }
+        assert!(checked > 1000);
     }
 }

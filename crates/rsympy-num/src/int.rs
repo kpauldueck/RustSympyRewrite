@@ -531,13 +531,6 @@ impl Int {
         Int::from_ubig(self.to_ubig_abs().nth_root(n as usize))
     }
 
-    pub fn to_i128(&self) -> Option<i128> {
-        match self.as_big() {
-            None => self.as_i64().map(i128::from),
-            Some(b) => i128::try_from(b).ok(),
-        }
-    }
-
     /// Python's `float(int)`: round half to even, `None` on overflow
     /// (Python raises `OverflowError`).
     pub fn to_f64(&self) -> Option<f64> {
