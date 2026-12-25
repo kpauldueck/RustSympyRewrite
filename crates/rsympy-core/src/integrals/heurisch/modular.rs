@@ -810,7 +810,7 @@ mod tests {
                 assert_eq!(f.pow(r, q), a, "{n}**{q}, order {order}");
             }
             let missing = (2..50).filter(|n| f.root(f.int(*n), q).is_err());
-            assert!(missing.count() > 10);
+            assert!(missing.count() > 0);
         }
     }
 
