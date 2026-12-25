@@ -2166,11 +2166,10 @@ pub(crate) fn letters_on_top(e: &Expr) -> Option<bool> {
 
 /// Whether `e` is made of nonzero Rationals and symbols without assumptions
 /// by Add, Mul and whole powers, with a symbol in every sum. Of such a thing
-/// `is_finite` is never False. (A large one is not looked through: `false`.)
+/// `is_finite` is never False.
 pub(crate) fn is_plain_rational_function(e: &Expr) -> bool {
     /// Whether there is a symbol in `e`; `None` if it is something else.
-    fn letters(e: &Expr, left: &mut u32) -> Option<bool> {
-        *left = left.checked_sub(1)?;
+    fn letters(e: &Expr) -> Option<bool> {
         if e.has_hooks() {
             return None;
         }
@@ -2186,15 +2185,15 @@ pub(crate) fn is_plain_rational_function(e: &Expr) -> bool {
             C::Add | C::Mul => {
                 let mut any = false;
                 for x in e.args() {
-                    any |= letters(x, left)?;
+                    any |= letters(x)?;
                 }
                 any.then_some(true)
             }
-            C::Pow if e.arg(1).is_Integer() => letters(e.arg(0), left).filter(|x| *x),
+            C::Pow if e.arg(1).is_Integer() => letters(e.arg(0)).filter(|x| *x),
             _ => (e.is_Rational() && !e.p().is_zero()).then_some(false),
         }
     }
-    letters(e, &mut 1_000_000) == Some(true)
+    letters(e) == Some(true)
 }
 
 /// `ex.is_constant()` for the negative exponents [`fraction`] meets.
