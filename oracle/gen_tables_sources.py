@@ -41,13 +41,12 @@ HELPERS = {
     "sympy.core.coreerrors": "LazyExceptionMessage",
     "sympy.core.evalf": "evalf_symbol",
     "sympy.core.expr": "ExprBuilder",
-    "sympy.core.facts": "FactKB InconsistentAssumptions Prover TautologyDetected",
+    "sympy.core.facts": "FactKB Prover TautologyDetected",
     "sympy.core.kind": "KindDispatcher",
     "sympy.core.mul": "NC_Marker",
     "sympy.core.multidimensional": "apply_on_element",
     "sympy.core.numbers": "sympify_mpmath",
     "sympy.core.parameters": "distribute",
-    "sympy.crypto.crypto": "NonInvertibleCipherWarning",
     "sympy.diffgeom.diffgeom": "dummyfy",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
@@ -56,7 +55,7 @@ HELPERS = {
     "sympy.integrals.manualintegrate": "multiplexer proxy_rewriter rewriter trig_rewriter uncurry",
     "sympy.interactive.traversal": "interactive_traversal",
     "sympy.logic.algorithms.lra_theory":
-        "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable _eval_binrel _list_terms "
+        "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRAVariable _eval_binrel _list_terms "
         "_sep_const_coeff _sep_const_terms",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.common": "_matrixify",
@@ -64,7 +63,7 @@ HELPERS = {
     "sympy.matrices.expressions.matexpr": "get_postprocessor",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
-    "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",
+    "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.multipledispatch.dispatcher": "source warning_text",

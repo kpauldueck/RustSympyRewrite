@@ -345,6 +345,11 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     {
         return v;
     }
+    if let Obj::Inst(i) = o
+        && super::pyrun::is_plain_exception(i.path())
+    {
+        return error_derives(i.path(), e.target).unwrap_or(false);
+    }
     if let Some(name) = e.target.strip_prefix("builtins.") {
         return match (name, o) {
             ("object", _) => true,

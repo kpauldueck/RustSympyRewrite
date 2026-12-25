@@ -254,6 +254,7 @@ pub(crate) fn known(path: &str) -> bool {
     let warning = super::pyrun::warns::is_warning(path) || path == "warnings.WarningMessage";
     path.strip_prefix("builtins.").is_some_and(exception)
         || path == PRINT_ERROR
+        || super::pyrun::is_plain_exception(path)
         || warning
         || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
@@ -1327,6 +1328,14 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 && matches!(items(&i.base()).as_slice(), [Obj::Str(_)]) =>
         {
             return py_str(&items(&i.base())[0], false);
+        }
+        Obj::Inst(i) if !repr && super::pyrun::is_plain_exception(i.path()) => {
+            let args = items(&i.base());
+            return match args.as_slice() {
+                [] => String::new(),
+                [x] => py_str(x, false),
+                _ => py_str(&i.base(), true),
+            };
         }
         // BaseException.__repr__
         Obj::Inst(i) if repr && super::pyrun::is_exception_object(i) => {

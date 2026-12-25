@@ -2977,11 +2977,42 @@ fn note_raised(i: &Rc<Instance>) {
     });
 }
 
-/// `ValueError(*args)` and the like, for Python's own classes.
+/// Whether this is an exception class of SymPy that has neither an `__init__`
+/// nor a `__str__` of its own.
+pub(in crate::parsing) fn is_plain_exception(path: &str) -> bool {
+    let known = |name: &str| ErrorKind::from_python_name(name).is_some();
+    let Some((module, name)) = path.rsplit_once('.') else {
+        return false;
+    };
+    let own = [
+        "ArgumentIndexError",
+        "ComputationFailed",
+        "ExactQuotientFailed",
+        "InconsistentAssumptions",
+        "IntegralTransformError",
+        "NonInvertibleCipherWarning",
+        "NotHolonomicError",
+        "NotHyperSeriesError",
+        "NotPowerSeriesError",
+        "OperationNotSupported",
+        "PolificationFailed",
+        "PolynomialDivisionFailed",
+        "PrintMethodNotImplementedError",
+        "ReorderError",
+        "SingularityError",
+        "SymPyDeprecationWarning",
+        "SympifyError",
+        "VectorTypeError",
+    ];
+    module.starts_with("sympy.") && known(name) && !own.contains(&name)
+}
+
+/// `ValueError(*args)` and the like, for classes without an `__init__` of
+/// their own.
 pub(in crate::parsing) fn exception(class: &Obj, args: Args) -> Result<Obj, Args> {
     match class {
         Obj::Entry(e)
-            if e.target.starts_with("builtins.")
+            if (e.target.starts_with("builtins.") || is_plain_exception(e.target))
                 && (is_catch_all(class) || exception_class(class).is_some())
                 && args.kw.is_empty() =>
         {
@@ -3016,6 +3047,9 @@ pub(in crate::parsing) fn exception_subclass(a: &Obj, b: &Obj) -> Option<bool> {
 /// Whether it is an exception of a class of Python's own whose arguments are
 /// known: a `KeyError` that rsympy raised has only its text.
 pub(crate) fn is_exception_object(i: &Instance) -> bool {
+    if is_plain_exception(i.path()) {
+        return true;
+    }
     let name = i.path().strip_prefix("builtins.");
     let kind = name.and_then(ErrorKind::from_python_name);
     kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())

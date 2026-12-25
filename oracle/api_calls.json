@@ -14367,7 +14367,7 @@
 "class builtins.type as type\nclass sympy.matrices.utilities.DotProdSimpState as DotProdSimpState\ntype(DotProdSimpState())"
 ],
 "sympy.matrices.utilities.dotprodsimp": [
-"function sympy.matrices.utilities.dotprodsimp as dotprodsimp\nsympy Matrix as Matrix\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo c = dotprodsimp(True)\ndo c.__enter__()\ndo m = Matrix([[x + 1, 1], [1, x - 1]]) ** 2\ndo c.__exit__(None, None, None)\nm"
+"function sympy.matrices.utilities.dotprodsimp as dotprodsimp\nsympy Matrix as Matrix\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo with dotprodsimp(True): m = Matrix([[x + 1, 1], [1, x - 1]]) ** 2\nm"
 ],
 "sympy.multipledispatch.conflict.ambiguities": [
 "function sympy.multipledispatch.conflict.ambiguities as ambiguities\nambiguities('x')"
