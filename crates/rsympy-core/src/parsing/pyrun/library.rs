@@ -359,6 +359,24 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
         "bisect" | "_bisect" => STANDARD,
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
+        "types" if name == "SimpleNamespace" => STANDARD,
+        "enum" if name == "auto" => STANDARD,
+        "dataclasses"
+            if matches!(
+                name,
+                "dataclass"
+                    | "field"
+                    | "Field"
+                    | "FrozenInstanceError"
+                    | "asdict"
+                    | "astuple"
+                    | "replace"
+                    | "is_dataclass"
+                    | "fields"
+            ) =>
+        {
+            STANDARD
+        }
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
         "sympy.core.power" if name == "power" => OBJECTS,
         "sympy.core.add" if name == "add" => OBJECTS,

@@ -2520,7 +2520,15 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
         match i {
             Some(i) if (0..len as i64).contains(&i) => i as usize,
-            _ => raise(ErrorKind::IndexError, "index out of range"),
+            _ => raise(
+                ErrorKind::IndexError,
+                match obj {
+                    Obj::List(_) => "list index out of range",
+                    Obj::Tuple(_) => "tuple index out of range",
+                    Obj::Str(_) => "string index out of range",
+                    _ => "index out of range",
+                },
+            ),
         }
     };
     if let Obj::Slice(s) = idx {

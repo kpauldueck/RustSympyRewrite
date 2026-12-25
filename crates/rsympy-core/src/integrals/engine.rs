@@ -253,7 +253,9 @@ fn doit_ordered(e: &Expr, hints: &Hints) -> Integrated {
     if deep {
         function = function.doit(hints);
     }
-    if function.is_zero() == Some(true) {
+    // (Poly.is_zero is that of the polynomial)
+    let zero_poly = function.is_cls(C::Poly) && function.arg(0).is_zero() == Some(true);
+    if zero_poly || function.is_zero() == Some(true) {
         return done(s::zero());
     }
     if formal::is_formal(&function) {

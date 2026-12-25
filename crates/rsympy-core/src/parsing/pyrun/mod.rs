@@ -14,7 +14,7 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(crate) mod derived;
-mod format;
+pub(super) mod format;
 mod generators;
 pub(crate) mod glue;
 mod itertools;
@@ -30,6 +30,7 @@ pub(crate) mod values;
 pub(super) mod warns;
 
 pub(crate) use classes::singleton;
+pub(in crate::parsing) use methods::has_number_method;
 pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 /// The value behind an object whose class derives from one of Python's.
@@ -40,7 +41,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, SympyError, catch, catch_kind, not_ported, raise, reraise};
 use crate::generated::ClassId;
 use crate::plotting::numeric;
 
@@ -50,7 +51,7 @@ use super::eval::{self, Args, Evaluator, Names, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
-use super::{dispatch, modules};
+use super::{dispatch, members, modules};
 
 pub use classes::PyClass;
 pub(crate) use classes::{is_basic_object, own_attribute};
@@ -1236,6 +1237,10 @@ impl Found {
         let own = |name: &V| name.str().expect("an identifier").to_string();
         match node.kind {
             Kind::Yield | Kind::YieldFrom => self.yields = true,
+            Kind::MatchMapping => {
+                self.assigned
+                    .extend(node.get("rest").str().map(String::from));
+            }
             Kind::Global | Kind::Nonlocal => {
                 self.outer.extend(
                     node.get("names")
@@ -1248,7 +1253,7 @@ impl Found {
             Kind::Name if ast::kind(&node.child("ctx")) != Kind::Load => {
                 self.assigned.push(own(node.get("id")));
             }
-            Kind::ExceptHandler => {
+            Kind::ExceptHandler | Kind::MatchAs | Kind::MatchStar => {
                 self.assigned
                     .extend(node.get("name").str().map(String::from));
             }
@@ -1770,6 +1775,167 @@ impl Code {
         Evaluator { names: self }.eval(n)
     }
 
+    /// Whether `v` is of this pattern of a `case`; the names it binds go to
+    /// `found`.
+    fn matches(&mut self, pattern: &N, v: &Obj, found: &mut Vec<(String, Obj)>) -> bool {
+        let node = pattern.borrow();
+        let bind = |name: &V, v: Obj, found: &mut Vec<(String, Obj)>| {
+            found.extend(name.str().map(|name| (name.to_string(), v)));
+        };
+        // (`Tuple` and matrices are no `collections.abc.Sequence`)
+        let plain = || values::value(v).unwrap_or_else(|| v.clone());
+        match node.kind {
+            Kind::MatchValue => {
+                let wanted = self.eval(&node.child("value"));
+                eval::py_eq(v, &wanted)
+            }
+            Kind::MatchSingleton => match (node.get("value"), v) {
+                (V::Const(ast::Const::None), Obj::None) => true,
+                (V::Const(ast::Const::True), Obj::Bool(b)) => *b,
+                (V::Const(ast::Const::False), Obj::Bool(b)) => !b,
+                _ => false,
+            },
+            Kind::MatchAs => {
+                if let Some(inner) = node.get("pattern").node()
+                    && !self.matches(inner, v, found)
+                {
+                    return false;
+                }
+                bind(node.get("name"), v.clone(), found);
+                true
+            }
+            Kind::MatchOr => (node.children("patterns").iter()).any(|p| {
+                let mut own = vec![];
+                let fits = self.matches(p, v, &mut own);
+                if fits {
+                    found.append(&mut own);
+                }
+                fits
+            }),
+            Kind::MatchSequence => {
+                let items = match plain() {
+                    Obj::List(l) => l.borrow().clone(),
+                    Obj::Tuple(t) => t.to_vec(),
+                    v @ Obj::PyRange(..) => dispatch::iterate(&v),
+                    _ => return false,
+                };
+                let patterns = node.children("patterns");
+                let star = (patterns.iter()).position(|p| ast::kind(p) == Kind::MatchStar);
+                let Some(star) = star else {
+                    return items.len() == patterns.len()
+                        && (patterns.iter().zip(&items)).all(|(p, v)| self.matches(p, v, found));
+                };
+                let after = patterns.len() - star - 1;
+                if items.len() < star + after {
+                    return false;
+                }
+                let end = items.len() - after;
+                let (first, last) = (&patterns[..star], &patterns[star + 1..]);
+                if !(first.iter().zip(&items)).all(|(p, v)| self.matches(p, v, found)) {
+                    return false;
+                }
+                let rest = Obj::list(items[star..end].to_vec());
+                bind(patterns[star].borrow().get("name"), rest, found);
+                (last.iter().zip(&items[end..])).all(|(p, v)| self.matches(p, v, found))
+            }
+            Kind::MatchMapping => {
+                let Obj::Dict(d) = plain() else {
+                    return false;
+                };
+                let mut rest = d.borrow().to_vec();
+                for (key, p) in node.children("keys").iter().zip(node.children("patterns")) {
+                    let key = self.eval(key);
+                    let Some(i) = rest.iter().position(|(k, _)| eval::py_eq(k, &key)) else {
+                        return false;
+                    };
+                    let (_, v) = rest.remove(i);
+                    if !self.matches(&p, &v, found) {
+                        return false;
+                    }
+                }
+                bind(node.get("rest"), Obj::dict(rest), found);
+                true
+            }
+            Kind::MatchClass => {
+                let class = self.eval(&node.child("cls"));
+                if !super::routes::isinstance(v, &class) {
+                    return false;
+                }
+                let patterns = node.children("patterns");
+                const WHOLE: [&str; 11] = [
+                    "bool",
+                    "bytearray",
+                    "bytes",
+                    "dict",
+                    "float",
+                    "frozenset",
+                    "int",
+                    "list",
+                    "set",
+                    "str",
+                    "tuple",
+                ];
+                let whole = matches!(&class, Obj::Entry(e)
+                    if e.target.strip_prefix("builtins.").is_some_and(|n| WHOLE.contains(&n)));
+                let mut pairs = vec![];
+                if whole && patterns.len() == 1 {
+                    if !self.matches(&patterns[0], v, found) {
+                        return false;
+                    }
+                } else if !patterns.is_empty() {
+                    let names = catch_kind(ErrorKind::AttributeError, || {
+                        dispatch::iterate(&members::attribute(&class, "__match_args__"))
+                    });
+                    let names = names.unwrap_or_default();
+                    if names.len() < patterns.len() {
+                        let name = eval::call(
+                            &dispatch::object("builtins.getattr", false),
+                            vec![class.clone(), Obj::str("__name__")],
+                            vec![],
+                        );
+                        type_error(format!(
+                            "{}() accepts {} positional sub-pattern{} ({} given)",
+                            methods::text(&name, "str"),
+                            names.len(),
+                            if names.len() == 1 { "" } else { "s" },
+                            patterns.len()
+                        ));
+                    }
+                    pairs.extend(names.into_iter().zip(patterns));
+                }
+                let names = node.get("kwd_attrs").list().iter().filter_map(V::str);
+                pairs.extend(names.map(Obj::str).zip(node.children("kwd_patterns")));
+                pairs.into_iter().all(|(name, p)| {
+                    let name = methods::text(&name, "str");
+                    let of = catch_kind(ErrorKind::AttributeError, || members::attribute(v, &name));
+                    of.is_some_and(|of| self.matches(&p, &of, found))
+                })
+            }
+            k => not_ported(format!("the pattern {}", k.name())),
+        }
+    }
+
+    /// `name: annotation` in a class body.
+    fn annotate(&mut self, name: &str, annotation: &N) {
+        const ALL: &str = "__annotations__";
+        let v = match catch(|| self.eval(annotation)) {
+            Ok(v) => v,
+            // (`List[int]`, say: an object that nothing can be done with)
+            Err(e) if e.kind == ErrorKind::NotPortedYet => {
+                super::dispatch::object("typing.an annotation", false)
+            }
+            Err(e) => reraise(e),
+        };
+        let all = self.0.set_here(ALL).unwrap_or_else(|| {
+            let all = Obj::dict(vec![]);
+            self.assign_name(ALL, all.clone());
+            all
+        });
+        if let Obj::Dict(d) = all {
+            d.borrow_mut().put(Obj::str(name), v);
+        }
+    }
+
     /// The expressions that only functions have.
     fn expression(&mut self, n: &N) -> Obj {
         let node = n.borrow();
@@ -1923,6 +2089,13 @@ impl Code {
                     let v = self.eval(v);
                     self.assign(&node.child("target"), v);
                 }
+                let target = node.child("target");
+                let target = target.borrow();
+                if self.0.kind == ScopeKind::Class
+                    && let Some(name) = target.get("id").str()
+                {
+                    self.annotate(name, &node.child("annotation"));
+                }
             }
             Kind::AugAssign => self.augmented(n),
             Kind::If => {
@@ -2030,6 +2203,22 @@ impl Code {
                             let v = modules::import_from(module, name);
                             self.assign_name(a.get("asname").str().unwrap_or(name), v);
                         }
+                    }
+                }
+            }
+            Kind::Match => {
+                let subject = self.eval(&node.child("subject"));
+                for case in node.children("cases") {
+                    let case = case.borrow();
+                    let mut found = vec![];
+                    if !self.matches(&case.child("pattern"), &subject, &mut found) {
+                        continue;
+                    }
+                    for (name, v) in found {
+                        self.assign_name(&name, v);
+                    }
+                    if (case.get("guard").node()).is_none_or(|guard| self.eval(guard).truthy()) {
+                        return self.block_of(case.get("body"));
                     }
                 }
             }

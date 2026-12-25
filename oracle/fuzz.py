@@ -49,7 +49,7 @@ TEXTS = ("repr", "str", "latex", "pretty")
 class Problems:
     """Random SymPy code; the methods named in KINDS each give a line."""
 
-    functions = None
+    defined = None
 
     def __init__(self, seed):
         self.r = random.Random(seed)
@@ -593,12 +593,12 @@ class Problems:
         """A function class of SymPy's with arguments of its number."""
         import sympy
 
-        if self.functions is None:
+        if self.defined is None:
             found = [n for n in sorted(sympy.functions.__all__) if isinstance(getattr(sympy, n, None), sympy.core.function.FunctionClass)
                      and n not in ("Piecewise", "Function")]
-            Problems.functions = [(n, sorted(map(int, a)) if (a := getattr(sympy, n).nargs) and a.is_finite_set else [1, 2, 3])
+            Problems.defined = [(n, sorted(map(int, a)) if (a := getattr(sympy, n).nargs) and a.is_finite_set else [1, 2, 3])
                                   for n in found]
-        name, counts = self.p(*self.functions)
+        name, counts = self.p(*self.defined)
         args = ", ".join(self.e(d) for _ in range(self.p(*counts)))
         return f"{name}({args}{self.p('', '', ', evaluate=False')})"
 
@@ -1101,7 +1101,7 @@ class Problems:
             f"{self.r.randint(-9, 25)}*pi/{self.p(2, 3, 4, 5, 6, 8, 10, 12, 24)}", f"{self.r.randint(-9, 9)}*I*pi/{self.p(2, 3, 4, 6)}", f"Rational({self.r.randint(-9, 15)}, {self.p(2, 2, 3, 4, 5)})", f"{self.r.randint(-40, 90) / 16}", f"{self.r.randint(-40, 90) / 16} + {self.r.randint(1, 30) / 8}*I",
             "sqrt(3)/2", "-sqrt(2)/2", "sqrt(2 - sqrt(3))/2", "p", "-p", "t", "k", "exp(x)", "log(x)", "asin(x)", "acos(y)", "f(x)", "exp_polar(I*pi)", "sqrt(2)", "GoldenRatio", "EulerGamma", "AccumBounds(0, 1)")
 
-    def applied(self):
+    def transformed(self):
         n = self.p(1, 1, 1, 2, 2, 3)
         name = self.p(*self.FUNCTIONS[n].split())
         name, _, given = name.partition("(")
@@ -1111,7 +1111,7 @@ class Problems:
         return f"{name}({', '.join([*given, *(self.value() for _ in range(n - (len(given) if n > 1 else 0)))])})"
 
     def functions(self):
-        f = self.applied()
+        f = self.transformed()
         if self.chance(.3):
             return f
         way = self.p(
@@ -1119,7 +1119,7 @@ class Problems:
             "is_zero", "is_finite", "is_integer", "is_extended_real", "is_nonnegative", "is_algebraic", "is_rational", "conjugate()", "inverse()", "args", "free_symbols", "subs(x, 0)", "subs(x, 1)", "subs(x, oo)", "subs(n, 2)", "subs(x, y)", "limit(x, 0)", "limit(x, oo)",
             "simplify()", "rewrite(exp)", "rewrite(gamma)", "rewrite(hyper)", "rewrite(meijerg)", "rewrite(cos)", "rewrite(sin)", "rewrite(tan)", "rewrite(log)", "rewrite(besselj)", "rewrite(Piecewise)", "rewrite(Sum)", "rewrite(Integral)", "rewrite(factorial)", "rewrite(erf)", "rewrite(zeta)",
             "rewrite(uppergamma)", "rewrite(expint)", "rewrite(sqrt)", "rewrite(Heaviside)", "rewrite(polygamma)", "rewrite(harmonic)", "rewrite(jn)", "rewrite(besseli)", "rewrite(binomial)", "rewrite(tractable)", "is_commutative", "period()", "fdiff()", "fdiff(2)", "count_ops()", "is_comparable", "nseries(x, n=2)", "integrate(x)")
-        return f"({f}).{way}" if self.chance(.75) else f"{f} {self.p('+', '*', '-', '/', '**')} {self.applied()}"
+        return f"({f}).{way}" if self.chance(.75) else f"{f} {self.p('+', '*', '-', '/', '**')} {self.transformed()}"
 
     def matrices(self):
         """Methods of matrices that have a use, with fitting arguments."""

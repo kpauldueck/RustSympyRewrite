@@ -9,6 +9,8 @@
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
+use rsympy_num::Int;
+
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::parsing::ast::{self, Kind, N};
@@ -331,6 +333,21 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
 fn make_members(c: &Rc<PyClass>) {
     let class = object(c);
     let value = |v: &Obj| !matches!(v, Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_));
+    // enum.auto(): one more than the largest number before
+    let mut last = Int::from(0);
+    for (n, v) in c.attributes.borrow_mut().iter_mut() {
+        if n.starts_with('_') || !value(v) {
+            continue;
+        }
+        if class_of(v).is_some_and(|c| &*c.name == "auto") {
+            *v = Obj::Int(&last + &Int::from(1));
+        }
+        if let Obj::Int(i) = v
+            && *i > last
+        {
+            last = i.clone();
+        }
+    }
     let members: Vec<(String, Obj)> = c
         .attributes
         .borrow()

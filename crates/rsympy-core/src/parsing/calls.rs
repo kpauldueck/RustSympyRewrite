@@ -286,6 +286,9 @@ pub(crate) fn number_attribute(o: &Obj, name: &str) -> Obj {
         "to_bytes",
     ];
     v.unwrap_or_else(|| {
+        if super::pyrun::has_number_method(o, name) {
+            return Obj::Method(Rc::new((o.clone(), name.to_string())));
+        }
         let what = format!("the attribute {name} of a {}", type_name(o));
         if name.starts_with('_') || UNPORTED.contains(&name) {
             not_ported(what);
@@ -980,9 +983,7 @@ pub(crate) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for conversions without flags, a width or a precision:
-/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
-/// a mapping.
+/// `text % value`. Every value must be used, unless it is a mapping.
 pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
     let mut values = match value {
         Obj::Tuple(t) => t.to_vec(),
@@ -1031,64 +1032,156 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         if conversion.is_none() {
             raise(ErrorKind::ValueError, "incomplete format");
         }
-        // %.3e and %.3f
-        let mut digits = None;
-        if conversion == Some('.') {
-            let text = chars.as_str();
-            let n = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
-            digits = text[..n].parse::<usize>().ok();
-            chars = text[n..].chars();
+        // the flags, the width and the precision
+        let mut next_number =
+            |chars: &mut std::str::Chars, conversion: &mut Option<char>| -> Option<usize> {
+                if *conversion == Some('*') {
+                    *conversion = chars.next();
+                    return match values.next() {
+                        Some(Obj::Int(i)) => {
+                            used += 1;
+                            let n = i.as_i64().and_then(|i| usize::try_from(i).ok());
+                            Some(n.unwrap_or_else(|| not_ported("Python string formatting")))
+                        }
+                        Some(_) => type_error("* wants int"),
+                        None => type_error("not enough arguments for format string"),
+                    };
+                }
+                let mut n = None;
+                while let Some(d) = conversion.and_then(|c| c.to_digit(10)) {
+                    n = Some(n.unwrap_or(0) * 10 + d as usize);
+                    *conversion = chars.next();
+                }
+                n
+            };
+        let mut flags = String::new();
+        while let Some(c @ ('-' | '+' | ' ' | '#' | '0')) = conversion {
+            flags.push(c);
             conversion = chars.next();
-            if digits.is_none() || !matches!(conversion, Some('e' | 'f')) {
-                not_ported("Python string formatting");
-            }
         }
-        if digits.is_none() && !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
-            not_ported("Python string formatting");
+        let width = next_number(&mut chars, &mut conversion);
+        let mut precision = None;
+        if conversion == Some('.') {
+            conversion = chars.next();
+            precision = Some(next_number(&mut chars, &mut conversion).unwrap_or(0));
+        }
+        while let Some('l' | 'h' | 'L') = conversion {
+            conversion = chars.next();
+        }
+        match conversion {
+            None => raise(ErrorKind::ValueError, "incomplete format"),
+            Some(c) if "srdiuxXoeEfFgGc".contains(c) => {}
+            Some('a') => not_ported("Python string formatting"),
+            Some(c) => raise(
+                ErrorKind::ValueError,
+                format!("unsupported format character '{c}' (0x{:x})", c as u32),
+            ),
         }
         let is_named = named.is_some();
         let Some(v) = named.or_else(|| values.next()) else {
             type_error("not enough arguments for format string")
         };
         used += usize::from(!is_named);
-        out += &match (conversion, &v) {
-            (Some(c @ ('e' | 'f')), v) => {
-                let x = match v {
-                    Obj::Float(x) => *x,
-                    Obj::Expr(e) if e.is_cls(C::Float) => crate::numbers::number_float(e),
-                    _ => not_ported("Python string formatting"),
-                };
-                let n = digits.expect("checked above");
-                if !x.is_finite() {
-                    not_ported("Python string formatting");
+        // (`format` has the same types, but writes the flags in its own way)
+        let spec = |kind: &str| -> String {
+            let number = !matches!(kind, "" | "c");
+            let has = |c: char| flags.contains(c);
+            let mut spec = match has('-') {
+                true => "<",
+                false => ">",
+            }
+            .to_string();
+            if number && has('+') {
+                spec.push('+');
+            } else if number && has(' ') {
+                spec.push(' ');
+            }
+            if number && has('#') {
+                spec.push('#');
+            }
+            if number && has('0') && !has('-') {
+                // (without an alignment, zeros go behind the sign)
+                spec.remove(0);
+                spec.push('0');
+            }
+            if let Some(n) = width.filter(|n| *n > 0) {
+                spec += &n.to_string();
+            }
+            if let Some(n) = precision.filter(|_| kind != "c") {
+                spec += &format!(".{n}");
+            }
+            spec + kind.trim_end_matches('c')
+        };
+        let kind = conversion.expect("checked above");
+        if let 'e' | 'E' | 'f' | 'F' | 'g' | 'G' = kind {
+            let x = match &v {
+                Obj::Float(x) => *x,
+                Obj::Bool(b) => f64::from(u8::from(*b)),
+                Obj::Int(i) => i.to_f64().filter(|x| x.is_finite()).unwrap_or_else(|| {
+                    raise(
+                        ErrorKind::OverflowError,
+                        "int too large to convert to float",
+                    )
+                }),
+                Obj::Expr(e) if e.is_cls(C::Float) => crate::numbers::number_float(e),
+                Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => {
+                    type_error(format!("must be real number, not {}", type_name(&v)))
                 }
-                if c == 'f' {
-                    format!("{x:.n$}")
-                } else {
-                    let text = format!("{x:.n$e}");
-                    let (mantissa, power) = text.split_once('e').expect("an exponent");
-                    let power: i32 = power.parse().expect("a number");
-                    let sign = if power < 0 { '-' } else { '+' };
-                    format!("{mantissa}e{sign}{:02}", power.abs())
+                _ => not_ported("Python string formatting"),
+            };
+            let code = spec(&kind.to_string());
+            out += &super::pyrun::format::format(&Obj::Float(x), &code);
+            continue;
+        }
+        if let 'x' | 'X' | 'o' = kind {
+            let i = match &v {
+                Obj::Int(i) => i.clone(),
+                Obj::Bool(b) => Int::from(i64::from(*b)),
+                Obj::Float(_) | Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_) => {
+                    type_error(format!(
+                        "%{kind} format: an integer is required, not {}",
+                        type_name(&v)
+                    ))
                 }
+                _ => not_ported("Python string formatting"),
+            };
+            if precision.is_some() {
+                not_ported("Python string formatting");
+            }
+            let code = spec(&kind.to_string());
+            out += &super::pyrun::format::format(&Obj::Int(i), &code);
+            continue;
+        }
+        let plain = match (conversion, &v) {
+            (Some('c'), Obj::Str(s)) if s.chars().count() == 1 => s.to_string(),
+            (Some('c'), Obj::Int(i)) => match i.as_i64().and_then(|i| u32::try_from(i).ok()) {
+                Some(i) if i < 0x11_0000 => char::from_u32(i)
+                    .unwrap_or_else(|| not_ported("Python string formatting"))
+                    .to_string(),
+                _ => raise(ErrorKind::OverflowError, "%c arg not in range(0x110000)"),
+            },
+            (Some('c'), Obj::Str(_) | Obj::Float(_) | Obj::None) => {
+                type_error("%c requires int or char")
             }
             (Some('s'), Obj::Str(s)) => s.to_string(),
             (Some('r'), Obj::Str(_)) => format!("{v:?}"),
-            (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            (Some('d' | 'i' | 'u'), Obj::Int(i)) => i.to_string(),
             // int(x), exactly; -0.5 is 0
-            (Some('d' | 'i'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
+            (Some('d' | 'i' | 'u'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
                 0.0 => "0".to_string(),
                 x => format!("{x:.0}"),
             },
-            (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
-            (Some('d' | 'i'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
+            (Some('d' | 'i' | 'u'), Obj::Bool(b)) => i32::from(*b).to_string(),
+            (Some('d' | 'i' | 'u'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
                 match crate::functions::core_mod::py_int(e) {
                     Some(i) => i.to_string(),
                     None => type_error("%d format: a real number is required"),
                 }
             }
-            (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
-            (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
+            (Some('d' | 'i' | 'u'), Obj::Expr(_)) => {
+                type_error("%d format: a real number is required")
+            }
+            (Some('d' | 'i' | 'u'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
                 type_error("%d format: a real number is required")
             }
             (Some(c @ ('s' | 'r')), v @ Obj::Inst(_)) => {
@@ -1097,6 +1190,21 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
             _ => not_ported("Python string formatting"),
         };
+        if width.is_none() && precision.is_none() && flags.is_empty() {
+            out += &plain;
+        } else if let 'd' | 'i' | 'u' = kind {
+            if precision.is_some() {
+                not_ported("Python string formatting");
+            }
+            let i: Int = plain.parse().expect("the digits of an int");
+            out += &super::pyrun::format::format(&Obj::Int(i), &spec("d"));
+        } else {
+            let text = match kind {
+                'c' => "c",
+                _ => "",
+            };
+            out += &super::pyrun::format::format(&Obj::str(&plain), &spec(text));
+        }
     }
     if values.next().is_none()
         || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_))

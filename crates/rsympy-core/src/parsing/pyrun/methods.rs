@@ -187,6 +187,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 many => Obj::str(&text(&Obj::tuple(many.to_vec()), "str")),
             }
         }
+        // (whose text is that of its argument)
+        ("repr", [Obj::Inst(i)])
+            if plain && i.path() == "builtins.KeyError" && i.find(super::EXACT).is_some() =>
+        {
+            Obj::str(&format!("KeyError({})", text(&args.pos[0], "str")))
+        }
         ("staticmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::Static(f.clone()))),
         ("classmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::ClassMethod(f.clone()))),
         ("property", [f]) if plain => Obj::Run(Rc::new(PyObj::Property(f.clone()))),
@@ -484,7 +490,10 @@ fn int_of_text(text: &str) -> Obj {
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         raise(
             ErrorKind::ValueError,
-            "invalid literal for int() with base 10",
+            format!(
+                "invalid literal for int() with base 10: {}",
+                crate::py::repr_str(text)
+            ),
         );
     }
     Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
@@ -789,6 +798,126 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     )
 }
 
+/// Whether [`method`] has this method of an `int` or a `float`.
+pub(in crate::parsing) fn has_number_method(o: &Obj, name: &str) -> bool {
+    match name {
+        "as_integer_ratio" | "is_integer" | "conjugate" => {
+            matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_))
+        }
+        "bit_length" | "bit_count" | "to_bytes" => matches!(o, Obj::Int(_) | Obj::Bool(_)),
+        "hex" => matches!(o, Obj::Float(_)),
+        _ => false,
+    }
+}
+
+fn number_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    if name != "to_bytes" && !(args.pos.is_empty() && args.kw.is_empty()) {
+        return Err(args);
+    }
+    let pair = |p: Int, q: Int| Obj::tuple(vec![Obj::Int(p), Obj::Int(q)]);
+    if let Obj::Float(x) = o {
+        return Ok(match name {
+            "conjugate" => o.clone(),
+            "is_integer" => Obj::Bool(x.is_finite() && x.fract() == 0.0),
+            "hex" => Obj::str(&float_hex(*x)),
+            _ if x.is_nan() => raise(ErrorKind::ValueError, "cannot convert NaN to integer ratio"),
+            _ if x.is_infinite() => raise(
+                ErrorKind::OverflowError,
+                "cannot convert Infinity to integer ratio",
+            ),
+            _ => {
+                let (man, exp) = parts_of_float(x.abs());
+                let zeros = if man == 0 { 0 } else { man.trailing_zeros() };
+                let (man, exp) = (man >> zeros, exp + zeros as i32);
+                let man = Int::from(if *x < 0.0 { -(man as i64) } else { man as i64 });
+                let power = Int::ONE << u64::from(exp.unsigned_abs());
+                match (man.is_zero(), exp < 0) {
+                    (true, _) => pair(man, Int::ONE),
+                    (_, true) => pair(man, power),
+                    (_, false) => pair(&man * &power, Int::ONE),
+                }
+            }
+        });
+    }
+    let i = eval::index(o).expect("an int");
+    Ok(match name {
+        "conjugate" => Obj::Int(i),
+        "is_integer" => Obj::Bool(true),
+        "as_integer_ratio" => pair(i, Int::ONE),
+        "bit_length" => int(i.bit_length() as usize),
+        "bit_count" => {
+            let i = i.abs();
+            int((0..i.bit_length()).filter(|&k| i.bit(k)).count())
+        }
+        _ => {
+            let (length, order) = match args.pos.as_slice() {
+                [] => (1, "big".into()),
+                [Obj::Int(n)] => (
+                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
+                    "big".into(),
+                ),
+                [Obj::Int(n), Obj::Str(order)] => (
+                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
+                    order.to_string(),
+                ),
+                _ => return Err(args),
+            };
+            if !args.kw.is_empty() || !matches!(&*order, "big" | "little") {
+                return Err(args);
+            }
+            if i.is_negative() {
+                raise(
+                    ErrorKind::OverflowError,
+                    "can't convert negative int to unsigned",
+                );
+            }
+            if i.bit_length() as usize > 8 * length {
+                raise(ErrorKind::OverflowError, "int too big to convert");
+            }
+            let byte =
+                |k: usize| (0..8).fold(0u8, |b, j| b | u8::from(i.bit((8 * k + j) as u64)) << j);
+            let mut bytes: Vec<u8> = (0..length).map(byte).collect();
+            if &*order == "big" {
+                bytes.reverse();
+            }
+            Obj::Bytes(bytes.into())
+        }
+    })
+}
+
+/// `x >= 0` as `man * 2**exp`.
+fn parts_of_float(x: f64) -> (u64, i32) {
+    let bits = x.to_bits();
+    let exp = (bits >> 52 & 0x7ff) as i32;
+    let man = bits & ((1 << 52) - 1);
+    match exp {
+        0 => (man, -1074),
+        _ => (man | 1 << 52, exp - 1075),
+    }
+}
+
+/// `x.hex()`
+fn float_hex(x: f64) -> String {
+    let sign = if x.is_sign_negative() && !x.is_nan() {
+        "-"
+    } else {
+        ""
+    };
+    if !x.is_finite() {
+        return format!("{sign}{}", if x.is_nan() { "nan" } else { "inf" });
+    }
+    if x == 0.0 {
+        return format!("{sign}0x0.0p+0");
+    }
+    let (man, exp) = parts_of_float(x.abs());
+    let whole = man >> 52;
+    format!(
+        "{sign}0x{whole}.{:013x}p{:+}",
+        man & ((1 << 52) - 1),
+        exp + 52
+    )
+}
+
 pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::List(l) if LIST.contains(&name) => Ok(list_method(l, name, args)),
@@ -796,6 +925,9 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
         Obj::Str(s) if STR.contains(&name) => Ok(str_method(s, name, args)),
         Obj::Set(v) if SET.contains(&name) => Ok(set_method(v, name, args)),
         Obj::Tuple(t) if TUPLE.contains(&name) => Ok(sequence_method(t, name, &args)),
+        Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) if has_number_method(o, name) => {
+            number_method(o, name, args)
+        }
         Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
         Obj::Iter(it) if matches!(name, "send" | "throw") && args.pos.len() == 1 => {
             let how = match (name, &args.pos[0]) {
@@ -836,7 +968,7 @@ fn place(i: &Obj, len: usize) -> usize {
     let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
     match i {
         Some(i) if (0..len as i64).contains(&i) => i as usize,
-        _ => raise(ErrorKind::IndexError, "index out of range"),
+        _ => raise(ErrorKind::IndexError, "list index out of range"),
     }
 }
 
@@ -1428,7 +1560,29 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
     }
 }
 
-/// `s.format(*args, **kwargs)`, for fields that are a number or a name.
+/// What `.name` and `[key]` behind the name of a field give.
+fn field_of(mut v: Obj, mut path: &str, whole: &str) -> Obj {
+    while !path.is_empty() {
+        if let Some(rest) = path.strip_prefix('.') {
+            let end = rest.find(['.', '[']).unwrap_or(rest.len());
+            v = members::attribute(&v, &rest[..end]);
+            path = &rest[end..];
+        } else {
+            let Some((key, rest)) = path[1..].split_once(']') else {
+                raise(ErrorKind::ValueError, "expected '}' before end of string");
+            };
+            if !path.starts_with('[') || key.is_empty() {
+                not_ported(format!("the field {whole} in str.format()"));
+            }
+            let key = key.parse().map_or_else(|_| Obj::str(key), Obj::Int);
+            v = eval::subscript(&v, &key);
+            path = rest;
+        }
+    }
+    v
+}
+
+/// `s.format(*args, **kwargs)`.
 fn format(s: &str, args: &Args) -> Obj {
     let mut out = String::new();
     let mut next = 0;
@@ -1440,19 +1594,29 @@ fn format(s: &str, args: &Args) -> Obj {
                 out.push(c);
             }
             '{' => {
-                let field: String = chars.by_ref().take_while(|c| *c != '}').collect();
+                // (the format can have fields itself)
+                let mut depth = 1;
+                let field: String = (chars.by_ref())
+                    .take_while(|c| {
+                        depth += i32::from(*c == '{') - i32::from(*c == '}');
+                        depth > 0
+                    })
+                    .collect();
+                if depth > 0 {
+                    raise(ErrorKind::ValueError, "expected '}' before end of string");
+                }
                 let (field, spec) = field.split_once(':').unwrap_or((&field, ""));
                 let (field, conversion) = match field.split_once('!') {
                     Some((f, c)) => (f, c.chars().next()),
                     None => (field, None),
                 };
+                let whole = field;
+                let (field, inner) = field.split_at(field.find(['.', '[']).unwrap_or(field.len()));
                 let v = if field.is_empty() {
                     next += 1;
                     args.pos.get(next - 1).cloned()
                 } else if let Ok(i) = field.parse::<usize>() {
                     args.pos.get(i).cloned()
-                } else if field.contains(['.', '[']) {
-                    not_ported("a field of this kind in str.format()");
                 } else {
                     let found = args.kw.iter().find(|(k, _)| k == field);
                     match found {
@@ -1463,7 +1627,20 @@ fn format(s: &str, args: &Args) -> Obj {
                 let Some(v) = v else {
                     raise(ErrorKind::IndexError, "Replacement index out of range");
                 };
-                out += &format_value(&v, conversion, spec);
+                let v = field_of(v, inner, whole);
+                let spec = match spec.contains('{') {
+                    false => spec.to_string(),
+                    true => {
+                        let mut names = args.clone();
+                        names.pos.drain(..next.min(names.pos.len()));
+                        next += spec.matches("{}").count() + spec.matches("{:").count();
+                        match format(spec, &names) {
+                            Obj::Str(s) => s.to_string(),
+                            _ => unreachable!("a text"),
+                        }
+                    }
+                };
+                out += &format_value(&v, conversion, &spec);
             }
             '}' => raise(
                 ErrorKind::ValueError,
