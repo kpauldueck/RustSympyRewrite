@@ -231,12 +231,31 @@ pub(super) const METHODS: &[&str] = &[
     "issuperset",
     "powerset",
     "symmetric_difference",
+    "to_mpi",
     "union",
 ];
 
 /// `e.name(*args)` for a set `e`.
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
+        "to_mpi" if e.is_cls(C::Interval) => {
+            let [prec] = args.bind(["prec"], 0);
+            let prec = match &prec {
+                None => 53,
+                Some(p) => super::eval::index(p)
+                    .and_then(|p| p.as_i64())
+                    .unwrap_or_else(|| not_ported("to_mpi with this precision")),
+            };
+            let mpmath = |name: &str, args: Vec<Obj>| {
+                let f = super::modules::import_from("mpmath", name);
+                super::eval::call(&f, args, vec![])
+            };
+            let end = |x: Expr| match crate::evalf::eval_evalf(&x, prec) {
+                Some(v) => mpmath("mpf", vec![expr(v)]),
+                None => not_ported("to_mpi of an interval with this end"),
+            };
+            return mpmath("mpi", vec![end(sets::start(e)), end(sets::end(e))]);
+        }
         "as_relational" => {
             args.no_more_keywords();
             return expr(sets::as_relational(e, &args.sympify()));

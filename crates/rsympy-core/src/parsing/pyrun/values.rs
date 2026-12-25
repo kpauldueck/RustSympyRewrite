@@ -219,7 +219,7 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut eval::Args) -> Option<Ob
     Some(wrap(class, target, &v))
 }
 
-fn operator(name: &str) -> Option<Kind> {
+pub(super) fn operator(name: &str) -> Option<Kind> {
     Some(match name {
         "add" => Kind::Add,
         "sub" => Kind::Sub,

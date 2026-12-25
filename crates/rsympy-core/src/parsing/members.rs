@@ -95,6 +95,27 @@ pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
         && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
 }
 
+/// `cls.__mro__`, `cls.mro()`, `cls.__bases__` and `cls.__base__` of a class
+/// in the table.
+pub(super) fn line_of(path: &str, name: &str) -> Option<Obj> {
+    let class = row(path)?;
+    let object = |r: Row| dispatch::object(r.0, true);
+    let bases = || {
+        // (the classes of the MRO that no other one before them has)
+        let known = |r: &Row| {
+            let others = mro(class).skip(1).filter(|o| o.0 != r.0);
+            !others.into_iter().any(|o| mro(o).any(|b| b.0 == r.0))
+        };
+        mro(class).skip(1).filter(known).map(object)
+    };
+    Some(match name {
+        "__mro__" => Obj::tuple(mro(class).map(object).collect()),
+        "mro" => Obj::list(mro(class).map(object).collect()),
+        "__bases__" => Obj::tuple(bases().collect()),
+        _ => bases().next().unwrap_or(Obj::None),
+    })
+}
+
 /// Whether the class of the object, if it is known, has a `__hash__`.
 pub(super) fn hashable(o: &Obj) -> bool {
     let class = match o {

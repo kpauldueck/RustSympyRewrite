@@ -20,6 +20,7 @@ pub(crate) mod glue;
 mod itertools;
 pub(crate) mod library;
 pub(super) mod matrices;
+pub(in crate::parsing) mod metaclass;
 pub(in crate::parsing) mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
@@ -165,6 +166,9 @@ pub enum PyObj {
     Property(Obj, [Obj; 2]),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
+    /// `super().name` of an object of a class derived from one of SymPy's,
+    /// where the method is SymPy's.
+    Inherited(Obj, String),
     /// A decorator of SymPy, or what it returned.
     Native(Native),
     Closure(Closure),
@@ -401,7 +405,7 @@ impl PyObj {
             PyObj::Static(_) => "staticmethod",
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(..) => "property",
-            PyObj::Bound(..) => "method",
+            PyObj::Bound(..) | PyObj::Inherited(..) => "method",
             PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
         .to_string()
@@ -1005,6 +1009,18 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
+    /// The class whose body defines the running function.
+    fn enclosing_class(&self) -> Option<Rc<classes::PyClass>> {
+        let mut at = self.outer.clone();
+        while let Some(s) = at {
+            if s.kind == ScopeKind::Class {
+                return s.class.borrow().clone();
+            }
+            at = s.outer.clone();
+        }
+        None
+    }
+
     fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<String>>) -> Rc<Scope> {
         Rc::new(Scope {
             kind,
@@ -1122,7 +1138,9 @@ impl Scope {
         if function(self) && self.locals.iter().any(|l| l == name) {
             raise(
                 ErrorKind::UnboundLocalError,
-                format!("local variable '{name}' is not associated with a value"),
+                format!(
+                    "cannot access local variable '{name}' where it is not associated with a value"
+                ),
             );
         }
         let mut at = self.outer.clone();
@@ -1134,9 +1152,20 @@ impl Scope {
                     return v;
                 }
                 if function(&s) && s.locals.iter().any(|l| l == name) {
+                    // (a list comprehension is a part of its function)
+                    if inlined {
+                        raise(
+                            ErrorKind::UnboundLocalError,
+                            format!(
+                                "cannot access local variable '{name}' where it is not associated with a value"
+                            ),
+                        );
+                    }
                     raise(
                         ErrorKind::NameError,
-                        format!("free variable '{name}' is not associated with a value"),
+                        format!(
+                            "cannot access free variable '{name}' where it is not associated with a value in enclosing scope"
+                        ),
                     );
                 }
             }
@@ -1145,6 +1174,11 @@ impl Scope {
         }
         match namespace::builtin(name) {
             Some(e) => Obj::from_entry(e),
+            None if name == "__class__"
+                && let Some(c) = self.enclosing_class() =>
+            {
+                classes::object(&c)
+            }
             None => raise(
                 ErrorKind::NameError,
                 format!("name '{name}' is not defined"),
@@ -1594,13 +1628,23 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
         }
         None => {
             if let Some((k, _)) = kw.first() {
-                type_error(format!(
-                    "{}() got an unexpected keyword argument '{k}'",
-                    f.qualified_name()
-                ));
+                let known = p.names[p.positional_only..].iter().chain(&p.keyword);
+                crate::parsing::signatures::unexpected_keyword(
+                    &f.qualified_name(),
+                    k,
+                    known.map(String::as_str),
+                );
             }
         }
     }
+}
+
+/// `a, b = v` where `v` has no items.
+fn not_unpacked(v: &Obj) -> ! {
+    type_error(format!(
+        "cannot unpack non-iterable {} object",
+        type_name(v)
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -2385,24 +2429,33 @@ impl Code {
                 }
             }
             Kind::Match => {
-                let subject = self.eval(&node.child("subject"));
-                for case in node.children("cases") {
-                    let case = case.borrow();
-                    let mut found = vec![];
-                    if !self.matches(&case.child("pattern"), &subject, &mut found) {
-                        continue;
-                    }
-                    for (name, v) in found {
-                        self.assign_name(&name, v);
-                    }
-                    if (case.get("guard").node()).is_none_or(|guard| self.eval(guard).truthy()) {
-                        return self.block_of(case.get("body"));
-                    }
+                if let Some(case) = self.matching_case(&node) {
+                    return self.block_of(case.borrow().get("body"));
                 }
             }
             k => not_ported(format!("{} in a Python function", k.name())),
         }
         Flow::Next
+    }
+
+    /// The case of a `match` statement whose body runs.
+    fn matching_case(&mut self, node: &ast::Node) -> Option<N> {
+        let subject = self.eval(&node.child("subject"));
+        for case in node.children("cases") {
+            let mut found = vec![];
+            let of_case = case.borrow();
+            if !self.matches(&of_case.child("pattern"), &subject, &mut found) {
+                continue;
+            }
+            for (name, v) in found {
+                self.assign_name(&name, v);
+            }
+            let guard = of_case.get("guard");
+            if (guard.node()).is_none_or(|guard| self.eval(guard).truthy()) {
+                return Some(case.clone());
+            }
+        }
+        None
     }
 
     /// Binds what `def` or `class` made, after its decorators.
@@ -2456,6 +2509,13 @@ impl Code {
             Kind::Name => self.assign_name(node.at(0, "id").str().expect("Name.id"), v),
             Kind::Tuple | Kind::List => {
                 let targets = node.children("elts");
+                if let Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None = v {
+                    not_unpacked(&v);
+                }
+                if matches!(&v, Obj::Expr(e) if e.is_Symbol() || e.is_Number() || e.is_Add() || e.is_Mul() || e.is_Pow())
+                {
+                    not_unpacked(&v);
+                }
                 let star = targets.iter().position(|t| ast::kind(t) == Kind::Starred);
                 let mut values = if matches!(v, Obj::Iter(_)) && star.is_none() {
                     // (one more than there are targets shows that there are)
@@ -2465,9 +2525,17 @@ impl Code {
                 };
                 let few = values.len() < targets.len() - usize::from(star.is_some());
                 if few || star.is_none() && values.len() > targets.len() {
+                    let wanted = targets.len() - usize::from(star.is_some());
+                    let least = if star.is_some() { "at least " } else { "" };
                     raise(
                         ErrorKind::ValueError,
-                        "the numbers of values and of names to unpack them to differ",
+                        match few {
+                            true => format!(
+                                "not enough values to unpack (expected {least}{wanted}, got {})",
+                                values.len()
+                            ),
+                            false => format!("too many values to unpack (expected {wanted})"),
+                        },
                     );
                 }
                 if let Some(at) = star {

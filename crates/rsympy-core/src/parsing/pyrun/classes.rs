@@ -27,7 +27,7 @@ use crate::relational::CmpOp;
 
 use super::predicates;
 use super::{Code, Flow, Function, Native, PyObj, Scope, ScopeKind};
-use super::{class_nodes, derived, library, matrices, multidispatch, values};
+use super::{class_nodes, derived, library, matrices, metaclass, multidispatch, values};
 use crate::parsing::printers;
 
 /// A class made by a `class` statement.
@@ -42,6 +42,10 @@ pub struct PyClass {
     outer: Rc<Scope>,
     /// Whether its metaclass is `Singleton`, itself or by inheritance.
     singleton: bool,
+    /// Its class, if that is one of Python code and not `type`.
+    pub(super) meta: Option<Rc<PyClass>>,
+    /// Whether its metaclass was given as `ABCMeta`.
+    pub(super) abstract_: bool,
     path: OnceCell<&'static str>,
     /// Its `__mro__` behind itself.
     inherited: OnceCell<Vec<Obj>>,
@@ -67,6 +71,28 @@ pub(crate) fn singleton(name: &str) -> Option<Obj> {
 }
 
 impl PyClass {
+    pub(super) fn new(
+        name: &str,
+        bases: Vec<Obj>,
+        attributes: Vec<(String, Obj)>,
+        outer: Option<Rc<Scope>>,
+        meta: Option<Rc<PyClass>>,
+        abstract_: bool,
+    ) -> PyClass {
+        PyClass {
+            name: name.to_string(),
+            bases,
+            attributes: RefCell::new(attributes),
+            source: None,
+            outer: outer.unwrap_or_else(|| Scope::module(vec![])),
+            singleton: false,
+            meta,
+            abstract_,
+            path: OnceCell::new(),
+            inherited: OnceCell::new(),
+        }
+    }
+
     /// Its name with a module, for the tables of classes.
     pub(in crate::parsing) fn path(&self) -> &'static str {
         (self.path).get_or_init(|| crate::py::intern(&format!("test.{}", self.name)))
@@ -182,16 +208,8 @@ pub fn class(source: &str, names: Vec<(String, Obj)>) -> Rc<PyClass> {
 
 /// `type(name, bases, attributes)`.
 pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) -> Obj {
-    Obj::Run(Rc::new(PyObj::Class(Rc::new(PyClass {
-        name: name.to_string(),
-        bases,
-        attributes: RefCell::new(attributes),
-        source: None,
-        outer: Scope::module(vec![]),
-        singleton: false,
-        path: OnceCell::new(),
-        inherited: OnceCell::new(),
-    }))))
+    let made = PyClass::new(name, bases, attributes, None, None, false);
+    Obj::Run(Rc::new(PyObj::Class(Rc::new(made))))
 }
 
 /// `Generic[T]` or `A[T]` with a generic class `A`, as one of the bases of a
@@ -221,6 +239,8 @@ fn generic_base(code: &mut Code, b: &N) -> Option<(Obj, Obj)> {
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
     let mut singleton = false;
+    let (mut meta, mut abstract_) = (None, false);
+    let mut maker = None;
     let mut keywords = Vec::new();
     for k in node.children("keywords") {
         let k = k.borrow();
@@ -228,7 +248,13 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             (Some("metaclass"), Obj::Entry(e)) if e.target == "sympy.core.singleton.Singleton" => {
                 singleton = true;
             }
-            (Some("metaclass") | None, _) => not_ported("a class with a metaclass"),
+            (Some("metaclass"), v @ Obj::Lambda(_)) => maker = Some(v),
+            (Some("metaclass"), v) => (meta, abstract_) = metaclass::named(&v),
+            (None, Obj::Dict(d)) => keywords.extend(d.borrow().iter().map(|(k, v)| match k {
+                Obj::Str(k) => (k.to_string(), v.clone()),
+                _ => type_error("keywords must be strings"),
+            })),
+            (None, _) => not_ported("a class with these keywords"),
             (Some(name), v) => keywords.push((name.to_string(), v)),
         }
     }
@@ -292,6 +318,22 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     {
         attributes.insert(0, ("__doc__".to_string(), Obj::str(&text)));
     }
+    if let Some(maker) = maker {
+        let names = attributes.into_iter().map(|(k, v)| (Obj::str(&k), v));
+        let name = node.get("name").str().expect("a name");
+        let args = vec![
+            Obj::str(name),
+            Obj::tuple(bases),
+            Obj::dict(names.collect()),
+        ];
+        return eval::call(&maker, args, keywords);
+    }
+    if let Some(meta) = metaclass::winner(meta, &bases) {
+        let name = node.get("name").str().expect("a name");
+        return metaclass::define(&meta, name, bases, attributes, keywords, &code.0, |made| {
+            *scope.class.borrow_mut() = Some(made.clone())
+        });
+    }
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,
@@ -299,13 +341,41 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         source,
         outer: code.0.clone(),
         singleton,
+        meta: None,
+        abstract_,
         path: OnceCell::new(),
         inherited: OnceCell::new(),
     });
+    *scope.class.borrow_mut() = Some(made.clone());
+    finish(&made, keywords)
+}
+
+/// `type(name, bases, attributes)`, as code calls it.
+pub(super) fn dynamic(name: &str, bases: &[Obj], attributes: Vec<(String, Obj)>) -> Obj {
+    let ours = |b: &Obj| matches!(b, Obj::Run(p) if p.class().is_some());
+    let plain = |b: &Obj| matches!(b, Obj::Entry(e) if e.kind == NsKind::Type);
+    if !bases.iter().all(|b| ours(b) || plain(b)) {
+        not_ported("type() with these bases");
+    }
+    if let Some(meta) = metaclass::winner(None, bases) {
+        let names = attributes.into_iter().map(|(k, v)| (Obj::str(&k), v));
+        let names = Obj::dict(names.collect());
+        let args = vec![Obj::str(name), Obj::tuple(bases.to_vec()), names];
+        return metaclass::new_class(&object(&meta), args, vec![]);
+    }
+    let Obj::Run(p) = made(name, bases.to_vec(), attributes) else {
+        unreachable!("it makes a class")
+    };
+    finish(p.class().expect("it makes a class"), vec![])
+}
+
+/// What follows once a class has its attributes.
+pub(super) fn finish(made: &Rc<PyClass>, keywords: Vec<(String, Obj)>) -> Obj {
+    let singleton = made.singleton;
     // FunctionClass.__init__
     let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));
     if made.own("eval").is_some_and(|f| !method(&f))
-        && (mro(&made).iter()).any(|b| {
+        && (mro(made).iter()).any(|b| {
             matches!(b, Obj::Entry(e)
                 if e.target == "sympy.core.function.Function" || eval::application_class(b).is_some())
         })
@@ -317,8 +387,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     if singleton {
         SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
     }
-    *scope.class.borrow_mut() = Some(made.clone());
-    let line = mro(&made); // (which can fail)
+    let line = mro(made); // (which can fail)
     // FunctionClass.__init__
     let of_function = |b: &Obj| match b {
         Obj::Entry(e) => {
@@ -336,13 +405,13 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             "eval on Function subclasses should be a class method (defined with @classmethod)",
         );
     }
-    if matrices::is_mixin(&made) {
+    if matrices::is_mixin(made) {
         crate::ctx::warn_deprecated();
     }
-    if is_enum(&made) {
-        make_members(&made);
+    if is_enum(made) {
+        make_members(made);
     }
-    let class = object(&made);
+    let class = object(made);
     let own = made.attributes.borrow().clone();
     for (name, v) in own {
         if let Some(c) = class_of(&v)
@@ -356,7 +425,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         }
     }
     // (what the bases have for the classes derived from them)
-    match find(&made, "__init_subclass__", Some(&made)) {
+    match find(made, "__init_subclass__", Some(made)) {
         Found::Own(f) => {
             let f = match &f {
                 Obj::Run(p) if let PyObj::ClassMethod(f) = &**p => f.clone(),
@@ -752,7 +821,7 @@ pub(crate) fn mro_names(c: &Rc<PyClass>) -> Option<Vec<String>> {
 }
 
 /// What a lookup finds.
-enum Found {
+pub(super) enum Found {
     /// In a class that Python code defines.
     Own(Obj),
     /// In this class of SymPy or Python.
@@ -812,6 +881,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if OBJECT.contains(&name) {
         return true;
+    }
+    if metaclass::is_type(e.target) {
+        return metaclass::type_has(name);
     }
     // (`name` and `value` are kept with each member)
     if matches!(e.target, "builtins.object" | "enum.Enum" | "abc.ABC")
@@ -983,7 +1055,7 @@ fn defines(class: &Obj, name: &str) -> bool {
 }
 
 /// Looks `name` up in the class and its bases, or in those after `after`.
-fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
+pub(super) fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
     let mro = mro(c);
     let start = after.map_or(0, |a| {
         let a = object(a);
@@ -1017,6 +1089,8 @@ pub(crate) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
             _ => None,
         },
         Obj::Printer(p) => p.python.clone(),
+        // (a class with a metaclass)
+        Obj::Run(p) => p.class()?.meta.clone(),
         _ => None,
     }
 }
@@ -1079,7 +1153,7 @@ fn described(v: &Obj, me: &Obj, class: &Obj) -> Option<Obj> {
 }
 
 /// A class attribute as `cls.name` gives it.
-fn unbound(v: Obj, class: &Obj) -> Obj {
+pub(super) fn unbound(v: Obj, class: &Obj) -> Obj {
     if let Some(v) = described(&v, &Obj::None, class) {
         return v;
     }
@@ -1113,7 +1187,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     {
         return Some(if name == "args" { i.base() } else { i.class() });
     }
-    if let Some(c) = class_of(o) {
+    if !matches!(o, Obj::Run(_))
+        && let Some(c) = class_of(o)
+    {
         let set_on_object = || match o {
             Obj::Inst(i) => i.find(name),
             Obj::Printer(p) => printers::instance_attribute(p, name),
@@ -1221,7 +1297,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 _ => not_ported(format!("the attribute {name} of a property")),
             },
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
+            PyObj::Class(c) if let Some(v) = metaclass::attribute(c, name, true) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
+                ("__class__", Found::Outside(_)) => metaclass::class_of_class(c),
                 // (every class has its own, which is None without a docstring)
                 ("__doc__", _) => c.own(name).unwrap_or(Obj::None),
                 (_, Found::Own(v)) => unbound(v, o),
@@ -1235,6 +1313,16 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
+                ("__bases__" | "__base__", _) if c.bases.len() < 2 || name == "__bases__" => {
+                    let bases = match c.bases.is_empty() {
+                        true => vec![dispatch::object("builtins.object", true)],
+                        false => c.bases.clone(),
+                    };
+                    match name {
+                        "__base__" => bases[0].clone(),
+                        _ => Obj::tuple(bases),
+                    }
+                }
                 ("__dict__", _) => Obj::Py(Rc::new(Names(c.clone()))),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
@@ -1256,6 +1344,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                         type_name_of_class(&b)
                     )),
                 },
+                (_, Found::Nothing) if let Some(v) = metaclass::attribute(c, name, false) => v,
                 (_, Found::Nothing) => raise(
                     ErrorKind::AttributeError,
                     format!("type object '{}' has no attribute '{name}'", c.name),
@@ -1263,6 +1352,12 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             },
             PyObj::Super(after, me) => {
                 let (class, is_class) = match me {
+                    Obj::Run(p)
+                        if let Some(c) = p.class()
+                            && let Some(meta) = metaclass::of_super(c, after) =>
+                    {
+                        (Some(meta), false)
+                    }
                     Obj::Run(p) if p.class().is_some() => (p.class().cloned(), true),
                     me => (class_of(me), false),
                 };
@@ -1279,12 +1374,26 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     Found::Own(v) => bound(v, me, &object(&c)),
                     Found::Outside(b)
                         if matches!(name, "__init__" | "__init_subclass__")
+                            || matches!(name, "__str__" | "__repr__")
+                                && super::is_exception(&b)
                             || printers::is_class(&b) =>
                     {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
+                    Found::Outside(b @ Obj::Entry(_)) if metaclass::is_metaclass(&c) => {
+                        let method = Obj::Method(Rc::new((b, name.to_string())));
+                        Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
+                    }
                     Found::Outside(b) if values::value(me).is_some() => values::bound(me, &b, name),
+                    Found::Outside(Obj::Entry(b)) if c.is_basic() && super::nodes::has_node(&c) => {
+                        match super::members::is_property(b.target, name) {
+                            true => super::nodes::inherited(me, name, |e| eval::getattr(e, name)),
+                            false => {
+                                Obj::Run(Rc::new(PyObj::Inherited(me.clone(), name.to_string())))
+                            }
+                        }
+                    }
                     Found::Outside(b) => not_ported(format!(
                         "{}.{name} for an object of a class derived from it",
                         type_name_of_class(&b)
@@ -1418,7 +1527,11 @@ fn is_abstract(v: &Obj) -> bool {
 /// Raises for a class with abstract methods, if its metaclass is `ABCMeta`.
 fn check_abstract(c: &Rc<PyClass>) {
     let all = mro(c);
-    if !(all.iter()).any(|b| matches!(b, Obj::Entry(e) if e.target == "abc.ABC")) {
+    if !(all.iter()).any(|b| match b {
+        Obj::Entry(e) => e.target == "abc.ABC",
+        Obj::Run(p) => p.class().is_some_and(|c| c.abstract_),
+        _ => false,
+    }) {
         return;
     }
     let mut seen: Vec<String> = vec![];
@@ -1700,6 +1813,9 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         _ => return Err(args),
     };
     args.pos.remove(0);
+    if metaclass::is_type(e.target) {
+        return Ok(metaclass::new_class(&class, args.pos, args.kw));
+    }
     if let Some(v) = derived::new(e.target, &class, &mut args) {
         return Ok(v);
     }
@@ -1730,7 +1846,9 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
 
 /// `cls(*args)` and calls of the interpreter's other objects.
 pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
-    if let Some(c) = class_of(f) {
+    if !matches!(f, Obj::Run(_))
+        && let Some(c) = class_of(f)
+    {
         return Ok(match find(&c, "__call__", None) {
             Found::Own(g) => with_self(&g, f, args),
             Found::Outside(_) if predicates::is_predicate(&c) => {
@@ -1759,15 +1877,56 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         _ => return multidispatch::call_object(f, args),
     };
     Ok(match &**p {
-        PyObj::Class(c) => new(c, args),
+        PyObj::Class(c) => match c.meta.as_ref().map(|m| find(m, "__call__", None)) {
+            Some(Found::Own(g)) => with_self(&g, f, args),
+            _ if metaclass::is_metaclass(c) => metaclass::call(c, args),
+            _ => new(c, args),
+        },
+        PyObj::Inherited(me, name) => {
+            let word = name.strip_prefix("__").and_then(|n| n.strip_suffix("__"));
+            let (left, right) = match word {
+                Some(w) => (
+                    values::operator(w),
+                    w.strip_prefix('r').and_then(values::operator),
+                ),
+                None => (None, None),
+            };
+            match (name.as_str(), left, right, args.pos.as_slice()) {
+                ("__str__" | "__repr__", ..) => {
+                    let text = derived::print("sympy.printing.str.StrPrinter", "_sympystr", me);
+                    Obj::str(&text.unwrap_or_else(|| not_ported("super().__str__")))
+                }
+                (_, Some(op), _, [other]) => {
+                    super::nodes::inherited(me, name, |e| eval::binop(op, e, other))
+                }
+                (_, _, Some(op), [other]) => {
+                    super::nodes::inherited(me, name, |e| eval::binop(op, other, e))
+                }
+                _ => super::nodes::inherited(me, name, |e| {
+                    dispatch::method(e, name, args.pos, args.kw)
+                }),
+            }
+        }
         PyObj::Bound(g, me) => match g {
             // object.__init__ and the like
             Obj::Method(m) => match (&m.0, m.1.as_str()) {
+                (b, name)
+                    if class_of(me).is_some_and(|c| metaclass::is_metaclass(&c))
+                        && name != "__init_subclass__" =>
+                {
+                    metaclass::method(b, name, me, args)
+                }
                 (class, "__init__") if super::is_exception(class) => {
                     if let Obj::Inst(i) = me {
                         i.set_base(Obj::tuple(args.pos));
                     }
                     Obj::None
+                }
+                (class, "__str__" | "__repr__")
+                    if super::is_exception(class)
+                        && let Obj::Inst(i) = me =>
+                {
+                    Obj::str(&exception_text(i, &m.1))
                 }
                 (Obj::Entry(e), "__init__")
                     if e.target == "builtins.object" || eval::basic_class(e).is_some() =>
@@ -1818,7 +1977,27 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
     })
 }
 
-fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
+/// `BaseException.__str__` and `__repr__`
+fn exception_text(i: &Instance, name: &str) -> String {
+    use super::methods::text;
+    let args = i.args();
+    match (name, args.as_slice()) {
+        ("__str__", []) => String::new(),
+        ("__str__", [one]) => {
+            let key = |c: &Obj| matches!(c, Obj::Entry(e) if e.target == "builtins.KeyError");
+            let of_key = match i.class() {
+                Obj::Run(p) => p.class().is_some_and(|c| mro(c).iter().any(key)),
+                c => key(&c),
+            };
+            text(one, if of_key { "repr" } else { "str" })
+        }
+        ("__str__", _) => text(&Obj::tuple(args), "str"),
+        (_, [one]) => format!("{}({})", i.class_name(), text(one, "repr")),
+        _ => format!("{}{}", i.class_name(), text(&Obj::tuple(args), "repr")),
+    }
+}
+
+pub(super) fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
     if let Some(v) = multidispatch::call_of(f, me, &args) {
         return v;
     }
@@ -1827,7 +2006,7 @@ fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
 }
 
 /// `cls(*args)`: `__new__`, then `__init__`.
-fn new(c: &Rc<PyClass>, args: Args) -> Obj {
+pub(super) fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     // Color('b'): the member with this value
     if let [value] = args.pos.as_slice()
         && args.kw.is_empty()
@@ -1932,12 +2111,30 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
 pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
     let ours = matches!(class, Obj::Run(p) if p.class().is_some());
     let node = || matches!(o, Obj::Expr(e) if class_nodes::class(e).is_some());
-    (ours || class_of(o).is_some() || node()).then(|| is_instance(o, class))
+    if ours
+        && let Some(m) = class_of(class)
+        && let Found::Own(f) = find(&m, "__instancecheck__", None)
+    {
+        return Some(with_self(&f, class, Args::new(vec![o.clone()], vec![])).truthy());
+    }
+    let of_class = || {
+        matches!(o, Obj::Run(p) if p.class().is_some())
+            && matches!(class, Obj::Entry(e) if metaclass::is_type(e.target))
+    };
+    (ours || class_of(o).is_some() || node() || of_class()).then(|| is_instance(o, class))
 }
 
-fn is_instance(o: &Obj, class: &Obj) -> bool {
+pub(super) fn is_instance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Expr(e) = o {
         return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
+    }
+    if let (Obj::Run(p), Obj::Entry(want)) = (o, class)
+        && let Some(c) = p.class().filter(|c| c.meta.is_none())
+    {
+        return match metaclass::class_of_class(c) {
+            Obj::Entry(e) => e.target == want.target || want.target == "builtins.type",
+            _ => false,
+        };
     }
     match class_of(o) {
         Some(c) => is_subclass(&c, class),
@@ -1971,6 +2168,11 @@ fn source_path(class: &Obj) -> Option<String> {
 
 /// `issubclass(a, b)`.
 pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
+    if let Some(m) = class_of(b)
+        && let Found::Own(f) = find(&m, "__subclasscheck__", None)
+    {
+        return with_self(&f, b, Args::new(vec![a.clone()], vec![])).truthy();
+    }
     if a.is_type() && matches!(b, Obj::Entry(e) if e.target == "builtins.object") {
         return true;
     }
@@ -2071,8 +2273,11 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
         let (Obj::Entry(x), Obj::Entry(want)) = (x, class) else {
             return false;
         };
-        if want.target == "builtins.object" {
+        if want.target == "builtins.object" || x.target == want.target {
             return true;
+        }
+        if metaclass::is_type(x.target) {
+            return want.target == "builtins.type";
         }
         match (eval::basic_class(x), eval::basic_class(want)) {
             (Some(x), Some(_)) => {
@@ -2105,7 +2310,10 @@ pub(in crate::parsing) fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option
             let f = bound(f, o, &object(&c));
             eval::call(&f, args, vec![])
         }
-        Found::Outside(Obj::Entry(e)) if matches!(e.target, "builtins.object" | "enum.Enum") => {
+        Found::Outside(Obj::Entry(e))
+            if matches!(e.target, "builtins.object" | "enum.Enum")
+                || metaclass::is_type(e.target) =>
+        {
             return None;
         }
         Found::Outside(b) if matrices::is_part(&b) => {
@@ -2169,7 +2377,21 @@ pub(super) fn operator_name(op: Kind) -> &'static str {
 /// `a op b` where one is an object of Python code's class.
 pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
-        return None;
+        // (nodes of objects whose classes have operators of their own)
+        let own = |o: &Obj, side: &str| match o {
+            Obj::Expr(e) if e.python().is_some() => {
+                let name = format!("__{side}{}__", operator_name(op));
+                super::nodes::has_own(e, &name)
+                    .then(|| super::nodes::object(e))
+                    .flatten()
+            }
+            _ => None,
+        };
+        let (x, y) = (own(a, ""), own(b, "r"));
+        if x.is_none() && y.is_none() {
+            return None;
+        }
+        return binop(op, x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
     }
     if op == Kind::Pow
         && let Some(v) = derived::power_operand(a, b)
@@ -2235,6 +2457,10 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
         && let base @ (Obj::Dict(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_)) = i.base()
     {
         return Some(base);
+    }
+    // (the converters of `Fraction` and `Decimal`)
+    if super::library::standard_number(o).is_some() {
+        return Some(Obj::Expr(eval::sympify_expr(o)));
     }
     ["__float__", "__index__", "__int__"]
         .into_iter()
@@ -2418,7 +2644,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     } else if let Some(a) = compared(b, a) {
         return Some(eval::py_eq(&a, b));
     }
-    Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
+    Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)) || same_class(a, b))
 }
 
 /// `a == b` for a `Basic` (or a class) and an object that knows nothing of
@@ -2479,10 +2705,11 @@ pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
             return Some(v);
         }
     } else if let Some(a) = foreign_operand(b, a) {
-        return Some(eval::order(op, &a, b));
+        return Some(eval::order(op.reflected(), b, &a));
     }
     type_error(format!(
-        "'{op:?}' not supported between instances of '{}' and '{}'",
+        "'{}' not supported between instances of '{}' and '{}'",
+        op.symbol(),
         type_name(a),
         type_name(b)
     ))
@@ -2601,6 +2828,15 @@ pub(super) fn plain_format(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| !matches!(find(&c, "__format__", None), Found::Own(_)))
 }
 
+/// `o.args` of an object of a class that Python code derived from `Basic`.
+pub(in crate::parsing) fn basic_args(o: &Obj) -> Option<Vec<Obj>> {
+    let c = class_of(o)?;
+    (matches!(o, Obj::Inst(_)) && c.is_basic()).then(|| match eval::getattr(o, "args") {
+        Obj::Tuple(t) => t.to_vec(),
+        _ => not_ported("args that are no tuple"),
+    })
+}
+
 /// Whether the class of an object of Python code has None for `__hash__`,
 /// as it does if it defines `__eq__` only.
 pub(in crate::parsing) fn unhashable(o: &Obj) -> bool {
@@ -2646,6 +2882,9 @@ pub(crate) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
     };
     if let Some(v) = methods.iter().find_map(|m| special(o, m, vec![])) {
         return Some(v);
+    }
+    if matches!(o, Obj::Run(_)) && matches!(name, "str" | "repr" | "hash") {
+        return None;
     }
     match name {
         "str" | "repr" | "hash" => {

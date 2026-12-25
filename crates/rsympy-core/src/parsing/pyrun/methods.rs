@@ -77,7 +77,9 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             Obj::Str(_) | Obj::Int(_) | Obj::Float(_) | Obj::Expr(_) | Obj::None => text(o, "str"),
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
             Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
-            o if classes::plain_format(o) => text(o, "str"),
+            o if classes::plain_format(o) || crate::parsing::core::views::is_view(o) => {
+                text(o, "str")
+            }
             // (where a function is in memory is not the same twice)
             Obj::Lambda(f) => format!("<function {} at 0x7f0000000000>", f.name),
             o => not_ported(format!("format() of a {}", type_name(o))),
@@ -238,6 +240,17 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         {
             dispatch::method(o, "__round__", digits.to_vec(), vec![])
         }
+        ("type", [Obj::Run(p)]) if plain && let Some(c) = p.class() => {
+            super::metaclass::class_of_class(c)
+        }
+        ("type", [Obj::Str(name), Obj::Tuple(bases), Obj::Dict(d)]) if plain => {
+            let named = |(k, v): &(Obj, Obj)| match k {
+                Obj::Str(k) => (k.to_string(), v.clone()),
+                _ => not_ported("type() with attributes whose names are no text"),
+            };
+            let attributes = d.borrow().iter().map(named).collect();
+            classes::dynamic(name, bases, attributes)
+        }
         ("ascii", [o]) if plain => {
             let mut out = String::new();
             for c in text(o, "repr").chars() {
@@ -376,6 +389,23 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let sign = if i.is_negative() { "-" } else { "" };
             Obj::str(&format!("{sign}{prefix}{digits}"))
         }
+        ("divmod", [a, b]) if plain && matches!((a, b), (Obj::Bool(_), _) | (_, Obj::Bool(_))) => {
+            let number = |o: &Obj| match o {
+                Obj::Bool(b) => int(usize::from(*b)),
+                o => o.clone(),
+            };
+            let f = dispatch::object("builtins.divmod", true);
+            eval::call(&f, vec![number(a), number(b)], vec![])
+        }
+        ("round", [Obj::Bool(b), rest @ ..]) if plain && rest.len() < 2 => {
+            let mut pos = vec![int(usize::from(*b))];
+            pos.extend(rest.iter().cloned());
+            eval::call(&dispatch::object("builtins.round", true), pos, vec![])
+        }
+        ("ord", [Obj::Str(s)]) if plain && s.chars().count() != 1 => type_error(format!(
+            "ord() expected a character, but string of length {} found",
+            s.chars().count()
+        )),
         ("ord", [Obj::Str(s)]) if plain && s.chars().count() == 1 => {
             int(s.chars().next().expect("one") as usize)
         }
@@ -432,9 +462,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         ("next", [Obj::Iter(it), default]) if plain => it.next().unwrap_or(default.clone()),
-        ("reversed", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Str(_))])
-            if plain =>
-        {
+        ("reversed", [Obj::Set(_) | Obj::FrozenSet(_)]) if plain => type_error(format!(
+            "'{}' object is not reversible",
+            type_name(&args.pos[0])
+        )),
+        (
+            "reversed",
+            [
+                o @ (Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::PyRange(..)
+                | Obj::Str(_)
+                | Obj::Dict(_)
+                | Obj::Bytes(_)),
+            ],
+        ) if plain => iterator(items(o).collect::<Vec<_>>().into_iter().rev()),
+        ("reversed", [o]) if plain && crate::parsing::core::views::is_view(o) => {
             iterator(items(o).collect::<Vec<_>>().into_iter().rev())
         }
         ("range", [_] | [_, _] | [_, _, _]) if plain => {
@@ -506,7 +549,15 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Inst(i) if i.is("collections.defaultdict") => {
                     i.base().as_dict().borrow().to_vec()
                 }
-                Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_) => items(o)
+                Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) => {
+                    type_error(format!("'{}' object is not iterable", type_name(o)))
+                }
+                Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::Iter(_)
+                | Obj::Set(_)
+                | Obj::FrozenSet(_)
+                | Obj::Str(_) => items(o)
                     .map(|p| match <[Obj; 2]>::try_from(dispatch::iterate(&p)) {
                         Ok([k, v]) => (k, v),
                         Err(_) => raise(
@@ -649,19 +700,8 @@ fn identity(o: &Obj) -> Option<i64> {
         Obj::Dict(v) => Rc::as_ptr(v) as usize as i64,
         Obj::Matrix(v) => Rc::as_ptr(v) as *const u8 as usize as i64,
         Obj::Inst(v) => Rc::as_ptr(v) as usize as i64,
-        // (equal ones are one object, as the caches of SymPy have it)
-        Obj::Expr(e) if e.is_Symbol() || e.is_Integer() => {
-            thread_local! {
-                static ONE: RefCell<Vec<crate::Expr>> = const { RefCell::new(Vec::new()) };
-            }
-            ONE.with_borrow_mut(|all| match all.iter().find(|x| *x == e) {
-                Some(x) => x.address() as i64,
-                None => {
-                    all.push(e.clone());
-                    e.address() as i64
-                }
-            })
-        }
+        // (SymPy keeps one of each)
+        Obj::Expr(e) if e.is_Symbol() || e.is_Integer() => (e.hash_value() >> 4) as i64,
         Obj::Expr(e) => e.address() as i64,
         _ => return None,
     })
@@ -685,7 +725,7 @@ fn hash_of_ratio(p: &Int, q: &Int) -> Obj {
     Obj::Int(if h == Int::from(-1) { Int::from(-2) } else { h })
 }
 
-fn hash(o: &Obj) -> Obj {
+pub(super) fn hash(o: &Obj) -> Obj {
     match o {
         Obj::Int(i) => hash_of_ratio(i, &Int::from(1)),
         Obj::Bool(b) => int(usize::from(*b)),
@@ -795,12 +835,54 @@ fn number(name: &str, args: Args) -> Result<Obj, Args> {
             ),
         },
         ("int", Obj::Str(s)) => int_of_text(s),
-        ("float", Obj::Str(s)) if s.is_ascii() && !s.contains('_') => {
+        ("float", Obj::Str(s)) => {
+            let t = crate::parsing::pyrepr::strip(s);
+            if !t.is_ascii() && t.chars().any(|c| !c.is_ascii() && c.is_numeric()) {
+                not_ported("float() of a str with other digits");
+            }
+            // (an underscore between two digits means nothing)
+            let b = t.as_bytes();
+            let digit = |i: Option<usize>| i.and_then(|i| b.get(i)).is_some_and(u8::is_ascii_digit);
+            let right = |i: usize| b[i] != b'_' || digit(i.checked_sub(1)) && digit(Some(i + 1));
+            let plain = match (0..b.len()).all(right) {
+                true => t.replace('_', ""),
+                false => String::new(),
+            };
             // (Rust reads the same decimals, "inf" and "nan", but no blanks)
-            match s.trim().parse() {
+            match plain.parse() {
                 Ok(x) => Obj::Float(x),
                 Err(_) => raise(ErrorKind::ValueError, "could not convert string to float"),
             }
+        }
+        (
+            "int" | "float",
+            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_)),
+        ) => type_error(format!(
+            "{name}() argument must be a string or a real number, not '{}'",
+            type_name(o)
+        )),
+        ("str" | "repr", Obj::Slice(s)) => {
+            let part = |o: &Obj| text(o, "repr");
+            Obj::str(&format!(
+                "slice({}, {}, {})",
+                part(&s.0),
+                part(&s.1),
+                part(&s.2)
+            ))
+        }
+        ("str" | "repr", o @ (Obj::Set(v) | Obj::FrozenSet(v)))
+            if let Some(v) = match v.len() {
+                0 | 1 => Some(v.to_vec()),
+                _ => dispatch::known_set_order(&v.to_vec()),
+            } =>
+        {
+            let items: Vec<String> = v.iter().map(|x| text(x, "repr")).collect();
+            Obj::str(&match (o, items.as_slice()) {
+                (Obj::Set(_), []) => "set()".to_string(),
+                (Obj::Set(_), v) => format!("{{{}}}", v.join(", ")),
+                (_, []) => "frozenset()".to_string(),
+                (_, v) => format!("frozenset({{{}}})", v.join(", ")),
+            })
         }
         ("str", Obj::Str(s)) => Obj::str(s),
         ("repr", Obj::Str(s)) => Obj::str(&crate::py::repr_str(s)),
@@ -891,6 +973,8 @@ const STR: &[&str] = &[
     "expandtabs",
     "translate",
     "maketrans",
+    "istitle",
+    "isprintable",
 ];
 const TUPLE: &[&str] = &["index", "count"];
 const SET: &[&str] = &[
@@ -1167,14 +1251,15 @@ fn sequence_method(v: &[Obj], name: &str, args: &Args) -> Obj {
 }
 
 /// The place an index means, of `len`.
-fn place(i: &Obj, len: usize) -> usize {
+fn place(i: &Obj, len: usize, what: &str) -> usize {
     let Some(i) = eval::index(i) else {
         type_error("indices must be integers or slices")
     };
     let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
     match i {
         Some(i) if (0..len as i64).contains(&i) => i as usize,
-        _ => raise(ErrorKind::IndexError, "list index out of range"),
+        _ if what == "pop" && len == 0 => raise(ErrorKind::IndexError, "pop from empty list"),
+        _ => raise(ErrorKind::IndexError, format!("{what} index out of range")),
     }
 }
 
@@ -1214,8 +1299,8 @@ fn list_method(l: &Rc<RefCell<Vec<Obj>>>, name: &str, mut args: Args) -> Obj {
         ("pop", rest @ ([] | [_])) => {
             let len = l.borrow().len();
             let at = match rest {
-                [i] => place(i, len),
-                _ => place(&Obj::Int(Int::from(-1)), len),
+                [i] => place(i, len, "pop"),
+                _ => place(&Obj::Int(Int::from(-1)), len, "pop"),
             };
             return l.borrow_mut().remove(at);
         }
@@ -1240,9 +1325,7 @@ pub(super) fn dict_method(
     match (name, args.pos.as_slice()) {
         ("get", [k]) => find(k).map_or(Obj::None, |i| d.borrow()[i].1.clone()),
         ("get", [k, default]) => find(k).map_or(default.clone(), |i| d.borrow()[i].1.clone()),
-        ("keys" | "values" | "items", []) => {
-            crate::parsing::core::views::of_pairs(name, d.borrow().iter())
-        }
+        ("keys" | "values" | "items", []) => crate::parsing::core::views::of_dict(name, d),
         ("popitem", []) => match d.borrow_mut().pop_last() {
             Some((k, v)) => Obj::tuple(vec![k, v]),
             None => raise(ErrorKind::KeyError, "popitem(): dictionary is empty"),
@@ -1322,7 +1405,7 @@ pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
             }
         }
         Obj::List(l) => {
-            let at = place(index, l.borrow().len());
+            let at = place(index, l.borrow().len(), "list assignment");
             l.borrow_mut()[at] = v;
         }
         Obj::Dict(d) => put(d, index, v),
@@ -1349,7 +1432,7 @@ pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
             });
         }
         Obj::List(l) => {
-            let at = place(index, l.borrow().len());
+            let at = place(index, l.borrow().len(), "list assignment");
             l.borrow_mut().remove(at);
         }
         Obj::Dict(d) => {
@@ -1370,11 +1453,39 @@ pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
 
 /// The methods that make a new set. (One that changes a set is not ported:
 /// [`Obj::Set`] cannot be changed.)
+/// The items that `v.name(items)` asks for their hash: these methods stop
+/// as soon as they know the answer.
+fn looked_at(v: &PySet, name: &str, mut items: Vec<Obj>) -> Vec<Obj> {
+    let has = |x: &Obj| !matches!(x, Obj::List(_) | Obj::Dict(_) | Obj::Set(_)) && v.has(x);
+    let last = match name {
+        "isdisjoint" => items.iter().position(has),
+        "issuperset" => items.iter().position(|x| !has(x)),
+        "intersection" | "intersection_update" => {
+            let mut found: Vec<Obj> = vec![];
+            items.iter().position(|x| {
+                if has(x) && !found.iter().any(|y| eval::py_eq(x, y)) {
+                    found.push(x.clone());
+                }
+                !found.is_empty() && found.len() == v.len()
+            })
+        }
+        _ => None,
+    };
+    if let Some(i) = last {
+        items.truncate(i + 1);
+    }
+    items
+}
+
 fn set_method(v: &PySet, name: &str, args: Args) -> Obj {
     args.no_more_keywords();
     let one = || match args.pos.as_slice() {
         [x] => {
-            eval::check_hashable(x);
+            let x = match name {
+                "add" => std::borrow::Cow::Borrowed(x),
+                _ => eval::as_key(x),
+            };
+            eval::check_hashable(&x);
             x
         }
         all => type_error(format!(
@@ -1384,16 +1495,16 @@ fn set_method(v: &PySet, name: &str, args: Args) -> Obj {
     };
     match name {
         "add" => {
-            v.add(one().clone());
+            v.add(one().into_owned());
             return Obj::None;
         }
         "discard" => {
-            v.discard(one());
+            v.discard(&one());
             return Obj::None;
         }
         "remove" => {
-            if !v.discard(one()) {
-                raise(ErrorKind::KeyError, text(one(), "repr"));
+            if !v.discard(&one()) {
+                raise(ErrorKind::KeyError, text(&args.pos[0], "repr"));
             }
             return Obj::None;
         }
@@ -1422,7 +1533,7 @@ fn set_method(v: &PySet, name: &str, args: Args) -> Obj {
     let others: Vec<PySet> = (args.pos.iter())
         .map(|o| match o {
             Obj::Set(w) | Obj::FrozenSet(w) => w.clone(),
-            o => match eval::new_set(dispatch::iterate(o)) {
+            o => match eval::new_set(looked_at(v, name, dispatch::iterate(o))) {
                 Obj::Set(w) => w,
                 _ => unreachable!("a set"),
             },
@@ -1582,6 +1693,43 @@ fn bytes_method(b: &[u8], name: &str, args: Args) -> Obj {
     }
 }
 
+/// Whether the letters of `s` are of scripts where Rust and Python have the
+/// same rules for upper and lower case: a letter of one case has one of the
+/// other (but `'ß'`).
+fn simple(s: &str) -> bool {
+    s.is_ascii()
+        || s.chars().all(|c| {
+            c.is_ascii()
+                || matches!(c, 'À'..='ń' | 'Ņ'..='ň' | 'Ŋ'..='ž' | 'Α'..='Ρ' | 'Σ'..='Ϋ')
+                    && c != 'İ'
+                    && c != 'ı'
+                || matches!(c, 'ά'..='ί' | 'α'..='ρ' | 'σ'..='ώ' | 'Ѐ'..='ҁ')
+        })
+}
+
+fn is_cased(c: char) -> bool {
+    c.is_uppercase() || c.is_lowercase()
+}
+
+/// `s.splitlines(keep)`
+fn lines(s: &str, keep: bool) -> Vec<&str> {
+    let ends = |c: char| matches!(c, '\n'..='\r' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}');
+    let mut lines = vec![];
+    let mut rest = s;
+    while let Some(at) = rest.find(ends) {
+        let end = match &rest[at..] {
+            t if t.starts_with("\r\n") => at + 2,
+            t => at + t.chars().next().map_or(0, char::len_utf8),
+        };
+        lines.push(&rest[..if keep { end } else { at }]);
+        rest = &rest[end..];
+    }
+    if !rest.is_empty() {
+        lines.push(rest);
+    }
+    lines
+}
+
 fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
     if name == "format" {
         return format(s, &args);
@@ -1601,23 +1749,25 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             let parts: Vec<Rc<str>> = dispatch::iterate(o).iter().map(str_arg).collect();
             Obj::str(&parts.join(&**s))
         }
-        ("swapcase", []) if s.is_ascii() => {
-            let swapped = s.chars().map(|c| {
-                if c.is_ascii_uppercase() {
-                    c.to_ascii_lowercase()
-                } else {
-                    c.to_ascii_uppercase()
+        ("swapcase", []) if simple(s) => {
+            let mut out = String::new();
+            for c in s.chars() {
+                match c.is_uppercase() {
+                    true => out.extend(c.to_lowercase()),
+                    false => out.extend(c.to_uppercase()),
                 }
-            });
-            Obj::str(&swapped.collect::<String>())
+            }
+            Obj::str(&out)
         }
-        ("casefold", []) if s.is_ascii() => Obj::str(&s.to_ascii_lowercase()),
+        ("casefold", []) if simple(s) => Obj::str(&s.to_lowercase().replace('ß', "ss")),
+        ("isprintable", []) => Obj::Bool(s.chars().all(crate::parsing::pyrepr::isprintable)),
         ("isascii", []) => Obj::Bool(s.is_ascii()),
-        ("isidentifier", []) if s.is_ascii() => {
-            let word = s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
-            Obj::Bool(word && s.bytes().next().is_some_and(|b| !b.is_ascii_digit()))
+        ("isidentifier", []) => {
+            let mut c = s.chars();
+            let first = c.next().is_some_and(crate::parsing::pyrepr::is_xid_start);
+            Obj::Bool(first && c.all(crate::parsing::pyrepr::is_xid_continue))
         }
-        ("isdecimal" | "isnumeric", []) if s.is_ascii() => {
+        ("isdecimal" | "isnumeric", []) if simple(s) => {
             Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
         }
         ("removeprefix", [t]) => {
@@ -1717,7 +1867,7 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             })
         }
         ("split", []) => strs(s.split(whitespace).filter(|t| !t.is_empty()).collect()),
-        ("split", [sep]) => match &*str_arg(sep) {
+        ("split", [sep]) if !matches!(sep, Obj::None) => match &*str_arg(sep) {
             "" => raise(ErrorKind::ValueError, "empty separator"),
             sep => strs(s.split(sep).collect()),
         },
@@ -1741,17 +1891,55 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
                 v
             })
         }
-        ("rsplit", []) => strs(s.split(whitespace).filter(|t| !t.is_empty()).collect()),
+        ("split" | "rsplit", [Obj::None]) | ("rsplit", []) => {
+            strs(s.split(whitespace).filter(|t| !t.is_empty()).collect())
+        }
+        ("split" | "rsplit", [Obj::None, max]) => {
+            let max = eval::index(max).unwrap_or_else(|| type_error("an integer is needed"));
+            let max = max.as_usize().unwrap_or(usize::MAX);
+            let mut rest = s.trim_matches(whitespace);
+            // (the blanks at the far end stay when `max` ends it)
+            let (near, far) = match name {
+                "split" => (s.trim_start_matches(whitespace), true),
+                _ => (s.trim_end_matches(whitespace), false),
+            };
+            let mut parts = vec![];
+            while parts.len() < max && !rest.is_empty() {
+                let cut = match far {
+                    true => rest.split_once(whitespace),
+                    false => rest.rsplit_once(whitespace).map(|(a, b)| (b, a)),
+                };
+                let Some((part, more)) = cut else {
+                    parts.push(rest);
+                    rest = "";
+                    break;
+                };
+                parts.push(part);
+                rest = more.trim_matches(whitespace);
+            }
+            if !rest.is_empty() {
+                // (`rest` is a part of `near`, up to its end)
+                let at = rest.as_ptr() as usize - near.as_ptr() as usize;
+                parts.push(match far {
+                    true => &near[at..],
+                    false => &near[..at + rest.len()],
+                });
+            }
+            if !far {
+                parts.reverse();
+            }
+            strs(parts)
+        }
         ("rsplit", [sep]) if !str_arg(sep).is_empty() => strs(s.split(&*str_arg(sep)).collect()),
         ("upper", []) => Obj::str(&s.to_uppercase()),
         ("lower", []) => Obj::str(&s.to_lowercase()),
-        ("isdigit", []) if s.is_ascii() => {
-            Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        ("isdigit", []) => {
+            Obj::Bool(!s.is_empty() && s.chars().all(crate::parsing::pyrepr::isdigit))
         }
-        ("isalpha", []) if s.is_ascii() => {
-            Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic()))
+        ("isalpha", []) if simple(s) => {
+            Obj::Bool(!s.is_empty() && s.chars().all(char::is_alphabetic))
         }
-        ("find" | "index" | "rfind" | "rindex", [t, more @ ..]) if more.len() <= 2 => {
+        ("find" | "index" | "rfind" | "rindex" | "count", [t, more @ ..]) if more.len() <= 2 => {
             // (where each character begins)
             let at: Vec<usize> = s.char_indices().map(|(i, _)| i).chain([s.len()]).collect();
             let size = at.len() - 1;
@@ -1780,6 +1968,13 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             let end = place(more.get(1), size).min(size);
             let t = str_arg(t);
             let part = (start <= end).then(|| &s[at[start]..at[end]]);
+            if name == "count" {
+                return int(match part {
+                    Some(p) if t.is_empty() => p.chars().count() + 1,
+                    Some(p) => p.matches(&*t).count(),
+                    None => 0,
+                });
+            }
             let found = part.and_then(|p| match name {
                 "find" | "index" => p.find(&*t),
                 _ => p.rfind(&*t),
@@ -1793,33 +1988,39 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             }
         }
         ("maketrans", _) => make_translation(&args.pos),
-        ("capitalize", []) if s.is_ascii() => {
-            let mut t = s.to_ascii_lowercase();
-            if let Some(first) = t.get_mut(..1) {
-                first.make_ascii_uppercase();
-            }
-            Obj::str(&t)
-        }
-        ("title", []) if s.is_ascii() => {
+        ("capitalize" | "title", []) if simple(s) => {
             let mut inside = false;
-            let title = s.chars().map(|c| {
-                let new = if inside {
-                    c.to_ascii_lowercase()
-                } else {
-                    c.to_ascii_uppercase()
-                };
-                inside = c.is_ascii_alphabetic();
-                new
-            });
-            Obj::str(&title.collect::<String>())
+            let mut out = String::new();
+            for c in s.chars() {
+                match c {
+                    c if inside => out.extend(c.to_lowercase()),
+                    'ß' => out += "Ss",
+                    c => out.extend(c.to_uppercase()),
+                }
+                inside = name == "capitalize" || is_cased(c);
+            }
+            Obj::str(&out)
         }
-        ("islower" | "isupper", []) if s.is_ascii() => {
-            let has = |test: fn(&u8) -> bool| s.as_bytes().iter().any(test);
-            let (lower, upper) = (has(u8::is_ascii_lowercase), has(u8::is_ascii_uppercase));
+        ("istitle", []) if simple(s) => {
+            // (an upper case letter begins each word, and nothing else)
+            let (mut inside, mut any, mut right) = (false, false, true);
+            for c in s.chars() {
+                right &= !(c.is_uppercase() && inside || c.is_lowercase() && !inside);
+                inside = is_cased(c);
+                any |= inside;
+            }
+            Obj::Bool(right && any)
+        }
+        ("islower" | "isupper", []) if simple(s) => {
+            let (lower, upper) = (
+                s.chars().any(char::is_lowercase),
+                s.chars().any(char::is_uppercase),
+            );
             Obj::Bool(lower != upper && lower == (name == "islower"))
         }
-        ("isalnum", []) if s.is_ascii() => {
-            Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+        ("isalnum", []) if simple(s) => {
+            let is = |c: char| c.is_alphabetic() || c.is_ascii_digit();
+            Obj::Bool(!s.is_empty() && s.chars().all(is))
         }
         ("isspace", []) => Obj::Bool(!s.is_empty() && s.chars().all(whitespace)),
         ("ljust" | "rjust" | "center", [width, fill @ ..]) if fill.len() <= 1 => {
@@ -1858,18 +2059,9 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             let sign = usize::from(s.starts_with(['+', '-']));
             Obj::str(&format!("{}{}{}", &s[..sign], "0".repeat(more), &s[sign..]))
         }
-        ("splitlines", [])
-            if s.is_ascii()
-                && !s.contains(['\r', '\u{b}', '\u{c}', '\u{1c}', '\u{1d}', '\u{1e}']) =>
-        {
-            strs(s.lines().collect())
-        }
-        ("splitlines", [keep])
-            if keep.truthy()
-                && s.is_ascii()
-                && !s.contains(['\r', '\u{b}', '\u{c}', '\u{1c}', '\u{1d}', '\u{1e}']) =>
-        {
-            strs(s.split_inclusive('\n').collect())
+        ("splitlines", keep @ ([] | [_])) => {
+            let keep = keep.first().is_some_and(Obj::truthy);
+            strs(lines(s, keep))
         }
         ("partition", [sep]) => {
             let sep = str_arg(sep);
@@ -1882,7 +2074,6 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             };
             Obj::tuple(vec![Obj::str(a), Obj::str(b), Obj::str(c)])
         }
-        ("count", [t]) if !str_arg(t).is_empty() => int(s.matches(&*str_arg(t)).count()),
         _ => not_ported(format!("str.{name}() with these arguments")),
     }
 }
