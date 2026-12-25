@@ -160,6 +160,10 @@ impl super::ext::PyObject for ModuleDict {
             return Some(false);
         };
         let there = super::modules::member(&self.0, name).is_some();
+        // (all names of numpy and scipy are known)
+        if super::numpy::lacks(&self.0, name) {
+            return Some(false);
+        }
         // (the table of the names is not complete)
         Some(there || not_ported(format!("whether the module {} has {name}", self.0)))
     }

@@ -526,7 +526,14 @@ pub(crate) fn matrix_zeros(m: i64, n: i64, options: &Options) -> Obj {
 /// `matrix[i, j] = value`.
 pub(crate) fn set_item(matrix: &Obj, i: i64, j: i64, value: Expr) {
     let at = Obj::tuple(vec![Obj::Int(i.into()), Obj::Int(j.into())]);
-    crate::parsing::protocol::setitem(matrix, &at, Obj::Expr(value));
+    if crate::parsing::scipy::is_sparse(matrix) {
+        // (`float(value)`)
+        let float = dispatch::object("builtins.float", true);
+        let value = dispatch::call(&float, vec![Obj::Expr(value)], vec![]);
+        dispatch::set_subscript(matrix, &at, &value);
+    } else {
+        crate::parsing::protocol::setitem(matrix, &at, Obj::Expr(value));
+    }
 }
 
 /// `Matrix(rows)`.

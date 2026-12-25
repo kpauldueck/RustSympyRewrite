@@ -425,5 +425,17 @@ pub(super) fn star(module: &str) -> Vec<&'static str> {
 /// `m.name` for a module object.
 pub(super) fn attribute(module: &str, name: &str) -> Obj {
     // (what the table leaves out is there in SymPy)
-    member(module, name).unwrap_or_else(|| not_ported(format!("{module}.{name}")))
+    member(module, name).unwrap_or_else(|| {
+        if super::numpy::on() && super::numpy::lacks(module, name) {
+            let word = match module {
+                "scipy" | "scipy.sparse" => "Module",
+                _ => "module",
+            };
+            raise(
+                ErrorKind::AttributeError,
+                format!("{word} '{module}' has no attribute '{name}'"),
+            );
+        }
+        not_ported(format!("{module}.{name}"))
+    })
 }

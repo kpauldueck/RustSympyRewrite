@@ -439,10 +439,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "repeat" | "take" => {
             let [a, other, axis] = args.bind(["a", "repeats", "axis"], 2);
             let [a, other] = required([a, other]);
-            if axis.is_some_and(|a| !matches!(a, Obj::None)) {
+            let a = asarray(&a, None);
+            if a.ndim() != 1 && axis.is_some_and(|a| !matches!(a, Obj::None)) {
                 not_ported(format!("numpy.{name} along an axis"));
             }
-            let a = asarray(&a, None).ravel();
+            let a = a.ravel();
             let at = if name == "take" {
                 asarray(&other, None)
             } else {

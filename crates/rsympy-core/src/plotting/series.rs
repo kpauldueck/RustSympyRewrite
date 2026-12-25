@@ -1839,7 +1839,12 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> Vec<Obj>
 fn line_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") && !is(s, "only_integers") {
         let ends = ["start", "end"].map(|e| to_complex(&s.attr(e)).0);
-        return adaptive_sampling(s, &[s.attr("expr")], ends, s.attr("modules"));
+        return arrays(adaptive_sampling(
+            s,
+            &[s.attr("expr")],
+            ends,
+            s.attr("modules"),
+        ));
     }
     let (axes, results) = evaluate(s);
     let result = results[0].complex();
@@ -1859,11 +1864,22 @@ fn line_points(s: &V) -> Vec<Obj> {
     vec![axes[0].obj(), y.obj()]
 }
 
+/// `[np.array(t) for t in points]`; without numpy they stay lists.
+fn arrays(points: Vec<Obj>) -> Vec<Obj> {
+    if !crate::parsing::numpy::on() {
+        return points;
+    }
+    points
+        .into_iter()
+        .map(|t| crate::parsing::numpy::array(&t))
+        .collect()
+}
+
 /// `ParametricLineBaseSeries._get_data_helper()`.
 fn parametric_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") {
         let ends = ["start", "end"].map(|e| to_float(&s.attr(e)));
-        return adaptive_sampling(s, &s.attr("expr").items(), ends, none());
+        return arrays(adaptive_sampling(s, &s.attr("expr").items(), ends, none()));
     }
     let (axes, results) = evaluate(s);
     let mut coords: Vec<Obj> = results.iter().map(|r| r.real_or_nan().obj()).collect();

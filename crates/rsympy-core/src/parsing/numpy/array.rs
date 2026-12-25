@@ -308,7 +308,14 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
             let python =
                 |o: &Obj| item::numpy_number(o).map_or_else(|| o.clone(), |(_, x)| item::python(x));
             let ours = item::numpy_number(a).or_else(|| item::numpy_number(b));
-            return ours.map(|_| eval::binop(op, &python(a), &python(b)));
+            let (a, b) = (python(a), python(b));
+            return ours.map(|_| {
+                if name.contains("equal") || matches!(name, "less" | "greater") {
+                    eval::compare_op(op, &a, &b)
+                } else {
+                    eval::binop(op, &a, &b)
+                }
+            });
         }
         // two numbers; one of numpy's next to a SymPy object is Python's
         let numbers = item::number(a).is_some() && item::number(b).is_some();
@@ -622,8 +629,10 @@ pub(super) const ATTRIBUTES: [&str; 13] = [
     "__array_priority__",
 ];
 
-pub(super) fn has(name: &str) -> bool {
-    METHODS.contains(&name) || ATTRIBUTES.contains(&name)
+pub(super) fn has(name: &str, is_matrix: bool) -> bool {
+    METHODS.contains(&name)
+        || ATTRIBUTES.contains(&name)
+        || is_matrix && matches!(name, "getA" | "getA1")
 }
 
 /// An attribute of an array or a number of numpy's.
@@ -656,6 +665,8 @@ pub(super) fn attribute(nd: &Nd, is_matrix: bool, name: &str) -> Option<Obj> {
 pub(super) fn method(nd: &Nd, is_matrix: bool, name: &str, mut args: Args) -> Obj {
     let again = |r: Nd| if is_matrix { matrix(&r) } else { to_obj(r) };
     match name {
+        "getA" if is_matrix => object(nd.clone()),
+        "getA1" if is_matrix => object(nd.ravel()),
         "tolist" => tolist(nd),
         "item" => {
             if args.pos.is_empty() {
@@ -905,10 +916,15 @@ impl PyObject for Array {
         if name == "__class__" {
             return Some(dispatch::object(self.class(), true));
         }
-        if !has(name) {
+        if !has(name, self.matrix) {
+            let class = if self.matrix {
+                "matrix"
+            } else {
+                "numpy.ndarray"
+            };
             raise(
                 ErrorKind::AttributeError,
-                format!("'numpy.ndarray' object has no attribute '{name}'"),
+                format!("'{class}' object has no attribute '{name}'"),
             );
         }
         attribute(&self.nd(), self.matrix, name)

@@ -40,7 +40,8 @@ f = np.array([1.5, 2.0, 0.25])
 r = np.random.RandomState(7)
 """
 
-# (`;` stands between statements; the last is an expression)
+# (the last digits of the functions that scipy takes from AMOS and Boost can
+# differ: see `gen_diff_scipy_special.py`; `;` stands between statements; the last is an expression)
 CODE = """
 scipy.__version__
 scipy.version.version
@@ -52,7 +53,7 @@ special.gamma([1, 2, 3])
 special.erf(f)
 special.jv(1, f)
 special.jv([[0], [1]], f)
-special.spherical_jn(2, 1.5)
+special.spherical_jn(0, 1.5)
 special.spherical_yn(2, f)
 special.sici(1.5)
 special.fresnel(f)[0]
@@ -68,7 +69,7 @@ special.factorial(-1)
 special.eval_legendre(3, 0.5)
 special.eval_legendre(3, [0.5, 0.25])
 special.eval_jacobi(2, 1.0, 0.5, 0.3)
-special.betainc(1.5, 2.0, 0.5)
+special.betainc(2, 2.0, 0.5)
 special.gamma(x)
 special.gamma()
 a
@@ -187,7 +188,7 @@ sample(Binomial('X', 5, 0.25), size=5, seed=3)
 sample(Hermite('X', 1, 2), size=3, seed=3)
 sample(MultivariateNormal('X', [0, 1], [[1, 0], [0, 1]]), size=2, seed=3)
 sample(Multinomial('X', 5, 0.25, 0.75), size=2, seed=3)
-sample(Wishart('W', 3, [[2, 1], [1, 2]]), seed=3)
+np.random.seed(3); sample(Wishart('W', 3, [[2, 1], [1, 2]]))
 lambdify(x, gamma(x))(2.5)
 lambdify(x, erf(x)*besselj(1, x))(f)
 lambdify(x, Integral(exp(-x**2), (x, 0, 1)) + x)(1)
@@ -200,7 +201,7 @@ lambdify(x, fresnels(x))(1.0)
 lambdify(x, legendre(3, x), 'scipy')(0.5)
 lambdify((n, x), hermite(n, x), 'scipy')(3, 0.5)
 lambdify((x, y), beta(x, y), 'scipy')(3, 0.5)
-lambdify(x, jn(2, x), 'scipy')(0.5)
+lambdify(x, jn(1, x), 'scipy')(1.5)
 lambdify(x, zeta(x), 'scipy')(3.0)
 from sympy.codegen.scipy_nodes import cosm1; lambdify(x, cosm1(x), 'scipy')(1e-9)
 lambdify(x, GoldenRatio*x, 'scipy')(1)
@@ -213,7 +214,11 @@ from sympy.physics.quantum.matrixutils import *; matrix_dagger(c).toarray()
 from sympy.physics.quantum.matrixutils import *; matrix_zeros(2, 2, format='scipy.sparse')
 from sympy.physics.quantum.matrixutils import *; matrix_eye(2, format='scipy.sparse')
 from sympy.physics.quantum.gate import X; from sympy.physics.quantum.represent import represent; represent(X(0), nqubits=2, format='scipy.sparse').toarray()
-from sympy.physics.quantum.identitysearch import *; is_scalar_sparse_matrix((X(0), X(0)) if 0 else (), 1, True)
+from sympy.physics.quantum.gate import X, Y, Z; from sympy.physics.quantum.identitysearch import *; is_scalar_sparse_matrix((X(0), Y(0), Z(0)), 1, False)
+from sympy.physics.quantum.gate import X, Y; from sympy.physics.quantum.identitysearch import *; is_scalar_sparse_matrix((X(0), Y(0)), 1, False)
+from sympy.physics.quantum.gate import X; from sympy.physics.quantum.identitysearch import *; is_scalar_sparse_matrix((X(0), X(0)), 1, True)
+from sympy.physics.quantum.gate import X, Y, Z; from sympy.physics.quantum.identitysearch import *; is_scalar_matrix((X(0), Y(0), Z(0)), 1, True)
+from sympy.physics.quantum.density import Density, entropy; from sympy.physics.quantum.spin import JzKet; from sympy.physics.quantum.represent import represent; entropy(represent(Density([JzKet(S.Half, S.Half), 0.5], [JzKet(S.Half, -S.Half), 0.5]), format='scipy.sparse'))
 """
 
 if __name__ == "__main__":

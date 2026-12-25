@@ -78,9 +78,7 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
             Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => text(o, "str"),
             o if classes::plain_format(o) => text(o, "str"),
-            o if crate::parsing::numpy::class_of(o).is_some_and(|c| c.starts_with("numpy.dtype")) => {
-                text(o, "str")
-            }
+            o if crate::parsing::numpy::class_of(o).is_some() => text(o, "str"),
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
         Some('s') => text(o, "str"),
@@ -1104,6 +1102,10 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
             number_method(o, name, args)
         }
         Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
+        Obj::Iter(_) if name == "__iter__" && args.pos.is_empty() => Ok(o.clone()),
+        Obj::Iter(it) if name == "__next__" && args.pos.is_empty() => Ok(it
+            .next()
+            .unwrap_or_else(|| raise(ErrorKind::StopIteration, ""))),
         Obj::Iter(it) if name == "close" && args.pos.is_empty() && !it.builtin => {
             match crate::error::catch(|| it.resume(Resume::Close)) {
                 Ok(Some(Some(_))) => {

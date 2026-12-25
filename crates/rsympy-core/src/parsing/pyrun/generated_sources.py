@@ -2920,6 +2920,41 @@ def entropy(density):
         return -np.sum(eigvals * np.log(eigvals))
     else:
         raise ValueError('numpy.ndarray, scipy.sparse or SymPy matrix expected')
+#: sympy.physics.quantum.identitysearch#packages
+from sympy.core.mul import Mul as Mul
+from sympy.physics.quantum.represent import represent as represent
+from sympy.external import import_module
+np = import_module('numpy')
+scipy = import_module('scipy', import_kwargs={'fromlist': ['sparse']})
+def is_scalar_sparse_matrix(circuit, nqubits, identity_only, eps=1e-11):
+    if not np or not scipy:
+        pass
+    matrix = represent(Mul(*circuit), nqubits=nqubits, format='scipy.sparse')
+    if isinstance(matrix, int):
+        return matrix == 1 if identity_only else True
+    else:
+        dense_matrix = matrix.todense().getA()
+        bool_real = np.logical_and(dense_matrix.real > -eps, dense_matrix.real < eps)
+        bool_imag = np.logical_and(dense_matrix.imag > -eps, dense_matrix.imag < eps)
+        corrected_real = np.where(bool_real, 0.0, dense_matrix.real)
+        corrected_imag = np.where(bool_imag, 0.0, dense_matrix.imag)
+        corrected_imag = corrected_imag * complex(1j)
+        corrected_dense = corrected_real + corrected_imag
+        row_indices = corrected_dense.nonzero()[0]
+        col_indices = corrected_dense.nonzero()[1]
+        bool_indices = row_indices == col_indices
+        is_diagonal = bool_indices.all()
+        first_element = corrected_dense[0][0]
+        if first_element == 0.0 + 0j:
+            return False
+        trace_of_corrected = (corrected_dense / first_element).trace()
+        expected_trace = pow(2, nqubits)
+        has_correct_trace = trace_of_corrected == expected_trace
+        real_is_one = abs(first_element.real - 1.0) < eps
+        imag_is_zero = abs(first_element.imag) < eps
+        is_one = real_is_one and imag_is_zero
+        is_identity = is_one if identity_only else True
+        return bool(is_diagonal and has_correct_trace and is_identity)
 #: sympy.physics.quantum.matrixutils
 from sympy.core.expr import Expr as Expr
 from sympy.physics.quantum.matrixutils import I

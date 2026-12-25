@@ -1281,10 +1281,12 @@ pub(crate) fn given(expr: &Expr, condition: Option<&Expr>, kwargs: &Kwargs) -> G
 }
 
 /// `Expectation(..).doit(**kwargs)` and `Probability(..).doit(**kwargs)`
-/// with `kwargs['numsamples'] = None`.
+/// with a `kwargs['numsamples']`, `None` if there is none.
 fn with_numsamples(kwargs: &Kwargs) -> Kwargs {
     let mut kwargs = kwargs.clone();
-    kwargs.set("numsamples", HintValue::None);
+    if kwargs.get("numsamples").is_none() {
+        kwargs.set("numsamples", HintValue::None);
+    }
     kwargs
 }
 

@@ -276,10 +276,19 @@ fn embedded_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     Ok(dispatch::call(&f, pos, args.kw))
 }
 
-fn no_sampling(numsamples: &Option<Obj>, what: &str) {
-    if numsamples.as_ref().is_some_and(Obj::truthy) {
-        not_ported(format!("sampling: {what}"));
-    }
+/// `sampling_E`, `sampling_P` or `sampling_density` of `pos`, with these
+/// keywords.
+pub(super) fn sampling(
+    name: &str,
+    pos: Vec<Obj>,
+    numsamples: Obj,
+    kw: &[(String, HintValue)],
+) -> Obj {
+    let kw = kw.iter().map(|(k, v)| (k.clone(), v.to_obj()));
+    let kw = [("numsamples".to_string(), numsamples)]
+        .into_iter()
+        .chain(kw);
+    sampled(Args::new(pos, kw.collect()), name)
 }
 
 // ---------------------------------------------------------------------------
@@ -484,7 +493,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                 }
             }
             "expectation" => {
-                let ([e, c, numsamples, evaluate], kw) = bind_kwargs(
+                let ([e, c, numsamples, evaluate], mut kw) = bind_kwargs(
                     &mut args,
                     ["expr", "condition", "numsamples", "evaluate"],
                     1,
@@ -499,18 +508,24 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                 if !rv::is_random(x) {
                     return Ok(e);
                 }
-                no_sampling(&numsamples, "E");
                 let c = condition(c);
+                if let Some(n) = numsamples.filter(Obj::truthy) {
+                    let n = HintValue::from_obj(&n);
+                    kw.set("numsamples", n.unwrap_or_else(|| not_ported("numsamples")));
+                }
                 let v = rv::expectation(x, c.as_ref(), flag(evaluate, true), &kw);
                 moment_answer(v, x, c.as_ref(), &kw)
             }
             "probability" => {
-                let ([cond, c, numsamples, evaluate], kw) = bind_kwargs(
+                let ([cond, c, numsamples, evaluate], mut kw) = bind_kwargs(
                     &mut args,
                     ["condition", "given_condition", "numsamples", "evaluate"],
                     1,
                 );
-                no_sampling(&numsamples, "P");
+                if let Some(n) = numsamples.filter(Obj::truthy) {
+                    let n = HintValue::from_obj(&n);
+                    kw.set("numsamples", n.unwrap_or_else(|| not_ported("numsamples")));
+                }
                 let cond = sympify_strict(&cond.expect("required"));
                 let c = condition(c);
                 expr(rv::probability(
@@ -526,7 +541,10 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     ["expr", "condition", "evaluate", "numsamples"],
                     1,
                 );
-                no_sampling(&numsamples, "density");
+                if let Some(n) = numsamples.filter(Obj::truthy) {
+                    let pos = vec![e.expect("required"), c.unwrap_or(Obj::None)];
+                    return Ok(sampling("sampling_density", pos, n, &kw.0));
+                }
                 let e = sympify_strict(&e.expect("required"));
                 let c = condition(c);
                 density_answer(&e, rv::density(&e, c.as_ref(), flag(evaluate, true), &kw))

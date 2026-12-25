@@ -1,9 +1,10 @@
-//! Python code that uses numpy, with `rsympy-numpy` behind it: replays
-//! `oracle/diff/numpy_code.json` (see `oracle/gen_diff_numpy_code.py`).
+//! Python code that uses numpy and scipy, with `rsympy-numpy` and
+//! `rsympy-scipy` behind it: replays `oracle/diff/numpy_code.json` and
+//! `scipy_code.json` (see the `oracle/gen_diff_*_code.py`).
 
 use rsympy::core::error::SympyError;
-use rsympy::core::parsing::numpy;
 use rsympy::core::parsing::pyrun::Session;
+use rsympy::core::parsing::{numpy, scipy};
 use serde_json::Value;
 
 fn strings(v: &Value) -> Vec<&str> {
@@ -12,9 +13,9 @@ fn strings(v: &Value) -> Vec<&str> {
 }
 
 /// What `print(repr(last))` writes after the other statements.
-fn shown(before: &[&str], code: &[&str]) -> Result<String, SympyError> {
+fn shown(install: fn(bool), before: &[&str], code: &[&str]) -> Result<String, SympyError> {
     rsympy::core::ctx::reset();
-    numpy::install(true);
+    install(true);
     let mut session = Session::default();
     let (last, first) = code.split_last().expect("an expression");
     for statement in before.iter().chain(first) {
@@ -27,11 +28,17 @@ fn shown(before: &[&str], code: &[&str]) -> Result<String, SympyError> {
 
 #[test]
 fn code_with_numpy_prints_what_python_prints() {
+    replay("numpy_code.json", numpy::install);
+}
+
+#[test]
+fn code_with_scipy_prints_what_python_prints() {
+    replay("scipy_code.json", scipy::install);
+}
+
+fn replay(file: &str, install: fn(bool)) {
     rsympy::install();
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../oracle/diff/numpy_code.json"
-    );
+    let path = format!("{}/../../oracle/diff/{file}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).expect("the vectors");
     let vectors: Value = serde_json::from_str(&text).expect("JSON");
     let before = strings(&vectors["before"]);
@@ -39,13 +46,14 @@ fn code_with_numpy_prints_what_python_prints() {
     let cases = vectors["code"].as_array().expect("a list");
     for case in cases {
         let code = strings(&case[0]);
-        let difference = match (&case[1], shown(&before, &code)) {
+        let difference = match (&case[1], shown(install, &before, &code)) {
             (Value::String(want), Ok(got)) if *want == got => continue,
             (Value::Object(want), Err(e)) if want["error"] == e.kind.python_name() => continue,
             (want, got) => format!("{}\n  want {want}\n  got  {got:?}", code.join("; ")),
         };
         wrong.push(difference);
     }
+    scipy::install(false);
     numpy::install(false);
     assert!(
         wrong.is_empty(),

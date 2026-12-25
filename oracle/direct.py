@@ -2,7 +2,7 @@
 
     python oracle/direct.py [--show] [--update] [sympy.core ...]
     python oracle/direct.py --explain sympy.core.tests.test_add.test_add ...
-    python oracle/direct.py --numpy ...
+    python oracle/direct.py --packages ...
 
 `./ci.sh suite` replays what SymPy's tests did when they were recorded, call by
 call. This gives rsympy the source of a test file instead, statement by
@@ -16,9 +16,10 @@ says (`--update` raises its numbers). `--show` prints for all tests that do not
 pass the first statement that does not go through; `--explain` does so for the
 tests that are named.
 
-With `--numpy`, rsympy has its numpy (`rsympy-numpy`), which is absent
-otherwise, and only the files that could use it run; their baseline is
-`direct_numpy_baseline.json`.
+With `--packages`, rsympy has its numpy and scipy (`rsympy-numpy`,
+`rsympy-scipy`), which are absent otherwise, and only the files that could use
+them run; their baseline is `direct_packages_baseline.json`. (`--numpy`: only
+numpy, without a baseline.)
 """
 
 import ast
@@ -33,9 +34,9 @@ import os
 import pathlib
 import sys
 
-NUMPY = "--numpy" in sys.argv
-if NUMPY:  # (before SymPy looks for it; `ci.sh` installs it there)
-    sys.path.append(str(pathlib.Path(__file__).with_name(".numpy")))
+PACKAGES = ["numpy"] if "--numpy" in sys.argv else ["numpy", "scipy"] if "--packages" in sys.argv else []
+for package in PACKAGES:  # (before SymPy looks for it; `ci.sh` installs it there)
+    sys.path.append(str(pathlib.Path(__file__).with_name(f".{package}")))
 
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
@@ -44,7 +45,7 @@ import sympy
 # (seconds for one statement; a busy machine needs them)
 os.environ.setdefault("RSYMPY_ASK_LIMIT", "60")
 
-BASELINE = pathlib.Path(__file__).with_name("direct_numpy_baseline.json" if NUMPY else "direct_baseline.json")
+BASELINE = pathlib.Path(__file__).with_name("direct_packages_baseline.json" if PACKAGES else "direct_baseline.json")
 
 ROOT = pathlib.Path(sympy.__file__).parent
 # (these do not run in SymPy's own run either, or are expected to fail)
@@ -106,7 +107,7 @@ def runs(path):
 
 def sessions(path):
     """`(name, statements, how many come before the test)` for each test of this file."""
-    if NUMPY and not any(word in path.read_text() for word in ("numpy", "scipy", "lambdify")):
+    if PACKAGES and not any(word in path.read_text() for word in ("numpy", "scipy", "lambdify")):
         return []
     if not runs(path):
         return []
@@ -165,7 +166,7 @@ def main(args):
              if module_of(p).startswith(asked) or any(n.startswith(module_of(p) + ".") for n in names)]
     with multiprocessing.Pool(fuzz.JOBS) as pool:
         made = [s for part in pool.map(sessions, files, chunksize=1) for s in part if s[0].startswith(asked)]
-    first = [["orders", "any"]] + [["packages", "numpy"]] * NUMPY
+    first = [["orders", "any"]] + [["packages", p] for p in PACKAGES]
     parts = [made[i::fuzz.JOBS] for i in range(fuzz.JOBS)]
     with multiprocessing.pool.ThreadPool(fuzz.JOBS) as pool:
         answers = pool.map(lambda p: fuzz.ask_rsympy([[*first, *(["run", c] for c in s)] for _, s, _ in p]), parts)
@@ -185,7 +186,7 @@ def main(args):
     kinds = [k for k, _ in total.most_common()]
     for area, c in [*sorted(count.items()), ("all", total)]:
         print(f"{area:18}", "  ".join(f"{k} {c[k]}" for k in kinds if c[k]))
-    if names != ["sympy"]:
+    if names != ["sympy"] or "--numpy" in options:
         return
     baseline = json.loads(BASELINE.read_text())
     if "--update" in options:

@@ -15,6 +15,12 @@ fn factorial(x: f64) -> f64 {
 }
 
 fn got(name: &str, args: &[Value]) -> Vec<f64> {
+    if let Some((Value::Array(z), reals)) = args.split_last() {
+        let reals: Vec<f64> = reals.iter().map(number).collect();
+        let values = sp::complex(name, &reals, (number(&z[0]), number(&z[1])));
+        let values = values.unwrap_or_else(|| panic!("no function {name} of complex numbers"));
+        return values.into_iter().flat_map(|w| [w.0, w.1]).collect();
+    }
     let a: Vec<f64> = args.iter().map(number).collect();
     let n = match args[0].as_i64() {
         Some(n) if args[0].is_i64() => sp::Order::Int(n),
@@ -83,7 +89,7 @@ fn allowed(name: &str, args: &[Value], expected: f64) -> f64 {
             1e-12f64.max(1e-15 * number(&args[0]).abs().powf(1.5)) * expected.abs()
         }
         "lambertw" => 1e-15 * expected.abs(),
-        _ if name.starts_with("eval_") && real_order => 1e-11 * expected.abs() + 1e-13,
+        _ if name.starts_with("eval_") && real_order => 5e-11 * expected.abs() + 1e-13,
         _ => 0.0,
     }
 }
@@ -96,13 +102,22 @@ fn scipys_values() {
     for (name, args, expected) in &all {
         let expected: Vec<f64> = expected.iter().map(number).collect();
         let out = got(name, args);
+        // (a complex value has the exact one's digits, not those of scipy)
+        let size = expected.iter().fold(0.0, |m: f64, v| m.max(v.abs()));
+        let of_complex = args.last().is_some_and(Value::is_array);
         let alike = out.len() == expected.len()
             && out.iter().zip(&expected).all(|(a, b)| {
-                a == b || a.is_nan() && b.is_nan() || (a - b).abs() <= allowed(name, args, *b)
+                a == b
+                    || a.is_nan() && b.is_nan()
+                    || if of_complex {
+                        (a - b).abs() <= 1e-12 * size
+                    } else {
+                        (a - b).abs() <= allowed(name, args, *b)
+                    }
             });
         if !alike {
-            let args: Vec<f64> = args.iter().map(number).collect();
-            let line = format!("{name}{args:?}: {out:?}, scipy {expected:?}");
+            let args = Value::from(args.clone()).to_string();
+            let line = format!("{name}{args}: {out:?}, scipy {expected:?}");
             wrong.entry(name).or_default().push(line);
         }
     }

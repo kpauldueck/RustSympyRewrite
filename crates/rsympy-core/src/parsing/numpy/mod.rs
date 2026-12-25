@@ -182,6 +182,11 @@ fn is_ours(o: &Obj) -> bool {
     array::is_array(o) || item::numpy_number(o).is_some()
 }
 
+/// `numpy.array(o)`.
+pub(crate) fn array(o: &Obj) -> Obj {
+    object(asarray(o, None))
+}
+
 /// Whether the object is an array, or a sparse matrix of scipy's.
 pub(crate) fn is_foreign(o: &Obj) -> bool {
     on() && array::is_array(o) || scipy::is_sparse(o)
@@ -240,6 +245,12 @@ pub(super) fn text(o: &Obj, repr: bool) -> Option<String> {
             }
             (true, _) => format!("np.{}({text})", t.name()),
         });
+    }
+    if let Obj::Py(p) = o
+        && p.class() == "numpy.dtype"
+        && !repr
+    {
+        return Some(p.text());
     }
     match array_of(o) {
         Some(a) if repr => Some(super::ext::PyObject::text(a)),
@@ -371,7 +382,7 @@ pub(crate) static AREA: Area = Area {
                     return Some(dispatch::object(class_of(o)?, true));
                 }
                 array::attribute(&nd, false, name).or_else(|| {
-                    let there = array::has(name)
+                    let there = array::has(name, false)
                         || matches!(name, "is_integer" | "as_integer_ratio" | "__index__");
                     if !there {
                         raise(
@@ -555,6 +566,12 @@ pub(super) fn names() -> &'static Names {
         }
         all
     })
+}
+
+/// Whether the real module, whose names are all known, has no such name.
+pub(super) fn lacks(module: &str, name: &str) -> bool {
+    let known = names().get(module);
+    !name.starts_with("__") && known.is_some_and(|k| !k.iter().any(|v| v.contains(&name)))
 }
 
 /// `name` after `import numpy; from numpy import *; from numpy.linalg import

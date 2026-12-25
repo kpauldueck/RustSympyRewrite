@@ -4,7 +4,8 @@
 
 Writes oracle/diff/scipy_special.json: `[name, arguments, values]`, replayed by
 `crates/rsympy-scipy/tests/special.rs`. An int among the arguments is an int
-for scipy as well (its polynomials have another method for those).
+for scipy as well (its polynomials have another method for those). A complex
+number is `[real, imag]`; its values are the parts of each value in turn.
 
 Run with a Python that has scipy, or nothing is written.
 """
@@ -100,6 +101,19 @@ def arguments():
             yield "eval_" + name, [n, *(R.uniform(-0.9, 4) for _ in range(count)), x]
 
 
+COMPLEX = {"gamma": 0, "loggamma": 0, "rgamma": 0, "psi": 0, "erf": 0, "erfc": 0, "expi": 0, "exp1": 0, "sici": 0,
+           "fresnel": 0, "airy": 0, "jv": 1, "yv": 1, "iv": 1, "kv": 1, "eval_chebyt": 1, "eval_chebyu": 1,
+           "eval_legendre": 1, "eval_laguerre": 1, "eval_genlaguerre": 2, "eval_gegenbauer": 2, "eval_jacobi": 3}
+
+
+def complex_arguments():
+    for name, reals in COMPLEX.items():
+        for _ in range(25):
+            z = complex(R.uniform(-8, 8), R.uniform(-4, 4))
+            first = R.randint(0, 6) if name.startswith("eval_") else R.uniform(-5, 5)
+            yield name, [first, *(R.uniform(0.1, 4) for _ in range(reals - 1))][:reals], z
+
+
 def encode(x):
     x = float(x)
     return x if math.isfinite(x) else repr(x)
@@ -115,6 +129,11 @@ def main():
             values = value if isinstance(value, tuple) else (value,)
             given = [a if isinstance(a, int) else encode(a) for a in args]
             out.append([name, given, [encode(v) for v in values]])
+        for name, reals, z in complex_arguments():
+            value = getattr(special, name)(*reals, z)
+            values = value if isinstance(value, tuple) else (value,)
+            parts = [encode(p) for v in values for p in (v.real, v.imag)]
+            out.append([name, [*reals, [z.real, z.imag]], parts])
     lines = ",\n".join(json.dumps(v) for v in out)
     OUT.write_text("[\n" + lines + "\n]\n", encoding="utf-8")
     print(f"{len(out)} vectors")

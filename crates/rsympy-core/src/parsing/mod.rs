@@ -43,7 +43,6 @@ pub(crate) mod printers;
 pub(crate) mod pyop;
 mod quick;
 pub(crate) mod routes;
-pub mod scipy;
 pub(crate) mod routes_agca;
 mod routes_algnum;
 pub(crate) mod routes_array;
@@ -91,6 +90,7 @@ mod routes_special;
 mod routes_subresultants;
 mod routes_trig;
 mod routes_util;
+pub mod scipy;
 
 pub mod alike;
 pub mod ast;

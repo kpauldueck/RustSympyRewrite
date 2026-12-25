@@ -2208,6 +2208,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Bool(super::numpy::member(&module, name).is_some())
             }
+            // (a generator)
+            [Obj::Iter(_), Obj::Str(name)] => Obj::Bool(matches!(
+                &**name,
+                "__iter__" | "__next__" | "send" | "throw" | "close" | "gi_frame" | "gi_running"
+            )),
             _ => not_ported("hasattr of this object"),
         },
         "dir" if args.pos.len() == 1 => {

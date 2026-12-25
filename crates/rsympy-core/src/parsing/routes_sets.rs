@@ -337,8 +337,8 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let is = |classes: &[C]| classes.contains(&e.cls());
     let arg = |i: usize| Some(expr(e.arg(i).clone()));
     match name {
-        "inf" => return Some(expr(sets::inf(e))),
-        "sup" => return Some(expr(sets::sup(e))),
+        "inf" | "_inf" => return Some(expr(sets::inf(e))),
+        "sup" | "_sup" => return Some(expr(sets::sup(e))),
         // (FiniteSet and EmptySet have the int 0)
         "measure" if finite_product(e) => return Some(Obj::Int(0.into())),
         "measure" => return Some(expr(sets::measure(e))),

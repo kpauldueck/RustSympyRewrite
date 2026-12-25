@@ -45,11 +45,15 @@ fn wrap(mat: &Obj, rows: usize, cols: usize) -> Obj {
 
 /// The rows of the mpmath matrix that a `_MatrixWrapper` holds, sympified.
 fn wrapped_rows(w: &Instance) -> Vec<Vec<Obj>> {
-    if let Some((shape, items)) = crate::parsing::numpy::entries(&w.get("mat")) {
+    let mut mat = w.get("mat");
+    if crate::parsing::scipy::is_sparse(&mat) {
+        mat = dispatch::method(&mat, "toarray", vec![], vec![]);
+    }
+    if let Some((shape, items)) = crate::parsing::numpy::entries(&mat) {
         let items: Vec<Obj> = items.iter().map(eval::sympify).collect();
         return items.chunks(shape[1].max(1)).map(<[Obj]>::to_vec).collect();
     }
-    let Obj::Inst(m) = w.get("mat") else {
+    let Obj::Inst(m) = mat else {
         not_ported("a _MatrixWrapper of another matrix")
     };
     let row = |r: &Obj| dispatch::iterate(r).iter().map(eval::sympify).collect();
@@ -193,6 +197,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     && let [rows, cols] = shape[..] =>
             {
                 Ok(wrap(mat, rows, cols))
+            }
+            [mat] | [mat, _] if crate::parsing::scipy::is_sparse(mat) => {
+                let (class, shape) = (
+                    dispatch::object(WRAPPER, true),
+                    dispatch::attribute(mat, "shape"),
+                );
+                Ok(dispatch::call(&class, vec![mat.clone(), shape], vec![]))
             }
             _ => Err(args),
         },

@@ -8,12 +8,12 @@ use rsympy_mpf::special::call;
 
 use super::NAN;
 
-const PRECISION: i64 = 120;
+pub(super) const PRECISION: i64 = 120;
 
 /// `mpmath.<name>(*args)` as a double; NaN where mpmath raises an error or the
 /// value is not real.
 fn nearest(name: &str, args: &[f64]) -> f64 {
-    let args: Vec<N> = args.iter().map(|x| N::from(*x)).collect();
+    let args: Vec<N> = args.iter().map(|x| N::from(*x).conv()).collect();
     ctx::workprec(PRECISION, || match call(name, &args) {
         Some(Ok(Value::Mpf(v))) => to_f64(&v),
         // (what is left of an imaginary part that cancels)

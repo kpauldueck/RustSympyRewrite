@@ -4,6 +4,7 @@
 #![allow(clippy::excessive_precision, clippy::approx_constant)]
 
 mod bessel;
+mod complex;
 pub mod exact;
 mod gamma;
 mod integrals;
@@ -15,6 +16,7 @@ mod unity;
 mod zeta;
 
 pub use bessel::{airy, iv, jv, kv, spherical_jn, spherical_yn, yv};
+pub use complex::complex;
 pub use gamma::{beta, binom, gamma, gammainc, gammaincc, gammaln, lbeta, poch, rgamma};
 pub use integrals::{erf, erfc, exp1, expi, fresnel, sici};
 pub use lambert::lambertw;

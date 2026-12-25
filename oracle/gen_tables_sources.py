@@ -66,6 +66,7 @@ HELPERS = {
     "sympy.physics.quantum.matrixutils":
         "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
     "sympy.physics.quantum.density#packages": "entropy",
+    "sympy.physics.quantum.identitysearch#packages": "is_scalar_sparse_matrix",
     "sympy.physics.quantum.matrixutils#packages":
         "_numpy_eye _numpy_matrix_to_zero _numpy_tensor_product _numpy_zeros _scipy_sparse_eye "
         "_scipy_sparse_matrix_to_zero _scipy_sparse_tensor_product _scipy_sparse_zeros flatten_scalar "

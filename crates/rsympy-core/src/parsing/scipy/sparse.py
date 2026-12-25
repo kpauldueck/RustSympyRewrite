@@ -6,11 +6,15 @@ class spmatrix:
     _sum = 'csr'
     _transposed = None
     _kind = 'matrix'
+    _stored = None
 
     def __init__(self, arg1, shape=None, dtype=None, copy=False, blocksize=None):
         import numpy as np
         if isinstance(arg1, spmatrix):
             full = arg1._full
+            if arg1.format == 'bsr' and self.format != 'bsr':
+                # (the zeros of a block stay among the numbers)
+                self._stored = arg1.nnz
         elif isinstance(arg1, tuple) and len(arg1) == 2 and not isinstance(arg1[0], (tuple, list, np.ndarray)):
             # (M, N)
             full = np.zeros(arg1, dtype=dtype or 'float64')
@@ -69,7 +73,7 @@ class spmatrix:
             (m, n), (r, c) = self.shape, self._block
             blocks = [self._full[i:i + r, j:j + c] for i in range(0, m, r) for j in range(0, n, c)]
             return r*c*sum(1 for b in blocks if np.any(b != 0))
-        return self.count_nonzero()
+        return self.count_nonzero() if self._stored is None else self._stored
 
     def _offsets(self):
         m, n = self.shape
@@ -102,7 +106,9 @@ class spmatrix:
         return np.asmatrix(self.toarray())
 
     def asformat(self, format, copy=False):
-        return self if format in (None, self.format) else self._new(self._full, format)
+        if format in (None, self.format):
+            return self
+        return _FORMATS[format](self)
 
     def tocsr(self, copy=False):
         return self.asformat('csr')

@@ -54,14 +54,14 @@ impl PyObject for Type {
     }
 
     fn text(&self) -> String {
-        match self.0 {
-            DType::Object => "dtype('O')".to_string(),
-            t => format!("dtype('{}')", t.name()),
-        }
+        self.0.name().to_string()
     }
 
     fn repr(&self) -> Option<String> {
-        Some(self.text())
+        Some(match self.0 {
+            DType::Object => "dtype('O')".to_string(),
+            t => format!("dtype('{}')", t.name()),
+        })
     }
 
     fn eq(&self, other: &Obj) -> bool {

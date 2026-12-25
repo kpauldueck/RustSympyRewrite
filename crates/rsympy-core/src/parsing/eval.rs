@@ -1848,6 +1848,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Iter(x), Obj::Iter(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Dmp(x), Obj::Dmp(y)) if std::rc::Rc::ptr_eq(x, y) => true,
@@ -1959,6 +1960,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
             },
             _ => not_ported("membership in a bytes"),
         },
+        // (a number of numpy's: Python compares it with each item)
+        Obj::PyRange(..)
+            if let Obj::Inst(i) = item
+                && super::numpy::is_number(i.path()) =>
+        {
+            super::dispatch::iterate(container)
+                .iter()
+                .any(|x| py_eq(x, item))
+        }
         Obj::PyRange(..) => not_ported(format!("membership in a {}", type_name(container))),
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
@@ -2224,6 +2234,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         return super::routes_polys::getattr(obj, name);
     }
     match obj {
+        Obj::Iter(_) if matches!(name, "__iter__" | "__next__") => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Entry(e) if name == "_op_priority" && matobj::matrix_class(e.target).is_some() => {
             Obj::Float(matobj::op_priority(
                 matobj::matrix_class(e.target).expect("a matrix class"),

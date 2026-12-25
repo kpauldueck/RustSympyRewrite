@@ -177,8 +177,57 @@ pub(super) fn call(name: &str, mut args: Args) -> Obj {
     map(name, args.pos, &f)
 }
 
+/// The function of each number, the last of which are complex.
+fn map_complex(name: &str, args: &[Obj]) -> Obj {
+    let last = asarray(&args[args.len() - 1], None);
+    let reals = numbers(name, &args[..args.len() - 1]);
+    let mut shapes: Vec<&[usize]> = reals.iter().map(NdArray::shape).collect();
+    shapes.push(last.shape());
+    let shape = got(np::broadcast_shapes(&shapes));
+    let z = got(got(last.broadcast_to(&shape)).to_complexes());
+    let reals = reals
+        .iter()
+        .map(|a| got(got(a.broadcast_to(&shape)).to_floats()));
+    let reals: Vec<Vec<f64>> = reals.collect();
+    let mut out: Vec<Vec<Scalar>> = vec![];
+    for (i, z) in z.into_iter().enumerate() {
+        let r: Vec<f64> = reals.iter().map(|v| v[i]).collect();
+        let Some(w) = sp::complex(name, &r, z) else {
+            raise(
+                ErrorKind::TypeError,
+                format!(
+                    "ufunc '{name}' not supported for the input types, and the inputs could \
+                     not be safely coerced to any supported types according to the casting \
+                     rule ''safe''"
+                ),
+            );
+        };
+        out.resize_with(w.len(), Vec::new);
+        for (out, w) in out.iter_mut().zip(w) {
+            out.push(Scalar::Complex(w));
+        }
+    }
+    let mut out: Vec<Obj> = out
+        .into_iter()
+        .map(|v| {
+            let buf = np::Buf::of(np::COMPLEX128, v);
+            to_obj(Nd::new(shape.clone(), np::COMPLEX128, buf))
+        })
+        .collect();
+    match out.len() {
+        0 => not_ported(format!("scipy.special.{name} of no numbers")),
+        1 => out.remove(0),
+        _ => Obj::tuple(out),
+    }
+}
+
 /// The function of each number.
 fn map(name: &str, args: Vec<Obj>, f: &Fun) -> Obj {
+    if let Some(last) = args.last()
+        && matches!(asarray(last, None).dtype(), DType::Complex(_))
+    {
+        return map_complex(name, &args);
+    }
     let expected = match f {
         Fun::One(_) | Fun::Many(_) => 1,
         Fun::Two(_) | Fun::Order1(_) => 2,
