@@ -156,6 +156,12 @@ pub fn diff_with(e: &Expr, variables: &[Expr], options: Options) -> Expr {
     if e.is_a(Tag::BooleanFunction) {
         return derivative_with(e, variables, options);
     }
+    if e.is_cls(C::Poly) || e.is_cls(C::PurePoly) {
+        // Poly.diff(*specs, evaluate=False)
+        if !options.evaluate {
+            return construct(C::Derivative, e, variables, options);
+        }
+    }
     if e.is_a(Tag::NDimArray) {
         // (through ArrayDerivative, whatever the variables)
         return construct(C::ArrayDerivative, e, variables, options);

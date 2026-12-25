@@ -3807,7 +3807,10 @@ fn new_symbol(mut args: Args) -> Expr {
             vec![name],
             vec![],
         );
-        type_error(format!("name should be a string, not {class:?}"));
+        type_error(format!(
+            "name should be a string, not {}",
+            super::pyrun::text(&class, "str")
+        ));
     }
     let assumptions = assumptions(&args.kw);
     match name {

@@ -400,6 +400,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
         }
+        Obj::Inst(i) if let Some(v) = error_derives(i.path(), e.target) => v,
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
             if !(i.is(e.target) || basic) {
