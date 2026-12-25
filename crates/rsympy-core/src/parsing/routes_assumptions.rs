@@ -1,8 +1,6 @@
 //! Routes to `sympy.assumptions` and to `sympy.logic` beyond `boolalg`
 //! (see [`super::routes`]).
 
-use std::rc::Rc;
-
 use crate::assumptions::cnf::{Cnf, Composites, to_nnf};
 use crate::assumptions::{self as asm, facts, lra_satask, refine, satask};
 use crate::error::not_ported;
@@ -28,7 +26,7 @@ fn expr_objs(v: Vec<Expr>) -> Vec<Obj> {
 }
 
 fn set(v: Vec<Expr>) -> Obj {
-    Obj::Set(std::rc::Rc::new(expr_objs(v)))
+    Obj::set(expr_objs(v))
 }
 
 fn dict(pairs: impl Iterator<Item = (Obj, Obj)>) -> Obj {
@@ -267,8 +265,7 @@ fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     let clauses =
         |o: &Obj| -> Vec<PyIntSet> { super::utilities::items(o).iter().map(ints).collect() };
-    let int_set =
-        |s: PyIntSet| Obj::Set(std::rc::Rc::new(s.iter().cloned().map(Obj::Int).collect()));
+    let int_set = |s: PyIntSet| Obj::set(s.iter().cloned().map(Obj::Int).collect());
     let int_model = |o: &Obj| -> Vec<(i64, bool)> {
         pairs(o).iter().map(|(k, v)| (int(k), v.truthy())).collect()
     };
@@ -445,7 +442,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
             let mut facts = given(facts).map_or_else(Cnf::default, |f| objects::cnf(&f));
             let new = satask::relevant_clsfacts(&exprs, &mut facts);
             Obj::tuple(vec![
-                Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect())),
+                Obj::set(new.into_iter().map(Obj::Expr).collect()),
                 objects::from_cnf(&facts),
             ])
         }
@@ -714,9 +711,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             [a] => expr(a.clone()),
             _ => super::eval::type_error("'arg' property is allowed only for unary predicates."),
         },
-        "binary_symbols" => Some(Obj::Set(std::rc::Rc::new(
+        "binary_symbols" => Some(Obj::set(
             asm::binary_symbols(e).into_iter().map(Obj::Expr).collect(),
-        ))),
+        )),
         _ if !e.is_cls(C::AppliedBinaryRelation) => None,
         "lhs" => expr(e.arg(1).clone()),
         "rhs" => expr(e.arg(2).clone()),

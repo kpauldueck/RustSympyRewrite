@@ -3,7 +3,6 @@
 
 use std::cmp::Ordering;
 use std::fmt;
-use std::rc::Rc;
 
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
@@ -537,7 +536,7 @@ impl TupleSet {
 
     /// The `set` object.
     pub fn obj(&self) -> Obj {
-        Obj::Set(Rc::new(self.iter().cloned().collect()))
+        Obj::set(self.iter().cloned().collect())
     }
 }
 

@@ -313,6 +313,7 @@ impl MathMlPrinter {
             (true, Py::None) => text("mi", "None"),
             (true, Py::Tuple(v)) => paren(joined(all(v), ",")),
             (true, Py::Set(v) | Py::FrozenSet(v)) => {
+                let v = v.to_vec();
                 let keys: Vec<Obj> = v.iter().map(super::obj_from_py).collect();
                 let order: Vec<usize> = (0..v.len()).collect();
                 let v = super::sort_by_key(&order, |i| super::obj_sort_key(&keys[*i]))

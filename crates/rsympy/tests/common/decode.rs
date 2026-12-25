@@ -58,7 +58,7 @@ fn decode_value(j: &Json) -> Obj {
         "file" => Obj::TextFile(Rc::new(std::cell::RefCell::new(text().to_string()))),
         "tuple" => Obj::tuple(items()),
         "list" => Obj::list(items()),
-        "set" => Obj::Set(Rc::new(items())),
+        "set" => Obj::set(items()),
         "dict" => Obj::Dict(Rc::new(std::cell::RefCell::new(
             v.as_array()
                 .expect("pairs")
@@ -80,7 +80,7 @@ fn decode_value(j: &Json) -> Obj {
         }
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
-        "fset" => Obj::FrozenSet(Rc::new(items())),
+        "fset" => Obj::frozenset(items()),
         "bytes" => unported("bytes"),
         "obj" if v[0] == SUBS_SET => {
             let text = v[1].as_str().expect("text");
@@ -253,14 +253,14 @@ pub fn printer(v: &Json) -> Option<Obj> {
             let words = words.split("])").next().unwrap_or_default().split('\'');
             let words: Vec<Obj> = words.skip(1).step_by(2).map(Obj::str).collect();
             if !words.is_empty() {
-                p.set(name, Obj::Set(Rc::new(words)));
+                p.set(name, Obj::set(words));
             }
         }
     }
     // (what tests set, for older versions of the printers)
     for name in ["_not_c", "_not_r"] {
         if text.contains(&format!("'{name}': Set_([])")) {
-            p.set(name, Obj::Set(Rc::default()));
+            p.set(name, Obj::set(vec![]));
         }
     }
     // (the only one whose words are its own, not the class's)

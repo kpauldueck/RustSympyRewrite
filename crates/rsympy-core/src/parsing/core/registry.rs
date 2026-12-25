@@ -66,7 +66,7 @@ fn put(facts: &Obj, cls: &Obj, all: Vec<Obj>) {
     let Obj::Inst(i) = facts else {
         unreachable!("a defaultdict")
     };
-    dispatch::set_subscript(&i.base(), cls, &Obj::FrozenSet(Rc::new(all)));
+    dispatch::set_subscript(&i.base(), cls, &Obj::frozenset(all));
 }
 
 fn functions(o: &Obj) -> Vec<Obj> {
@@ -96,7 +96,7 @@ pub(in crate::parsing) fn call_registry(registry: &Obj, mut args: Args) -> Obj {
     for h in functions(&both[1]) {
         unite(&mut found, dispatch::iterate(&call(&h)));
     }
-    Obj::Set(Rc::new(found))
+    Obj::set(found)
 }
 
 /// What the functions that `register` and `multiregister` return do.
@@ -138,7 +138,7 @@ pub(super) fn call_object(o: &Obj, mut args: Args) -> Result<Obj, Args> {
     for h in functions(many) {
         unite(&mut facts, dispatch::iterate(&call(&h)));
     }
-    Ok(Obj::Set(Rc::new(facts)))
+    Ok(Obj::set(facts))
 }
 
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
@@ -156,7 +156,7 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
                 unite(&mut found, functions(&dispatch::subscript(&facts, &k)));
             }
         }
-        Obj::FrozenSet(Rc::new(found))
+        Obj::frozenset(found)
     };
     Some(Obj::tuple(vec![of(i, "singlefacts"), of(i, "multifacts")]))
 }

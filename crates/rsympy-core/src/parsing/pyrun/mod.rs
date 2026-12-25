@@ -14,8 +14,7 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(crate) mod derived;
-mod format;
-pub(super) use format::converted;
+pub(super) mod format;
 mod generators;
 pub(crate) mod glue;
 mod itertools;
@@ -31,6 +30,7 @@ pub(crate) mod values;
 pub(super) mod warns;
 
 pub(crate) use classes::singleton;
+pub(in crate::parsing) use methods::{has_number_method, made_from};
 pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 /// The value behind an object whose class derives from one of Python's.
@@ -41,7 +41,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, SympyError, catch, catch_kind, not_ported, raise, reraise};
 use crate::generated::ClassId;
 use crate::plotting::numeric;
 
@@ -51,7 +51,7 @@ use super::eval::{self, Args, Evaluator, Names, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
-use super::{dispatch, modules};
+use super::{dispatch, members, modules};
 
 pub use classes::PyClass;
 pub(crate) use classes::{is_basic_object, own_attribute};
@@ -91,6 +91,17 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn same_class(a: &Obj, b: &Obj) -> bool {
     classes::same_class(a, b)
 }
+
+/// `object.__setattr__(o, name, v)` for an object of Python code's class.
+pub(crate) fn set_plain_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let ours = classes::class_of(o).is_some();
+    if ours {
+        classes::set_plain(o, name, v.clone());
+    }
+    ours
+}
+
+pub(in crate::parsing) use classes::{enum_members, unhashable};
 
 /// `issubclass(a, b)` where `a` is a class of Python code.
 pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
@@ -150,7 +161,8 @@ pub enum PyObj {
     /// `staticmethod(f)`, `classmethod(f)`, `property(f, set)`.
     Static(Obj),
     ClassMethod(Obj),
-    Property(Obj, Option<Obj>),
+    /// Its `fget`, and `fset` and `fdel` or None.
+    Property(Obj, [Obj; 2]),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
@@ -195,6 +207,7 @@ pub struct Native {
 
 impl Native {
     pub const PRIORITY: &'static str = "sympy.core.decorators.call_highest_priority";
+    pub const ABSTRACT: &'static str = "abc.abstractmethod";
     pub const CACHED: &'static str = "sympy.core.cache.cached_property";
     pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
     /// What it returned is a token transformation of the parser.
@@ -357,7 +370,7 @@ impl Native {
 
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
-        [Self::PRIORITY, Self::CACHED, Self::MEMOIZE]
+        [Self::PRIORITY, Self::CACHED, Self::MEMOIZE, Self::ABSTRACT]
             .into_iter()
             .find(|t| t.rsplit_once('.') == Some((module, name)))
             .map(|target| {
@@ -586,6 +599,8 @@ pub struct Function {
     /// The source that [`function`] was given.
     pub source: Option<String>,
     pub origin: Origin,
+    /// What stands behind the `:` of the parameters and the `->`.
+    annotations: Vec<(String, N)>,
     /// What works it out on numpy's numbers, if that can.
     numeric: OnceCell<Option<Rc<numeric::Function>>>,
     /// `f.name = value`.
@@ -646,6 +661,28 @@ impl Function {
             Some(slot) => slot.1 = value,
             None => all.push((name.to_string(), value)),
         }
+    }
+
+    /// `f.__qualname__` for a function of a module or a class.
+    fn qualified_name(&self) -> String {
+        let class = self.outer.class.borrow();
+        match &*class {
+            Some(c) if self.outer.kind == ScopeKind::Class => format!("{}.{}", c.name, self.name),
+            _ => self.name.clone(),
+        }
+    }
+
+    /// `f.__annotations__`.
+    fn annotations(&self) -> Obj {
+        const NAME: &str = "__annotations__";
+        self.attribute(NAME).unwrap_or_else(|| {
+            let mut code = Code(self.outer.clone());
+            let all = self.annotations.iter();
+            let all = all.map(|(k, n)| (Obj::str(k), code.annotation(n)));
+            let all = Obj::dict(all.collect());
+            self.set_attribute(NAME, all.clone());
+            all
+        })
     }
 
     /// `functools.update_wrapper(f, wrapped)`.
@@ -1201,6 +1238,19 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
             .any(|a| a.borrow().get("annotation").node().is_some())
             || node.kind != Kind::Lambda && node.get("returns").node().is_some(),
     };
+    let parameters = ["posonlyargs", "args"].map(|f| args.children(f)).concat();
+    let parameters = parameters.iter().chain(args.get("vararg").node());
+    let keyword = args.children("kwonlyargs");
+    let mut annotations: Vec<(String, N)> = parameters
+        .chain(&keyword)
+        .chain(args.get("kwarg").node())
+        .filter_map(|a| Some((arg(a), a.borrow().get("annotation").node()?.clone())))
+        .collect();
+    if node.kind != Kind::Lambda
+        && let Some(n) = node.get("returns").node()
+    {
+        annotations.push(("return".to_string(), n.clone()));
+    }
     let mut found = Found::default();
     let (name, body) = if node.kind == Kind::Lambda {
         let body = node.child("body");
@@ -1228,6 +1278,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         keyword_defaults: RefCell::default(),
         source,
         origin: Origin::Python,
+        annotations,
         numeric: OnceCell::new(),
         attributes: RefCell::default(),
     })
@@ -1319,6 +1370,10 @@ impl Found {
         let own = |name: &V| name.str().expect("an identifier").to_string();
         match node.kind {
             Kind::Yield | Kind::YieldFrom => self.yields = true,
+            Kind::MatchMapping => {
+                self.assigned
+                    .extend(node.get("rest").str().map(String::from));
+            }
             Kind::Global | Kind::Nonlocal => {
                 self.outer.extend(
                     node.get("names")
@@ -1331,7 +1386,7 @@ impl Found {
             Kind::Name if ast::kind(&node.child("ctx")) != Kind::Load => {
                 self.assigned.push(own(node.get("id")));
             }
-            Kind::ExceptHandler => {
+            Kind::ExceptHandler | Kind::MatchAs | Kind::MatchStar => {
                 self.assigned
                     .extend(node.get("name").str().map(String::from));
             }
@@ -1450,6 +1505,33 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
     let mut pos = pos.into_iter();
     let defaults = f.defaults.borrow();
     let first_default = p.names.len() - defaults.len().min(p.names.len());
+    // (what the call lacks, named all at once)
+    let lacks = |kind: &str, names: Vec<&String>| -> ! {
+        let quoted: Vec<String> = names.iter().map(|n| format!("'{n}'")).collect();
+        let text = match quoted.as_slice() {
+            [a] => a.clone(),
+            [a, b] => format!("{a} and {b}"),
+            [all @ .., last] => format!("{}, and {last}", all.join(", ")),
+            [] => unreachable!("something is missing"),
+        };
+        type_error(format!(
+            "{}() missing {} required {kind} argument{}: {text}",
+            f.qualified_name(),
+            quoted.len(),
+            if quoted.len() == 1 { "" } else { "s" }
+        ))
+    };
+    let by_place_only: Vec<&str> = (p.names[..p.positional_only].iter())
+        .filter(|n| p.kwarg.is_none() && kw.iter().any(|(k, _)| k == *n))
+        .map(String::as_str)
+        .collect();
+    if !by_place_only.is_empty() {
+        type_error(format!(
+            "{}() got some positional-only arguments passed as keyword arguments: '{}'",
+            f.qualified_name(),
+            by_place_only.join(", ")
+        ));
+    }
     for (i, name) in p.names.iter().enumerate() {
         let by_name = (i >= p.positional_only)
             .then(|| kw.iter().position(|(k, _)| k == name))
@@ -1458,25 +1540,34 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
         let v = match (pos.next(), by_name) {
             (Some(_), Some(_)) => type_error(format!(
                 "{}() got multiple values for argument '{name}'",
-                f.name
+                f.qualified_name()
             )),
             (Some(v), None) | (None, Some(v)) => v,
             (None, None) if i >= first_default => defaults[i - first_default].clone(),
-            (None, None) => type_error(format!(
-                "{}() missing 1 required positional argument: '{name}'",
-                f.name
-            )),
+            (None, None) => {
+                let names = p.names[i..first_default].iter();
+                let missing = names.filter(|n| !kw.iter().any(|(k, _)| k == *n));
+                lacks("positional", missing.collect())
+            }
         };
         scope.names.borrow_mut().push(name, v);
     }
     let rest: Vec<Obj> = pos.collect();
     match &p.vararg {
         Some(name) => scope.set(name, Obj::tuple(rest)),
-        None if !rest.is_empty() => type_error(format!(
-            "{}() takes {} positional arguments but {given} were given",
-            f.name,
-            p.names.len()
-        )),
+        None if !rest.is_empty() => {
+            let most = p.names.len();
+            let takes = match first_default {
+                least if least < most => format!("from {least} to {most}"),
+                _ => most.to_string(),
+            };
+            type_error(format!(
+                "{}() takes {takes} positional argument{} but {given} {} given",
+                f.qualified_name(),
+                if takes == "1" { "" } else { "s" },
+                if given == 1 { "was" } else { "were" }
+            ))
+        }
         None => {}
     }
     let keyword_defaults = f.keyword_defaults.borrow();
@@ -1485,10 +1576,13 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
             Some(at) => kw.remove(at).1,
             None => match keyword_defaults.iter().find(|(k, _)| k == name) {
                 Some((_, v)) => v.clone(),
-                None => type_error(format!(
-                    "{}() missing 1 required keyword-only argument: '{name}'",
-                    f.name
-                )),
+                None => {
+                    let has = |all: &[(String, Obj)], n: &str| all.iter().any(|(k, _)| k == n);
+                    let missing = (p.keyword.iter())
+                        .skip_while(|n| *n != name)
+                        .filter(|n| !has(&kw, n) && !has(&keyword_defaults, n));
+                    lacks("keyword-only", missing.collect())
+                }
             },
         };
         scope.names.borrow_mut().push(name, v);
@@ -1502,7 +1596,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
             if let Some((k, _)) = kw.first() {
                 type_error(format!(
                     "{}() got an unexpected keyword argument '{k}'",
-                    f.name
+                    f.qualified_name()
                 ));
             }
         }
@@ -1853,6 +1947,171 @@ impl Code {
         Evaluator { names: self }.eval(n)
     }
 
+    /// Whether `v` is of this pattern of a `case`; the names it binds go to
+    /// `found`.
+    fn matches(&mut self, pattern: &N, v: &Obj, found: &mut Vec<(String, Obj)>) -> bool {
+        let node = pattern.borrow();
+        let bind = |name: &V, v: Obj, found: &mut Vec<(String, Obj)>| {
+            found.extend(name.str().map(|name| (name.to_string(), v)));
+        };
+        // (`Tuple` and matrices are no `collections.abc.Sequence`)
+        let plain = || values::value(v).unwrap_or_else(|| v.clone());
+        match node.kind {
+            Kind::MatchValue => {
+                let wanted = self.eval(&node.child("value"));
+                eval::py_eq(v, &wanted)
+            }
+            Kind::MatchSingleton => match (node.get("value"), v) {
+                (V::Const(ast::Const::None), Obj::None) => true,
+                (V::Const(ast::Const::True), Obj::Bool(b)) => *b,
+                (V::Const(ast::Const::False), Obj::Bool(b)) => !b,
+                _ => false,
+            },
+            Kind::MatchAs => {
+                if let Some(inner) = node.get("pattern").node()
+                    && !self.matches(inner, v, found)
+                {
+                    return false;
+                }
+                bind(node.get("name"), v.clone(), found);
+                true
+            }
+            Kind::MatchOr => (node.children("patterns").iter()).any(|p| {
+                let mut own = vec![];
+                let fits = self.matches(p, v, &mut own);
+                if fits {
+                    found.append(&mut own);
+                }
+                fits
+            }),
+            Kind::MatchSequence => {
+                let items = match plain() {
+                    Obj::List(l) => l.borrow().clone(),
+                    Obj::Tuple(t) => t.to_vec(),
+                    v @ Obj::PyRange(..) => dispatch::iterate(&v),
+                    _ => return false,
+                };
+                let patterns = node.children("patterns");
+                let star = (patterns.iter()).position(|p| ast::kind(p) == Kind::MatchStar);
+                let Some(star) = star else {
+                    return items.len() == patterns.len()
+                        && (patterns.iter().zip(&items)).all(|(p, v)| self.matches(p, v, found));
+                };
+                let after = patterns.len() - star - 1;
+                if items.len() < star + after {
+                    return false;
+                }
+                let end = items.len() - after;
+                let (first, last) = (&patterns[..star], &patterns[star + 1..]);
+                if !(first.iter().zip(&items)).all(|(p, v)| self.matches(p, v, found)) {
+                    return false;
+                }
+                let rest = Obj::list(items[star..end].to_vec());
+                bind(patterns[star].borrow().get("name"), rest, found);
+                (last.iter().zip(&items[end..])).all(|(p, v)| self.matches(p, v, found))
+            }
+            Kind::MatchMapping => {
+                let Obj::Dict(d) = plain() else {
+                    return false;
+                };
+                let mut rest = d.borrow().to_vec();
+                for (key, p) in node.children("keys").iter().zip(node.children("patterns")) {
+                    let key = self.eval(key);
+                    let Some(i) = rest.iter().position(|(k, _)| eval::py_eq(k, &key)) else {
+                        return false;
+                    };
+                    let (_, v) = rest.remove(i);
+                    if !self.matches(&p, &v, found) {
+                        return false;
+                    }
+                }
+                bind(node.get("rest"), Obj::dict(rest), found);
+                true
+            }
+            Kind::MatchClass => {
+                let class = self.eval(&node.child("cls"));
+                if !super::routes::isinstance(v, &class) {
+                    return false;
+                }
+                let patterns = node.children("patterns");
+                const WHOLE: [&str; 11] = [
+                    "bool",
+                    "bytearray",
+                    "bytes",
+                    "dict",
+                    "float",
+                    "frozenset",
+                    "int",
+                    "list",
+                    "set",
+                    "str",
+                    "tuple",
+                ];
+                let whole = matches!(&class, Obj::Entry(e)
+                    if e.target.strip_prefix("builtins.").is_some_and(|n| WHOLE.contains(&n)));
+                let mut pairs = vec![];
+                if whole && patterns.len() == 1 {
+                    if !self.matches(&patterns[0], v, found) {
+                        return false;
+                    }
+                } else if !patterns.is_empty() {
+                    let names = catch_kind(ErrorKind::AttributeError, || {
+                        dispatch::iterate(&members::attribute(&class, "__match_args__"))
+                    });
+                    let names = names.unwrap_or_default();
+                    if names.len() < patterns.len() {
+                        let name = eval::call(
+                            &dispatch::object("builtins.getattr", false),
+                            vec![class.clone(), Obj::str("__name__")],
+                            vec![],
+                        );
+                        type_error(format!(
+                            "{}() accepts {} positional sub-pattern{} ({} given)",
+                            methods::text(&name, "str"),
+                            names.len(),
+                            if names.len() == 1 { "" } else { "s" },
+                            patterns.len()
+                        ));
+                    }
+                    pairs.extend(names.into_iter().zip(patterns));
+                }
+                let names = node.get("kwd_attrs").list().iter().filter_map(V::str);
+                pairs.extend(names.map(Obj::str).zip(node.children("kwd_patterns")));
+                pairs.into_iter().all(|(name, p)| {
+                    let name = methods::text(&name, "str");
+                    let of = catch_kind(ErrorKind::AttributeError, || members::attribute(v, &name));
+                    of.is_some_and(|of| self.matches(&p, &of, found))
+                })
+            }
+            k => not_ported(format!("the pattern {}", k.name())),
+        }
+    }
+
+    /// `name: annotation` in a class body.
+    fn annotate(&mut self, name: &str, annotation: &N) {
+        const ALL: &str = "__annotations__";
+        let v = self.annotation(annotation);
+        let all = self.0.set_here(ALL).unwrap_or_else(|| {
+            let all = Obj::dict(vec![]);
+            self.assign_name(ALL, all.clone());
+            all
+        });
+        if let Obj::Dict(d) = all {
+            d.borrow_mut().put(Obj::str(name), v);
+        }
+    }
+
+    fn annotation(&mut self, annotation: &N) -> Obj {
+        match catch(|| self.eval(annotation)) {
+            Ok(v) => v,
+            // (`List[int]`, say: an object that nothing can be done with)
+            Err(e) if e.kind == ErrorKind::NotPortedYet => {
+                super::dispatch::object("typing.an annotation", false)
+            }
+            Err(e) => reraise(e),
+        }
+    }
+
     /// The expressions that only functions have.
     fn expression(&mut self, n: &N) -> Obj {
         let node = n.borrow();
@@ -2006,6 +2265,13 @@ impl Code {
                     let v = self.eval(v);
                     self.assign(&node.child("target"), v);
                 }
+                let target = node.child("target");
+                let target = target.borrow();
+                if self.0.kind == ScopeKind::Class
+                    && let Some(name) = target.get("id").str()
+                {
+                    self.annotate(name, &node.child("annotation"));
+                }
             }
             Kind::AugAssign => self.augmented(n),
             Kind::If => {
@@ -2068,7 +2334,9 @@ impl Code {
             Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
                 if !self.eval(&node.child("test")).truthy() {
-                    raise(ErrorKind::AssertionError, "");
+                    let message = node.get("msg").node().map(|m| self.eval(m));
+                    let args = Obj::tuple(message.into_iter().collect());
+                    raise_object(&Instance::new("builtins.AssertionError", args, vec![]));
                 }
             }
             Kind::Delete => {
@@ -2113,6 +2381,22 @@ impl Code {
                             let v = modules::import_from(module, name);
                             self.assign_name(a.get("asname").str().unwrap_or(name), v);
                         }
+                    }
+                }
+            }
+            Kind::Match => {
+                let subject = self.eval(&node.child("subject"));
+                for case in node.children("cases") {
+                    let case = case.borrow();
+                    let mut found = vec![];
+                    if !self.matches(&case.child("pattern"), &subject, &mut found) {
+                        continue;
+                    }
+                    for (name, v) in found {
+                        self.assign_name(&name, v);
+                    }
+                    if (case.get("guard").node()).is_none_or(|guard| self.eval(guard).truthy()) {
+                        return self.block_of(case.get("body"));
                     }
                 }
             }
@@ -2300,9 +2584,13 @@ impl Code {
             // (matrices have no operators of this kind)
             (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
                 let name = format!("__i{}__", classes::operator_name(op));
-                match c.own_or_inherited(&name) {
-                    Some(_) => classes::special(&old, &name, vec![v.clone()])
-                        .unwrap_or_else(|| eval::binop(op, &old, &v)),
+                let own = c.own_or_inherited(&name);
+                let new = own.map(|_| dispatch::method(&old, &name, vec![v.clone()], vec![]));
+                match new {
+                    Some(Obj::Entry(e)) if e.target == "builtins.NotImplemented" => {
+                        eval::binop(op, &old, &v)
+                    }
+                    Some(new) => new,
                     None => eval::binop(op, &old, &v),
                 }
             }
@@ -2313,8 +2601,23 @@ impl Code {
             {
                 eval::binop(op, &old, &v)
             }
-            // (a set is changed by giving its variable another)
+            (Obj::Set(_), Kind::BitOr | Kind::BitAnd | Kind::BitXor | Kind::Sub)
+                if matches!(v, Obj::Set(_) | Obj::FrozenSet(_)) =>
+            {
+                let name = match op {
+                    Kind::BitOr => "update",
+                    Kind::BitAnd => "intersection_update",
+                    Kind::BitXor => "symmetric_difference_update",
+                    _ => "difference_update",
+                };
+                dispatch::method(&old, name, vec![v], vec![]);
+                old.clone()
+            }
             (Obj::Set(_), _) => eval::binop(op, &old, &v),
+            (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
+                dispatch::method(&old, "update", vec![v], vec![]);
+                old.clone()
+            }
             (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
@@ -2361,7 +2664,7 @@ impl Code {
                     Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
                         f.imp.expect("just seen").delete();
                     }
-                    o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+                    o => classes::delete_attribute(o, name),
                 }
             }
             k => not_ported(format!("deleting {}", k.name())),
@@ -2377,6 +2680,23 @@ impl Code {
                 _ => unreachable!("only try_() sets it"),
             }
         };
+        // `raise ... from ...`
+        if let Some(cause) = node.get("cause").node() {
+            let made = |v: Obj| match v {
+                v if v.is_type() => eval::call(&v, vec![], vec![]),
+                v => v,
+            };
+            let object = made(self.eval(e));
+            let cause = made(self.eval(cause));
+            let Obj::Inst(i) = object else {
+                type_error("exceptions must derive from BaseException")
+            };
+            if !matches!(cause, Obj::None | Obj::Inst(_)) {
+                type_error("exception causes must derive from BaseException");
+            }
+            i.set("__cause__", cause);
+            raise_object(&i);
+        }
         // `raise ValueError(...)`: the arguments may be anything
         if ast::kind(e) == Kind::Call {
             let call = e.borrow();
@@ -2701,6 +3021,20 @@ pub(crate) fn is_exception_object(i: &Instance) -> bool {
     kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())
 }
 
+const GENERATOR_EXIT: ErrorKind = ErrorKind::OfPython("GeneratorExit");
+
+/// What `it.close()` raises where the generator stands.
+fn generator_exit() -> SympyError {
+    let object = Instance::new("builtins.GeneratorExit", Obj::tuple(vec![]), vec![]);
+    note_raised(&object);
+    let error = SympyError {
+        kind: GENERATOR_EXIT,
+        message: String::new(),
+    };
+    RAISED.set(Some((error.clone(), object)));
+    error
+}
+
 fn raise_object(i: &Rc<Instance>) -> ! {
     note_raised(i);
     let message = match i.args().first() {
@@ -2711,6 +3045,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
     let kind = match &class {
         c if let Some(kind) = exception_class(c) => kind,
         c if is_catch_all(c) => ErrorKind::OfPython("Exception"),
+        Obj::Entry(e) if e.target == "builtins.GeneratorExit" => GENERATOR_EXIT,
         Obj::Run(p) if let Some(c) = p.class() => {
             if !is_exception(&class) {
                 type_error("exceptions must derive from BaseException");
@@ -2752,9 +3087,27 @@ fn derives_from(a: &Obj, b: &Obj) -> bool {
     }
 }
 
+/// The key whose `repr` is this text, if it is a plain text or number.
+fn plain_key(text: &str) -> Option<Obj> {
+    let plain = |s: &&str| !s.contains(['\'', '\\']);
+    let key = (text.strip_prefix('\''))
+        .and_then(|t| t.strip_suffix('\''))
+        .filter(plain);
+    match key {
+        Some(key) => Some(Obj::str(key)),
+        None => text.parse().ok().map(Obj::Int),
+    }
+}
+
 /// The same for code that handles it, and whether its text is its message as
 /// it is.
 fn exception_object(e: &SympyError) -> Rc<Instance> {
+    if e.kind == ErrorKind::KeyError
+        && raised(e).is_none()
+        && let Some(key) = plain_key(&e.message)
+    {
+        return Instance::new("builtins.KeyError", Obj::tuple(vec![key]), vec![]);
+    }
     let object = error_object(e);
     let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
     let exact = match e.kind {
@@ -2797,7 +3150,11 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     }
     if let ErrorKind::OfPython(_) = e.kind {
         let class_of_it = raised(e).expect("it is kept").class();
-        return is_catch_all(class) || derives_from(&class_of_it, class);
+        let all = match class {
+            Obj::Entry(c) if e.kind == GENERATOR_EXIT => c.target == "builtins.BaseException",
+            _ => is_catch_all(class),
+        };
+        return all || derives_from(&class_of_it, class);
     }
     is_caught_kind(e.kind, class)
 }
@@ -2870,6 +3227,9 @@ pub(crate) fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
                 at = crate::ops::add(&at, &crate::numbers::s::one());
                 Some(Obj::Expr(v))
             }))
+        }
+        Obj::Inst(_) if let Some(it) = classes::iterator(o) => {
+            Box::new(std::iter::from_fn(move || it.next()))
         }
         o => Box::new(dispatch::iterate(o).into_iter()),
     }

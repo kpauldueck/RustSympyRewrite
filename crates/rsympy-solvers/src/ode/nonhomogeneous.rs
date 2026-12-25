@@ -553,7 +553,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     let mut d = vec![(Obj::str("test"), Obj::Bool(found.is_some()))];
     if let Some(set) = found {
         let set = set.into_iter().map(Obj::Expr).collect();
-        d.push((Obj::str("trialset"), Obj::Set(Rc::new(set))));
+        d.push((Obj::str("trialset"), Obj::set(set)));
     }
     Ok(Obj::Dict(Rc::new(RefCell::new(d.into()))))
 }

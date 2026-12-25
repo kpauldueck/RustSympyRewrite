@@ -62,7 +62,7 @@ fn find(pairs: &[(Obj, Obj)], name: &str) -> Option<Obj> {
 }
 
 fn set(items: Vec<Obj>) -> Obj {
-    Obj::Set(Rc::new(items))
+    Obj::set(items)
 }
 
 /// `cls(settings)`, for the class called `path`.

@@ -1687,9 +1687,7 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "is_echelon" => Obj::Bool(m.is_echelon()),
         "is_weakly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(false)),
         "is_strongly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(true)),
-        "free_symbols" => Obj::Set(Rc::new(
-            m.free_symbols().into_iter().map(Obj::Expr).collect(),
-        )),
+        "free_symbols" => Obj::set(m.free_symbols().into_iter().map(Obj::Expr).collect()),
         "args" if !m.cls.is_mutable() => {
             Obj::tuple(m.to_expr().args().iter().cloned().map(Obj::Expr).collect())
         }
@@ -2655,7 +2653,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     _ => not_ported("atoms with this type"),
                 })
                 .collect();
-            Obj::Set(Rc::new(m.atoms(&p).into_iter().map(expr).collect()))
+            Obj::set(m.atoms(&p).into_iter().map(expr).collect())
         }
         "nnz" => {
             none(&mut args);

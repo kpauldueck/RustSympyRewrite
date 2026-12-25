@@ -1082,7 +1082,7 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         "conjugates" => {
             let [r] = args.bind(["R"], 1);
             let sets = c.conjugates(&words(&g, &required(r)));
-            let set = |v: &Vec<W>| Obj::Set(Rc::new(v.iter().map(|w| word_obj(&g, w)).collect()));
+            let set = |v: &Vec<W>| Obj::set(v.iter().map(|w| word_obj(&g, w)).collect());
             return Some(Obj::list(sets.iter().map(set).collect()));
         }
         "coset_representative" => {
@@ -1215,7 +1215,7 @@ fn rewriting_method(z: &Session, i: &Inst, name: &str, args: &mut Args) -> Optio
                 z.finish();
                 e.raise()
             });
-            Obj::Set(Rc::new(keys.iter().map(word).collect()))
+            Obj::set(keys.iter().map(word).collect())
         }
         "reduce" => {
             let [w, exclude] = args.bind(["word", "exclude"], 1);

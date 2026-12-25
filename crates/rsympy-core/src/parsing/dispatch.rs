@@ -413,7 +413,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             .take(ENDLESS)
             .map(|i| Obj::Int(i.into()))
             .collect(),
-        Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
+        Obj::Set(v) | Obj::FrozenSet(v) => set_order(&v.to_vec()),
         Obj::Iter(_) => match iterate_some(obj, ENDLESS) {
             (v, true) => v,
             _ => not_ported("listing the items of a long generator"),

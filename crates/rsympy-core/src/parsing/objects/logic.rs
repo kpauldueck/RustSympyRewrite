@@ -34,7 +34,7 @@ pub(super) fn has_static(path: &str, name: &str) -> bool {
 }
 
 fn set(v: Vec<Obj>) -> Obj {
-    Obj::Set(Rc::new(v))
+    Obj::set(v)
 }
 
 /// `s.add(x)` for the items of a set.
@@ -66,7 +66,7 @@ pub(super) fn facts_of_class(registry: &Instance, key: &Obj) -> Obj {
                 }
             }
         }
-        Obj::FrozenSet(Rc::new(found))
+        Obj::frozenset(found)
     });
     Obj::tuple(both.into())
 }
@@ -143,8 +143,7 @@ pub(in crate::parsing) fn from_cnf(c: &Cnf) -> Obj {
 
 /// A set of clauses, each a `frozenset` of `Literal`s.
 pub(in crate::parsing) fn clauses(v: &[Clause]) -> Obj {
-    let clause =
-        |c: &Clause| Obj::FrozenSet(Rc::new(c.literals().iter().map(from_literal).collect()));
+    let clause = |c: &Clause| Obj::frozenset(c.literals().iter().map(from_literal).collect());
     set(v.iter().map(clause).collect())
 }
 
@@ -324,7 +323,7 @@ fn distribute(o: &Obj) -> Obj {
                     _ => not_ported("a CNF of literals that hold no expressions"),
                 }
             }
-            let clause = Obj::FrozenSet(Rc::new(vec![o]));
+            let clause = Obj::frozenset(vec![o]);
             Obj::Inst(Instance::new(
                 CNF,
                 Obj::None,

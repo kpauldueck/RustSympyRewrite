@@ -2,8 +2,6 @@
 //! `replace(map=True)`, `find(group=True)`, `uniquely_named_symbol`, the
 //! `defaultdict`s of `as_powers_dict` and `as_coefficients_dict`, ...
 
-use std::rc::Rc;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::FunctionClass;
@@ -28,7 +26,8 @@ fn function_class(o: &Obj) -> Option<FunctionClass> {
 
 fn items(o: &Obj) -> Option<Vec<Obj>> {
     Some(match o {
-        Obj::Tuple(v) | Obj::Set(v) | Obj::FrozenSet(v) => v.to_vec(),
+        Obj::Tuple(v) => v.to_vec(),
+        Obj::Set(v) | Obj::FrozenSet(v) => v.to_vec(),
         Obj::List(v) => v.borrow().clone(),
         Obj::Expr(e) if e.is_cls(C::Tuple) || e.is_cls(C::FiniteSet) => {
             e.args().iter().cloned().map(Obj::Expr).collect()
@@ -440,7 +439,7 @@ fn rcall(e: &Expr, on: &[Obj]) -> Obj {
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     let Obj::Expr(e) = o else {
         return match (o, name) {
-            (Obj::UndefFunction(_), "free_symbols") => Some(Obj::Set(Rc::new(vec![]))),
+            (Obj::UndefFunction(_), "free_symbols") => Some(Obj::set(vec![])),
             (Obj::UndefFunction(_), "is_number") => Some(Obj::Bool(false)),
             _ => None,
         };

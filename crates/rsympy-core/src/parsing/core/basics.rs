@@ -218,7 +218,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let v = v
                     .iter()
                     .map(|n| dispatch::call(&f, vec![n.clone()], args.kw.clone()));
-                Obj::Set(Rc::new(v.collect()))
+                Obj::set(v.collect())
             }
             _ => return Err(args),
         },
@@ -726,7 +726,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             ctx::warn_deprecated();
             let mut out = vec![];
             expr_free_symbols(e, &mut out);
-            Some(Obj::Set(Rc::new(exprs(out))))
+            Some(Obj::set(exprs(out)))
         }
         (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
             e.symbol_data()?.dummy_index.map(int)

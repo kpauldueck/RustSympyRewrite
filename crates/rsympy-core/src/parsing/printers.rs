@@ -1419,6 +1419,13 @@ pub(crate) fn text(
                 _ => unreachable!("str() gives a string"),
             }
         }
+        // (Python's own class, whose name the printer knows)
+        Some("_print_Fraction") if is_str && classes::builtin("str", o).is_some() => {
+            match classes::builtin("str", o) {
+                Some(Obj::Str(s)) => s.to_string(),
+                _ => unreachable!("str() gives a string"),
+            }
+        }
         m => not_ported(format!(
             "{}{} for a {}",
             p.name(),

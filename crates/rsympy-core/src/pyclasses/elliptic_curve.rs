@@ -289,7 +289,7 @@ fn curve_method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
                 get("_b2").pow(3).neg() + n(36) * get("_b2") * get("_b4") - n(216) * get("_b6");
             curve(&[&(n(-27) * c4), &(n(-54) * c6)], obj.get("modulus"), None)
         }
-        "points" => Obj::Set(Rc::new(points(obj))),
+        "points" => Obj::set(points(obj)),
         "points_x" => {
             let [x] = args.bind(["x"], 1);
             let x = x.expect("required");

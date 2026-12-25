@@ -236,7 +236,7 @@ pub(super) fn repr_of(o: &Obj) -> String {
             let items: Vec<String> = v.borrow().iter().map(pair).collect();
             format!("{{{}}}", items.join(", "))
         }
-        Obj::Set(v) => match &v[..] {
+        Obj::Set(v) => match v.to_vec().as_slice() {
             [] => "set()".to_string(),
             [one] => format!("{{{}}}", repr_of(one)),
             _ => not_ported("the text of a set: Python's set order"),
