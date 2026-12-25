@@ -364,7 +364,7 @@ impl<const N: usize> Fixed<N> {
         self.words.iter().all(|w| *w == 0)
     }
 
-    pub fn neg(mut self) -> Fixed<N> {
+    pub fn negated(mut self) -> Fixed<N> {
         self.negative = !self.negative && !self.is_zero();
         self
     }
@@ -455,14 +455,14 @@ impl<const N: usize> Fixed<N> {
     }
 
     /// `self // k` for `k > 0`.
-    pub fn div(mut self, k: u64) -> Option<Fixed<N>> {
+    pub fn div_floor(mut self, k: u64) -> Option<Fixed<N>> {
         let mut rest = 0;
         for w in self.words.iter_mut().rev().skip_while(|w| **w == 0) {
             if let (0, Ok(low), Ok(k)) = (rest >> 32, u32::try_from(*w >> 32), u32::try_from(k)) {
                 // two divisions of 64 bits are cheaper than one of 128
                 let (k, high) = (u64::from(k), rest << 32 | u64::from(low));
                 let low = (high % k) << 32 | (*w & 0xffff_ffff);
-                (*w, rest) = ((high / k) << 32 | low / k, low % k);
+                (*w, rest) = (((high / k) << 32) | (low / k), low % k);
                 continue;
             }
             let wide = u128::from(rest) << 64 | u128::from(*w);
@@ -588,9 +588,9 @@ mod tests {
                 continue;
             };
             assert_eq!(x.int(), *a);
-            assert_eq!(x.neg().int(), -a);
+            assert_eq!(x.negated().int(), -a);
             for k in [1u64, 2, 3, 90, 7 << 40, u64::MAX] {
-                same(x.div(k), a.floor_div(&Int::from(k)).unwrap());
+                same(x.div_floor(k), a.floor_div(&Int::from(k)).unwrap());
             }
             for b in numbers {
                 let Some(y) = Fixed::<N>::of(b) else { continue };

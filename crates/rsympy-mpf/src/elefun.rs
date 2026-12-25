@@ -968,14 +968,14 @@ macro_rules! on_stack {
 fn cos_sin_sums<const N: usize>(x: &Int, prec: i64) -> Option<(Int, Int)> {
     let (x, wp) = (Fixed::<N>::of(x)?, u64::try_from(prec).ok()?);
     let (mut cos, mut sin) = (Fixed::of(&shl(&Int::ONE, prec))?, x);
-    let mut a = x.mul_shr(&x, wp)?.neg();
+    let mut a = x.mul_shr(&x, wp)?.negated();
     let mut k = 2;
     while !a.is_zero() {
-        a = a.div(k)?;
+        a = a.div_floor(k)?;
         cos = cos.add(&a)?;
-        a = a.mul_shr(&x, wp)?.div(k + 1)?;
+        a = a.mul_shr(&x, wp)?.div_floor(k + 1)?;
         sin = sin.add(&a)?;
-        a = a.mul_shr(&x, wp)?.neg();
+        a = a.mul_shr(&x, wp)?.negated();
         k += 2;
     }
     Some((cos.int(), sin.int()))
@@ -992,17 +992,17 @@ fn even_sum<const N: usize>(x: &Int, prec: i64, alt: bool, r: i64) -> Option<Int
     let (mut s0, mut s1, mut a) = (zero, zero, x2);
     let mut k = 2;
     while !a.is_zero() {
-        a = a.div((k - 1) * k)?;
+        a = a.div_floor((k - 1) * k)?;
         s0 = s0.add(&a)?;
-        a = a.div((k + 1) * (k + 2))?;
+        a = a.div_floor((k + 1) * (k + 2))?;
         s1 = s1.add(&a)?;
         a = a.mul_shr(&x4, wp)?;
         k += 4;
     }
     s1 = x2.mul_shr(&s1, wp)?;
-    let mut c = s1.add(&if alt { s0.neg() } else { s0 })?.add(&one)?;
+    let mut c = s1.add(&if alt { s0.negated() } else { s0 })?.add(&one)?;
     for _ in 0..r {
-        c = c.mul_shr(&c, wp - 1)?.add(&one.neg())?;
+        c = c.mul_shr(&c, wp - 1)?.add(&one.negated())?;
     }
     Some(c.int())
 }
@@ -1015,9 +1015,9 @@ fn exp_sum<const N: usize>(x: &Int, prec: i64, r: i64) -> Option<Int> {
     let (mut s0, mut s1, mut a) = (one, one, x2);
     let mut k = 2;
     while !a.is_zero() {
-        a = a.div(k)?;
+        a = a.div_floor(k)?;
         s0 = s0.add(&a)?;
-        a = a.div(k + 1)?;
+        a = a.div_floor(k + 1)?;
         s1 = s1.add(&a)?;
         a = a.mul_shr(&x2, wp)?;
         k += 2;
