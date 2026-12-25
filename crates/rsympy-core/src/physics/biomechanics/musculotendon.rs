@@ -40,7 +40,7 @@ fn member(value: usize) -> Obj {
 }
 
 /// The value of a member.
-fn member_value(o: &Obj) -> Option<usize> {
+pub(crate) fn member_value(o: &Obj) -> Option<usize> {
     let Obj::Entry(e) = o else { return None };
     let name = e.target.strip_prefix(FORMULATION)?.strip_prefix('.')?;
     MEMBERS.iter().position(|m| *m == name)

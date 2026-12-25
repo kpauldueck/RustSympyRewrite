@@ -16,6 +16,17 @@ pub enum Order {
     Product(Vec<(Order, Vec<usize>)>),
 }
 
+/// As the only index: all entries but the first (`m[1:]`).
+pub const REST: usize = usize::MAX;
+
+/// The entries of `m` at the indices.
+fn pick(ix: &[usize], m: &[i64]) -> Vec<i64> {
+    match ix {
+        [REST] => m[1..].to_vec(),
+        ix => ix.iter().map(|i| m[*i]).collect(),
+    }
+}
+
 impl Order {
     /// `monomial_key(name)`.
     pub fn from_name(name: &str) -> Order {
@@ -64,10 +75,7 @@ impl Order {
             Order::Inverse(o) => o.cmp(b, a),
             Order::Product(v) => v
                 .iter()
-                .map(|(o, ix)| {
-                    let pick = |m: &[i64]| ix.iter().map(|i| m[*i]).collect::<Vec<_>>();
-                    o.cmp(&pick(a), &pick(b))
-                })
+                .map(|(o, ix)| o.cmp(&pick(ix, a), &pick(ix, b)))
                 .find(|c| c.is_ne())
                 .unwrap_or(Ordering::Equal),
         }
@@ -80,10 +88,10 @@ impl Order {
             Order::Inverse(o) => o.check(m),
             Order::Product(v) => {
                 for (o, ix) in v {
-                    if ix.iter().any(|i| *i >= m.len()) {
+                    if ix.iter().any(|i| *i != REST && *i >= m.len()) {
                         raise(Kind::IndexError, "tuple index out of range");
                     }
-                    o.check(&ix.iter().map(|i| m[*i]).collect::<Vec<_>>());
+                    o.check(&pick(ix, m));
                 }
             }
             Order::Lex | Order::Grlex | Order::Grevlex => {}

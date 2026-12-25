@@ -85,12 +85,15 @@ fn options(o: Option<Obj>) -> Options {
                     (Obj::Str(k), Obj::Dict(d)) if &**k == "subs" => {
                         let pair = |(k, v): &(Obj, Obj)| match (k, v) {
                             (Obj::Expr(k), Obj::Expr(v)) => (k.clone(), v.clone()),
+                            (Obj::Expr(k), v @ (Obj::Int(_) | Obj::Float(_))) => {
+                                (k.clone(), crate::parsing::eval::sympify_expr(v))
+                            }
                             _ => not_ported("these subs of evalf"),
                         };
                         subs = Some(d.borrow().iter().map(pair).collect());
                     }
                     // (`verbose` is read nowhere)
-                    (Obj::Str(k), _) if &**k == "verbose" => {}
+                    (Obj::Str(k), _) if matches!(&**k, "verbose" | "_cache") => {}
                     _ => not_ported("these options of evalf"),
                 }
             }

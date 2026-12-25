@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use rsympy_mpf::Mpf;
 use rsympy_num::{Int, Rational};
@@ -41,6 +41,8 @@ enum Args {
     Two([Expr; 2]),
     /// None at all, or more.
     Other(Box<[Expr]>),
+    /// Those of a `Data::Poly`, which are made when they are asked for.
+    Poly,
 }
 
 impl Args {
@@ -53,13 +55,42 @@ impl Args {
             },
         }
     }
+}
 
-    fn get(&self) -> &[Expr] {
-        match self {
-            Args::One(a) => a,
-            Args::Two(a) => a,
-            Args::Other(a) => a,
+/// A `Poly` with its args: its expression is often never looked at.
+pub(crate) struct PolyNode {
+    pub(crate) poly: crate::polys::Poly,
+    args: OnceLock<Box<[Expr]>>,
+}
+
+impl PolyNode {
+    pub(crate) fn new(poly: crate::polys::Poly) -> PolyNode {
+        PolyNode {
+            poly,
+            args: OnceLock::new(),
         }
+    }
+
+    /// `Poly.args`.
+    fn args(&self) -> &[Expr] {
+        self.args.get_or_init(|| {
+            let gens = self.poly.gens.iter().cloned();
+            std::iter::once(self.poly.as_expr()).chain(gens).collect()
+        })
+    }
+}
+
+impl PartialEq for PolyNode {
+    fn eq(&self, other: &PolyNode) -> bool {
+        self.poly == other.poly
+    }
+}
+
+impl Eq for PolyNode {}
+
+impl Hash for PolyNode {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.poly.hash(state);
     }
 }
 
@@ -101,7 +132,7 @@ pub(crate) enum Data {
     /// What an `IndexedBase` has beside its args.
     IndexedBase(Arc<crate::tensor::indexed::IndexedBaseData>),
     /// A `Poly` or `PurePoly`.
-    Poly(Arc<crate::polys::Poly>),
+    Poly(Arc<PolyNode>),
     /// A `GroebnerBasis`.
     Groebner(Arc<crate::polys::groebner::GroebnerBasis>),
     /// A `ComplexRootOf`, which its args do not take part in comparing.
@@ -470,6 +501,26 @@ impl Hash for WildFunctionData {
 }
 
 impl Node {
+    #[inline]
+    fn args(&self) -> &[Expr] {
+        match &self.args {
+            Args::One(a) => a,
+            Args::Two(a) => a,
+            Args::Other(a) => a,
+            Args::Poly => self.poly_args(),
+        }
+    }
+
+    // (out of the way: `args` is read more than anything else)
+    #[cold]
+    #[inline(never)]
+    fn poly_args(&self) -> &[Expr] {
+        match &self.data {
+            Data::Poly(p) => p.args(),
+            _ => unreachable!("only a Poly has these args"),
+        }
+    }
+
     fn compute_hash(cls: ClassId, data: &Data, args: &[Expr]) -> u64 {
         if cls == ClassId::Reals {
             // Reals.__hash__: hash(Interval(-oo, oo))
@@ -587,8 +638,11 @@ impl Expr {
         let hash = Node::compute_hash(cls, &data, &args);
         Expr(Arc::new(Node {
             cls,
+            args: match data {
+                Data::Poly(_) => Args::Poly,
+                _ => Args::new(args),
+            },
             data,
-            args: Args::new(args),
             hash,
             facts: FactCell::new(kb),
             commutative_slot,
@@ -608,14 +662,15 @@ impl Expr {
     }
 
     /// `self.args`.
+    #[inline]
     pub fn args(&self) -> &[Expr] {
-        self.0.args.get()
+        self.0.args()
     }
 
     /// `self.args[i]`, with Python's error where there is none: a class of
     /// fixed arity can be made with too few arguments.
     pub fn arg(&self, i: usize) -> &Expr {
-        match self.0.args.get().get(i) {
+        match self.0.args().get(i) {
             Some(a) => a,
             None => no_arg(),
         }
@@ -999,12 +1054,14 @@ impl PartialEq for Expr {
                     (&a.data, &b.data),
                     (Data::None, Data::Attrs(_)) | (Data::Attrs(_), Data::None)
                 ))
-            && (matches!(a.data, Data::Subs(_) | Data::Root(_) | Data::RootSum(_))
-                || a.args.get() == b.args.get()
-                    && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
-                        || a.facts.load().items(false) == b.facts.load().items(false))
+            && (matches!(
+                a.data,
+                Data::Subs(_) | Data::Root(_) | Data::RootSum(_) | Data::Poly(_)
+            ) || a.args() == b.args()
+                && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
+                    || a.facts.load().items(false) == b.facts.load().items(false))
                 || matches!(a.cls, ClassId::Polygon | ClassId::Triangle)
-                    && crate::geometry::polygon::same_ring(a.args.get(), b.args.get())
+                    && crate::geometry::polygon::same_ring(a.args(), b.args())
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

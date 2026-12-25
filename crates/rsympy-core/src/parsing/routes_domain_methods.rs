@@ -137,6 +137,10 @@ fn other_method(k: &Dom, name: &str, pos: &[Obj]) -> Option<Obj> {
                     .unwrap_or_else(|| not_ported("sqrt of this object")),
             )
         }
+        "factorial" if k.is_zz() && matches!(pos, [Obj::Elem(_)]) => eval::type_error(format!(
+            "'{}' object cannot be interpreted as an integer",
+            eval::type_name(&pos[0])
+        )),
         "factorial" if k.is_zz() => {
             let n = small(one(pos))
                 .filter(|n| *n < 100_000)

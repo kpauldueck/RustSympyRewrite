@@ -425,6 +425,14 @@ impl<T: Names> Evaluator<'_, T> {
             let func = func.borrow();
             func.kind == Kind::Attribute && super::ast::kind(&func.child("value")) == Kind::Name
         };
+        // (`self.__class__(...)`)
+        if let Some((obj, name)) = &of
+            && name == "__class__"
+            && matches!(obj, Obj::Elem(_) | Obj::Inst(_))
+        {
+            drop(func);
+            return T::result(&Obj::None, call(&getattr_class(obj), args, kwargs));
+        }
         // (the elements do not change here: the variable gets a new one)
         if let Some((obj, name)) = &of
             && let Some(changes) = Changes::of(obj, name)
@@ -486,6 +494,11 @@ pub(super) fn attribute(obj: &Obj, name: &str) -> Obj {
         not_ported(format!("the attribute {name} of a {}", type_name(obj)));
     }
     v
+}
+
+/// `type(o)`.
+fn getattr_class(o: &Obj) -> Obj {
+    super::members::attribute(o, "__class__")
 }
 
 /// How many places hold an element or an expression.
@@ -1731,12 +1744,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 {
                     true
                 }
-                // (what one function class inherits, such as `f.args`)
+                // (what a class holds, read from the same class twice)
                 (Obj::Method(x), Obj::Method(y))
-                    if x.1 == y.1
-                        && matches!(&x.0, Obj::UndefFunction(_))
-                        && matches!(&y.0, Obj::UndefFunction(_))
-                        && py_eq(&x.0, &y.0) =>
+                    if x.1 == y.1 && x.0.is_type() && py_eq(&x.0, &y.0) =>
                 {
                     true
                 }
@@ -2143,6 +2153,9 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(v) = super::members::private(obj, name) {
+        return v;
+    }
     if let Some(method) = super::members::embedded(obj, name) {
         if method.1 {
             return call(&method.0, vec![obj.clone()], vec![]);
@@ -2312,6 +2325,16 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 false => "builtins",
             })
         }
+        // (`parse_latex_lark` only calls it)
+        Obj::Entry(e)
+            if e.target == "sympy.parsing.latex.lark.latex_parser._lark_latex_parser"
+                && name == "doparse" =>
+        {
+            super::dispatch::object(
+                "sympy.parsing.latex.lark.latex_parser.parse_latex_lark",
+                false,
+            )
+        }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
             .or_else(|| match obj {
@@ -2407,6 +2430,29 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
             args.pos.insert(0, class.clone());
         }
         return call(&f, args.pos, args.kw);
+    }
+    if let ("Complement.reduce" | "SymmetricDifference.reduce", [Obj::Expr(a), Obj::Expr(b)]) = (
+        path.strip_prefix("sympy.sets.sets.").unwrap_or_default(),
+        args.pos.as_slice(),
+    ) {
+        return Obj::Expr(match path.contains("Complement") {
+            true => crate::sets::complement(a, b),
+            false => crate::sets::symmetric_difference(a, b),
+        });
+    }
+    if name == "_from_args"
+        && let Some(cls) = match e.target {
+            "sympy.core.add.Add" => Some(C::Add),
+            "sympy.core.mul.Mul" => Some(C::Mul),
+            _ => None,
+        }
+        && let [Obj::List(_) | Obj::Tuple(_)] = args.pos.as_slice()
+        && args.kw.is_empty()
+    {
+        let v = super::dispatch::iterate(&args.pos[0]);
+        if let Some(v) = v.iter().map(|o| o.as_expr().cloned()).collect() {
+            return Obj::Expr(crate::construct::assoc_from_args(cls, v, None));
+        }
     }
     if !args.pos.first().is_some_and(ours) {
         return match super::members::part(e.target, name) {

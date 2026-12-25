@@ -11,7 +11,7 @@ use rsympy_poly::densebasic::Terms;
 use rsympy_poly::{Dom, El, Monom, Order};
 
 use crate::error::{ErrorKind, SympyError, catch_any, not_ported, raise, reraise};
-use crate::expr::{Data, Expr};
+use crate::expr::{Data, Expr, PolyNode};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
@@ -141,16 +141,18 @@ impl Poly {
 
     /// The object as a `Basic` node.
     pub fn expr(&self) -> Expr {
-        let mut args = vec![self.as_expr()];
-        args.extend(self.gens.iter().cloned());
         let cls = if self.pure { C::PurePoly } else { C::Poly };
-        Expr::make(cls, Data::Poly(Arc::new(self.clone())), args)
+        Expr::make(
+            cls,
+            Data::Poly(Arc::new(PolyNode::new(self.clone()))),
+            vec![],
+        )
     }
 
     /// The polynomial a node is.
     pub fn of(e: &Expr) -> Option<&Poly> {
         match &e.0.data {
-            Data::Poly(p) => Some(p),
+            Data::Poly(p) => Some(&p.poly),
             _ => None,
         }
     }

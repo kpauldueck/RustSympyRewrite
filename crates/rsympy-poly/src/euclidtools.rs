@@ -464,6 +464,9 @@ pub fn dmp_ff_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
     if let Some(r) = ff_trivial_gcd(f, g, u, k) {
         return r;
     }
+    if let Some(r) = crate::modgcd::gcd(f, g, u, k) {
+        return r;
+    }
     if u == 0 {
         let h = dup_monic(&last(dmp_subresultants(f, g, 0, k)), k);
         return with_quotients(h, f, g, 0, k);

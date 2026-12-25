@@ -35,6 +35,11 @@ pub(crate) fn dotprodsimp_state() -> Option<bool> {
     STATE.get()
 }
 
+/// `_dotprodsimp_state.state = x`.
+pub(crate) fn set_dotprodsimp_state(x: Option<bool>) {
+    STATE.set(x);
+}
+
 /// `with dotprodsimp(x): f()`.
 pub fn with_dotprodsimp<T>(x: Option<bool>, f: impl FnOnce() -> T) -> T {
     struct Restore(Option<bool>);

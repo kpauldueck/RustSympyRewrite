@@ -1031,13 +1031,18 @@ fn no_expr() -> ! {
 }
 
 fn gauss_field() -> Dom {
+    number_field(alg_modulus(&Dom::QQI))
+}
+
+/// A field with this modulus for its own use: it makes no expressions.
+pub(crate) fn number_field(modulus: Dup) -> Dom {
     let i = crate::Obj::new(crate::el::Name("I".into()));
     Dom::Alg(Arc::new(AlgField {
         ops: &GaussOps,
         orig_ext: vec![i.clone()],
         ext: i,
         alias: None,
-        modulus: alg_modulus(&Dom::QQI),
+        modulus,
         given: None,
         powers: Default::default(),
     }))

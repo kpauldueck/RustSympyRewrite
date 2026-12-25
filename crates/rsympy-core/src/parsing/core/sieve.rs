@@ -351,11 +351,18 @@ pub(in crate::parsing) fn reset() {
 
 /// `repr(sympy.sieve)`.
 pub(in crate::parsing) fn shared_text() -> String {
-    let part = |(kind, name): (&str, &str)| {
+    SHARED.with(|s| {
         if USED.get() {
             not_ported("how far SymPy's functions have made the sieve grow");
         }
-        let v = SHARED.with(|s| numbers(s, name));
+        text(s)
+    })
+}
+
+/// `repr(sieve)`.
+pub(in crate::parsing) fn text(s: &Rc<Instance>) -> String {
+    let part = |(kind, name): (&str, &str)| {
+        let v = numbers(s, name);
         let n = v.len();
         format!(
             "{kind} sieve ({n}): {}, {}, {}, ... {}, {}",

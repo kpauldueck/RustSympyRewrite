@@ -489,7 +489,9 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
                 || e.target.starts_with("collections.abc.")
                 || eval::basic_class(e).is_some()
         }
-        Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
+        Obj::Run(p) => p
+            .class()
+            .is_some_and(|c| c.name == "_local" || class_text(c).is_some()),
         _ => false,
     });
     plain.then(|| match &*module {
@@ -660,6 +662,10 @@ pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
             _ => false,
         },
         (Obj::Entry(a), Obj::Entry(b)) => a.target == b.target,
+        // (`type(o)` of an object made in Rust)
+        (Obj::Entry(a), b @ Obj::Run(_)) | (b @ Obj::Run(_), Obj::Entry(a)) => {
+            source_path(b).is_some_and(|b| a.target == b)
+        }
         _ => false,
     }
 }
@@ -921,6 +927,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if e.target == NOT_ITERABLE {
         return false;
+    }
+    // (what it does for each thread is no matter for one)
+    if e.target == "_thread._local" {
+        return name == "__new__";
     }
     if e.target == "collections.abc.MutableSet" {
         return ["remove", "clear", "isdisjoint"].contains(&name);
@@ -1285,6 +1295,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     ),
                 }
             }
+            PyObj::Closure(c) if matches!(name, "__name__" | "__qualname__") => {
+                let own = c.name.rsplit('.').next().expect("a name");
+                Obj::str(if name == "__name__" { own } else { &c.name })
+            }
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
@@ -1584,6 +1598,12 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "distribute" => {
             crate::ctx::set_distribute(v.truthy());
         }
+        Obj::Entry(e)
+            if e.target == "sympy.matrices.utilities._dotprodsimp_state" && name == "state" =>
+        {
+            let state = (!matches!(v, Obj::None)).then(|| v.truthy());
+            crate::matrices::simp::set_dotprodsimp_state(state);
+        }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }
@@ -1692,7 +1712,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "builtins.object" | "abc.ABC" => Obj::None,
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         // (its own __init__ takes them)
-        "collections.abc.MutableSet" => Obj::None,
+        "collections.abc.MutableSet" | "_thread._local" => Obj::None,
         NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
@@ -1919,17 +1939,56 @@ fn is_instance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Expr(e) = o {
         return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
     }
-    class_of(o).is_some_and(|c| is_subclass(&c, class))
+    match class_of(o) {
+        Some(c) => is_subclass(&c, class),
+        None => source_path(class).is_some_and(|path| {
+            // (objects that SymPy's modules hold)
+            if let Obj::Entry(e) = o {
+                let name = e.target.strip_prefix("object:");
+                return name.is_some() && name == path.rsplit('.').next();
+            }
+            let own = crate::parsing::members::path_of(o);
+            own.is_some_and(|o| o == path || crate::parsing::members::inherits(&o, &path))
+        }),
+    }
+}
+
+/// The path of a class of SymPy that runs from its source, when Rust may have
+/// objects of it too.
+fn source_path(class: &Obj) -> Option<String> {
+    let Obj::Run(p) = class else {
+        return None;
+    };
+    let c = p.class()?;
+    if c.outer.kind != super::ScopeKind::Module {
+        return None;
+    }
+    let Some(Obj::Str(module)) = c.outer.own("__name__") else {
+        return None;
+    };
+    (module.starts_with("sympy.")).then(|| format!("{module}.{}", c.name))
 }
 
 /// `issubclass(a, b)`.
 pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
+    if a.is_type() && matches!(b, Obj::Entry(e) if e.target == "builtins.object") {
+        return true;
+    }
     if let Obj::Run(p) = a
         && let Some(c) = p.class()
     {
         return is_subclass(c, b);
     }
     match (a, b) {
+        (Obj::Entry(e), Obj::Run(p))
+            if let Some(c) = p.class()
+                && c.name == "PicklableWithSlots" =>
+        {
+            const PATH: &str = "sympy.polys.polyutils.PicklableWithSlots";
+            let known = super::library::python_object(PATH);
+            let own = matches!(&known, Some(Obj::Run(k)) if Rc::ptr_eq(k, p));
+            own && crate::parsing::members::derives(e.target, PATH) == Some(true)
+        }
         // (a class of SymPy that runs from its source)
         (Obj::Entry(e), Obj::Run(p)) if let Some(c) = p.class() => class_text(c)
             .and_then(|t| {

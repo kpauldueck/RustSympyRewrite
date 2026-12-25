@@ -239,6 +239,7 @@ fn coefficient(k: &Dom, o: &Obj) -> El {
     match own_domain(o) {
         Some((k0, a)) if k0 == *k && !matches!(o, Obj::Bool(_) | Obj::Float(_)) => a,
         _ if k.is_exraw() => convert(k, o),
+        _ if let Some(a) = super::anp::in_field(k, o) => a,
         _ => not_ported(format!("a {} in a DMP", type_name(o))),
     }
 }
@@ -1675,7 +1676,7 @@ impl PyObject for Dmf {
 }
 
 /// `str(o)` and `repr(o)`, which are the same for what is here.
-pub(super) fn text(o: &Obj) -> Option<String> {
+pub(crate) fn text(o: &Obj) -> Option<String> {
     if let Some(r) = as_ring(o) {
         return Some(r.name());
     }
