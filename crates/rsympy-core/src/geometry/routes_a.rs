@@ -572,6 +572,14 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         if args.pos.is_empty() {
             not_ported(format!("{class}.{name} without a self"));
         }
+        let module = match class {
+            "GeometryEntity" => "entity",
+            _ => "line",
+        };
+        let own = format!("sympy.geometry.{module}.{class}__{name}");
+        if let Some(f) = crate::parsing::pyrun::library::python_object(&own) {
+            return Ok(crate::parsing::dispatch::call(&f, args.pos, args.kw));
+        }
         let slf = args.pos.remove(0);
         let ok = matches!(&slf, Obj::Expr(e) if match class {
             _ if class.starts_with("Point") => is_point(e),

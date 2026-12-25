@@ -17,8 +17,10 @@ use crate::domain::Dom;
 use crate::el::{Dmp, El, Obj};
 use crate::error::{Kind, catch, raise, zero_division};
 use crate::euclidtools as et;
+use crate::kernels;
 use crate::monomials::*;
 use crate::orderings::Order;
+use crate::packed;
 
 /// `PolyRing(symbols, domain, order)`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -438,6 +440,10 @@ impl PolyElem {
             return self.ring.zero();
         }
         let k = self.dom();
+        let (f, g): (Vec<_>, Vec<_>) = (self.d.iter().collect(), other.d.iter().collect());
+        if let Some(terms) = kernels::sparse_product(&f, Some(&g), k) {
+            return self.ring.raw(terms.into_iter().collect());
+        }
         if let Some(mut sums) = Sums::new(&[self, other], 1) {
             let (a, b) = (sums.pack(self), sums.pack(other));
             for (m, a) in &a {
@@ -460,6 +466,10 @@ impl PolyElem {
     /// `square()`.
     pub fn square(&self) -> PolyElem {
         let k = self.dom();
+        let f: Vec<_> = self.d.iter().collect();
+        if let Some(terms) = kernels::sparse_product(&f, None, k) {
+            return self.ring.raw(terms.into_iter().collect());
+        }
         if let Some(mut sums) = Sums::new(&[self], 2) {
             let terms = sums.pack(self);
             for (i, (m, a)) in terms.iter().enumerate() {
@@ -546,6 +556,9 @@ impl PolyElem {
 
     fn pow_multinomial(&self, n: i64) -> PolyElem {
         let k = self.dom();
+        if let Some(terms) = packed::pow(&self.pairs(), n, k) {
+            return self.ring.raw(terms.into_iter().collect());
+        }
         let mut p = self.ring.zero();
         for (e, mc) in multinomial_coefficients(self.d.len(), n).iter() {
             let (mut m, mut c) = (self.ring.zero_monom(), k.from_int(mc));
@@ -568,6 +581,11 @@ impl PolyElem {
             return None;
         }
         Some((m, k.quo(a.1, b.1)))
+    }
+
+    /// The terms in their order.
+    pub(crate) fn pairs(&self) -> Vec<(&Monom, &El)> {
+        self.d.iter().collect()
     }
 
     fn check_divisors(&self, fv: &[PolyElem]) {
@@ -594,6 +612,11 @@ impl PolyElem {
         }
         if fv.iter().any(|f| !same_ring(&f.ring, &self.ring)) {
             raise(Kind::ValueError, "self and f must have the same ring");
+        }
+        let gs: Vec<_> = fv.iter().map(PolyElem::pairs).collect();
+        if let Some((qv, r)) = packed::div(&self.pairs(), &gs, &self.ring.order, self.dom()) {
+            let raw = |t: Vec<_>| self.ring.raw(t.into_iter().collect());
+            return (qv.into_iter().map(raw).collect(), raw(r));
         }
         let mut qv = vec![self.ring.zero(); fv.len()];
         let mut p = self.clone();
@@ -627,6 +650,10 @@ impl PolyElem {
     /// `rem(G)`.
     pub fn rem(&self, g: &[PolyElem]) -> PolyElem {
         self.check_divisors(g);
+        let gs: Vec<_> = g.iter().map(PolyElem::pairs).collect();
+        if let Some((_, r)) = packed::div(&self.pairs(), &gs, &self.ring.order, self.dom()) {
+            return self.ring.raw(r.into_iter().collect());
+        }
         let lts: Vec<(Monom, El)> = g.iter().map(PolyElem::lt).collect();
         let (mut f, mut r) = (self.clone(), self.ring.zero());
         while let Some(m) = f.leading_expv() {
@@ -1268,6 +1295,13 @@ pub fn reorder<G: PartialEq>(monoms: &[&Monom], gens: &[G], new_gens: &[G]) -> V
 /// `heugcd(f, g)`: the heuristic gcd in `ZZ[X]`.
 pub fn heugcd(f: &PolyElem, g: &PolyElem) -> (PolyElem, PolyElem, PolyElem) {
     let (k, ring) = (&Dom::ZZ, &f.ring);
+    if ring.order == Order::Lex
+        && !f.is_zero()
+        && !g.is_zero()
+        && let Some([h, a, b]) = crate::heugcd::gcd_in_ring(&f.d, &g.d)
+    {
+        return (ring.raw(h), ring.raw(a), ring.raw(b));
+    }
     let gcd = k.gcd(&f.content(), &g.content());
     let (f, g) = (f.quo_ground(&gcd), g.quo_ground(&gcd));
     let int = |e: El| e.as_int().clone();

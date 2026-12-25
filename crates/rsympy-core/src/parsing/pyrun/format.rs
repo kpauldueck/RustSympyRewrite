@@ -361,3 +361,82 @@ pub(super) fn format(o: &Obj, spec: &str) -> String {
         o => not_ported(format!("a format specification for a {}", type_name(o))),
     }
 }
+
+/// One value of `text % values` for a conversion with flags, a width and a
+/// precision (`flags`), such as the `3.1` and the `g` of `%3.1g`.
+pub(in crate::parsing) fn converted(flags: &str, kind: &str, o: &Obj) -> String {
+    let rest = flags.trim_start_matches(['-', '+', ' ', '0', '#']);
+    let has = |c| flags[..flags.len() - rest.len()].contains(c);
+    let (width, precision) = rest
+        .split_once('.')
+        .map_or((rest, None), |(w, p)| (w, Some(p)));
+    let number = |t: &str| match t {
+        "" => 0,
+        t => t
+            .parse::<usize>()
+            .unwrap_or_else(|_| not_ported("a width that is an argument")),
+    };
+    let width = number(width);
+    let precision = precision.map(number);
+    let type_error = || -> ! {
+        raise(
+            ErrorKind::TypeError,
+            format!(
+                "%{kind} format: a real number is required, not {}",
+                type_name(o)
+            ),
+        )
+    };
+    let float_of = |o: &Obj| match o {
+        Obj::Float(x) => *x,
+        Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_) => type_error(),
+        o => match dispatch::call(
+            &dispatch::object("builtins.float", true),
+            vec![o.clone()],
+            vec![],
+        ) {
+            Obj::Float(x) => x,
+            _ => type_error(),
+        },
+    };
+    let align = if has('-') {
+        "<"
+    } else if has('0') && !matches!(kind, "s" | "r") {
+        "0="
+    } else {
+        ">"
+    };
+    let sign = if has('+') {
+        "+"
+    } else if has(' ') {
+        " "
+    } else {
+        ""
+    };
+    let cut = |t: String| match precision {
+        Some(p) => t.chars().take(p).collect(),
+        None => t,
+    };
+    let alternate = if has('#') { "#" } else { "" };
+    match kind {
+        "s" | "r" => {
+            let t = cut(text(o, if kind == "s" { "str" } else { "repr" }));
+            format(&Obj::str(&t), &format!("{align}{width}"))
+        }
+        "e" | "f" | "g" | "E" | "F" | "G" => {
+            let p = precision.unwrap_or(6);
+            let spec = format!("{align}{sign}{alternate}{width}.{p}{kind}");
+            format(&Obj::Float(float_of(o)), &spec)
+        }
+        "d" | "i" | "x" | "X" | "o" if precision.is_none() => {
+            let i = match o {
+                Obj::Int(i) => Obj::Int(i.clone()),
+                Obj::Bool(b) => Obj::Int(i64::from(*b).into()),
+                _ => not_ported("this value with a width in a format"),
+            };
+            let kind = if kind == "i" { "d" } else { kind };
+            format(&i, &format!("{align}{sign}{alternate}{width}{kind}"))
+        }
+        _ => not_ported("this conversion in a format"),
+    }
+}

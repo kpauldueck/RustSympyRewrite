@@ -1555,13 +1555,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 968, len: 3 },
+        supers: Span { at: 968, len: 5 },
         hooks: [
             112, 0, 0, 6, 0, 0, 113, 18, 114, 114, 114, 3, 3, 3, 3, 112, 112, 112, 0, 112, 3, 6, 0,
             0, 112, 0, 0, 0, 0, 0, 0, 0, 6, 112, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 971, len: 4 },
+        expand_hints: Span { at: 973, len: 4 },
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
@@ -1574,13 +1574,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 975, len: 3 },
+        supers: Span { at: 977, len: 6 },
         hooks: [
             27, 0, 0, 6, 0, 0, 113, 18, 114, 114, 114, 3, 3, 3, 3, 27, 3, 3, 0, 27, 3, 6, 0, 0, 27,
             0, 0, 0, 0, 0, 0, 0, 6, 113, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 978, len: 2 },
-        expand_hints: Span { at: 971, len: 4 },
+        rewrites: Span { at: 983, len: 2 },
+        expand_hints: Span { at: 973, len: 4 },
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
@@ -1593,12 +1593,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 980, len: 3 },
+        supers: Span { at: 985, len: 5 },
         hooks: [
             90, 0, 0, 6, 0, 0, 113, 18, 90, 90, 3, 3, 3, 3, 3, 90, 3, 3, 0, 90, 3, 6, 0, 0, 90, 0,
             0, 0, 0, 0, 0, 0, 6, 113, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 983, len: 2 },
+        rewrites: Span { at: 990, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: true,
@@ -1612,7 +1612,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 985, len: 3 },
+        supers: Span { at: 992, len: 3 },
         hooks: [
             116, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 116, 0, 0,
             0, 0, 0, 0, 0, 6, 116, 3, 0, 6, 6,
@@ -1631,7 +1631,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 988, len: 3 },
+        supers: Span { at: 995, len: 3 },
         hooks: [
             117, 0, 0, 6, 0, 0, 117, 18, 117, 117, 3, 117, 3, 3, 3, 117, 117, 3, 0, 0, 3, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 117, 3, 0, 6, 6,
@@ -1650,12 +1650,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 991, len: 3 },
+        supers: Span { at: 998, len: 3 },
         hooks: [
             118, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 118, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 994, len: 2 },
+        rewrites: Span { at: 1001, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -1669,7 +1669,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 996, len: 3 },
+        supers: Span { at: 1003, len: 3 },
         hooks: [
             120, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1688,7 +1688,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 999, len: 3 },
+        supers: Span { at: 1006, len: 3 },
         hooks: [
             121, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 119, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1707,7 +1707,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1002, len: 3 },
+        supers: Span { at: 1009, len: 3 },
         hooks: [
             121, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 119, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1726,7 +1726,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1005, len: 3 },
+        supers: Span { at: 1012, len: 3 },
         hooks: [
             121, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 119, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1745,7 +1745,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1008, len: 3 },
+        supers: Span { at: 1015, len: 3 },
         hooks: [
             121, 0, 0, 6, 0, 0, 6, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 119, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1764,7 +1764,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1011, len: 4 },
+        supers: Span { at: 1018, len: 4 },
         hooks: [
             122, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 123, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1783,7 +1783,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1015, len: 4 },
+        supers: Span { at: 1022, len: 4 },
         hooks: [
             124, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 123, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1802,12 +1802,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1019, len: 5 },
+        supers: Span { at: 1026, len: 5 },
         hooks: [
             125, 46, 0, 6, 0, 0, 126, 35, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 126, 0, 6, 0, 0, 35,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1024, len: 2 },
+        rewrites: Span { at: 1031, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -1821,12 +1821,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1026, len: 5 },
+        supers: Span { at: 1033, len: 5 },
         hooks: [
             125, 46, 0, 6, 0, 0, 129, 35, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 129, 0, 6, 0, 0, 35,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1031, len: 2 },
+        rewrites: Span { at: 1038, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -1840,7 +1840,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1033, len: 5 },
+        supers: Span { at: 1040, len: 5 },
         hooks: [
             46, 131, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1859,7 +1859,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1038, len: 2 },
+        supers: Span { at: 1045, len: 2 },
         hooks: [
             132, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1878,7 +1878,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1040, len: 3 },
+        supers: Span { at: 1047, len: 3 },
         hooks: [
             133, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 6, 0, 0, 6, 6,
@@ -1897,7 +1897,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1043, len: 3 },
+        supers: Span { at: 1050, len: 3 },
         hooks: [
             134, 0, 0, 6, 0, 0, 6, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1916,12 +1916,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1046, len: 3 },
+        supers: Span { at: 1053, len: 3 },
         hooks: [
             135, 0, 0, 6, 0, 0, 6, 135, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 135, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1049, len: 2 },
+        rewrites: Span { at: 1056, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -1935,7 +1935,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1051, len: 3 },
+        supers: Span { at: 1058, len: 3 },
         hooks: [
             137, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 35, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1954,7 +1954,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1054, len: 3 },
+        supers: Span { at: 1061, len: 3 },
         hooks: [
             139, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 35, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1973,7 +1973,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1057, len: 3 },
+        supers: Span { at: 1064, len: 3 },
         hooks: [
             140, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -1992,7 +1992,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1060, len: 3 },
+        supers: Span { at: 1067, len: 3 },
         hooks: [
             141, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2011,7 +2011,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1063, len: 3 },
+        supers: Span { at: 1070, len: 3 },
         hooks: [
             142, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2030,7 +2030,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1066, len: 3 },
+        supers: Span { at: 1073, len: 3 },
         hooks: [
             143, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 143, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             143, 0, 0, 0, 0, 6, 143, 3, 0, 6, 6,
@@ -2049,7 +2049,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1069, len: 3 },
+        supers: Span { at: 1076, len: 3 },
         hooks: [
             144, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             144, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -2068,7 +2068,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1072, len: 3 },
+        supers: Span { at: 1079, len: 3 },
         hooks: [
             145, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             145, 0, 0, 0, 0, 6, 145, 3, 0, 6, 6,
@@ -2087,7 +2087,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1075, len: 3 },
+        supers: Span { at: 1082, len: 3 },
         hooks: [
             146, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 146, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -2106,7 +2106,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1078, len: 4 },
+        supers: Span { at: 1085, len: 4 },
         hooks: [
             147, 0, 0, 6, 0, 0, 6, 109, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 109, 6, 109, 3, 0, 6, 6,
@@ -2125,7 +2125,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1082, len: 7 },
+        supers: Span { at: 1089, len: 7 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 5, 47, 6, 0, 0, 5,
             0, 0, 0, 0, 0, 0, 0, 148, 6, 3, 47, 6, 6,
@@ -2144,12 +2144,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1089, len: 5 },
+        supers: Span { at: 1096, len: 5 },
         hooks: [
             149, 46, 0, 6, 0, 0, 149, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 149, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1094, len: 4 },
+        rewrites: Span { at: 1101, len: 4 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2163,7 +2163,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1098, len: 5 },
+        supers: Span { at: 1105, len: 5 },
         hooks: [
             46, 130, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2182,7 +2182,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1103, len: 5 },
+        supers: Span { at: 1110, len: 5 },
         hooks: [
             46, 128, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2201,7 +2201,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1108, len: 5 },
+        supers: Span { at: 1115, len: 5 },
         hooks: [
             46, 150, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2220,7 +2220,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1113, len: 5 },
+        supers: Span { at: 1120, len: 5 },
         hooks: [
             46, 151, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2239,7 +2239,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1118, len: 5 },
+        supers: Span { at: 1125, len: 5 },
         hooks: [
             152, 46, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2258,12 +2258,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1123, len: 5 },
+        supers: Span { at: 1130, len: 5 },
         hooks: [
             107, 107, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1128, len: 2 },
+        rewrites: Span { at: 1135, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2277,7 +2277,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1130, len: 5 },
+        supers: Span { at: 1137, len: 5 },
         hooks: [
             46, 153, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -2296,7 +2296,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1135, len: 7 },
+        supers: Span { at: 1142, len: 7 },
         hooks: [
             48, 46, 47, 47, 47, 49, 46, 154, 49, 49, 49, 154, 154, 49, 3, 47, 47, 47, 47, 0, 47, 6,
             154, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2315,7 +2315,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1142, len: 6 },
+        supers: Span { at: 1149, len: 6 },
         hooks: [
             48, 155, 47, 47, 155, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 155, 155, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2334,7 +2334,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1148, len: 6 },
+        supers: Span { at: 1155, len: 6 },
         hooks: [
             48, 156, 47, 47, 47, 0, 46, 47, 156, 156, 156, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2353,7 +2353,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1154, len: 6 },
+        supers: Span { at: 1161, len: 6 },
         hooks: [
             48, 157, 47, 47, 47, 0, 46, 47, 157, 157, 157, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 157, 157, 0, 6, 6, 3, 47, 6, 6,
@@ -2372,7 +2372,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1160, len: 6 },
+        supers: Span { at: 1167, len: 6 },
         hooks: [
             48, 158, 47, 47, 47, 0, 46, 158, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 158, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2391,7 +2391,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1166, len: 6 },
+        supers: Span { at: 1173, len: 6 },
         hooks: [
             48, 159, 47, 47, 47, 0, 46, 159, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2410,7 +2410,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1172, len: 6 },
+        supers: Span { at: 1179, len: 6 },
         hooks: [
             48, 160, 47, 47, 47, 0, 46, 160, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2429,12 +2429,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1178, len: 7 },
+        supers: Span { at: 1185, len: 7 },
         hooks: [
             48, 161, 47, 47, 161, 161, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 161, 161, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 161, 47, 6, 6,
         ],
-        rewrites: Span { at: 1185, len: 8 },
+        rewrites: Span { at: 1192, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "acoth",
         in_evalf_table: false,
@@ -2448,13 +2448,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1193, len: 7 },
+        supers: Span { at: 1200, len: 7 },
         hooks: [
             48, 162, 47, 47, 74, 0, 46, 47, 162, 3, 3, 3, 3, 3, 162, 47, 47, 162, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 74, 47, 6, 6,
         ],
-        rewrites: Span { at: 1200, len: 16 },
-        expand_hints: Span { at: 1216, len: 4 },
+        rewrites: Span { at: 1207, len: 16 },
+        expand_hints: Span { at: 1223, len: 4 },
         mpmath_func: "sech",
         in_evalf_table: false,
         iterable: false,
@@ -2467,13 +2467,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1220, len: 7 },
+        supers: Span { at: 1227, len: 7 },
         hooks: [
             48, 162, 47, 47, 73, 0, 46, 47, 162, 3, 3, 3, 3, 3, 162, 47, 47, 162, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 73, 47, 6, 6,
         ],
-        rewrites: Span { at: 1227, len: 16 },
-        expand_hints: Span { at: 1216, len: 4 },
+        rewrites: Span { at: 1234, len: 16 },
+        expand_hints: Span { at: 1223, len: 4 },
         mpmath_func: "csch",
         in_evalf_table: false,
         iterable: false,
@@ -2486,12 +2486,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1243, len: 7 },
+        supers: Span { at: 1250, len: 7 },
         hooks: [
             48, 163, 47, 47, 163, 163, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 163, 163, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 163, 47, 6, 6,
         ],
-        rewrites: Span { at: 1250, len: 12 },
+        rewrites: Span { at: 1257, len: 12 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "asech",
         in_evalf_table: false,
@@ -2505,12 +2505,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1262, len: 7 },
+        supers: Span { at: 1269, len: 7 },
         hooks: [
             48, 164, 47, 47, 164, 164, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 164, 164, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 164, 47, 6, 6,
         ],
-        rewrites: Span { at: 1269, len: 10 },
+        rewrites: Span { at: 1276, len: 10 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "acsch",
         in_evalf_table: false,
@@ -2524,12 +2524,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1279, len: 7 },
+        supers: Span { at: 1286, len: 7 },
         hooks: [
             48, 165, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 89, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1286, len: 6 },
+        rewrites: Span { at: 1293, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2543,12 +2543,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1292, len: 7 },
+        supers: Span { at: 1299, len: 7 },
         hooks: [
             48, 167, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 89, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1299, len: 2 },
+        rewrites: Span { at: 1306, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2562,12 +2562,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1301, len: 6 },
+        supers: Span { at: 1308, len: 6 },
         hooks: [
             48, 168, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1307, len: 6 },
+        rewrites: Span { at: 1314, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "fibonacci",
         in_evalf_table: false,
@@ -2581,12 +2581,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1313, len: 6 },
+        supers: Span { at: 1320, len: 6 },
         hooks: [
             48, 169, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1319, len: 2 },
+        rewrites: Span { at: 1326, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2600,12 +2600,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1321, len: 6 },
+        supers: Span { at: 1328, len: 6 },
         hooks: [
             48, 170, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1327, len: 4 },
+        rewrites: Span { at: 1334, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2619,12 +2619,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1331, len: 6 },
+        supers: Span { at: 1338, len: 6 },
         hooks: [
             48, 171, 47, 47, 47, 0, 46, 171, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1337, len: 2 },
+        rewrites: Span { at: 1344, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "bernoulli",
         in_evalf_table: false,
@@ -2638,12 +2638,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2, 3]),
         instance_nargs: Some(&[1, 2, 3]),
-        supers: Span { at: 1339, len: 6 },
+        supers: Span { at: 1346, len: 6 },
         hooks: [
             48, 173, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1345, len: 2 },
+        rewrites: Span { at: 1352, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "bell",
         in_evalf_table: false,
@@ -2657,13 +2657,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1347, len: 6 },
+        supers: Span { at: 1354, len: 6 },
         hooks: [
             48, 174, 47, 47, 174, 0, 46, 174, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1353, len: 12 },
-        expand_hints: Span { at: 1365, len: 4 },
+        rewrites: Span { at: 1360, len: 12 },
+        expand_hints: Span { at: 1372, len: 4 },
         mpmath_func: "harmonic",
         in_evalf_table: false,
         iterable: false,
@@ -2676,12 +2676,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1369, len: 6 },
+        supers: Span { at: 1376, len: 6 },
         hooks: [
             48, 178, 47, 47, 47, 0, 46, 178, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1375, len: 4 },
+        rewrites: Span { at: 1382, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "euler",
         in_evalf_table: false,
@@ -2695,12 +2695,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1379, len: 6 },
+        supers: Span { at: 1386, len: 6 },
         hooks: [
             48, 180, 47, 47, 180, 0, 46, 180, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1385, len: 10 },
+        rewrites: Span { at: 1392, len: 10 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "catalan",
         in_evalf_table: false,
@@ -2714,12 +2714,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1395, len: 6 },
+        supers: Span { at: 1402, len: 6 },
         hooks: [
             48, 179, 47, 47, 47, 0, 46, 179, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1401, len: 4 },
+        rewrites: Span { at: 1408, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2733,12 +2733,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1405, len: 6 },
+        supers: Span { at: 1412, len: 6 },
         hooks: [
             48, 183, 47, 47, 47, 0, 46, 183, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1411, len: 4 },
+        rewrites: Span { at: 1418, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -2752,7 +2752,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1415, len: 6 },
+        supers: Span { at: 1422, len: 6 },
         hooks: [
             48, 185, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 185,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2771,7 +2771,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1421, len: 6 },
+        supers: Span { at: 1428, len: 6 },
         hooks: [
             48, 186, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2790,7 +2790,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1427, len: 6 },
+        supers: Span { at: 1434, len: 6 },
         hooks: [
             48, 187, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2809,7 +2809,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1433, len: 6 },
+        supers: Span { at: 1440, len: 6 },
         hooks: [
             48, 188, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2828,7 +2828,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1439, len: 6 },
+        supers: Span { at: 1446, len: 6 },
         hooks: [
             48, 189, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2847,7 +2847,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1445, len: 6 },
+        supers: Span { at: 1452, len: 6 },
         hooks: [
             48, 190, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2866,7 +2866,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1451, len: 6 },
+        supers: Span { at: 1458, len: 6 },
         hooks: [
             48, 191, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2885,7 +2885,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1457, len: 6 },
+        supers: Span { at: 1464, len: 6 },
         hooks: [
             48, 192, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2904,7 +2904,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1463, len: 6 },
+        supers: Span { at: 1470, len: 6 },
         hooks: [
             48, 193, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2923,7 +2923,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1469, len: 6 },
+        supers: Span { at: 1476, len: 6 },
         hooks: [
             48, 194, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2942,7 +2942,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1475, len: 6 },
+        supers: Span { at: 1482, len: 6 },
         hooks: [
             48, 195, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2961,7 +2961,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1481, len: 6 },
+        supers: Span { at: 1488, len: 6 },
         hooks: [
             48, 196, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -2980,13 +2980,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1487, len: 6 },
+        supers: Span { at: 1494, len: 6 },
         hooks: [
             48, 197, 47, 47, 197, 0, 46, 47, 197, 3, 3, 3, 3, 3, 3, 47, 197, 47, 197, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1493, len: 2 },
-        expand_hints: Span { at: 1495, len: 4 },
+        rewrites: Span { at: 1500, len: 2 },
+        expand_hints: Span { at: 1502, len: 4 },
         mpmath_func: "loggamma",
         in_evalf_table: false,
         iterable: false,
@@ -2999,13 +2999,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1499, len: 6 },
+        supers: Span { at: 1506, len: 6 },
         hooks: [
             48, 176, 47, 47, 176, 0, 46, 176, 3, 3, 3, 3, 3, 3, 3, 47, 47, 176, 176, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1505, len: 4 },
-        expand_hints: Span { at: 1509, len: 4 },
+        rewrites: Span { at: 1512, len: 4 },
+        expand_hints: Span { at: 1516, len: 4 },
         mpmath_func: "polygamma",
         in_evalf_table: false,
         iterable: false,
@@ -3018,13 +3018,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1513, len: 6 },
+        supers: Span { at: 1520, len: 6 },
         hooks: [
             48, 175, 47, 47, 175, 0, 46, 175, 3, 3, 3, 3, 3, 3, 3, 47, 47, 175, 175, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1519, len: 4 },
-        expand_hints: Span { at: 1523, len: 4 },
+        rewrites: Span { at: 1526, len: 4 },
+        expand_hints: Span { at: 1530, len: 4 },
         mpmath_func: "digamma",
         in_evalf_table: false,
         iterable: false,
@@ -3037,13 +3037,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1527, len: 6 },
+        supers: Span { at: 1534, len: 6 },
         hooks: [
             48, 177, 47, 47, 177, 0, 46, 177, 3, 3, 3, 3, 3, 3, 3, 47, 47, 177, 177, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1533, len: 6 },
-        expand_hints: Span { at: 1539, len: 4 },
+        rewrites: Span { at: 1540, len: 6 },
+        expand_hints: Span { at: 1546, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -3056,12 +3056,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1543, len: 6 },
+        supers: Span { at: 1550, len: 6 },
         hooks: [
             48, 199, 47, 47, 199, 0, 46, 199, 199, 3, 3, 3, 3, 3, 3, 47, 47, 47, 199, 0, 199, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1549, len: 4 },
+        rewrites: Span { at: 1556, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -3075,12 +3075,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1553, len: 6 },
+        supers: Span { at: 1560, len: 6 },
         hooks: [
             48, 166, 47, 47, 166, 0, 46, 166, 166, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 166, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1559, len: 6 },
+        rewrites: Span { at: 1566, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -3094,13 +3094,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1565, len: 6 },
+        supers: Span { at: 1572, len: 6 },
         hooks: [
             48, 172, 47, 47, 172, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 172, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1571, len: 6 },
-        expand_hints: Span { at: 1577, len: 4 },
+        rewrites: Span { at: 1578, len: 6 },
+        expand_hints: Span { at: 1584, len: 4 },
         mpmath_func: "zeta",
         in_evalf_table: false,
         iterable: false,
@@ -3113,7 +3113,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1581, len: 6 },
+        supers: Span { at: 1588, len: 6 },
         hooks: [
             48, 202, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             202, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -3132,12 +3132,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1587, len: 7 },
+        supers: Span { at: 1594, len: 7 },
         hooks: [
             48, 203, 47, 47, 203, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1594, len: 4 },
+        rewrites: Span { at: 1601, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "chebyt",
         in_evalf_table: false,
@@ -3151,12 +3151,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 1598, len: 7 },
+        supers: Span { at: 1605, len: 7 },
         hooks: [
             48, 206, 47, 47, 206, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 1605, len: 4 },
+        rewrites: Span { at: 1612, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "chebyu",
         in_evalf_table: false,
@@ -3170,7 +3170,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1609, len: 3 },
+        supers: Span { at: 1616, len: 3 },
         hooks: [
             207, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3189,7 +3189,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1612, len: 3 },
+        supers: Span { at: 1619, len: 3 },
         hooks: [
             208, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3208,7 +3208,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1615, len: 3 },
+        supers: Span { at: 1622, len: 3 },
         hooks: [
             209, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3227,7 +3227,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1618, len: 3 },
+        supers: Span { at: 1625, len: 3 },
         hooks: [
             210, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3246,7 +3246,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1621, len: 4 },
+        supers: Span { at: 1628, len: 4 },
         hooks: [
             211, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3265,7 +3265,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1625, len: 3 },
+        supers: Span { at: 1632, len: 3 },
         hooks: [
             212, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3284,7 +3284,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1628, len: 3 },
+        supers: Span { at: 1635, len: 3 },
         hooks: [
             213, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3303,7 +3303,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1631, len: 4 },
+        supers: Span { at: 1638, len: 4 },
         hooks: [
             214, 0, 0, 6, 0, 0, 6, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3322,7 +3322,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1635, len: 4 },
+        supers: Span { at: 1642, len: 4 },
         hooks: [
             215, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3341,7 +3341,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1639, len: 3 },
+        supers: Span { at: 1646, len: 3 },
         hooks: [
             216, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3360,7 +3360,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1642, len: 3 },
+        supers: Span { at: 1649, len: 3 },
         hooks: [
             217, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 217, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3379,7 +3379,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1645, len: 3 },
+        supers: Span { at: 1652, len: 3 },
         hooks: [
             218, 0, 0, 6, 0, 0, 218, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 218, 0, 0, 6, 6,
@@ -3398,12 +3398,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1648, len: 3 },
+        supers: Span { at: 1655, len: 3 },
         hooks: [
             136, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1651, len: 2 },
+        rewrites: Span { at: 1658, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -3417,7 +3417,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1653, len: 3 },
+        supers: Span { at: 1660, len: 3 },
         hooks: [
             219, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3436,7 +3436,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1656, len: 2 },
+        supers: Span { at: 1663, len: 2 },
         hooks: [
             220, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3455,7 +3455,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1658, len: 2 },
+        supers: Span { at: 1665, len: 2 },
         hooks: [
             221, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3474,7 +3474,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1660, len: 2 },
+        supers: Span { at: 1667, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3493,7 +3493,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1662, len: 3 },
+        supers: Span { at: 1669, len: 3 },
         hooks: [
             223, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3512,7 +3512,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1665, len: 3 },
+        supers: Span { at: 1672, len: 3 },
         hooks: [
             224, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3531,7 +3531,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1668, len: 2 },
+        supers: Span { at: 1675, len: 2 },
         hooks: [
             225, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3550,7 +3550,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1670, len: 2 },
+        supers: Span { at: 1677, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3569,7 +3569,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1672, len: 3 },
+        supers: Span { at: 1679, len: 3 },
         hooks: [
             226, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3588,7 +3588,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1675, len: 3 },
+        supers: Span { at: 1682, len: 3 },
         hooks: [
             227, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 222, 0, 0, 6, 6,
@@ -3607,7 +3607,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1678, len: 3 },
+        supers: Span { at: 1685, len: 3 },
         hooks: [
             228, 0, 0, 6, 0, 0, 228, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 228, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3626,7 +3626,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1681, len: 4 },
+        supers: Span { at: 1688, len: 4 },
         hooks: [
             230, 0, 0, 6, 0, 0, 228, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 228, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3645,7 +3645,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1685, len: 3 },
+        supers: Span { at: 1692, len: 3 },
         hooks: [
             231, 0, 0, 6, 0, 231, 231, 18, 3, 3, 3, 3, 3, 3, 3, 231, 3, 231, 0, 0, 3, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3664,7 +3664,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1688, len: 4 },
+        supers: Span { at: 1695, len: 4 },
         hooks: [
             231, 0, 0, 6, 0, 231, 231, 18, 3, 3, 3, 3, 3, 3, 3, 232, 3, 231, 0, 0, 3, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3683,7 +3683,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1692, len: 5 },
+        supers: Span { at: 1699, len: 5 },
         hooks: [
             231, 0, 0, 6, 0, 231, 231, 18, 3, 3, 3, 3, 3, 3, 3, 232, 3, 231, 0, 0, 3, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3702,7 +3702,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1697, len: 5 },
+        supers: Span { at: 1704, len: 5 },
         hooks: [
             231, 0, 0, 6, 0, 231, 231, 18, 3, 3, 3, 3, 3, 3, 3, 232, 3, 231, 0, 0, 3, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3721,7 +3721,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1702, len: 5 },
+        supers: Span { at: 1709, len: 5 },
         hooks: [
             231, 0, 0, 6, 0, 231, 231, 18, 3, 3, 3, 3, 3, 3, 3, 232, 3, 231, 0, 0, 3, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 229, 3, 0, 6, 6,
@@ -3740,7 +3740,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 1707, len: 5 },
+        supers: Span { at: 1714, len: 5 },
         hooks: [
             47, 233, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -3759,7 +3759,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1712, len: 1 },
+        supers: Span { at: 1719, len: 1 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3778,7 +3778,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1713, len: 3 },
+        supers: Span { at: 1720, len: 3 },
         hooks: [
             234, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3797,7 +3797,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1716, len: 4 },
+        supers: Span { at: 1723, len: 4 },
         hooks: [
             234, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -3816,7 +3816,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1720, len: 3 },
+        supers: Span { at: 1727, len: 3 },
         hooks: [
             235, 235, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 235, 6, 6, 0, 0, 6, 6,
@@ -3835,7 +3835,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1723, len: 3 },
+        supers: Span { at: 1730, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3854,7 +3854,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1726, len: 3 },
+        supers: Span { at: 1733, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3873,7 +3873,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1729, len: 3 },
+        supers: Span { at: 1736, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3892,7 +3892,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1732, len: 3 },
+        supers: Span { at: 1739, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3911,7 +3911,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1735, len: 3 },
+        supers: Span { at: 1742, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3930,7 +3930,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1738, len: 3 },
+        supers: Span { at: 1745, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3949,7 +3949,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1741, len: 3 },
+        supers: Span { at: 1748, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -3968,7 +3968,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1744, len: 3 },
+        supers: Span { at: 1751, len: 3 },
         hooks: [
             236, 237, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -3987,7 +3987,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1747, len: 3 },
+        supers: Span { at: 1754, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4006,7 +4006,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1750, len: 3 },
+        supers: Span { at: 1757, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4025,7 +4025,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1753, len: 3 },
+        supers: Span { at: 1760, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4044,7 +4044,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1756, len: 3 },
+        supers: Span { at: 1763, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4063,7 +4063,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1759, len: 3 },
+        supers: Span { at: 1766, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4082,7 +4082,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1762, len: 3 },
+        supers: Span { at: 1769, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4101,7 +4101,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1765, len: 3 },
+        supers: Span { at: 1772, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4120,7 +4120,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1768, len: 3 },
+        supers: Span { at: 1775, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4139,7 +4139,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1771, len: 3 },
+        supers: Span { at: 1778, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4158,7 +4158,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1774, len: 3 },
+        supers: Span { at: 1781, len: 3 },
         hooks: [
             236, 239, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -4177,7 +4177,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1777, len: 3 },
+        supers: Span { at: 1784, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4196,7 +4196,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1780, len: 3 },
+        supers: Span { at: 1787, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4215,7 +4215,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1783, len: 3 },
+        supers: Span { at: 1790, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4234,7 +4234,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1786, len: 3 },
+        supers: Span { at: 1793, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4253,7 +4253,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1789, len: 3 },
+        supers: Span { at: 1796, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4272,7 +4272,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1792, len: 3 },
+        supers: Span { at: 1799, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4291,7 +4291,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1795, len: 3 },
+        supers: Span { at: 1802, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4310,7 +4310,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1798, len: 3 },
+        supers: Span { at: 1805, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 240, 6, 6, 0, 0, 6, 6,
@@ -4329,7 +4329,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1801, len: 3 },
+        supers: Span { at: 1808, len: 3 },
         hooks: [
             236, 241, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -4348,7 +4348,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1804, len: 3 },
+        supers: Span { at: 1811, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4367,7 +4367,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1807, len: 3 },
+        supers: Span { at: 1814, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4386,7 +4386,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1810, len: 3 },
+        supers: Span { at: 1817, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4405,7 +4405,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1813, len: 3 },
+        supers: Span { at: 1820, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4424,7 +4424,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1816, len: 3 },
+        supers: Span { at: 1823, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4443,7 +4443,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1819, len: 3 },
+        supers: Span { at: 1826, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4462,7 +4462,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1822, len: 3 },
+        supers: Span { at: 1829, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4481,7 +4481,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1825, len: 3 },
+        supers: Span { at: 1832, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4500,7 +4500,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1828, len: 3 },
+        supers: Span { at: 1835, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4519,7 +4519,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1831, len: 3 },
+        supers: Span { at: 1838, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4538,7 +4538,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1834, len: 3 },
+        supers: Span { at: 1841, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4557,7 +4557,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1837, len: 3 },
+        supers: Span { at: 1844, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4576,7 +4576,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1840, len: 3 },
+        supers: Span { at: 1847, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4595,7 +4595,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1843, len: 3 },
+        supers: Span { at: 1850, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4614,7 +4614,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1846, len: 3 },
+        supers: Span { at: 1853, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4633,7 +4633,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1849, len: 3 },
+        supers: Span { at: 1856, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4652,7 +4652,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1852, len: 3 },
+        supers: Span { at: 1859, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4671,7 +4671,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1855, len: 3 },
+        supers: Span { at: 1862, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4690,7 +4690,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1858, len: 3 },
+        supers: Span { at: 1865, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4709,7 +4709,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1861, len: 3 },
+        supers: Span { at: 1868, len: 3 },
         hooks: [
             236, 242, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -4728,7 +4728,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1864, len: 3 },
+        supers: Span { at: 1871, len: 3 },
         hooks: [
             236, 243, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -4747,7 +4747,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1867, len: 3 },
+        supers: Span { at: 1874, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4766,7 +4766,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1870, len: 3 },
+        supers: Span { at: 1877, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4785,7 +4785,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1873, len: 3 },
+        supers: Span { at: 1880, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4804,7 +4804,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1876, len: 3 },
+        supers: Span { at: 1883, len: 3 },
         hooks: [
             236, 244, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 238, 6, 6, 0, 0, 6, 6,
@@ -4823,7 +4823,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1879, len: 3 },
+        supers: Span { at: 1886, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4842,7 +4842,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1882, len: 3 },
+        supers: Span { at: 1889, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4861,7 +4861,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1885, len: 3 },
+        supers: Span { at: 1892, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4880,7 +4880,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1888, len: 3 },
+        supers: Span { at: 1895, len: 3 },
         hooks: [
             236, 236, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 236, 6, 6, 0, 0, 6, 6,
@@ -4899,7 +4899,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1891, len: 2 },
+        supers: Span { at: 1898, len: 2 },
         hooks: [
             245, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -4918,7 +4918,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1893, len: 3 },
+        supers: Span { at: 1900, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -4937,7 +4937,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1896, len: 7 },
+        supers: Span { at: 1903, len: 7 },
         hooks: [
             48, 84, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 85, 85, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -4956,7 +4956,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1903, len: 7 },
+        supers: Span { at: 1910, len: 7 },
         hooks: [
             48, 84, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 86, 86, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -4975,7 +4975,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1910, len: 3 },
+        supers: Span { at: 1917, len: 3 },
         hooks: [
             246, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 246, 5, 6, 0, 0, 6, 6,
@@ -4994,7 +4994,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1913, len: 3 },
+        supers: Span { at: 1920, len: 3 },
         hooks: [
             247, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -5013,7 +5013,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1916, len: 3 },
+        supers: Span { at: 1923, len: 3 },
         hooks: [
             248, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 248, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -5032,7 +5032,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 1919, len: 6 },
+        supers: Span { at: 1926, len: 6 },
         hooks: [
             48, 249, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -5051,12 +5051,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1925, len: 3 },
+        supers: Span { at: 1932, len: 3 },
         hooks: [
             250, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 1928, len: 2 },
+        rewrites: Span { at: 1935, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -5070,7 +5070,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1930, len: 2 },
+        supers: Span { at: 1937, len: 2 },
         hooks: [
             251, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5089,7 +5089,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1932, len: 2 },
+        supers: Span { at: 1939, len: 2 },
         hooks: [
             252, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5108,7 +5108,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1934, len: 3 },
+        supers: Span { at: 1941, len: 3 },
         hooks: [
             251, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5127,7 +5127,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1937, len: 3 },
+        supers: Span { at: 1944, len: 3 },
         hooks: [
             253, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5146,7 +5146,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1940, len: 3 },
+        supers: Span { at: 1947, len: 3 },
         hooks: [
             254, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 254, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -5165,7 +5165,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1943, len: 3 },
+        supers: Span { at: 1950, len: 3 },
         hooks: [
             255, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5184,7 +5184,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1946, len: 2 },
+        supers: Span { at: 1953, len: 2 },
         hooks: [
             6, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 0, 0,
             0, 0, 0, 5, 6, 0, 0, 6, 6,
@@ -5203,7 +5203,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1948, len: 2 },
+        supers: Span { at: 1955, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -5222,7 +5222,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1950, len: 2 },
+        supers: Span { at: 1957, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5241,7 +5241,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 1952, len: 2 },
+        supers: Span { at: 1959, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -5260,12 +5260,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1954, len: 6 },
+        supers: Span { at: 1961, len: 6 },
         hooks: [
             48, 256, 47, 47, 256, 256, 46, 47, 256, 3, 3, 3, 3, 3, 256, 47, 47, 256, 256, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 256, 47, 6, 6,
         ],
-        rewrites: Span { at: 1960, len: 18 },
+        rewrites: Span { at: 1967, len: 18 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "erf",
         in_evalf_table: false,
@@ -5279,13 +5279,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 1978, len: 6 },
+        supers: Span { at: 1985, len: 6 },
         hooks: [
             48, 257, 47, 47, 257, 257, 46, 47, 257, 3, 3, 3, 3, 3, 257, 47, 47, 257, 257, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 257, 47, 6, 6,
         ],
-        rewrites: Span { at: 1984, len: 18 },
-        expand_hints: Span { at: 2002, len: 4 },
+        rewrites: Span { at: 1991, len: 18 },
+        expand_hints: Span { at: 2009, len: 4 },
         mpmath_func: "erfc",
         in_evalf_table: false,
         iterable: false,
@@ -5298,13 +5298,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2006, len: 6 },
+        supers: Span { at: 2013, len: 6 },
         hooks: [
             48, 258, 47, 47, 258, 0, 46, 47, 258, 3, 3, 3, 3, 3, 258, 47, 47, 258, 258, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 258, 47, 6, 6,
         ],
-        rewrites: Span { at: 2012, len: 18 },
-        expand_hints: Span { at: 2030, len: 4 },
+        rewrites: Span { at: 2019, len: 18 },
+        expand_hints: Span { at: 2037, len: 4 },
         mpmath_func: "erfi",
         in_evalf_table: false,
         iterable: false,
@@ -5317,13 +5317,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2034, len: 6 },
+        supers: Span { at: 2041, len: 6 },
         hooks: [
             48, 262, 47, 47, 262, 0, 46, 47, 262, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2040, len: 18 },
-        expand_hints: Span { at: 2058, len: 4 },
+        rewrites: Span { at: 2047, len: 18 },
+        expand_hints: Span { at: 2065, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5336,12 +5336,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2062, len: 6 },
+        supers: Span { at: 2069, len: 6 },
         hooks: [
             48, 263, 47, 47, 263, 263, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2068, len: 2 },
+        rewrites: Span { at: 2075, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "erfinv",
         in_evalf_table: false,
@@ -5355,12 +5355,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2070, len: 6 },
+        supers: Span { at: 2077, len: 6 },
         hooks: [
             48, 264, 47, 47, 264, 264, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2076, len: 2 },
+        rewrites: Span { at: 2083, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -5374,7 +5374,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2078, len: 6 },
+        supers: Span { at: 2085, len: 6 },
         hooks: [
             48, 265, 47, 47, 265, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -5393,12 +5393,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2084, len: 6 },
+        supers: Span { at: 2091, len: 6 },
         hooks: [
             48, 266, 47, 47, 266, 0, 46, 266, 3, 3, 3, 3, 3, 3, 3, 47, 266, 266, 266, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2090, len: 18 },
+        rewrites: Span { at: 2097, len: 18 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ei",
         in_evalf_table: false,
@@ -5412,13 +5412,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2108, len: 6 },
+        supers: Span { at: 2115, len: 6 },
         hooks: [
             48, 200, 47, 47, 200, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 200, 47, 200, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2114, len: 14 },
-        expand_hints: Span { at: 2128, len: 4 },
+        rewrites: Span { at: 2121, len: 14 },
+        expand_hints: Span { at: 2135, len: 4 },
         mpmath_func: "expint",
         in_evalf_table: false,
         iterable: false,
@@ -5431,12 +5431,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2132, len: 6 },
+        supers: Span { at: 2139, len: 6 },
         hooks: [
             48, 271, 47, 47, 271, 0, 46, 47, 271, 3, 3, 3, 3, 3, 3, 47, 271, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2138, len: 20 },
+        rewrites: Span { at: 2145, len: 20 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "li",
         in_evalf_table: false,
@@ -5450,12 +5450,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2158, len: 6 },
+        supers: Span { at: 2165, len: 6 },
         hooks: [
             48, 272, 47, 47, 272, 0, 46, 272, 3, 3, 3, 3, 3, 3, 3, 47, 272, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2164, len: 4 },
+        rewrites: Span { at: 2171, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -5469,12 +5469,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2168, len: 6 },
+        supers: Span { at: 2175, len: 6 },
         hooks: [
             48, 273, 47, 47, 273, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 273, 270, 270, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2174, len: 10 },
+        rewrites: Span { at: 2181, len: 10 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "si",
         in_evalf_table: false,
@@ -5488,12 +5488,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2184, len: 6 },
+        supers: Span { at: 2191, len: 6 },
         hooks: [
             48, 273, 47, 47, 273, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 273, 268, 268, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2190, len: 8 },
+        rewrites: Span { at: 2197, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ci",
         in_evalf_table: false,
@@ -5507,12 +5507,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2198, len: 6 },
+        supers: Span { at: 2205, len: 6 },
         hooks: [
             48, 273, 47, 47, 273, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 273, 269, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2204, len: 6 },
+        rewrites: Span { at: 2211, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "shi",
         in_evalf_table: false,
@@ -5526,12 +5526,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2210, len: 6 },
+        supers: Span { at: 2217, len: 6 },
         hooks: [
             48, 273, 47, 47, 273, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 273, 267, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2216, len: 6 },
+        rewrites: Span { at: 2223, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "chi",
         in_evalf_table: false,
@@ -5545,12 +5545,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2222, len: 7 },
+        supers: Span { at: 2229, len: 7 },
         hooks: [
             48, 274, 47, 47, 274, 0, 46, 47, 274, 3, 3, 3, 3, 3, 274, 47, 47, 260, 260, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 260, 47, 6, 6,
         ],
-        rewrites: Span { at: 2229, len: 8 },
+        rewrites: Span { at: 2236, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "fresnels",
         in_evalf_table: false,
@@ -5564,12 +5564,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2237, len: 7 },
+        supers: Span { at: 2244, len: 7 },
         hooks: [
             48, 274, 47, 47, 274, 0, 46, 47, 274, 3, 3, 3, 3, 3, 274, 47, 47, 259, 259, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 259, 47, 6, 6,
         ],
-        rewrites: Span { at: 2244, len: 8 },
+        rewrites: Span { at: 2251, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "fresnelc",
         in_evalf_table: false,
@@ -5583,12 +5583,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 2252, len: 6 },
+        supers: Span { at: 2259, len: 6 },
         hooks: [
             48, 182, 47, 47, 47, 0, 46, 182, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2258, len: 4 },
+        rewrites: Span { at: 2265, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "altzeta",
         in_evalf_table: false,
@@ -5602,12 +5602,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2262, len: 6 },
+        supers: Span { at: 2269, len: 6 },
         hooks: [
             48, 275, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2268, len: 2 },
+        rewrites: Span { at: 2275, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -5621,7 +5621,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 2270, len: 6 },
+        supers: Span { at: 2277, len: 6 },
         hooks: [
             48, 276, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -5640,13 +5640,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2276, len: 6 },
+        supers: Span { at: 2283, len: 6 },
         hooks: [
             48, 184, 47, 47, 184, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 184, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2282, len: 2 },
-        expand_hints: Span { at: 2284, len: 4 },
+        rewrites: Span { at: 2289, len: 2 },
+        expand_hints: Span { at: 2291, len: 4 },
         mpmath_func: "polylog",
         in_evalf_table: false,
         iterable: false,
@@ -5659,13 +5659,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2288, len: 6 },
+        supers: Span { at: 2295, len: 6 },
         hooks: [
             48, 46, 47, 47, 201, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2294, len: 4 },
-        expand_hints: Span { at: 2298, len: 4 },
+        rewrites: Span { at: 2301, len: 4 },
+        expand_hints: Span { at: 2305, len: 4 },
         mpmath_func: "lerchphi",
         in_evalf_table: false,
         iterable: false,
@@ -5678,13 +5678,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 2302, len: 6 },
+        supers: Span { at: 2309, len: 6 },
         hooks: [
             48, 277, 47, 47, 277, 0, 46, 47, 277, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             277, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2308, len: 4 },
-        expand_hints: Span { at: 2312, len: 4 },
+        rewrites: Span { at: 2315, len: 4 },
+        expand_hints: Span { at: 2319, len: 4 },
         mpmath_func: "beta",
         in_evalf_table: false,
         iterable: false,
@@ -5697,12 +5697,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: Span { at: 2316, len: 6 },
+        supers: Span { at: 2323, len: 6 },
         hooks: [
             48, 46, 47, 47, 278, 0, 46, 47, 278, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 278, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2322, len: 4 },
+        rewrites: Span { at: 2329, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "betainc",
         in_evalf_table: false,
@@ -5716,12 +5716,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: Span { at: 2326, len: 6 },
+        supers: Span { at: 2333, len: 6 },
         hooks: [
             279, 46, 47, 47, 279, 0, 46, 47, 279, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 279, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2332, len: 4 },
+        rewrites: Span { at: 2339, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "betainc",
         in_evalf_table: false,
@@ -5735,13 +5735,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2336, len: 7 },
+        supers: Span { at: 2343, len: 7 },
         hooks: [
             48, 51, 47, 47, 280, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 51, 51, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2343, len: 6 },
-        expand_hints: Span { at: 2349, len: 4 },
+        rewrites: Span { at: 2350, len: 6 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "besselj",
         in_evalf_table: false,
         iterable: false,
@@ -5754,13 +5754,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2353, len: 7 },
+        supers: Span { at: 2360, len: 7 },
         hooks: [
             48, 282, 47, 47, 280, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 282, 282, 47, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2360, len: 6 },
-        expand_hints: Span { at: 2349, len: 4 },
+        rewrites: Span { at: 2367, len: 6 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "bessely",
         in_evalf_table: false,
         iterable: false,
@@ -5773,13 +5773,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2366, len: 7 },
+        supers: Span { at: 2373, len: 7 },
         hooks: [
             48, 281, 47, 47, 280, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 281, 281, 281, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2373, len: 8 },
-        expand_hints: Span { at: 2349, len: 4 },
+        rewrites: Span { at: 2380, len: 8 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "besseli",
         in_evalf_table: false,
         iterable: false,
@@ -5792,13 +5792,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2381, len: 7 },
+        supers: Span { at: 2388, len: 7 },
         hooks: [
             48, 284, 47, 47, 280, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 284, 284, 284, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2388, len: 10 },
-        expand_hints: Span { at: 2349, len: 4 },
+        rewrites: Span { at: 2395, len: 10 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "besselk",
         in_evalf_table: false,
         iterable: false,
@@ -5811,13 +5811,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2398, len: 7 },
+        supers: Span { at: 2405, len: 7 },
         hooks: [
             48, 280, 47, 47, 280, 0, 46, 47, 285, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 2349, len: 4 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "hankel1",
         in_evalf_table: false,
         iterable: false,
@@ -5830,13 +5830,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2405, len: 7 },
+        supers: Span { at: 2412, len: 7 },
         hooks: [
             48, 280, 47, 47, 280, 0, 46, 47, 286, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 2349, len: 4 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "hankel2",
         in_evalf_table: false,
         iterable: false,
@@ -5849,13 +5849,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2412, len: 8 },
+        supers: Span { at: 2419, len: 8 },
         hooks: [
             48, 69, 47, 47, 287, 0, 46, 69, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2420, len: 6 },
-        expand_hints: Span { at: 2426, len: 4 },
+        rewrites: Span { at: 2427, len: 6 },
+        expand_hints: Span { at: 2433, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5868,13 +5868,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2430, len: 8 },
+        supers: Span { at: 2437, len: 8 },
         hooks: [
             48, 280, 47, 47, 287, 0, 46, 283, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2438, len: 6 },
-        expand_hints: Span { at: 2426, len: 4 },
+        rewrites: Span { at: 2445, len: 6 },
+        expand_hints: Span { at: 2433, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5887,13 +5887,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2444, len: 9 },
+        supers: Span { at: 2451, len: 9 },
         hooks: [
             48, 280, 47, 47, 287, 0, 46, 288, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2453, len: 10 },
-        expand_hints: Span { at: 2463, len: 4 },
+        rewrites: Span { at: 2460, len: 10 },
+        expand_hints: Span { at: 2470, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5906,13 +5906,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2467, len: 9 },
+        supers: Span { at: 2474, len: 9 },
         hooks: [
             48, 280, 47, 47, 287, 0, 46, 288, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2476, len: 10 },
-        expand_hints: Span { at: 2463, len: 4 },
+        rewrites: Span { at: 2483, len: 10 },
+        expand_hints: Span { at: 2470, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5925,13 +5925,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2486, len: 7 },
+        supers: Span { at: 2493, len: 7 },
         hooks: [
             48, 291, 47, 47, 291, 0, 46, 47, 292, 3, 3, 3, 3, 3, 292, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 291, 47, 6, 6,
         ],
-        rewrites: Span { at: 2493, len: 6 },
-        expand_hints: Span { at: 2499, len: 4 },
+        rewrites: Span { at: 2500, len: 6 },
+        expand_hints: Span { at: 2506, len: 4 },
         mpmath_func: "airyai",
         in_evalf_table: false,
         iterable: false,
@@ -5944,13 +5944,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2503, len: 7 },
+        supers: Span { at: 2510, len: 7 },
         hooks: [
             48, 293, 47, 47, 293, 0, 46, 47, 292, 3, 3, 3, 3, 3, 292, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 293, 47, 6, 6,
         ],
-        rewrites: Span { at: 2510, len: 6 },
-        expand_hints: Span { at: 2516, len: 4 },
+        rewrites: Span { at: 2517, len: 6 },
+        expand_hints: Span { at: 2523, len: 4 },
         mpmath_func: "airybi",
         in_evalf_table: false,
         iterable: false,
@@ -5963,13 +5963,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2520, len: 7 },
+        supers: Span { at: 2527, len: 7 },
         hooks: [
             48, 294, 47, 47, 294, 0, 46, 294, 292, 3, 3, 3, 3, 3, 292, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2527, len: 6 },
-        expand_hints: Span { at: 2533, len: 4 },
+        rewrites: Span { at: 2534, len: 6 },
+        expand_hints: Span { at: 2540, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -5982,13 +5982,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2537, len: 7 },
+        supers: Span { at: 2544, len: 7 },
         hooks: [
             48, 295, 47, 47, 295, 0, 46, 295, 292, 3, 3, 3, 3, 3, 292, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2544, len: 6 },
-        expand_hints: Span { at: 2550, len: 4 },
+        rewrites: Span { at: 2551, len: 6 },
+        expand_hints: Span { at: 2557, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -6001,12 +6001,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2554, len: 6 },
+        supers: Span { at: 2561, len: 6 },
         hooks: [
             48, 296, 47, 47, 296, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2560, len: 6 },
+        rewrites: Span { at: 2567, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6020,7 +6020,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2566, len: 6 },
+        supers: Span { at: 2573, len: 6 },
         hooks: [
             48, 297, 47, 47, 297, 0, 46, 47, 297, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6039,12 +6039,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: Span { at: 2572, len: 7 },
+        supers: Span { at: 2579, len: 7 },
         hooks: [
             48, 298, 47, 47, 298, 0, 46, 47, 298, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2579, len: 4 },
+        rewrites: Span { at: 2586, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "jacobi",
         in_evalf_table: false,
@@ -6058,12 +6058,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2583, len: 7 },
+        supers: Span { at: 2590, len: 7 },
         hooks: [
             48, 299, 47, 47, 299, 0, 46, 47, 299, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2590, len: 4 },
+        rewrites: Span { at: 2597, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "gegenbauer",
         in_evalf_table: false,
@@ -6077,7 +6077,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2594, len: 6 },
+        supers: Span { at: 2601, len: 6 },
         hooks: [
             48, 300, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6096,7 +6096,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2600, len: 6 },
+        supers: Span { at: 2607, len: 6 },
         hooks: [
             48, 301, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6115,12 +6115,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2606, len: 7 },
+        supers: Span { at: 2613, len: 7 },
         hooks: [
             48, 302, 47, 47, 302, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2613, len: 4 },
+        rewrites: Span { at: 2620, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "legendre",
         in_evalf_table: false,
@@ -6134,12 +6134,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2617, len: 6 },
+        supers: Span { at: 2624, len: 6 },
         hooks: [
             48, 303, 47, 47, 303, 0, 46, 47, 303, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2623, len: 4 },
+        rewrites: Span { at: 2630, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "legenp",
         in_evalf_table: false,
@@ -6153,12 +6153,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2627, len: 7 },
+        supers: Span { at: 2634, len: 7 },
         hooks: [
             48, 304, 47, 47, 304, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2634, len: 6 },
+        rewrites: Span { at: 2641, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "hermite",
         in_evalf_table: false,
@@ -6172,12 +6172,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2640, len: 7 },
+        supers: Span { at: 2647, len: 7 },
         hooks: [
             48, 305, 47, 47, 305, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2647, len: 6 },
+        rewrites: Span { at: 2654, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6191,12 +6191,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2653, len: 7 },
+        supers: Span { at: 2660, len: 7 },
         hooks: [
             48, 306, 47, 47, 306, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2660, len: 4 },
+        rewrites: Span { at: 2667, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "laguerre",
         in_evalf_table: false,
@@ -6210,12 +6210,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2664, len: 7 },
+        supers: Span { at: 2671, len: 7 },
         hooks: [
             48, 307, 47, 47, 307, 0, 46, 47, 307, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2671, len: 4 },
+        rewrites: Span { at: 2678, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6229,13 +6229,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: Span { at: 2675, len: 6 },
+        supers: Span { at: 2682, len: 6 },
         hooks: [
             48, 308, 47, 47, 308, 0, 46, 308, 308, 3, 3, 3, 3, 3, 308, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2681, len: 6 },
-        expand_hints: Span { at: 2687, len: 4 },
+        rewrites: Span { at: 2688, len: 6 },
+        expand_hints: Span { at: 2694, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -6248,7 +6248,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: Span { at: 2691, len: 6 },
+        supers: Span { at: 2698, len: 6 },
         hooks: [
             48, 309, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6267,12 +6267,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2697, len: 6 },
+        supers: Span { at: 2704, len: 6 },
         hooks: [
             48, 310, 47, 47, 310, 0, 46, 47, 310, 3, 3, 3, 3, 3, 3, 47, 310, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2703, len: 6 },
+        rewrites: Span { at: 2710, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ellipk",
         in_evalf_table: false,
@@ -6286,12 +6286,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 2709, len: 6 },
+        supers: Span { at: 2716, len: 6 },
         hooks: [
             48, 311, 47, 47, 311, 0, 46, 47, 311, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2715, len: 2 },
+        rewrites: Span { at: 2722, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ellipf",
         in_evalf_table: false,
@@ -6305,12 +6305,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: Span { at: 2717, len: 6 },
+        supers: Span { at: 2724, len: 6 },
         hooks: [
             48, 312, 47, 47, 312, 0, 46, 47, 312, 3, 3, 3, 3, 3, 3, 47, 312, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2723, len: 6 },
+        rewrites: Span { at: 2730, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ellipe",
         in_evalf_table: false,
@@ -6324,12 +6324,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2, 3]),
         instance_nargs: Some(&[2, 3]),
-        supers: Span { at: 2729, len: 6 },
+        supers: Span { at: 2736, len: 6 },
         hooks: [
             48, 313, 47, 47, 313, 0, 46, 47, 313, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2735, len: 2 },
+        rewrites: Span { at: 2742, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "ellippi",
         in_evalf_table: false,
@@ -6343,13 +6343,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2737, len: 7 },
+        supers: Span { at: 2744, len: 7 },
         hooks: [
             181, 181, 47, 47, 181, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 314, 181, 181, 47, 181, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2744, len: 2 },
-        expand_hints: Span { at: 2746, len: 4 },
+        rewrites: Span { at: 2751, len: 2 },
+        expand_hints: Span { at: 2753, len: 4 },
         mpmath_func: "hyper",
         in_evalf_table: false,
         iterable: false,
@@ -6362,13 +6362,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2750, len: 7 },
+        supers: Span { at: 2757, len: 7 },
         hooks: [
             261, 46, 47, 47, 261, 0, 46, 261, 3, 3, 3, 3, 3, 3, 3, 314, 47, 261, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 2757, len: 4 },
+        expand_hints: Span { at: 2764, len: 4 },
         mpmath_func: "meijerg",
         in_evalf_table: false,
         iterable: false,
@@ -6381,7 +6381,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[6]),
         instance_nargs: Some(&[6]),
-        supers: Span { at: 2761, len: 6 },
+        supers: Span { at: 2768, len: 6 },
         hooks: [
             48, 315, 47, 47, 315, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6400,12 +6400,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2767, len: 6 },
+        supers: Span { at: 2774, len: 6 },
         hooks: [
             48, 104, 47, 47, 104, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 104, 104, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2773, len: 8 },
+        rewrites: Span { at: 2780, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6419,7 +6419,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2781, len: 7 },
+        supers: Span { at: 2788, len: 7 },
         hooks: [
             48, 317, 47, 47, 317, 0, 46, 47, 318, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6438,7 +6438,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2788, len: 7 },
+        supers: Span { at: 2795, len: 7 },
         hooks: [
             48, 319, 47, 47, 319, 0, 46, 47, 318, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6457,7 +6457,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2795, len: 7 },
+        supers: Span { at: 2802, len: 7 },
         hooks: [
             48, 320, 47, 47, 320, 0, 46, 47, 318, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6476,7 +6476,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 2802, len: 7 },
+        supers: Span { at: 2809, len: 7 },
         hooks: [
             48, 321, 47, 47, 321, 0, 46, 47, 318, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -6495,7 +6495,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2809, len: 3 },
+        supers: Span { at: 2816, len: 3 },
         hooks: [
             132, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -6514,12 +6514,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2812, len: 7 },
+        supers: Span { at: 2819, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6533,12 +6533,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2823, len: 7 },
+        supers: Span { at: 2830, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6552,12 +6552,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2830, len: 7 },
+        supers: Span { at: 2837, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6571,12 +6571,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2837, len: 7 },
+        supers: Span { at: 2844, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6590,12 +6590,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2844, len: 7 },
+        supers: Span { at: 2851, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6609,12 +6609,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2851, len: 7 },
+        supers: Span { at: 2858, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6628,12 +6628,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2858, len: 7 },
+        supers: Span { at: 2865, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6647,12 +6647,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2865, len: 7 },
+        supers: Span { at: 2872, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6666,12 +6666,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2872, len: 7 },
+        supers: Span { at: 2879, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6685,12 +6685,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2879, len: 7 },
+        supers: Span { at: 2886, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6704,12 +6704,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2886, len: 7 },
+        supers: Span { at: 2893, len: 7 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6723,12 +6723,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 2893, len: 6 },
+        supers: Span { at: 2900, len: 6 },
         hooks: [
             48, 325, 47, 47, 325, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 325, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2899, len: 2 },
+        rewrites: Span { at: 2906, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6742,12 +6742,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2901, len: 6 },
+        supers: Span { at: 2908, len: 6 },
         hooks: [
             48, 46, 47, 47, 326, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 326, 326, 326, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2907, len: 2 },
+        rewrites: Span { at: 2914, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6761,12 +6761,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2909, len: 6 },
+        supers: Span { at: 2916, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 327, 47, 327, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2915, len: 2 },
+        rewrites: Span { at: 2922, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6780,12 +6780,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2917, len: 6 },
+        supers: Span { at: 2924, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 328, 47, 328, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2923, len: 2 },
+        rewrites: Span { at: 2930, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -6799,7 +6799,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2925, len: 2 },
+        supers: Span { at: 2932, len: 2 },
         hooks: [
             329, 329, 0, 6, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 329, 6, 329, 0, 0, 6, 6,
@@ -6818,7 +6818,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2927, len: 3 },
+        supers: Span { at: 2934, len: 3 },
         hooks: [
             329, 329, 0, 6, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 329, 6, 330, 0, 0, 6, 6,
@@ -6837,7 +6837,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2930, len: 3 },
+        supers: Span { at: 2937, len: 3 },
         hooks: [
             331, 0, 0, 6, 0, 332, 6, 18, 333, 333, 334, 332, 3, 3, 334, 334, 3, 3, 0, 334, 3, 6,
             333, 334, 334, 0, 0, 0, 0, 0, 0, 0, 6, 334, 3, 0, 6, 6,
@@ -6856,7 +6856,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2933, len: 3 },
+        supers: Span { at: 2940, len: 3 },
         hooks: [
             331, 0, 0, 6, 0, 332, 6, 18, 333, 333, 334, 332, 3, 3, 334, 334, 3, 3, 0, 334, 3, 6,
             333, 334, 334, 0, 0, 0, 0, 0, 0, 0, 6, 334, 3, 0, 6, 6,
@@ -6875,7 +6875,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2936, len: 3 },
+        supers: Span { at: 2943, len: 3 },
         hooks: [
             335, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 335, 3, 3, 0, 335, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 335, 3, 0, 6, 6,
@@ -6894,7 +6894,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2939, len: 3 },
+        supers: Span { at: 2946, len: 3 },
         hooks: [
             336, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 336, 3, 3, 0, 0, 3, 6, 0, 0, 336, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -6913,7 +6913,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2942, len: 4 },
+        supers: Span { at: 2949, len: 4 },
         hooks: [
             337, 0, 0, 36, 0, 332, 36, 35, 332, 337, 337, 332, 3, 36, 332, 332, 36, 36, 0, 332, 36,
             6, 0, 0, 337, 0, 0, 0, 0, 0, 0, 0, 36, 6, 3, 0, 6, 6,
@@ -6932,7 +6932,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2946, len: 4 },
+        supers: Span { at: 2953, len: 4 },
         hooks: [
             338, 0, 0, 37, 0, 332, 37, 37, 332, 338, 338, 332, 37, 37, 332, 332, 37, 37, 0, 332,
             37, 6, 0, 0, 338, 0, 0, 0, 0, 0, 0, 0, 37, 6, 3, 0, 6, 6,
@@ -6951,7 +6951,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2950, len: 3 },
+        supers: Span { at: 2957, len: 3 },
         hooks: [
             339, 0, 0, 6, 0, 332, 6, 18, 339, 339, 339, 332, 3, 3, 332, 339, 3, 3, 0, 332, 3, 6, 0,
             0, 339, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -6970,7 +6970,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2953, len: 3 },
+        supers: Span { at: 2960, len: 3 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 340, 340, 340, 332, 3, 3, 332, 340, 3, 3, 0, 332, 3, 6, 0,
             0, 340, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -6989,7 +6989,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2956, len: 3 },
+        supers: Span { at: 2963, len: 3 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 341, 341, 341, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 341, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7008,7 +7008,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2959, len: 4 },
+        supers: Span { at: 2966, len: 4 },
         hooks: [
             342, 0, 0, 6, 0, 332, 6, 18, 342, 342, 342, 332, 3, 3, 332, 339, 3, 3, 0, 332, 3, 6, 0,
             0, 342, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7027,12 +7027,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2963, len: 3 },
+        supers: Span { at: 2970, len: 3 },
         hooks: [
             343, 0, 0, 6, 0, 0, 6, 18, 3, 343, 3, 3, 3, 3, 3, 343, 3, 3, 0, 0, 3, 6, 0, 0, 343, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 2966, len: 2 },
+        rewrites: Span { at: 2973, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -7046,7 +7046,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2968, len: 3 },
+        supers: Span { at: 2975, len: 3 },
         hooks: [
             344, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 344, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7065,7 +7065,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2971, len: 3 },
+        supers: Span { at: 2978, len: 3 },
         hooks: [
             345, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 345, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7084,7 +7084,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2974, len: 3 },
+        supers: Span { at: 2981, len: 3 },
         hooks: [
             346, 0, 0, 6, 0, 332, 6, 18, 346, 346, 346, 346, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7103,7 +7103,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2977, len: 4 },
+        supers: Span { at: 2984, len: 4 },
         hooks: [
             347, 0, 0, 6, 0, 332, 6, 18, 346, 346, 346, 346, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7122,7 +7122,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2981, len: 3 },
+        supers: Span { at: 2988, len: 3 },
         hooks: [
             348, 0, 0, 6, 0, 332, 6, 18, 348, 348, 348, 348, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7141,7 +7141,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2984, len: 4 },
+        supers: Span { at: 2991, len: 4 },
         hooks: [
             349, 0, 0, 6, 0, 332, 6, 18, 348, 348, 348, 348, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7160,7 +7160,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2988, len: 3 },
+        supers: Span { at: 2995, len: 3 },
         hooks: [
             350, 0, 0, 6, 0, 332, 6, 18, 350, 350, 350, 350, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 350, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7179,7 +7179,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2991, len: 3 },
+        supers: Span { at: 2998, len: 3 },
         hooks: [
             351, 0, 0, 6, 0, 332, 6, 18, 332, 351, 332, 332, 3, 3, 332, 351, 3, 3, 0, 332, 3, 6, 0,
             0, 351, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7198,7 +7198,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2994, len: 3 },
+        supers: Span { at: 3001, len: 3 },
         hooks: [
             352, 0, 0, 6, 0, 332, 6, 18, 332, 352, 332, 332, 3, 3, 332, 352, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7217,13 +7217,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 2997, len: 3 },
+        supers: Span { at: 3004, len: 3 },
         hooks: [
             353, 0, 0, 6, 0, 332, 6, 18, 353, 353, 353, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 353, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 3000, len: 4 },
+        expand_hints: Span { at: 3007, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -7236,7 +7236,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3004, len: 3 },
+        supers: Span { at: 3011, len: 3 },
         hooks: [
             355, 0, 0, 6, 0, 332, 6, 18, 332, 355, 355, 332, 3, 3, 332, 355, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7255,7 +7255,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3007, len: 4 },
+        supers: Span { at: 3014, len: 4 },
         hooks: [
             356, 0, 0, 6, 0, 332, 6, 18, 332, 356, 355, 332, 3, 3, 332, 355, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7274,7 +7274,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3011, len: 3 },
+        supers: Span { at: 3018, len: 3 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7293,7 +7293,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3014, len: 3 },
+        supers: Span { at: 3021, len: 3 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7312,7 +7312,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3017, len: 3 },
+        supers: Span { at: 3024, len: 3 },
         hooks: [
             357, 0, 0, 6, 0, 332, 6, 18, 332, 357, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 357, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7331,7 +7331,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3020, len: 3 },
+        supers: Span { at: 3027, len: 3 },
         hooks: [
             358, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7350,7 +7350,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3023, len: 3 },
+        supers: Span { at: 3030, len: 3 },
         hooks: [
             359, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7369,12 +7369,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3026, len: 3 },
+        supers: Span { at: 3033, len: 3 },
         hooks: [
             360, 0, 0, 6, 0, 332, 6, 18, 332, 360, 360, 360, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 360, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 3029, len: 2 },
+        rewrites: Span { at: 3036, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -7388,12 +7388,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3031, len: 3 },
+        supers: Span { at: 3038, len: 3 },
         hooks: [
             361, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 361, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 3034, len: 2 },
+        rewrites: Span { at: 3041, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -7407,7 +7407,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3036, len: 3 },
+        supers: Span { at: 3043, len: 3 },
         hooks: [
             362, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -7426,7 +7426,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3039, len: 3 },
+        supers: Span { at: 3046, len: 3 },
         hooks: [
             363, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7445,7 +7445,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3042, len: 3 },
+        supers: Span { at: 3049, len: 3 },
         hooks: [
             364, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 364, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7464,7 +7464,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3045, len: 3 },
+        supers: Span { at: 3052, len: 3 },
         hooks: [
             365, 0, 0, 6, 0, 332, 6, 18, 332, 365, 332, 332, 3, 3, 332, 365, 3, 3, 0, 332, 3, 6, 0,
             0, 365, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7483,7 +7483,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3048, len: 3 },
+        supers: Span { at: 3055, len: 3 },
         hooks: [
             366, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7502,7 +7502,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3051, len: 4 },
+        supers: Span { at: 3058, len: 4 },
         hooks: [
             366, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7521,7 +7521,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3055, len: 3 },
+        supers: Span { at: 3062, len: 3 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7540,7 +7540,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3058, len: 4 },
+        supers: Span { at: 3065, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7559,7 +7559,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3062, len: 4 },
+        supers: Span { at: 3069, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7578,7 +7578,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3066, len: 5 },
+        supers: Span { at: 3073, len: 5 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7597,7 +7597,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3071, len: 5 },
+        supers: Span { at: 3078, len: 5 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7616,7 +7616,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3076, len: 4 },
+        supers: Span { at: 3083, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7635,7 +7635,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3080, len: 4 },
+        supers: Span { at: 3087, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7654,7 +7654,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3084, len: 4 },
+        supers: Span { at: 3091, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7673,7 +7673,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3088, len: 4 },
+        supers: Span { at: 3095, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7692,7 +7692,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3092, len: 4 },
+        supers: Span { at: 3099, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7711,7 +7711,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3096, len: 4 },
+        supers: Span { at: 3103, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7730,7 +7730,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3100, len: 4 },
+        supers: Span { at: 3107, len: 4 },
         hooks: [
             332, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7749,7 +7749,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3104, len: 3 },
+        supers: Span { at: 3111, len: 3 },
         hooks: [
             367, 0, 0, 6, 0, 367, 367, 367, 367, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7768,7 +7768,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3107, len: 2 },
+        supers: Span { at: 3114, len: 2 },
         hooks: [
             368, 0, 0, 6, 0, 0, 6, 0, 369, 369, 369, 0, 0, 0, 0, 369, 0, 0, 0, 368, 0, 6, 0, 0, 6,
             0, 0, 369, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -7787,7 +7787,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3109, len: 2 },
+        supers: Span { at: 3116, len: 2 },
         hooks: [
             370, 0, 0, 6, 0, 0, 6, 0, 369, 369, 369, 0, 0, 0, 0, 369, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0,
             0, 369, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -7806,7 +7806,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3111, len: 2 },
+        supers: Span { at: 3118, len: 2 },
         hooks: [
             371, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 371, 0, 0, 0,
             0, 0, 0, 0, 6, 371, 0, 0, 6, 6,
@@ -7825,7 +7825,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3113, len: 3 },
+        supers: Span { at: 3120, len: 3 },
         hooks: [
             372, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 371, 0, 0, 0,
             0, 0, 0, 0, 6, 371, 0, 0, 6, 6,
@@ -7844,7 +7844,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3116, len: 4 },
+        supers: Span { at: 3123, len: 4 },
         hooks: [
             373, 0, 0, 6, 0, 0, 110, 18, 3, 3, 3, 3, 3, 3, 3, 110, 110, 110, 0, 0, 3, 6, 0, 0, 110,
             0, 0, 0, 0, 0, 0, 0, 6, 110, 3, 0, 6, 6,
@@ -7863,7 +7863,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3120, len: 3 },
+        supers: Span { at: 3127, len: 3 },
         hooks: [
             374, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7882,7 +7882,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3123, len: 3 },
+        supers: Span { at: 3130, len: 3 },
         hooks: [
             375, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7901,7 +7901,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3126, len: 3 },
+        supers: Span { at: 3133, len: 3 },
         hooks: [
             376, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 376, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7920,7 +7920,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3129, len: 3 },
+        supers: Span { at: 3136, len: 3 },
         hooks: [
             377, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7939,7 +7939,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3132, len: 3 },
+        supers: Span { at: 3139, len: 3 },
         hooks: [
             378, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -7958,7 +7958,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3135, len: 2 },
+        supers: Span { at: 3142, len: 2 },
         hooks: [
             379, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -7977,7 +7977,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3137, len: 2 },
+        supers: Span { at: 3144, len: 2 },
         hooks: [
             381, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -7996,7 +7996,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3139, len: 2 },
+        supers: Span { at: 3146, len: 2 },
         hooks: [
             382, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8015,7 +8015,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3141, len: 2 },
+        supers: Span { at: 3148, len: 2 },
         hooks: [
             383, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8034,7 +8034,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3143, len: 2 },
+        supers: Span { at: 3150, len: 2 },
         hooks: [
             384, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8053,7 +8053,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3145, len: 2 },
+        supers: Span { at: 3152, len: 2 },
         hooks: [
             385, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 380, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8072,7 +8072,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3147, len: 2 },
+        supers: Span { at: 3154, len: 2 },
         hooks: [
             386, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 386, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8091,7 +8091,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3149, len: 3 },
+        supers: Span { at: 3156, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8110,7 +8110,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3152, len: 7 },
+        supers: Span { at: 3159, len: 7 },
         hooks: [
             32, 0, 0, 5, 0, 0, 32, 18, 3, 3, 3, 3, 3, 3, 32, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 32, 3, 0, 6, 6,
@@ -8129,7 +8129,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3159, len: 2 },
+        supers: Span { at: 3166, len: 2 },
         hooks: [
             387, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8148,7 +8148,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3161, len: 2 },
+        supers: Span { at: 3168, len: 2 },
         hooks: [
             388, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8167,7 +8167,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3163, len: 2 },
+        supers: Span { at: 3170, len: 2 },
         hooks: [
             389, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8186,7 +8186,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3165, len: 2 },
+        supers: Span { at: 3172, len: 2 },
         hooks: [
             390, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8205,7 +8205,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3167, len: 2 },
+        supers: Span { at: 3174, len: 2 },
         hooks: [
             391, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8224,13 +8224,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3169, len: 5 },
+        supers: Span { at: 3176, len: 5 },
         hooks: [
             47, 392, 47, 47, 392, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3174, len: 4 },
-        expand_hints: Span { at: 3178, len: 4 },
+        rewrites: Span { at: 3181, len: 4 },
+        expand_hints: Span { at: 3185, len: 4 },
         mpmath_func: "expm1",
         in_evalf_table: false,
         iterable: false,
@@ -8243,13 +8243,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3182, len: 5 },
+        supers: Span { at: 3189, len: 5 },
         hooks: [
             47, 393, 47, 47, 393, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3187, len: 4 },
-        expand_hints: Span { at: 3191, len: 4 },
+        rewrites: Span { at: 3194, len: 4 },
+        expand_hints: Span { at: 3198, len: 4 },
         mpmath_func: "log1p",
         in_evalf_table: false,
         iterable: false,
@@ -8262,13 +8262,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3195, len: 5 },
+        supers: Span { at: 3202, len: 5 },
         hooks: [
             47, 394, 47, 47, 394, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3200, len: 4 },
-        expand_hints: Span { at: 3204, len: 4 },
+        rewrites: Span { at: 3207, len: 4 },
+        expand_hints: Span { at: 3211, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -8281,13 +8281,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3208, len: 5 },
+        supers: Span { at: 3215, len: 5 },
         hooks: [
             47, 395, 47, 47, 395, 0, 46, 395, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3213, len: 4 },
-        expand_hints: Span { at: 3217, len: 4 },
+        rewrites: Span { at: 3220, len: 4 },
+        expand_hints: Span { at: 3224, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -8300,13 +8300,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 3221, len: 5 },
+        supers: Span { at: 3228, len: 5 },
         hooks: [
             47, 46, 47, 47, 396, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3226, len: 2 },
-        expand_hints: Span { at: 3228, len: 4 },
+        rewrites: Span { at: 3233, len: 2 },
+        expand_hints: Span { at: 3235, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -8319,13 +8319,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3232, len: 5 },
+        supers: Span { at: 3239, len: 5 },
         hooks: [
             47, 397, 47, 47, 397, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3237, len: 4 },
-        expand_hints: Span { at: 3241, len: 4 },
+        rewrites: Span { at: 3244, len: 4 },
+        expand_hints: Span { at: 3248, len: 4 },
         mpmath_func: "log10",
         in_evalf_table: false,
         iterable: false,
@@ -8338,13 +8338,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3245, len: 5 },
+        supers: Span { at: 3252, len: 5 },
         hooks: [
             47, 46, 47, 47, 398, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3250, len: 4 },
-        expand_hints: Span { at: 3254, len: 4 },
+        rewrites: Span { at: 3257, len: 4 },
+        expand_hints: Span { at: 3261, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -8357,13 +8357,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3258, len: 5 },
+        supers: Span { at: 3265, len: 5 },
         hooks: [
             47, 46, 47, 47, 399, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3263, len: 4 },
-        expand_hints: Span { at: 3267, len: 4 },
+        rewrites: Span { at: 3270, len: 4 },
+        expand_hints: Span { at: 3274, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -8376,13 +8376,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3271, len: 5 },
+        supers: Span { at: 3278, len: 5 },
         hooks: [
             47, 46, 47, 47, 400, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3276, len: 4 },
-        expand_hints: Span { at: 3280, len: 4 },
+        rewrites: Span { at: 3283, len: 4 },
+        expand_hints: Span { at: 3287, len: 4 },
         mpmath_func: "hypot",
         in_evalf_table: false,
         iterable: false,
@@ -8395,7 +8395,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3284, len: 5 },
+        supers: Span { at: 3291, len: 5 },
         hooks: [
             46, 401, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8414,7 +8414,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3289, len: 5 },
+        supers: Span { at: 3296, len: 5 },
         hooks: [
             46, 402, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8433,12 +8433,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3294, len: 5 },
+        supers: Span { at: 3301, len: 5 },
         hooks: [
             403, 46, 47, 47, 403, 0, 46, 403, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 403, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3299, len: 2 },
+        rewrites: Span { at: 3306, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -8452,29 +8452,10 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3301, len: 5 },
+        supers: Span { at: 3308, len: 5 },
         hooks: [
             404, 46, 47, 47, 404, 0, 46, 404, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 404, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
-        ],
-        rewrites: Span { at: 3306, len: 2 },
-        expand_hints: Span { at: 6, len: 2 },
-        mpmath_func: "",
-        in_evalf_table: false,
-        iterable: false,
-        unbranched: false,
-        eval_args: (0, None),
-        eval_takes_ints: true,
-        fdiff_index: 1,
-    },
-    // Maximum
-    FunctionInfo {
-        nargs: None,
-        instance_nargs: None,
-        supers: Span { at: 3308, len: 5 },
-        hooks: [
-            47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
-            0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 3313, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
@@ -8486,7 +8467,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         eval_takes_ints: true,
         fdiff_index: 1,
     },
-    // Minimum
+    // Maximum
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
@@ -8505,16 +8486,35 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         eval_takes_ints: true,
         fdiff_index: 1,
     },
+    // Minimum
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: Span { at: 3322, len: 5 },
+        hooks: [
+            47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
+            0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
+        ],
+        rewrites: Span { at: 3327, len: 2 },
+        expand_hints: Span { at: 6, len: 2 },
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
     // Cosm1
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3322, len: 5 },
+        supers: Span { at: 3329, len: 5 },
         hooks: [
             47, 46, 47, 47, 407, 0, 46, 407, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 407, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3327, len: 2 },
+        rewrites: Span { at: 3334, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -8528,12 +8528,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3329, len: 5 },
+        supers: Span { at: 3336, len: 5 },
         hooks: [
             47, 46, 47, 47, 408, 0, 46, 408, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 408, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3334, len: 2 },
+        rewrites: Span { at: 3341, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "powm1",
         in_evalf_table: false,
@@ -8543,11 +8543,30 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         eval_takes_ints: true,
         fdiff_index: 1,
     },
+    // CodegenAST
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: Span { at: 3343, len: 2 },
+        hooks: [
+            6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
+            0, 0, 0, 6, 6, 0, 0, 6, 6,
+        ],
+        rewrites: Span { at: 0, len: 0 },
+        expand_hints: Span { at: 0, len: 0 },
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
+    },
     // Token
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3336, len: 2 },
+        supers: Span { at: 3345, len: 3 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8566,7 +8585,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3338, len: 3 },
+        supers: Span { at: 3348, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8585,7 +8604,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3341, len: 3 },
+        supers: Span { at: 3352, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8604,7 +8623,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3344, len: 3 },
+        supers: Span { at: 3356, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8623,7 +8642,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3347, len: 2 },
+        supers: Span { at: 3360, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8642,7 +8661,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3349, len: 2 },
+        supers: Span { at: 3363, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8661,7 +8680,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3351, len: 2 },
+        supers: Span { at: 3366, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8680,7 +8699,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3353, len: 2 },
+        supers: Span { at: 3369, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8699,7 +8718,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3355, len: 2 },
+        supers: Span { at: 3372, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8718,7 +8737,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3357, len: 2 },
+        supers: Span { at: 3375, len: 3 },
         hooks: [
             410, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8737,7 +8756,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3359, len: 2 },
+        supers: Span { at: 3378, len: 3 },
         hooks: [
             411, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 411,
             411, 0, 0, 0, 6, 411, 0, 0, 6, 6,
@@ -8756,7 +8775,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3361, len: 3 },
+        supers: Span { at: 3381, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8775,7 +8794,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3364, len: 4 },
+        supers: Span { at: 3385, len: 5 },
         hooks: [
             409, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 412,
             409, 412, 0, 0, 5, 6, 0, 0, 6, 6,
@@ -8794,7 +8813,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3368, len: 5 },
+        supers: Span { at: 3390, len: 6 },
         hooks: [
             409, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 412,
             409, 412, 0, 0, 5, 6, 0, 0, 6, 6,
@@ -8813,7 +8832,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3373, len: 5 },
+        supers: Span { at: 3396, len: 6 },
         hooks: [
             409, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 412,
             409, 412, 0, 0, 5, 6, 0, 0, 6, 6,
@@ -8832,7 +8851,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3378, len: 3 },
+        supers: Span { at: 3402, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8851,7 +8870,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3381, len: 3 },
+        supers: Span { at: 3406, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8870,7 +8889,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3384, len: 4 },
+        supers: Span { at: 3410, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8889,7 +8908,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3388, len: 5 },
+        supers: Span { at: 3415, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8908,7 +8927,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3393, len: 6 },
+        supers: Span { at: 3421, len: 7 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8927,7 +8946,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3399, len: 6 },
+        supers: Span { at: 3428, len: 7 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8946,7 +8965,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3405, len: 4 },
+        supers: Span { at: 3435, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8965,7 +8984,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3409, len: 5 },
+        supers: Span { at: 3440, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -8984,7 +9003,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3414, len: 5 },
+        supers: Span { at: 3446, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9003,7 +9022,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3419, len: 7 },
+        supers: Span { at: 3452, len: 8 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 413,
             409, 413, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9022,7 +9041,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3426, len: 3 },
+        supers: Span { at: 3460, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 414,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9041,7 +9060,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3429, len: 4 },
+        supers: Span { at: 3464, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9060,7 +9079,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3433, len: 5 },
+        supers: Span { at: 3469, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9079,7 +9098,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3438, len: 3 },
+        supers: Span { at: 3475, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9098,7 +9117,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3441, len: 3 },
+        supers: Span { at: 3479, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9117,7 +9136,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3444, len: 3 },
+        supers: Span { at: 3483, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9136,7 +9155,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3447, len: 3 },
+        supers: Span { at: 3487, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9155,7 +9174,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3450, len: 3 },
+        supers: Span { at: 3491, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9174,7 +9193,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3453, len: 3 },
+        supers: Span { at: 3495, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9193,7 +9212,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3456, len: 4 },
+        supers: Span { at: 3499, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9212,7 +9231,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3460, len: 5 },
+        supers: Span { at: 3504, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9231,7 +9250,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3465, len: 3 },
+        supers: Span { at: 3510, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9250,7 +9269,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3468, len: 4 },
+        supers: Span { at: 3514, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             409, 409, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -9269,7 +9288,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3472, len: 3 },
+        supers: Span { at: 3519, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9288,7 +9307,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3475, len: 3 },
+        supers: Span { at: 3523, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9307,7 +9326,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3478, len: 3 },
+        supers: Span { at: 3527, len: 3 },
         hooks: [
             132, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9326,7 +9345,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3481, len: 2 },
+        supers: Span { at: 3530, len: 2 },
         hooks: [
             415, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9345,7 +9364,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3483, len: 4 },
+        supers: Span { at: 3532, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9364,7 +9383,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3487, len: 3 },
+        supers: Span { at: 3537, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9383,7 +9402,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3490, len: 2 },
+        supers: Span { at: 3541, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9402,7 +9421,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3492, len: 2 },
+        supers: Span { at: 3543, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9421,7 +9440,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3494, len: 2 },
+        supers: Span { at: 3545, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9440,7 +9459,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3496, len: 2 },
+        supers: Span { at: 3547, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9459,7 +9478,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3498, len: 4 },
+        supers: Span { at: 3549, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9478,7 +9497,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3502, len: 5 },
+        supers: Span { at: 3554, len: 6 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9497,7 +9516,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3507, len: 3 },
+        supers: Span { at: 3560, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9516,7 +9535,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3510, len: 3 },
+        supers: Span { at: 3564, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9535,7 +9554,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3513, len: 3 },
+        supers: Span { at: 3568, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9554,7 +9573,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3516, len: 3 },
+        supers: Span { at: 3572, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9573,7 +9592,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3519, len: 3 },
+        supers: Span { at: 3576, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9592,7 +9611,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3522, len: 4 },
+        supers: Span { at: 3580, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9611,7 +9630,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3526, len: 3 },
+        supers: Span { at: 3585, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9630,7 +9649,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3529, len: 3 },
+        supers: Span { at: 3589, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9649,7 +9668,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3532, len: 3 },
+        supers: Span { at: 3593, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9668,7 +9687,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3535, len: 3 },
+        supers: Span { at: 3597, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9687,7 +9706,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3538, len: 2 },
+        supers: Span { at: 3601, len: 2 },
         hooks: [
             416, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 416,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9706,7 +9725,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3540, len: 3 },
+        supers: Span { at: 3603, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9725,7 +9744,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3543, len: 3 },
+        supers: Span { at: 3607, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9744,7 +9763,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3546, len: 5 },
+        supers: Span { at: 3611, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9763,7 +9782,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3551, len: 6 },
+        supers: Span { at: 3616, len: 6 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9782,7 +9801,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3557, len: 6 },
+        supers: Span { at: 3622, len: 6 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9801,7 +9820,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3563, len: 6 },
+        supers: Span { at: 3628, len: 6 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9820,7 +9839,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3569, len: 6 },
+        supers: Span { at: 3634, len: 6 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9839,7 +9858,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3575, len: 6 },
+        supers: Span { at: 3640, len: 6 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9858,7 +9877,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 3581, len: 7 },
+        supers: Span { at: 3646, len: 7 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -9877,7 +9896,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3588, len: 6 },
+        supers: Span { at: 3653, len: 6 },
         hooks: [
             13, 0, 0, 2, 0, 0, 2, 2, 2, 3, 3, 13, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -9896,7 +9915,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3594, len: 7 },
+        supers: Span { at: 3659, len: 7 },
         hooks: [
             13, 0, 0, 2, 0, 0, 2, 2, 2, 3, 3, 13, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -9915,7 +9934,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3601, len: 7 },
+        supers: Span { at: 3666, len: 7 },
         hooks: [
             13, 0, 0, 2, 0, 0, 2, 2, 2, 3, 3, 13, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -9934,7 +9953,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3608, len: 4 },
+        supers: Span { at: 3673, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             409, 409, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -9953,7 +9972,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3612, len: 4 },
+        supers: Span { at: 3678, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             409, 409, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -9972,7 +9991,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3616, len: 4 },
+        supers: Span { at: 3683, len: 4 },
         hooks: [
             132, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -9991,7 +10010,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3620, len: 3 },
+        supers: Span { at: 3687, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10010,7 +10029,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3623, len: 4 },
+        supers: Span { at: 3691, len: 5 },
         hooks: [
             409, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 417, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 409, 409, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -10029,7 +10048,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3627, len: 3 },
+        supers: Span { at: 3696, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10048,7 +10067,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3630, len: 3 },
+        supers: Span { at: 3700, len: 4 },
         hooks: [
             409, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 409,
             409, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10067,7 +10086,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3633, len: 4 },
+        supers: Span { at: 3704, len: 4 },
         hooks: [
             6, 0, 0, 5, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0, 0,
             0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -10086,7 +10105,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3637, len: 2 },
+        supers: Span { at: 3708, len: 2 },
         hooks: [
             46, 46, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10105,7 +10124,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3639, len: 5 },
+        supers: Span { at: 3710, len: 5 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10124,7 +10143,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3644, len: 5 },
+        supers: Span { at: 3715, len: 5 },
         hooks: [
             21, 0, 0, 5, 0, 0, 6, 21, 3, 3, 3, 3, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -10143,7 +10162,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3649, len: 7 },
+        supers: Span { at: 3720, len: 7 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 89, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10162,7 +10181,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3656, len: 6 },
+        supers: Span { at: 3727, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10181,7 +10200,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3662, len: 4 },
+        supers: Span { at: 3733, len: 4 },
         hooks: [
             46, 46, 0, 6, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 127, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10200,7 +10219,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3666, len: 3 },
+        supers: Span { at: 3737, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 123, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10219,7 +10238,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3669, len: 6 },
+        supers: Span { at: 3740, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 89, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10238,7 +10257,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3675, len: 6 },
+        supers: Span { at: 3746, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 49, 46, 47, 49, 49, 49, 49, 49, 49, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10257,7 +10276,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3681, len: 6 },
+        supers: Span { at: 3752, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10276,7 +10295,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3687, len: 6 },
+        supers: Span { at: 3758, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10295,13 +10314,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3693, len: 6 },
+        supers: Span { at: 3764, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 3699, len: 2 },
+        expand_hints: Span { at: 3770, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -10314,7 +10333,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3701, len: 6 },
+        supers: Span { at: 3772, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10333,13 +10352,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3707, len: 6 },
+        supers: Span { at: 3778, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 292, 3, 3, 3, 3, 3, 292, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 3713, len: 2 },
+        expand_hints: Span { at: 3784, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -10352,13 +10371,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3715, len: 6 },
+        supers: Span { at: 3786, len: 6 },
         hooks: [
             48, 280, 47, 47, 280, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 2349, len: 4 },
+        expand_hints: Span { at: 2356, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -10371,13 +10390,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3721, len: 7 },
+        supers: Span { at: 3792, len: 7 },
         hooks: [
             48, 280, 47, 47, 287, 0, 46, 47, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 2426, len: 4 },
+        expand_hints: Span { at: 2433, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -10390,13 +10409,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3728, len: 8 },
+        supers: Span { at: 3799, len: 8 },
         hooks: [
             48, 280, 47, 47, 287, 0, 46, 288, 280, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 280, 280, 6,
             0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3736, len: 8 },
-        expand_hints: Span { at: 2463, len: 4 },
+        rewrites: Span { at: 3807, len: 8 },
+        expand_hints: Span { at: 2470, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -10409,7 +10428,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 3744, len: 6 },
+        supers: Span { at: 3815, len: 6 },
         hooks: [
             48, 274, 47, 47, 274, 0, 46, 47, 274, 3, 3, 3, 3, 3, 274, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10428,12 +10447,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3750, len: 6 },
+        supers: Span { at: 3821, len: 6 },
         hooks: [
             48, 322, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 2819, len: 4 },
+        rewrites: Span { at: 2826, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -10447,7 +10466,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3756, len: 6 },
+        supers: Span { at: 3827, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 314, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10466,7 +10485,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3762, len: 6 },
+        supers: Span { at: 3833, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 318, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10485,7 +10504,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3768, len: 6 },
+        supers: Span { at: 3839, len: 6 },
         hooks: [
             48, 46, 47, 47, 47, 0, 46, 47, 204, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -10504,7 +10523,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3774, len: 2 },
+        supers: Span { at: 3845, len: 2 },
         hooks: [
             418, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10523,7 +10542,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3776, len: 2 },
+        supers: Span { at: 3847, len: 2 },
         hooks: [
             419, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10542,7 +10561,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3778, len: 2 },
+        supers: Span { at: 3849, len: 2 },
         hooks: [
             420, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10561,7 +10580,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3780, len: 7 },
+        supers: Span { at: 3851, len: 7 },
         hooks: [
             421, 0, 0, 5, 0, 0, 32, 18, 3, 3, 3, 3, 3, 3, 32, 4, 4, 3, 0, 5, 4, 421, 0, 0, 5, 0, 0,
             0, 0, 0, 0, 0, 5, 32, 3, 0, 6, 6,
@@ -10580,7 +10599,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3787, len: 2 },
+        supers: Span { at: 3858, len: 2 },
         hooks: [
             422, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 422, 0, 0, 6, 6,
@@ -10599,7 +10618,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3789, len: 3 },
+        supers: Span { at: 3860, len: 3 },
         hooks: [
             423, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 423, 6, 423, 3, 0, 6, 6,
@@ -10618,7 +10637,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3792, len: 3 },
+        supers: Span { at: 3863, len: 3 },
         hooks: [
             424, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 424, 6, 6, 3, 0, 6, 6,
@@ -10637,7 +10656,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3795, len: 3 },
+        supers: Span { at: 3866, len: 3 },
         hooks: [
             425, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 425, 6, 6, 3, 0, 6, 6,
@@ -10656,7 +10675,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3798, len: 3 },
+        supers: Span { at: 3869, len: 3 },
         hooks: [
             426, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 426, 6, 6, 3, 0, 6, 6,
@@ -10675,7 +10694,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3801, len: 3 },
+        supers: Span { at: 3872, len: 3 },
         hooks: [
             374, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 374, 6, 6, 3, 0, 6, 6,
@@ -10694,7 +10713,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3804, len: 4 },
+        supers: Span { at: 3875, len: 4 },
         hooks: [
             374, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 427, 6, 6, 3, 0, 6, 6,
@@ -10713,7 +10732,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3808, len: 3 },
+        supers: Span { at: 3879, len: 3 },
         hooks: [
             428, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 428, 6, 6, 3, 0, 6, 6,
@@ -10732,7 +10751,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3811, len: 3 },
+        supers: Span { at: 3882, len: 3 },
         hooks: [
             429, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 429, 6, 6, 3, 0, 6, 6,
@@ -10751,7 +10770,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3814, len: 3 },
+        supers: Span { at: 3885, len: 3 },
         hooks: [
             430, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 430, 6, 6, 3, 0, 6, 6,
@@ -10770,7 +10789,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3817, len: 2 },
+        supers: Span { at: 3888, len: 2 },
         hooks: [
             431, 0, 0, 6, 0, 0, 431, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10789,7 +10808,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3819, len: 4 },
+        supers: Span { at: 3890, len: 4 },
         hooks: [
             432, 0, 0, 6, 0, 0, 432, 432, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 432, 6, 432, 0, 0, 6, 6,
@@ -10808,7 +10827,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3823, len: 4 },
+        supers: Span { at: 3894, len: 4 },
         hooks: [
             433, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10827,7 +10846,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3827, len: 5 },
+        supers: Span { at: 3898, len: 5 },
         hooks: [
             434, 0, 0, 6, 0, 0, 431, 434, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10846,7 +10865,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3832, len: 4 },
+        supers: Span { at: 3903, len: 4 },
         hooks: [
             435, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10865,7 +10884,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3836, len: 4 },
+        supers: Span { at: 3907, len: 4 },
         hooks: [
             436, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10884,7 +10903,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3840, len: 4 },
+        supers: Span { at: 3911, len: 4 },
         hooks: [
             437, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10903,7 +10922,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3844, len: 5 },
+        supers: Span { at: 3915, len: 5 },
         hooks: [
             438, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10922,7 +10941,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3849, len: 5 },
+        supers: Span { at: 3920, len: 5 },
         hooks: [
             439, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10941,7 +10960,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3854, len: 5 },
+        supers: Span { at: 3925, len: 5 },
         hooks: [
             440, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10960,7 +10979,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3859, len: 5 },
+        supers: Span { at: 3930, len: 5 },
         hooks: [
             441, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10979,7 +10998,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3864, len: 5 },
+        supers: Span { at: 3935, len: 5 },
         hooks: [
             442, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -10998,7 +11017,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3869, len: 5 },
+        supers: Span { at: 3940, len: 5 },
         hooks: [
             443, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11017,7 +11036,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3874, len: 4 },
+        supers: Span { at: 3945, len: 4 },
         hooks: [
             444, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11036,7 +11055,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3878, len: 3 },
+        supers: Span { at: 3949, len: 3 },
         hooks: [
             445, 0, 0, 6, 0, 0, 431, 445, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11055,7 +11074,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3881, len: 3 },
+        supers: Span { at: 3952, len: 3 },
         hooks: [
             422, 0, 0, 6, 0, 0, 431, 422, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11074,7 +11093,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3884, len: 4 },
+        supers: Span { at: 3955, len: 4 },
         hooks: [
             446, 0, 0, 6, 0, 0, 431, 422, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11093,7 +11112,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3888, len: 4 },
+        supers: Span { at: 3959, len: 4 },
         hooks: [
             447, 0, 0, 6, 0, 0, 431, 422, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11112,7 +11131,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3892, len: 4 },
+        supers: Span { at: 3963, len: 4 },
         hooks: [
             448, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11131,7 +11150,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3896, len: 5 },
+        supers: Span { at: 3967, len: 5 },
         hooks: [
             449, 0, 0, 6, 0, 0, 431, 449, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11150,7 +11169,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3901, len: 5 },
+        supers: Span { at: 3972, len: 5 },
         hooks: [
             450, 0, 0, 6, 0, 0, 431, 138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11169,7 +11188,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3906, len: 3 },
+        supers: Span { at: 3977, len: 3 },
         hooks: [
             451, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 451, 6, 6, 3, 0, 6, 6,
@@ -11188,7 +11207,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3909, len: 3 },
+        supers: Span { at: 3980, len: 3 },
         hooks: [
             452, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 452, 6, 6, 3, 0, 6, 6,
@@ -11207,7 +11226,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 3912, len: 5 },
+        supers: Span { at: 3983, len: 5 },
         hooks: [
             47, 453, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11226,12 +11245,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3917, len: 5 },
+        supers: Span { at: 3988, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             454, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11245,12 +11264,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3924, len: 5 },
+        supers: Span { at: 3995, len: 5 },
         hooks: [
             456, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             456, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11264,12 +11283,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3929, len: 5 },
+        supers: Span { at: 4000, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11283,12 +11302,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3934, len: 5 },
+        supers: Span { at: 4005, len: 5 },
         hooks: [
             457, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11302,12 +11321,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3939, len: 5 },
+        supers: Span { at: 4010, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11321,12 +11340,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3944, len: 5 },
+        supers: Span { at: 4015, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11340,12 +11359,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3949, len: 5 },
+        supers: Span { at: 4020, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11359,12 +11378,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3954, len: 5 },
+        supers: Span { at: 4025, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11378,12 +11397,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3959, len: 5 },
+        supers: Span { at: 4030, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11397,12 +11416,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3964, len: 5 },
+        supers: Span { at: 4035, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             455, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11416,12 +11435,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3969, len: 5 },
+        supers: Span { at: 4040, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             458, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11435,12 +11454,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3974, len: 5 },
+        supers: Span { at: 4045, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             458, 0, 0, 0, 0, 0, 0, 0, 6, 455, 3, 47, 6, 6,
         ],
-        rewrites: Span { at: 3922, len: 2 },
+        rewrites: Span { at: 3993, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11454,13 +11473,70 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3979, len: 4 },
+        supers: Span { at: 4050, len: 6 },
         hooks: [
             112, 0, 0, 6, 0, 0, 113, 18, 114, 114, 114, 3, 3, 3, 3, 112, 112, 112, 0, 112, 3, 6, 0,
             0, 112, 0, 0, 0, 0, 0, 0, 0, 6, 112, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 971, len: 4 },
+        expand_hints: Span { at: 973, len: 4 },
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
+    },
+    // ExprWithLimits
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: Span { at: 4056, len: 3 },
+        hooks: [
+            113, 0, 0, 6, 0, 0, 113, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
+            0, 0, 0, 0, 0, 6, 113, 3, 0, 6, 6,
+        ],
+        rewrites: Span { at: 0, len: 0 },
+        expand_hints: Span { at: 6, len: 2 },
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
+    },
+    // AddWithLimits
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: Span { at: 4059, len: 4 },
+        hooks: [
+            114, 0, 0, 6, 0, 0, 113, 18, 114, 114, 114, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6,
+            0, 0, 0, 0, 0, 0, 0, 6, 113, 3, 0, 6, 6,
+        ],
+        rewrites: Span { at: 0, len: 0 },
+        expand_hints: Span { at: 973, len: 4 },
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
+    },
+    // ExprWithIntLimits
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: Span { at: 4063, len: 4 },
+        hooks: [
+            113, 0, 0, 6, 0, 0, 113, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
+            0, 0, 0, 0, 0, 6, 113, 3, 0, 6, 6,
+        ],
+        rewrites: Span { at: 0, len: 0 },
+        expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -11473,13 +11549,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 3983, len: 4 },
+        supers: Span { at: 4067, len: 6 },
         hooks: [
             459, 0, 0, 6, 0, 0, 113, 18, 114, 114, 114, 3, 3, 3, 3, 112, 112, 112, 0, 112, 3, 6, 0,
             0, 459, 0, 0, 0, 0, 0, 0, 0, 6, 112, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 971, len: 4 },
+        expand_hints: Span { at: 973, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -11492,7 +11568,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[0]),
         instance_nargs: Some(&[0]),
-        supers: Span { at: 3987, len: 5 },
+        supers: Span { at: 4073, len: 5 },
         hooks: [
             47, 460, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11511,7 +11587,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[13]),
         instance_nargs: Some(&[13]),
-        supers: Span { at: 3992, len: 6 },
+        supers: Span { at: 4078, len: 6 },
         hooks: [
             47, 461, 47, 47, 461, 0, 46, 461, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             461, 0, 0, 0, 0, 461, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11530,7 +11606,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 3998, len: 6 },
+        supers: Span { at: 4084, len: 6 },
         hooks: [
             47, 462, 47, 47, 462, 462, 46, 462, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 462, 0, 0, 0, 0, 462, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11549,7 +11625,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: Span { at: 4004, len: 6 },
+        supers: Span { at: 4090, len: 6 },
         hooks: [
             47, 463, 47, 47, 463, 463, 46, 463, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 463, 0, 0, 0, 0, 463, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11568,7 +11644,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[5]),
         instance_nargs: Some(&[5]),
-        supers: Span { at: 4010, len: 6 },
+        supers: Span { at: 4096, len: 6 },
         hooks: [
             47, 464, 47, 47, 464, 464, 46, 464, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 464, 0, 0, 0, 0, 464, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11587,7 +11663,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[5]),
         instance_nargs: Some(&[5]),
-        supers: Span { at: 4016, len: 6 },
+        supers: Span { at: 4102, len: 6 },
         hooks: [
             47, 465, 47, 47, 465, 465, 46, 465, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 465, 0, 0, 0, 0, 465, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11606,7 +11682,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[5]),
         instance_nargs: Some(&[5]),
-        supers: Span { at: 4022, len: 6 },
+        supers: Span { at: 4108, len: 6 },
         hooks: [
             47, 466, 47, 47, 466, 466, 46, 466, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 466, 0, 0, 0, 0, 466, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11625,7 +11701,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[5]),
         instance_nargs: Some(&[5]),
-        supers: Span { at: 4028, len: 6 },
+        supers: Span { at: 4114, len: 6 },
         hooks: [
             47, 467, 47, 47, 467, 467, 46, 467, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0,
             0, 467, 0, 0, 0, 0, 467, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -11644,12 +11720,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4034, len: 4 },
+        supers: Span { at: 4120, len: 4 },
         hooks: [
             468, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 468, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4038, len: 2 },
+        rewrites: Span { at: 4124, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11663,7 +11739,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4040, len: 2 },
+        supers: Span { at: 4126, len: 2 },
         hooks: [
             470, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11682,12 +11758,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4042, len: 4 },
+        supers: Span { at: 4128, len: 4 },
         hooks: [
             471, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 471, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4046, len: 2 },
+        rewrites: Span { at: 4132, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11701,7 +11777,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4048, len: 3 },
+        supers: Span { at: 4134, len: 3 },
         hooks: [
             470, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11720,12 +11796,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4051, len: 4 },
+        supers: Span { at: 4137, len: 4 },
         hooks: [
             473, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 473, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4055, len: 2 },
+        rewrites: Span { at: 4141, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11739,12 +11815,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4057, len: 4 },
+        supers: Span { at: 4143, len: 4 },
         hooks: [
             474, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 474, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4061, len: 2 },
+        rewrites: Span { at: 4147, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11758,12 +11834,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4063, len: 5 },
+        supers: Span { at: 4149, len: 5 },
         hooks: [
             475, 0, 0, 6, 0, 0, 469, 469, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 469, 0, 6, 0, 0, 475, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4068, len: 2 },
+        rewrites: Span { at: 4154, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11777,12 +11853,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4070, len: 4 },
+        supers: Span { at: 4156, len: 4 },
         hooks: [
             477, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 477, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4074, len: 2 },
+        rewrites: Span { at: 4160, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11796,7 +11872,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4076, len: 3 },
+        supers: Span { at: 4162, len: 3 },
         hooks: [
             470, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11815,12 +11891,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4079, len: 4 },
+        supers: Span { at: 4165, len: 4 },
         hooks: [
             478, 0, 0, 6, 0, 0, 6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 478, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4083, len: 2 },
+        rewrites: Span { at: 4169, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11834,12 +11910,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4085, len: 3 },
+        supers: Span { at: 4171, len: 3 },
         hooks: [
             476, 0, 0, 6, 0, 0, 6, 476, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4088, len: 2 },
+        rewrites: Span { at: 4174, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11853,12 +11929,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4090, len: 4 },
+        supers: Span { at: 4176, len: 4 },
         hooks: [
             469, 0, 0, 6, 0, 0, 469, 469, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 469, 0, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
         ],
-        rewrites: Span { at: 4068, len: 2 },
+        rewrites: Span { at: 4154, len: 2 },
         expand_hints: Span { at: 0, len: 0 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11872,7 +11948,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4094, len: 4 },
+        supers: Span { at: 4180, len: 4 },
         hooks: [
             472, 0, 0, 6, 0, 0, 6, 472, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 472, 0, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11891,7 +11967,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4098, len: 3 },
+        supers: Span { at: 4184, len: 3 },
         hooks: [
             479, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -11910,7 +11986,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4101, len: 2 },
+        supers: Span { at: 4187, len: 2 },
         hooks: [
             480, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11929,7 +12005,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4103, len: 3 },
+        supers: Span { at: 4189, len: 3 },
         hooks: [
             481, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11948,7 +12024,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4106, len: 3 },
+        supers: Span { at: 4192, len: 3 },
         hooks: [
             482, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -11967,12 +12043,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4109, len: 3 },
+        supers: Span { at: 4195, len: 3 },
         hooks: [
             483, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4112, len: 8 },
+        rewrites: Span { at: 4198, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -11986,7 +12062,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4120, len: 7 },
+        supers: Span { at: 4206, len: 7 },
         hooks: [
             485, 0, 0, 5, 0, 0, 32, 18, 3, 3, 3, 485, 3, 3, 32, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0,
             0, 0, 0, 0, 0, 5, 32, 3, 0, 6, 6,
@@ -12005,7 +12081,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4127, len: 3 },
+        supers: Span { at: 4213, len: 3 },
         hooks: [
             486, 486, 0, 6, 0, 0, 6, 18, 3, 3, 486, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 486, 0,
             0, 486, 486, 486, 486, 0, 6, 6, 3, 0, 6, 6,
@@ -12024,7 +12100,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4130, len: 8 },
+        supers: Span { at: 4216, len: 8 },
         hooks: [
             487, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12043,7 +12119,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4138, len: 8 },
+        supers: Span { at: 4224, len: 8 },
         hooks: [
             490, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12062,7 +12138,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4146, len: 8 },
+        supers: Span { at: 4232, len: 8 },
         hooks: [
             491, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12081,7 +12157,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4154, len: 8 },
+        supers: Span { at: 4240, len: 8 },
         hooks: [
             492, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12100,7 +12176,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4162, len: 5 },
+        supers: Span { at: 4248, len: 5 },
         hooks: [
             493, 0, 0, 6, 0, 494, 6, 18, 3, 3, 493, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12119,7 +12195,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4167, len: 9 },
+        supers: Span { at: 4253, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12138,7 +12214,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4176, len: 9 },
+        supers: Span { at: 4262, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12157,7 +12233,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4185, len: 6 },
+        supers: Span { at: 4271, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12176,7 +12252,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4191, len: 8 },
+        supers: Span { at: 4277, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12195,7 +12271,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4199, len: 8 },
+        supers: Span { at: 4285, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12214,7 +12290,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4207, len: 6 },
+        supers: Span { at: 4293, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12233,7 +12309,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4213, len: 8 },
+        supers: Span { at: 4299, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12252,7 +12328,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4221, len: 8 },
+        supers: Span { at: 4307, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12271,7 +12347,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4229, len: 6 },
+        supers: Span { at: 4315, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12290,7 +12366,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4235, len: 6 },
+        supers: Span { at: 4321, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12309,7 +12385,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4241, len: 6 },
+        supers: Span { at: 4327, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12328,7 +12404,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4247, len: 4 },
+        supers: Span { at: 4333, len: 4 },
         hooks: [
             496, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 497, 0, 0,
             0, 0, 497, 497, 0, 6, 6, 3, 0, 6, 6,
@@ -12347,7 +12423,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4251, len: 3 },
+        supers: Span { at: 4337, len: 3 },
         hooks: [
             496, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 496, 0, 0,
             0, 0, 496, 496, 0, 6, 6, 3, 0, 6, 6,
@@ -12366,7 +12442,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4254, len: 3 },
+        supers: Span { at: 4340, len: 3 },
         hooks: [
             498, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 498, 0, 0,
             0, 0, 498, 498, 0, 6, 6, 3, 0, 6, 6,
@@ -12385,7 +12461,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4257, len: 3 },
+        supers: Span { at: 4343, len: 3 },
         hooks: [
             499, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 499, 0, 0,
             0, 0, 499, 499, 0, 6, 6, 3, 0, 6, 6,
@@ -12404,7 +12480,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4260, len: 8 },
+        supers: Span { at: 4346, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12423,7 +12499,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4268, len: 8 },
+        supers: Span { at: 4354, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12442,13 +12518,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4276, len: 3 },
+        supers: Span { at: 4362, len: 3 },
         hooks: [
             425, 425, 0, 6, 0, 0, 6, 18, 3, 3, 425, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 425, 0,
             0, 425, 425, 425, 425, 0, 6, 6, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 4279, len: 4 },
+        expand_hints: Span { at: 4365, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -12461,7 +12537,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4283, len: 6 },
+        supers: Span { at: 4369, len: 6 },
         hooks: [
             503, 0, 0, 5, 0, 0, 6, 21, 3, 3, 3, 3, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0,
             503, 503, 503, 503, 0, 5, 6, 3, 0, 6, 6,
@@ -12480,7 +12556,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: Span { at: 4289, len: 7 },
+        supers: Span { at: 4375, len: 7 },
         hooks: [
             504, 157, 47, 47, 47, 0, 46, 47, 157, 157, 157, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6,
             0, 0, 6, 0, 0, 0, 0, 157, 157, 0, 6, 6, 3, 47, 6, 6,
@@ -12499,7 +12575,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4296, len: 6 },
+        supers: Span { at: 4382, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 505,
             0, 0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12518,7 +12594,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4302, len: 8 },
+        supers: Span { at: 4388, len: 8 },
         hooks: [
             506, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12537,7 +12613,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4310, len: 8 },
+        supers: Span { at: 4396, len: 8 },
         hooks: [
             507, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -12556,7 +12632,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4318, len: 5 },
+        supers: Span { at: 4404, len: 5 },
         hooks: [
             508, 0, 0, 6, 0, 494, 6, 18, 3, 3, 508, 508, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -12575,7 +12651,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4323, len: 7 },
+        supers: Span { at: 4409, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 509, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 509, 509, 0, 6, 6, 3, 0, 6, 6,
@@ -12594,7 +12670,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4330, len: 8 },
+        supers: Span { at: 4416, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 509, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 509, 509, 0, 6, 6, 3, 0, 6, 6,
@@ -12613,7 +12689,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4338, len: 10 },
+        supers: Span { at: 4424, len: 10 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 510, 510, 0, 6, 6, 3, 0, 6, 6,
@@ -12632,7 +12708,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4348, len: 6 },
+        supers: Span { at: 4434, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12651,7 +12727,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4354, len: 9 },
+        supers: Span { at: 4440, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12670,7 +12746,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4363, len: 8 },
+        supers: Span { at: 4449, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12689,7 +12765,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4371, len: 7 },
+        supers: Span { at: 4457, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12708,7 +12784,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4378, len: 8 },
+        supers: Span { at: 4464, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12727,7 +12803,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4386, len: 8 },
+        supers: Span { at: 4472, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12746,7 +12822,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4394, len: 8 },
+        supers: Span { at: 4480, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12765,7 +12841,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4402, len: 7 },
+        supers: Span { at: 4488, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12784,7 +12860,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4409, len: 7 },
+        supers: Span { at: 4495, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 511, 511, 0, 6, 6, 3, 0, 6, 6,
@@ -12803,7 +12879,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4416, len: 9 },
+        supers: Span { at: 4502, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12822,7 +12898,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4425, len: 9 },
+        supers: Span { at: 4511, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12841,7 +12917,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4434, len: 9 },
+        supers: Span { at: 4520, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12860,7 +12936,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4443, len: 7 },
+        supers: Span { at: 4529, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12879,7 +12955,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4450, len: 3 },
+        supers: Span { at: 4536, len: 3 },
         hooks: [
             512, 0, 0, 5, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 6, 0, 0, 5, 0, 0, 0,
             0, 0, 0, 512, 5, 6, 0, 0, 6, 6,
@@ -12898,7 +12974,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4453, len: 7 },
+        supers: Span { at: 4539, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -12917,7 +12993,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4460, len: 3 },
+        supers: Span { at: 4546, len: 3 },
         hooks: [
             513, 513, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             513, 513, 513, 513, 0, 6, 6, 0, 0, 6, 6,
@@ -12936,7 +13012,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4463, len: 3 },
+        supers: Span { at: 4549, len: 3 },
         hooks: [
             514, 514, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             514, 514, 514, 514, 0, 6, 6, 0, 0, 6, 6,
@@ -12955,7 +13031,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4466, len: 3 },
+        supers: Span { at: 4552, len: 3 },
         hooks: [
             515, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 515,
             515, 515, 515, 0, 6, 6, 0, 0, 6, 6,
@@ -12974,7 +13050,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4469, len: 2 },
+        supers: Span { at: 4555, len: 2 },
         hooks: [
             516, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 516,
             0, 516, 516, 0, 6, 6, 0, 0, 6, 6,
@@ -12993,7 +13069,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4471, len: 3 },
+        supers: Span { at: 4557, len: 3 },
         hooks: [
             517, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 517,
             517, 517, 517, 0, 6, 6, 0, 0, 6, 6,
@@ -13012,7 +13088,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4474, len: 3 },
+        supers: Span { at: 4560, len: 3 },
         hooks: [
             518, 518, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             518, 518, 518, 518, 0, 6, 6, 0, 0, 6, 6,
@@ -13031,7 +13107,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4477, len: 3 },
+        supers: Span { at: 4563, len: 3 },
         hooks: [
             519, 519, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0,
             519, 519, 519, 519, 0, 6, 6, 0, 0, 6, 6,
@@ -13050,7 +13126,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4480, len: 2 },
+        supers: Span { at: 4566, len: 2 },
         hooks: [
             520, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -13069,7 +13145,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4482, len: 3 },
+        supers: Span { at: 4568, len: 3 },
         hooks: [
             521, 0, 0, 6, 0, 0, 6, 18, 521, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 521, 0, 0,
             521, 521, 521, 521, 0, 6, 6, 3, 0, 6, 6,
@@ -13088,7 +13164,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4485, len: 5 },
+        supers: Span { at: 4571, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 522, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 522, 3, 0, 6, 6,
@@ -13107,7 +13183,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4490, len: 5 },
+        supers: Span { at: 4576, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13126,7 +13202,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4495, len: 5 },
+        supers: Span { at: 4581, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 523, 523, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13145,7 +13221,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4500, len: 4 },
+        supers: Span { at: 4586, len: 4 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13164,7 +13240,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4504, len: 5 },
+        supers: Span { at: 4590, len: 5 },
         hooks: [
             524, 0, 0, 6, 0, 494, 6, 18, 3, 3, 524, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             524, 524, 524, 524, 0, 6, 6, 3, 0, 6, 6,
@@ -13183,7 +13259,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4509, len: 5 },
+        supers: Span { at: 4595, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13202,7 +13278,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4514, len: 6 },
+        supers: Span { at: 4600, len: 6 },
         hooks: [
             525, 0, 0, 6, 0, 494, 6, 18, 3, 3, 525, 525, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13221,7 +13297,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4520, len: 5 },
+        supers: Span { at: 4606, len: 5 },
         hooks: [
             526, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13240,7 +13316,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4525, len: 6 },
+        supers: Span { at: 4611, len: 6 },
         hooks: [
             527, 0, 0, 6, 0, 494, 6, 18, 3, 3, 527, 527, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13259,7 +13335,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4531, len: 6 },
+        supers: Span { at: 4617, len: 6 },
         hooks: [
             528, 0, 0, 6, 0, 494, 6, 18, 3, 3, 528, 528, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13278,7 +13354,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4537, len: 6 },
+        supers: Span { at: 4623, len: 6 },
         hooks: [
             529, 0, 0, 6, 0, 494, 6, 18, 3, 3, 529, 529, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13297,7 +13373,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4543, len: 6 },
+        supers: Span { at: 4629, len: 6 },
         hooks: [
             530, 0, 0, 6, 0, 494, 6, 18, 3, 3, 530, 530, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13316,7 +13392,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4549, len: 8 },
+        supers: Span { at: 4635, len: 8 },
         hooks: [
             531, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13335,7 +13411,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4557, len: 8 },
+        supers: Span { at: 4643, len: 8 },
         hooks: [
             532, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13354,7 +13430,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4565, len: 8 },
+        supers: Span { at: 4651, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13373,7 +13449,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4573, len: 6 },
+        supers: Span { at: 4659, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13392,7 +13468,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4579, len: 8 },
+        supers: Span { at: 4665, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13411,7 +13487,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4587, len: 3 },
+        supers: Span { at: 4673, len: 3 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13430,7 +13506,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4590, len: 7 },
+        supers: Span { at: 4676, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -13449,7 +13525,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4597, len: 8 },
+        supers: Span { at: 4683, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -13468,7 +13544,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4605, len: 8 },
+        supers: Span { at: 4691, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -13487,7 +13563,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4613, len: 8 },
+        supers: Span { at: 4699, len: 8 },
         hooks: [
             533, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -13506,7 +13582,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4621, len: 11 },
+        supers: Span { at: 4707, len: 11 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13525,7 +13601,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4632, len: 11 },
+        supers: Span { at: 4718, len: 11 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13544,7 +13620,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4643, len: 7 },
+        supers: Span { at: 4729, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13563,7 +13639,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4650, len: 9 },
+        supers: Span { at: 4736, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13582,7 +13658,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4659, len: 9 },
+        supers: Span { at: 4745, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13601,7 +13677,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4668, len: 6 },
+        supers: Span { at: 4754, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13620,12 +13696,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4674, len: 6 },
+        supers: Span { at: 4760, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4680, len: 6 },
+        rewrites: Span { at: 4766, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13639,12 +13715,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4686, len: 6 },
+        supers: Span { at: 4772, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 538, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4692, len: 2 },
+        rewrites: Span { at: 4778, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13658,12 +13734,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4694, len: 6 },
+        supers: Span { at: 4780, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4700, len: 6 },
+        rewrites: Span { at: 4786, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13677,12 +13753,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4706, len: 6 },
+        supers: Span { at: 4792, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 541, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4712, len: 2 },
+        rewrites: Span { at: 4798, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13696,7 +13772,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4714, len: 9 },
+        supers: Span { at: 4800, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13715,7 +13791,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4723, len: 9 },
+        supers: Span { at: 4809, len: 9 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13734,7 +13810,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4732, len: 5 },
+        supers: Span { at: 4818, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -13753,7 +13829,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4737, len: 6 },
+        supers: Span { at: 4823, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -13772,7 +13848,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4743, len: 7 },
+        supers: Span { at: 4829, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             501, 489, 501, 501, 0, 6, 6, 3, 0, 6, 6,
@@ -13791,12 +13867,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4750, len: 7 },
+        supers: Span { at: 4836, len: 7 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13810,12 +13886,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4763, len: 6 },
+        supers: Span { at: 4849, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4769, len: 4 },
+        rewrites: Span { at: 4855, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13829,12 +13905,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4773, len: 5 },
+        supers: Span { at: 4859, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4778, len: 2 },
+        rewrites: Span { at: 4864, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13848,12 +13924,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4780, len: 5 },
+        supers: Span { at: 4866, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4785, len: 2 },
+        rewrites: Span { at: 4871, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13867,12 +13943,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4787, len: 9 },
+        supers: Span { at: 4873, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13886,12 +13962,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4802, len: 10 },
+        supers: Span { at: 4888, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13905,12 +13981,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4812, len: 9 },
+        supers: Span { at: 4898, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13924,12 +14000,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4821, len: 10 },
+        supers: Span { at: 4907, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13943,12 +14019,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4831, len: 6 },
+        supers: Span { at: 4917, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4837, len: 2 },
+        rewrites: Span { at: 4923, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13962,12 +14038,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4839, len: 9 },
+        supers: Span { at: 4925, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -13981,12 +14057,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4848, len: 10 },
+        supers: Span { at: 4934, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14000,12 +14076,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4858, len: 9 },
+        supers: Span { at: 4944, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14019,12 +14095,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4867, len: 10 },
+        supers: Span { at: 4953, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14038,12 +14114,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4877, len: 6 },
+        supers: Span { at: 4963, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4883, len: 2 },
+        rewrites: Span { at: 4969, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14057,12 +14133,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4885, len: 9 },
+        supers: Span { at: 4971, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14076,12 +14152,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4894, len: 10 },
+        supers: Span { at: 4980, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14095,12 +14171,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4904, len: 9 },
+        supers: Span { at: 4990, len: 9 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14114,12 +14190,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4913, len: 10 },
+        supers: Span { at: 4999, len: 10 },
         hooks: [
             542, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4757, len: 6 },
+        rewrites: Span { at: 4843, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14133,7 +14209,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4923, len: 6 },
+        supers: Span { at: 5009, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 489, 495, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -14152,7 +14228,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4929, len: 6 },
+        supers: Span { at: 5015, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 494, 6, 18, 3, 3, 500, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             489, 489, 489, 489, 0, 6, 6, 3, 0, 6, 6,
@@ -14171,12 +14247,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4935, len: 6 },
+        supers: Span { at: 5021, len: 6 },
         hooks: [
             551, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 4796, len: 6 },
+        rewrites: Span { at: 4882, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -14190,7 +14266,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4941, len: 3 },
+        supers: Span { at: 5027, len: 3 },
         hooks: [
             554, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 554, 0, 0,
             0, 0, 554, 554, 0, 6, 6, 3, 0, 6, 6,
@@ -14209,7 +14285,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4944, len: 7 },
+        supers: Span { at: 5030, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14228,7 +14304,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4951, len: 5 },
+        supers: Span { at: 5037, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14247,7 +14323,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4956, len: 7 },
+        supers: Span { at: 5042, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14266,7 +14342,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4963, len: 5 },
+        supers: Span { at: 5049, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14285,7 +14361,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4968, len: 8 },
+        supers: Span { at: 5054, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14304,7 +14380,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4976, len: 8 },
+        supers: Span { at: 5062, len: 8 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14323,7 +14399,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4984, len: 6 },
+        supers: Span { at: 5070, len: 6 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14342,7 +14418,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4990, len: 5 },
+        supers: Span { at: 5076, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14361,7 +14437,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4995, len: 4 },
+        supers: Span { at: 5081, len: 4 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14380,7 +14456,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 4999, len: 7 },
+        supers: Span { at: 5085, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14399,7 +14475,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5006, len: 7 },
+        supers: Span { at: 5092, len: 7 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14418,7 +14494,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5013, len: 5 },
+        supers: Span { at: 5099, len: 5 },
         hooks: [
             489, 0, 0, 6, 0, 0, 6, 18, 3, 3, 488, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             488, 489, 488, 488, 0, 6, 6, 3, 0, 6, 6,
@@ -14437,7 +14513,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5018, len: 5 },
+        supers: Span { at: 5104, len: 5 },
         hooks: [
             555, 555, 47, 47, 47, 0, 46, 47, 555, 555, 3, 3, 3, 3, 3, 555, 47, 47, 47, 0, 47, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 555, 6, 6, 3, 47, 6, 6,
@@ -14456,13 +14532,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5023, len: 3 },
+        supers: Span { at: 5109, len: 3 },
         hooks: [
             374, 0, 0, 6, 0, 0, 6, 18, 3, 3, 374, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 374, 0, 0, 374, 0,
             0, 374, 0, 374, 374, 0, 6, 6, 3, 0, 6, 6,
         ],
         rewrites: Span { at: 0, len: 0 },
-        expand_hints: Span { at: 5026, len: 4 },
+        expand_hints: Span { at: 5112, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
@@ -14475,7 +14551,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5030, len: 3 },
+        supers: Span { at: 5116, len: 3 },
         hooks: [
             557, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 557, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14494,7 +14570,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5033, len: 6 },
+        supers: Span { at: 5119, len: 6 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 559, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14513,7 +14589,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5039, len: 6 },
+        supers: Span { at: 5125, len: 6 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 560, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14532,7 +14608,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5045, len: 4 },
+        supers: Span { at: 5131, len: 4 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14551,7 +14627,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5049, len: 4 },
+        supers: Span { at: 5135, len: 4 },
         hooks: [
             561, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 561, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14570,7 +14646,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5053, len: 4 },
+        supers: Span { at: 5139, len: 4 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14589,7 +14665,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5057, len: 4 },
+        supers: Span { at: 5143, len: 4 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14608,7 +14684,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: Span { at: 5061, len: 5 },
+        supers: Span { at: 5147, len: 5 },
         hooks: [
             47, 425, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             425, 0, 0, 0, 0, 425, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -14627,7 +14703,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5066, len: 6 },
+        supers: Span { at: 5152, len: 6 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 563, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14646,7 +14722,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5072, len: 6 },
+        supers: Span { at: 5158, len: 6 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 564, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14665,7 +14741,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5078, len: 4 },
+        supers: Span { at: 5164, len: 4 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14684,7 +14760,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5082, len: 3 },
+        supers: Span { at: 5168, len: 3 },
         hooks: [
             504, 504, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14703,7 +14779,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5085, len: 4 },
+        supers: Span { at: 5171, len: 4 },
         hooks: [
             565, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14722,7 +14798,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5089, len: 4 },
+        supers: Span { at: 5175, len: 4 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14741,7 +14817,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5093, len: 3 },
+        supers: Span { at: 5179, len: 3 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14760,7 +14836,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5096, len: 6 },
+        supers: Span { at: 5182, len: 6 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14779,7 +14855,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5102, len: 6 },
+        supers: Span { at: 5188, len: 6 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14798,7 +14874,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5108, len: 4 },
+        supers: Span { at: 5194, len: 4 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14817,7 +14893,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5112, len: 6 },
+        supers: Span { at: 5198, len: 6 },
         hooks: [
             565, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14836,7 +14912,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5118, len: 6 },
+        supers: Span { at: 5204, len: 6 },
         hooks: [
             565, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14855,7 +14931,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5124, len: 4 },
+        supers: Span { at: 5210, len: 4 },
         hooks: [
             562, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 562, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14874,7 +14950,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5128, len: 2 },
+        supers: Span { at: 5214, len: 2 },
         hooks: [
             521, 521, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -14893,7 +14969,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5130, len: 3 },
+        supers: Span { at: 5216, len: 3 },
         hooks: [
             566, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 566, 0, 0,
             0, 0, 566, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14912,7 +14988,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5133, len: 3 },
+        supers: Span { at: 5219, len: 3 },
         hooks: [
             567, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 567, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14931,7 +15007,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5136, len: 3 },
+        supers: Span { at: 5222, len: 3 },
         hooks: [
             558, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14950,7 +15026,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5139, len: 3 },
+        supers: Span { at: 5225, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14969,7 +15045,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5142, len: 3 },
+        supers: Span { at: 5228, len: 3 },
         hooks: [
             568, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 568, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -14988,7 +15064,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5145, len: 2 },
+        supers: Span { at: 5231, len: 2 },
         hooks: [
             569, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15007,7 +15083,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5147, len: 3 },
+        supers: Span { at: 5233, len: 3 },
         hooks: [
             570, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 570, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -15026,7 +15102,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5150, len: 6 },
+        supers: Span { at: 5236, len: 6 },
         hooks: [
             571, 0, 0, 5, 0, 0, 571, 18, 3, 3, 3, 3, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 571, 0, 5, 0, 0,
             0, 0, 571, 0, 0, 5, 571, 3, 0, 6, 6,
@@ -15045,7 +15121,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5156, len: 5 },
+        supers: Span { at: 5242, len: 5 },
         hooks: [
             571, 0, 0, 5, 0, 0, 571, 18, 3, 3, 3, 3, 3, 3, 3, 4, 4, 3, 0, 5, 4, 6, 571, 0, 5, 0, 0,
             0, 0, 571, 0, 0, 5, 571, 3, 0, 6, 6,
@@ -15064,7 +15140,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5161, len: 7 },
+        supers: Span { at: 5247, len: 7 },
         hooks: [
             572, 0, 0, 5, 0, 0, 32, 18, 3, 3, 3, 3, 3, 3, 32, 4, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0,
             0, 0, 0, 0, 0, 5, 32, 3, 0, 6, 6,
@@ -15083,7 +15159,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5168, len: 5 },
+        supers: Span { at: 5254, len: 5 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0,
             496, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -15102,7 +15178,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5173, len: 2 },
+        supers: Span { at: 5259, len: 2 },
         hooks: [
             573, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15121,7 +15197,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5175, len: 3 },
+        supers: Span { at: 5261, len: 3 },
         hooks: [
             574, 0, 0, 6, 0, 0, 574, 574, 574, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0,
             0, 0, 0, 0, 0, 0, 6, 574, 3, 0, 6, 6,
@@ -15140,7 +15216,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5178, len: 3 },
+        supers: Span { at: 5264, len: 3 },
         hooks: [
             575, 0, 0, 6, 0, 0, 6, 575, 3, 3, 3, 3, 3, 3, 3, 575, 3, 3, 0, 0, 3, 6, 0, 0, 575, 0,
             0, 0, 0, 0, 0, 0, 6, 575, 3, 0, 6, 6,
@@ -15159,7 +15235,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5181, len: 3 },
+        supers: Span { at: 5267, len: 3 },
         hooks: [
             576, 0, 0, 6, 0, 0, 6, 576, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 576, 3, 6, 0, 0, 6, 0, 0,
             0, 0, 0, 0, 0, 6, 576, 3, 0, 6, 6,
@@ -15178,7 +15254,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5184, len: 4 },
+        supers: Span { at: 5270, len: 4 },
         hooks: [
             47, 46, 47, 47, 47, 0, 46, 47, 3, 3, 3, 3, 3, 3, 3, 47, 47, 47, 47, 0, 47, 6, 0, 0, 6,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 47, 6, 6,
@@ -15197,7 +15273,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5188, len: 3 },
+        supers: Span { at: 5274, len: 3 },
         hooks: [
             577, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15216,7 +15292,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5191, len: 3 },
+        supers: Span { at: 5277, len: 3 },
         hooks: [
             578, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15235,7 +15311,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5194, len: 5 },
+        supers: Span { at: 5280, len: 5 },
         hooks: [
             579, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15254,7 +15330,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5199, len: 5 },
+        supers: Span { at: 5285, len: 5 },
         hooks: [
             580, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15273,7 +15349,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5204, len: 5 },
+        supers: Span { at: 5290, len: 5 },
         hooks: [
             581, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15292,7 +15368,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5209, len: 3 },
+        supers: Span { at: 5295, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15311,7 +15387,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5212, len: 4 },
+        supers: Span { at: 5298, len: 4 },
         hooks: [
             582, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -15330,7 +15406,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5216, len: 3 },
+        supers: Span { at: 5302, len: 3 },
         hooks: [
             583, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15349,7 +15425,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5219, len: 3 },
+        supers: Span { at: 5305, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15368,7 +15444,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5222, len: 3 },
+        supers: Span { at: 5308, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15387,7 +15463,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5225, len: 3 },
+        supers: Span { at: 5311, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15406,7 +15482,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5228, len: 3 },
+        supers: Span { at: 5314, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15425,7 +15501,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5231, len: 3 },
+        supers: Span { at: 5317, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15444,7 +15520,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5234, len: 3 },
+        supers: Span { at: 5320, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15463,7 +15539,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5237, len: 3 },
+        supers: Span { at: 5323, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15482,7 +15558,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5240, len: 3 },
+        supers: Span { at: 5326, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15501,7 +15577,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5243, len: 3 },
+        supers: Span { at: 5329, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15520,7 +15596,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5246, len: 3 },
+        supers: Span { at: 5332, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15539,7 +15615,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5249, len: 3 },
+        supers: Span { at: 5335, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15558,7 +15634,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5252, len: 3 },
+        supers: Span { at: 5338, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15577,7 +15653,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5255, len: 3 },
+        supers: Span { at: 5341, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15596,7 +15672,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5258, len: 3 },
+        supers: Span { at: 5344, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15615,7 +15691,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5261, len: 3 },
+        supers: Span { at: 5347, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15634,7 +15710,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5264, len: 3 },
+        supers: Span { at: 5350, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15653,7 +15729,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5267, len: 3 },
+        supers: Span { at: 5353, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15672,7 +15748,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5270, len: 3 },
+        supers: Span { at: 5356, len: 3 },
         hooks: [
             586, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15691,7 +15767,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5273, len: 3 },
+        supers: Span { at: 5359, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15710,7 +15786,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5276, len: 3 },
+        supers: Span { at: 5362, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15729,7 +15805,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5279, len: 3 },
+        supers: Span { at: 5365, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15748,7 +15824,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5282, len: 3 },
+        supers: Span { at: 5368, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15767,7 +15843,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5285, len: 3 },
+        supers: Span { at: 5371, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15786,7 +15862,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5288, len: 3 },
+        supers: Span { at: 5374, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15805,7 +15881,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5291, len: 3 },
+        supers: Span { at: 5377, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15824,7 +15900,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5294, len: 3 },
+        supers: Span { at: 5380, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15843,7 +15919,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5297, len: 3 },
+        supers: Span { at: 5383, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15862,7 +15938,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5300, len: 3 },
+        supers: Span { at: 5386, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15881,7 +15957,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5303, len: 3 },
+        supers: Span { at: 5389, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15900,7 +15976,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5306, len: 3 },
+        supers: Span { at: 5392, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15919,7 +15995,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5309, len: 3 },
+        supers: Span { at: 5395, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15938,7 +16014,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5312, len: 3 },
+        supers: Span { at: 5398, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15957,7 +16033,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5315, len: 3 },
+        supers: Span { at: 5401, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15976,7 +16052,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5318, len: 3 },
+        supers: Span { at: 5404, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -15995,7 +16071,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5321, len: 3 },
+        supers: Span { at: 5407, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16014,7 +16090,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5324, len: 3 },
+        supers: Span { at: 5410, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16033,7 +16109,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5327, len: 3 },
+        supers: Span { at: 5413, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16052,7 +16128,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5330, len: 3 },
+        supers: Span { at: 5416, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16071,7 +16147,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5333, len: 3 },
+        supers: Span { at: 5419, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16090,7 +16166,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5336, len: 3 },
+        supers: Span { at: 5422, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16109,7 +16185,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5339, len: 3 },
+        supers: Span { at: 5425, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16128,7 +16204,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5342, len: 3 },
+        supers: Span { at: 5428, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16147,7 +16223,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5345, len: 3 },
+        supers: Span { at: 5431, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16166,7 +16242,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5348, len: 3 },
+        supers: Span { at: 5434, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16185,7 +16261,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5351, len: 3 },
+        supers: Span { at: 5437, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16204,7 +16280,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5354, len: 3 },
+        supers: Span { at: 5440, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16223,7 +16299,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5357, len: 3 },
+        supers: Span { at: 5443, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16242,7 +16318,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5360, len: 3 },
+        supers: Span { at: 5446, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16261,7 +16337,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5363, len: 3 },
+        supers: Span { at: 5449, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16280,7 +16356,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5366, len: 3 },
+        supers: Span { at: 5452, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16299,7 +16375,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5369, len: 3 },
+        supers: Span { at: 5455, len: 3 },
         hooks: [
             585, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 584, 6, 6, 0, 0, 6, 6,
@@ -16318,7 +16394,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5372, len: 5 },
+        supers: Span { at: 5458, len: 5 },
         hooks: [
             579, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16337,7 +16413,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5377, len: 5 },
+        supers: Span { at: 5463, len: 5 },
         hooks: [
             581, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16356,7 +16432,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5382, len: 3 },
+        supers: Span { at: 5468, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16375,7 +16451,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5385, len: 5 },
+        supers: Span { at: 5471, len: 5 },
         hooks: [
             580, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16394,7 +16470,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5390, len: 4 },
+        supers: Span { at: 5476, len: 4 },
         hooks: [
             582, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16413,7 +16489,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5394, len: 3 },
+        supers: Span { at: 5480, len: 3 },
         hooks: [
             587, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16432,7 +16508,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5397, len: 3 },
+        supers: Span { at: 5483, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16451,7 +16527,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5400, len: 3 },
+        supers: Span { at: 5486, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16470,7 +16546,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5403, len: 3 },
+        supers: Span { at: 5489, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16489,7 +16565,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5406, len: 3 },
+        supers: Span { at: 5492, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16508,7 +16584,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5409, len: 3 },
+        supers: Span { at: 5495, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16527,7 +16603,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5412, len: 3 },
+        supers: Span { at: 5498, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16546,7 +16622,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5415, len: 3 },
+        supers: Span { at: 5501, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16565,7 +16641,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5418, len: 3 },
+        supers: Span { at: 5504, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16584,7 +16660,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5421, len: 3 },
+        supers: Span { at: 5507, len: 3 },
         hooks: [
             588, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 588, 6, 6, 0, 0, 6, 6,
@@ -16603,7 +16679,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5424, len: 4 },
+        supers: Span { at: 5510, len: 4 },
         hooks: [
             589, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16622,7 +16698,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5428, len: 5 },
+        supers: Span { at: 5514, len: 5 },
         hooks: [
             580, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16641,7 +16717,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5433, len: 7 },
+        supers: Span { at: 5519, len: 7 },
         hooks: [
             590, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16660,7 +16736,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5440, len: 3 },
+        supers: Span { at: 5526, len: 3 },
         hooks: [
             591, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16679,7 +16755,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5443, len: 4 },
+        supers: Span { at: 5529, len: 4 },
         hooks: [
             582, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16698,7 +16774,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5447, len: 6 },
+        supers: Span { at: 5533, len: 6 },
         hooks: [
             592, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16717,7 +16793,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5453, len: 3 },
+        supers: Span { at: 5539, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16736,7 +16812,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5456, len: 3 },
+        supers: Span { at: 5542, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16755,7 +16831,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5459, len: 3 },
+        supers: Span { at: 5545, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16774,7 +16850,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5462, len: 3 },
+        supers: Span { at: 5548, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16793,7 +16869,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5465, len: 3 },
+        supers: Span { at: 5551, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16812,7 +16888,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5468, len: 3 },
+        supers: Span { at: 5554, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16831,7 +16907,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5471, len: 3 },
+        supers: Span { at: 5557, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16850,7 +16926,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5474, len: 3 },
+        supers: Span { at: 5560, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16869,7 +16945,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5477, len: 3 },
+        supers: Span { at: 5563, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16888,7 +16964,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5480, len: 3 },
+        supers: Span { at: 5566, len: 3 },
         hooks: [
             593, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 593, 6, 6, 0, 0, 6, 6,
@@ -16907,7 +16983,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5483, len: 4 },
+        supers: Span { at: 5569, len: 4 },
         hooks: [
             594, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -16926,7 +17002,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5487, len: 3 },
+        supers: Span { at: 5573, len: 3 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -16945,7 +17021,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5490, len: 4 },
+        supers: Span { at: 5576, len: 4 },
         hooks: [
             596, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 596, 3, 0, 6, 6,
@@ -16964,7 +17040,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5494, len: 3 },
+        supers: Span { at: 5580, len: 3 },
         hooks: [
             597, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 597, 6, 6, 0, 0, 6, 6,
@@ -16983,7 +17059,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5497, len: 4 },
+        supers: Span { at: 5583, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17002,7 +17078,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5501, len: 4 },
+        supers: Span { at: 5587, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17021,7 +17097,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5505, len: 4 },
+        supers: Span { at: 5591, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17040,7 +17116,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5509, len: 4 },
+        supers: Span { at: 5595, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17059,7 +17135,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5513, len: 4 },
+        supers: Span { at: 5599, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17078,7 +17154,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5517, len: 4 },
+        supers: Span { at: 5603, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17097,7 +17173,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5521, len: 4 },
+        supers: Span { at: 5607, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17116,7 +17192,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5525, len: 4 },
+        supers: Span { at: 5611, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17135,7 +17211,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5529, len: 4 },
+        supers: Span { at: 5615, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17154,7 +17230,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5533, len: 4 },
+        supers: Span { at: 5619, len: 4 },
         hooks: [
             595, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 595, 6, 6, 0, 0, 6, 6,
@@ -17173,7 +17249,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5537, len: 3 },
+        supers: Span { at: 5623, len: 3 },
         hooks: [
             598, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17192,7 +17268,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5540, len: 4 },
+        supers: Span { at: 5626, len: 4 },
         hooks: [
             599, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 599, 6, 6, 0, 0, 6, 6,
@@ -17211,7 +17287,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5544, len: 4 },
+        supers: Span { at: 5630, len: 4 },
         hooks: [
             599, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 599, 6, 6, 0, 0, 6, 6,
@@ -17230,7 +17306,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5548, len: 4 },
+        supers: Span { at: 5634, len: 4 },
         hooks: [
             599, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 599, 6, 6, 0, 0, 6, 6,
@@ -17249,7 +17325,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5552, len: 4 },
+        supers: Span { at: 5638, len: 4 },
         hooks: [
             599, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 599, 6, 6, 0, 0, 6, 6,
@@ -17268,7 +17344,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5556, len: 3 },
+        supers: Span { at: 5642, len: 3 },
         hooks: [
             600, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17287,7 +17363,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5559, len: 3 },
+        supers: Span { at: 5645, len: 3 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17306,7 +17382,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5562, len: 4 },
+        supers: Span { at: 5648, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17325,7 +17401,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5566, len: 4 },
+        supers: Span { at: 5652, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17344,7 +17420,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5570, len: 4 },
+        supers: Span { at: 5656, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17363,7 +17439,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5574, len: 3 },
+        supers: Span { at: 5660, len: 3 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17382,7 +17458,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5577, len: 4 },
+        supers: Span { at: 5663, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17401,7 +17477,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5581, len: 4 },
+        supers: Span { at: 5667, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17420,7 +17496,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5585, len: 4 },
+        supers: Span { at: 5671, len: 4 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -17439,7 +17515,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5589, len: 2 },
+        supers: Span { at: 5675, len: 2 },
         hooks: [
             602, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17458,7 +17534,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5591, len: 3 },
+        supers: Span { at: 5677, len: 3 },
         hooks: [
             579, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17477,7 +17553,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5594, len: 3 },
+        supers: Span { at: 5680, len: 3 },
         hooks: [
             603, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17496,7 +17572,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5597, len: 2 },
+        supers: Span { at: 5683, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17515,7 +17591,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5599, len: 3 },
+        supers: Span { at: 5685, len: 3 },
         hooks: [
             596, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 596, 3, 0, 6, 6,
@@ -17534,7 +17610,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5602, len: 4 },
+        supers: Span { at: 5688, len: 4 },
         hooks: [
             604, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 604, 3, 0, 6, 6,
@@ -17553,7 +17629,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5606, len: 5 },
+        supers: Span { at: 5692, len: 5 },
         hooks: [
             605, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 335, 3, 3, 0, 335, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 596, 3, 0, 6, 6,
@@ -17572,7 +17648,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5611, len: 3 },
+        supers: Span { at: 5697, len: 3 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17591,7 +17667,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5614, len: 4 },
+        supers: Span { at: 5700, len: 4 },
         hooks: [
             592, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17610,7 +17686,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5618, len: 3 },
+        supers: Span { at: 5704, len: 3 },
         hooks: [
             580, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17629,7 +17705,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5621, len: 2 },
+        supers: Span { at: 5707, len: 2 },
         hooks: [
             505, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 505, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17648,7 +17724,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5623, len: 2 },
+        supers: Span { at: 5709, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17667,7 +17743,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5625, len: 4 },
+        supers: Span { at: 5711, len: 4 },
         hooks: [
             606, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17686,7 +17762,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5629, len: 3 },
+        supers: Span { at: 5715, len: 3 },
         hooks: [
             607, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17705,7 +17781,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5632, len: 4 },
+        supers: Span { at: 5718, len: 4 },
         hooks: [
             608, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17724,7 +17800,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5636, len: 3 },
+        supers: Span { at: 5722, len: 3 },
         hooks: [
             609, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -17743,7 +17819,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5639, len: 5 },
+        supers: Span { at: 5725, len: 5 },
         hooks: [
             610, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 611, 6, 6, 0, 0, 6, 6,
@@ -17762,7 +17838,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5644, len: 5 },
+        supers: Span { at: 5730, len: 5 },
         hooks: [
             612, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -17781,7 +17857,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5649, len: 4 },
+        supers: Span { at: 5735, len: 4 },
         hooks: [
             614, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 611, 6, 6, 0, 0, 6, 6,
@@ -17800,7 +17876,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5653, len: 5 },
+        supers: Span { at: 5739, len: 5 },
         hooks: [
             615, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -17819,7 +17895,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5658, len: 5 },
+        supers: Span { at: 5744, len: 5 },
         hooks: [
             616, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -17838,7 +17914,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5663, len: 5 },
+        supers: Span { at: 5749, len: 5 },
         hooks: [
             617, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -17857,12 +17933,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5668, len: 4 },
+        supers: Span { at: 5754, len: 4 },
         hooks: [
             618, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 619, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5672, len: 6 },
+        rewrites: Span { at: 5758, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17876,12 +17952,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5678, len: 4 },
+        supers: Span { at: 5764, len: 4 },
         hooks: [
             621, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5682, len: 8 },
+        rewrites: Span { at: 5768, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17895,12 +17971,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5690, len: 4 },
+        supers: Span { at: 5776, len: 4 },
         hooks: [
             623, 0, 0, 6, 0, 332, 6, 18, 332, 332, 332, 332, 3, 3, 332, 332, 3, 3, 0, 332, 3, 6, 0,
             0, 6, 0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5694, len: 8 },
+        rewrites: Span { at: 5780, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17914,12 +17990,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5702, len: 3 },
+        supers: Span { at: 5788, len: 3 },
         hooks: [
             620, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 620, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5705, len: 4 },
+        rewrites: Span { at: 5791, len: 4 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17933,12 +18009,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5709, len: 3 },
+        supers: Span { at: 5795, len: 3 },
         hooks: [
             619, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 619, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5672, len: 6 },
+        rewrites: Span { at: 5758, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17952,12 +18028,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5712, len: 3 },
+        supers: Span { at: 5798, len: 3 },
         hooks: [
             622, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5682, len: 8 },
+        rewrites: Span { at: 5768, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17971,12 +18047,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5715, len: 3 },
+        supers: Span { at: 5801, len: 3 },
         hooks: [
             624, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5694, len: 8 },
+        rewrites: Span { at: 5780, len: 8 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -17990,12 +18066,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5718, len: 3 },
+        supers: Span { at: 5804, len: 3 },
         hooks: [
             625, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 625, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5721, len: 6 },
+        rewrites: Span { at: 5807, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -18009,12 +18085,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5727, len: 3 },
+        supers: Span { at: 5813, len: 3 },
         hooks: [
             626, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 626, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5730, len: 6 },
+        rewrites: Span { at: 5816, len: 6 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -18028,7 +18104,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5736, len: 3 },
+        supers: Span { at: 5822, len: 3 },
         hooks: [
             581, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18047,7 +18123,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5739, len: 3 },
+        supers: Span { at: 5825, len: 3 },
         hooks: [
             602, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18066,7 +18142,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5742, len: 3 },
+        supers: Span { at: 5828, len: 3 },
         hooks: [
             602, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18085,7 +18161,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5745, len: 3 },
+        supers: Span { at: 5831, len: 3 },
         hooks: [
             602, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18104,7 +18180,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5748, len: 3 },
+        supers: Span { at: 5834, len: 3 },
         hooks: [
             599, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 599, 6, 6, 0, 0, 6, 6,
@@ -18123,7 +18199,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5751, len: 2 },
+        supers: Span { at: 5837, len: 2 },
         hooks: [
             601, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 601, 6, 6, 0, 0, 6, 6,
@@ -18142,7 +18218,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5753, len: 2 },
+        supers: Span { at: 5839, len: 2 },
         hooks: [
             611, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 611, 6, 6, 0, 0, 6, 6,
@@ -18161,7 +18237,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5755, len: 3 },
+        supers: Span { at: 5841, len: 3 },
         hooks: [
             611, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 611, 6, 6, 0, 0, 6, 6,
@@ -18180,7 +18256,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5758, len: 3 },
+        supers: Span { at: 5844, len: 3 },
         hooks: [
             611, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -18199,7 +18275,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5761, len: 3 },
+        supers: Span { at: 5847, len: 3 },
         hooks: [
             611, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 611, 6, 6, 0, 0, 6, 6,
@@ -18218,7 +18294,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5764, len: 4 },
+        supers: Span { at: 5850, len: 4 },
         hooks: [
             611, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 613, 6, 6, 0, 0, 6, 6,
@@ -18237,7 +18313,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5768, len: 2 },
+        supers: Span { at: 5854, len: 2 },
         hooks: [
             627, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18256,7 +18332,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5770, len: 2 },
+        supers: Span { at: 5856, len: 2 },
         hooks: [
             628, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18275,7 +18351,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5772, len: 3 },
+        supers: Span { at: 5858, len: 3 },
         hooks: [
             629, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 629, 6, 0, 0, 6, 6,
@@ -18294,7 +18370,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5775, len: 2 },
+        supers: Span { at: 5861, len: 2 },
         hooks: [
             630, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18313,7 +18389,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5777, len: 2 },
+        supers: Span { at: 5863, len: 2 },
         hooks: [
             631, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 632, 6, 6, 0, 0, 6, 6,
@@ -18332,7 +18408,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5779, len: 2 },
+        supers: Span { at: 5865, len: 2 },
         hooks: [
             633, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 633, 6, 6, 0, 0, 6, 6,
@@ -18351,7 +18427,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5781, len: 3 },
+        supers: Span { at: 5867, len: 3 },
         hooks: [
             634, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 634, 6, 6, 0, 0, 6, 6,
@@ -18370,12 +18446,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5784, len: 3 },
+        supers: Span { at: 5870, len: 3 },
         hooks: [
             635, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 635, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 635, 0, 0,
             0, 0, 0, 0, 635, 635, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5787, len: 2 },
+        rewrites: Span { at: 5873, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -18389,12 +18465,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5789, len: 4 },
+        supers: Span { at: 5875, len: 4 },
         hooks: [
             636, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 635, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 635, 0, 0,
             0, 0, 0, 0, 635, 636, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5787, len: 2 },
+        rewrites: Span { at: 5873, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -18408,13 +18484,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5793, len: 3 },
+        supers: Span { at: 5879, len: 3 },
         hooks: [
             637, 0, 0, 6, 0, 0, 637, 35, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 637, 0, 0,
             0, 0, 0, 0, 637, 637, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5796, len: 2 },
-        expand_hints: Span { at: 5798, len: 4 },
+        rewrites: Span { at: 5882, len: 2 },
+        expand_hints: Span { at: 5884, len: 4 },
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
@@ -18427,12 +18503,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5802, len: 3 },
+        supers: Span { at: 5888, len: 3 },
         hooks: [
             638, 0, 0, 6, 0, 0, 6, 35, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 638, 0, 0,
             0, 0, 0, 0, 638, 638, 6, 3, 0, 6, 6,
         ],
-        rewrites: Span { at: 5805, len: 2 },
+        rewrites: Span { at: 5891, len: 2 },
         expand_hints: Span { at: 6, len: 2 },
         mpmath_func: "",
         in_evalf_table: false,
@@ -18446,7 +18522,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5807, len: 3 },
+        supers: Span { at: 5893, len: 3 },
         hooks: [
             639, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18465,7 +18541,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5810, len: 2 },
+        supers: Span { at: 5896, len: 2 },
         hooks: [
             6, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0,
             0, 0, 640, 6, 6, 0, 0, 6, 6,
@@ -18484,7 +18560,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5812, len: 3 },
+        supers: Span { at: 5898, len: 3 },
         hooks: [
             641, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 641, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18503,7 +18579,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5815, len: 2 },
+        supers: Span { at: 5901, len: 2 },
         hooks: [
             642, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 642,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18522,7 +18598,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5817, len: 2 },
+        supers: Span { at: 5903, len: 2 },
         hooks: [
             643, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 643,
             0, 0, 0, 643, 6, 6, 0, 0, 6, 6,
@@ -18541,7 +18617,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5819, len: 5 },
+        supers: Span { at: 5905, len: 5 },
         hooks: [
             644, 0, 0, 5, 0, 0, 6, 18, 3, 3, 3, 3, 3, 645, 3, 645, 4, 3, 0, 645, 4, 6, 0, 0, 645,
             0, 0, 644, 644, 0, 0, 0, 5, 6, 3, 0, 6, 6,
@@ -18560,7 +18636,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5824, len: 4 },
+        supers: Span { at: 5910, len: 4 },
         hooks: [
             646, 0, 0, 37, 0, 0, 37, 37, 37, 37, 37, 37, 37, 645, 37, 645, 37, 37, 0, 645, 37, 6,
             0, 0, 645, 0, 0, 647, 0, 0, 0, 0, 37, 6, 3, 0, 6, 6,
@@ -18579,7 +18655,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5828, len: 4 },
+        supers: Span { at: 5914, len: 4 },
         hooks: [
             648, 0, 0, 36, 0, 0, 36, 35, 36, 36, 36, 36, 3, 645, 36, 645, 36, 36, 0, 645, 36, 6, 0,
             0, 645, 0, 0, 648, 0, 0, 0, 0, 36, 6, 3, 0, 6, 6,
@@ -18598,7 +18674,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5832, len: 3 },
+        supers: Span { at: 5918, len: 3 },
         hooks: [
             649, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 645, 3, 645, 3, 3, 0, 645, 3, 6, 0, 0, 645,
             0, 0, 650, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18617,7 +18693,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5835, len: 2 },
+        supers: Span { at: 5921, len: 2 },
         hooks: [
             651, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18636,7 +18712,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5837, len: 2 },
+        supers: Span { at: 5923, len: 2 },
         hooks: [
             652, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18655,7 +18731,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5839, len: 3 },
+        supers: Span { at: 5925, len: 3 },
         hooks: [
             653, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 653, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18674,7 +18750,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5842, len: 3 },
+        supers: Span { at: 5928, len: 3 },
         hooks: [
             654, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 654, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18693,7 +18769,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5845, len: 3 },
+        supers: Span { at: 5931, len: 3 },
         hooks: [
             655, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 655, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18712,7 +18788,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5848, len: 3 },
+        supers: Span { at: 5934, len: 3 },
         hooks: [
             656, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 656, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18731,7 +18807,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5851, len: 2 },
+        supers: Span { at: 5937, len: 2 },
         hooks: [
             657, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18750,7 +18826,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5853, len: 2 },
+        supers: Span { at: 5939, len: 2 },
         hooks: [
             658, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18769,7 +18845,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5855, len: 2 },
+        supers: Span { at: 5941, len: 2 },
         hooks: [
             659, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18788,7 +18864,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5857, len: 2 },
+        supers: Span { at: 5943, len: 2 },
         hooks: [
             660, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18807,7 +18883,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5859, len: 2 },
+        supers: Span { at: 5945, len: 2 },
         hooks: [
             661, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18826,7 +18902,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5861, len: 2 },
+        supers: Span { at: 5947, len: 2 },
         hooks: [
             422, 0, 0, 6, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 6, 0, 0, 422,
             0, 0, 0, 0, 6, 6, 0, 0, 6, 6,
@@ -18845,7 +18921,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5863, len: 5 },
+        supers: Span { at: 5949, len: 5 },
         hooks: [
             662, 0, 0, 5, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 662, 4, 3, 0, 5, 4, 6, 0, 0, 5, 0, 0,
             662, 0, 662, 662, 0, 5, 662, 3, 0, 6, 6,
@@ -18864,7 +18940,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5868, len: 5 },
+        supers: Span { at: 5954, len: 5 },
         hooks: [
             663, 0, 0, 5, 0, 0, 6, 18, 663, 3, 3, 3, 3, 645, 3, 645, 4, 3, 0, 645, 4, 6, 0, 0, 645,
             0, 0, 663, 663, 0, 0, 0, 5, 663, 3, 0, 6, 6,
@@ -18883,7 +18959,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5873, len: 4 },
+        supers: Span { at: 5959, len: 4 },
         hooks: [
             664, 0, 0, 36, 0, 0, 36, 35, 36, 36, 36, 36, 3, 645, 36, 645, 36, 36, 0, 645, 36, 6, 0,
             0, 645, 0, 0, 664, 0, 0, 0, 0, 36, 6, 3, 0, 6, 6,
@@ -18902,7 +18978,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5877, len: 4 },
+        supers: Span { at: 5963, len: 4 },
         hooks: [
             665, 0, 0, 37, 0, 0, 37, 37, 37, 37, 37, 37, 37, 645, 37, 645, 37, 37, 0, 645, 37, 6,
             0, 0, 645, 0, 0, 647, 0, 0, 0, 0, 37, 6, 3, 0, 6, 6,
@@ -18921,7 +18997,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5881, len: 3 },
+        supers: Span { at: 5967, len: 3 },
         hooks: [
             666, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 645, 3, 645, 3, 3, 0, 645, 3, 6, 0, 0, 645,
             0, 0, 650, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18940,7 +19016,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5884, len: 3 },
+        supers: Span { at: 5970, len: 3 },
         hooks: [
             667, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 645, 3, 645, 3, 3, 0, 645, 3, 6, 0, 0, 667,
             0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -18959,7 +19035,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: Span { at: 5887, len: 3 },
+        supers: Span { at: 5973, len: 3 },
         hooks: [
             668, 0, 0, 6, 0, 0, 6, 18, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 0, 0, 3, 6, 0, 0, 668, 0, 0,
             0, 0, 0, 0, 0, 6, 6, 3, 0, 6, 6,
@@ -19650,322 +19726,327 @@ pub(crate) static POOL: Pool = Pool {
         "Dot",
     ],
     lists: &[
-        0, 4, 191, 266, 267, 523, 7, 3, 0, 1, 4, 191, 266, 267, 523, 0, 2, 4, 191, 266, 267, 523,
-        0, 3, 4, 191, 266, 267, 523, 4, 191, 266, 267, 523, 4, 5, 191, 266, 267, 523, 6, 191, 266,
-        267, 523, 7, 191, 266, 267, 523, 8, 191, 266, 267, 523, 9, 191, 266, 267, 523, 10, 191,
-        266, 267, 523, 11, 191, 266, 267, 523, 12, 191, 266, 267, 523, 526, 22, 20, 23, 20, 13,
-        191, 266, 267, 523, 526, 14, 191, 266, 267, 523, 526, 15, 191, 266, 267, 523, 526, 27, 26,
-        16, 191, 266, 267, 523, 526, 29, 28, 7, 3, 30, 28, 17, 191, 266, 267, 523, 526, 29, 31, 7,
-        3, 30, 31, 18, 191, 266, 267, 268, 523, 18, 19, 191, 266, 267, 268, 523, 18, 20, 191, 266,
-        267, 268, 523, 18, 21, 191, 266, 267, 268, 523, 22, 191, 267, 23, 191, 267, 7, 3, 38, 37,
+        0, 4, 191, 266, 267, 524, 7, 3, 0, 1, 4, 191, 266, 267, 524, 0, 2, 4, 191, 266, 267, 524,
+        0, 3, 4, 191, 266, 267, 524, 4, 191, 266, 267, 524, 4, 5, 191, 266, 267, 524, 6, 191, 266,
+        267, 524, 7, 191, 266, 267, 524, 8, 191, 266, 267, 524, 9, 191, 266, 267, 524, 10, 191,
+        266, 267, 524, 11, 191, 266, 267, 524, 12, 191, 266, 267, 524, 527, 22, 20, 23, 20, 13,
+        191, 266, 267, 524, 527, 14, 191, 266, 267, 524, 527, 15, 191, 266, 267, 524, 527, 27, 26,
+        16, 191, 266, 267, 524, 527, 29, 28, 7, 3, 30, 28, 17, 191, 266, 267, 524, 527, 29, 31, 7,
+        3, 30, 31, 18, 191, 266, 267, 268, 524, 18, 19, 191, 266, 267, 268, 524, 18, 20, 191, 266,
+        267, 268, 524, 18, 21, 191, 266, 267, 268, 524, 22, 191, 267, 23, 191, 267, 7, 3, 38, 37,
         24, 191, 267, 22, 39, 40, 39, 23, 39, 29, 39, 41, 39, 7, 3, 42, 39, 43, 39, 44, 39, 25,
-        191, 267, 524, 792, 26, 191, 267, 524, 525, 532, 792, 39, 40, 22, 40, 23, 40, 29, 40, 41,
-        40, 7, 3, 44, 49, 27, 191, 267, 524, 525, 792, 7, 3, 50, 50, 28, 191, 267, 524, 525, 535,
-        792, 39, 23, 51, 23, 22, 23, 52, 23, 53, 23, 40, 23, 54, 23, 55, 23, 56, 23, 57, 23, 29,
-        23, 58, 23, 7, 59, 60, 23, 29, 191, 267, 524, 525, 535, 792, 39, 22, 51, 22, 52, 22, 53,
+        191, 267, 525, 796, 26, 191, 267, 525, 526, 533, 796, 39, 40, 22, 40, 23, 40, 29, 40, 41,
+        40, 7, 3, 44, 49, 27, 191, 267, 525, 526, 796, 7, 3, 50, 50, 28, 191, 267, 525, 526, 536,
+        796, 39, 23, 51, 23, 22, 23, 52, 23, 53, 23, 40, 23, 54, 23, 55, 23, 56, 23, 57, 23, 29,
+        23, 58, 23, 7, 59, 60, 23, 29, 191, 267, 525, 526, 536, 796, 39, 22, 51, 22, 52, 22, 53,
         22, 40, 22, 54, 22, 55, 22, 23, 22, 57, 22, 29, 22, 58, 22, 7, 59, 60, 22, 30, 191, 267,
-        524, 525, 535, 792, 39, 58, 51, 58, 22, 58, 52, 58, 53, 58, 40, 58, 54, 58, 55, 58, 23, 58,
-        57, 58, 29, 58, 7, 59, 60, 58, 31, 191, 267, 524, 525, 535, 792, 39, 52, 51, 52, 22, 52,
+        525, 526, 536, 796, 39, 58, 51, 58, 22, 58, 52, 58, 53, 58, 40, 58, 54, 58, 55, 58, 23, 58,
+        57, 58, 29, 58, 7, 59, 60, 58, 31, 191, 267, 525, 526, 536, 796, 39, 52, 51, 52, 22, 52,
         53, 52, 40, 52, 54, 52, 55, 52, 23, 52, 57, 52, 29, 52, 58, 52, 7, 59, 60, 52, 32, 191,
-        267, 524, 525, 535, 792, 39, 61, 51, 55, 22, 55, 52, 55, 53, 55, 40, 61, 54, 61, 23, 55,
-        57, 55, 29, 61, 58, 55, 7, 59, 60, 61, 33, 191, 267, 524, 525, 535, 792, 39, 61, 51, 53,
-        22, 53, 52, 53, 40, 61, 54, 61, 55, 53, 23, 53, 57, 53, 29, 61, 58, 53, 34, 191, 267, 524,
-        525, 536, 792, 63, 62, 64, 62, 65, 62, 66, 62, 67, 62, 50, 62, 68, 62, 35, 191, 267, 524,
-        525, 536, 792, 64, 63, 65, 63, 66, 63, 62, 63, 67, 63, 50, 63, 68, 63, 36, 191, 267, 524,
-        525, 536, 792, 63, 67, 64, 67, 65, 67, 66, 67, 62, 67, 50, 67, 68, 67, 37, 191, 267, 524,
-        525, 536, 792, 63, 64, 65, 64, 66, 64, 62, 64, 67, 64, 50, 64, 68, 64, 38, 191, 267, 524,
-        525, 536, 792, 63, 66, 64, 66, 65, 66, 62, 66, 67, 66, 50, 66, 68, 66, 39, 191, 267, 524,
-        525, 536, 792, 63, 65, 64, 65, 66, 65, 62, 65, 67, 65, 50, 65, 68, 65, 40, 191, 267, 524,
-        525, 792, 69, 56, 23, 56, 41, 191, 267, 524, 525, 533, 792, 71, 70, 72, 70, 53, 70, 73, 70,
-        40, 70, 23, 70, 41, 70, 68, 70, 7, 70, 60, 70, 42, 191, 267, 524, 525, 533, 792, 22, 71,
-        72, 71, 40, 71, 55, 71, 74, 71, 70, 71, 41, 71, 68, 71, 7, 71, 60, 71, 43, 191, 267, 524,
-        525, 533, 792, 71, 41, 52, 41, 72, 41, 40, 41, 70, 41, 58, 41, 68, 41, 7, 3, 60, 41, 44,
-        191, 267, 524, 525, 792, 76, 75, 77, 75, 78, 75, 79, 75, 45, 191, 267, 524, 525, 792, 75,
-        79, 76, 79, 77, 79, 46, 191, 267, 524, 525, 792, 81, 80, 47, 191, 267, 524, 525, 792, 80,
-        81, 48, 191, 267, 524, 525, 792, 83, 82, 49, 191, 267, 524, 525, 792, 50, 191, 267, 524,
-        525, 792, 86, 85, 87, 85, 51, 191, 267, 524, 525, 792, 85, 86, 87, 86, 52, 191, 267, 524,
-        525, 792, 86, 87, 85, 87, 53, 191, 267, 524, 525, 531, 792, 90, 88, 91, 88, 54, 191, 267,
-        524, 525, 531, 792, 93, 92, 88, 92, 91, 92, 68, 92, 7, 3, 30, 92, 55, 191, 267, 524, 525,
-        792, 85, 94, 56, 191, 267, 524, 75, 95, 76, 96, 77, 96, 57, 191, 267, 524, 75, 95, 76, 97,
-        77, 97, 58, 191, 267, 524, 525, 792, 59, 191, 267, 524, 525, 534, 792, 63, 99, 100, 99, 62,
-        99, 101, 99, 50, 99, 68, 99, 60, 191, 267, 524, 525, 534, 792, 63, 100, 62, 100, 99, 100,
-        101, 100, 50, 100, 68, 100, 61, 191, 267, 524, 525, 534, 792, 99, 101, 50, 101, 68, 101,
-        62, 191, 267, 524, 525, 533, 792, 71, 72, 40, 72, 70, 72, 41, 72, 68, 72, 7, 3, 60, 72, 63,
-        191, 267, 524, 525, 536, 792, 82, 83, 67, 83, 50, 83, 64, 191, 267, 524, 525, 792, 88, 91,
-        68, 91, 7, 3, 30, 91, 65, 191, 267, 524, 525, 531, 792, 93, 102, 92, 102, 88, 102, 91, 102,
-        68, 102, 66, 191, 267, 524, 525, 531, 792, 102, 93, 92, 93, 88, 93, 91, 93, 68, 93, 67,
-        191, 267, 524, 525, 792, 77, 103, 68, 191, 267, 524, 525, 792, 77, 76, 104, 76, 79, 76, 69,
-        191, 267, 524, 525, 792, 77, 105, 104, 105, 7, 3, 106, 105, 70, 191, 267, 524, 525, 792,
-        107, 77, 103, 77, 71, 91, 191, 72, 191, 267, 73, 191, 267, 74, 191, 267, 75, 191, 267, 115,
-        114, 7, 3, 76, 191, 267, 90, 27, 77, 191, 267, 27, 90, 78, 191, 267, 79, 191, 267, 80, 191,
-        268, 36, 118, 81, 191, 268, 82, 191, 268, 83, 191, 268, 84, 191, 268, 85, 191, 268, 86,
-        191, 268, 530, 87, 191, 268, 530, 88, 191, 268, 524, 529, 128, 126, 89, 191, 268, 524, 529,
-        130, 129, 90, 191, 268, 524, 529, 91, 191, 92, 191, 266, 93, 191, 269, 94, 191, 269, 136,
-        135, 95, 191, 269, 96, 191, 269, 97, 191, 269, 98, 191, 269, 99, 191, 269, 100, 191, 267,
-        101, 191, 267, 102, 191, 267, 103, 191, 267, 72, 104, 191, 267, 105, 191, 266, 267, 523,
-        524, 792, 106, 191, 268, 524, 529, 126, 149, 129, 149, 107, 191, 268, 524, 529, 108, 191,
-        268, 524, 529, 109, 191, 268, 524, 529, 110, 191, 268, 524, 529, 111, 191, 268, 524, 529,
-        112, 191, 268, 524, 529, 77, 107, 113, 191, 268, 524, 529, 114, 191, 267, 524, 525, 532,
-        792, 115, 191, 267, 524, 525, 792, 116, 191, 267, 524, 525, 792, 117, 191, 267, 524, 525,
-        792, 118, 191, 267, 524, 525, 792, 119, 191, 267, 524, 525, 792, 120, 191, 267, 524, 525,
-        792, 121, 191, 267, 524, 525, 534, 792, 99, 161, 101, 161, 50, 161, 68, 161, 122, 191, 267,
-        524, 525, 533, 792, 22, 74, 71, 74, 72, 162, 40, 162, 55, 74, 70, 74, 41, 162, 68, 162, 7,
-        162, 60, 162, 123, 191, 267, 524, 525, 533, 792, 71, 73, 72, 162, 53, 73, 40, 162, 23, 73,
-        70, 73, 41, 162, 68, 162, 124, 191, 267, 524, 525, 534, 792, 100, 163, 164, 163, 99, 163,
-        101, 163, 50, 163, 68, 163, 125, 191, 267, 524, 525, 534, 792, 100, 164, 99, 164, 101, 164,
-        50, 164, 68, 164, 126, 191, 267, 524, 525, 531, 792, 88, 165, 91, 165, 166, 165, 127, 191,
-        267, 524, 525, 531, 792, 91, 167, 128, 191, 267, 524, 525, 792, 28, 168, 29, 168, 68, 168,
-        129, 191, 267, 524, 525, 792, 29, 169, 130, 191, 267, 524, 525, 792, 31, 170, 29, 170, 131,
-        191, 267, 524, 525, 792, 172, 171, 132, 191, 267, 524, 525, 792, 27, 173, 133, 191, 267,
-        524, 525, 792, 27, 174, 175, 174, 176, 174, 68, 174, 177, 174, 172, 174, 7, 3, 30, 174,
-        134, 191, 267, 524, 525, 792, 27, 178, 179, 178, 135, 191, 267, 524, 525, 792, 90, 180, 92,
-        180, 88, 180, 91, 180, 181, 180, 136, 191, 267, 524, 525, 792, 171, 179, 182, 179, 137,
-        191, 267, 524, 525, 792, 184, 183, 172, 183, 138, 191, 267, 524, 525, 792, 139, 191, 267,
-        524, 525, 792, 140, 191, 267, 524, 525, 792, 141, 191, 267, 524, 525, 792, 142, 191, 267,
-        524, 525, 792, 143, 191, 267, 524, 525, 792, 144, 191, 267, 524, 525, 792, 145, 191, 267,
-        524, 525, 792, 146, 191, 267, 524, 525, 792, 147, 191, 267, 524, 525, 792, 148, 191, 267,
-        524, 525, 792, 149, 191, 267, 524, 525, 792, 150, 191, 267, 524, 525, 792, 198, 197, 7, 3,
-        30, 197, 151, 191, 267, 524, 525, 792, 174, 176, 172, 176, 7, 3, 30, 176, 152, 191, 267,
-        524, 525, 792, 174, 175, 176, 175, 7, 3, 30, 175, 153, 191, 267, 524, 525, 792, 174, 177,
-        176, 177, 172, 177, 7, 3, 30, 177, 154, 191, 267, 524, 525, 792, 200, 199, 166, 199, 155,
-        191, 267, 524, 525, 792, 200, 166, 199, 166, 68, 166, 156, 191, 267, 524, 525, 792, 171,
-        172, 182, 172, 201, 172, 7, 3, 30, 172, 157, 191, 267, 524, 525, 792, 158, 191, 267, 524,
-        525, 545, 792, 27, 203, 205, 203, 159, 191, 267, 524, 525, 545, 792, 27, 206, 205, 206,
-        160, 191, 269, 161, 191, 269, 162, 191, 269, 163, 191, 269, 163, 164, 191, 269, 165, 191,
-        269, 166, 191, 269, 93, 167, 191, 269, 168, 169, 191, 269, 169, 191, 269, 170, 191, 269,
-        171, 191, 269, 172, 191, 269, 135, 136, 173, 191, 268, 174, 191, 175, 191, 176, 191, 176,
-        177, 191, 176, 178, 191, 179, 191, 180, 191, 180, 181, 191, 180, 182, 191, 183, 191, 267,
-        183, 184, 191, 267, 185, 191, 267, 185, 186, 191, 267, 185, 186, 187, 191, 267, 185, 186,
-        188, 191, 267, 185, 186, 189, 191, 267, 190, 191, 267, 524, 792, 191, 191, 192, 268, 191,
-        192, 193, 268, 191, 194, 268, 191, 195, 268, 191, 196, 268, 191, 197, 268, 191, 198, 268,
-        191, 199, 268, 191, 200, 268, 191, 201, 268, 191, 202, 268, 191, 203, 268, 191, 204, 268,
-        191, 205, 268, 191, 206, 268, 191, 207, 268, 191, 208, 268, 191, 209, 268, 191, 210, 268,
-        191, 211, 268, 191, 212, 268, 191, 213, 268, 191, 214, 268, 191, 215, 268, 191, 216, 268,
-        191, 217, 268, 191, 218, 268, 191, 219, 268, 191, 220, 268, 191, 221, 268, 191, 222, 268,
-        191, 223, 268, 191, 224, 268, 191, 225, 268, 191, 226, 268, 191, 227, 268, 191, 228, 268,
-        191, 229, 268, 191, 230, 268, 191, 231, 268, 191, 232, 268, 191, 233, 268, 191, 234, 268,
-        191, 235, 268, 191, 236, 268, 191, 237, 268, 191, 238, 268, 191, 239, 268, 191, 240, 268,
-        191, 241, 268, 191, 242, 268, 191, 243, 268, 191, 244, 268, 191, 245, 268, 191, 246, 268,
-        191, 247, 268, 191, 248, 268, 191, 249, 268, 191, 250, 268, 191, 251, 191, 252, 267, 50,
-        191, 253, 267, 524, 525, 792, 51, 191, 254, 267, 524, 525, 792, 191, 255, 266, 191, 256,
-        267, 191, 257, 267, 191, 258, 267, 524, 525, 792, 191, 259, 269, 137, 250, 191, 260, 191,
-        261, 191, 260, 262, 191, 260, 263, 191, 264, 267, 191, 265, 269, 191, 266, 191, 267, 191,
-        268, 191, 269, 191, 267, 270, 524, 525, 792, 257, 256, 258, 256, 200, 256, 259, 256, 260,
-        256, 181, 256, 261, 256, 68, 256, 166, 256, 191, 267, 271, 524, 525, 792, 256, 257, 258,
-        257, 200, 257, 259, 257, 260, 257, 181, 257, 261, 257, 68, 257, 166, 257, 7, 3, 30, 257,
-        191, 267, 272, 524, 525, 792, 256, 258, 257, 258, 200, 258, 259, 258, 260, 258, 181, 258,
-        261, 258, 68, 258, 166, 258, 7, 3, 30, 258, 191, 267, 273, 524, 525, 792, 256, 262, 257,
-        262, 258, 262, 200, 262, 259, 262, 260, 262, 181, 262, 261, 262, 166, 262, 7, 3, 30, 262,
-        191, 267, 274, 524, 525, 792, 264, 263, 191, 267, 275, 524, 525, 792, 263, 264, 191, 267,
-        276, 524, 525, 792, 191, 267, 277, 524, 525, 792, 267, 266, 268, 266, 112, 266, 269, 266,
-        270, 266, 200, 266, 271, 266, 68, 266, 166, 266, 191, 267, 278, 524, 525, 792, 267, 200,
-        268, 200, 266, 200, 112, 200, 269, 200, 270, 200, 166, 200, 7, 3, 30, 200, 191, 267, 279,
-        524, 525, 792, 267, 271, 268, 271, 266, 271, 272, 271, 269, 271, 270, 271, 181, 271, 261,
-        271, 68, 271, 166, 271, 191, 267, 280, 524, 525, 792, 271, 272, 68, 272, 191, 267, 281,
-        524, 525, 792, 266, 273, 112, 270, 200, 270, 56, 270, 166, 273, 191, 267, 282, 524, 525,
-        792, 266, 273, 112, 268, 200, 268, 166, 273, 191, 267, 283, 524, 525, 792, 266, 273, 200,
-        269, 166, 273, 191, 267, 284, 524, 525, 792, 266, 273, 200, 267, 166, 273, 191, 267, 285,
-        524, 525, 541, 792, 112, 260, 256, 260, 181, 260, 261, 260, 191, 267, 286, 524, 525, 541,
-        792, 112, 259, 256, 259, 181, 259, 261, 259, 191, 267, 287, 524, 525, 792, 179, 182, 172,
-        182, 191, 267, 288, 524, 525, 792, 172, 275, 191, 267, 289, 524, 525, 792, 191, 267, 290,
-        524, 525, 792, 201, 184, 7, 3, 30, 184, 191, 267, 291, 524, 525, 792, 184, 201, 172, 201,
-        7, 3, 30, 201, 191, 267, 292, 524, 525, 792, 112, 277, 91, 277, 7, 3, 30, 277, 191, 267,
-        293, 524, 525, 792, 112, 278, 181, 278, 191, 267, 294, 524, 525, 792, 112, 279, 181, 279,
-        191, 267, 295, 524, 525, 538, 792, 281, 51, 282, 51, 69, 51, 7, 3, 30, 280, 191, 267, 296,
-        524, 525, 538, 792, 281, 282, 51, 282, 283, 282, 191, 267, 297, 524, 525, 538, 792, 51,
-        281, 282, 281, 69, 281, 68, 281, 191, 267, 298, 524, 525, 538, 792, 281, 284, 51, 284, 282,
-        284, 68, 284, 283, 284, 191, 267, 299, 524, 525, 538, 792, 191, 267, 300, 524, 525, 538,
-        792, 191, 267, 301, 524, 525, 538, 539, 792, 51, 69, 282, 69, 283, 69, 7, 3, 30, 287, 191,
-        267, 302, 524, 525, 538, 539, 792, 51, 283, 282, 283, 69, 283, 191, 267, 303, 524, 525,
-        538, 539, 540, 792, 51, 288, 282, 288, 285, 289, 69, 288, 283, 288, 7, 3, 30, 288, 191,
-        267, 304, 524, 525, 538, 539, 540, 792, 51, 288, 282, 288, 286, 290, 69, 288, 283, 288,
-        191, 267, 305, 524, 525, 537, 792, 281, 291, 51, 291, 181, 291, 7, 292, 30, 291, 191, 267,
-        306, 524, 525, 537, 792, 281, 293, 51, 293, 181, 293, 7, 292, 30, 293, 191, 267, 307, 524,
-        525, 537, 792, 281, 294, 51, 294, 181, 294, 7, 292, 30, 294, 191, 267, 308, 524, 525, 537,
-        792, 281, 295, 51, 295, 181, 295, 7, 292, 30, 295, 191, 267, 309, 524, 525, 792, 112, 296,
-        27, 296, 281, 296, 191, 267, 310, 524, 525, 792, 191, 267, 311, 524, 525, 545, 792, 27,
-        298, 205, 298, 191, 267, 312, 524, 525, 545, 792, 27, 299, 205, 299, 191, 267, 313, 524,
-        525, 792, 191, 267, 314, 524, 525, 792, 191, 267, 315, 524, 525, 545, 792, 27, 302, 205,
-        302, 191, 267, 316, 524, 525, 792, 27, 303, 205, 303, 191, 267, 317, 524, 525, 545, 792,
-        27, 304, 305, 304, 205, 304, 191, 267, 318, 524, 525, 545, 792, 27, 305, 304, 305, 205,
-        305, 191, 267, 319, 524, 525, 545, 792, 27, 306, 205, 306, 191, 267, 320, 524, 525, 545,
-        792, 27, 307, 205, 307, 191, 267, 321, 524, 525, 792, 22, 308, 205, 308, 23, 308, 7, 3, 30,
-        308, 191, 267, 322, 524, 525, 792, 191, 267, 323, 524, 525, 792, 112, 310, 181, 310, 261,
-        310, 191, 267, 324, 524, 525, 792, 112, 311, 191, 267, 325, 524, 525, 792, 112, 312, 181,
-        312, 261, 312, 191, 267, 326, 524, 525, 792, 112, 313, 191, 267, 327, 524, 525, 543, 792,
-        27, 181, 7, 3, 30, 181, 191, 267, 328, 524, 525, 543, 792, 7, 3, 30, 261, 191, 267, 329,
-        524, 525, 792, 191, 267, 330, 524, 525, 792, 105, 104, 76, 104, 316, 104, 77, 104, 191,
-        267, 331, 524, 525, 544, 792, 191, 267, 332, 524, 525, 544, 792, 191, 267, 333, 524, 525,
-        544, 792, 191, 267, 334, 524, 525, 544, 792, 91, 191, 335, 191, 267, 336, 524, 525, 542,
-        792, 323, 322, 324, 322, 191, 267, 337, 524, 525, 542, 792, 191, 267, 338, 524, 525, 542,
-        792, 191, 267, 339, 524, 525, 542, 792, 191, 267, 340, 524, 525, 542, 792, 191, 267, 341,
-        524, 525, 542, 792, 191, 267, 342, 524, 525, 542, 792, 191, 267, 343, 524, 525, 542, 792,
-        191, 267, 344, 524, 525, 542, 792, 191, 267, 345, 524, 525, 542, 792, 191, 267, 346, 524,
-        525, 542, 792, 191, 267, 347, 524, 525, 792, 198, 325, 191, 267, 348, 524, 525, 792, 198,
-        326, 191, 267, 349, 524, 525, 792, 198, 327, 191, 267, 350, 524, 525, 792, 198, 328, 191,
-        351, 191, 351, 352, 191, 267, 353, 191, 267, 354, 191, 267, 355, 191, 267, 356, 22, 191,
-        267, 357, 23, 191, 267, 358, 191, 267, 359, 191, 267, 360, 191, 267, 361, 191, 267, 359,
-        362, 191, 267, 363, 27, 343, 191, 267, 364, 191, 267, 365, 191, 267, 366, 191, 267, 366,
-        367, 191, 267, 368, 191, 267, 368, 369, 191, 267, 370, 191, 267, 371, 191, 267, 372, 191,
-        267, 373, 7, 3, 354, 353, 191, 267, 374, 191, 267, 374, 375, 191, 267, 376, 191, 267, 377,
-        191, 267, 378, 191, 267, 379, 191, 267, 380, 191, 267, 381, 356, 360, 191, 267, 382, 338,
-        361, 191, 269, 383, 191, 267, 384, 191, 267, 385, 191, 267, 386, 191, 267, 387, 191, 267,
-        387, 388, 191, 267, 389, 191, 267, 389, 390, 191, 267, 389, 391, 191, 267, 389, 390, 392,
-        191, 267, 389, 391, 393, 191, 267, 389, 394, 191, 267, 389, 395, 191, 267, 389, 396, 191,
-        267, 389, 397, 191, 267, 389, 398, 191, 267, 389, 399, 191, 267, 389, 400, 191, 267, 401,
-        191, 402, 191, 403, 191, 404, 191, 404, 405, 73, 191, 267, 406, 191, 267, 407, 191, 267,
-        408, 191, 267, 409, 191, 267, 410, 191, 267, 411, 191, 412, 191, 413, 191, 414, 191, 415,
-        191, 416, 191, 417, 191, 418, 191, 269, 419, 18, 191, 266, 267, 268, 420, 523, 191, 421,
-        191, 422, 191, 423, 191, 424, 191, 425, 191, 267, 426, 524, 792, 40, 392, 68, 392, 7, 3,
-        30, 392, 191, 267, 427, 524, 792, 50, 393, 68, 393, 7, 3, 30, 393, 191, 267, 428, 524, 792,
-        39, 394, 68, 394, 7, 3, 30, 394, 191, 267, 429, 524, 792, 50, 395, 68, 395, 7, 3, 30, 395,
-        191, 267, 430, 524, 792, 68, 396, 7, 3, 30, 396, 191, 267, 431, 524, 792, 50, 397, 68, 397,
-        7, 3, 30, 397, 191, 267, 432, 524, 792, 39, 398, 68, 398, 7, 3, 30, 398, 191, 267, 433,
-        524, 792, 39, 399, 68, 399, 7, 3, 30, 399, 191, 267, 434, 524, 792, 39, 400, 68, 400, 7, 3,
-        30, 400, 191, 268, 435, 524, 529, 191, 268, 436, 524, 529, 191, 267, 437, 524, 792, 50,
-        403, 191, 267, 438, 524, 792, 50, 404, 191, 267, 439, 524, 792, 97, 405, 191, 267, 440,
-        524, 792, 96, 406, 191, 267, 441, 524, 792, 22, 407, 191, 267, 442, 524, 792, 39, 408, 191,
-        443, 191, 443, 444, 191, 443, 445, 191, 443, 446, 191, 447, 191, 448, 191, 449, 191, 450,
-        191, 451, 191, 452, 191, 453, 191, 443, 454, 191, 266, 443, 455, 191, 266, 443, 455, 456,
-        191, 266, 443, 455, 457, 191, 443, 458, 191, 443, 459, 191, 443, 459, 460, 191, 443, 459,
-        460, 461, 191, 443, 459, 460, 461, 462, 191, 443, 459, 460, 461, 463, 191, 443, 459, 464,
-        191, 443, 459, 464, 465, 191, 443, 459, 464, 466, 191, 443, 459, 464, 465, 466, 467, 191,
-        443, 468, 191, 443, 458, 469, 191, 443, 458, 469, 470, 191, 443, 471, 191, 443, 472, 191,
-        443, 473, 191, 443, 474, 191, 443, 475, 191, 443, 476, 191, 443, 458, 477, 191, 443, 458,
-        477, 478, 191, 443, 479, 191, 267, 443, 480, 191, 443, 481, 191, 443, 482, 91, 191, 483,
-        191, 484, 191, 443, 458, 485, 191, 443, 486, 191, 487, 191, 488, 191, 489, 191, 490, 191,
-        443, 458, 491, 191, 443, 458, 491, 492, 191, 443, 493, 191, 443, 494, 191, 443, 495, 191,
-        443, 496, 191, 443, 497, 191, 443, 458, 498, 191, 443, 499, 191, 443, 500, 191, 443, 501,
-        191, 443, 502, 191, 503, 191, 443, 504, 191, 443, 505, 191, 267, 506, 524, 792, 191, 267,
-        506, 507, 524, 792, 191, 267, 506, 508, 524, 792, 191, 267, 506, 509, 524, 792, 191, 267,
-        506, 510, 524, 792, 191, 267, 506, 511, 524, 792, 191, 267, 506, 507, 512, 524, 792, 6,
-        191, 266, 267, 513, 523, 6, 191, 266, 267, 513, 514, 523, 6, 191, 266, 267, 513, 515, 523,
-        191, 267, 443, 516, 191, 267, 443, 517, 91, 191, 483, 518, 191, 443, 519, 191, 267, 443,
-        520, 191, 443, 521, 191, 443, 522, 191, 266, 267, 523, 191, 524, 191, 267, 524, 525, 792,
-        191, 266, 267, 523, 526, 191, 267, 524, 525, 527, 531, 792, 191, 267, 524, 525, 528, 792,
-        191, 268, 524, 529, 191, 268, 530, 191, 267, 524, 525, 531, 792, 191, 267, 524, 525, 532,
-        792, 191, 267, 524, 525, 533, 792, 191, 267, 524, 525, 534, 792, 191, 267, 524, 525, 535,
-        792, 7, 59, 191, 267, 524, 525, 536, 792, 191, 267, 524, 525, 537, 792, 7, 292, 191, 267,
-        524, 525, 538, 792, 191, 267, 524, 525, 538, 539, 792, 191, 267, 524, 525, 538, 539, 540,
-        792, 51, 288, 282, 288, 69, 288, 283, 288, 191, 267, 524, 525, 541, 792, 191, 267, 524,
-        525, 542, 792, 191, 267, 524, 525, 543, 792, 191, 267, 524, 525, 544, 792, 191, 267, 524,
-        525, 545, 792, 191, 546, 191, 547, 191, 548, 18, 191, 266, 267, 268, 523, 549, 191, 550,
-        191, 267, 551, 191, 267, 552, 191, 267, 553, 191, 267, 554, 191, 267, 555, 191, 267, 555,
-        556, 191, 267, 557, 191, 267, 558, 191, 267, 559, 191, 560, 191, 269, 560, 561, 191, 269,
-        560, 562, 191, 269, 560, 562, 563, 191, 269, 560, 564, 191, 269, 560, 565, 191, 269, 560,
-        566, 191, 269, 560, 564, 567, 191, 269, 560, 565, 568, 191, 269, 560, 566, 569, 191, 269,
-        560, 564, 570, 191, 269, 560, 565, 571, 191, 269, 560, 566, 572, 191, 269, 560, 573, 191,
-        560, 574, 191, 560, 575, 191, 560, 575, 576, 191, 560, 575, 577, 191, 269, 560, 578, 191,
-        269, 560, 578, 579, 191, 269, 560, 578, 580, 191, 267, 581, 191, 267, 582, 191, 267, 524,
-        583, 792, 191, 267, 524, 584, 792, 112, 455, 191, 267, 524, 585, 792, 191, 267, 524, 586,
-        792, 191, 267, 524, 587, 792, 191, 267, 524, 588, 792, 191, 267, 524, 589, 792, 191, 267,
-        524, 590, 792, 191, 267, 524, 591, 792, 191, 267, 524, 592, 792, 191, 267, 524, 593, 792,
-        191, 267, 524, 594, 792, 191, 267, 524, 595, 792, 75, 191, 267, 596, 75, 191, 267, 597,
-        191, 267, 524, 598, 792, 191, 267, 524, 598, 599, 792, 191, 267, 524, 598, 600, 792, 191,
-        267, 524, 598, 601, 792, 191, 267, 524, 598, 602, 792, 191, 267, 524, 598, 603, 792, 191,
-        267, 524, 598, 604, 792, 191, 267, 524, 598, 605, 792, 191, 606, 607, 614, 469, 468, 191,
-        607, 191, 607, 608, 609, 472, 471, 191, 607, 609, 191, 607, 609, 610, 472, 473, 191, 607,
-        609, 611, 472, 474, 191, 607, 612, 614, 617, 476, 469, 191, 607, 613, 614, 469, 477, 191,
-        607, 614, 191, 607, 614, 615, 469, 478, 191, 607, 616, 469, 476, 191, 607, 614, 617, 191,
-        607, 609, 618, 191, 267, 619, 191, 620, 191, 620, 621, 191, 620, 622, 191, 267, 623, 22,
-        483, 40, 483, 484, 483, 23, 483, 18, 191, 266, 267, 268, 523, 624, 191, 267, 625, 191, 267,
-        626, 699, 741, 742, 748, 749, 191, 267, 627, 699, 743, 744, 748, 749, 191, 267, 628, 699,
-        741, 742, 748, 749, 191, 267, 629, 699, 743, 744, 748, 749, 191, 267, 630, 685, 699, 191,
-        267, 631, 633, 699, 741, 742, 748, 749, 191, 267, 632, 633, 699, 743, 744, 748, 749, 191,
-        267, 633, 699, 748, 749, 191, 267, 634, 699, 741, 742, 748, 749, 191, 267, 635, 699, 743,
-        744, 748, 749, 191, 267, 636, 683, 685, 699, 191, 267, 637, 699, 741, 742, 748, 749, 191,
-        267, 638, 699, 743, 744, 748, 749, 191, 267, 639, 683, 685, 699, 191, 267, 640, 683, 685,
-        699, 191, 267, 641, 683, 685, 699, 191, 267, 642, 643, 191, 267, 643, 191, 267, 644, 191,
-        267, 645, 191, 267, 646, 658, 661, 685, 687, 699, 191, 267, 647, 658, 661, 685, 687, 699,
-        191, 267, 648, 502, 425, 7, 3, 191, 266, 267, 523, 526, 649, 117, 191, 267, 524, 525, 650,
-        792, 191, 267, 651, 683, 685, 699, 191, 267, 652, 699, 741, 742, 748, 749, 191, 267, 653,
-        699, 743, 744, 748, 749, 191, 267, 654, 685, 699, 191, 267, 655, 658, 685, 687, 699, 191,
-        267, 655, 656, 658, 685, 687, 699, 191, 267, 655, 657, 658, 665, 683, 685, 687, 699, 191,
-        267, 658, 685, 687, 699, 191, 267, 658, 659, 661, 683, 685, 687, 699, 191, 267, 658, 660,
-        661, 685, 687, 699, 191, 267, 658, 661, 685, 687, 699, 191, 267, 658, 661, 662, 685, 687,
-        699, 191, 267, 658, 663, 665, 685, 687, 699, 191, 267, 658, 661, 664, 685, 687, 699, 191,
-        267, 658, 665, 685, 687, 699, 191, 267, 658, 666, 685, 687, 699, 191, 267, 658, 661, 667,
-        683, 685, 687, 699, 191, 267, 658, 661, 668, 683, 685, 687, 699, 191, 267, 658, 661, 669,
-        683, 685, 687, 699, 191, 267, 658, 670, 685, 687, 699, 191, 266, 671, 191, 267, 658, 672,
-        685, 687, 699, 191, 673, 676, 191, 674, 676, 191, 675, 676, 191, 676, 191, 676, 677, 191,
-        676, 678, 191, 676, 679, 191, 680, 191, 267, 681, 191, 267, 682, 685, 699, 191, 267, 683,
-        685, 699, 191, 267, 684, 685, 699, 191, 267, 685, 699, 191, 267, 685, 686, 699, 191, 267,
-        685, 687, 699, 191, 267, 685, 688, 689, 699, 191, 267, 685, 689, 699, 191, 267, 685, 689,
-        690, 699, 191, 267, 685, 689, 691, 699, 191, 267, 685, 689, 692, 699, 191, 267, 685, 689,
-        693, 699, 191, 267, 694, 699, 741, 742, 748, 749, 191, 267, 695, 699, 743, 744, 748, 749,
-        191, 267, 696, 699, 741, 742, 748, 749, 191, 267, 683, 685, 697, 699, 191, 267, 698, 699,
-        743, 744, 748, 749, 191, 267, 699, 191, 267, 658, 685, 687, 699, 700, 191, 267, 658, 685,
-        687, 699, 700, 701, 191, 267, 658, 685, 687, 699, 700, 702, 191, 267, 658, 661, 685, 687,
-        699, 703, 191, 267, 699, 704, 706, 707, 709, 743, 744, 748, 749, 191, 267, 699, 705, 706,
-        708, 709, 741, 742, 748, 749, 191, 267, 699, 706, 709, 748, 749, 191, 267, 699, 707, 709,
-        743, 744, 748, 749, 191, 267, 699, 708, 709, 741, 742, 748, 749, 191, 267, 699, 709, 748,
-        749, 191, 267, 685, 699, 710, 716, 534, 535, 536, 535, 537, 535, 191, 267, 685, 699, 711,
-        716, 537, 538, 191, 267, 685, 699, 712, 716, 539, 540, 536, 540, 537, 540, 191, 267, 685,
-        699, 713, 716, 537, 541, 191, 267, 699, 714, 717, 741, 742, 748, 749, 191, 267, 699, 715,
-        717, 743, 744, 748, 749, 191, 267, 685, 699, 716, 191, 267, 699, 717, 748, 749, 191, 267,
-        658, 685, 687, 699, 718, 191, 267, 699, 719, 739, 748, 749, 543, 542, 544, 542, 545, 542,
-        191, 267, 683, 685, 699, 720, 546, 547, 548, 547, 191, 267, 685, 699, 721, 548, 549, 191,
-        267, 685, 699, 722, 548, 550, 191, 267, 699, 723, 739, 741, 742, 748, 749, 543, 551, 544,
-        551, 545, 551, 191, 267, 699, 719, 724, 739, 741, 742, 748, 749, 191, 267, 699, 725, 739,
-        743, 744, 748, 749, 191, 267, 699, 719, 726, 739, 743, 744, 748, 749, 191, 267, 683, 685,
-        699, 727, 546, 552, 191, 267, 699, 728, 739, 741, 742, 748, 749, 191, 267, 699, 719, 729,
-        739, 741, 742, 748, 749, 191, 267, 699, 730, 739, 743, 744, 748, 749, 191, 267, 699, 719,
-        731, 739, 743, 744, 748, 749, 191, 267, 683, 685, 699, 732, 546, 553, 191, 267, 699, 733,
-        739, 741, 742, 748, 749, 191, 267, 699, 719, 734, 739, 741, 742, 748, 749, 191, 267, 699,
-        735, 739, 743, 744, 748, 749, 191, 267, 699, 719, 736, 739, 743, 744, 748, 749, 191, 267,
-        683, 685, 699, 737, 191, 267, 685, 687, 699, 738, 191, 267, 699, 739, 748, 749, 191, 267,
-        740, 191, 267, 699, 741, 742, 748, 749, 191, 267, 699, 742, 749, 191, 267, 699, 743, 744,
-        748, 749, 191, 267, 699, 744, 749, 191, 267, 699, 742, 745, 747, 748, 749, 191, 267, 699,
-        744, 746, 747, 748, 749, 191, 267, 699, 747, 748, 749, 191, 267, 699, 748, 749, 191, 267,
-        699, 749, 191, 267, 699, 742, 749, 750, 752, 191, 267, 699, 744, 749, 751, 752, 191, 267,
-        699, 749, 752, 191, 267, 524, 753, 792, 191, 267, 754, 7, 3, 556, 374, 191, 267, 755, 191,
-        267, 756, 758, 761, 779, 191, 267, 757, 758, 768, 779, 191, 267, 758, 779, 191, 267, 759,
-        780, 191, 267, 760, 769, 191, 267, 761, 779, 191, 267, 524, 762, 792, 191, 267, 761, 763,
-        765, 779, 191, 267, 764, 765, 768, 779, 191, 267, 765, 779, 191, 267, 766, 191, 267, 767,
-        769, 191, 267, 768, 779, 191, 267, 769, 191, 267, 760, 769, 770, 772, 191, 267, 760, 769,
-        771, 775, 191, 267, 769, 772, 191, 267, 767, 769, 772, 773, 191, 267, 767, 769, 774, 775,
-        191, 267, 769, 775, 191, 776, 191, 267, 777, 191, 267, 778, 191, 267, 779, 191, 267, 780,
-        191, 267, 781, 191, 782, 191, 267, 783, 191, 266, 267, 523, 784, 785, 191, 266, 267, 523,
-        785, 18, 191, 266, 267, 268, 523, 786, 191, 267, 524, 787, 792, 191, 788, 191, 267, 789,
-        191, 267, 790, 191, 267, 791, 191, 267, 524, 792, 191, 793, 914, 191, 794, 922, 191, 795,
-        911, 912, 943, 191, 796, 911, 920, 943, 191, 797, 911, 942, 943, 191, 798, 914, 191, 798,
-        799, 914, 191, 800, 922, 191, 801, 922, 191, 802, 922, 191, 803, 922, 191, 804, 922, 191,
-        805, 922, 191, 806, 922, 191, 807, 922, 191, 808, 922, 191, 809, 922, 191, 810, 922, 191,
-        811, 922, 191, 812, 922, 191, 813, 922, 191, 814, 922, 191, 815, 922, 191, 816, 922, 191,
-        817, 922, 191, 818, 922, 191, 819, 922, 191, 820, 922, 191, 821, 922, 191, 822, 922, 191,
-        823, 922, 191, 824, 922, 191, 825, 922, 191, 826, 922, 191, 827, 922, 191, 828, 922, 191,
-        829, 922, 191, 830, 922, 191, 831, 922, 191, 832, 922, 191, 833, 922, 191, 834, 922, 191,
-        835, 922, 191, 836, 922, 191, 837, 922, 191, 838, 922, 191, 839, 922, 191, 840, 922, 191,
-        841, 922, 191, 842, 922, 191, 843, 922, 191, 844, 922, 191, 845, 922, 191, 846, 922, 191,
-        847, 922, 191, 848, 922, 191, 849, 922, 191, 850, 922, 191, 851, 922, 191, 852, 911, 912,
-        944, 191, 853, 911, 942, 944, 191, 854, 914, 191, 855, 911, 920, 944, 191, 854, 856, 914,
-        191, 857, 922, 191, 858, 922, 191, 859, 922, 191, 860, 922, 191, 861, 922, 191, 862, 922,
-        191, 863, 922, 191, 864, 922, 191, 865, 922, 191, 866, 922, 191, 867, 911, 945, 191, 868,
-        911, 920, 945, 191, 868, 869, 911, 920, 942, 945, 191, 870, 914, 191, 870, 871, 914, 191,
-        870, 872, 914, 918, 919, 191, 873, 922, 191, 874, 922, 191, 875, 922, 191, 876, 922, 191,
-        877, 922, 191, 878, 922, 191, 879, 922, 191, 880, 922, 191, 881, 922, 191, 882, 922, 191,
-        883, 914, 918, 191, 884, 922, 191, 267, 885, 915, 191, 886, 922, 191, 884, 887, 922, 191,
-        884, 888, 922, 191, 884, 889, 922, 191, 884, 890, 922, 191, 884, 891, 922, 191, 884, 892,
-        922, 191, 884, 893, 922, 191, 884, 894, 922, 191, 884, 895, 922, 191, 884, 896, 922, 191,
-        897, 914, 191, 898, 922, 946, 191, 899, 922, 946, 191, 900, 922, 946, 191, 901, 922, 946,
-        191, 902, 914, 191, 903, 947, 191, 903, 904, 947, 191, 903, 905, 947, 191, 903, 906, 947,
-        191, 907, 947, 191, 907, 908, 947, 191, 907, 909, 947, 191, 907, 910, 947, 191, 911, 191,
-        911, 912, 191, 911, 913, 191, 914, 191, 267, 915, 191, 267, 915, 916, 191, 267, 355, 915,
-        917, 191, 914, 918, 191, 914, 918, 919, 191, 911, 920, 191, 921, 191, 922, 191, 914, 918,
-        923, 191, 268, 924, 191, 268, 924, 925, 191, 268, 926, 191, 927, 948, 949, 951, 191, 928,
-        948, 950, 951, 191, 929, 948, 949, 191, 930, 948, 950, 952, 191, 931, 948, 950, 952, 191,
-        932, 948, 950, 952, 191, 267, 933, 937, 112, 619, 620, 619, 27, 619, 191, 267, 934, 938,
-        619, 622, 112, 622, 620, 622, 27, 622, 191, 267, 935, 939, 619, 624, 112, 624, 620, 624,
-        27, 624, 191, 267, 936, 112, 620, 27, 620, 191, 267, 937, 191, 267, 938, 191, 267, 939,
-        191, 267, 940, 619, 625, 112, 625, 620, 625, 191, 267, 941, 619, 626, 112, 626, 620, 626,
-        191, 911, 942, 191, 911, 943, 191, 911, 944, 191, 911, 945, 191, 922, 946, 191, 947, 191,
-        948, 191, 948, 949, 191, 948, 950, 191, 948, 951, 191, 948, 950, 952, 191, 953, 191, 954,
-        191, 954, 955, 191, 956, 191, 957, 191, 958, 191, 958, 959, 191, 267, 960, 143, 635, 191,
-        267, 960, 961, 191, 267, 962, 143, 637, 7, 3, 38, 637, 191, 267, 963, 143, 638, 191, 267,
-        964, 191, 965, 191, 267, 966, 191, 967, 191, 968, 191, 266, 267, 523, 969, 23, 191, 267,
-        970, 22, 191, 267, 971, 191, 267, 972, 191, 973, 191, 974, 191, 267, 975, 191, 267, 976,
-        191, 267, 977, 191, 267, 978, 191, 979, 191, 980, 191, 981, 191, 982, 191, 983, 191, 984,
-        191, 266, 267, 523, 985, 191, 266, 267, 523, 986, 22, 191, 267, 987, 23, 191, 267, 988,
-        191, 267, 989, 191, 267, 990, 191, 267, 991,
+        267, 525, 526, 536, 796, 39, 61, 51, 55, 22, 55, 52, 55, 53, 55, 40, 61, 54, 61, 23, 55,
+        57, 55, 29, 61, 58, 55, 7, 59, 60, 61, 33, 191, 267, 525, 526, 536, 796, 39, 61, 51, 53,
+        22, 53, 52, 53, 40, 61, 54, 61, 55, 53, 23, 53, 57, 53, 29, 61, 58, 53, 34, 191, 267, 525,
+        526, 537, 796, 63, 62, 64, 62, 65, 62, 66, 62, 67, 62, 50, 62, 68, 62, 35, 191, 267, 525,
+        526, 537, 796, 64, 63, 65, 63, 66, 63, 62, 63, 67, 63, 50, 63, 68, 63, 36, 191, 267, 525,
+        526, 537, 796, 63, 67, 64, 67, 65, 67, 66, 67, 62, 67, 50, 67, 68, 67, 37, 191, 267, 525,
+        526, 537, 796, 63, 64, 65, 64, 66, 64, 62, 64, 67, 64, 50, 64, 68, 64, 38, 191, 267, 525,
+        526, 537, 796, 63, 66, 64, 66, 65, 66, 62, 66, 67, 66, 50, 66, 68, 66, 39, 191, 267, 525,
+        526, 537, 796, 63, 65, 64, 65, 66, 65, 62, 65, 67, 65, 50, 65, 68, 65, 40, 191, 267, 525,
+        526, 796, 69, 56, 23, 56, 41, 191, 267, 525, 526, 534, 796, 71, 70, 72, 70, 53, 70, 73, 70,
+        40, 70, 23, 70, 41, 70, 68, 70, 7, 70, 60, 70, 42, 191, 267, 525, 526, 534, 796, 22, 71,
+        72, 71, 40, 71, 55, 71, 74, 71, 70, 71, 41, 71, 68, 71, 7, 71, 60, 71, 43, 191, 267, 525,
+        526, 534, 796, 71, 41, 52, 41, 72, 41, 40, 41, 70, 41, 58, 41, 68, 41, 7, 3, 60, 41, 44,
+        191, 267, 525, 526, 796, 76, 75, 77, 75, 78, 75, 79, 75, 45, 191, 267, 525, 526, 796, 75,
+        79, 76, 79, 77, 79, 46, 191, 267, 525, 526, 796, 81, 80, 47, 191, 267, 525, 526, 796, 80,
+        81, 48, 191, 267, 525, 526, 796, 83, 82, 49, 191, 267, 525, 526, 796, 50, 191, 267, 525,
+        526, 796, 86, 85, 87, 85, 51, 191, 267, 525, 526, 796, 85, 86, 87, 86, 52, 191, 267, 525,
+        526, 796, 86, 87, 85, 87, 53, 191, 267, 525, 526, 532, 796, 90, 88, 91, 88, 54, 191, 267,
+        525, 526, 532, 796, 93, 92, 88, 92, 91, 92, 68, 92, 7, 3, 30, 92, 55, 191, 267, 525, 526,
+        796, 85, 94, 56, 191, 267, 525, 75, 95, 76, 96, 77, 96, 57, 191, 267, 525, 75, 95, 76, 97,
+        77, 97, 58, 191, 267, 525, 526, 796, 59, 191, 267, 525, 526, 535, 796, 63, 99, 100, 99, 62,
+        99, 101, 99, 50, 99, 68, 99, 60, 191, 267, 525, 526, 535, 796, 63, 100, 62, 100, 99, 100,
+        101, 100, 50, 100, 68, 100, 61, 191, 267, 525, 526, 535, 796, 99, 101, 50, 101, 68, 101,
+        62, 191, 267, 525, 526, 534, 796, 71, 72, 40, 72, 70, 72, 41, 72, 68, 72, 7, 3, 60, 72, 63,
+        191, 267, 525, 526, 537, 796, 82, 83, 67, 83, 50, 83, 64, 191, 267, 525, 526, 796, 88, 91,
+        68, 91, 7, 3, 30, 91, 65, 191, 267, 525, 526, 532, 796, 93, 102, 92, 102, 88, 102, 91, 102,
+        68, 102, 66, 191, 267, 525, 526, 532, 796, 102, 93, 92, 93, 88, 93, 91, 93, 68, 93, 67,
+        191, 267, 525, 526, 796, 77, 103, 68, 191, 267, 525, 526, 796, 77, 76, 104, 76, 79, 76, 69,
+        191, 267, 525, 526, 796, 77, 105, 104, 105, 7, 3, 106, 105, 70, 191, 267, 525, 526, 796,
+        107, 77, 103, 77, 71, 91, 191, 72, 191, 267, 73, 191, 267, 74, 191, 267, 75, 191, 267, 598,
+        599, 115, 114, 7, 3, 76, 191, 267, 598, 599, 600, 90, 27, 77, 191, 267, 598, 600, 27, 90,
+        78, 191, 267, 79, 191, 267, 80, 191, 268, 36, 118, 81, 191, 268, 82, 191, 268, 83, 191,
+        268, 84, 191, 268, 85, 191, 268, 86, 191, 268, 531, 87, 191, 268, 531, 88, 191, 268, 525,
+        530, 128, 126, 89, 191, 268, 525, 530, 130, 129, 90, 191, 268, 525, 530, 91, 191, 92, 191,
+        266, 93, 191, 269, 94, 191, 269, 136, 135, 95, 191, 269, 96, 191, 269, 97, 191, 269, 98,
+        191, 269, 99, 191, 269, 100, 191, 267, 101, 191, 267, 102, 191, 267, 103, 191, 267, 72,
+        104, 191, 267, 105, 191, 266, 267, 524, 525, 796, 106, 191, 268, 525, 530, 126, 149, 129,
+        149, 107, 191, 268, 525, 530, 108, 191, 268, 525, 530, 109, 191, 268, 525, 530, 110, 191,
+        268, 525, 530, 111, 191, 268, 525, 530, 112, 191, 268, 525, 530, 77, 107, 113, 191, 268,
+        525, 530, 114, 191, 267, 525, 526, 533, 796, 115, 191, 267, 525, 526, 796, 116, 191, 267,
+        525, 526, 796, 117, 191, 267, 525, 526, 796, 118, 191, 267, 525, 526, 796, 119, 191, 267,
+        525, 526, 796, 120, 191, 267, 525, 526, 796, 121, 191, 267, 525, 526, 535, 796, 99, 161,
+        101, 161, 50, 161, 68, 161, 122, 191, 267, 525, 526, 534, 796, 22, 74, 71, 74, 72, 162, 40,
+        162, 55, 74, 70, 74, 41, 162, 68, 162, 7, 162, 60, 162, 123, 191, 267, 525, 526, 534, 796,
+        71, 73, 72, 162, 53, 73, 40, 162, 23, 73, 70, 73, 41, 162, 68, 162, 124, 191, 267, 525,
+        526, 535, 796, 100, 163, 164, 163, 99, 163, 101, 163, 50, 163, 68, 163, 125, 191, 267, 525,
+        526, 535, 796, 100, 164, 99, 164, 101, 164, 50, 164, 68, 164, 126, 191, 267, 525, 526, 532,
+        796, 88, 165, 91, 165, 166, 165, 127, 191, 267, 525, 526, 532, 796, 91, 167, 128, 191, 267,
+        525, 526, 796, 28, 168, 29, 168, 68, 168, 129, 191, 267, 525, 526, 796, 29, 169, 130, 191,
+        267, 525, 526, 796, 31, 170, 29, 170, 131, 191, 267, 525, 526, 796, 172, 171, 132, 191,
+        267, 525, 526, 796, 27, 173, 133, 191, 267, 525, 526, 796, 27, 174, 175, 174, 176, 174, 68,
+        174, 177, 174, 172, 174, 7, 3, 30, 174, 134, 191, 267, 525, 526, 796, 27, 178, 179, 178,
+        135, 191, 267, 525, 526, 796, 90, 180, 92, 180, 88, 180, 91, 180, 181, 180, 136, 191, 267,
+        525, 526, 796, 171, 179, 182, 179, 137, 191, 267, 525, 526, 796, 184, 183, 172, 183, 138,
+        191, 267, 525, 526, 796, 139, 191, 267, 525, 526, 796, 140, 191, 267, 525, 526, 796, 141,
+        191, 267, 525, 526, 796, 142, 191, 267, 525, 526, 796, 143, 191, 267, 525, 526, 796, 144,
+        191, 267, 525, 526, 796, 145, 191, 267, 525, 526, 796, 146, 191, 267, 525, 526, 796, 147,
+        191, 267, 525, 526, 796, 148, 191, 267, 525, 526, 796, 149, 191, 267, 525, 526, 796, 150,
+        191, 267, 525, 526, 796, 198, 197, 7, 3, 30, 197, 151, 191, 267, 525, 526, 796, 174, 176,
+        172, 176, 7, 3, 30, 176, 152, 191, 267, 525, 526, 796, 174, 175, 176, 175, 7, 3, 30, 175,
+        153, 191, 267, 525, 526, 796, 174, 177, 176, 177, 172, 177, 7, 3, 30, 177, 154, 191, 267,
+        525, 526, 796, 200, 199, 166, 199, 155, 191, 267, 525, 526, 796, 200, 166, 199, 166, 68,
+        166, 156, 191, 267, 525, 526, 796, 171, 172, 182, 172, 201, 172, 7, 3, 30, 172, 157, 191,
+        267, 525, 526, 796, 158, 191, 267, 525, 526, 546, 796, 27, 203, 205, 203, 159, 191, 267,
+        525, 526, 546, 796, 27, 206, 205, 206, 160, 191, 269, 161, 191, 269, 162, 191, 269, 163,
+        191, 269, 163, 164, 191, 269, 165, 191, 269, 166, 191, 269, 93, 167, 191, 269, 168, 169,
+        191, 269, 169, 191, 269, 170, 191, 269, 171, 191, 269, 172, 191, 269, 135, 136, 173, 191,
+        268, 174, 191, 175, 191, 176, 191, 176, 177, 191, 176, 178, 191, 179, 191, 180, 191, 180,
+        181, 191, 180, 182, 191, 183, 191, 267, 183, 184, 191, 267, 185, 191, 267, 185, 186, 191,
+        267, 185, 186, 187, 191, 267, 185, 186, 188, 191, 267, 185, 186, 189, 191, 267, 190, 191,
+        267, 525, 796, 191, 191, 192, 268, 191, 192, 193, 268, 191, 194, 268, 191, 195, 268, 191,
+        196, 268, 191, 197, 268, 191, 198, 268, 191, 199, 268, 191, 200, 268, 191, 201, 268, 191,
+        202, 268, 191, 203, 268, 191, 204, 268, 191, 205, 268, 191, 206, 268, 191, 207, 268, 191,
+        208, 268, 191, 209, 268, 191, 210, 268, 191, 211, 268, 191, 212, 268, 191, 213, 268, 191,
+        214, 268, 191, 215, 268, 191, 216, 268, 191, 217, 268, 191, 218, 268, 191, 219, 268, 191,
+        220, 268, 191, 221, 268, 191, 222, 268, 191, 223, 268, 191, 224, 268, 191, 225, 268, 191,
+        226, 268, 191, 227, 268, 191, 228, 268, 191, 229, 268, 191, 230, 268, 191, 231, 268, 191,
+        232, 268, 191, 233, 268, 191, 234, 268, 191, 235, 268, 191, 236, 268, 191, 237, 268, 191,
+        238, 268, 191, 239, 268, 191, 240, 268, 191, 241, 268, 191, 242, 268, 191, 243, 268, 191,
+        244, 268, 191, 245, 268, 191, 246, 268, 191, 247, 268, 191, 248, 268, 191, 249, 268, 191,
+        250, 268, 191, 251, 191, 252, 267, 50, 191, 253, 267, 525, 526, 796, 51, 191, 254, 267,
+        525, 526, 796, 191, 255, 266, 191, 256, 267, 191, 257, 267, 191, 258, 267, 525, 526, 796,
+        191, 259, 269, 137, 250, 191, 260, 191, 261, 191, 260, 262, 191, 260, 263, 191, 264, 267,
+        191, 265, 269, 191, 266, 191, 267, 191, 268, 191, 269, 191, 267, 270, 525, 526, 796, 257,
+        256, 258, 256, 200, 256, 259, 256, 260, 256, 181, 256, 261, 256, 68, 256, 166, 256, 191,
+        267, 271, 525, 526, 796, 256, 257, 258, 257, 200, 257, 259, 257, 260, 257, 181, 257, 261,
+        257, 68, 257, 166, 257, 7, 3, 30, 257, 191, 267, 272, 525, 526, 796, 256, 258, 257, 258,
+        200, 258, 259, 258, 260, 258, 181, 258, 261, 258, 68, 258, 166, 258, 7, 3, 30, 258, 191,
+        267, 273, 525, 526, 796, 256, 262, 257, 262, 258, 262, 200, 262, 259, 262, 260, 262, 181,
+        262, 261, 262, 166, 262, 7, 3, 30, 262, 191, 267, 274, 525, 526, 796, 264, 263, 191, 267,
+        275, 525, 526, 796, 263, 264, 191, 267, 276, 525, 526, 796, 191, 267, 277, 525, 526, 796,
+        267, 266, 268, 266, 112, 266, 269, 266, 270, 266, 200, 266, 271, 266, 68, 266, 166, 266,
+        191, 267, 278, 525, 526, 796, 267, 200, 268, 200, 266, 200, 112, 200, 269, 200, 270, 200,
+        166, 200, 7, 3, 30, 200, 191, 267, 279, 525, 526, 796, 267, 271, 268, 271, 266, 271, 272,
+        271, 269, 271, 270, 271, 181, 271, 261, 271, 68, 271, 166, 271, 191, 267, 280, 525, 526,
+        796, 271, 272, 68, 272, 191, 267, 281, 525, 526, 796, 266, 273, 112, 270, 200, 270, 56,
+        270, 166, 273, 191, 267, 282, 525, 526, 796, 266, 273, 112, 268, 200, 268, 166, 273, 191,
+        267, 283, 525, 526, 796, 266, 273, 200, 269, 166, 273, 191, 267, 284, 525, 526, 796, 266,
+        273, 200, 267, 166, 273, 191, 267, 285, 525, 526, 542, 796, 112, 260, 256, 260, 181, 260,
+        261, 260, 191, 267, 286, 525, 526, 542, 796, 112, 259, 256, 259, 181, 259, 261, 259, 191,
+        267, 287, 525, 526, 796, 179, 182, 172, 182, 191, 267, 288, 525, 526, 796, 172, 275, 191,
+        267, 289, 525, 526, 796, 191, 267, 290, 525, 526, 796, 201, 184, 7, 3, 30, 184, 191, 267,
+        291, 525, 526, 796, 184, 201, 172, 201, 7, 3, 30, 201, 191, 267, 292, 525, 526, 796, 112,
+        277, 91, 277, 7, 3, 30, 277, 191, 267, 293, 525, 526, 796, 112, 278, 181, 278, 191, 267,
+        294, 525, 526, 796, 112, 279, 181, 279, 191, 267, 295, 525, 526, 539, 796, 281, 51, 282,
+        51, 69, 51, 7, 3, 30, 280, 191, 267, 296, 525, 526, 539, 796, 281, 282, 51, 282, 283, 282,
+        191, 267, 297, 525, 526, 539, 796, 51, 281, 282, 281, 69, 281, 68, 281, 191, 267, 298, 525,
+        526, 539, 796, 281, 284, 51, 284, 282, 284, 68, 284, 283, 284, 191, 267, 299, 525, 526,
+        539, 796, 191, 267, 300, 525, 526, 539, 796, 191, 267, 301, 525, 526, 539, 540, 796, 51,
+        69, 282, 69, 283, 69, 7, 3, 30, 287, 191, 267, 302, 525, 526, 539, 540, 796, 51, 283, 282,
+        283, 69, 283, 191, 267, 303, 525, 526, 539, 540, 541, 796, 51, 288, 282, 288, 285, 289, 69,
+        288, 283, 288, 7, 3, 30, 288, 191, 267, 304, 525, 526, 539, 540, 541, 796, 51, 288, 282,
+        288, 286, 290, 69, 288, 283, 288, 191, 267, 305, 525, 526, 538, 796, 281, 291, 51, 291,
+        181, 291, 7, 292, 30, 291, 191, 267, 306, 525, 526, 538, 796, 281, 293, 51, 293, 181, 293,
+        7, 292, 30, 293, 191, 267, 307, 525, 526, 538, 796, 281, 294, 51, 294, 181, 294, 7, 292,
+        30, 294, 191, 267, 308, 525, 526, 538, 796, 281, 295, 51, 295, 181, 295, 7, 292, 30, 295,
+        191, 267, 309, 525, 526, 796, 112, 296, 27, 296, 281, 296, 191, 267, 310, 525, 526, 796,
+        191, 267, 311, 525, 526, 546, 796, 27, 298, 205, 298, 191, 267, 312, 525, 526, 546, 796,
+        27, 299, 205, 299, 191, 267, 313, 525, 526, 796, 191, 267, 314, 525, 526, 796, 191, 267,
+        315, 525, 526, 546, 796, 27, 302, 205, 302, 191, 267, 316, 525, 526, 796, 27, 303, 205,
+        303, 191, 267, 317, 525, 526, 546, 796, 27, 304, 305, 304, 205, 304, 191, 267, 318, 525,
+        526, 546, 796, 27, 305, 304, 305, 205, 305, 191, 267, 319, 525, 526, 546, 796, 27, 306,
+        205, 306, 191, 267, 320, 525, 526, 546, 796, 27, 307, 205, 307, 191, 267, 321, 525, 526,
+        796, 22, 308, 205, 308, 23, 308, 7, 3, 30, 308, 191, 267, 322, 525, 526, 796, 191, 267,
+        323, 525, 526, 796, 112, 310, 181, 310, 261, 310, 191, 267, 324, 525, 526, 796, 112, 311,
+        191, 267, 325, 525, 526, 796, 112, 312, 181, 312, 261, 312, 191, 267, 326, 525, 526, 796,
+        112, 313, 191, 267, 327, 525, 526, 544, 796, 27, 181, 7, 3, 30, 181, 191, 267, 328, 525,
+        526, 544, 796, 7, 3, 30, 261, 191, 267, 329, 525, 526, 796, 191, 267, 330, 525, 526, 796,
+        105, 104, 76, 104, 316, 104, 77, 104, 191, 267, 331, 525, 526, 545, 796, 191, 267, 332,
+        525, 526, 545, 796, 191, 267, 333, 525, 526, 545, 796, 191, 267, 334, 525, 526, 545, 796,
+        91, 191, 335, 191, 267, 336, 525, 526, 543, 796, 323, 322, 324, 322, 191, 267, 337, 525,
+        526, 543, 796, 191, 267, 338, 525, 526, 543, 796, 191, 267, 339, 525, 526, 543, 796, 191,
+        267, 340, 525, 526, 543, 796, 191, 267, 341, 525, 526, 543, 796, 191, 267, 342, 525, 526,
+        543, 796, 191, 267, 343, 525, 526, 543, 796, 191, 267, 344, 525, 526, 543, 796, 191, 267,
+        345, 525, 526, 543, 796, 191, 267, 346, 525, 526, 543, 796, 191, 267, 347, 525, 526, 796,
+        198, 325, 191, 267, 348, 525, 526, 796, 198, 326, 191, 267, 349, 525, 526, 796, 198, 327,
+        191, 267, 350, 525, 526, 796, 198, 328, 191, 351, 191, 351, 352, 191, 267, 353, 191, 267,
+        354, 191, 267, 355, 191, 267, 356, 22, 191, 267, 357, 23, 191, 267, 358, 191, 267, 359,
+        191, 267, 360, 191, 267, 361, 191, 267, 359, 362, 191, 267, 363, 27, 343, 191, 267, 364,
+        191, 267, 365, 191, 267, 366, 191, 267, 366, 367, 191, 267, 368, 191, 267, 368, 369, 191,
+        267, 370, 191, 267, 371, 191, 267, 372, 191, 267, 373, 7, 3, 354, 353, 191, 267, 374, 191,
+        267, 374, 375, 191, 267, 376, 191, 267, 377, 191, 267, 378, 191, 267, 379, 191, 267, 380,
+        191, 267, 381, 356, 360, 191, 267, 382, 338, 361, 191, 269, 383, 191, 267, 384, 191, 267,
+        385, 191, 267, 386, 191, 267, 387, 191, 267, 387, 388, 191, 267, 389, 191, 267, 389, 390,
+        191, 267, 389, 391, 191, 267, 389, 390, 392, 191, 267, 389, 391, 393, 191, 267, 389, 394,
+        191, 267, 389, 395, 191, 267, 389, 396, 191, 267, 389, 397, 191, 267, 389, 398, 191, 267,
+        389, 399, 191, 267, 389, 400, 191, 267, 401, 191, 402, 191, 403, 191, 404, 191, 404, 405,
+        73, 191, 267, 406, 191, 267, 407, 191, 267, 408, 191, 267, 409, 191, 267, 410, 191, 267,
+        411, 191, 412, 191, 413, 191, 414, 191, 415, 191, 416, 191, 417, 191, 418, 191, 269, 419,
+        18, 191, 266, 267, 268, 420, 524, 191, 421, 191, 422, 191, 423, 191, 424, 191, 425, 191,
+        267, 426, 525, 796, 40, 392, 68, 392, 7, 3, 30, 392, 191, 267, 427, 525, 796, 50, 393, 68,
+        393, 7, 3, 30, 393, 191, 267, 428, 525, 796, 39, 394, 68, 394, 7, 3, 30, 394, 191, 267,
+        429, 525, 796, 50, 395, 68, 395, 7, 3, 30, 395, 191, 267, 430, 525, 796, 68, 396, 7, 3, 30,
+        396, 191, 267, 431, 525, 796, 50, 397, 68, 397, 7, 3, 30, 397, 191, 267, 432, 525, 796, 39,
+        398, 68, 398, 7, 3, 30, 398, 191, 267, 433, 525, 796, 39, 399, 68, 399, 7, 3, 30, 399, 191,
+        267, 434, 525, 796, 39, 400, 68, 400, 7, 3, 30, 400, 191, 268, 435, 525, 530, 191, 268,
+        436, 525, 530, 191, 267, 437, 525, 796, 50, 403, 191, 267, 438, 525, 796, 50, 404, 191,
+        267, 439, 525, 796, 97, 405, 191, 267, 440, 525, 796, 96, 406, 191, 267, 441, 525, 796, 22,
+        407, 191, 267, 442, 525, 796, 39, 408, 191, 443, 191, 443, 444, 191, 443, 444, 445, 191,
+        443, 444, 446, 191, 443, 444, 447, 191, 443, 448, 191, 443, 449, 191, 443, 450, 191, 443,
+        451, 191, 443, 452, 191, 443, 453, 191, 443, 454, 191, 443, 444, 455, 191, 266, 443, 444,
+        456, 191, 266, 443, 444, 456, 457, 191, 266, 443, 444, 456, 458, 191, 443, 444, 459, 191,
+        443, 444, 460, 191, 443, 444, 460, 461, 191, 443, 444, 460, 461, 462, 191, 443, 444, 460,
+        461, 462, 463, 191, 443, 444, 460, 461, 462, 464, 191, 443, 444, 460, 465, 191, 443, 444,
+        460, 465, 466, 191, 443, 444, 460, 465, 467, 191, 443, 444, 460, 465, 466, 467, 468, 191,
+        443, 444, 469, 191, 443, 444, 459, 470, 191, 443, 444, 459, 470, 471, 191, 443, 444, 472,
+        191, 443, 444, 473, 191, 443, 444, 474, 191, 443, 444, 475, 191, 443, 444, 476, 191, 443,
+        444, 477, 191, 443, 444, 459, 478, 191, 443, 444, 459, 478, 479, 191, 443, 444, 480, 191,
+        267, 443, 444, 481, 191, 443, 444, 482, 191, 443, 444, 483, 91, 191, 484, 191, 485, 191,
+        443, 444, 459, 486, 191, 443, 444, 487, 191, 488, 191, 489, 191, 490, 191, 491, 191, 443,
+        444, 459, 492, 191, 443, 444, 459, 492, 493, 191, 443, 444, 494, 191, 443, 444, 495, 191,
+        443, 444, 496, 191, 443, 444, 497, 191, 443, 444, 498, 191, 443, 444, 459, 499, 191, 443,
+        444, 500, 191, 443, 444, 501, 191, 443, 444, 502, 191, 443, 444, 503, 191, 504, 191, 443,
+        444, 505, 191, 443, 444, 506, 191, 267, 507, 525, 796, 191, 267, 507, 508, 525, 796, 191,
+        267, 507, 509, 525, 796, 191, 267, 507, 510, 525, 796, 191, 267, 507, 511, 525, 796, 191,
+        267, 507, 512, 525, 796, 191, 267, 507, 508, 513, 525, 796, 6, 191, 266, 267, 514, 524, 6,
+        191, 266, 267, 514, 515, 524, 6, 191, 266, 267, 514, 516, 524, 191, 267, 443, 444, 517,
+        191, 267, 443, 444, 518, 91, 191, 484, 519, 191, 443, 444, 520, 191, 267, 443, 444, 521,
+        191, 443, 444, 522, 191, 443, 444, 523, 191, 266, 267, 524, 191, 525, 191, 267, 525, 526,
+        796, 191, 266, 267, 524, 527, 191, 267, 525, 526, 528, 532, 796, 191, 267, 525, 526, 529,
+        796, 191, 268, 525, 530, 191, 268, 531, 191, 267, 525, 526, 532, 796, 191, 267, 525, 526,
+        533, 796, 191, 267, 525, 526, 534, 796, 191, 267, 525, 526, 535, 796, 191, 267, 525, 526,
+        536, 796, 7, 59, 191, 267, 525, 526, 537, 796, 191, 267, 525, 526, 538, 796, 7, 292, 191,
+        267, 525, 526, 539, 796, 191, 267, 525, 526, 539, 540, 796, 191, 267, 525, 526, 539, 540,
+        541, 796, 51, 288, 282, 288, 69, 288, 283, 288, 191, 267, 525, 526, 542, 796, 191, 267,
+        525, 526, 543, 796, 191, 267, 525, 526, 544, 796, 191, 267, 525, 526, 545, 796, 191, 267,
+        525, 526, 546, 796, 191, 547, 191, 548, 191, 549, 18, 191, 266, 267, 268, 524, 550, 191,
+        551, 191, 267, 552, 191, 267, 553, 191, 267, 554, 191, 267, 555, 191, 267, 556, 191, 267,
+        556, 557, 191, 267, 558, 191, 267, 559, 191, 267, 560, 191, 561, 191, 269, 561, 562, 191,
+        269, 561, 563, 191, 269, 561, 563, 564, 191, 269, 561, 565, 191, 269, 561, 566, 191, 269,
+        561, 567, 191, 269, 561, 565, 568, 191, 269, 561, 566, 569, 191, 269, 561, 567, 570, 191,
+        269, 561, 565, 571, 191, 269, 561, 566, 572, 191, 269, 561, 567, 573, 191, 269, 561, 574,
+        191, 561, 575, 191, 561, 576, 191, 561, 576, 577, 191, 561, 576, 578, 191, 269, 561, 579,
+        191, 269, 561, 579, 580, 191, 269, 561, 579, 581, 191, 267, 582, 191, 267, 583, 191, 267,
+        525, 584, 796, 191, 267, 525, 585, 796, 112, 455, 191, 267, 525, 586, 796, 191, 267, 525,
+        587, 796, 191, 267, 525, 588, 796, 191, 267, 525, 589, 796, 191, 267, 525, 590, 796, 191,
+        267, 525, 591, 796, 191, 267, 525, 592, 796, 191, 267, 525, 593, 796, 191, 267, 525, 594,
+        796, 191, 267, 525, 595, 796, 191, 267, 525, 596, 796, 75, 191, 267, 597, 598, 599, 191,
+        267, 598, 191, 267, 598, 599, 191, 267, 598, 600, 75, 191, 267, 598, 599, 601, 191, 267,
+        525, 602, 796, 191, 267, 525, 602, 603, 796, 191, 267, 525, 602, 604, 796, 191, 267, 525,
+        602, 605, 796, 191, 267, 525, 602, 606, 796, 191, 267, 525, 602, 607, 796, 191, 267, 525,
+        602, 608, 796, 191, 267, 525, 602, 609, 796, 191, 610, 611, 618, 469, 468, 191, 611, 191,
+        611, 612, 613, 472, 471, 191, 611, 613, 191, 611, 613, 614, 472, 473, 191, 611, 613, 615,
+        472, 474, 191, 611, 616, 618, 621, 476, 469, 191, 611, 617, 618, 469, 477, 191, 611, 618,
+        191, 611, 618, 619, 469, 478, 191, 611, 620, 469, 476, 191, 611, 618, 621, 191, 611, 613,
+        622, 191, 267, 623, 191, 624, 191, 624, 625, 191, 624, 626, 191, 267, 627, 22, 483, 40,
+        483, 484, 483, 23, 483, 18, 191, 266, 267, 268, 524, 628, 191, 267, 629, 191, 267, 630,
+        703, 745, 746, 752, 753, 191, 267, 631, 703, 747, 748, 752, 753, 191, 267, 632, 703, 745,
+        746, 752, 753, 191, 267, 633, 703, 747, 748, 752, 753, 191, 267, 634, 689, 703, 191, 267,
+        635, 637, 703, 745, 746, 752, 753, 191, 267, 636, 637, 703, 747, 748, 752, 753, 191, 267,
+        637, 703, 752, 753, 191, 267, 638, 703, 745, 746, 752, 753, 191, 267, 639, 703, 747, 748,
+        752, 753, 191, 267, 640, 687, 689, 703, 191, 267, 641, 703, 745, 746, 752, 753, 191, 267,
+        642, 703, 747, 748, 752, 753, 191, 267, 643, 687, 689, 703, 191, 267, 644, 687, 689, 703,
+        191, 267, 645, 687, 689, 703, 191, 267, 646, 647, 191, 267, 647, 191, 267, 648, 191, 267,
+        649, 191, 267, 650, 662, 665, 689, 691, 703, 191, 267, 651, 662, 665, 689, 691, 703, 191,
+        267, 652, 502, 425, 7, 3, 191, 266, 267, 524, 527, 653, 117, 191, 267, 525, 526, 654, 796,
+        191, 267, 655, 687, 689, 703, 191, 267, 656, 703, 745, 746, 752, 753, 191, 267, 657, 703,
+        747, 748, 752, 753, 191, 267, 658, 689, 703, 191, 267, 659, 662, 689, 691, 703, 191, 267,
+        659, 660, 662, 689, 691, 703, 191, 267, 659, 661, 662, 669, 687, 689, 691, 703, 191, 267,
+        662, 689, 691, 703, 191, 267, 662, 663, 665, 687, 689, 691, 703, 191, 267, 662, 664, 665,
+        689, 691, 703, 191, 267, 662, 665, 689, 691, 703, 191, 267, 662, 665, 666, 689, 691, 703,
+        191, 267, 662, 667, 669, 689, 691, 703, 191, 267, 662, 665, 668, 689, 691, 703, 191, 267,
+        662, 669, 689, 691, 703, 191, 267, 662, 670, 689, 691, 703, 191, 267, 662, 665, 671, 687,
+        689, 691, 703, 191, 267, 662, 665, 672, 687, 689, 691, 703, 191, 267, 662, 665, 673, 687,
+        689, 691, 703, 191, 267, 662, 674, 689, 691, 703, 191, 266, 675, 191, 267, 662, 676, 689,
+        691, 703, 191, 677, 680, 191, 678, 680, 191, 679, 680, 191, 680, 191, 680, 681, 191, 680,
+        682, 191, 680, 683, 191, 684, 191, 267, 685, 191, 267, 686, 689, 703, 191, 267, 687, 689,
+        703, 191, 267, 688, 689, 703, 191, 267, 689, 703, 191, 267, 689, 690, 703, 191, 267, 689,
+        691, 703, 191, 267, 689, 692, 693, 703, 191, 267, 689, 693, 703, 191, 267, 689, 693, 694,
+        703, 191, 267, 689, 693, 695, 703, 191, 267, 689, 693, 696, 703, 191, 267, 689, 693, 697,
+        703, 191, 267, 698, 703, 745, 746, 752, 753, 191, 267, 699, 703, 747, 748, 752, 753, 191,
+        267, 700, 703, 745, 746, 752, 753, 191, 267, 687, 689, 701, 703, 191, 267, 702, 703, 747,
+        748, 752, 753, 191, 267, 703, 191, 267, 662, 689, 691, 703, 704, 191, 267, 662, 689, 691,
+        703, 704, 705, 191, 267, 662, 689, 691, 703, 704, 706, 191, 267, 662, 665, 689, 691, 703,
+        707, 191, 267, 703, 708, 710, 711, 713, 747, 748, 752, 753, 191, 267, 703, 709, 710, 712,
+        713, 745, 746, 752, 753, 191, 267, 703, 710, 713, 752, 753, 191, 267, 703, 711, 713, 747,
+        748, 752, 753, 191, 267, 703, 712, 713, 745, 746, 752, 753, 191, 267, 703, 713, 752, 753,
+        191, 267, 689, 703, 714, 720, 534, 535, 536, 535, 537, 535, 191, 267, 689, 703, 715, 720,
+        537, 538, 191, 267, 689, 703, 716, 720, 539, 540, 536, 540, 537, 540, 191, 267, 689, 703,
+        717, 720, 537, 541, 191, 267, 703, 718, 721, 745, 746, 752, 753, 191, 267, 703, 719, 721,
+        747, 748, 752, 753, 191, 267, 689, 703, 720, 191, 267, 703, 721, 752, 753, 191, 267, 662,
+        689, 691, 703, 722, 191, 267, 703, 723, 743, 752, 753, 543, 542, 544, 542, 545, 542, 191,
+        267, 687, 689, 703, 724, 546, 547, 548, 547, 191, 267, 689, 703, 725, 548, 549, 191, 267,
+        689, 703, 726, 548, 550, 191, 267, 703, 727, 743, 745, 746, 752, 753, 543, 551, 544, 551,
+        545, 551, 191, 267, 703, 723, 728, 743, 745, 746, 752, 753, 191, 267, 703, 729, 743, 747,
+        748, 752, 753, 191, 267, 703, 723, 730, 743, 747, 748, 752, 753, 191, 267, 687, 689, 703,
+        731, 546, 552, 191, 267, 703, 732, 743, 745, 746, 752, 753, 191, 267, 703, 723, 733, 743,
+        745, 746, 752, 753, 191, 267, 703, 734, 743, 747, 748, 752, 753, 191, 267, 703, 723, 735,
+        743, 747, 748, 752, 753, 191, 267, 687, 689, 703, 736, 546, 553, 191, 267, 703, 737, 743,
+        745, 746, 752, 753, 191, 267, 703, 723, 738, 743, 745, 746, 752, 753, 191, 267, 703, 739,
+        743, 747, 748, 752, 753, 191, 267, 703, 723, 740, 743, 747, 748, 752, 753, 191, 267, 687,
+        689, 703, 741, 191, 267, 689, 691, 703, 742, 191, 267, 703, 743, 752, 753, 191, 267, 744,
+        191, 267, 703, 745, 746, 752, 753, 191, 267, 703, 746, 753, 191, 267, 703, 747, 748, 752,
+        753, 191, 267, 703, 748, 753, 191, 267, 703, 746, 749, 751, 752, 753, 191, 267, 703, 748,
+        750, 751, 752, 753, 191, 267, 703, 751, 752, 753, 191, 267, 703, 752, 753, 191, 267, 703,
+        753, 191, 267, 703, 746, 753, 754, 756, 191, 267, 703, 748, 753, 755, 756, 191, 267, 703,
+        753, 756, 191, 267, 525, 757, 796, 191, 267, 758, 7, 3, 556, 374, 191, 267, 759, 191, 267,
+        760, 762, 765, 783, 191, 267, 761, 762, 772, 783, 191, 267, 762, 783, 191, 267, 763, 784,
+        191, 267, 764, 773, 191, 267, 765, 783, 191, 267, 525, 766, 796, 191, 267, 765, 767, 769,
+        783, 191, 267, 768, 769, 772, 783, 191, 267, 769, 783, 191, 267, 770, 191, 267, 771, 773,
+        191, 267, 772, 783, 191, 267, 773, 191, 267, 764, 773, 774, 776, 191, 267, 764, 773, 775,
+        779, 191, 267, 773, 776, 191, 267, 771, 773, 776, 777, 191, 267, 771, 773, 778, 779, 191,
+        267, 773, 779, 191, 780, 191, 267, 781, 191, 267, 782, 191, 267, 783, 191, 267, 784, 191,
+        267, 785, 191, 786, 191, 267, 787, 191, 266, 267, 524, 788, 789, 191, 266, 267, 524, 789,
+        18, 191, 266, 267, 268, 524, 790, 191, 267, 525, 791, 796, 191, 792, 191, 267, 793, 191,
+        267, 794, 191, 267, 795, 191, 267, 525, 796, 191, 797, 918, 191, 798, 926, 191, 799, 915,
+        916, 947, 191, 800, 915, 924, 947, 191, 801, 915, 946, 947, 191, 802, 918, 191, 802, 803,
+        918, 191, 804, 926, 191, 805, 926, 191, 806, 926, 191, 807, 926, 191, 808, 926, 191, 809,
+        926, 191, 810, 926, 191, 811, 926, 191, 812, 926, 191, 813, 926, 191, 814, 926, 191, 815,
+        926, 191, 816, 926, 191, 817, 926, 191, 818, 926, 191, 819, 926, 191, 820, 926, 191, 821,
+        926, 191, 822, 926, 191, 823, 926, 191, 824, 926, 191, 825, 926, 191, 826, 926, 191, 827,
+        926, 191, 828, 926, 191, 829, 926, 191, 830, 926, 191, 831, 926, 191, 832, 926, 191, 833,
+        926, 191, 834, 926, 191, 835, 926, 191, 836, 926, 191, 837, 926, 191, 838, 926, 191, 839,
+        926, 191, 840, 926, 191, 841, 926, 191, 842, 926, 191, 843, 926, 191, 844, 926, 191, 845,
+        926, 191, 846, 926, 191, 847, 926, 191, 848, 926, 191, 849, 926, 191, 850, 926, 191, 851,
+        926, 191, 852, 926, 191, 853, 926, 191, 854, 926, 191, 855, 926, 191, 856, 915, 916, 948,
+        191, 857, 915, 946, 948, 191, 858, 918, 191, 859, 915, 924, 948, 191, 858, 860, 918, 191,
+        861, 926, 191, 862, 926, 191, 863, 926, 191, 864, 926, 191, 865, 926, 191, 866, 926, 191,
+        867, 926, 191, 868, 926, 191, 869, 926, 191, 870, 926, 191, 871, 915, 949, 191, 872, 915,
+        924, 949, 191, 872, 873, 915, 924, 946, 949, 191, 874, 918, 191, 874, 875, 918, 191, 874,
+        876, 918, 922, 923, 191, 877, 926, 191, 878, 926, 191, 879, 926, 191, 880, 926, 191, 881,
+        926, 191, 882, 926, 191, 883, 926, 191, 884, 926, 191, 885, 926, 191, 886, 926, 191, 887,
+        918, 922, 191, 888, 926, 191, 267, 889, 919, 191, 890, 926, 191, 888, 891, 926, 191, 888,
+        892, 926, 191, 888, 893, 926, 191, 888, 894, 926, 191, 888, 895, 926, 191, 888, 896, 926,
+        191, 888, 897, 926, 191, 888, 898, 926, 191, 888, 899, 926, 191, 888, 900, 926, 191, 901,
+        918, 191, 902, 926, 950, 191, 903, 926, 950, 191, 904, 926, 950, 191, 905, 926, 950, 191,
+        906, 918, 191, 907, 951, 191, 907, 908, 951, 191, 907, 909, 951, 191, 907, 910, 951, 191,
+        911, 951, 191, 911, 912, 951, 191, 911, 913, 951, 191, 911, 914, 951, 191, 915, 191, 915,
+        916, 191, 915, 917, 191, 918, 191, 267, 919, 191, 267, 919, 920, 191, 267, 355, 919, 921,
+        191, 918, 922, 191, 918, 922, 923, 191, 915, 924, 191, 925, 191, 926, 191, 918, 922, 927,
+        191, 268, 928, 191, 268, 928, 929, 191, 268, 930, 191, 931, 952, 953, 955, 191, 932, 952,
+        954, 955, 191, 933, 952, 953, 191, 934, 952, 954, 956, 191, 935, 952, 954, 956, 191, 936,
+        952, 954, 956, 191, 267, 937, 941, 112, 619, 620, 619, 27, 619, 191, 267, 938, 942, 619,
+        622, 112, 622, 620, 622, 27, 622, 191, 267, 939, 943, 619, 624, 112, 624, 620, 624, 27,
+        624, 191, 267, 940, 112, 620, 27, 620, 191, 267, 941, 191, 267, 942, 191, 267, 943, 191,
+        267, 944, 619, 625, 112, 625, 620, 625, 191, 267, 945, 619, 626, 112, 626, 620, 626, 191,
+        915, 946, 191, 915, 947, 191, 915, 948, 191, 915, 949, 191, 926, 950, 191, 951, 191, 952,
+        191, 952, 953, 191, 952, 954, 191, 952, 955, 191, 952, 954, 956, 191, 957, 191, 958, 191,
+        958, 959, 191, 960, 191, 961, 191, 962, 191, 962, 963, 191, 267, 964, 143, 635, 191, 267,
+        964, 965, 191, 267, 966, 143, 637, 7, 3, 38, 637, 191, 267, 967, 143, 638, 191, 267, 968,
+        191, 969, 191, 267, 970, 191, 971, 191, 972, 191, 266, 267, 524, 973, 23, 191, 267, 974,
+        22, 191, 267, 975, 191, 267, 976, 191, 977, 191, 978, 191, 267, 979, 191, 267, 980, 191,
+        267, 981, 191, 267, 982, 191, 983, 191, 984, 191, 985, 191, 986, 191, 987, 191, 988, 191,
+        266, 267, 524, 989, 191, 266, 267, 524, 990, 22, 191, 267, 991, 23, 191, 267, 992, 191,
+        267, 993, 191, 267, 994, 191, 267, 995,
     ],
 };

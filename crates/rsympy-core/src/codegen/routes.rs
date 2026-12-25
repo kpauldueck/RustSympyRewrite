@@ -147,6 +147,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     }
     let required = |o: Option<Obj>| o.expect("required");
     Ok(Obj::Expr(match name {
+        // Basic.__new__
+        "ast.CodegenAST" => crate::construct::raw(C::CodegenAST, args.sympify()),
         "ast.aug_assign" => {
             let [lhs, op, rhs] = args.bind(["lhs", "op", "rhs"], 3).map(required);
             let Obj::Str(op) = op else {
@@ -287,6 +289,18 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             ] {
                 new.set(name, value);
             }
+            return Ok(Obj::Inst(new));
+        }
+        "rewriting.ReplaceOptim" => {
+            let names = ["query", "value", "cost_function", "priority"];
+            let [query, value, cost, priority] = args.bind(names, 2);
+            let attributes = vec![
+                ("cost_function", cost.unwrap_or(Obj::None)),
+                ("priority", priority.unwrap_or(Obj::Int(1.into()))),
+                ("query", required(query)),
+                ("value", required(value)),
+            ];
+            let new = Instance::new(REPLACE_OPTIM, Obj::None, attributes);
             return Ok(Obj::Inst(new));
         }
         "rewriting.create_expand_pow_optimization" => {
@@ -671,7 +685,21 @@ pub(crate) fn call_optim(o: &Obj, mut args: Args) -> Option<Obj> {
         return None;
     }
     let [e] = args.bind(["expr"], 1);
-    let e = sympify_expr(&e.expect("required"));
+    let e = e.expect("required");
+    // (functions and classes that `replace` takes itself)
+    if let Obj::Inst(i) = o
+        && i.is(REPLACE_OPTIM)
+        && replace_optim(i).is_none()
+    {
+        let given = vec![i.get("query"), i.get("value")];
+        return Some(crate::parsing::dispatch::method(
+            &e,
+            "replace",
+            given,
+            vec![],
+        ));
+    }
+    let e = sympify_expr(&e);
     let all = optims(o);
     Some(Obj::Expr(all.iter().fold(e, |e, optim| optim.apply(&e))))
 }

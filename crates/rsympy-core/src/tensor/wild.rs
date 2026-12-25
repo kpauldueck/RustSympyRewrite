@@ -7,7 +7,7 @@
 
 use super::tensor::*;
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, raise};
 use crate::expr::{Data, Expr};
 use crate::generated::ClassId as C;
 use crate::matching;
@@ -186,7 +186,9 @@ fn same(a: &Repl, b: &Repl) -> bool {
 fn the_only(mut results: impl Iterator<Item = Repl>) -> Match {
     let first = results.next()?;
     if results.any(|r| !same(&r, &first)) {
-        not_ported("matching a tensor in several ways: the first in the order of a Python set");
+        needs_set_order(
+            "matching a tensor in several ways: the first in the order of a Python set",
+        );
     }
     Some(first)
 }

@@ -277,7 +277,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "items" | "values" => {
             let d = crate::parsing::dispatch::attribute(&expr(d.clone()), "dict");
             match &d {
-                Obj::Dict(d) => crate::parsing::core::views::of_pairs(name, &d.borrow()),
+                Obj::Dict(d) => crate::parsing::core::views::of_pairs(name, d.borrow().iter()),
                 // (the Dict of a handmade distribution)
                 d => dispatch::method(d, name, vec![], vec![]),
             }

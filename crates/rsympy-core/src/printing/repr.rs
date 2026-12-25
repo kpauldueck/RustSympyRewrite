@@ -292,6 +292,12 @@ impl ReprPrinter {
                 printers::text(&self.object(), x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class")
             }
+            Obj::Other(crate::parsing::Obj::Inst(i))
+                if i.path().starts_with(super::others::WILD) =>
+            {
+                let name = super::obj_from_py(&i.get("name")).py_repr();
+                format!("{}({name})", i.class_name())
+            }
             Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             // NDimArray.__repr__
             Obj::Other(crate::parsing::Obj::Array(_)) => {
@@ -367,6 +373,11 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            // emptyPrinter of a function: its module and name
+            o if let Some((class, name, _)) = crate::parsing::bound_method(o) => {
+                let module = class.rsplit_once('.').map_or("builtins", |(m, _)| m);
+                format!("<'{module}.{name}'>")
+            }
             // emptyPrinter of an object with `args`
             O::Inst(i) if i.is("sympy.simplify.cse_main.Unevaluated") => {
                 let args = crate::parsing::dispatch::iterate(&i.get("args"));

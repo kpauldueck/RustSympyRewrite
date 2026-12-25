@@ -243,7 +243,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let message = message.expect("required");
             let warning = match &message {
                 Obj::Inst(i) if is_warning(i.path()) => Warning {
-                    category: kind(&i.class()).unwrap_or(ErrorKind::UserWarning),
+                    category: kind(&dispatch::object(i.path(), true))
+                        .unwrap_or(ErrorKind::UserWarning),
                     message: match i.args().first() {
                         Some(Obj::Str(s)) => Some(s.to_string()),
                         _ => None,

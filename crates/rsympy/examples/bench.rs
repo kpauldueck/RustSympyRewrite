@@ -5,10 +5,13 @@
 //! Prints one JSON object. The Python twin is oracle/bench/bench_sympy.py:
 //! the two must do the same operations in the same order.
 
+use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use rsympy::core::basic::Pattern;
+use rsympy::core::error::reraise;
 use rsympy::core::matching::Repl;
+use rsympy::core::parsing::pyrun::Session;
 use rsympy::core::parsing::{Obj, STANDARD_TRANSFORMATIONS};
 use rsympy::core::printing::{obj_from_py, str::sstr_obj};
 use rsympy::core::py::PyDict;
@@ -76,6 +79,27 @@ fn prepare(w: &Value) -> Prepared {
             })
             .collect();
         symbols.insert(name.clone(), Obj::Expr(symbol_with(name, &facts)));
+    }
+    if op == "python" {
+        let mut session = Session::default();
+        session.import_all();
+        let run = |s: &mut Session, code: &str| match s.run(code) {
+            Ok((v, _)) => v,
+            Err(e) => reraise(e),
+        };
+        for line in strings(&w["setup"]) {
+            run(&mut session, &line);
+        }
+        let code = w["code"].as_str().expect("code").to_string();
+        let session = RefCell::new(session);
+        return Prepared {
+            run: Box::new(move || {
+                let v = run(&mut session.borrow_mut(), &code);
+                Out::Objs(vec![v.expect("a value")])
+            }),
+            items: 1,
+            wilds: Vec::new(),
+        };
     }
     let (x, y) = (symbol("x"), symbol("y"));
     let texts = strings(&w["args"]);

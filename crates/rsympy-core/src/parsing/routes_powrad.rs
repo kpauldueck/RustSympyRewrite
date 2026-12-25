@@ -151,7 +151,7 @@ fn radsimp_function(name: &str, mut args: Args) -> Result<Obj, Args> {
         let [e] = args.pos.as_slice() else {
             raise(ErrorKind::TypeError, "one positional argument expected");
         };
-        let e = basic(Some(e.clone()), name);
+        let e = eval::sympify_expr(e);
         let (deep, hints) = expand_hints(args.kw);
         expr(f(&e, deep, &hints))
     };

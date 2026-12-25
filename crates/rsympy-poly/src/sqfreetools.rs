@@ -62,6 +62,12 @@ pub fn dmp_sqf_p(f: &[El], u: usize, k: &Dom) -> bool {
 
 pub fn dup_sqf_p(f: &[El], k: &Dom) -> bool {
     // (where the derivative is 0, `dmp_sqf_p` answers otherwise)
+    if f.len() > 2 && (k.is_zz() || k.is_qq()) {
+        let known = crate::resultant::surely_coprime(f, &dup_diff(f, 1, k), 0);
+        if known {
+            return true;
+        }
+    }
     f.is_empty() || dup_gcd(f, &dup_diff(f, 1, k), k).len() <= 1
 }
 

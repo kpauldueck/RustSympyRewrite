@@ -15,7 +15,9 @@ use crate::el::{Dmp, Dup, El};
 use crate::error::{Kind, catch, raise};
 use crate::euclidtools::*;
 use crate::galoistools as gf;
+use crate::hensel;
 use crate::sqfreetools::*;
+use crate::zp::{self, Zp, Zpoly};
 
 fn int(n: i64) -> Int {
     Int::from(n)
@@ -179,6 +181,15 @@ fn from_p(f: &[Int], p: &Int) -> Dup {
 
 /// `dup_zz_hensel_lift(p, f, f_list, l, K)`.
 pub fn dup_zz_hensel_lift(p: &Int, f: &[El], f_list: &[Dup], l: u64) -> Vec<Dup> {
+    if let Some(z) = Zp::new(p) {
+        let monic: Vec<Zpoly> = f_list.iter().map(|f| z.trunc(&ints(f))).collect();
+        let usual = |g: &Zpoly| g.first() == Some(&1);
+        if l > 0 && !divisible(dup_lc(f, &Dom::ZZ).as_int(), p) && monic.iter().all(usual) {
+            let pl = p.pow(l);
+            let lifted = hensel::lift(&z, &ints(f), &monic, l);
+            return lifted.iter().map(|g| from_p(g, &pl)).collect();
+        }
+    }
     let k = &Dom::ZZ;
     let r = f_list.len();
     let lc = dup_lc(f, k);
@@ -208,27 +219,6 @@ pub fn dup_zz_hensel_lift(p: &Int, f: &[El], f_list: &[Dup], l: u64) -> Vec<Dup>
     out
 }
 
-/// The next k-subset of 0..n in lexicographic order.
-fn next_subset(at: &mut [usize], n: usize) -> bool {
-    let k = at.len();
-    for i in (0..k).rev() {
-        if at[i] < n - k + i {
-            at[i] += 1;
-            for j in i + 1..k {
-                at[j] = at[j - 1] + 1;
-            }
-            return true;
-        }
-    }
-    false
-}
-
-/// `_test_pl(fc, q, pl)`.
-fn test_pl(fc: &Int, q: &Int, pl: &Int) -> bool {
-    let q = gf::gf_int(q, pl);
-    q.is_zero() || divisible(fc, &q)
-}
-
 /// Whether the degrees of the factors of `f` modulo a few primes, `p` with
 /// the factors `known` and the next ones, leave no degree for a factor over
 /// the integers. SymPy doesn't ask this; it saves the lift to a power of `p`
@@ -241,6 +231,7 @@ fn irreducible_by_degrees(f: &[El], lc: &Int, p: &Int, known: &[Vec<Int>]) -> bo
     // (bit i: whether some of the factors have the degree i together)
     let sums = |degrees: &mut dyn Iterator<Item = usize>| degrees.fold(1u128, |s, d| s | s << d);
     let only_all = 1u128 | 1 << n;
+    let f = ints(f);
     let mut left = sums(&mut known.iter().map(|g| g.len() - 1));
     let mut q = p.clone();
     for _ in 0..8 {
@@ -253,12 +244,13 @@ fn irreducible_by_degrees(f: &[El], lc: &Int, p: &Int, known: &[Vec<Int>]) -> bo
                 break q;
             }
         };
-        let g = mod_p(f, &q);
-        if !gf::gf_sqf_p(&g, &q) {
+        let z = Zp::new(&q).expect("a small prime");
+        let g = z.monic(z.trunc(&f));
+        if !z.sqf_p(&g) {
             continue;
         }
-        let parts = gf::gf_ddf_zassenhaus(&gf::gf_monic(&g, &q).1, &q);
-        let degrees = |(h, d): &(Vec<Int>, i64)| {
+        let parts = z.ddf_zassenhaus(&g);
+        let degrees = |(h, d): &(Zpoly, i64)| {
             let d = *d as usize;
             std::iter::repeat_n(d, (h.len() - 1) / d)
         };
@@ -274,13 +266,12 @@ pub fn dup_zz_zassenhaus(f: &[El]) -> Vec<Dup> {
     if n == 1 {
         return vec![f.to_vec()];
     }
-    let fc = f[f.len() - 1].as_int().clone();
     let a = dup_max_norm(f, k).as_int().clone();
-    let mut b = dup_lc(f, k).as_int().clone();
-    let bound_b = (isqrt(&Int::from(n + 1)) * int(2).pow(n) * &a * &b).abs();
+    let b = dup_lc(f, k).as_int().clone();
     let c = Int::from(n + 1).pow(2 * n) * a.pow(2 * n - 1);
     let gamma = (2.0 * log_of(&c, f64::log2)).ceil();
     let bound = (2.0 * gamma * gamma.ln()) as i64;
+    let words = ints(f);
     let mut best: Option<(Int, Vec<Vec<Int>>)> = None;
     let mut tried = 0;
     for px in 3..=bound {
@@ -288,11 +279,12 @@ pub fn dup_zz_zassenhaus(f: &[El]) -> Vec<Dup> {
         if !isprime(&p) || divisible(&b, &p) {
             continue;
         }
-        let g = mod_p(f, &p);
-        if !gf::gf_sqf_p(&g, &p) {
+        let z = Zp::new(&p).expect("a small prime");
+        let g = z.trunc(&words);
+        if !z.sqf_p(&g) {
             continue;
         }
-        let factors = gf::gf_factor_sqf(&g, &p, None).1;
+        let factors = gf::gf_factor_sqf(&zp::ints(&g), &p, None).1;
         let count = factors.len();
         if best.as_ref().is_none_or(|(_, f)| count < f.len()) {
             best = Some((p, factors));
@@ -305,64 +297,9 @@ pub fn dup_zz_zassenhaus(f: &[El]) -> Vec<Dup> {
     let Some((p, fsqf)) = best else {
         raise(Kind::ValueError, "min() iterable argument is empty");
     };
-    if irreducible_by_degrees(f, &b, &p, &fsqf) {
-        return vec![f.to_vec()];
-    }
-    let two_b = int(2) * &bound_b + Int::ONE;
-    let l = (log_of(&two_b, f64::ln) / log_of(&p, f64::ln)).ceil() as u64;
-    let modular: Vec<Dup> = fsqf.iter().map(|g| from_p(g, &p)).collect();
-    let g = dup_zz_hensel_lift(&p, f, &modular, l);
-    let pl = p.pow(l);
-    let ple = El::Int(pl.clone());
-    let product = |start: &Int, which: &[usize]| {
-        let start = vec![El::Int(start.clone())];
-        let h = which.iter().fold(start, |h, i| dup_mul(&h, &g[*i], k));
-        dup_trunc(&h, &ple, k)
-    };
-    let mut left: Vec<usize> = (0..g.len()).collect();
-    let (mut f, mut factors, mut s) = (f.to_vec(), vec![], 1);
-    'sizes: while 2 * s <= left.len() {
-        let mut at: Vec<usize> = (0..s).collect();
-        loop {
-            let chosen: Vec<usize> = at.iter().map(|i| left[*i]).collect();
-            let mut gg = vec![];
-            let ok = if b.is_one() {
-                let q = chosen.iter().fold(Int::ONE, |q, i| {
-                    q * g[*i].last().expect("a factor").as_int()
-                });
-                test_pl(&fc, &q.py_mod(&pl).expect("p**l"), &pl)
-            } else {
-                gg = dup_primitive(&product(&b, &chosen), k).1;
-                let q = gg.last().expect("a product").as_int();
-                q.is_zero() || divisible(&fc, q)
-            };
-            if ok {
-                if b.is_one() {
-                    gg = product(&b, &chosen);
-                }
-                let rest: Vec<usize> = left
-                    .iter()
-                    .copied()
-                    .filter(|i| !chosen.contains(i))
-                    .collect();
-                let hh = product(&b, &rest);
-                let norms = k.mul(&dmp_l1_norm(&gg, 0, k), &dmp_l1_norm(&hh, 0, k));
-                if *norms.as_int() <= bound_b {
-                    left = rest;
-                    factors.push(dup_primitive(&gg, k).1);
-                    f = dup_primitive(&hh, k).1;
-                    b = dup_lc(&f, k).as_int().clone();
-                    continue 'sizes;
-                }
-            }
-            if !next_subset(&mut at, left.len()) {
-                break;
-            }
-        }
-        s += 1;
-    }
-    factors.push(f);
-    factors
+    let z = Zp::new(&p).expect("a small prime");
+    let modular: Vec<Zpoly> = fsqf.iter().map(|g| z.trunc(g)).collect();
+    hensel::factors(f, &z, &modular, || irreducible_by_degrees(f, &b, &p, &fsqf))
 }
 
 fn factor_int(n: &Int) -> Vec<(Int, u64)> {
@@ -560,24 +497,29 @@ pub fn dmp_zz_wang_test_points(
     a: &[El],
     u: usize,
 ) -> (El, Dup, Vec<El>) {
+    test_points(f, t, ct, a, u).unwrap_or_else(|| raise(Kind::EvaluationFailed, "no luck"))
+}
+
+fn test_points(
+    f: &[El],
+    t: &[(Dmp, i64)],
+    ct: &El,
+    a: &[El],
+    u: usize,
+) -> Option<(El, Dup, Vec<El>)> {
     let k = &Dom::ZZ;
-    let failed = || -> ! { raise(Kind::EvaluationFailed, "no luck") };
-    if !dmp_eval_tail(f[0].list(), a, u - 1, k).truthy() {
-        failed();
-    }
     let g = dmp_eval_tail(f, a, u, k).into_list();
-    if !dup_sqf_p(&g, k) {
-        failed();
+    // (the leading coefficient is not 0 there)
+    if g.len() != f.len() || !dup_sqf_p(&g, k) {
+        return None;
     }
     let (c, h) = positive_primitive(&g, 0);
     let e: Vec<El> = t
         .iter()
         .map(|(t, _)| dmp_eval_tail(t, a, u - 1, k))
         .collect();
-    if dmp_zz_wang_non_divisors(&e, &c, ct).is_none() {
-        failed();
-    }
-    (c, h, e)
+    dmp_zz_wang_non_divisors(&e, &c, ct)?;
+    Some((c, h, e))
 }
 
 fn extraneous() -> ! {
@@ -683,58 +625,147 @@ fn factorial(n: i64) -> Int {
 /// `dmp_zz_diophantine(F, c, A, d, p, u, K)`; for an empty A, F and c are
 /// univariate.
 pub fn dmp_zz_diophantine(f: &[Dmp], c: &[El], a: &[El], d: i64, p: &Int, u: usize) -> Vec<Dmp> {
-    let k = &Dom::ZZ;
-    let pe = El::Int(p.clone());
-    let Some((last, head)) = a.split_last() else {
-        let mut s = vec![vec![]; f.len()];
-        for (i, coeff) in c.iter().enumerate() {
-            if !coeff.truthy() {
-                continue;
-            }
-            let t = dup_zz_diophantine(f, c.len() - 1 - i, p);
-            for (s, t) in s.iter_mut().zip(t) {
-                let t = dup_mul_ground(&t, coeff, k);
-                *s = dup_trunc(&dup_add(s, &t, k), &pe, k);
-            }
-        }
-        return s;
-    };
-    let (n, v) = (a.len(), u - 1);
-    let e = dmp_expand(f, u, k);
-    let b: Vec<Dmp> = f.iter().map(|f| dmp_quo(&e, f, u, k)).collect();
-    let at = |f: &[El]| dmp_eval_in(f, last, n, u, k).into_list();
-    let g: Vec<Dmp> = f.iter().map(|f| at(f)).collect();
-    let up = |s: Vec<Dmp>| -> Vec<Dmp> { s.iter().map(|s| dmp_raise(s, 1, v)).collect() };
-    let mut s = up(dmp_zz_diophantine(&g, &at(c), head, d, p, v));
-    let mut c = c.to_vec();
-    let reduce = |c: &mut Dmp, s: &[Dmp]| {
-        for (s, b) in s.iter().zip(&b) {
-            *c = dmp_sub_mul(c, s, b, u, k);
-        }
-        *c = dmp_ground_trunc(c, &pe, u, k);
-    };
-    reduce(&mut c, &s);
-    let m = dmp_nest(El::List(vec![k.one(), k.neg(last)]), n);
-    let mut mm = dmp_one(n, k);
-    for i in 0..d {
-        if dmp_zero_p(&c, u) {
-            break;
-        }
-        mm = dmp_mul(&mm, &m, u, k);
-        let cc = dmp_diff_eval_in(&c, i + 1, last, n, u, k).into_list();
-        if !dmp_zero_p(&cc, v) {
-            let cc = dmp_quo_ground(&cc, &El::Int(factorial(i + 1)), v, k);
-            let t: Vec<Dmp> = up(dmp_zz_diophantine(&g, &cc, head, d, p, v))
+    Diophantine::new(f, a, p, u).solve(c, d)
+}
+
+/// The equations of `dmp_zz_diophantine` for given polynomials F, without
+/// their right side: what all solutions share is made only once.
+enum Diophantine {
+    /// In one variable: the solutions for 1, modulo p.
+    One {
+        p: Int,
+        words: Option<(Zp, Vec<[Zpoly; 2]>)>,
+        ints: Vec<[gf::Gf; 2]>,
+    },
+    More {
+        pe: El,
+        u: usize,
+        /// The value of the last variable, and `x - at` there.
+        at: El,
+        m: Dmp,
+        /// The products of all F but one.
+        b: Vec<Dmp>,
+        inner: Box<Diophantine>,
+    },
+}
+
+impl Diophantine {
+    fn new(f: &[Dmp], a: &[El], p: &Int, u: usize) -> Diophantine {
+        let k = &Dom::ZZ;
+        let Some((at, head)) = a.split_last() else {
+            let ints: Vec<[gf::Gf; 2]> = dup_zz_diophantine(f, 0, p)
                 .iter()
-                .map(|t| dmp_mul(t, &mm, u, k))
+                .zip(f)
+                .map(|(s, f)| [mod_p(f, p), mod_p(s, p)])
                 .collect();
-            for (s, t) in s.iter_mut().zip(&t) {
-                *s = dmp_add(s, t, u, k);
-            }
-            reduce(&mut c, &t);
+            let words = Zp::new(p).map(|z| {
+                let pair = |[f, s]: &[gf::Gf; 2]| [z.trunc(f), z.trunc(s)];
+                (z, ints.iter().map(pair).collect())
+            });
+            return Diophantine::One {
+                p: p.clone(),
+                words,
+                ints,
+            };
+        };
+        let n = a.len();
+        let e = dmp_expand(f, u, k);
+        let g: Vec<Dmp> = f
+            .iter()
+            .map(|f| dmp_eval_in(f, at, n, u, k).into_list())
+            .collect();
+        Diophantine::More {
+            pe: El::Int(p.clone()),
+            u,
+            at: at.clone(),
+            m: dmp_nest(El::List(vec![k.one(), k.neg(at)]), n),
+            b: f.iter().map(|f| dmp_quo(&e, f, u, k)).collect(),
+            inner: Box::new(Diophantine::new(&g, head, p, u - 1)),
         }
     }
-    s.iter().map(|s| dmp_ground_trunc(s, &pe, u, k)).collect()
+
+    /// The number of variables less the first one.
+    fn values(&self) -> usize {
+        match self {
+            Diophantine::One { .. } => 0,
+            Diophantine::More { inner, .. } => 1 + inner.values(),
+        }
+    }
+
+    fn solve(&self, c: &[El], d: i64) -> Vec<Dmp> {
+        let k = &Dom::ZZ;
+        let (pe, u, at, m, b, inner) = match self {
+            Diophantine::One { p, words, ints } => return one_variable(c, p, words, ints),
+            Diophantine::More {
+                pe,
+                u,
+                at,
+                m,
+                b,
+                inner,
+            } => (pe, *u, at, m, b, inner),
+        };
+        let (n, v) = (self.values(), u - 1);
+        let up = |s: Vec<Dmp>| -> Vec<Dmp> { s.iter().map(|s| dmp_raise(s, 1, v)).collect() };
+        let mut s = up(inner.solve(&dmp_eval_in(c, at, n, u, k).into_list(), d));
+        let mut c = c.to_vec();
+        let reduce = |c: &mut Dmp, s: &[Dmp]| {
+            for (s, b) in s.iter().zip(b) {
+                *c = dmp_sub_mul(c, s, b, u, k);
+            }
+            *c = dmp_ground_trunc(c, pe, u, k);
+        };
+        reduce(&mut c, &s);
+        let mut mm = dmp_one(n, k);
+        for i in 0..d {
+            if dmp_zero_p(&c, u) {
+                break;
+            }
+            mm = dmp_mul(&mm, m, u, k);
+            let cc = dmp_diff_eval_in(&c, i + 1, at, n, u, k).into_list();
+            if !dmp_zero_p(&cc, v) {
+                let cc = dmp_quo_ground(&cc, &El::Int(factorial(i + 1)), v, k);
+                let t: Vec<Dmp> = up(inner.solve(&cc, d))
+                    .iter()
+                    .map(|t| dmp_mul(t, &mm, u, k))
+                    .collect();
+                for (s, t) in s.iter_mut().zip(&t) {
+                    *s = dmp_add(s, t, u, k);
+                }
+                reduce(&mut c, &t);
+            }
+        }
+        s.iter().map(|s| dmp_ground_trunc(s, pe, u, k)).collect()
+    }
+}
+
+/// The solutions for `c` from those for 1. (SymPy adds up those for the
+/// terms of `c`; that is the same modulo p.)
+fn one_variable(
+    c: &[El],
+    p: &Int,
+    words: &Option<(Zp, Vec<[Zpoly; 2]>)>,
+    all: &[[gf::Gf; 2]],
+) -> Vec<Dup> {
+    if let Some((z, all)) = words {
+        let c = z.trunc(&ints(c));
+        let out = |f: &[u64]| from_p(&zp::ints(f), p);
+        if let [[f, s], [g, t]] = &all[..] {
+            let (q, s) = z.div(&z.mul(s, &c), f);
+            let t = z.add(&z.mul(t, &c), &z.mul(&zp::strip(q), g));
+            return vec![out(&s), out(&t)];
+        }
+        let one = |[f, s]: &[Zpoly; 2]| out(&z.rem(&z.mul(s, &c), f));
+        return all.iter().map(one).collect();
+    }
+    let c = mod_p(c, p);
+    if let [[f, s], [g, t]] = all {
+        let (q, s) = gf::gf_div(&gf::gf_mul(s, &c, p), f, p);
+        let t = gf::gf_add_mul(&gf::gf_mul(t, &c, p), &q, g, p);
+        return vec![from_p(&s, p), from_p(&t, p)];
+    }
+    let one = |[f, s]: &[gf::Gf; 2]| from_p(&gf::gf_rem(&gf::gf_mul(s, &c, p), f, p), p);
+    all.iter().map(one).collect()
 }
 
 /// `dmp_zz_wang_hensel_lifting(f, H, LC, A, p, u, K)`.
@@ -767,6 +798,7 @@ pub fn dmp_zz_wang_hensel_lifting(
         }
         let m = dmp_nest(El::List(vec![k.one(), k.neg(at)]), w);
         let mut mm = dmp_one(w, k);
+        let mut equations = None;
         let mut c = dmp_sub(s, &dmp_expand(&h, w, k), w, k);
         for i in 0..dmp_degree_in(s, w as i64, w) {
             if dmp_zero_p(&c, w) {
@@ -776,7 +808,9 @@ pub fn dmp_zz_wang_hensel_lifting(
             let cc = dmp_diff_eval_in(&c, i + 1, at, w, w, k).into_list();
             if !dmp_zero_p(&cc, w - 1) {
                 let cc = dmp_quo_ground(&cc, &El::Int(factorial(i + 1)), w - 1, k);
-                let t = dmp_zz_diophantine(&g, &cc, before, d, p, w - 1);
+                let equations =
+                    equations.get_or_insert_with(|| Diophantine::new(&g, before, p, w - 1));
+                let t = equations.solve(&cc, d);
                 for (h, t) in h.iter_mut().zip(&t) {
                     let g = dmp_add_mul(h, &dmp_raise(t, 1, w - 1), &mm, w, k);
                     *h = dmp_ground_trunc(&g, &pe, w, k);
@@ -816,16 +850,12 @@ pub fn dmp_zz_wang_seeded(
     let (ct, t) = dmp_zz_factor(f[0].list(), u - 1);
     let p = nextprime(&dmp_zz_mignotte_bound(f, u));
     let mut modulus = modulus.unwrap_or(if u == 1 { 2 } else { 1 });
-    let test = |a: &[El]| {
-        catch(&[Kind::EvaluationFailed], || {
-            dmp_zz_wang_test_points(f, &t, &ct, a, u)
-        })
-    };
+    let test = |a: &[El]| test_points(f, &t, &ct, a, u);
     let mut configs: Vec<Config> = vec![];
     let mut history: Vec<Vec<El>> = vec![];
     let mut r = None;
     let a = vec![k.zero(); u];
-    if let Ok((cs, s, e)) = test(&a) {
+    if let Some((cs, s, e)) = test(&a) {
         let h = dup_zz_factor_sqf(&s).1;
         if h.len() == 1 {
             return vec![f.to_vec()];
@@ -862,7 +892,7 @@ pub fn dmp_zz_wang_seeded(
                 continue;
             }
             history.push(a.clone());
-            let Ok((cs, s, e)) = test(&a) else { continue };
+            let Some((cs, s, e)) = test(&a) else { continue };
             let h = dup_zz_factor_sqf(&s).1;
             let rr = h.len();
             match r {

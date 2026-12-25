@@ -73,17 +73,32 @@ fn options(o: Option<Obj>) -> Options {
     match o {
         None | Some(Obj::None) => Options::default(),
         Some(Obj::Dict(d)) => {
-            let (mut chop, mut maxprec) = (Chop::No, None);
+            let (mut chop, mut maxprec, mut strict) = (Chop::No, None, false);
+            let mut subs = None;
             for (k, v) in d.borrow().iter() {
                 match (k, v) {
                     (Obj::Str(k), Obj::Bool(b)) if &**k == "chop" => {
                         chop = if *b { Chop::Yes } else { Chop::No };
                     }
                     (Obj::Str(k), Obj::Int(n)) if &**k == "maxprec" => maxprec = n.as_i64(),
+                    (Obj::Str(k), v) if &**k == "strict" => strict = v.truthy(),
+                    (Obj::Str(k), Obj::Dict(d)) if &**k == "subs" => {
+                        let pair = |(k, v): &(Obj, Obj)| match (k, v) {
+                            (Obj::Expr(k), Obj::Expr(v)) => (k.clone(), v.clone()),
+                            _ => not_ported("these subs of evalf"),
+                        };
+                        subs = Some(d.borrow().iter().map(pair).collect());
+                    }
+                    // (`verbose` is read nowhere)
+                    (Obj::Str(k), _) if &**k == "verbose" => {}
                     _ => not_ported("these options of evalf"),
                 }
             }
             let mut options = Options::with_chop(chop);
+            options.set_strict(strict);
+            if let Some(subs) = subs {
+                options.set_subs(subs);
+            }
             if let Some(n) = maxprec {
                 options.set_maxprec(n);
             }
@@ -136,6 +151,100 @@ fn bounded(x: &Expr, eps: Option<&Expr>, m: i64, options: &mut Options) -> Res {
     evalf::evalf_(x, p, options)
 }
 
+/// The class whose entry of `evalf_table` a function is.
+fn evaluates(name: &str, c: C) -> bool {
+    match name {
+        "evalf_float" => c == C::Float,
+        "evalf_rational" => matches!(c, C::Rational | C::Half),
+        "evalf_integer" => matches!(c, C::Integer | C::Zero | C::One | C::NegativeOne),
+        "evalf_exp" => c == C::Exp,
+        "evalf_trig" => matches!(c, C::Cos | C::Sin | C::Tan),
+        "evalf_alg_num" => c == C::AlgebraicNumber,
+        "evalf_add" => c == C::Add,
+        "evalf_mul" => c == C::Mul,
+        "evalf_pow" => c == C::Pow,
+        "evalf_log" => c == C::Log,
+        "evalf_atan" => c == C::Atan,
+        "evalf_abs" => c == C::Abs,
+        "evalf_re" => c == C::Re,
+        "evalf_im" => c == C::Im,
+        "evalf_floor" => c == C::Floor,
+        "evalf_ceiling" => c == C::Ceiling,
+        "evalf_piecewise" => c == C::Piecewise,
+        "evalf_integral" => c == C::Integral,
+        "evalf_sum" => c == C::Sum,
+        "evalf_prod" => c == C::Product,
+        _ => false,
+    }
+}
+
+/// `evalf_add(v, prec, options)` and the others of `evalf_table`.
+fn entry(name: &str, args: Args) -> Result<Obj, Args> {
+    let [x, prec, opts] = match args.pos.as_slice() {
+        [x, prec, opts] if args.kw.is_empty() => [x.clone(), prec.clone(), opts.clone()],
+        _ => return Err(args),
+    };
+    let Obj::Expr(x) = x else {
+        return Err(args);
+    };
+    let prec = precision(Some(prec));
+    // (these four look only at the first argument)
+    if matches!(
+        name,
+        "evalf_re" | "evalf_im" | "evalf_abs" | "evalf_floor" | "evalf_ceiling"
+    ) && !evaluates(name, x.cls())
+    {
+        let Some(x) = x.args().first() else {
+            raise(ErrorKind::IndexError, "tuple index out of range")
+        };
+        return Ok(write(with_options(Some(opts), |o| match name {
+            "evalf_abs" => evalf::get_abs(x, prec, o),
+            "evalf_re" => evalf::get_complex_part(x, 0, prec, o),
+            "evalf_im" => evalf::get_complex_part(x, 1, prec, o),
+            "evalf_floor" => evalf::get_integer_part(x, -1, o),
+            _ => evalf::get_integer_part(x, 1, o),
+        })));
+    }
+    if !evaluates(name, x.cls()) {
+        return Err(args);
+    }
+    // (its entry has the numbers written down; these work them out)
+    let number = |m: Mpf| {
+        Res::Quad(Quad {
+            re: Some(m),
+            im: None,
+            re_acc: Some(prec.into()),
+            im_acc: None,
+        })
+    };
+    Ok(write(match name {
+        "evalf_rational" => number(
+            rsympy_mpf::from_rational(&x.p(), &x.q(), prec, rsympy_mpf::ROUND_FAST)
+                .unwrap_or_else(|e| crate::error::raise_mpf(e)),
+        ),
+        "evalf_integer" => number(rsympy_mpf::from_int(&x.p(), prec, rsympy_mpf::ROUND_FAST)),
+        _ => with_options(Some(opts), |o| {
+            evalf::table(&x, prec, o).unwrap_or_else(|| raise(ErrorKind::KeyError, "subs"))
+        }),
+    }))
+}
+
+/// `(value, accuracy)`, where a sum that cancels has a list for its
+/// mantissa.
+fn terms(o: &Obj) -> Vec<(Mpf, Option<Acc>)> {
+    let pair = |t: Obj| match &t {
+        Obj::Tuple(t) if t.len() == 2 => (
+            raw_mpf(&t[0]),
+            index(&t[1]).and_then(|i| i.as_i64()).map(Acc::from),
+        ),
+        _ => not_ported("a term of another form"),
+    };
+    super::super::dispatch::iterate(o)
+        .into_iter()
+        .map(pair)
+        .collect()
+}
+
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.core.evalf.") else {
         return Err(args);
@@ -172,6 +281,68 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 write(r)
             }
         }
+        "add_terms" => {
+            let [t, prec, target] = args.bind(["terms", "prec", "target_prec"], 3);
+            let (t, prec) = (terms(&required(t)), precision(prec));
+            let cancels = t.iter().map(|(x, _)| x).cloned().fold(FZERO, |a, b| {
+                rsympy_mpf::mpf_add(&a, &b, 0, rsympy_mpf::ROUND_FAST)
+            }) == FZERO;
+            if t.len() > 1 && cancels {
+                not_ported("add_terms with a sum that cancels");
+            }
+            let (x, acc) = evalf::add_terms(t, prec, precision(target));
+            let x = x.as_ref().map_or(Obj::None, mpf_tuple);
+            Obj::tuple(vec![x, accuracy(acc)])
+        }
+        "check_target" => {
+            let [x, r, prec] = args.bind(["expr", "result", "prec"], 3);
+            let r = Res::Quad(read(&required(r)));
+            evalf::check_target(&sympify_expr(&required(x)), &r, precision(prec));
+            Obj::None
+        }
+        "chop_parts" => {
+            let [r, prec] = args.bind(["value", "prec"], 2);
+            write(evalf::chop_parts(
+                match required(r) {
+                    Obj::Expr(e) if e.is_cls(C::ComplexInfinity) => Res::ComplexInfinity,
+                    r => Res::Quad(read(&r)),
+                },
+                precision(prec),
+            ))
+        }
+        "finalize_complex" => {
+            let [re, im, prec] = args.bind(["re", "im", "prec"], 3);
+            let z = (raw_mpf(&required(re)), raw_mpf(&required(im)));
+            write(evalf::finalize_complex(z, precision(prec)))
+        }
+        "get_abs" | "do_integral" => {
+            let [x, prec, opts] = args.bind(["expr", "prec", "options"], 3);
+            let (x, prec) = (sympify_expr(&required(x)), precision(prec));
+            if name == "do_integral"
+                && (!x.is_cls(C::Integral) || x.args().len() != 2 || x.arg(1).args().len() != 3)
+            {
+                not_ported("do_integral of this object");
+            }
+            write(with_options(opts, |o| match name {
+                "get_abs" => evalf::get_abs(&x, prec, o),
+                _ => Res::Quad(evalf::do_integral(&x, prec, o)),
+            }))
+        }
+        "get_complex_part" => {
+            let [x, no, prec, opts] = args.bind(["expr", "no", "prec", "options"], 4);
+            let no = usize::from(required(no).truthy());
+            let (x, prec) = (sympify_expr(&required(x)), precision(prec));
+            write(with_options(opts, |o| {
+                evalf::get_complex_part(&x, no, prec, o)
+            }))
+        }
+        "hypsum" => {
+            let [x, n, start, prec] = args.bind(["expr", "n", "start", "prec"], 4);
+            let start = index(&required(start)).unwrap_or_else(|| not_ported("this start"));
+            let (x, n) = (sympify_expr(&required(x)), sympify_expr(&required(n)));
+            mpf_tuple(&evalf::hypsum(&x, &n, &start, precision(prec).into()))
+        }
+        _ if name.starts_with("evalf_") => return entry(name, args),
         "evalf" => {
             let [x, prec, opts] = args.bind(["x", "prec", "options"], 3);
             let x = sympify_expr(&required(x));

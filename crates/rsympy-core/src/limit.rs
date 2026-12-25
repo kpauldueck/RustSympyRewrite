@@ -139,7 +139,7 @@ pub fn heuristics(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Option<Expr> {
 
 /// `Limit.pow_heuristics(e)`: the limit of a power, for the limit `slf`
 /// (whose own point is what the limits here go to, from the right).
-fn pow_heuristics(slf: &Expr, e: &Expr) -> Option<Expr> {
+pub(crate) fn pow_heuristics(slf: &Expr, e: &Expr) -> Option<Expr> {
     let (z, z0) = (slf.arg(1), slf.arg(2));
     let (b1, e1) = (e.arg(0), e.arg(1));
     if !b1.has(z) {

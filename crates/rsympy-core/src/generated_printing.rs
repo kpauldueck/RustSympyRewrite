@@ -3579,6 +3579,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // CodegenAST
+    PrintInfo {
+        repr_print: 21,
+        latex_print: 75,
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Token
     PrintInfo {
         repr_print: 214,
@@ -4807,6 +4815,30 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: 21,
         latex_print: 49,
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ExprWithLimits
+    PrintInfo {
+        repr_print: 21,
+        latex_print: 75,
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AddWithLimits
+    PrintInfo {
+        repr_print: 21,
+        latex_print: 75,
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ExprWithIntLimits
+    PrintInfo {
+        repr_print: 21,
+        latex_print: 75,
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

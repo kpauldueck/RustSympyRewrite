@@ -144,7 +144,7 @@ fn hypsum_other(expr: &Expr, n: &Expr, num: &Expr, den: &Expr) -> ! {
 
 /// `hypsum(expr, n, start, prec)`: sums a rapidly convergent infinite
 /// hypergeometric series.
-fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
+pub(crate) fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
     if is_inf_prec(prec) {
         raise(ErrorKind::NotImplementedError, "does not support inf prec");
     }

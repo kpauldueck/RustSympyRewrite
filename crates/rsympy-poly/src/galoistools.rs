@@ -7,11 +7,35 @@ use rsympy_num::Int;
 use crate::config::query;
 use crate::domain::zz_invert;
 use crate::error::{Kind, raise, zero_division};
+use crate::zp::{Zp, Zpoly, ints};
 
 /// A polynomial over GF(p).
 pub type Gf = Vec<Int>;
 /// Factors with their multiplicities.
 pub type GfFactors = Vec<(Gf, i64)>;
+
+/// Runs `f` in machine words, if the modulus and the coefficients allow it.
+fn in_words<const N: usize, T>(
+    polys: [&[Int]; N],
+    p: &Int,
+    f: impl FnOnce(Zp, [Zpoly; N]) -> T,
+) -> Option<T> {
+    #[cfg(test)]
+    if tests::PLAIN.get() {
+        return None;
+    }
+    let z = Zp::new(p)?;
+    let mut words = polys.map(|_| vec![]);
+    for (w, f) in words.iter_mut().zip(polys) {
+        *w = z.words(f)?;
+    }
+    Some(f(z, words))
+}
+
+fn lists(factors: Vec<(Zpoly, i64)>) -> GfFactors {
+    let list = |(f, n): (Zpoly, i64)| (ints(&f), n);
+    factors.into_iter().map(list).collect()
+}
 
 fn md(a: &Int, p: &Int) -> Int {
     a.py_mod(p).unwrap_or_else(|_| zero_division())
@@ -152,31 +176,15 @@ pub fn gf_sub(f: &[Int], g: &[Int], p: &Int) -> Gf {
     if k == 0 { gf_strip(h) } else { h }
 }
 
-/// `f` in machine words, if p is small enough for sums of products of
-/// `n` terms to fit an i128.
-fn small(f: &[Int], p: &Int) -> Option<Vec<i64>> {
-    p.as_i64()?;
-    f.iter().map(Int::as_i64).collect()
-}
-
 pub fn gf_mul(f: &[Int], g: &[Int], p: &Int) -> Gf {
     if f.is_empty() || g.is_empty() {
         return vec![];
     }
+    if let Some(h) = in_words([f, g], p, |z, [f, g]| ints(&z.mul(&f, &g))) {
+        return h;
+    }
     let (df, dg) = (f.len() - 1, g.len() - 1);
     let span = |i: usize| i.saturating_sub(dg)..=i.min(df);
-    if let (Some(a), Some(b), Some(q)) = (small(f, p), small(g, p), p.as_i64())
-        && q.unsigned_abs() < 1 << 40
-        && a.iter().chain(&b).all(|c| c.unsigned_abs() < 1 << 40)
-    {
-        let h = (0..=df + dg).map(|i| {
-            let s: i128 = span(i)
-                .map(|j| i128::from(a[j]) * i128::from(b[i - j]))
-                .sum();
-            Int::from(s.rem_euclid(i128::from(q)))
-        });
-        return gf_strip(h.collect());
-    }
     let h = (0..=df + dg).map(|i| {
         let mut s = Int::ZERO;
         for j in span(i) {
@@ -213,30 +221,13 @@ pub fn gf_div(f: &[Int], g: &[Int], p: &Int) -> (Gf, Gf) {
     if f.len() < g.len() {
         return (vec![], f.to_vec());
     }
+    let words = in_words([f, g], p, |z, [f, g]| z.div(&f, &g));
+    if let Some((q, r)) = words {
+        return (ints(&q), ints(&r));
+    }
     let inv = zz_invert(&g[0], p);
     let (df, dg) = (f.len() - 1, g.len() - 1);
     let dq = df - dg;
-    if let (Some(mut h), Some(b), Some(q), Some(inv)) =
-        (small(f, p), small(g, p), p.as_i64(), inv.as_i64())
-        && q.unsigned_abs() < 1 << 40
-        && h.iter().chain(&b).all(|c| c.unsigned_abs() < 1 << 40)
-    {
-        let q = i128::from(q);
-        for i in 0..=df {
-            let mut c = i128::from(h[i]);
-            for j in dg.saturating_sub(i)..(df - i + 1).min(dg) {
-                c -= i128::from(h[i + j - dg]) * i128::from(b[dg - j]);
-            }
-            c = c.rem_euclid(q);
-            if i <= dq {
-                c = c * i128::from(inv) % q;
-            }
-            h[i] = c as i64;
-        }
-        let mut h: Gf = h.into_iter().map(Int::from).collect();
-        let r = h.split_off(dq + 1);
-        return (h, gf_strip(r));
-    }
     let mut h = f.to_vec();
     for i in 0..=df {
         let mut c = h[i].clone();
@@ -304,6 +295,12 @@ pub fn gf_pow(f: &[Int], n: i64, p: &Int) -> Gf {
 
 /// `gf_pow_mod(f, n, g, p, K)`: `f**n` modulo g.
 pub fn gf_pow_mod(f: &[Int], n: &Int, g: &[Int], p: &Int) -> Gf {
+    if !g.is_empty()
+        && !n.is_negative()
+        && let Some(h) = in_words([f, g], p, |z, [f, g]| ints(&z.pow_mod(&f, n, &g)))
+    {
+        return h;
+    }
     if n.is_zero() {
         return one();
     }
@@ -374,6 +371,9 @@ fn gf_pow_pnm1d2(f: &[Int], n: i64, g: &[Int], b: &[Gf], p: &Int) -> Gf {
 }
 
 pub fn gf_gcd(f: &[Int], g: &[Int], p: &Int) -> Gf {
+    if let Some(h) = in_words([f, g], p, |z, [f, g]| ints(&z.gcd(&f, &g))) {
+        return h;
+    }
     let (mut f, mut g) = (f.to_vec(), g.to_vec());
     while !g.is_empty() {
         let r = gf_rem(&f, &g, p);
@@ -403,6 +403,15 @@ pub fn gf_cofactors(f: &[Int], g: &[Int], p: &Int) -> (Gf, Gf, Gf) {
 pub fn gf_gcdex(f: &[Int], g: &[Int], p: &Int) -> (Gf, Gf, Gf) {
     if f.is_empty() && g.is_empty() {
         return (one(), vec![], vec![]);
+    }
+    if !f.is_empty()
+        && !g.is_empty()
+        && let Some(h) = in_words([f, g], p, |z, [f, g]| {
+            let (s, t, h) = z.gcdex(&f, &g);
+            (ints(&s), ints(&t), ints(&h))
+        })
+    {
+        return h;
     }
     let ((p0, mut r0), (p1, mut r1)) = (gf_monic(f, p), gf_monic(g, p));
     if f.is_empty() {
@@ -588,6 +597,9 @@ pub fn gf_irreducible_p(f: &[Int], p: &Int) -> bool {
 }
 
 pub fn gf_sqf_p(f: &[Int], p: &Int) -> bool {
+    if let Some(h) = in_words([f], p, |z, [f]| z.sqf_p(&f)) {
+        return h;
+    }
     let f = gf_monic(f, p).1;
     f.is_empty() || is_one(&gf_gcd(&f, &gf_diff(&f, p), p))
 }
@@ -603,6 +615,9 @@ pub fn gf_sqf_list(f: &[Int], p: &Int, all: bool) -> (Int, GfFactors) {
     let mut factors = vec![];
     if gf_degree(&f) < 1 {
         return (lc, factors);
+    }
+    if !all && let Some(found) = in_words([&f], p, |z, [f]| lists(z.sqf_list(&f))) {
+        return (lc, found);
     }
     let mut n = 1;
     loop {
@@ -730,6 +745,11 @@ pub fn gf_berlekamp(f: &[Int], p: &Int) -> Vec<Gf> {
 }
 
 pub fn gf_ddf_zassenhaus(f: &[Int], p: &Int) -> GfFactors {
+    if !f.is_empty()
+        && let Some(h) = in_words([f], p, |z, [f]| lists(z.ddf_zassenhaus(&f)))
+    {
+        return h;
+    }
     let (mut i, mut g, mut f) = (1, x(), f.to_vec());
     let mut factors = vec![];
     let mut b = gf_frobenius_monomial_base(&f, p);
@@ -752,6 +772,17 @@ pub fn gf_ddf_zassenhaus(f: &[Int], p: &Int) -> GfFactors {
 }
 
 pub fn gf_edf_zassenhaus(f: &[Int], n: i64, p: &Int) -> Vec<Gf> {
+    if n > 0
+        && !f.is_empty()
+        && let Some(h) = in_words([f], p, |z, [f]| {
+            z.edf_zassenhaus(&f, n, None)
+                .iter()
+                .map(|f| ints(f))
+                .collect()
+        })
+    {
+        return h;
+    }
     let mut factors = vec![f.to_vec()];
     if gf_degree(f) <= n {
         return factors;
@@ -864,6 +895,13 @@ pub fn gf_edf_shoup(f: &[Int], n: i64, p: &Int) -> Vec<Gf> {
 }
 
 pub fn gf_zassenhaus(f: &[Int], p: &Int) -> Vec<Gf> {
+    if !f.is_empty()
+        && let Some(h) = in_words([f], p, |z, [f]| {
+            z.zassenhaus(&f).iter().map(|f| ints(f)).collect()
+        })
+    {
+        return h;
+    }
     let parts = gf_ddf_zassenhaus(f, p);
     let split = |(f, n): &(Gf, i64)| gf_edf_zassenhaus(f, *n, p);
     sorted(parts.iter().flat_map(split).collect())
@@ -911,4 +949,74 @@ pub fn gf_factor(f: &[Int], p: &Int) -> (Int, GfFactors) {
 
 pub fn gf_value(f: &[Int], a: &Int) -> Int {
     f.iter().fold(Int::ZERO, |r, c| r * a + c)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::fmt::Debug;
+
+    use super::*;
+    use crate::kernels::tests::Dice;
+
+    thread_local! {
+        /// Whether to go without machine words.
+        pub static PLAIN: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// The same result and the same random numbers with and without words.
+    fn both<T: PartialEq + Debug>(seed: u64, f: impl Fn() -> T) {
+        let run = |plain: bool| {
+            PLAIN.set(plain);
+            with_nt(|nt| nt.rng.seed(&int(seed as i64)));
+            let out = f();
+            PLAIN.set(false);
+            (out, with_nt(|nt| nt.rng.random()))
+        };
+        assert_eq!(run(false), run(true));
+    }
+
+    #[test]
+    fn words_agree_with_integers() {
+        let mut dice = Dice(0x0dd_ba11_c0de_f00d);
+        let primes = [
+            2,
+            3,
+            5,
+            7,
+            11,
+            101,
+            1009,
+            65_537,
+            2_147_483_647,
+            4_294_967_311,
+        ];
+        let large = [(1 << 45) - 55, (1 << 54) - 33];
+        for round in 0..3000u64 {
+            let p = match dice.below(12) {
+                i if i < 10 => primes[i],
+                i => large[i - 10],
+            };
+            let p = &int(p);
+            let mut one = |n: usize| -> Gf {
+                let n = 1 + dice.below(n);
+                gf_trunc(&(0..n).map(|_| dice.int(64)).collect::<Vec<_>>(), p)
+            };
+            let n = [4, 9, 40][round as usize % 3];
+            let (f, g, h) = (one(n), one(n), one(n));
+            both(round, || gf_mul(&f, &g, p));
+            both(round, || gf_gcd(&gf_mul(&f, &h, p), &gf_mul(&g, &h, p), p));
+            both(round, || gf_gcdex(&f, &g, p));
+            both(round, || gf_sqf_p(&f, p));
+            if !g.is_empty() {
+                both(round, || gf_div(&f, &g, p));
+                both(round, || gf_pow_mod(&f, &int(round as i64), &g, p));
+            }
+            if n < 40 && f.len() > 1 {
+                let (_, f) = gf_monic(&gf_mul(&f, &gf_mul(&h, &h, p), p), p);
+                both(round, || gf_sqf_list(&f, p, false));
+                both(round, || gf_factor(&f, p));
+            }
+        }
+    }
 }

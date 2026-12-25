@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::matrices::{Entries, sparse_rref_den};
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -564,6 +565,12 @@ impl Sdm {
     }
 
     pub fn charpoly(&self) -> Vec<El> {
+        if self.shape.0 == self.shape.1
+            && self.domain.is_zz()
+            && let Some(f) = rsympy_poly::matrices::charpoly(&self.to_list(), &self.domain)
+        {
+            return f;
+        }
         let n = self.shape.0;
         let mut out = vec![self.domain.zero(); n + 1];
         for (i, e) in berk(&self.map, n, &self.domain).iter() {
@@ -904,6 +911,34 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
 
 /// `sdm_rref_den(A, K)`: fraction-free; `(A_rref, denom, pivots)`.
 pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
+    if k.is_zz() && a.len() >= 5 {
+        let order = in_order(a);
+        let rows: Vec<Entries> = order
+            .iter()
+            .map(|r| r.iter().map(|(j, e)| (*j, e.clone())).collect())
+            .collect();
+        let cols = 1 + rows.iter().flatten().map(|(j, _)| *j).max().unwrap_or(0);
+        let rows: Vec<&Entries> = rows.iter().collect();
+        if let Some((rows, den, pivots)) = sparse_rref_den(&rows, cols) {
+            let rows = rows.into_iter().zip(&pivots).map(|(row, j)| {
+                let mut row: Row = row.into_iter().collect();
+                row.insert(*j, den.clone());
+                row
+            });
+            return (enumerate(rows.collect()), den.clone(), pivots);
+        }
+    }
+    rref_den_plain(a, k)
+}
+
+/// The rows by their first columns.
+fn in_order(a: &Map) -> Vec<&Row> {
+    let mut order: Vec<&Row> = sorted_keys(a).iter().map(|i| &a[i]).collect();
+    order.sort_by_key(|r| first(r));
+    order
+}
+
+fn rref_den_plain(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
     if a.is_empty() {
         return (Map::new(), k.one(), vec![]);
     }
@@ -919,9 +954,7 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
     let mut rows: Vec<Row> = vec![];
     let mut denom: Option<El> = None;
     let mut divisor: Option<El> = None;
-    let mut order: Vec<Row> = sorted_keys(a).iter().map(|i| a[i].clone()).collect();
-    order.sort_by_key(first);
-    for ai in order {
+    for ai in in_order(a) {
         let mut ai: Row = ai
             .iter()
             .filter(|(j, _)| !reduced.contains_key(j))
@@ -1223,5 +1256,48 @@ mod tests {
             }
         }
         assert!(fast > 300);
+    }
+
+    /// The modular echelon form has the rows, the denominator and the order
+    /// of the entries of SymPy's loop.
+    #[test]
+    fn rref_den_modulo_primes() {
+        let mut s = 0x1234_5678_9abc_def1u64;
+        let mut dice = |n: u64| {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s % n
+        };
+        for round in 0..400 {
+            let (m, n) = (5 + dice(5) as usize, 5 + dice(8) as usize);
+            let size = [3, 50, 1 << 40][round % 3];
+            let mut a = Map::new();
+            for i in 0..m {
+                let mut row = Row::new();
+                for _ in 0..n {
+                    let c = Int::from(dice(size) as i64 - size as i64 / 2);
+                    if !c.is_zero() && dice(3) > 0 {
+                        row.insert(dice(n as u64) as usize, El::Int(c));
+                    }
+                }
+                if i > 2 && dice(4) == 0 {
+                    row = a[&dice(i as u64 - 1).try_into().expect("small")].clone();
+                }
+                if row.is_empty() {
+                    row.insert(0, El::Int(Int::ONE));
+                }
+                a.insert(i, row);
+            }
+            let list = |(m, d, p): (Map, El, Vec<usize>)| {
+                let row = |(i, r): (&usize, &Row)| {
+                    let items = r.iter().map(|(j, e)| (*j, e.clone()));
+                    (*i, items.collect::<Vec<_>>())
+                };
+                (m.iter().map(row).collect::<Vec<_>>(), d, p)
+            };
+            let (got, want) = (rref_den(&a, &Dom::ZZ), rref_den_plain(&a, &Dom::ZZ));
+            assert_eq!(list(got), list(want), "{a:?}");
+        }
     }
 }

@@ -32,6 +32,11 @@ def prepare(w):
     def read(text):
         return sp.sympify(text, locals=dict(symbols))
 
+    if op == "python":
+        names = {}
+        exec("from sympy import *\n" + "\n".join(w["setup"]), names)
+        code = compile(w["code"], w["name"], "eval")
+        return (lambda: eval(code, names)), (lambda r: [str(r)]), 1
     x, y = sp.Symbol("x"), sp.Symbol("y")
     texts = w.get("args", [])
     n = w.get("n")

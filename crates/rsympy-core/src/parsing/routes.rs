@@ -372,6 +372,22 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 function
             } else if e.target == "sympy.core.function.UndefinedFunction" {
                 matches!(o, Obj::UndefFunction(_))
+            } else if let Some(base) = match e.target {
+                "sympy.core.kind.KindMeta" => Some("sympy.core.kind.Kind"),
+                "sympy.polys.polyoptions.OptionType" => Some("sympy.polys.polyoptions.Option"),
+                "sympy.assumptions.assume.PredicateMeta" => {
+                    Some("sympy.assumptions.assume.Predicate")
+                }
+                // (with_metaclass(ExpMeta) of exp alone)
+                "sympy.functions.elementary.exponential.ExpMeta" => {
+                    Some("sympy.functions.elementary.exponential.exp")
+                }
+                _ => None,
+            } {
+                let Obj::Entry(f) = o else { return false };
+                f.target == base
+                    || class_mro(f.target).is_some_and(|m| m.contains(&base))
+                    || super::members::inherits(f.target, base)
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
             } else {
@@ -395,6 +411,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         o if e.target == super::core::mpiv::CLASS => super::core::mpiv::text(o).is_some(),
+        Obj::Py(p) if let Some(v) = super::members::derives(p.class(), e.target) => v,
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
@@ -442,6 +459,8 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                 },
             }
         }
+        // (a class that runs from SymPy's source)
+        (_, Obj::Run(_)) | (Obj::Run(_), _) => super::pyrun::issubclass(cls, class),
         _ => not_ported("issubclass with these arguments"),
     }
 }
@@ -1528,6 +1547,10 @@ pub(super) fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
     // bit_scan1(x, n=0): abs(x >> n)
     let scan = |x: &Int, n: u64| nt::bit_scan1(&(x >> n)).map(|i| i + n);
     Ok(match (name, v.as_slice()) {
+        ("factorial", [x]) if x.as_u64().is_some_and(|n| n < 100_000) => {
+            let n = x.as_u64().expect("checked") as usize;
+            int(crate::combinatorics::perm::factorial(n))
+        }
         ("bit_scan1" | "bit_scan0", [x, rest @ ..]) if rest.len() < 2 => {
             let n = match rest.first().map_or(Some(0), Int::as_u64) {
                 Some(n) if n < 1 << 20 => n,
@@ -1812,11 +1835,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
             }
             Obj::Py(p)
-                if ["sympy.polys.", "sympy.external.", super::core::mpiv::CLASS]
+                if ["sympy.", super::core::mpiv::CLASS]
                     .iter()
                     .any(|m| p.class().starts_with(m)) =>
             {
                 super::dispatch::object(p.class(), true)
+            }
+            Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
+                super::dispatch::object("builtins.function", true)
             }
             o @ (Obj::Int(_)
             | Obj::Bool(_)
@@ -1825,7 +1851,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::List(_)
             | Obj::Tuple(_)
             | Obj::Dict(_)
-            | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            | Obj::Set(_)
+            | Obj::FrozenSet(_)) => {
+                super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
+            }
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             // (a class of its own for each modulus)

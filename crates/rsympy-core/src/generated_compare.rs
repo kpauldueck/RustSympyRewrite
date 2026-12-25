@@ -4898,53 +4898,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // Token
+    // CodegenAST
     CompareInfo {
         class_key: (5, 0, 557),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // BreakToken
-    CompareInfo {
-        class_key: (5, 0, 560),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // ContinueToken
-    CompareInfo {
-        class_key: (5, 0, 561),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // NoneToken
-    CompareInfo {
-        class_key: (5, 0, 562),
-        sort_key: 108,
-        hashable_content: 563,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Assignment
-    CompareInfo {
-        class_key: (5, 0, 564),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -4953,7 +4909,51 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // AddAugmentedAssignment
+    // Token
+    CompareInfo {
+        class_key: (5, 0, 558),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // BreakToken
+    CompareInfo {
+        class_key: (5, 0, 561),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // ContinueToken
+    CompareInfo {
+        class_key: (5, 0, 562),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // NoneToken
+    CompareInfo {
+        class_key: (5, 0, 563),
+        sort_key: 108,
+        hashable_content: 564,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Assignment
     CompareInfo {
         class_key: (5, 0, 565),
         sort_key: 108,
@@ -4964,7 +4964,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // SubAugmentedAssignment
+    // AddAugmentedAssignment
     CompareInfo {
         class_key: (5, 0, 566),
         sort_key: 108,
@@ -4975,7 +4975,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MulAugmentedAssignment
+    // SubAugmentedAssignment
     CompareInfo {
         class_key: (5, 0, 567),
         sort_key: 108,
@@ -4986,7 +4986,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // DivAugmentedAssignment
+    // MulAugmentedAssignment
     CompareInfo {
         class_key: (5, 0, 568),
         sort_key: 108,
@@ -4997,7 +4997,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ModAugmentedAssignment
+    // DivAugmentedAssignment
     CompareInfo {
         class_key: (5, 0, 569),
         sort_key: 108,
@@ -5008,7 +5008,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CodeBlock
+    // ModAugmentedAssignment
     CompareInfo {
         class_key: (5, 0, 570),
         sort_key: 108,
@@ -5017,341 +5017,352 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 571,
+        str_print: 123,
     },
-    // ForLoop
+    // CodeBlock
     CompareInfo {
-        class_key: (5, 0, 572),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // StringToken
-    CompareInfo {
-        class_key: (2, 0, 573),
-        sort_key: 18,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 5,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 574,
-    },
-    // QuotedString
-    CompareInfo {
-        class_key: (2, 0, 575),
-        sort_key: 18,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 5,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 574,
-    },
-    // Comment
-    CompareInfo {
-        class_key: (2, 0, 576),
-        sort_key: 18,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 5,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 574,
-    },
-    // NodeToken
-    CompareInfo {
-        class_key: (5, 0, 577),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // TypeToken
-    CompareInfo {
-        class_key: (5, 0, 578),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // IntBaseType
-    CompareInfo {
-        class_key: (5, 0, 580),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // SizedIntType
-    CompareInfo {
-        class_key: (5, 0, 581),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // SignedIntType
-    CompareInfo {
-        class_key: (5, 0, 582),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // UnsignedIntType
-    CompareInfo {
-        class_key: (5, 0, 583),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // FloatBaseType
-    CompareInfo {
-        class_key: (5, 0, 584),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // FloatType
-    CompareInfo {
-        class_key: (5, 0, 585),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // ComplexBaseType
-    CompareInfo {
-        class_key: (5, 0, 586),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // ComplexType
-    CompareInfo {
-        class_key: (5, 0, 587),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 579,
-    },
-    // Attribute
-    CompareInfo {
-        class_key: (5, 0, 588),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 589,
-    },
-    // Variable
-    CompareInfo {
-        class_key: (5, 0, 590),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Pointer
-    CompareInfo {
-        class_key: (5, 0, 591),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Element
-    CompareInfo {
-        class_key: (5, 0, 592),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Declaration
-    CompareInfo {
-        class_key: (5, 0, 593),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // While
-    CompareInfo {
-        class_key: (5, 0, 594),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Scope
-    CompareInfo {
-        class_key: (5, 0, 595),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // StreamToken
-    CompareInfo {
-        class_key: (5, 0, 596),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // PrintToken
-    CompareInfo {
-        class_key: (5, 0, 597),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // FunctionPrototype
-    CompareInfo {
-        class_key: (5, 0, 598),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // FunctionDefinition
-    CompareInfo {
-        class_key: (5, 0, 599),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Return
-    CompareInfo {
-        class_key: (5, 0, 600),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // FunctionCall
-    CompareInfo {
-        class_key: (5, 0, 601),
-        sort_key: 48,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 559,
-    },
-    // Raise
-    CompareInfo {
-        class_key: (5, 0, 602),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // RuntimeErrorToken
-    CompareInfo {
-        class_key: (5, 0, 603),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // CodegenList
-    CompareInfo {
-        class_key: (5, 0, 604),
+        class_key: (5, 0, 571),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 605,
+        str_print: 572,
+    },
+    // ForLoop
+    CompareInfo {
+        class_key: (5, 0, 573),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // StringToken
+    CompareInfo {
+        class_key: (2, 0, 574),
+        sort_key: 18,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 5,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 575,
+    },
+    // QuotedString
+    CompareInfo {
+        class_key: (2, 0, 576),
+        sort_key: 18,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 5,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 575,
+    },
+    // Comment
+    CompareInfo {
+        class_key: (2, 0, 577),
+        sort_key: 18,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 5,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 575,
+    },
+    // NodeToken
+    CompareInfo {
+        class_key: (5, 0, 578),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // TypeToken
+    CompareInfo {
+        class_key: (5, 0, 579),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // IntBaseType
+    CompareInfo {
+        class_key: (5, 0, 581),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // SizedIntType
+    CompareInfo {
+        class_key: (5, 0, 582),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // SignedIntType
+    CompareInfo {
+        class_key: (5, 0, 583),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // UnsignedIntType
+    CompareInfo {
+        class_key: (5, 0, 584),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // FloatBaseType
+    CompareInfo {
+        class_key: (5, 0, 585),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // FloatType
+    CompareInfo {
+        class_key: (5, 0, 586),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // ComplexBaseType
+    CompareInfo {
+        class_key: (5, 0, 587),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // ComplexType
+    CompareInfo {
+        class_key: (5, 0, 588),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 580,
+    },
+    // Attribute
+    CompareInfo {
+        class_key: (5, 0, 589),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 590,
+    },
+    // Variable
+    CompareInfo {
+        class_key: (5, 0, 591),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Pointer
+    CompareInfo {
+        class_key: (5, 0, 592),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Element
+    CompareInfo {
+        class_key: (5, 0, 593),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Declaration
+    CompareInfo {
+        class_key: (5, 0, 594),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // While
+    CompareInfo {
+        class_key: (5, 0, 595),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Scope
+    CompareInfo {
+        class_key: (5, 0, 596),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // StreamToken
+    CompareInfo {
+        class_key: (5, 0, 597),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // PrintToken
+    CompareInfo {
+        class_key: (5, 0, 598),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // FunctionPrototype
+    CompareInfo {
+        class_key: (5, 0, 599),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // FunctionDefinition
+    CompareInfo {
+        class_key: (5, 0, 600),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Return
+    CompareInfo {
+        class_key: (5, 0, 601),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // FunctionCall
+    CompareInfo {
+        class_key: (5, 0, 602),
+        sort_key: 48,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 560,
+    },
+    // Raise
+    CompareInfo {
+        class_key: (5, 0, 603),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // RuntimeErrorToken
+    CompareInfo {
+        class_key: (5, 0, 604),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // CodegenList
+    CompareInfo {
+        class_key: (5, 0, 605),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 606,
     },
     // CommaOperator
     CompareInfo {
-        class_key: (5, 0, 606),
+        class_key: (5, 0, 607),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -5362,38 +5373,27 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Label
     CompareInfo {
-        class_key: (5, 0, 607),
+        class_key: (5, 0, 608),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // CGoto
     CompareInfo {
-        class_key: (5, 0, 608),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // PreDecrement
-    CompareInfo {
         class_key: (5, 0, 609),
         sort_key: 108,
-        hashable_content: 109,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 560,
     },
-    // PostDecrement
+    // PreDecrement
     CompareInfo {
         class_key: (5, 0, 610),
         sort_key: 108,
@@ -5404,7 +5404,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // PreIncrement
+    // PostDecrement
     CompareInfo {
         class_key: (5, 0, 611),
         sort_key: 108,
@@ -5415,7 +5415,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // PostIncrement
+    // PreIncrement
     CompareInfo {
         class_key: (5, 0, 612),
         sort_key: 108,
@@ -5426,183 +5426,183 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CStruct
+    // PostIncrement
     CompareInfo {
         class_key: (5, 0, 613),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // CUnion
-    CompareInfo {
-        class_key: (5, 0, 614),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // UsingAlias
-    CompareInfo {
-        class_key: (5, 0, 615),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Program
-    CompareInfo {
-        class_key: (5, 0, 616),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // UseRename
-    CompareInfo {
-        class_key: (5, 0, 617),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // UseModule
-    CompareInfo {
-        class_key: (5, 0, 618),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Module
-    CompareInfo {
-        class_key: (5, 0, 619),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Subroutine
-    CompareInfo {
-        class_key: (5, 0, 620),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // SubroutineCall
-    CompareInfo {
-        class_key: (5, 0, 621),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Do
-    CompareInfo {
-        class_key: (5, 0, 622),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // ArrayConstructor
-    CompareInfo {
-        class_key: (5, 0, 623),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // ImpliedDoLoop
-    CompareInfo {
-        class_key: (5, 0, 624),
-        sort_key: 108,
-        hashable_content: 558,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 559,
-    },
-    // Extent
-    CompareInfo {
-        class_key: (5, 0, 625),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 626,
+        str_print: 123,
+    },
+    // CStruct
+    CompareInfo {
+        class_key: (5, 0, 614),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // CUnion
+    CompareInfo {
+        class_key: (5, 0, 615),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // UsingAlias
+    CompareInfo {
+        class_key: (5, 0, 616),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Program
+    CompareInfo {
+        class_key: (5, 0, 617),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // UseRename
+    CompareInfo {
+        class_key: (5, 0, 618),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // UseModule
+    CompareInfo {
+        class_key: (5, 0, 619),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Module
+    CompareInfo {
+        class_key: (5, 0, 620),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Subroutine
+    CompareInfo {
+        class_key: (5, 0, 621),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // SubroutineCall
+    CompareInfo {
+        class_key: (5, 0, 622),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Do
+    CompareInfo {
+        class_key: (5, 0, 623),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // ArrayConstructor
+    CompareInfo {
+        class_key: (5, 0, 624),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // ImpliedDoLoop
+    CompareInfo {
+        class_key: (5, 0, 625),
+        sort_key: 108,
+        hashable_content: 559,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 560,
+    },
+    // Extent
+    CompareInfo {
+        class_key: (5, 0, 626),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 627,
     },
     // GoTo
     CompareInfo {
-        class_key: (5, 0, 627),
+        class_key: (5, 0, 628),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // FortranReturn
     CompareInfo {
-        class_key: (5, 0, 628),
+        class_key: (5, 0, 629),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // FFunction
-    CompareInfo {
-        class_key: (4, 0, 629),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 59,
-    },
-    // F95Function
     CompareInfo {
         class_key: (4, 0, 630),
         sort_key: 48,
@@ -5613,9 +5613,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // Isign
+    // F95Function
     CompareInfo {
-        class_key: (4, 10000, 631),
+        class_key: (4, 0, 631),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5624,7 +5624,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // Dsign
+    // Isign
     CompareInfo {
         class_key: (4, 10000, 632),
         sort_key: 48,
@@ -5635,7 +5635,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // Cmplx
+    // Dsign
     CompareInfo {
         class_key: (4, 10000, 633),
         sort_key: 48,
@@ -5646,7 +5646,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // FKind
+    // Cmplx
     CompareInfo {
         class_key: (4, 10000, 634),
         sort_key: 48,
@@ -5657,9 +5657,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 59,
     },
-    // FMerge
+    // FKind
     CompareInfo {
         class_key: (4, 10000, 635),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 59,
+    },
+    // FMerge
+    CompareInfo {
+        class_key: (4, 10000, 636),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5703,84 +5714,84 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FSum
     CompareInfo {
-        class_key: (5, 0, 636),
+        class_key: (5, 0, 637),
         sort_key: 48,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 559,
+        str_print: 560,
     },
     // FProduct
     CompareInfo {
-        class_key: (5, 0, 637),
+        class_key: (5, 0, 638),
         sort_key: 48,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 559,
+        str_print: 560,
     },
     // PyList
     CompareInfo {
-        class_key: (5, 0, 604),
+        class_key: (5, 0, 605),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 605,
+        str_print: 606,
     },
     // NumExprEvaluate
     CompareInfo {
-        class_key: (5, 0, 638),
+        class_key: (5, 0, 639),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // MatrixSolve
     CompareInfo {
-        class_key: (5, 0, 639),
+        class_key: (5, 0, 640),
         sort_key: 48,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 559,
+        str_print: 560,
     },
     // Amin
     CompareInfo {
-        class_key: (5, 0, 640),
+        class_key: (5, 0, 641),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // Amax
     CompareInfo {
-        class_key: (5, 0, 641),
+        class_key: (5, 0, 642),
         sort_key: 108,
-        hashable_content: 558,
+        hashable_content: 559,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 559,
+        str_print: 560,
     },
     // AtomicExpr
     CompareInfo {
-        class_key: (2, 0, 642),
+        class_key: (2, 0, 643),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
@@ -5791,7 +5802,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Application
     CompareInfo {
-        class_key: (5, 0, 643),
+        class_key: (5, 0, 644),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -5802,7 +5813,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // DefinedFunction
     CompareInfo {
-        class_key: (4, 0, 644),
+        class_key: (4, 0, 645),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5813,7 +5824,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // NumberSymbol
     CompareInfo {
-        class_key: (2, 0, 645),
+        class_key: (2, 0, 646),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
@@ -5824,7 +5835,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MultiFactorial
     CompareInfo {
-        class_key: (4, 0, 646),
+        class_key: (4, 0, 647),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5835,7 +5846,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Carmichael
     CompareInfo {
-        class_key: (4, 0, 647),
+        class_key: (4, 0, 648),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5846,7 +5857,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BooleanFunction
     CompareInfo {
-        class_key: (5, 0, 648),
+        class_key: (5, 0, 649),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -5857,7 +5868,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BooleanAtom
     CompareInfo {
-        class_key: (5, 0, 649),
+        class_key: (5, 0, 650),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -5868,7 +5879,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CombinatorialFunction
     CompareInfo {
-        class_key: (4, 0, 650),
+        class_key: (4, 0, 651),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5879,7 +5890,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // ExpBase
     CompareInfo {
-        class_key: (4, 0, 651),
+        class_key: (4, 0, 652),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5890,7 +5901,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // HyperbolicFunction
     CompareInfo {
-        class_key: (4, 0, 652),
+        class_key: (4, 0, 653),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5901,7 +5912,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseHyperbolicFunction
     CompareInfo {
-        class_key: (4, 0, 653),
+        class_key: (4, 0, 654),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5912,7 +5923,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TrigonometricFunction
     CompareInfo {
-        class_key: (4, 0, 654),
+        class_key: (4, 0, 655),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5923,7 +5934,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseTrigonometricFunction
     CompareInfo {
-        class_key: (4, 0, 655),
+        class_key: (4, 0, 656),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5934,7 +5945,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // AiryBase
     CompareInfo {
-        class_key: (4, 0, 656),
+        class_key: (4, 0, 657),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5945,7 +5956,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BesselBase
     CompareInfo {
-        class_key: (4, 10000, 657),
+        class_key: (4, 10000, 658),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5956,7 +5967,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SphericalBesselBase
     CompareInfo {
-        class_key: (4, 10000, 658),
+        class_key: (4, 10000, 659),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5967,7 +5978,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SphericalHankelBase
     CompareInfo {
-        class_key: (4, 10000, 659),
+        class_key: (4, 10000, 660),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5978,7 +5989,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FresnelIntegral
     CompareInfo {
-        class_key: (4, 10000, 660),
+        class_key: (4, 10000, 661),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -5989,7 +6000,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // HyperRep
     CompareInfo {
-        class_key: (4, 0, 661),
+        class_key: (4, 0, 662),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6000,7 +6011,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TupleParametersBase
     CompareInfo {
-        class_key: (4, 0, 662),
+        class_key: (4, 0, 663),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6011,7 +6022,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MathieuBase
     CompareInfo {
-        class_key: (4, 0, 663),
+        class_key: (4, 0, 664),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6022,7 +6033,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // OrthogonalPolynomial
     CompareInfo {
-        class_key: (4, 0, 664),
+        class_key: (4, 0, 665),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6033,42 +6044,42 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Manifold
     CompareInfo {
-        class_key: (5, 0, 665),
+        class_key: (5, 0, 666),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 666,
+        str_print: 667,
     },
     // Patch
     CompareInfo {
-        class_key: (5, 0, 667),
+        class_key: (5, 0, 668),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 668,
+        str_print: 669,
     },
     // CoordSystem
     CompareInfo {
-        class_key: (5, 0, 669),
+        class_key: (5, 0, 670),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 670,
+        str_print: 671,
     },
     // CoordinateSymbol
     CompareInfo {
-        class_key: (2, 0, 671),
+        class_key: (2, 0, 672),
         sort_key: 35,
-        hashable_content: 672,
+        hashable_content: 673,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
@@ -6077,7 +6088,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // DiffgeomPoint
     CompareInfo {
-        class_key: (5, 0, 673),
+        class_key: (5, 0, 674),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6088,29 +6099,29 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BaseScalarField
     CompareInfo {
-        class_key: (5, 0, 674),
+        class_key: (5, 0, 675),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 675,
+        str_print: 676,
     },
     // BaseVectorField
     CompareInfo {
-        class_key: (5, 0, 676),
+        class_key: (5, 0, 677),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 677,
+        str_print: 678,
     },
     // DiffgeomCommutator
     CompareInfo {
-        class_key: (5, 0, 678),
+        class_key: (5, 0, 679),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6121,14 +6132,14 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Differential
     CompareInfo {
-        class_key: (5, 0, 679),
+        class_key: (5, 0, 680),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 680,
+        str_print: 681,
     },
     // DiffgeomTensorProduct
     CompareInfo {
@@ -6143,7 +6154,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // WedgeProduct
     CompareInfo {
-        class_key: (5, 0, 681),
+        class_key: (5, 0, 682),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6154,7 +6165,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // LieDerivative
     CompareInfo {
-        class_key: (5, 0, 682),
+        class_key: (5, 0, 683),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6165,7 +6176,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BaseCovarDerivativeOp
     CompareInfo {
-        class_key: (5, 0, 683),
+        class_key: (5, 0, 684),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6176,7 +6187,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CovarDerivativeOp
     CompareInfo {
-        class_key: (5, 0, 684),
+        class_key: (5, 0, 685),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6187,7 +6198,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // GeometryEntity
     CompareInfo {
-        class_key: (5, 0, 685),
+        class_key: (5, 0, 686),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6198,7 +6209,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Curve
     CompareInfo {
-        class_key: (5, 0, 686),
+        class_key: (5, 0, 687),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6209,7 +6220,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Ellipse
     CompareInfo {
-        class_key: (5, 0, 687),
+        class_key: (5, 0, 688),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6220,7 +6231,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Circle
     CompareInfo {
-        class_key: (5, 0, 688),
+        class_key: (5, 0, 689),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6231,7 +6242,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Line
     CompareInfo {
-        class_key: (5, 0, 689),
+        class_key: (5, 0, 690),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6242,7 +6253,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Ray
     CompareInfo {
-        class_key: (5, 0, 690),
+        class_key: (5, 0, 691),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6253,7 +6264,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Segment
     CompareInfo {
-        class_key: (5, 0, 691),
+        class_key: (5, 0, 692),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6264,7 +6275,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Line2D
     CompareInfo {
-        class_key: (5, 0, 692),
+        class_key: (5, 0, 693),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6275,7 +6286,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Ray2D
     CompareInfo {
-        class_key: (5, 0, 693),
+        class_key: (5, 0, 694),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6286,7 +6297,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Segment2D
     CompareInfo {
-        class_key: (5, 0, 694),
+        class_key: (5, 0, 695),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6297,7 +6308,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Line3D
     CompareInfo {
-        class_key: (5, 0, 695),
+        class_key: (5, 0, 696),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6308,7 +6319,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Ray3D
     CompareInfo {
-        class_key: (5, 0, 696),
+        class_key: (5, 0, 697),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6319,7 +6330,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Segment3D
     CompareInfo {
-        class_key: (5, 0, 697),
+        class_key: (5, 0, 698),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6330,7 +6341,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Parabola
     CompareInfo {
-        class_key: (5, 0, 698),
+        class_key: (5, 0, 699),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6341,7 +6352,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Plane
     CompareInfo {
-        class_key: (5, 0, 699),
+        class_key: (5, 0, 700),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6352,7 +6363,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Point
     CompareInfo {
-        class_key: (5, 0, 673),
+        class_key: (5, 0, 674),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6363,7 +6374,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Point2D
     CompareInfo {
-        class_key: (5, 0, 700),
+        class_key: (5, 0, 701),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6374,7 +6385,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Point3D
     CompareInfo {
-        class_key: (5, 0, 701),
+        class_key: (5, 0, 702),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6385,9 +6396,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Polygon
     CompareInfo {
-        class_key: (5, 0, 702),
+        class_key: (5, 0, 703),
         sort_key: 108,
-        hashable_content: 703,
+        hashable_content: 704,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
@@ -6396,9 +6407,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // RegularPolygon
     CompareInfo {
-        class_key: (5, 0, 704),
+        class_key: (5, 0, 705),
         sort_key: 108,
-        hashable_content: 703,
+        hashable_content: 704,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
@@ -6407,9 +6418,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Triangle
     CompareInfo {
-        class_key: (5, 0, 705),
+        class_key: (5, 0, 706),
         sort_key: 108,
-        hashable_content: 703,
+        hashable_content: 704,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
@@ -6418,9 +6429,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // HyperFunction
     CompareInfo {
-        class_key: (5, 0, 706),
+        class_key: (5, 0, 707),
         sort_key: 48,
-        hashable_content: 707,
+        hashable_content: 708,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
@@ -6429,9 +6440,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // GFunction
     CompareInfo {
-        class_key: (5, 0, 708),
+        class_key: (5, 0, 709),
         sort_key: 48,
-        hashable_content: 709,
+        hashable_content: 710,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
@@ -6440,7 +6451,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Rf
     CompareInfo {
-        class_key: (4, 10000, 710),
+        class_key: (4, 10000, 711),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6451,7 +6462,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // LaplaceTransform
     CompareInfo {
-        class_key: (4, 0, 711),
+        class_key: (4, 0, 712),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6462,7 +6473,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseLaplaceTransform
     CompareInfo {
-        class_key: (4, 0, 712),
+        class_key: (4, 0, 713),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6473,7 +6484,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MellinTransform
     CompareInfo {
-        class_key: (4, 0, 713),
+        class_key: (4, 0, 714),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6484,7 +6495,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseMellinTransform
     CompareInfo {
-        class_key: (4, 0, 714),
+        class_key: (4, 0, 715),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6495,7 +6506,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FourierTransform
     CompareInfo {
-        class_key: (4, 0, 715),
+        class_key: (4, 0, 716),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6506,7 +6517,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseFourierTransform
     CompareInfo {
-        class_key: (4, 0, 716),
+        class_key: (4, 0, 717),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6517,7 +6528,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SineTransform
     CompareInfo {
-        class_key: (4, 0, 717),
+        class_key: (4, 0, 718),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6528,7 +6539,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseSineTransform
     CompareInfo {
-        class_key: (4, 0, 718),
+        class_key: (4, 0, 719),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6539,7 +6550,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CosineTransform
     CompareInfo {
-        class_key: (4, 0, 719),
+        class_key: (4, 0, 720),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6550,7 +6561,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseCosineTransform
     CompareInfo {
-        class_key: (4, 0, 720),
+        class_key: (4, 0, 721),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6561,7 +6572,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // HankelTransform
     CompareInfo {
-        class_key: (4, 0, 721),
+        class_key: (4, 0, 722),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6572,7 +6583,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InverseHankelTransform
     CompareInfo {
-        class_key: (4, 0, 722),
+        class_key: (4, 0, 723),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6583,7 +6594,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // NonElementaryIntegral
     CompareInfo {
-        class_key: (5, 0, 723),
+        class_key: (5, 0, 724),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6592,9 +6603,42 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 119,
     },
+    // ExprWithLimits
+    CompareInfo {
+        class_key: (5, 0, 725),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // AddWithLimits
+    CompareInfo {
+        class_key: (5, 0, 726),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // ExprWithIntLimits
+    CompareInfo {
+        class_key: (5, 0, 727),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
     // IndexedIntegral
     CompareInfo {
-        class_key: (5, 0, 724),
+        class_key: (5, 0, 728),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6605,7 +6649,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CharacteristicCurveFunction
     CompareInfo {
-        class_key: (4, 10000, 725),
+        class_key: (4, 10000, 729),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6616,7 +6660,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FiberForceLengthActiveDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 726),
+        class_key: (4, 10000, 730),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6627,7 +6671,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FiberForceLengthPassiveDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 727),
+        class_key: (4, 10000, 731),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6638,7 +6682,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FiberForceLengthPassiveInverseDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 728),
+        class_key: (4, 10000, 732),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6649,7 +6693,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FiberForceVelocityDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 729),
+        class_key: (4, 10000, 733),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6660,7 +6704,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // FiberForceVelocityInverseDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 730),
+        class_key: (4, 10000, 734),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6671,7 +6715,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TendonForceLengthDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 731),
+        class_key: (4, 10000, 735),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6682,7 +6726,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TendonForceLengthInverseDeGroote2016
     CompareInfo {
-        class_key: (4, 10000, 732),
+        class_key: (4, 10000, 736),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6693,7 +6737,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Feedback
     CompareInfo {
-        class_key: (5, 0, 733),
+        class_key: (5, 0, 737),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6704,7 +6748,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // LinearTimeInvariant
     CompareInfo {
-        class_key: (5, 0, 734),
+        class_key: (5, 0, 738),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6715,7 +6759,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MIMOFeedback
     CompareInfo {
-        class_key: (5, 0, 735),
+        class_key: (5, 0, 739),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6726,7 +6770,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MIMOLinearTimeInvariant
     CompareInfo {
-        class_key: (5, 0, 736),
+        class_key: (5, 0, 740),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6737,7 +6781,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MIMOParallel
     CompareInfo {
-        class_key: (5, 0, 737),
+        class_key: (5, 0, 741),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6748,7 +6792,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MIMOSeries
     CompareInfo {
-        class_key: (5, 0, 738),
+        class_key: (5, 0, 742),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6759,7 +6803,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // PIDController
     CompareInfo {
-        class_key: (5, 0, 739),
+        class_key: (5, 0, 743),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6770,7 +6814,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Parallel
     CompareInfo {
-        class_key: (5, 0, 740),
+        class_key: (5, 0, 744),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6781,7 +6825,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SISOLinearTimeInvariant
     CompareInfo {
-        class_key: (5, 0, 741),
+        class_key: (5, 0, 745),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6792,7 +6836,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Series
     CompareInfo {
-        class_key: (5, 0, 742),
+        class_key: (5, 0, 746),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6803,7 +6847,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // StateSpace
     CompareInfo {
-        class_key: (5, 0, 743),
+        class_key: (5, 0, 747),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6814,7 +6858,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TransferFunction
     CompareInfo {
-        class_key: (5, 0, 744),
+        class_key: (5, 0, 748),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6825,7 +6869,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TransferFunctionMatrix
     CompareInfo {
-        class_key: (5, 0, 745),
+        class_key: (5, 0, 749),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6836,7 +6880,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BeamParameter
     CompareInfo {
-        class_key: (5, 0, 746),
+        class_key: (5, 0, 750),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6847,7 +6891,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Medium
     CompareInfo {
-        class_key: (5, 0, 747),
+        class_key: (5, 0, 751),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6858,7 +6902,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MediumN
     CompareInfo {
-        class_key: (5, 0, 748),
+        class_key: (5, 0, 752),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6869,7 +6913,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // MediumPP
     CompareInfo {
-        class_key: (5, 0, 749),
+        class_key: (5, 0, 753),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -6880,7 +6924,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TWave
     CompareInfo {
-        class_key: (5, 0, 750),
+        class_key: (5, 0, 754),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -6891,9 +6935,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Pauli
     CompareInfo {
-        class_key: (2, 0, 751),
+        class_key: (2, 0, 755),
         sort_key: 35,
-        hashable_content: 752,
+        hashable_content: 756,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
@@ -6902,28 +6946,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // AntiCommutator
     CompareInfo {
-        class_key: (5, 0, 753),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 754,
-    },
-    // BosonCoherentBra
-    CompareInfo {
-        class_key: (5, 0, 755),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // BosonCoherentKet
-    CompareInfo {
         class_key: (5, 0, 757),
         sort_key: 48,
         hashable_content: 13,
@@ -6931,20 +6953,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 758,
     },
-    // BosonFockBra
-    CompareInfo {
-        class_key: (5, 0, 758),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // BosonFockKet
+    // BosonCoherentBra
     CompareInfo {
         class_key: (5, 0, 759),
         sort_key: 48,
@@ -6953,20 +6964,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // BosonOp
+    // BosonCoherentKet
     CompareInfo {
-        class_key: (5, 0, 760),
+        class_key: (5, 0, 761),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // PositionBra3D
+    // BosonFockBra
     CompareInfo {
         class_key: (5, 0, 762),
         sort_key: 48,
@@ -6975,9 +6986,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // PositionKet3D
+    // BosonFockKet
     CompareInfo {
         class_key: (5, 0, 763),
         sort_key: 48,
@@ -6986,9 +6997,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // PositionState3D
+    // BosonOp
     CompareInfo {
         class_key: (5, 0, 764),
         sort_key: 48,
@@ -6997,20 +7008,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // PxBra
-    CompareInfo {
-        class_key: (5, 0, 765),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // PxKet
+    // PositionBra3D
     CompareInfo {
         class_key: (5, 0, 766),
         sort_key: 48,
@@ -7019,9 +7019,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // PxOp
+    // PositionKet3D
     CompareInfo {
         class_key: (5, 0, 767),
         sort_key: 48,
@@ -7030,9 +7030,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // XBra
+    // PositionState3D
     CompareInfo {
         class_key: (5, 0, 768),
         sort_key: 48,
@@ -7041,9 +7041,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // XKet
+    // PxBra
     CompareInfo {
         class_key: (5, 0, 769),
         sort_key: 48,
@@ -7052,9 +7052,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // XOp
+    // PxKet
     CompareInfo {
         class_key: (5, 0, 770),
         sort_key: 48,
@@ -7063,9 +7063,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // YOp
+    // PxOp
     CompareInfo {
         class_key: (5, 0, 771),
         sort_key: 48,
@@ -7074,9 +7074,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // ZOp
+    // XBra
     CompareInfo {
         class_key: (5, 0, 772),
         sort_key: 48,
@@ -7085,11 +7085,55 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
+    },
+    // XKet
+    CompareInfo {
+        class_key: (5, 0, 773),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
+    },
+    // XOp
+    CompareInfo {
+        class_key: (5, 0, 774),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
+    },
+    // YOp
+    CompareInfo {
+        class_key: (5, 0, 775),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
+    },
+    // ZOp
+    CompareInfo {
+        class_key: (5, 0, 776),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
     },
     // CG
     CompareInfo {
-        class_key: (5, 0, 773),
+        class_key: (5, 0, 777),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -7100,7 +7144,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CGWigner3j
     CompareInfo {
-        class_key: (5, 0, 774),
+        class_key: (5, 0, 778),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -7111,7 +7155,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Wigner6j
     CompareInfo {
-        class_key: (5, 0, 775),
+        class_key: (5, 0, 779),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -7122,7 +7166,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Wigner9j
     CompareInfo {
-        class_key: (5, 0, 776),
+        class_key: (5, 0, 780),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -7133,51 +7177,51 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Mx
     CompareInfo {
-        class_key: (5, 0, 777),
+        class_key: (5, 0, 781),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
     // Mz
     CompareInfo {
-        class_key: (5, 0, 779),
+        class_key: (5, 0, 783),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
     // Commutator
     CompareInfo {
-        class_key: (5, 0, 678),
+        class_key: (5, 0, 679),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 780,
+        str_print: 784,
     },
     // HBar
     CompareInfo {
-        class_key: (2, 0, 781),
+        class_key: (2, 0, 785),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 782,
+        str_print: 786,
     },
     // Dagger
     CompareInfo {
-        class_key: (4, 10000, 783),
+        class_key: (4, 10000, 787),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -7188,50 +7232,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // QuantumDensity
     CompareInfo {
-        class_key: (5, 0, 784),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // FermionFockBra
-    CompareInfo {
-        class_key: (5, 0, 785),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // FermionFockKet
-    CompareInfo {
-        class_key: (5, 0, 786),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // FermionOp
-    CompareInfo {
-        class_key: (5, 0, 787),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // CGate
-    CompareInfo {
         class_key: (5, 0, 788),
         sort_key: 48,
         hashable_content: 13,
@@ -7239,9 +7239,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 765,
     },
-    // CGateS
+    // FermionFockBra
     CompareInfo {
         class_key: (5, 0, 789),
         sort_key: 48,
@@ -7250,9 +7250,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 760,
     },
-    // CNotGate
+    // FermionFockKet
     CompareInfo {
         class_key: (5, 0, 790),
         sort_key: 48,
@@ -7261,9 +7261,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 760,
     },
-    // Gate
+    // FermionOp
     CompareInfo {
         class_key: (5, 0, 791),
         sort_key: 48,
@@ -7272,9 +7272,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 765,
     },
-    // HadamardGate
+    // CGate
     CompareInfo {
         class_key: (5, 0, 792),
         sort_key: 48,
@@ -7283,9 +7283,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // IdentityGate
+    // CGateS
     CompareInfo {
         class_key: (5, 0, 793),
         sort_key: 48,
@@ -7294,9 +7294,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // OneQubitGate
+    // CNotGate
     CompareInfo {
         class_key: (5, 0, 794),
         sort_key: 48,
@@ -7305,9 +7305,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // PhaseGate
+    // Gate
     CompareInfo {
         class_key: (5, 0, 795),
         sort_key: 48,
@@ -7316,9 +7316,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // SwapGate
+    // HadamardGate
     CompareInfo {
         class_key: (5, 0, 796),
         sort_key: 48,
@@ -7327,9 +7327,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // TGate
+    // IdentityGate
     CompareInfo {
         class_key: (5, 0, 797),
         sort_key: 48,
@@ -7338,9 +7338,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // TwoQubitGate
+    // OneQubitGate
     CompareInfo {
         class_key: (5, 0, 798),
         sort_key: 48,
@@ -7349,9 +7349,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // UGate
+    // PhaseGate
     CompareInfo {
         class_key: (5, 0, 799),
         sort_key: 48,
@@ -7360,9 +7360,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // XGate
+    // SwapGate
     CompareInfo {
         class_key: (5, 0, 800),
         sort_key: 48,
@@ -7371,9 +7371,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // YGate
+    // TGate
     CompareInfo {
         class_key: (5, 0, 801),
         sort_key: 48,
@@ -7382,9 +7382,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // ZGate
+    // TwoQubitGate
     CompareInfo {
         class_key: (5, 0, 802),
         sort_key: 48,
@@ -7393,9 +7393,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // OracleGate
+    // UGate
     CompareInfo {
         class_key: (5, 0, 803),
         sort_key: 48,
@@ -7404,20 +7404,31 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // OracleGateFunction
+    // XGate
     CompareInfo {
-        class_key: (2, 0, 804),
-        sort_key: 18,
-        hashable_content: 805,
+        class_key: (5, 0, 804),
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
-        sorted_args: 5,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 782,
     },
-    // WGate
+    // YGate
+    CompareInfo {
+        class_key: (5, 0, 805),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 782,
+    },
+    // ZGate
     CompareInfo {
         class_key: (5, 0, 806),
         sort_key: 48,
@@ -7426,31 +7437,42 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 782,
     },
-    // ComplexSpace
+    // OracleGate
     CompareInfo {
         class_key: (5, 0, 807),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 808,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 782,
     },
-    // DirectSumHilbertSpace
+    // OracleGateFunction
     CompareInfo {
-        class_key: (5, 0, 809),
-        sort_key: 108,
-        hashable_content: 109,
+        class_key: (2, 0, 808),
+        sort_key: 18,
+        hashable_content: 809,
         compare: 4,
-        sorted_args: 56,
+        sorted_args: 5,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 810,
+        str_print: 123,
     },
-    // FockSpace
+    // WGate
+    CompareInfo {
+        class_key: (5, 0, 810),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 782,
+    },
+    // ComplexSpace
     CompareInfo {
         class_key: (5, 0, 811),
         sort_key: 108,
@@ -7461,7 +7483,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 812,
     },
-    // HilbertSpace
+    // DirectSumHilbertSpace
     CompareInfo {
         class_key: (5, 0, 813),
         sort_key: 108,
@@ -7472,7 +7494,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 814,
     },
-    // L2
+    // FockSpace
     CompareInfo {
         class_key: (5, 0, 815),
         sort_key: 108,
@@ -7483,7 +7505,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 816,
     },
-    // TensorPowerHilbertSpace
+    // HilbertSpace
     CompareInfo {
         class_key: (5, 0, 817),
         sort_key: 108,
@@ -7494,7 +7516,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 818,
     },
-    // TensorProductHilbertSpace
+    // L2
     CompareInfo {
         class_key: (5, 0, 819),
         sort_key: 108,
@@ -7505,9 +7527,31 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 820,
     },
-    // GateIdentity
+    // TensorPowerHilbertSpace
     CompareInfo {
         class_key: (5, 0, 821),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 822,
+    },
+    // TensorProductHilbertSpace
+    CompareInfo {
+        class_key: (5, 0, 823),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 824,
+    },
+    // GateIdentity
+    CompareInfo {
+        class_key: (5, 0, 825),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -7518,39 +7562,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // InnerProduct
     CompareInfo {
-        class_key: (5, 0, 822),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 823,
-    },
-    // DifferentialOperator
-    CompareInfo {
-        class_key: (5, 0, 824),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // HermitianOperator
-    CompareInfo {
-        class_key: (5, 0, 825),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // IdentityOperator
-    CompareInfo {
         class_key: (5, 0, 826),
         sort_key: 48,
         hashable_content: 13,
@@ -7558,20 +7569,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 827,
     },
-    // Operator
-    CompareInfo {
-        class_key: (5, 0, 827),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // OuterProduct
+    // DifferentialOperator
     CompareInfo {
         class_key: (5, 0, 828),
         sort_key: 48,
@@ -7580,9 +7580,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 829,
+        str_print: 765,
     },
-    // UnitaryOperator
+    // HermitianOperator
+    CompareInfo {
+        class_key: (5, 0, 829),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
+    },
+    // IdentityOperator
     CompareInfo {
         class_key: (5, 0, 830),
         sort_key: 48,
@@ -7591,9 +7602,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SigmaMinus
+    // Operator
     CompareInfo {
         class_key: (5, 0, 831),
         sort_key: 48,
@@ -7602,9 +7613,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SigmaOpBase
+    // OuterProduct
     CompareInfo {
         class_key: (5, 0, 832),
         sort_key: 48,
@@ -7613,20 +7624,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 833,
     },
-    // SigmaPlus
-    CompareInfo {
-        class_key: (5, 0, 833),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 761,
-    },
-    // SigmaX
+    // UnitaryOperator
     CompareInfo {
         class_key: (5, 0, 834),
         sort_key: 48,
@@ -7635,9 +7635,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SigmaY
+    // SigmaMinus
     CompareInfo {
         class_key: (5, 0, 835),
         sort_key: 48,
@@ -7646,9 +7646,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SigmaZ
+    // SigmaOpBase
     CompareInfo {
         class_key: (5, 0, 836),
         sort_key: 48,
@@ -7657,9 +7657,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SigmaZBra
+    // SigmaPlus
     CompareInfo {
         class_key: (5, 0, 837),
         sort_key: 48,
@@ -7668,9 +7668,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // SigmaZKet
+    // SigmaX
     CompareInfo {
         class_key: (5, 0, 838),
         sort_key: 48,
@@ -7679,9 +7679,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // PIABBra
+    // SigmaY
     CompareInfo {
         class_key: (5, 0, 839),
         sort_key: 48,
@@ -7690,9 +7690,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // PIABHamiltonian
+    // SigmaZ
     CompareInfo {
         class_key: (5, 0, 840),
         sort_key: 48,
@@ -7701,9 +7701,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // PIABKet
+    // SigmaZBra
     CompareInfo {
         class_key: (5, 0, 841),
         sort_key: 48,
@@ -7712,9 +7712,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // QExpr
+    // SigmaZKet
     CompareInfo {
         class_key: (5, 0, 842),
         sort_key: 48,
@@ -7723,9 +7723,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // Fourier
+    // PIABBra
     CompareInfo {
         class_key: (5, 0, 843),
         sort_key: 48,
@@ -7734,9 +7734,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 760,
     },
-    // IQFT
+    // PIABHamiltonian
     CompareInfo {
         class_key: (5, 0, 844),
         sort_key: 48,
@@ -7745,9 +7745,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 765,
     },
-    // QFT
+    // PIABKet
     CompareInfo {
         class_key: (5, 0, 845),
         sort_key: 48,
@@ -7756,9 +7756,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 760,
     },
-    // RkGate
+    // QExpr
     CompareInfo {
         class_key: (5, 0, 846),
         sort_key: 48,
@@ -7767,9 +7767,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 765,
     },
-    // IntQubit
+    // Fourier
     CompareInfo {
         class_key: (5, 0, 847),
         sort_key: 48,
@@ -7778,9 +7778,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 782,
     },
-    // IntQubitBra
+    // IQFT
     CompareInfo {
         class_key: (5, 0, 848),
         sort_key: 48,
@@ -7789,9 +7789,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 782,
     },
-    // IntQubitState
+    // QFT
     CompareInfo {
         class_key: (5, 0, 849),
         sort_key: 48,
@@ -7800,9 +7800,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 782,
     },
-    // Qubit
+    // RkGate
     CompareInfo {
         class_key: (5, 0, 850),
         sort_key: 48,
@@ -7811,9 +7811,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 782,
     },
-    // QubitBra
+    // IntQubit
     CompareInfo {
         class_key: (5, 0, 851),
         sort_key: 48,
@@ -7822,9 +7822,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // QubitState
+    // IntQubitBra
     CompareInfo {
         class_key: (5, 0, 852),
         sort_key: 48,
@@ -7833,9 +7833,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // Hamiltonian
+    // IntQubitState
     CompareInfo {
         class_key: (5, 0, 853),
         sort_key: 48,
@@ -7844,9 +7844,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // LoweringOp
+    // Qubit
     CompareInfo {
         class_key: (5, 0, 854),
         sort_key: 48,
@@ -7855,9 +7855,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // NumberOp
+    // QubitBra
     CompareInfo {
         class_key: (5, 0, 855),
         sort_key: 48,
@@ -7866,9 +7866,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // RaisingOp
+    // QubitState
     CompareInfo {
         class_key: (5, 0, 856),
         sort_key: 48,
@@ -7877,9 +7877,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // SHOBra
+    // Hamiltonian
     CompareInfo {
         class_key: (5, 0, 857),
         sort_key: 48,
@@ -7888,9 +7888,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // SHOKet
+    // LoweringOp
     CompareInfo {
         class_key: (5, 0, 858),
         sort_key: 48,
@@ -7899,9 +7899,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // SHOOp
+    // NumberOp
     CompareInfo {
         class_key: (5, 0, 859),
         sort_key: 48,
@@ -7910,9 +7910,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // SHOState
+    // RaisingOp
     CompareInfo {
         class_key: (5, 0, 860),
         sort_key: 48,
@@ -7921,9 +7921,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // CMod
+    // SHOBra
     CompareInfo {
         class_key: (5, 0, 861),
         sort_key: 48,
@@ -7932,9 +7932,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 778,
+        str_print: 760,
     },
-    // CoupledSpinState
+    // SHOKet
     CompareInfo {
         class_key: (5, 0, 862),
         sort_key: 48,
@@ -7943,9 +7943,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // J2Op
+    // SHOOp
     CompareInfo {
         class_key: (5, 0, 863),
         sort_key: 48,
@@ -7954,9 +7954,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 765,
     },
-    // JminusOp
+    // SHOState
     CompareInfo {
         class_key: (5, 0, 864),
         sort_key: 48,
@@ -7965,9 +7965,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // JplusOp
+    // CMod
     CompareInfo {
         class_key: (5, 0, 865),
         sort_key: 48,
@@ -7976,9 +7976,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 782,
     },
-    // JxBra
+    // CoupledSpinState
     CompareInfo {
         class_key: (5, 0, 866),
         sort_key: 48,
@@ -7987,9 +7987,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JxBraCoupled
+    // J2Op
     CompareInfo {
         class_key: (5, 0, 867),
         sort_key: 48,
@@ -7998,9 +7998,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // JxKet
+    // JminusOp
     CompareInfo {
         class_key: (5, 0, 868),
         sort_key: 48,
@@ -8009,9 +8009,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // JxKetCoupled
+    // JplusOp
     CompareInfo {
         class_key: (5, 0, 869),
         sort_key: 48,
@@ -8020,9 +8020,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // JxOp
+    // JxBra
     CompareInfo {
         class_key: (5, 0, 870),
         sort_key: 48,
@@ -8031,9 +8031,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // JyBra
+    // JxBraCoupled
     CompareInfo {
         class_key: (5, 0, 871),
         sort_key: 48,
@@ -8042,9 +8042,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JyBraCoupled
+    // JxKet
     CompareInfo {
         class_key: (5, 0, 872),
         sort_key: 48,
@@ -8053,9 +8053,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JyKet
+    // JxKetCoupled
     CompareInfo {
         class_key: (5, 0, 873),
         sort_key: 48,
@@ -8064,9 +8064,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JyKetCoupled
+    // JxOp
     CompareInfo {
         class_key: (5, 0, 874),
         sort_key: 48,
@@ -8075,9 +8075,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // JyOp
+    // JyBra
     CompareInfo {
         class_key: (5, 0, 875),
         sort_key: 48,
@@ -8086,9 +8086,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // JzBra
+    // JyBraCoupled
     CompareInfo {
         class_key: (5, 0, 876),
         sort_key: 48,
@@ -8097,9 +8097,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JzBraCoupled
+    // JyKet
     CompareInfo {
         class_key: (5, 0, 877),
         sort_key: 48,
@@ -8108,9 +8108,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JzKet
+    // JyKetCoupled
     CompareInfo {
         class_key: (5, 0, 878),
         sort_key: 48,
@@ -8119,9 +8119,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // JzKetCoupled
+    // JyOp
     CompareInfo {
         class_key: (5, 0, 879),
         sort_key: 48,
@@ -8130,9 +8130,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 765,
     },
-    // JzOp
+    // JzBra
     CompareInfo {
         class_key: (5, 0, 880),
         sort_key: 48,
@@ -8141,9 +8141,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // Rotation
+    // JzBraCoupled
     CompareInfo {
         class_key: (5, 0, 881),
         sort_key: 48,
@@ -8152,9 +8152,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 761,
+        str_print: 760,
     },
-    // SpinState
+    // JzKet
     CompareInfo {
         class_key: (5, 0, 882),
         sort_key: 48,
@@ -8163,11 +8163,55 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
+    },
+    // JzKetCoupled
+    CompareInfo {
+        class_key: (5, 0, 883),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
+    },
+    // JzOp
+    CompareInfo {
+        class_key: (5, 0, 884),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
+    },
+    // Rotation
+    CompareInfo {
+        class_key: (5, 0, 885),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 765,
+    },
+    // SpinState
+    CompareInfo {
+        class_key: (5, 0, 886),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
     },
     // WignerD
     CompareInfo {
-        class_key: (5, 0, 883),
+        class_key: (5, 0, 887),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -8178,50 +8222,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Bra
     CompareInfo {
-        class_key: (5, 0, 884),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // BraBase
-    CompareInfo {
-        class_key: (5, 0, 885),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // Ket
-    CompareInfo {
-        class_key: (5, 0, 886),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // KetBase
-    CompareInfo {
-        class_key: (5, 0, 887),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 756,
-    },
-    // OrthogonalBra
-    CompareInfo {
         class_key: (5, 0, 888),
         sort_key: 48,
         hashable_content: 13,
@@ -8229,9 +8229,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // OrthogonalKet
+    // BraBase
     CompareInfo {
         class_key: (5, 0, 889),
         sort_key: 48,
@@ -8240,9 +8240,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // OrthogonalState
+    // Ket
     CompareInfo {
         class_key: (5, 0, 890),
         sort_key: 48,
@@ -8251,9 +8251,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // State
+    // KetBase
     CompareInfo {
         class_key: (5, 0, 891),
         sort_key: 48,
@@ -8262,9 +8262,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // StateBase
+    // OrthogonalBra
     CompareInfo {
         class_key: (5, 0, 892),
         sort_key: 48,
@@ -8273,9 +8273,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // TimeDepBra
+    // OrthogonalKet
     CompareInfo {
         class_key: (5, 0, 893),
         sort_key: 48,
@@ -8284,9 +8284,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // TimeDepKet
+    // OrthogonalState
     CompareInfo {
         class_key: (5, 0, 894),
         sort_key: 48,
@@ -8295,9 +8295,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
     },
-    // TimeDepState
+    // State
     CompareInfo {
         class_key: (5, 0, 895),
         sort_key: 48,
@@ -8306,11 +8306,55 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 756,
+        str_print: 760,
+    },
+    // StateBase
+    CompareInfo {
+        class_key: (5, 0, 896),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
+    },
+    // TimeDepBra
+    CompareInfo {
+        class_key: (5, 0, 897),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
+    },
+    // TimeDepKet
+    CompareInfo {
+        class_key: (5, 0, 898),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
+    },
+    // TimeDepState
+    CompareInfo {
+        class_key: (5, 0, 899),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 760,
     },
     // Wavefunction
     CompareInfo {
-        class_key: (4, 0, 896),
+        class_key: (4, 0, 900),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -8328,64 +8372,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 897,
+        str_print: 901,
     },
     // Tr
     CompareInfo {
-        class_key: (5, 0, 898),
-        sort_key: 48,
-        hashable_content: 899,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 900,
-    },
-    // AnnihilateBoson
-    CompareInfo {
-        class_key: (5, 0, 901),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 123,
-    },
-    // AnnihilateFermion
-    CompareInfo {
         class_key: (5, 0, 902),
         sort_key: 48,
-        hashable_content: 13,
+        hashable_content: 903,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 123,
+        str_print: 904,
     },
-    // Annihilator
-    CompareInfo {
-        class_key: (5, 0, 903),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 123,
-    },
-    // AntiSymmetricTensor
-    CompareInfo {
-        class_key: (5, 0, 904),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 123,
-    },
-    // BosonState
+    // AnnihilateBoson
     CompareInfo {
         class_key: (5, 0, 905),
         sort_key: 48,
@@ -8396,7 +8396,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // BosonicOperator
+    // AnnihilateFermion
     CompareInfo {
         class_key: (5, 0, 906),
         sort_key: 48,
@@ -8407,18 +8407,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // SqCommutator
-    CompareInfo {
-        class_key: (4, 10000, 678),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 59,
-    },
-    // CreateBoson
+    // Annihilator
     CompareInfo {
         class_key: (5, 0, 907),
         sort_key: 48,
@@ -8429,7 +8418,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // CreateFermion
+    // AntiSymmetricTensor
     CompareInfo {
         class_key: (5, 0, 908),
         sort_key: 48,
@@ -8440,7 +8429,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // Creator
+    // BosonState
     CompareInfo {
         class_key: (5, 0, 909),
         sort_key: 48,
@@ -8451,18 +8440,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // SqDagger
-    CompareInfo {
-        class_key: (5, 0, 783),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 123,
-    },
-    // FermionState
+    // BosonicOperator
     CompareInfo {
         class_key: (5, 0, 910),
         sort_key: 48,
@@ -8473,7 +8451,18 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FermionicOperator
+    // SqCommutator
+    CompareInfo {
+        class_key: (4, 10000, 679),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 59,
+    },
+    // CreateBoson
     CompareInfo {
         class_key: (5, 0, 911),
         sort_key: 48,
@@ -8484,7 +8473,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockState
+    // CreateFermion
     CompareInfo {
         class_key: (5, 0, 912),
         sort_key: 48,
@@ -8495,7 +8484,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateBosonBra
+    // Creator
     CompareInfo {
         class_key: (5, 0, 913),
         sort_key: 48,
@@ -8506,7 +8495,18 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateBosonKet
+    // SqDagger
+    CompareInfo {
+        class_key: (5, 0, 787),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // FermionState
     CompareInfo {
         class_key: (5, 0, 914),
         sort_key: 48,
@@ -8517,7 +8517,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateBra
+    // FermionicOperator
     CompareInfo {
         class_key: (5, 0, 915),
         sort_key: 48,
@@ -8528,7 +8528,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateFermionBra
+    // FockState
     CompareInfo {
         class_key: (5, 0, 916),
         sort_key: 48,
@@ -8539,7 +8539,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateFermionKet
+    // FockStateBosonBra
     CompareInfo {
         class_key: (5, 0, 917),
         sort_key: 48,
@@ -8550,7 +8550,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // FockStateKet
+    // FockStateBosonKet
     CompareInfo {
         class_key: (5, 0, 918),
         sort_key: 48,
@@ -8561,18 +8561,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // SqInnerProduct
-    CompareInfo {
-        class_key: (5, 0, 822),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
-    },
-    // NO
+    // FockStateBra
     CompareInfo {
         class_key: (5, 0, 919),
         sort_key: 48,
@@ -8583,7 +8572,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // PermutationOperator
+    // FockStateFermionBra
     CompareInfo {
         class_key: (5, 0, 920),
         sort_key: 48,
@@ -8594,7 +8583,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // SqOperator
+    // FockStateFermionKet
     CompareInfo {
         class_key: (5, 0, 921),
         sort_key: 48,
@@ -8605,7 +8594,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // TensorSymbol
+    // FockStateKet
     CompareInfo {
         class_key: (5, 0, 922),
         sort_key: 48,
@@ -8616,20 +8605,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // Dimension
+    // SqInnerProduct
     CompareInfo {
-        class_key: (5, 0, 923),
-        sort_key: 48,
-        hashable_content: 13,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 924,
-    },
-    // DimensionSystem
-    CompareInfo {
-        class_key: (5, 0, 925),
+        class_key: (5, 0, 826),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -8638,7 +8616,40 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // Prefix
+    // NO
+    CompareInfo {
+        class_key: (5, 0, 923),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // PermutationOperator
+    CompareInfo {
+        class_key: (5, 0, 924),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // SqOperator
+    CompareInfo {
+        class_key: (5, 0, 925),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
+    // TensorSymbol
     CompareInfo {
         class_key: (5, 0, 926),
         sort_key: 48,
@@ -8649,31 +8660,64 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
+    // Dimension
+    CompareInfo {
+        class_key: (5, 0, 927),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 928,
+    },
+    // DimensionSystem
+    CompareInfo {
+        class_key: (5, 0, 929),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 123,
+    },
+    // Prefix
+    CompareInfo {
+        class_key: (5, 0, 930),
+        sort_key: 48,
+        hashable_content: 13,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
+    },
     // PhysicalConstant
     CompareInfo {
-        class_key: (2, 0, 927),
+        class_key: (2, 0, 931),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 928,
+        str_print: 932,
     },
     // Quantity
     CompareInfo {
-        class_key: (2, 0, 929),
+        class_key: (2, 0, 933),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 928,
+        str_print: 932,
     },
     // CoordinateSym
     CompareInfo {
-        class_key: (2, 0, 930),
+        class_key: (2, 0, 934),
         sort_key: 35,
         hashable_content: 36,
         compare: 4,
@@ -8684,7 +8728,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Wigner3j
     CompareInfo {
-        class_key: (4, 0, 774),
+        class_key: (4, 0, 778),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -8695,51 +8739,51 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // GroebnerBasis
     CompareInfo {
-        class_key: (5, 0, 931),
+        class_key: (5, 0, 935),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 932,
+        str_print: 936,
     },
     // ComplexRootOf
     CompareInfo {
-        class_key: (5, 0, 933),
+        class_key: (5, 0, 937),
         sort_key: 48,
-        hashable_content: 934,
+        hashable_content: 938,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 935,
+        str_print: 939,
     },
     // RootSum
     CompareInfo {
-        class_key: (5, 0, 936),
+        class_key: (5, 0, 940),
         sort_key: 48,
-        hashable_content: 937,
+        hashable_content: 941,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 938,
+        str_print: 942,
     },
     // AlgebraicNumber
     CompareInfo {
-        class_key: (5, 0, 939),
+        class_key: (5, 0, 943),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 940,
+        str_print: 944,
     },
     // FunctionBase
     CompareInfo {
-        class_key: (4, 0, 941),
+        class_key: (4, 0, 945),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -8750,7 +8794,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CompoundPSpace
     CompareInfo {
-        class_key: (5, 0, 942),
+        class_key: (5, 0, 946),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -8761,7 +8805,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CompoundDistribution
     CompareInfo {
-        class_key: (5, 0, 943),
+        class_key: (5, 0, 947),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -8772,39 +8816,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SingleContinuousDomain
     CompareInfo {
-        class_key: (5, 0, 944),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
-    },
-    // ProductContinuousDomain
-    CompareInfo {
-        class_key: (5, 0, 946),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
-    },
-    // ConditionalContinuousDomain
-    CompareInfo {
-        class_key: (5, 0, 947),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
-    },
-    // ContinuousPSpace
-    CompareInfo {
         class_key: (5, 0, 948),
         sort_key: 108,
         hashable_content: 109,
@@ -8812,20 +8823,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // SingleContinuousPSpace
-    CompareInfo {
-        class_key: (5, 0, 949),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
-    },
-    // ContinuousDistributionHandmade
+    // ProductContinuousDomain
     CompareInfo {
         class_key: (5, 0, 950),
         sort_key: 108,
@@ -8834,9 +8834,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // ArcsinDistribution
+    // ConditionalContinuousDomain
     CompareInfo {
         class_key: (5, 0, 951),
         sort_key: 108,
@@ -8845,9 +8845,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // BeniniDistribution
+    // ContinuousPSpace
     CompareInfo {
         class_key: (5, 0, 952),
         sort_key: 108,
@@ -8858,7 +8858,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BetaDistribution
+    // SingleContinuousPSpace
     CompareInfo {
         class_key: (5, 0, 953),
         sort_key: 108,
@@ -8869,7 +8869,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BetaNoncentralDistribution
+    // ContinuousDistributionHandmade
     CompareInfo {
         class_key: (5, 0, 954),
         sort_key: 108,
@@ -8880,7 +8880,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BetaPrimeDistribution
+    // ArcsinDistribution
     CompareInfo {
         class_key: (5, 0, 955),
         sort_key: 108,
@@ -8891,7 +8891,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BoundedParetoDistribution
+    // BeniniDistribution
     CompareInfo {
         class_key: (5, 0, 956),
         sort_key: 108,
@@ -8902,7 +8902,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CauchyDistribution
+    // BetaDistribution
     CompareInfo {
         class_key: (5, 0, 957),
         sort_key: 108,
@@ -8913,7 +8913,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ChiDistribution
+    // BetaNoncentralDistribution
     CompareInfo {
         class_key: (5, 0, 958),
         sort_key: 108,
@@ -8924,7 +8924,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ChiNoncentralDistribution
+    // BetaPrimeDistribution
     CompareInfo {
         class_key: (5, 0, 959),
         sort_key: 108,
@@ -8935,7 +8935,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ChiSquaredDistribution
+    // BoundedParetoDistribution
     CompareInfo {
         class_key: (5, 0, 960),
         sort_key: 108,
@@ -8946,7 +8946,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // DagumDistribution
+    // CauchyDistribution
     CompareInfo {
         class_key: (5, 0, 961),
         sort_key: 108,
@@ -8957,7 +8957,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // DavisDistribution
+    // ChiDistribution
     CompareInfo {
         class_key: (5, 0, 962),
         sort_key: 108,
@@ -8968,7 +8968,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ExGaussianDistribution
+    // ChiNoncentralDistribution
     CompareInfo {
         class_key: (5, 0, 963),
         sort_key: 108,
@@ -8979,7 +8979,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ExponentialDistribution
+    // ChiSquaredDistribution
     CompareInfo {
         class_key: (5, 0, 964),
         sort_key: 108,
@@ -8990,7 +8990,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ExponentialPowerDistribution
+    // DagumDistribution
     CompareInfo {
         class_key: (5, 0, 965),
         sort_key: 108,
@@ -9001,7 +9001,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // FDistributionDistribution
+    // DavisDistribution
     CompareInfo {
         class_key: (5, 0, 966),
         sort_key: 108,
@@ -9012,7 +9012,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // FisherZDistribution
+    // ExGaussianDistribution
     CompareInfo {
         class_key: (5, 0, 967),
         sort_key: 108,
@@ -9023,7 +9023,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // FrechetDistribution
+    // ExponentialDistribution
     CompareInfo {
         class_key: (5, 0, 968),
         sort_key: 108,
@@ -9034,7 +9034,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GammaDistribution
+    // ExponentialPowerDistribution
     CompareInfo {
         class_key: (5, 0, 969),
         sort_key: 108,
@@ -9045,7 +9045,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GammaInverseDistribution
+    // FDistributionDistribution
     CompareInfo {
         class_key: (5, 0, 970),
         sort_key: 108,
@@ -9056,7 +9056,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GumbelDistribution
+    // FisherZDistribution
     CompareInfo {
         class_key: (5, 0, 971),
         sort_key: 108,
@@ -9067,7 +9067,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GompertzDistribution
+    // FrechetDistribution
     CompareInfo {
         class_key: (5, 0, 972),
         sort_key: 108,
@@ -9078,7 +9078,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // KumaraswamyDistribution
+    // GammaDistribution
     CompareInfo {
         class_key: (5, 0, 973),
         sort_key: 108,
@@ -9089,7 +9089,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LaplaceDistribution
+    // GammaInverseDistribution
     CompareInfo {
         class_key: (5, 0, 974),
         sort_key: 108,
@@ -9100,7 +9100,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LevyDistribution
+    // GumbelDistribution
     CompareInfo {
         class_key: (5, 0, 975),
         sort_key: 108,
@@ -9111,7 +9111,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogCauchyDistribution
+    // GompertzDistribution
     CompareInfo {
         class_key: (5, 0, 976),
         sort_key: 108,
@@ -9122,7 +9122,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogisticDistribution
+    // KumaraswamyDistribution
     CompareInfo {
         class_key: (5, 0, 977),
         sort_key: 108,
@@ -9133,7 +9133,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogLogisticDistribution
+    // LaplaceDistribution
     CompareInfo {
         class_key: (5, 0, 978),
         sort_key: 108,
@@ -9144,7 +9144,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogitNormalDistribution
+    // LevyDistribution
     CompareInfo {
         class_key: (5, 0, 979),
         sort_key: 108,
@@ -9155,7 +9155,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogNormalDistribution
+    // LogCauchyDistribution
     CompareInfo {
         class_key: (5, 0, 980),
         sort_key: 108,
@@ -9166,7 +9166,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LomaxDistribution
+    // LogisticDistribution
     CompareInfo {
         class_key: (5, 0, 981),
         sort_key: 108,
@@ -9177,7 +9177,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MaxwellDistribution
+    // LogLogisticDistribution
     CompareInfo {
         class_key: (5, 0, 982),
         sort_key: 108,
@@ -9188,7 +9188,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MoyalDistribution
+    // LogitNormalDistribution
     CompareInfo {
         class_key: (5, 0, 983),
         sort_key: 108,
@@ -9199,7 +9199,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // NakagamiDistribution
+    // LogNormalDistribution
     CompareInfo {
         class_key: (5, 0, 984),
         sort_key: 108,
@@ -9210,7 +9210,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // NormalDistribution
+    // LomaxDistribution
     CompareInfo {
         class_key: (5, 0, 985),
         sort_key: 108,
@@ -9221,7 +9221,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GaussianInverseDistribution
+    // MaxwellDistribution
     CompareInfo {
         class_key: (5, 0, 986),
         sort_key: 108,
@@ -9232,7 +9232,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ParetoDistribution
+    // MoyalDistribution
     CompareInfo {
         class_key: (5, 0, 987),
         sort_key: 108,
@@ -9243,7 +9243,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // PowerFunctionDistribution
+    // NakagamiDistribution
     CompareInfo {
         class_key: (5, 0, 988),
         sort_key: 108,
@@ -9254,7 +9254,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // QuadraticUDistribution
+    // NormalDistribution
     CompareInfo {
         class_key: (5, 0, 989),
         sort_key: 108,
@@ -9265,7 +9265,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RaisedCosineDistribution
+    // GaussianInverseDistribution
     CompareInfo {
         class_key: (5, 0, 990),
         sort_key: 108,
@@ -9276,7 +9276,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RayleighDistribution
+    // ParetoDistribution
     CompareInfo {
         class_key: (5, 0, 991),
         sort_key: 108,
@@ -9287,7 +9287,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ReciprocalDistribution
+    // PowerFunctionDistribution
     CompareInfo {
         class_key: (5, 0, 992),
         sort_key: 108,
@@ -9298,7 +9298,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ShiftedGompertzDistribution
+    // QuadraticUDistribution
     CompareInfo {
         class_key: (5, 0, 993),
         sort_key: 108,
@@ -9309,7 +9309,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // StudentTDistribution
+    // RaisedCosineDistribution
     CompareInfo {
         class_key: (5, 0, 994),
         sort_key: 108,
@@ -9320,7 +9320,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TrapezoidalDistribution
+    // RayleighDistribution
     CompareInfo {
         class_key: (5, 0, 995),
         sort_key: 108,
@@ -9331,7 +9331,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TriangularDistribution
+    // ReciprocalDistribution
     CompareInfo {
         class_key: (5, 0, 996),
         sort_key: 108,
@@ -9342,7 +9342,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // UniformDistribution
+    // ShiftedGompertzDistribution
     CompareInfo {
         class_key: (5, 0, 997),
         sort_key: 108,
@@ -9353,7 +9353,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // UniformSumDistribution
+    // StudentTDistribution
     CompareInfo {
         class_key: (5, 0, 998),
         sort_key: 108,
@@ -9364,7 +9364,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // VonMisesDistribution
+    // TrapezoidalDistribution
     CompareInfo {
         class_key: (5, 0, 999),
         sort_key: 108,
@@ -9375,7 +9375,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // WeibullDistribution
+    // TriangularDistribution
     CompareInfo {
         class_key: (5, 0, 1000),
         sort_key: 108,
@@ -9386,7 +9386,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // WignerSemicircleDistribution
+    // UniformDistribution
     CompareInfo {
         class_key: (5, 0, 1001),
         sort_key: 108,
@@ -9397,7 +9397,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // SingleDiscreteDomain
+    // UniformSumDistribution
     CompareInfo {
         class_key: (5, 0, 1002),
         sort_key: 108,
@@ -9406,9 +9406,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // ConditionalDiscreteDomain
+    // VonMisesDistribution
     CompareInfo {
         class_key: (5, 0, 1003),
         sort_key: 108,
@@ -9417,9 +9417,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // DiscretePSpace
+    // WeibullDistribution
     CompareInfo {
         class_key: (5, 0, 1004),
         sort_key: 108,
@@ -9430,7 +9430,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ProductDiscreteDomain
+    // WignerSemicircleDistribution
     CompareInfo {
         class_key: (5, 0, 1005),
         sort_key: 108,
@@ -9439,9 +9439,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // SingleDiscretePSpace
+    // SingleDiscreteDomain
     CompareInfo {
         class_key: (5, 0, 1006),
         sort_key: 108,
@@ -9450,9 +9450,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // DiscreteDistributionHandmade
+    // ConditionalDiscreteDomain
     CompareInfo {
         class_key: (5, 0, 1007),
         sort_key: 108,
@@ -9461,9 +9461,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // FlorySchulzDistribution
+    // DiscretePSpace
     CompareInfo {
         class_key: (5, 0, 1008),
         sort_key: 108,
@@ -9474,7 +9474,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GeometricDistribution
+    // ProductDiscreteDomain
     CompareInfo {
         class_key: (5, 0, 1009),
         sort_key: 108,
@@ -9483,9 +9483,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // HermiteDistribution
+    // SingleDiscretePSpace
     CompareInfo {
         class_key: (5, 0, 1010),
         sort_key: 108,
@@ -9496,7 +9496,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // LogarithmicDistribution
+    // DiscreteDistributionHandmade
     CompareInfo {
         class_key: (5, 0, 1011),
         sort_key: 108,
@@ -9507,7 +9507,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // NegativeBinomialDistribution
+    // FlorySchulzDistribution
     CompareInfo {
         class_key: (5, 0, 1012),
         sort_key: 108,
@@ -9518,7 +9518,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // PoissonDistribution
+    // GeometricDistribution
     CompareInfo {
         class_key: (5, 0, 1013),
         sort_key: 108,
@@ -9529,7 +9529,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // SkellamDistribution
+    // HermiteDistribution
     CompareInfo {
         class_key: (5, 0, 1014),
         sort_key: 108,
@@ -9540,7 +9540,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // YuleSimonDistribution
+    // LogarithmicDistribution
     CompareInfo {
         class_key: (5, 0, 1015),
         sort_key: 108,
@@ -9551,7 +9551,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ZetaDistribution
+    // NegativeBinomialDistribution
     CompareInfo {
         class_key: (5, 0, 1016),
         sort_key: 108,
@@ -9562,7 +9562,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // SingleFiniteDomain
+    // PoissonDistribution
     CompareInfo {
         class_key: (5, 0, 1017),
         sort_key: 108,
@@ -9571,9 +9571,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // ProductFiniteDomain
+    // SkellamDistribution
     CompareInfo {
         class_key: (5, 0, 1018),
         sort_key: 108,
@@ -9582,9 +9582,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // ConditionalFiniteDomain
+    // YuleSimonDistribution
     CompareInfo {
         class_key: (5, 0, 1019),
         sort_key: 108,
@@ -9593,9 +9593,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // FinitePSpace
+    // ZetaDistribution
     CompareInfo {
         class_key: (5, 0, 1020),
         sort_key: 108,
@@ -9606,7 +9606,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // SingleFinitePSpace
+    // SingleFiniteDomain
     CompareInfo {
         class_key: (5, 0, 1021),
         sort_key: 108,
@@ -9615,9 +9615,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // ProductFinitePSpace
+    // ProductFiniteDomain
     CompareInfo {
         class_key: (5, 0, 1022),
         sort_key: 108,
@@ -9626,9 +9626,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // FiniteDistributionHandmade
+    // ConditionalFiniteDomain
     CompareInfo {
         class_key: (5, 0, 1023),
         sort_key: 108,
@@ -9637,9 +9637,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // DiscreteUniformDistribution
+    // FinitePSpace
     CompareInfo {
         class_key: (5, 0, 1024),
         sort_key: 108,
@@ -9650,7 +9650,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // DieDistribution
+    // SingleFinitePSpace
     CompareInfo {
         class_key: (5, 0, 1025),
         sort_key: 108,
@@ -9661,7 +9661,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BernoulliDistribution
+    // ProductFinitePSpace
     CompareInfo {
         class_key: (5, 0, 1026),
         sort_key: 108,
@@ -9672,7 +9672,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BinomialDistribution
+    // FiniteDistributionHandmade
     CompareInfo {
         class_key: (5, 0, 1027),
         sort_key: 108,
@@ -9683,7 +9683,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BetaBinomialDistribution
+    // DiscreteUniformDistribution
     CompareInfo {
         class_key: (5, 0, 1028),
         sort_key: 108,
@@ -9694,7 +9694,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // HypergeometricDistribution
+    // DieDistribution
     CompareInfo {
         class_key: (5, 0, 1029),
         sort_key: 108,
@@ -9705,7 +9705,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RademacherDistribution
+    // BernoulliDistribution
     CompareInfo {
         class_key: (5, 0, 1030),
         sort_key: 108,
@@ -9716,7 +9716,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // IdealSolitonDistribution
+    // BinomialDistribution
     CompareInfo {
         class_key: (5, 0, 1031),
         sort_key: 108,
@@ -9727,7 +9727,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RobustSolitonDistribution
+    // BetaBinomialDistribution
     CompareInfo {
         class_key: (5, 0, 1032),
         sort_key: 108,
@@ -9738,7 +9738,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // JointPSpace
+    // HypergeometricDistribution
     CompareInfo {
         class_key: (5, 0, 1033),
         sort_key: 108,
@@ -9749,7 +9749,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // JointDistribution
+    // RademacherDistribution
     CompareInfo {
         class_key: (5, 0, 1034),
         sort_key: 108,
@@ -9760,18 +9760,29 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // JointRandomSymbol
+    // IdealSolitonDistribution
     CompareInfo {
         class_key: (5, 0, 1035),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 1036,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 123,
     },
-    // MarginalDistribution
+    // RobustSolitonDistribution
+    CompareInfo {
+        class_key: (5, 0, 1036),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 123,
+    },
+    // JointPSpace
     CompareInfo {
         class_key: (5, 0, 1037),
         sort_key: 108,
@@ -9782,7 +9793,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // JointDistributionHandmade
+    // JointDistribution
     CompareInfo {
         class_key: (5, 0, 1038),
         sort_key: 108,
@@ -9793,29 +9804,18 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MultivariateNormalDistribution
+    // JointRandomSymbol
     CompareInfo {
         class_key: (5, 0, 1039),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 1040,
     },
-    // MultivariateLaplaceDistribution
-    CompareInfo {
-        class_key: (5, 0, 1040),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
-    },
-    // MultivariateTDistribution
+    // MarginalDistribution
     CompareInfo {
         class_key: (5, 0, 1041),
         sort_key: 108,
@@ -9826,7 +9826,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // NormalGammaDistribution
+    // JointDistributionHandmade
     CompareInfo {
         class_key: (5, 0, 1042),
         sort_key: 108,
@@ -9837,7 +9837,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MultivariateBetaDistribution
+    // MultivariateNormalDistribution
     CompareInfo {
         class_key: (5, 0, 1043),
         sort_key: 108,
@@ -9848,7 +9848,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MultivariateEwensDistribution
+    // MultivariateLaplaceDistribution
     CompareInfo {
         class_key: (5, 0, 1044),
         sort_key: 108,
@@ -9859,7 +9859,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GeneralizedMultivariateLogGammaDistribution
+    // MultivariateTDistribution
     CompareInfo {
         class_key: (5, 0, 1045),
         sort_key: 108,
@@ -9870,7 +9870,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MultinomialDistribution
+    // NormalGammaDistribution
     CompareInfo {
         class_key: (5, 0, 1046),
         sort_key: 108,
@@ -9881,7 +9881,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // NegativeMultinomialDistribution
+    // MultivariateBetaDistribution
     CompareInfo {
         class_key: (5, 0, 1047),
         sort_key: 108,
@@ -9892,7 +9892,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MatrixPSpace
+    // MultivariateEwensDistribution
     CompareInfo {
         class_key: (5, 0, 1048),
         sort_key: 108,
@@ -9903,7 +9903,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MatrixGammaDistribution
+    // GeneralizedMultivariateLogGammaDistribution
     CompareInfo {
         class_key: (5, 0, 1049),
         sort_key: 108,
@@ -9914,7 +9914,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // WishartDistribution
+    // MultinomialDistribution
     CompareInfo {
         class_key: (5, 0, 1050),
         sort_key: 108,
@@ -9925,7 +9925,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MatrixNormalDistribution
+    // NegativeMultinomialDistribution
     CompareInfo {
         class_key: (5, 0, 1051),
         sort_key: 108,
@@ -9936,7 +9936,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MatrixStudentTDistribution
+    // MatrixPSpace
     CompareInfo {
         class_key: (5, 0, 1052),
         sort_key: 108,
@@ -9947,7 +9947,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RandomMatrixPSpace
+    // MatrixGammaDistribution
     CompareInfo {
         class_key: (5, 0, 1053),
         sort_key: 108,
@@ -9958,7 +9958,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GaussianEnsembleModel
+    // WishartDistribution
     CompareInfo {
         class_key: (5, 0, 1054),
         sort_key: 108,
@@ -9969,7 +9969,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GaussianUnitaryEnsembleModel
+    // MatrixNormalDistribution
     CompareInfo {
         class_key: (5, 0, 1055),
         sort_key: 108,
@@ -9980,7 +9980,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GaussianOrthogonalEnsembleModel
+    // MatrixStudentTDistribution
     CompareInfo {
         class_key: (5, 0, 1056),
         sort_key: 108,
@@ -9991,7 +9991,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GaussianSymplecticEnsembleModel
+    // RandomMatrixPSpace
     CompareInfo {
         class_key: (5, 0, 1057),
         sort_key: 108,
@@ -10002,7 +10002,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CircularEnsembleModel
+    // GaussianEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1058),
         sort_key: 108,
@@ -10013,7 +10013,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CircularUnitaryEnsembleModel
+    // GaussianUnitaryEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1059),
         sort_key: 108,
@@ -10024,7 +10024,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CircularOrthogonalEnsembleModel
+    // GaussianOrthogonalEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1060),
         sort_key: 108,
@@ -10035,7 +10035,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CircularSymplecticEnsembleModel
+    // GaussianSymplecticEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1061),
         sort_key: 108,
@@ -10046,7 +10046,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RandomDomain
+    // CircularEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1062),
         sort_key: 108,
@@ -10055,9 +10055,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // SingleDomain
+    // CircularUnitaryEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1063),
         sort_key: 108,
@@ -10066,9 +10066,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // MatrixDomain
+    // CircularOrthogonalEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1064),
         sort_key: 108,
@@ -10077,9 +10077,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 945,
+        str_print: 123,
     },
-    // PSpace
+    // CircularSymplecticEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1065),
         sort_key: 108,
@@ -10090,40 +10090,40 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // RandomSymbol
+    // RandomDomain
     CompareInfo {
         class_key: (5, 0, 1066),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 1036,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 949,
     },
-    // RandomIndexedSymbol
+    // SingleDomain
     CompareInfo {
         class_key: (5, 0, 1067),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 1036,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 949,
     },
-    // RandomMatrixSymbol
+    // MatrixDomain
     CompareInfo {
         class_key: (5, 0, 1068),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
-        str_print: 1036,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 949,
     },
-    // ProductPSpace
+    // PSpace
     CompareInfo {
         class_key: (5, 0, 1069),
         sort_key: 108,
@@ -10134,51 +10134,40 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // IndependentProductPSpace
+    // RandomSymbol
     CompareInfo {
         class_key: (5, 0, 1070),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 1040,
     },
-    // ProductDomain
+    // RandomIndexedSymbol
     CompareInfo {
         class_key: (5, 0, 1071),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 1040,
     },
-    // Density
-    CompareInfo {
-        class_key: (5, 0, 784),
-        sort_key: 108,
-        hashable_content: 109,
-        compare: 4,
-        sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
-    },
-    // Distribution
+    // RandomMatrixSymbol
     CompareInfo {
         class_key: (5, 0, 1072),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 123,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 1040,
     },
-    // StochasticPSpace
+    // ProductPSpace
     CompareInfo {
         class_key: (5, 0, 1073),
         sort_key: 108,
@@ -10189,7 +10178,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TransitionMatrixOf
+    // IndependentProductPSpace
     CompareInfo {
         class_key: (5, 0, 1074),
         sort_key: 108,
@@ -10200,7 +10189,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GeneratorMatrixOf
+    // ProductDomain
     CompareInfo {
         class_key: (5, 0, 1075),
         sort_key: 108,
@@ -10209,9 +10198,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
+        str_print: 949,
+    },
+    // Density
+    CompareInfo {
+        class_key: (5, 0, 788),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
         str_print: 123,
     },
-    // StochasticStateSpaceOf
+    // Distribution
     CompareInfo {
         class_key: (5, 0, 1076),
         sort_key: 108,
@@ -10222,7 +10222,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // DiscreteMarkovChain
+    // StochasticPSpace
     CompareInfo {
         class_key: (5, 0, 1077),
         sort_key: 108,
@@ -10233,7 +10233,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ContinuousMarkovChain
+    // TransitionMatrixOf
     CompareInfo {
         class_key: (5, 0, 1078),
         sort_key: 108,
@@ -10244,7 +10244,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // BernoulliProcess
+    // GeneratorMatrixOf
     CompareInfo {
         class_key: (5, 0, 1079),
         sort_key: 108,
@@ -10255,7 +10255,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // PoissonProcess
+    // StochasticStateSpaceOf
     CompareInfo {
         class_key: (5, 0, 1080),
         sort_key: 108,
@@ -10266,7 +10266,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // WienerProcess
+    // DiscreteMarkovChain
     CompareInfo {
         class_key: (5, 0, 1081),
         sort_key: 108,
@@ -10277,7 +10277,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // GammaProcess
+    // ContinuousMarkovChain
     CompareInfo {
         class_key: (5, 0, 1082),
         sort_key: 108,
@@ -10288,51 +10288,51 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // ExpectationMatrix
+    // BernoulliProcess
     CompareInfo {
         class_key: (5, 0, 1083),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
         str_print: 123,
     },
-    // VarianceMatrix
+    // PoissonProcess
     CompareInfo {
         class_key: (5, 0, 1084),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
         str_print: 123,
     },
-    // CrossCovarianceMatrix
+    // WienerProcess
     CompareInfo {
         class_key: (5, 0, 1085),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
         str_print: 123,
     },
-    // Probability
+    // GammaProcess
     CompareInfo {
         class_key: (5, 0, 1086),
-        sort_key: 48,
-        hashable_content: 13,
+        sort_key: 108,
+        hashable_content: 109,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 6,
-        as_ordered_terms: 7,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
         str_print: 123,
     },
-    // Expectation
+    // ExpectationMatrix
     CompareInfo {
         class_key: (5, 0, 1087),
         sort_key: 48,
@@ -10343,7 +10343,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // Variance
+    // VarianceMatrix
     CompareInfo {
         class_key: (5, 0, 1088),
         sort_key: 48,
@@ -10354,7 +10354,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // Covariance
+    // CrossCovarianceMatrix
     CompareInfo {
         class_key: (5, 0, 1089),
         sort_key: 48,
@@ -10365,7 +10365,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // Moment
+    // Probability
     CompareInfo {
         class_key: (5, 0, 1090),
         sort_key: 48,
@@ -10376,7 +10376,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // CentralMoment
+    // Expectation
     CompareInfo {
         class_key: (5, 0, 1091),
         sort_key: 48,
@@ -10387,51 +10387,51 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 7,
         str_print: 123,
     },
-    // ConditionalDomain
+    // Variance
     CompareInfo {
         class_key: (5, 0, 1092),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
     },
-    // ContinuousDomain
+    // Covariance
     CompareInfo {
         class_key: (5, 0, 1093),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
     },
-    // DiscreteDomain
+    // Moment
     CompareInfo {
         class_key: (5, 0, 1094),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
     },
-    // FiniteDomain
+    // CentralMoment
     CompareInfo {
         class_key: (5, 0, 1095),
-        sort_key: 108,
-        hashable_content: 109,
+        sort_key: 48,
+        hashable_content: 13,
         compare: 4,
         sorted_args: 56,
-        as_ordered_factors: 0,
-        as_ordered_terms: 0,
-        str_print: 945,
+        as_ordered_factors: 6,
+        as_ordered_terms: 7,
+        str_print: 123,
     },
-    // MatrixDistribution
+    // ConditionalDomain
     CompareInfo {
         class_key: (5, 0, 1096),
         sort_key: 108,
@@ -10440,9 +10440,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // RandomMatrixEnsembleModel
+    // ContinuousDomain
     CompareInfo {
         class_key: (5, 0, 1097),
         sort_key: 108,
@@ -10451,9 +10451,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // StochasticProcess
+    // DiscreteDomain
     CompareInfo {
         class_key: (5, 0, 1098),
         sort_key: 108,
@@ -10462,9 +10462,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // DiscreteTimeStochasticProcess
+    // FiniteDomain
     CompareInfo {
         class_key: (5, 0, 1099),
         sort_key: 108,
@@ -10473,9 +10473,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 123,
+        str_print: 949,
     },
-    // ContinuousTimeStochasticProcess
+    // MatrixDistribution
     CompareInfo {
         class_key: (5, 0, 1100),
         sort_key: 108,
@@ -10486,7 +10486,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // MarkovProcess
+    // RandomMatrixEnsembleModel
     CompareInfo {
         class_key: (5, 0, 1101),
         sort_key: 108,
@@ -10497,7 +10497,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // CountingProcess
+    // StochasticProcess
     CompareInfo {
         class_key: (5, 0, 1102),
         sort_key: 108,
@@ -10508,7 +10508,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TensorIndexType
+    // DiscreteTimeStochasticProcess
     CompareInfo {
         class_key: (5, 0, 1103),
         sort_key: 108,
@@ -10519,7 +10519,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TensorIndex
+    // ContinuousTimeStochasticProcess
     CompareInfo {
         class_key: (5, 0, 1104),
         sort_key: 108,
@@ -10528,9 +10528,20 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1105,
+        str_print: 123,
     },
-    // WildTensorIndex
+    // MarkovProcess
+    CompareInfo {
+        class_key: (5, 0, 1105),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 123,
+    },
+    // CountingProcess
     CompareInfo {
         class_key: (5, 0, 1106),
         sort_key: 108,
@@ -10539,9 +10550,9 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1105,
+        str_print: 123,
     },
-    // TensorSymmetry
+    // TensorIndexType
     CompareInfo {
         class_key: (5, 0, 1107),
         sort_key: 108,
@@ -10552,9 +10563,42 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: 0,
         str_print: 123,
     },
-    // TensorType
+    // TensorIndex
     CompareInfo {
         class_key: (5, 0, 1108),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 1109,
+    },
+    // WildTensorIndex
+    CompareInfo {
+        class_key: (5, 0, 1110),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 1109,
+    },
+    // TensorSymmetry
+    CompareInfo {
+        class_key: (5, 0, 1111),
+        sort_key: 108,
+        hashable_content: 109,
+        compare: 4,
+        sorted_args: 56,
+        as_ordered_factors: 0,
+        as_ordered_terms: 0,
+        str_print: 123,
+    },
+    // TensorType
+    CompareInfo {
+        class_key: (5, 0, 1112),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10565,73 +10609,73 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // TensorHead
     CompareInfo {
-        class_key: (5, 0, 1109),
+        class_key: (5, 0, 1113),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1110,
+        str_print: 1114,
     },
     // WildTensorHead
     CompareInfo {
-        class_key: (5, 0, 1111),
+        class_key: (5, 0, 1115),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1110,
+        str_print: 1114,
     },
     // Tensor
     CompareInfo {
-        class_key: (5, 0, 1112),
+        class_key: (5, 0, 1116),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1113,
+        str_print: 1117,
     },
     // WildTensor
     CompareInfo {
-        class_key: (5, 0, 1114),
+        class_key: (5, 0, 1118),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1113,
+        str_print: 1117,
     },
     // TensMul
     CompareInfo {
-        class_key: (5, 0, 1115),
+        class_key: (5, 0, 1119),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1116,
+        str_print: 1120,
     },
     // TensAdd
     CompareInfo {
-        class_key: (5, 0, 1117),
+        class_key: (5, 0, 1121),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1118,
+        str_print: 1122,
     },
     // TensorElement
     CompareInfo {
-        class_key: (5, 0, 1119),
+        class_key: (5, 0, 1123),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10642,7 +10686,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // WildTensExpr
     CompareInfo {
-        class_key: (5, 0, 1120),
+        class_key: (5, 0, 1124),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10653,7 +10697,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // PartialDerivative
     CompareInfo {
-        class_key: (5, 0, 1121),
+        class_key: (5, 0, 1125),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10664,73 +10708,73 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // CoordSys3D
     CompareInfo {
-        class_key: (5, 0, 1122),
+        class_key: (5, 0, 1126),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1123,
+        str_print: 1127,
     },
     // Del
     CompareInfo {
-        class_key: (5, 0, 1124),
+        class_key: (5, 0, 1128),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1125,
+        str_print: 1129,
     },
     // BaseDyadic
     CompareInfo {
-        class_key: (2, 0, 1126),
+        class_key: (2, 0, 1130),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1127,
+        str_print: 1131,
     },
     // DyadicMul
     CompareInfo {
-        class_key: (3, 0, 1128),
+        class_key: (3, 0, 1132),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 52,
         as_ordered_factors: 53,
         as_ordered_terms: 7,
-        str_print: 1129,
+        str_print: 1133,
     },
     // DyadicAdd
     CompareInfo {
-        class_key: (3, 1, 1130),
+        class_key: (3, 1, 1134),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 49,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1131,
+        str_print: 1135,
     },
     // DyadicZero
     CompareInfo {
-        class_key: (5, 0, 1132),
+        class_key: (5, 0, 1136),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1133,
+        str_print: 1137,
     },
     // ImplicitRegion
     CompareInfo {
-        class_key: (5, 0, 1134),
+        class_key: (5, 0, 1138),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10741,7 +10785,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // ParametricIntegral
     CompareInfo {
-        class_key: (5, 0, 1135),
+        class_key: (5, 0, 1139),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10752,7 +10796,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Gradient
     CompareInfo {
-        class_key: (5, 0, 1136),
+        class_key: (5, 0, 1140),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10763,7 +10807,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Divergence
     CompareInfo {
-        class_key: (5, 0, 1137),
+        class_key: (5, 0, 1141),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10774,7 +10818,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Curl
     CompareInfo {
-        class_key: (5, 0, 1138),
+        class_key: (5, 0, 1142),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10785,7 +10829,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Laplacian
     CompareInfo {
-        class_key: (5, 0, 1139),
+        class_key: (5, 0, 1143),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10796,7 +10840,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // AxisOrienter
     CompareInfo {
-        class_key: (5, 0, 1140),
+        class_key: (5, 0, 1144),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10807,7 +10851,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // BodyOrienter
     CompareInfo {
-        class_key: (5, 0, 1141),
+        class_key: (5, 0, 1145),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10818,7 +10862,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // SpaceOrienter
     CompareInfo {
-        class_key: (5, 0, 1142),
+        class_key: (5, 0, 1146),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10829,7 +10873,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // QuaternionOrienter
     CompareInfo {
-        class_key: (5, 0, 1143),
+        class_key: (5, 0, 1147),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10840,7 +10884,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // ParametricRegion
     CompareInfo {
-        class_key: (5, 0, 1144),
+        class_key: (5, 0, 1148),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
@@ -10851,73 +10895,73 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // VectorPoint
     CompareInfo {
-        class_key: (5, 0, 673),
+        class_key: (5, 0, 674),
         sort_key: 108,
         hashable_content: 109,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 0,
         as_ordered_terms: 0,
-        str_print: 1145,
+        str_print: 1149,
     },
     // BaseScalar
     CompareInfo {
-        class_key: (2, 0, 1146),
+        class_key: (2, 0, 1150),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1147,
+        str_print: 1151,
     },
     // BaseVector
     CompareInfo {
-        class_key: (2, 0, 1148),
+        class_key: (2, 0, 1152),
         sort_key: 18,
         hashable_content: 13,
         compare: 4,
         sorted_args: 5,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1149,
+        str_print: 1153,
     },
     // VectorAdd
     CompareInfo {
-        class_key: (3, 1, 1150),
+        class_key: (3, 1, 1154),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 49,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1151,
+        str_print: 1155,
     },
     // VectorMul
     CompareInfo {
-        class_key: (3, 0, 1152),
+        class_key: (3, 0, 1156),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 52,
         as_ordered_factors: 53,
         as_ordered_terms: 7,
-        str_print: 1129,
+        str_print: 1133,
     },
     // VectorZero
     CompareInfo {
-        class_key: (5, 0, 1153),
+        class_key: (5, 0, 1157),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
         sorted_args: 56,
         as_ordered_factors: 6,
         as_ordered_terms: 7,
-        str_print: 1133,
+        str_print: 1137,
     },
     // Cross
     CompareInfo {
-        class_key: (5, 0, 1154),
+        class_key: (5, 0, 1158),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -10928,7 +10972,7 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     },
     // Dot
     CompareInfo {
-        class_key: (5, 0, 1155),
+        class_key: (5, 0, 1159),
         sort_key: 48,
         hashable_content: 13,
         compare: 4,
@@ -11499,6 +11543,7 @@ pub(crate) static POOL: Pool = Pool {
         "minimum",
         "cosm1",
         "powm1",
+        "CodegenAST",
         "Token",
         "Token._hashable_content",
         "Token._sympystr",
@@ -11666,6 +11711,9 @@ pub(crate) static POOL: Pool = Pool {
         "HankelTransform",
         "InverseHankelTransform",
         "NonElementaryIntegral",
+        "ExprWithLimits",
+        "AddWithLimits",
+        "ExprWithIntLimits",
         "IndexedIntegral",
         "CharacteristicCurveFunction",
         "FiberForceLengthActiveDeGroote2016",

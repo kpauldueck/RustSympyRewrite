@@ -1,6 +1,8 @@
 //! `sympy.polys.densetools`: calculus, evaluation, content, composition and
 //! the like for dense recursive polynomials.
 
+use rsympy_num::{Int, Rational};
+
 use crate::densearith::*;
 use crate::densebasic::*;
 use crate::domain::Dom;
@@ -99,7 +101,42 @@ pub fn dup_eval(f: &[El], a: &El, k: &Dom) -> El {
     if !a.truthy() {
         return dup_tc(f, k);
     }
+    if let Some(value) = eval_words(f, a) {
+        return value;
+    }
     f.iter().fold(k.zero(), |r, c| k.add(&k.mul(&r, a), c))
+}
+
+/// The value over ZZ or QQ, as long as all integers stay small.
+fn eval_words(f: &[El], a: &El) -> Option<El> {
+    match a {
+        El::Int(a) => {
+            let (mut r, a) = (0i128, i128::from(a.as_i64()?));
+            for c in f {
+                let El::Int(c) = c else { return None };
+                r = r.checked_mul(a)?.checked_add(i128::from(c.as_i64()?))?;
+            }
+            Some(El::Int(Int::from(r)))
+        }
+        El::Rat(a) => {
+            let word = |n: &Int| n.as_i64().map(i128::from);
+            let (p, q) = (word(a.numer())?, word(a.denom())?);
+            // r/s, where s is a power of q
+            let (mut r, mut s) = (0i128, 1i128);
+            for (i, c) in f.iter().enumerate() {
+                let El::Rat(c) = c else { return None };
+                if !c.is_integer() {
+                    return None;
+                }
+                if i > 0 && q != 1 {
+                    s = s.checked_mul(q)?;
+                }
+                r = (r.checked_mul(p)?).checked_add(word(c.numer())?.checked_mul(s)?)?;
+            }
+            Some(El::Rat(Rational::new(Int::from(r), Int::from(s)).ok()?))
+        }
+        _ => None,
+    }
 }
 
 /// `dmp_eval(f, a, u, K)` for `u > 0`: a polynomial of level `u - 1`.
@@ -357,17 +394,10 @@ pub fn dup_scale(f: &[El], a: &El, k: &Dom) -> Dup {
 
 pub fn dup_shift(f: &[El], a: &El, k: &Dom) -> Dup {
     let mut f = f.to_vec();
-    if k.is_zz() && k.is_one(a) {
-        // (what the isolation of roots does most)
-        for i in (1..f.len()).rev() {
-            for j in 0..i {
-                let (from, to) = f.split_at_mut(j + 1);
-                if let (El::Int(from), El::Int(to)) = (&from[j], &mut to[0]) {
-                    to.add_in_place(from);
-                }
-            }
-        }
-        return f;
+    if let (Dom::ZZ, El::Int(a)) = (k, a) {
+        let mut v: Vec<Int> = f.iter().map(|c| c.as_int().clone()).collect();
+        shift(&mut v, a);
+        return v.into_iter().map(El::Int).collect();
     }
     for i in (1..f.len()).rev() {
         for j in 0..i {
@@ -375,6 +405,52 @@ pub fn dup_shift(f: &[El], a: &El, k: &Dom) -> Dup {
         }
     }
     f
+}
+
+/// `f(x + a)` for integers, in words if no number on the way is too large.
+fn shift(f: &mut Vec<Int>, a: &Int) {
+    macro_rules! in_words {
+        ($t:ty, $a:expr) => {{
+            let mut v: Vec<$t> = (f.iter())
+                .map(|c| c.as_i64().map_or(0, <$t>::from))
+                .collect();
+            let a = <$t>::from($a);
+            for i in (1..v.len()).rev() {
+                for j in 0..i {
+                    v[j + 1] += a * v[j];
+                }
+            }
+            f.clear();
+            f.extend(v.into_iter().map(Int::from));
+        }};
+    }
+    let bits = f.iter().map(Int::bit_length).max().unwrap_or(0);
+    if bits < 64
+        && let Some(a) = a.as_i64().filter(|a| a.unsigned_abs() < 1 << 31)
+    {
+        // (|f| at 1 + |a|, with every coefficient the largest)
+        let growth = (a.unsigned_abs() + 1) as f64;
+        let most = bits as f64 + growth.log2() * f.len() as f64 + 2.0;
+        let small = f.iter().all(|c| c.as_i64().is_some());
+        if small && most < 63.0 {
+            in_words!(i64, a);
+            return;
+        } else if small && most < 127.0 {
+            in_words!(i128, a);
+            return;
+        }
+    }
+    let one = a.is_one();
+    for i in (1..f.len()).rev() {
+        for j in 0..i {
+            let (from, to) = f.split_at_mut(j + 1);
+            if one {
+                to[0].add_in_place(&from[j]);
+            } else if !from[j].is_zero() {
+                to[0].add_in_place(&(a * &from[j]));
+            }
+        }
+    }
 }
 
 pub fn dmp_shift(f: &[El], a: &[El], u: usize, k: &Dom) -> Dmp {
@@ -661,4 +737,37 @@ pub fn dup_revert(f: &[El], n: i64, k: &Dom) -> Dup {
         h = dup_lshift(&h, d, k);
     }
     g
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kernels::tests::Dice;
+
+    /// Values and shifts in words, across the sizes where these end.
+    #[test]
+    fn values_and_shifts() {
+        let mut dice = Dice(0x0dd_ba11_c0de_f00d);
+        for round in 0..6000 {
+            let k = &[Dom::ZZ, Dom::QQ][round % 2];
+            let size = [2, 10, 40, 62, 70][dice.below(5)];
+            let (len, top) = ([3, 9, 30][dice.below(3)], [3, 100, 1 << 33][dice.below(3)]);
+            let f = dice.dmp(k, 0, len, size, 4);
+            let a = k.from_i64(dice.below(top) as i64 - 1);
+            let a = if k.is_qq() {
+                k.quo(&a, &k.from_i64(1 + dice.below(4) as i64))
+            } else {
+                a
+            };
+            let step = |r: El, c: &El| k.add(&k.mul(&r, &a), c);
+            assert_eq!(dup_eval(&f, &a, k), f.iter().fold(k.zero(), step));
+            let mut g = f.clone();
+            for i in (1..g.len()).rev() {
+                for j in 0..i {
+                    g[j + 1] = step(g[j].clone(), &g[j + 1]);
+                }
+            }
+            assert_eq!(dup_shift(&f, &a, k), g, "{f:?} {a:?}");
+        }
+    }
 }
