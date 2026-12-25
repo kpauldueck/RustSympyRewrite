@@ -1497,7 +1497,7 @@ pub(super) fn as_int_plain(o: &Option<Obj>) -> Int {
 }
 
 /// The functions of `sympy.external.ntheory`, on Python ints.
-fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
+pub(super) fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
     use rsympy_ntheory as nt;
     args.no_more_keywords();
     let Some(v) = args

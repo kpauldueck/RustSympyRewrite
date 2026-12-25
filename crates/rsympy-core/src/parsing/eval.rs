@@ -2838,6 +2838,49 @@ pub fn application_class(o: &Obj) -> Option<C> {
     basic_class(e).filter(|c| CLASSES[*c as usize].tags >> Tag::Application as u8 & 1 == 1)
 }
 
+/// A function of Python itself, or of `sympy.external.ntheory`, of plain
+/// numbers, and `len` of a plain container: no area has objects of its own
+/// there, so none is asked. Loops spend most of their time in these.
+fn call_with_numbers(target: &str, args: Args) -> Result<Obj, Args> {
+    let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_));
+    if !args.kw.is_empty() || args.pos.is_empty() {
+        return Err(args);
+    }
+    if !args.pos.iter().all(number) {
+        return match (target, args.pos.as_slice()) {
+            ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
+            ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
+            _ => Err(args),
+        };
+    }
+    if let Some(name) = target.strip_prefix("sympy.external.ntheory.") {
+        return routes::external_ntheory(name, args);
+    }
+    match (target, args.pos.as_slice()) {
+        ("builtins.pow", [Obj::Int(b), Obj::Int(e), Obj::Int(m)]) => Ok(pow_mod(
+            &Obj::Int(b.clone()),
+            &Obj::Int(e.clone()),
+            &Obj::Int(m.clone()),
+        )),
+        ("builtins.abs", [Obj::Int(i)]) => Ok(Obj::Int(i.abs())),
+        ("builtins.range" | "builtins.int", _) => (super::pyrun::AREA.call)(target, args),
+        ("builtins.max" | "builtins.min", [Obj::Int(first), rest @ ..]) if !rest.is_empty() => {
+            let max = target.ends_with("max");
+            let mut best = first;
+            for o in rest {
+                let Obj::Int(i) = o else {
+                    return Err(args);
+                };
+                if if max { i > best } else { i < best } {
+                    best = i;
+                }
+            }
+            Ok(Obj::Int(best.clone()))
+        }
+        _ => Err(args),
+    }
+}
+
 /// Calls a class or function of the namespace.
 fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
     if e.target == "object:_PrintFunction" {
@@ -2845,6 +2888,10 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
         return super::dispatch::call(&f, args.pos, args.kw);
     }
+    let args = match call_with_numbers(e.target, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     let mut args = match areas::call(e.target, args) {
         Ok(v) => return v,
         Err(args) => args,
