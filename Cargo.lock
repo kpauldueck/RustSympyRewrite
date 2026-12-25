@@ -180,6 +180,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsympy-scipy"
+version = "0.0.0"
+dependencies = [
+ "rsympy-mpf",
+ "rsympy-numpy",
+ "serde_json",
+]
+
+[[package]]
 name = "rsympy-solvers"
 version = "0.0.0"
 dependencies = [

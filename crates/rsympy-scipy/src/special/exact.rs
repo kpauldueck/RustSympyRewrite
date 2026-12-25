@@ -1,0 +1,67 @@
+//! Values that scipy has from AMOS or Boost, worked out here to 53 digits and
+//! more by the port of mpmath and rounded to a double. They are the nearest
+//! double, from which scipy's own values can differ in the last digit or two.
+
+use rsympy_mpf::ctx::{self, Value};
+use rsympy_mpf::pynum::{N, to_f64};
+use rsympy_mpf::special::call;
+
+use super::NAN;
+
+const PRECISION: i64 = 120;
+
+/// `mpmath.<name>(*args)` as a double; NaN where mpmath raises an error or the
+/// value is not real.
+fn nearest(name: &str, args: &[f64]) -> f64 {
+    let args: Vec<N> = args.iter().map(|x| N::from(*x)).collect();
+    ctx::workprec(PRECISION, || match call(name, &args) {
+        Some(Ok(Value::Mpf(v))) => to_f64(&v),
+        // (what is left of an imaginary part that cancels)
+        Some(Ok(v @ Value::Mpc(_))) => {
+            let (re, im) = (to_f64(&v.real()), to_f64(&v.imag()));
+            if im.abs() <= re.abs() * 1e-20 {
+                re
+            } else {
+                NAN
+            }
+        }
+        _ => NAN,
+    })
+}
+
+pub fn powm1(x: f64, y: f64) -> f64 {
+    nearest("powm1", &[x, y])
+}
+pub fn besselj(v: f64, x: f64) -> f64 {
+    nearest("besselj", &[v, x])
+}
+pub fn bessely(v: f64, x: f64) -> f64 {
+    nearest("bessely", &[v, x])
+}
+pub fn besseli(v: f64, x: f64) -> f64 {
+    nearest("besseli", &[v, x])
+}
+pub fn besselk(v: f64, x: f64) -> f64 {
+    nearest("besselk", &[v, x])
+}
+/// `Ai(x)`, or its derivative.
+pub fn airyai(x: f64, derivative: bool) -> f64 {
+    nearest("airyai", &[x, f64::from(u8::from(derivative))])
+}
+/// `Bi(x)`, or its derivative.
+pub fn airybi(x: f64, derivative: bool) -> f64 {
+    nearest("airybi", &[x, f64::from(u8::from(derivative))])
+}
+pub fn hyp2f1(a: f64, b: f64, c: f64, x: f64) -> f64 {
+    nearest("hyp2f1", &[a, b, c, x])
+}
+pub fn hyp1f1(a: f64, b: f64, x: f64) -> f64 {
+    nearest("hyp1f1", &[a, b, x])
+}
+/// The regularized incomplete beta function.
+pub fn betainc(a: f64, b: f64, x: f64) -> f64 {
+    if a.is_nan() || b.is_nan() || !(0.0..=1.0).contains(&x) || a < 0.0 || b < 0.0 {
+        return NAN;
+    }
+    nearest("betainc_regularized", &[a, b, 0.0, x])
+}
