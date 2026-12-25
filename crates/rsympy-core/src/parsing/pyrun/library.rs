@@ -554,6 +554,16 @@ class _GeneratorContextManager:
             return False
         raise RuntimeError('generator didn\\'t stop')
 
+class suppress:
+    def __init__(self, *exceptions):
+        self._exceptions = exceptions
+
+    def __enter__(self):
+        pass
+
+    def __exit__(self, exctype, excinst, exctb):
+        return exctype is not None and issubclass(exctype, self._exceptions)
+
 def contextmanager(func):
     def helper(*args, **kwds):
         return _GeneratorContextManager(func, args, kwds)
@@ -741,8 +751,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .unwrap_or_else(|| type_error("reduce() of empty iterable with no initial value"));
             over.fold(first, |a, b| eval::call(f, vec![a, b], vec![]))
         }
-        "contextlib.contextmanager" => eval::call(
-            &glue::defined(CONTEXTLIB, "contextmanager"),
+        "contextlib.contextmanager" | "contextlib.suppress" => eval::call(
+            &glue::defined(CONTEXTLIB, &target["contextlib.".len()..]),
             args.pos,
             args.kw,
         ),

@@ -1130,6 +1130,8 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         }
         (Native::CACHED | Native::MEMOIZE, []) => {
             given(1, &args);
+            // (the name is asked for first)
+            crate::parsing::members::attribute(&args.pos[0], "__name__");
             Obj::Run(Rc::new(PyObj::Property(
                 more(args.pos.remove(0)),
                 [Obj::None, Obj::None],

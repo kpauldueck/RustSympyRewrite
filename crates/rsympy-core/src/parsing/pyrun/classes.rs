@@ -292,10 +292,30 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         path: OnceCell::new(),
         inherited: OnceCell::new(),
     });
+    *scope.class.borrow_mut() = Some(made.clone());
+    finish(&made, keywords)
+}
+
+/// `type(name, bases, attributes)`, as code calls it.
+pub(super) fn dynamic(name: &str, bases: &[Obj], attributes: Vec<(String, Obj)>) -> Obj {
+    let ours = |b: &Obj| matches!(b, Obj::Run(p) if p.class().is_some());
+    let plain = |b: &Obj| matches!(b, Obj::Entry(e) if e.kind == NsKind::Type);
+    if !bases.iter().all(|b| ours(b) || plain(b)) {
+        not_ported("type() with these bases");
+    }
+    let Obj::Run(p) = made(name, bases.to_vec(), attributes) else {
+        unreachable!("it makes a class")
+    };
+    finish(p.class().expect("it makes a class"), vec![])
+}
+
+/// What follows once a class has its attributes.
+fn finish(made: &Rc<PyClass>, keywords: Vec<(String, Obj)>) -> Obj {
+    let singleton = made.singleton;
     // FunctionClass.__init__
     let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));
     if made.own("eval").is_some_and(|f| !method(&f))
-        && (mro(&made).iter()).any(|b| {
+        && (mro(made).iter()).any(|b| {
             matches!(b, Obj::Entry(e)
                 if e.target == "sympy.core.function.Function" || eval::application_class(b).is_some())
         })
@@ -307,8 +327,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     if singleton {
         SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
     }
-    *scope.class.borrow_mut() = Some(made.clone());
-    let line = mro(&made); // (which can fail)
+    let line = mro(made); // (which can fail)
     // FunctionClass.__init__
     let of_function = |b: &Obj| match b {
         Obj::Entry(e) => {
@@ -326,13 +345,13 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             "eval on Function subclasses should be a class method (defined with @classmethod)",
         );
     }
-    if matrices::is_mixin(&made) {
+    if matrices::is_mixin(made) {
         crate::ctx::warn_deprecated();
     }
-    if is_enum(&made) {
-        make_members(&made);
+    if is_enum(made) {
+        make_members(made);
     }
-    let class = object(&made);
+    let class = object(made);
     let own = made.attributes.borrow().clone();
     for (name, v) in own {
         if let Some(c) = class_of(&v)
@@ -346,7 +365,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         }
     }
     // (what the bases have for the classes derived from them)
-    match find(&made, "__init_subclass__", Some(&made)) {
+    match find(made, "__init_subclass__", Some(made)) {
         Found::Own(f) => {
             let f = match &f {
                 Obj::Run(p) if let PyObj::ClassMethod(f) = &**p => f.clone(),

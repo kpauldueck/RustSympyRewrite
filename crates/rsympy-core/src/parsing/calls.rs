@@ -485,6 +485,13 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
                 Some(Obj::Expr(e)) if e.is_cls(C::Dict) => not_ported("evalf with subs a Dict"),
+                // (nobody looks at it)
+                Some(o)
+                    if !matches!(o, Obj::List(_) | Obj::Tuple(_))
+                        && e.free_symbols().is_empty() =>
+                {
+                    None
+                }
                 Some(o) if o.truthy() => type_error("subs must be given as a dictionary"),
                 Some(_) => not_ported("evalf with this subs"),
             };

@@ -235,6 +235,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         {
             dispatch::method(o, "__round__", digits.to_vec(), vec![])
         }
+        ("type", [Obj::Str(name), Obj::Tuple(bases), Obj::Dict(d)]) if plain => {
+            let named = |(k, v): &(Obj, Obj)| match k {
+                Obj::Str(k) => (k.to_string(), v.clone()),
+                _ => not_ported("type() with attributes whose names are no text"),
+            };
+            let attributes = d.borrow().iter().map(named).collect();
+            classes::dynamic(name, bases, attributes)
+        }
         ("ascii", [o]) if plain => {
             let mut out = String::new();
             for c in text(o, "repr").chars() {

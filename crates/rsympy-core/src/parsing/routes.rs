@@ -1828,6 +1828,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
             Obj::Lambda(_) => super::dispatch::object("builtins.function", true),
+            Obj::None => super::dispatch::object("builtins.NoneType", true),
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             // (a class of its own for each modulus)
