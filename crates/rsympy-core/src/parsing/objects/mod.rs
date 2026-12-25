@@ -1375,6 +1375,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{{{}}}", items.join(", "))
         }
         Obj::Int(i) => i.to_string(),
+        Obj::Float(x) => super::pyrepr::float_repr(*x),
         Obj::Str(t) if repr => super::pyrepr::str_repr(t),
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
