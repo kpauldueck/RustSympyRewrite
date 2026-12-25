@@ -486,6 +486,14 @@ pub(crate) fn class_defaults(cls: ClassId) -> Kb {
     CLASS_DEFAULTS[cls as usize]
 }
 
+#[cold]
+fn no_arg() -> ! {
+    crate::error::raise(
+        crate::error::ErrorKind::IndexError,
+        "tuple index out of range",
+    )
+}
+
 impl Expr {
     /// Whether code of an area, or the Python code of a test, may define
     /// methods of the class.
@@ -568,8 +576,13 @@ impl Expr {
         &self.0.args
     }
 
+    /// `self.args[i]`, with Python's error where there is none: a class of
+    /// fixed arity can be made with too few arguments.
     pub fn arg(&self, i: usize) -> &Expr {
-        &self.0.args[i]
+        match self.0.args.get(i) {
+            Some(a) => a,
+            None => no_arg(),
+        }
     }
 
     /// `self.func(*args)`: rebuilds a node of the same class (and payload)
