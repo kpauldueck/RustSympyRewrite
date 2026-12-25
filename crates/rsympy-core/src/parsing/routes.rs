@@ -399,6 +399,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
         }
+        // (mpmath's numbers are none of SymPy's)
+        Obj::Inst(i) if e.target.starts_with("sympy.") && super::core::mpnum::is_number(i) => false,
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
             if !(i.is(e.target) || basic) {
@@ -2194,8 +2196,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
             }
-            [Obj::Entry(e), Obj::Str(name)] if super::numpy::is_module(e.target) => {
-                Obj::Bool(super::numpy::member(e.target, name).is_some())
+            [o, Obj::Str(name)]
+                if let Some(module) = super::objects::module_name(o)
+                    && super::numpy::is_module(&module) =>
+            {
+                Obj::Bool(super::numpy::member(&module, name).is_some())
             }
             _ => not_ported("hasattr of this object"),
         },
