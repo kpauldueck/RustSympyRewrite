@@ -289,7 +289,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let clause = |c: &Obj| {
                 let c = crate::logic::boolalg::make_args(C::Or, &sympify_expr(c));
-                Obj::Set(std::rc::Rc::new(c.iter().map(number).collect()))
+                Obj::set(c.iter().map(number).collect())
             };
             let clauses = items(&required(clauses), target);
             Obj::list(clauses.iter().map(clause).collect())

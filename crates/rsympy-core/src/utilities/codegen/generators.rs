@@ -378,7 +378,7 @@ fn base_routine(
     } else {
         // local variables for indexed expressions
         let labels = index_labels(&all);
-        (Obj::Set(Rc::new(labels.clone())), labels)
+        (Obj::set(labels.clone()), labels)
     };
     // global variables
     let mut globals = Vec::new();
@@ -467,7 +467,7 @@ fn base_routine(
         Obj::list(arg_list),
         Obj::list(return_val),
         local_vars,
-        Obj::Set(Rc::new(globals)),
+        Obj::set(globals),
     ))
 }
 
@@ -538,8 +538,8 @@ fn returning_routine(
         name,
         Obj::list(arg_list),
         Obj::list(return_vals),
-        Obj::Set(Rc::new(local_vars)),
-        Obj::Set(Rc::new(globals)),
+        Obj::set(local_vars),
+        Obj::set(globals),
     ))
 }
 

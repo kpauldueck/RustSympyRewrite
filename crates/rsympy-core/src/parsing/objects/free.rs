@@ -117,7 +117,7 @@ fn new_group(symbols: &[Expr]) -> Rc<Instance> {
     let symbols = symbols.iter().cloned().map(Obj::Expr).collect();
     i.set("symbols", Obj::tuple(symbols));
     i.set("generators", Obj::tuple(gens.clone()));
-    i.set("_gens_set", Obj::Set(Rc::new(gens)));
+    i.set("_gens_set", Obj::set(gens));
     space(&i);
     i
 }
@@ -310,7 +310,7 @@ pub(super) fn words_obj(g: &Rc<Instance>, v: &[W]) -> Obj {
 }
 
 fn set(v: Vec<Obj>) -> Obj {
-    Obj::Set(Rc::new(v))
+    Obj::set(v)
 }
 
 pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {

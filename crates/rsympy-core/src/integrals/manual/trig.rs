@@ -19,7 +19,7 @@ use super::deps;
 use super::rule::{Field, Rule, RuleClass as R, RuleRef};
 use super::rules::{integral_steps, match_truthy, rewrite_step};
 use super::substitutions::{manual_diff, manual_subs};
-use super::with_state;
+use super::{memo, with_state};
 
 fn int(i: i64) -> Expr {
     Expr::integer(i)
@@ -294,6 +294,7 @@ pub(super) fn trig_substitution_rule(integrand: &Expr, symbol: &Expr) -> Option<
         let step = try_trig_substitution(integrand, symbol, &theta, &get(&a), &get(&b));
         if found.is_some() {
             with_state(|s| s.parts_u_cache = used);
+            memo::disturbed();
             if step.is_some() {
                 not_ported("trig_substitution_rule: the match depends on the hash seed");
             }

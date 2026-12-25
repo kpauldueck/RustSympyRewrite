@@ -497,7 +497,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "args" if regular => return Some(Obj::tuple(exprs(e.args().to_vec()))),
         "free_symbols" if e.is_cls(C::Curve) => {
             let v = e.free_symbols().into_iter().map(Obj::Expr);
-            return Some(Obj::Set(Rc::new(v.collect())));
+            return Some(Obj::set(v.collect()));
         }
         _ => {}
     }

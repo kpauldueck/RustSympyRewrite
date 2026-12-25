@@ -13,7 +13,7 @@ use super::*;
 /// itself.
 pub(super) fn method(o: &Obj, i: &Instance, name: &str, mut args: Args) -> Result<Obj, Args> {
     let itself = || Ok(o.clone());
-    let set = |v: Vec<Obj>| Obj::Set(Rc::new(v));
+    let set = |v: Vec<Obj>| Obj::set(v);
     match name {
         // (these take any arguments)
         "rcall" | "rewrite" => return itself(),
@@ -162,9 +162,9 @@ pub(super) fn attribute(name: &str) -> Option<Obj> {
         "assumptions0" | "canonical_variables" => Obj::Dict(Rc::default()),
         "expr_free_symbols" => {
             crate::ctx::warn_deprecated();
-            Obj::Set(Rc::default())
+            Obj::set(vec![])
         }
-        "free_symbols" => Obj::Set(Rc::default()),
+        "free_symbols" => Obj::set(vec![]),
         "is_comparable" => Obj::Bool(false),
         "kind" => dispatch::object("sympy.core.kind.UndefinedKind", false),
         _ if name.strip_prefix("is_").is_some_and(|f| FACTS.contains(&f)) => Obj::None,

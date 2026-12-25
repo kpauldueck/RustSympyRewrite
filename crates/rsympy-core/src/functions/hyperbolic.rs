@@ -407,6 +407,14 @@ type Compare = fn(&Expr, &Expr) -> Expr;
 /// `cosh._eval_is_positive` (`below` is `<`, `above` is `>`) and
 /// `_eval_is_nonnegative` (`<=`, `>=`).
 fn cosh_sign(z: &Expr, below: Compare, above: Compare) -> Option<bool> {
+    // (nothing is known of a multiple of a symbol without assumptions)
+    let (_, symbol) = z.as_coeff_Mul(true);
+    if symbol
+        .symbol_data()
+        .is_some_and(|d| d.assumptions0_items() == [("commutative", true)])
+    {
+        return None;
+    }
     let (x, y) = z.as_real_imag();
     let ymod = ops::rem(&y, &ops::mul(&int(2), &s::pi()));
 

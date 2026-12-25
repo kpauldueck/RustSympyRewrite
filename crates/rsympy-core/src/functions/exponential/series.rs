@@ -65,9 +65,11 @@ fn exp_taylor(t: &Expr, n: i64) -> Expr {
 /// `r.replace(S.NegativeOne**w, expand_complex(S.NegativeOne**w))` for the
 /// roots of -1 whose order is 3, 4 or 6.
 fn expand_roots_of_minus_one(r: &Expr) -> Expr {
-    let simple = crate::expr::WildProperty::new("simplerat", |x: &Expr| {
-        x.is_Rational() && [3, 4, 6].iter().any(|q| x.q() == *q)
-    });
+    let is_simple = |x: &Expr| x.is_Rational() && [3, 4, 6].iter().any(|q| x.q() == *q);
+    if !has_root(r, &is_simple) {
+        return r.clone();
+    }
+    let simple = crate::expr::WildProperty::new("simplerat", is_simple);
     let w = wild_with("w", Vec::new(), vec![simple], &[]);
     let root = ops::pow(&s::negative_one(), &w);
     let value = ReplaceValue::Expr(expand_complex(&root, true));
@@ -78,6 +80,12 @@ fn expand_roots_of_minus_one(r: &Expr) -> Expr {
         ReplaceOptions::default(),
     )
     .0
+}
+
+/// Whether `e` has a power of -1 whose exponent is simple.
+fn has_root(e: &Expr, is_simple: &dyn Fn(&Expr) -> bool) -> bool {
+    e.is_Pow() && *e.arg(0) == s::negative_one() && is_simple(e.arg(1))
+        || e.args().iter().any(|a| has_root(a, is_simple))
 }
 
 /// `exp.taylor_term(n, x, *previous_terms)`.

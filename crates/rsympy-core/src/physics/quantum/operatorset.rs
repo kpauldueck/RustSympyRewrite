@@ -89,7 +89,7 @@ pub(crate) fn operators_to_state(operators: &Obj, options: &Options) -> Obj {
         {
             return or_not_implemented(|| {
                 let instances = classes.iter().map(|&c| make(c)).collect();
-                get_state(state, Obj::Set(std::rc::Rc::new(instances)), options)
+                get_state(state, Obj::set(instances), options)
             })
             .unwrap_or_else(|| class_obj(state));
         }
@@ -132,7 +132,7 @@ fn operators_of(cls: C) -> Option<Obj> {
     let ops = STATES.iter().find(|(s, _)| *s == cls)?.1;
     Some(match ops {
         [one] => class_obj(*one),
-        v => Obj::Set(std::rc::Rc::new(v.iter().map(|&c| class_obj(c)).collect())),
+        v => Obj::set(v.iter().map(|&c| class_obj(c)).collect()),
     })
 }
 
@@ -144,10 +144,10 @@ fn get_ops(state: &Obj, op_classes: &Obj, options: &Options) -> Obj {
     });
     let default = |c: &Obj| make_default(class_id(c).expect("a class"));
     match asked.unwrap_or_else(|| match op_classes {
-        Obj::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(default).collect())),
+        Obj::Set(v) => Obj::set(v.iter().map(default).collect()),
         c => default(c),
     }) {
-        Obj::Tuple(v) => Obj::Set(std::rc::Rc::new(v.to_vec())),
+        Obj::Tuple(v) => Obj::set(v.to_vec()),
         o => o,
     }
 }

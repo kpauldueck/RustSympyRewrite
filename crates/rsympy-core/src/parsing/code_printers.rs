@@ -68,7 +68,7 @@ impl PrinterObj {
             let i = match dict.iter().position(|(m, _)| is_text(m, &module)) {
                 Some(i) => i,
                 None => {
-                    dict.push((Obj::str(&module), Obj::Set(Rc::default())));
+                    dict.push((Obj::str(&module), Obj::set(vec![])));
                     dict.len() - 1
                 }
             };
@@ -81,7 +81,7 @@ impl PrinterObj {
                     new.push(Obj::str(&name));
                 }
             }
-            dict[i].1 = Obj::Set(Rc::new(new));
+            dict[i].1 = Obj::set(new);
         }
         for kind in NEEDS {
             let needs = p.needs(kind);
@@ -95,7 +95,7 @@ impl PrinterObj {
                         all.push(Obj::str(&name));
                     }
                 }
-                self.set(kind, Obj::Set(Rc::new(all)));
+                self.set(kind, Obj::set(all));
             }
         }
     }
@@ -168,7 +168,7 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
             let own = p.reserved.borrow();
             let words = code.reserved_words().iter().copied();
             let words = words.chain(own.iter().map(String::as_str));
-            return Obj::Set(Rc::new(words.map(Obj::str).collect()));
+            return Obj::set(words.map(Obj::str).collect());
         }
         "order" => {
             return match p.setting(name) {

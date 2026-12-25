@@ -519,7 +519,7 @@ pub(super) fn basic_attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
         "args" => Obj::tuple(exprs(e.args().to_vec())),
         "func" | "__class__" => crate::parsing::routes::class_of(e),
-        "free_symbols" => Obj::Set(Rc::new(exprs(e.free_symbols().to_vec()))),
+        "free_symbols" => Obj::set(exprs(e.free_symbols().to_vec())),
         _ => return None,
     })
 }
@@ -582,7 +582,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 "_rank" => int(a.rank() as i64),
                 "_loop_size" => int(a.len()),
                 "_sparse_array" if a.class().sparse => sparse_dict(&a)?,
-                "free_symbols" => Obj::Set(Rc::new(exprs(a.free_symbols()))),
+                "free_symbols" => Obj::set(exprs(a.free_symbols())),
                 "is_scalar" => Obj::Bool(false),
                 "_diff_wrt" => Obj::Bool(true),
                 _ => not_ported(format!("the attribute {name} of a {}", a.class().name())),

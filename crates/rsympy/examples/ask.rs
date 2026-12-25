@@ -102,8 +102,8 @@ fn ordered(o: &Obj) -> Obj {
         Obj::List(Rc::new(RefCell::new(items)))
     };
     match o {
-        Obj::Set(v) => set("set", v),
-        Obj::FrozenSet(v) => set("frozenset", v),
+        Obj::Set(v) => set("set", &v.to_vec()),
+        Obj::FrozenSet(v) => set("frozenset", &v.to_vec()),
         Obj::Tuple(v) => Obj::Tuple(Rc::new(all(v))),
         Obj::List(v) => Obj::List(Rc::new(RefCell::new(all(&v.borrow())))),
         Obj::Dict(v) => {

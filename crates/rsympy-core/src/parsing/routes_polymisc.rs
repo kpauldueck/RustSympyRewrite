@@ -3,7 +3,6 @@
 //! `polyutils` and `solvers` that its tests call.
 
 use std::cmp::Ordering;
-use std::rc::Rc;
 
 use rsympy_ntheory::{NtError, NtResult, isprime, modular, with_nt};
 use rsympy_num::Int;
@@ -368,7 +367,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return congruence(name, args);
     }
     Ok(match name {
-        "dispersion.dispersionset" => Obj::Set(Rc::new(dispersionset(args))),
+        "dispersion.dispersionset" => Obj::set(dispersionset(args)),
         "dispersion.dispersion" => dispersion(args),
         "polyconfig.setup" => {
             let [key, value] = args.bind(["key", "value"], 1);
