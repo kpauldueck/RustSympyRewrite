@@ -345,6 +345,14 @@ pub(super) fn class_has(path: &str, name: &str) -> Option<bool> {
     Some(lookup(row(path)?, name).is_some())
 }
 
+/// Whether the class `path` is an object of the metaclass `meta`; `None` when
+/// one of them is not in the tables, or `meta` is no metaclass.
+pub(super) fn made_by(path: &str, meta: &str) -> Option<bool> {
+    let (class, meta) = (row(path)?, row(meta)?);
+    let of = |r: Row, p: &str| mro(r).any(|b| b.0 == p);
+    of(meta, "builtins.type").then(|| of(&MEMBERS[class.1], meta.0))
+}
+
 /// Whether a class of this path is in the tables.
 pub(super) fn is_class(path: &str) -> bool {
     row(path).is_some()

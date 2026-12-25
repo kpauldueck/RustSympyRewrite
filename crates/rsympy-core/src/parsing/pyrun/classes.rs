@@ -388,7 +388,9 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
                 || e.target.starts_with("collections.abc.")
                 || eval::basic_class(e).is_some()
         }
-        Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
+        Obj::Run(p) => p
+            .class()
+            .is_some_and(|c| c.name == "_local" || class_text(c).is_some()),
         _ => false,
     });
     plain.then(|| match &*module {
@@ -691,6 +693,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if e.target == NOT_ITERABLE {
         return false;
+    }
+    // (what it does for each thread is no matter for one)
+    if e.target == "_thread._local" {
+        return name == "__new__";
     }
     if e.target == "collections.abc.MutableSet" {
         return ["remove", "clear", "isdisjoint"].contains(&name);
@@ -1299,7 +1305,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "builtins.object" => Obj::None,
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         // (its own __init__ takes them)
-        "collections.abc.MutableSet" => Obj::None,
+        "collections.abc.MutableSet" | "_thread._local" => Obj::None,
         NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
@@ -1493,12 +1499,24 @@ fn is_instance(o: &Obj, class: &Obj) -> bool {
 
 /// `issubclass(a, b)`.
 pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
+    if a.is_type() && matches!(b, Obj::Entry(e) if e.target == "builtins.object") {
+        return true;
+    }
     if let Obj::Run(p) = a
         && let Some(c) = p.class()
     {
         return is_subclass(c, b);
     }
     match (a, b) {
+        (Obj::Entry(e), Obj::Run(p))
+            if let Some(c) = p.class()
+                && c.name == "PicklableWithSlots" =>
+        {
+            const PATH: &str = "sympy.polys.polyutils.PicklableWithSlots";
+            let known = super::library::python_object(PATH);
+            let own = matches!(&known, Some(Obj::Run(k)) if Rc::ptr_eq(k, p));
+            own && crate::parsing::members::derives(e.target, PATH) == Some(true)
+        }
         // (a class of SymPy that runs from its source)
         (Obj::Entry(e), Obj::Run(p)) if let Some(c) = p.class() => class_text(c)
             .and_then(|t| {

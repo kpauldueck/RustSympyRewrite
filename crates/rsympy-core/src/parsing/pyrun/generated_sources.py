@@ -5684,17 +5684,6 @@ def public(obj):
     else:
         ns['__all__'].append(name)
     return obj
-#: sympy.utilities.exceptions
-import contextlib as contextlib
-import warnings as warnings
-@contextlib.contextmanager
-def ignore_warnings(warningcls):
-    with warnings.catch_warnings(record=True) as warnrec:
-        warnings.simplefilter('always', warningcls)
-        yield
-    for w in warnrec:
-        if not issubclass(w.category, warningcls):
-            warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
 #: sympy.utilities.iterables
 from sympy.utilities.decorator import deprecated as deprecated
 @deprecated('\n    Using interactive_traversal from the sympy.utilities.iterables submodule\n    is deprecated.\n\n    Instead, use interactive_traversal from the top-level sympy namespace,\n    like\n\n        sympy.interactive_traversal\n    ', deprecated_since_version='1.10', active_deprecations_target='deprecated-traversal-functions-moved')

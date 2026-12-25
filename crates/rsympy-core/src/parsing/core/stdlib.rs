@@ -16,7 +16,7 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 13] = [
+const MODULES: [&str; 14] = [
     "_thread",
     "threading",
     "gc",
@@ -30,6 +30,7 @@ const MODULES: [&str; 13] = [
     "sys",
     "tempfile",
     "traceback",
+    "types",
 ];
 
 const FILES: &str = "sympy.testing.tmpfiles.TmpFileManager.";
@@ -88,6 +89,9 @@ impl PyObject for Module {
             ("linecache", "cache") => Obj::Py(Rc::new(LineCache)),
             ("inspect", "Parameter" | "Signature" | "_empty") => {
                 crate::parsing::pyrun::library::inspect_class(name)
+            }
+            ("threading", "local") | ("_thread", "_local") => {
+                crate::parsing::pyrun::library::python_object("threading._local")?
             }
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),

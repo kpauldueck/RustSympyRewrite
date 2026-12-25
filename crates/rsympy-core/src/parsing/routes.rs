@@ -397,6 +397,10 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                     || super::members::inherits(f.target, base)
             } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
+            } else if let Obj::Entry(f) = o
+                && let Some(v) = super::members::made_by(f.target, e.target)
+            {
+                v
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }

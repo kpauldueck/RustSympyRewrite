@@ -1593,7 +1593,13 @@ impl PyObject for Agca {
                     _ => no_attribute(self.class(), name),
                 },
                 "killed_module" | "base" | "quot" => no_attribute(self.class(), name),
-                "dtype" => not_ported("the class of the elements of a module"),
+                "dtype" => {
+                    let quotient = match m.sub() {
+                        Some(sub) => sub.container.is_quotient(),
+                        None => m.is_quotient(),
+                    };
+                    dispatch::object(if quotient { QUOTIENT_ELEMENT } else { VECTOR }, true)
+                }
                 _ => return None,
             },
             (Agca::Element(e), "module") => mod_obj(&e.module),

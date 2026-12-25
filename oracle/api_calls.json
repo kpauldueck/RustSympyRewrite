@@ -38819,7 +38819,7 @@
 "function sympy.utilities.enumerative.part_key as part_key\nclass sympy.utilities.enumerative.PartComponent as PartComponent\npart_key([PartComponent(), PartComponent()])"
 ],
 "sympy.utilities.exceptions.ignore_warnings": [
-"function sympy.utilities.exceptions.ignore_warnings as ignore_warnings\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo c = ignore_warnings(DeprecationWarning)\ndo c.__enter__()\ndo v = x + 1\ndo c.__exit__(None, None, None)\nv"
+"function sympy.utilities.exceptions.ignore_warnings as ignore_warnings\nsympy abc.x as x\ndo import warnings\ndo with ignore_warnings(DeprecationWarning): v = warnings.warn('old', DeprecationWarning)\n(v, x)"
 ],
 "sympy.utilities.exceptions.sympy_deprecation_warning": [
 "function sympy.utilities.exceptions.sympy_deprecation_warning as sympy_deprecation_warning\nint 3 as int_3\nsympy_deprecation_warning('deprecated_class is deprecated', deprecated_since_version='1.10', active_deprecations_target='active-deprecations', stacklevel=int_3)",
