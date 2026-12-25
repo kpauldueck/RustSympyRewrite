@@ -495,7 +495,12 @@ impl System<'_> {
         let powers = powers.ok_or(Stop::Unknown)?;
 
         let mut random = Random(0);
-        let mut values = values(&constants, &mut random)?;
+        let mut values = values(&constants, &mut random).inspect_err(|_| {
+            eprintln!(
+                "DBG {:?} {:?} {:?} {}",
+                constants.primes, constants.radicands, constants.powers, constants.order
+            )
+        })?;
         let mut echelon = Echelon::new(self.monoms.len() + self.logs.len() + self.atans.len());
         let mut bad = 0;
         loop {
