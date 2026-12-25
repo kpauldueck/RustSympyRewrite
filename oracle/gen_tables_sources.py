@@ -45,24 +45,33 @@ HELPERS = {
     "sympy.core.multidimensional": "apply_on_element",
     "sympy.core.parameters": "distribute",
     "sympy.crypto.crypto": "NonInvertibleCipherWarning",
+    "sympy.diffgeom.diffgeom": "dummyfy",
+    "sympy.external.ntheory": "factorial",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
     "sympy.integrals.intpoly": "plot_polynomial",
     "sympy.integrals.laplace": "DEBUG_WRAP",
     "sympy.integrals.manualintegrate": "multiplexer rewriter uncurry",
     "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
+    "sympy.logic.utilities.dimacs": "load_file",
+    "sympy.matrices.common": "_matrixify",
+    "sympy.matrices.dense": "list2numpy matrix2numpy",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
     "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
     "sympy.multipledispatch.dispatcher": "warning_text",
+    "sympy.ntheory.factor_": "FactorCache",
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
-    "sympy.physics.quantum.matrixutils": "sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
+    "sympy.physics.quantum.matrixutils":
+        "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
+    "sympy.physics.quantum.qasm": "read_qasm_file",
     "sympy.physics.quantum.shor": "shor",
     "sympy.physics.secondquant": "KeyPrinter",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
+    "sympy.polys.domains.groundtypes": "_GMPYInteger _GMPYRational",
     "sympy.polys.domains.realfield": "to_rational",
     "sympy.polys.euclidtools": "_collins_crt",
     "sympy.polys.factortools": "dmp_gf_factor dmp_zz_wang_lead_coeffs dmp_zz_wang_test_points",
@@ -70,21 +79,22 @@ HELPERS = {
     "sympy.polys.matrices.linsolve": "sympy_dict_to_dm",
     "sympy.polys.matrices.normalforms": "add_columns",
     "sympy.polys.matrices.sdm":
-        "binop_dict sdm_dotvec sdm_matmul sdm_matvecmul sdm_matmul_exraw sdm_nullspace_from_rref"
-        " sdm_particular_from_rref sdm_transpose unop_dict",
+        "binop_dict sdm_dotvec sdm_matmul sdm_matmul_exraw sdm_matvecmul sdm_nullspace_from_rref "
+        "sdm_particular_from_rref sdm_transpose unop_dict",
     "sympy.polys.monomials": "monomial_pow term_div",
-    "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",
+    "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars sparse_symmetrize_resolvent_coeffs wrap",
     "sympy.polys.numberfields.galoisgroups": "has_square_disc",
     "sympy.polys.partfrac": "apart_full_decomposition apart_list_full_decomposition",
-    "sympy.polys.polyclasses": "init_normal_ANP",
+    "sympy.polys.polyclasses": "init_normal_ANP init_normal_DMF",
     "sympy.polys.polyquinticconst": "PolyQuintic",
     "sympy.polys.polytools": "named_poly",
     "sympy.polys.polyutils": "expr_from_dict",
-    "sympy.polys.ring_series": "_rs_series rs_min_pow",
+    "sympy.polys.ring_series": "_rs_series rs_min_pow rs_puiseux2",
     "sympy.polys.rootisolation": "_mobius_from_interval dup_outer_refine_real_root",
     "sympy.polys.solvers": "RawMatrix",
     "sympy.polys.sqfreetools": "_dup_check_degrees dmp_gf_sqf_list dmp_gf_sqf_part dup_gf_sqf_list dup_gf_sqf_part",
-    "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
+    "sympy.polys.subresultants_qq_zz": "correct_sign create_ma final_touches find_degree row2poly",
+    "sympy.printing.codeprinter": "requires",
     "sympy.printing.pretty.pretty_symbology": "U",
     "sympy.printing.printer": "_PrintFunction print_function printer_context",
     "sympy.series.fourier": "fourier_cos_seq fourier_sin_seq",
@@ -93,10 +103,10 @@ HELPERS = {
     "sympy.simplify.cse_main": "FuncArgTracker",
     "sympy.simplify.hyperexpand": "MeijerFormula add_formulae add_meijerg_formulae debug make_simp",
     "sympy.solvers.ode.ode":
-        "_nonlinear_2eq_order1_type1 _nonlinear_2eq_order1_type2 _nonlinear_2eq_order1_type3"
-        " _nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 check_linear_2eq_order1"
-        " check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1"
-        " sysode_nonlinear_2eq_order1",
+        "_nonlinear_2eq_order1_type1 _nonlinear_2eq_order1_type2 _nonlinear_2eq_order1_type3 "
+        "_nonlinear_2eq_order1_type4 _nonlinear_2eq_order1_type5 check_linear_2eq_order1 "
+        "check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1 "
+        "sysode_nonlinear_2eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
     "sympy.stats.matrix_distributions": "SampleMatrixNumpy",
     "sympy.stats.sampling.sample_numpy": "do_sample_numpy",
@@ -105,7 +115,7 @@ HELPERS = {
     "sympy.utilities.decorator": "doctest_depends_on",
     "sympy.utilities.iterables": "interactive_traversal",
     "sympy.utilities.magic": "pollute",
-    "sympy.utilities.matchpy_connector": "ReplacementInfo",
+    "sympy.utilities.matchpy_connector": "ReplacementInfo Wildcard",
 }
 
 # Methods of classes that are written in Rust: small ones that nothing else
@@ -117,15 +127,18 @@ PARTS = {
     "sympy.assumptions.assume": "UndefinedPredicate.add_handler",
     "sympy.assumptions.cnf": "CNF.add_clauses EncodedCNF.copy EncodedCNF.encode EncodedCNF.encode_arg",
     "sympy.combinatorics.coset_table":
-        "CosetTable.merge CosetTable.modified_merge CosetTable.process_deductions"
-        " CosetTable.process_deductions_check",
+        "CosetTable.merge CosetTable.modified_merge CosetTable.process_deductions "
+        "CosetTable.process_deductions_check",
     "sympy.core.logic": "AndOr_Base.flatten",
     "sympy.core.operations": "AssocOp.flatten",
-    "sympy.diffgeom.diffgeom": "CoordSystem.coord_tuple_transform_to",
+    "sympy.diffgeom.diffgeom":
+        "CoordSystem._fill_gaps_in_transformations CoordSystem._inv_transf CoordSystem.connect_to",
     "sympy.functions.elementary.trigonometric":
-        "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction._call_reciprocal"
-        " ReciprocalTrigonometricFunction.fdiff",
-    "sympy.geometry.entity": "GeometryEntity.bounds GeometryEntity.intersection GeometryEntity.is_similar",
+        "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction._call_reciprocal "
+        "ReciprocalTrigonometricFunction.fdiff",
+    "sympy.geometry.entity":
+        "GeometryEntity.ambient_dimension GeometryEntity.bounds GeometryEntity.intersection "
+        "GeometryEntity.is_similar",
     "sympy.geometry.line": "LinearEntity.contains",
     "sympy.holonomic.holonomicerrors": "BaseHolonomicError.new",
     "sympy.integrals.risch": "DifferentialExtension.reset",
@@ -135,27 +148,33 @@ PARTS = {
         "Dispatcher.dispatch_iter Dispatcher.get_func_annotations Dispatcher.get_func_params Dispatcher.help",
     "sympy.ntheory.factor_": "FactorCache.get_external",
     "sympy.physics.biomechanics.activation":
-        "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order"
-        " ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
+        "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order "
+        "ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
     "sympy.polys.agca.ideals": "Ideal.reduce_element",
     "sympy.polys.agca.modules": "Module.convert",
     "sympy.polys.domains.expressionrawdomain": "ExpressionRawDomain.new",
     "sympy.polys.domains.fractionfield": "FractionField.factorial",
     "sympy.polys.domains.gaussiandomains": "GaussianIntegerRing.normalize",
+    "sympy.polys.domains.gmpyintegerring":
+        "GMPYIntegerRing.from_RealField GMPYIntegerRing.from_ZZ_python GMPYIntegerRing.from_sympy",
+    "sympy.polys.domains.gmpyrationalfield":
+        "GMPYRationalField.factorial GMPYRationalField.from_GaussianRationalField GMPYRationalField.from_ZZ_gmpy "
+        "GMPYRationalField.from_ZZ_python GMPYRationalField.rem",
     "sympy.polys.domains.old_fractionfield":
-        "FractionField.factorial FractionField.from_QQ_gmpy FractionField.from_QQ_python"
-        " FractionField.from_RealField FractionField.from_ZZ FractionField.from_ZZ_gmpy"
-        " FractionField.from_ZZ_python",
+        "FractionField.factorial FractionField.from_QQ_gmpy FractionField.from_QQ_python "
+        "FractionField.from_RealField FractionField.from_ZZ FractionField.from_ZZ_gmpy "
+        "FractionField.from_ZZ_python",
     "sympy.polys.domains.old_polynomialring":
-        "PolynomialRingBase.factorial PolynomialRingBase.from_AlgebraicField"
-        " PolynomialRingBase.from_PolynomialRing PolynomialRingBase.from_QQ PolynomialRingBase.from_QQ_gmpy"
-        " PolynomialRingBase.from_QQ_python PolynomialRingBase.from_RealField PolynomialRingBase.from_ZZ"
-        " PolynomialRingBase.from_ZZ_gmpy PolynomialRingBase.from_ZZ_python",
+        "PolynomialRingBase.factorial PolynomialRingBase.from_AlgebraicField "
+        "PolynomialRingBase.from_PolynomialRing PolynomialRingBase.from_QQ PolynomialRingBase.from_QQ_gmpy "
+        "PolynomialRingBase.from_QQ_python PolynomialRingBase.from_RealField PolynomialRingBase.from_ZZ "
+        "PolynomialRingBase.from_ZZ_gmpy PolynomialRingBase.from_ZZ_python",
     "sympy.polys.domains.realfield": "RealField.to_rational",
     "sympy.polys.fields": "FracElement.compose",
     "sympy.polys.matrices.ddm": "DDM.flatiter",
     "sympy.polys.monomials": "Monomial.rebuild",
-    "sympy.polys.polyclasses": "DMF.frac_unify DMF.poly_unify",
+    "sympy.polys.polyclasses": "DMF.frac_unify DMF.poly_unify DMP.from_monoms_coeffs",
+    "sympy.polys.polyerrors": "BasePolynomialError.new",
     "sympy.polys.rings": "PolyElement.new PolyElement.str",
     "sympy.series.sequences": "SeqAdd.reduce SeqFormula._add SeqFormula._mul SeqMul.reduce SeqPer._add SeqPer._mul",
     "sympy.sets.sets": "Complement.reduce SymmetricDifference.reduce",
@@ -164,15 +183,18 @@ PARTS = {
         "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
     "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
     "sympy.stats.crv":
-        "ContinuousPSpace.compute_cdf ContinuousPSpace.compute_characteristic_function"
-        " ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function"
-        " ContinuousPSpace.compute_quantile",
+        "ContinuousPSpace.compute_cdf ContinuousPSpace.compute_characteristic_function "
+        "ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function "
+        "ContinuousPSpace.compute_quantile",
     "sympy.stats.drv": "DiscretePSpace.eval_prob",
     "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items",
+    "sympy.stats.joint_rv": "MarginalDistribution.compute_pdf",
+    "sympy.stats.joint_rv_types": "GeneralizedMultivariateLogGammaDistribution.check",
     "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",
-    "sympy.stats.rv": "ConditionalDomain.as_boolean",
+    "sympy.stats.rv": "ConditionalDomain.as_boolean PSpace.sample",
     "sympy.stats.stochastic_process": "StochasticPSpace.compute_expectation",
-    "sympy.stats.stochastic_process_types": "MarkovProcess.replace_with_index StochasticStateSpaceOf.process",
+    "sympy.stats.stochastic_process_types":
+        "MarkovProcess.replace_with_index StochasticProcess.sample StochasticStateSpaceOf.process",
     "sympy.tensor.array.expressions.array_expressions": "ArrayContraction.free_indices",
     "sympy.tensor.tensor": "TensorIndexType.set_metric",
     "sympy.utilities.codegen": "CodeGenArgumentListError.missing_args",
@@ -180,7 +202,8 @@ PARTS = {
 }
 
 # The only methods taken from a large class.
-METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in ("to_gf_dense", "from_gf_dense")}
+METHODS = {"IPolys": lambda name: name.startswith("gf_") or name in (
+    "to_gf_dense", "from_gf_dense", "dmp_gf_factor", "dmp_gf_sqf_list", "dmp_gf_sqf_part", "dup_zz_zassenhaus")}
 
 
 class Bare(ast.NodeTransformer):
@@ -232,6 +255,7 @@ def imported(module, name):
     if isinstance(o, types.ModuleType):
         return f"import {o.__name__} as {name}"
     home = getattr(o, "__module__", None) or ""
+    home = {"_io": "io", "pathlib._local": "pathlib"}.get(home, home)
     if home.startswith("mpmath."):
         home = "mpmath" if hasattr(importlib.import_module("mpmath"), o.__name__) else "mpmath.libmp"
     if isinstance(o, (type, types.FunctionType)) and home != module.__name__ and "." not in o.__qualname__ \
@@ -267,7 +291,9 @@ def section(path, names, methods):
     module = importlib.import_module(path)
     tree = ast.parse(inspect.getsource(module))
     bare = Bare(module.__package__)
-    found = [bare.visit(n) for n in tree.body
+    # (`else:` of what is not installed)
+    body = [n for part in tree.body for n in [part, *getattr(part, "orelse", [])]]
+    found = [bare.visit(n) for n in body
              if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in names]
     assert len(found) == len(names), (path, names)
     found += [bare.visit(base_method(tree, m)) for m in methods]

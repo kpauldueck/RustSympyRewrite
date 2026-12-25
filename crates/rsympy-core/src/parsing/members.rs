@@ -644,6 +644,11 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         (Some(Found::Plain | Found::Method), Some(c)) => {
             dispatch::object(&format!("{c}.{name}"), false)
         }
+        // (`GeometryEntity.bounds`, for its `fget`)
+        (Some(Found::Code), Some(_)) if class.is_some() => {
+            let property = format!("{name}{}", super::eval::PROPERTY);
+            Obj::Method(Rc::new((o.clone(), property)))
+        }
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
         // (an object may have another value than its class)
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),

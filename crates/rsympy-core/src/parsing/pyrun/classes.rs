@@ -234,6 +234,11 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
                 let methods = super::library::python_object("collections.abc.SetMethods");
                 bases.push(methods.expect("it is written in Python"));
             }
+            if matches!(&b, Obj::Entry(e) if e.target == "collections.abc.MutableMapping") {
+                let methods = super::library::python_object("collections.abc.MappingMethods");
+                bases.push(methods.expect("it is written in Python"));
+                continue;
+            }
             bases.push(match b {
                 Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
                     super::library::python_object(e.target).expect("it is written in Python")
@@ -793,7 +798,7 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
-            PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
+            PyObj::Property(f, _) => eval::call(f, vec![me.clone()], vec![]),
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
@@ -856,7 +861,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         let class = object(&c);
         let found = find(&c, name, None);
         let is_property = matches!(&found, Found::Own(Obj::Run(p))
-            if matches!(**p, PyObj::Property(_)));
+            if matches!(**p, PyObj::Property(..)));
         if !is_property && let Some(v) = set_on_object() {
             return Some(v);
         }
@@ -986,6 +991,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     ),
                 }
             }
+            PyObj::Property(f, set) => match name {
+                "fget" => f.clone(),
+                "fset" => set.clone().unwrap_or(Obj::None),
+                // (called as a method)
+                "setter" => Obj::Method(Rc::new((o.clone(), name.to_string()))),
+                _ => not_ported(format!("the attribute {name} of a property")),
+            },
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
@@ -1072,15 +1084,33 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 find(&c, "__setattr__", None),
                 Found::Outside(e) if c.is_basic() || !defines(&e, "__setattr__")
             );
-            let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
-                if matches!(*p, PyObj::Property(_)));
+            let property = match find(&c, name, None) {
+                Found::Own(Obj::Run(p)) => match &*p {
+                    PyObj::Property(_, set) => Some(set.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
             if let Found::Outside(b) = find(&c, name, None)
                 && let Some(base) = protocol::base_class(&b)
                 && protocol::set_inherited(&base, i, name, &v)
             {
                 return;
             }
-            if !plain || property {
+            if plain && let Some(set) = property {
+                let Some(set) = set else {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!(
+                            "property '{name}' of '{}' object has no setter",
+                            type_name(o)
+                        ),
+                    );
+                };
+                eval::call(&set, vec![o.clone(), v], vec![]);
+                return;
+            }
+            if !plain {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
                 ));
@@ -1166,6 +1196,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         && let Some(v) = values::class_method(c, name, &args)
     {
         return Ok(v);
+    }
+    if let Obj::Run(p) = o
+        && let PyObj::Property(get, _) = &**p
+        && name == "setter"
+        && let ([set], []) = (args.pos.as_slice(), args.kw.as_slice())
+    {
+        let property = PyObj::Property(get.clone(), Some(set.clone()));
+        return Ok(Obj::Run(Rc::new(property)));
     }
     if class_of(o).is_some() || matches!(o, Obj::Run(_)) {
         let f = attribute(o, name).expect("it is one of ours");

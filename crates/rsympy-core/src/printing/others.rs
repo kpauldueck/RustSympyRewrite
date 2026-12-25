@@ -173,9 +173,19 @@ const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
 pub(super) fn context_set(o: &Obj) -> Option<super::Obj> {
     match o {
         Obj::Inst(i) if i.path() == CONTEXT => Some(super::obj_from_py(&i.base())),
+        // (a wildcard of matchpy is a Symbol)
+        Obj::Inst(i) if i.path().starts_with(WILD) => {
+            let Obj::Str(name) = i.get("name") else {
+                unreachable!("its name is a text")
+            };
+            Some(super::Obj::Expr(crate::symbol::symbol(&name)))
+        }
         _ => None,
     }
 }
+
+/// `WildDot`, `WildPlus` and `WildStar`.
+pub(super) const WILD: &str = "sympy.utilities.matchpy_connector.Wild";
 
 /// `str(o)` or `repr(o)`, unless a printer that does so has no other way.
 fn python_text(o: &Obj) -> String {

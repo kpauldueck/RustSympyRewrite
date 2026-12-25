@@ -355,7 +355,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
         "collections" => COLLECTIONS,
-        "collections.abc" if name == "SetMethods" => STANDARD,
+        "collections.abc" if matches!(name, "SetMethods" | "MappingMethods") => STANDARD,
         "re" => super::regex::SOURCE,
         "functools" | "_functools" if name == "cmp_to_key" => COMPARE,
         "fractions" | "decimal" => STANDARD,

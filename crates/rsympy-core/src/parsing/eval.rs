@@ -2391,7 +2391,7 @@ fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
 
 /// What follows the name of a property in the "method" that is the property
 /// itself, and in its `fget`.
-const PROPERTY: &str = ".property";
+pub(super) const PROPERTY: &str = ".property";
 const FGET: &str = ".fget";
 
 /// `class.name(*args)`: a static method, or that of its first argument.

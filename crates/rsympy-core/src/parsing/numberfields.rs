@@ -982,6 +982,11 @@ impl PyObject for Field {
         match (self, name) {
             (Field::Module(m), _) => module_method(m, name, args),
             (Field::Element(e), _) => element_method(e, name, args),
+            // (a module is called to make an element of it)
+            (Field::Ideal(p), "ZK") => {
+                let zk = ideal_attribute(p, name).expect("it has one");
+                super::dispatch::call(&zk, args.pos, args.kw)
+            }
             (Field::Ideal(p), _) => ideal_method(p, name, args),
             (
                 Field::Abstract,

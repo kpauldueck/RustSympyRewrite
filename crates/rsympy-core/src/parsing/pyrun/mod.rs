@@ -148,10 +148,10 @@ pub enum PyObj {
     /// `super()`: where the lookup starts (after this class), and the
     /// object or class it is for.
     Super(Rc<PyClass>, Obj),
-    /// `staticmethod(f)`, `classmethod(f)`, `property(f)`.
+    /// `staticmethod(f)`, `classmethod(f)`, `property(f, set)`.
     Static(Obj),
     ClassMethod(Obj),
-    Property(Obj),
+    Property(Obj, Option<Obj>),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
@@ -379,7 +379,7 @@ impl PyObj {
     }
 
     pub(super) fn callable(&self) -> bool {
-        !matches!(self, PyObj::Super(..) | PyObj::Property(_))
+        !matches!(self, PyObj::Super(..) | PyObj::Property(..))
     }
 
     pub(super) fn type_name(&self) -> String {
@@ -388,7 +388,7 @@ impl PyObj {
             PyObj::Super(..) => "super",
             PyObj::Static(_) => "staticmethod",
             PyObj::ClassMethod(_) => "classmethod",
-            PyObj::Property(_) => "property",
+            PyObj::Property(..) => "property",
             PyObj::Bound(..) => "method",
             PyObj::Native(_) | PyObj::Closure(_) => "function",
         }

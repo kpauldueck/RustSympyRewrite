@@ -894,7 +894,9 @@
 "function sympy.assumptions.satask.find_symbols as find_symbols\nfind_symbols(x)",
 "function sympy.assumptions.satask.find_symbols as find_symbols\nfind_symbols(Rational(1, 2))"
 ],
-"sympy.assumptions.satask.get_all_relevant_facts": [],
+"sympy.assumptions.satask.get_all_relevant_facts": [
+"class sympy.assumptions.cnf.CNF as CNF\nsympy Q as Q\nsympy Symbol as Symbol\nfunction sympy.assumptions.satask.get_all_relevant_facts as get_all_relevant_facts\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo p = CNF.from_prop(Q.zero(x * y))\nstr(len(get_all_relevant_facts(p, CNF(), CNF()).data) > 0)"
+],
 "sympy.assumptions.satask.get_relevant_clsfacts": [
 "function sympy.assumptions.satask.get_relevant_clsfacts as get_relevant_clsfacts\nint 0 as int_0\nget_relevant_clsfacts({Abs(Symbol('x') * Symbol('y'))})[int_0]",
 "function sympy.assumptions.satask.get_relevant_clsfacts as get_relevant_clsfacts\nint 1 as int_1\nget_relevant_clsfacts({Abs(Symbol('x') * Symbol('y'))})[int_1].clauses"
@@ -2020,7 +2022,9 @@
 "function sympy.combinatorics.fp_groups.define_schreier_generators as define_schreier_generators\nfunction sympy.combinatorics.coset_table.coset_enumeration_r as coset_enumeration_r\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\ndefine_schreier_generators(coset_enumeration_r(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(4), (FreeGroup('x, y')).generators[1]**(2), (FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]**(-1)*(FreeGroup('x, y')).generators[1]]), [(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]], None, None, False, False), True)",
 "function sympy.combinatorics.fp_groups.define_schreier_generators as define_schreier_generators\nfunction sympy.combinatorics.coset_table.coset_enumeration_r as coset_enumeration_r\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\nfunction sympy.combinatorics.free_groups.free_group as free_group\ndefine_schreier_generators(coset_enumeration_r(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(2)*(FreeGroup('x, y')).generators[1]**(2), (FreeGroup('x, y')).generators[1]**(-1)*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]**(-3)]), [(free_group('x, y'))[1]], None, None, False, False), False)"
 ],
-"sympy.combinatorics.fp_groups.descendant_subgroups": [],
+"sympy.combinatorics.fp_groups.descendant_subgroups": [
+"function sympy.combinatorics.free_groups.free_group as free_group\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nfunction sympy.combinatorics.fp_groups.low_index_subgroups as low_index_subgroups\ndo F, a, b = free_group('a, b')\ndo G = FpGroup(F, [a ** 2, b ** 3, (a * b) ** 2])\nstr([C.table for C in low_index_subgroups(G, 3)])"
+],
 "sympy.combinatorics.fp_groups.elimination_technique_1": [
 "function sympy.combinatorics.fp_groups.elimination_technique_1 as elimination_technique_1\nfunction sympy.combinatorics.free_groups.free_group as free_group\nint 2 as int_2\nint 3 as int_3\nelimination_technique_1([(free_group('x_0, y_0'))[1]], [((((free_group('x_0, y_0'))[0]).generators[0]**(-1)*((free_group('x_0, y_0'))[0]).generators[1]**(-1)*((free_group('x_0, y_0'))[0]).generators[0]).subword(int_2, int_3, True)).new((((free_group('x_0, y_0'))[0]).generators[0]**(-1)*((free_group('x_0, y_0'))[0]).generators[1]**(-1)*((free_group('x_0, y_0'))[0]).generators[0]).subword(int_2, int_3, True))], ((free_group('x_0, y_0'))[0]).identity)",
 "class builtins.str as str\nfunction sympy.combinatorics.fp_groups.elimination_technique_1 as elimination_technique_1\nfunction sympy.combinatorics.free_groups.free_group as free_group\nint 0 as int_0\nint 1 as int_1\nstr(elimination_technique_1([(free_group('y_0, x_1, y_1'))[1]], [((((free_group('y_0, x_1, y_1'))[0]).generators[0]**(-4)).eliminate_word(((free_group('y_0, x_1, y_1'))[0]).generators[2], ((((free_group('y_0, x_1, y_1'))[0]).generators[0]*((free_group('y_0, x_1, y_1'))[0]).generators[2]).subword(int_0, int_1, True)).inverse(), True, True)).new((((free_group('y_0, x_1, y_1'))[0]).generators[0]**(-4)).eliminate_word(((free_group('y_0, x_1, y_1'))[0]).generators[2], ((((free_group('y_0, x_1, y_1'))[0]).generators[0]*((free_group('y_0, x_1, y_1'))[0]).generators[2]).subword(int_0, int_1, True)).inverse(), True, True))], ((free_group('y_0, x_1, y_1'))[0]).identity))"
@@ -5734,7 +5738,9 @@
 "sympy.core.singleton.SingletonRegistry": [
 "class sympy.core.singleton.SingletonRegistry as SingletonRegistry\nSingletonRegistry()"
 ],
-"sympy.core.singleton.SingletonRegistry.register": [],
+"sympy.core.singleton.SingletonRegistry.register": [
+"class sympy.core.numbers.Zero as Zero\nint 0 as int_0\nS.register(Zero) or int_0"
+],
 "sympy.core.sorting.default_sort_key": [
 "default_sort_key('1')",
 "default_sort_key(S.One)"
@@ -6147,7 +6153,9 @@
 "sympy.diffgeom.diffgeom.CoordSystem.base_vectors": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors()"
 ],
-"sympy.diffgeom.diffgeom.CoordSystem.connect_to": [],
+"sympy.diffgeom.diffgeom.CoordSystem.connect_to": [
+"class sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nsympy symbols as symbols\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nsympy Symbol as Symbol\ndo M = Manifold('M', 2)\ndo P = Patch('P', M)\ndo a, b = symbols('a b')\ndo A = CoordSystem('A', P, [a, b])\ndo B = CoordSystem('B', P, [Symbol('c'), Symbol('d')])\ndo A.connect_to(B, [a, b], [a + b, a - b], inverse=False)\nA.transforms[B][1].subs(list(zip(A.transforms[B][0], [1, 2])))"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.coord_function": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nCoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]).coord_function(int_0)"
 ],
@@ -8829,7 +8837,9 @@
 "class sympy.geometry.entity.GeometryEntity as GeometryEntity\nGeometryEntity()",
 "class sympy.geometry.entity.GeometryEntity as GeometryEntity\nGeometryEntity((x, y), (x, y), [x, y])"
 ],
-"sympy.geometry.entity.GeometryEntity.ambient_dimension": [],
+"sympy.geometry.entity.GeometryEntity.ambient_dimension": [
+"class sympy.geometry.entity.GeometryEntity as GeometryEntity\nint 0 as int_0\nGeometryEntity.ambient_dimension.fget(Point(int_0, int_0))"
+],
 "sympy.geometry.entity.GeometryEntity.bounds": [
 "class sympy.geometry.entity.GeometryEntity as GeometryEntity\nint 0 as int_0\nGeometryEntity.bounds.fget(Point(int_0, int_0))"
 ],
@@ -10587,7 +10597,9 @@
 "function sympy.integrals.prde.param_rischDE as param_rischDE\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nint -5 as int__5\nint -1 as int__1\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nparam_rischDE(Poly.new(DMP([], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), [(Poly.new(DMP([int_3, int__5, int__1, int__1], ZZ, int_0), Symbol('x')), Poly.new(DMP([PythonMPQ(int_1, int_1), PythonMPQ(int__1, int_1), PythonMPQ(int__1, int_1), PythonMPQ(int_1, int_1)], QQ, int_0), Symbol('x'))), (Poly.new(DMP([int_1, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_1], ZZ, int_0), Symbol('x')))], DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x'))]}, None))"
 ],
 "sympy.integrals.prde.parametric_log_deriv": [],
-"sympy.integrals.prde.parametric_log_deriv_heu": [],
+"sympy.integrals.prde.parametric_log_deriv_heu": [
+"sympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nfunction sympy.integrals.prde.parametric_log_deriv_heu as parametric_log_deriv_heu\ndo x = Symbol('x')\ndo t = Symbol('t')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1 / x, t)]})\nparametric_log_deriv_heu(Poly(5 * t ** 2 + t - 6, t), Poly(2 * x * t ** 2, t), Poly(-1, t), Poly(x * t ** 2, t), DE)"
+],
 "sympy.integrals.prde.poly_linear_constraints": [
 "function sympy.integrals.prde.poly_linear_constraints as poly_linear_constraints\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nint 1 as int_1\npoly_linear_constraints([Poly.new(DMP([], QQ, int_0), Symbol('x'))], Poly.new(DMP([PythonMPQ(int_1, int_1)], QQ, int_0), Symbol('x')))",
 "function sympy.integrals.prde.poly_linear_constraints as poly_linear_constraints\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nint 1 as int_1\nint -1 as int__1\npoly_linear_constraints([Poly.new(DMP([], QQ, int_0), Symbol('x')), Poly.new(DMP([], QQ, int_0), Symbol('x'))], Poly.new(DMP([PythonMPQ(int_1, int_1), PythonMPQ(int__1, int_1)], QQ, int_0), Symbol('x')))"
@@ -10681,13 +10693,19 @@
 "function sympy.integrals.rde.cancel_exp as cancel_exp\nint 2 as int_2\nint 0 as int_0\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nint 1 as int_1\ncancel_exp(Poly(int_2 * x, Symbol('t')), Poly(int_2 * x, Symbol('t')), int_0, DifferentialExtension(extension={'D': [Poly(int_1, x), Poly(Symbol('t'), Symbol('t'))]}))",
 "function sympy.integrals.rde.cancel_exp as cancel_exp\nint 2 as int_2\nint 1 as int_1\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\ncancel_exp(Poly(int_2 * x, Symbol('t')), Poly((int_1 + int_2 * x) * Symbol('t'), Symbol('t')), int_1, DifferentialExtension(extension={'D': [Poly(int_1, x), Poly(Symbol('t'), Symbol('t'))]}))"
 ],
-"sympy.integrals.rde.cancel_primitive": [],
-"sympy.integrals.rde.no_cancel_b_large": [],
+"sympy.integrals.rde.cancel_primitive": [
+"sympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nfunction sympy.integrals.rde.cancel_primitive as cancel_primitive\nsympy oo as oo\ndo x = Symbol('x')\ndo t = Symbol('t')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1 / x, t)]})\ncancel_primitive(Poly(1 / x, t), Poly(t, t), oo, DE)"
+],
+"sympy.integrals.rde.no_cancel_b_large": [
+"class sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nsympy Symbol as Symbol\nfunction sympy.integrals.rde.no_cancel_b_large as no_cancel_b_large\ndo x = Symbol('x')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x)]})\nno_cancel_b_large(Poly(1, x), Poly(x ** 2 + 2 * x, x), 3, DE)"
+],
 "sympy.integrals.rde.no_cancel_b_small": [
 "function sympy.integrals.rde.no_cancel_b_small as no_cancel_b_small\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nno_cancel_b_small(Poly.new(DMP([int_2], ZZ, int_0), Symbol('t')), Poly.new(DMP([int_1, int_2, int_3], ZZ, int_0), Symbol('t')), int_1, DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_0, int_1], ZZ, int_0), Symbol('t'))]}, None))",
 "function sympy.integrals.rde.no_cancel_b_small as no_cancel_b_small\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nint 1 as int_1\nint 2 as int_2\nint -1 as int__1\nint 4 as int_4\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nno_cancel_b_small(Poly.new(DMP([], ZZ, int_0), Symbol('x')), Poly.new(DMP([PythonMPQ(int_1, int_2), PythonMPQ(int__1, int_4)], QQ, int_0), Symbol('x')), oo, DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x'))]}, None))"
 ],
-"sympy.integrals.rde.no_cancel_equal": [],
+"sympy.integrals.rde.no_cancel_equal": [
+"sympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nfunction sympy.integrals.rde.no_cancel_equal as no_cancel_equal\ndo x = Symbol('x')\ndo t = Symbol('t')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(t ** 2 + 1, t)]})\nno_cancel_equal(Poly(-t, t), Poly(t ** 2 - t + 1, t), 2, DE)"
+],
 "sympy.integrals.rde.normal_denom": [
 "function sympy.integrals.rde.normal_denom as normal_denom\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 0 as int_0\nint 1 as int_1\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nnormal_denom(Poly.new(DMP([int_2, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_2, int_0], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_0], ZZ, int_0), Symbol('t'))]}, None))",
 "function sympy.integrals.rde.normal_denom as normal_denom\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nnormal_denom(Poly.new(DMP([int_2, int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_2, int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), DifferentialExtension(None, None, 'log', False, {'D': [Poly.new(DMP([int_1], ZZ, int_0), Symbol('x')), Poly.new(DMP([int_1, int_0], ZZ, int_0), Symbol('t'))]}, None))"
@@ -10785,7 +10803,9 @@
 "sympy.integrals.risch.integrate_nonlinear_no_specials": [
 "function sympy.integrals.risch.integrate_nonlinear_no_specials as integrate_nonlinear_no_specials\nsympy Poly as Poly\nsympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy besselj as besselj\ndo t = Symbol('t')\ndo x = Symbol('x')\nintegrate_nonlinear_no_specials(Poly(x ** 2 * t ** 5 + x * (x + 1) * t ** 4 + x * t ** 3 + t ** 2, t), Poly(x ** 2 * t ** 2 + 1, t), DifferentialExtension(extension={'D': [Poly(1, x), Poly(-t ** 2 - t / x - (1 - 1 / x ** 2), t)], 'Tfuncs': [lambda v: besselj(1, v)]}))"
 ],
-"sympy.integrals.risch.integrate_primitive": [],
+"sympy.integrals.risch.integrate_primitive": [
+"sympy Symbol as Symbol\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nsympy Poly as Poly\nsympy log as log\nfunction sympy.integrals.risch.integrate_primitive as integrate_primitive\ndo x = Symbol('x')\ndo t = Symbol('t')\ndo DE = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1 / x, t)], 'Tfuncs': [log]})\nintegrate_primitive(Poly(t ** 2, t), Poly(1, t), DE)"
+],
 "sympy.integrals.risch.integrate_primitive_polynomial": [
 "function sympy.integrals.risch.integrate_primitive_polynomial as integrate_primitive_polynomial\nclass sympy.integrals.risch.DifferentialExtension as DifferentialExtension\nint 1 as int_1\nintegrate_primitive_polynomial(Poly(t, t), DifferentialExtension(extension={'D': [Poly(int_1, x), Poly(int_1 / x, t)]}))"
 ],
@@ -11780,7 +11800,9 @@
 "function sympy.logic.utilities.dimacs.load as load\nload('1')",
 "function sympy.logic.utilities.dimacs.load as load\nload('1 2')"
 ],
-"sympy.logic.utilities.dimacs.load_file": [],
+"sympy.logic.utilities.dimacs.load_file": [
+"function sympy.logic.utilities.dimacs.load_file as load_file\nload_file('/no/such/file.cnf')"
+],
 "sympy.matrices.common.MatrixArithmetic": [
 "function builtins.issubclass as issubclass\nclass sympy.matrices.common.MatrixArithmetic as MatrixArithmetic\nissubclass(MatrixBase, MatrixArithmetic)"
 ],
@@ -12130,8 +12152,12 @@
 "sympy.matrices.dense.jordan_cell": [
 "int 4 as int_4\njordan_cell(Symbol('x'), int_4)"
 ],
-"sympy.matrices.dense.list2numpy": [],
-"sympy.matrices.dense.matrix2numpy": [],
+"sympy.matrices.dense.list2numpy": [
+"int 1 as int_1\nint 2 as int_2\nlist2numpy([int_1, int_2])"
+],
+"sympy.matrices.dense.matrix2numpy": [
+"int 1 as int_1\nint 2 as int_2\nmatrix2numpy(Matrix([int_1, int_2]))"
+],
 "sympy.matrices.dense.matrix_multiply_elementwise": [
 "int 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\nint 10 as int_10\nint 100 as int_100\nmatrix_multiply_elementwise(Matrix([[int_0, int_1, int_2], [int_3, int_4, int_5]]), Matrix([[int_1, int_10, int_100], [int_100, int_10, int_1]]))"
 ],
@@ -12171,7 +12197,9 @@
 "int 1 as int_1\nint 0 as int_0\nint 3 as int_3\nrot_givens(int_1, int_0, pi / int_3)",
 "int 1 as int_1\nint 0 as int_0\nint 2 as int_2\nrot_givens(int_1, int_0, pi / int_2)"
 ],
-"sympy.matrices.dense.symarray": [],
+"sympy.matrices.dense.symarray": [
+"int 3 as int_3\nsymarray('a', int_3)"
+],
 "sympy.matrices.dense.wronskian": [
 "function sympy.matrices.dense.wronskian as wronskian\nwronskian(Matrix([[1, 2], [3, 4]]), x)",
 "function sympy.matrices.dense.wronskian as wronskian\nwronskian([x, y], y)"
@@ -14516,7 +14544,11 @@
 "class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 10 as int_10\nint 20 as int_20\nint 0 as int_0\nint 1 as int_1\n(EllipticCurve(-int_10, -int_20, int_0, -int_1, int_1).minimal()).points_x(Rational(1, 2))",
 "class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 10 as int_10\nint 20 as int_20\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(EllipticCurve(-int_10, -int_20, int_0, -int_1, int_1).minimal()).points_x(int_2)"
 ],
-"sympy.ntheory.elliptic_curve.EllipticCurve.rank": [],
+"sympy.ntheory.elliptic_curve.EllipticCurve.rank": [
+"class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 1 as int_1\nint 9 as int_9\nint 5 as int_5\nEllipticCurve(int_1, int_9, int_5).rank",
+"class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 1 as int_1\nint 9 as int_9\nint 5 as int_5\nEllipticCurve(int_1, int_9, int_5).rank",
+"class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 1 as int_1\nint 0 as int_0\nEllipticCurve(-int_1, int_0).rank"
+],
 "sympy.ntheory.elliptic_curve.EllipticCurve.torsion_points": [
 "class sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 43 as int_43\nint 166 as int_166\nsorted(EllipticCurve(-int_43, int_166).torsion_points())"
 ],
@@ -14532,7 +14564,10 @@
 "class sympy.ntheory.elliptic_curve.EllipticCurvePoint as EllipticCurvePoint\nclass sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint 0 as int_0\nint 1 as int_1\nEllipticCurvePoint.point_at_infinity(EllipticCurve(int_0, int_1, int_0, int_0, int_0, int_0))",
 "class sympy.ntheory.elliptic_curve.EllipticCurvePoint as EllipticCurvePoint\nclass sympy.ntheory.elliptic_curve.EllipticCurve as EllipticCurve\nint -1 as int__1\nint 9 as int_9\nint 0 as int_0\nEllipticCurvePoint.point_at_infinity(EllipticCurve(int__1, int_9, int_0, int_0, int_0, int_0))"
 ],
-"sympy.ntheory.factor_.FactorCache": [],
+"sympy.ntheory.factor_.FactorCache": [
+"class sympy.ntheory.factor_.FactorCache as FactorCache\nint 3 as int_3\nFactorCache(maxsize=int_3).maxsize",
+"function builtins.len as len\nclass sympy.ntheory.factor_.FactorCache as FactorCache\nlen(FactorCache())"
+],
 "sympy.ntheory.factor_.FactorCache.add": [
 "function sympy.factor_cache as factor_cache\nint 100 as int_100\nint 5 as int_5\nint 2 as int_2\n(factor_cache).add(int_100, [int_5, int_2])",
 "function sympy.factor_cache as factor_cache\nint 64015937 as int_64015937\nint 7993 as int_7993\nint 1 as int_1\n(factor_cache).add(int_64015937, {int_7993: int_1})"
@@ -14724,7 +14759,10 @@
 "int 25 as int_25\ncompositepi(int_25)",
 "int 1000 as int_1000\ncompositepi(int_1000)"
 ],
-"sympy.ntheory.generate.cycle_length": [],
+"sympy.ntheory.generate.cycle_length": [
+"do pass\nsympy cycle_length as cycle_length\nnext(cycle_length(lambda i: (i ** 2 + 1) % 51, 4))",
+"do pass\nsympy cycle_length as cycle_length\nlist(cycle_length(lambda i: (i ** 2 + 1) % 51, 4, values=True))"
+],
 "sympy.ntheory.generate.nextprime": [
 "int 2 as int_2\nnextprime(int_2, ith=int_2)"
 ],
@@ -14929,10 +14967,16 @@
 "function sympy.parsing.autolev.parse_autolev as parse_autolev\nparse_autolev('x')"
 ],
 "sympy.parsing.c.c_parser.CCodeConverter": [],
-"sympy.parsing.c.c_parser.parse_c": [],
+"sympy.parsing.c.c_parser.parse_c": [
+"do pass\nfunction sympy.parsing.c.c_parser.parse_c as parse_c\nparse_c('int a;')"
+],
 "sympy.parsing.fortran.fortran_parser.ASR2PyVisitor": [],
-"sympy.parsing.fortran.fortran_parser.call_visitor": [],
-"sympy.parsing.fortran.fortran_parser.src_to_sympy": [],
+"sympy.parsing.fortran.fortran_parser.call_visitor": [
+"function sympy.parsing.fortran.fortran_parser.call_visitor as call_visitor\nint 1 as int_1\ncall_visitor(int_1)"
+],
+"sympy.parsing.fortran.fortran_parser.src_to_sympy": [
+"function sympy.parsing.fortran.fortran_parser.src_to_sympy as src_to_sympy\nsrc_to_sympy('integer :: a')"
+],
 "sympy.parsing.latex.check_matrix_delimiters": [
 "function sympy.parsing.latex.check_matrix_delimiters as check_matrix_delimiters\ncheck_matrix_delimiters('x')"
 ],
@@ -14961,7 +15005,10 @@
 "function sympy.parsing.mathematica.parse_mathematica as parse_mathematica\nparse_mathematica('x_.')",
 "function sympy.parsing.mathematica.parse_mathematica as parse_mathematica\nparse_mathematica('F[7,5,3]')"
 ],
-"sympy.parsing.maxima.MaximaHelpers": [],
+"sympy.parsing.maxima.MaximaHelpers": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nint 1 as int_1\nint 2 as int_2\nMaximaHelpers.maxima_expand((x + int_1) ** int_2)",
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nint 1 as int_1\nint 3 as int_3\nMaximaHelpers.maxima_sum(x, x, int_1, int_3)"
+],
 "sympy.parsing.maxima.MaximaHelpers.maxima_csc": [
 "class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nMaximaHelpers.maxima_csc(Symbol('x'))"
 ],
@@ -14992,7 +15039,9 @@
 "sympy.parsing.sym_expr.SymPyExpression.convert_to_c": [
 "class sympy.parsing.sym_expr.SymPyExpression as SymPyExpression\n(SymPyExpression()).convert_to_c()"
 ],
-"sympy.parsing.sym_expr.SymPyExpression.convert_to_expr": [],
+"sympy.parsing.sym_expr.SymPyExpression.convert_to_expr": [
+"do pass\nclass sympy.parsing.sym_expr.SymPyExpression as SymPyExpression\nSymPyExpression().convert_to_expr('int a = 1;', 'c')"
+],
 "sympy.parsing.sym_expr.SymPyExpression.convert_to_fortran": [
 "class sympy.parsing.sym_expr.SymPyExpression as SymPyExpression\n(SymPyExpression()).convert_to_fortran()"
 ],
@@ -15538,7 +15587,9 @@
 "sympy.physics.continuum_mechanics.arch.Arch.bending_moment_at": [
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 1 as int_1\nint 10 as int_10\nint 6 as int_6\n(Arch((int_0, int_0), (int_10, int_1), crown_x=int_6)).bending_moment_at()"
 ],
-"sympy.physics.continuum_mechanics.arch.Arch.change_crown_position": [],
+"sympy.physics.continuum_mechanics.arch.Arch.change_crown_position": [
+"class sympy.physics.continuum_mechanics.arch.Arch as Arch\ndo r = Arch((0, 0), (10, 0), crown_x=5, crown_y=5)\ndo r.change_crown_position(crown_x=4, crown_y=6)\nr.get_shape_eqn"
+],
 "sympy.physics.continuum_mechanics.arch.Arch.change_support_position": [
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 1 as int_1\nint 10 as int_10\nint 6 as int_6\n(Arch((int_0, int_0), (int_10, int_1), crown_x=int_6)).change_support_position()"
 ],
@@ -15564,7 +15615,9 @@
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 1 as int_1\nint 10 as int_10\nint 6 as int_6\n(Arch((int_0, int_0), (int_10, int_1), crown_x=int_6)).reaction_force",
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 10 as int_10\nint 5 as int_5\n(Arch((int_0, int_0), (int_10, int_0), crown_x=int_5, crown_y=int_5)).reaction_force"
 ],
-"sympy.physics.continuum_mechanics.arch.Arch.remove_load": [],
+"sympy.physics.continuum_mechanics.arch.Arch.remove_load": [
+"class sympy.physics.continuum_mechanics.arch.Arch as Arch\ndo r = Arch((0, 0), (10, 0), crown_x=5, crown_y=5)\ndo r.apply_load(0, 'C', start=3, end=7, mag=4)\ndo r.remove_load('C')\nr.loads"
+],
 "sympy.physics.continuum_mechanics.arch.Arch.right_support": [
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 1 as int_1\nint 10 as int_10\nint 6 as int_6\n(Arch((int_0, int_0), (int_10, int_1), crown_x=int_6)).right_support",
 "class sympy.physics.continuum_mechanics.arch.Arch as Arch\nint 0 as int_0\nint 10 as int_10\nint 5 as int_5\n(Arch((int_0, int_0), (int_10, int_0), crown_x=int_5, crown_y=int_5)).right_support"
@@ -18516,9 +18569,13 @@
 "function sympy.physics.quantum.matrixutils.matrix_zeros as matrix_zeros\nint 2 as int_2\nint 3 as int_3\nmatrix_zeros(int_2, int_3)"
 ],
 "sympy.physics.quantum.matrixutils.numpy_ndarray": [],
-"sympy.physics.quantum.matrixutils.numpy_to_sympy": [],
+"sympy.physics.quantum.matrixutils.numpy_to_sympy": [
+"function sympy.physics.quantum.matrixutils.numpy_to_sympy as numpy_to_sympy\nint 1 as int_1\nnumpy_to_sympy([int_1])"
+],
 "sympy.physics.quantum.matrixutils.scipy_sparse_matrix": [],
-"sympy.physics.quantum.matrixutils.scipy_sparse_to_sympy": [],
+"sympy.physics.quantum.matrixutils.scipy_sparse_to_sympy": [
+"function sympy.physics.quantum.matrixutils.scipy_sparse_to_sympy as scipy_sparse_to_sympy\nint 1 as int_1\nscipy_sparse_to_sympy([int_1])"
+],
 "sympy.physics.quantum.matrixutils.sympy_to_numpy": [
 "function sympy.physics.quantum.matrixutils.sympy_to_numpy as sympy_to_numpy\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nsympy_to_numpy(Matrix([[int_1, int_2], [int_3, int_4]]))"
 ],
@@ -18751,7 +18808,9 @@
 "sympy.physics.quantum.qasm.Qasm.nop": [
 "class sympy.physics.quantum.qasm.Qasm as Qasm\n(Qasm('qubit q0', 'qubit q1', 'h q0', 'cnot q0,q1')).nop()"
 ],
-"sympy.physics.quantum.qasm.Qasm.plot": [],
+"sympy.physics.quantum.qasm.Qasm.plot": [
+"class sympy.physics.quantum.qasm.Qasm as Qasm\nQasm('qubit q0', 'h q0').plot()"
+],
 "sympy.physics.quantum.qasm.Qasm.qdef": [
 "int 0 as Q0\nclass sympy.physics.quantum.qasm.Qasm as Qasm\nint 0 as _d\nint 1 as int_1\n[Q0.defs for Q0 in [Qasm('qubit q0', 'qubit q1')] for _d in [Q0.qdef('U', int_1, 'up')]]"
 ],
@@ -18800,7 +18859,9 @@
 "sympy.physics.quantum.qasm.read_qasm": [
 "function sympy.physics.quantum.qasm.read_qasm as read_qasm\nread_qasm('qubit q0\\\\nqubit q1\\\\nh q0\\\\ncnot q0,q1').get_circuit()"
 ],
-"sympy.physics.quantum.qasm.read_qasm_file": [],
+"sympy.physics.quantum.qasm.read_qasm_file": [
+"function sympy.physics.quantum.qasm.read_qasm_file as read_qasm_file\nread_qasm_file('/no/such/file.qasm')"
+],
 "sympy.physics.quantum.qasm.stripquotes": [
 "function sympy.physics.quantum.qasm.stripquotes as stripquotes\nstripquotes('S') == 'S'",
 "function sympy.physics.quantum.qasm.stripquotes as stripquotes\nstripquotes(\"'S'\") == 'S'"
@@ -21009,10 +21070,18 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
-"sympy.polys.compatibility.IPolys.dmp_gcdex": [],
-"sympy.polys.compatibility.IPolys.dmp_gf_factor": [],
-"sympy.polys.compatibility.IPolys.dmp_gf_sqf_list": [],
-"sympy.polys.compatibility.IPolys.dmp_gf_sqf_part": [],
+"sympy.polys.compatibility.IPolys.dmp_gcdex": [
+"sympy ring as ring\nsympy QQ as QQ\ndo R, u, v = ring('x, y', QQ)\nR.dmp_gcdex(u * v, u + v)"
+],
+"sympy.polys.compatibility.IPolys.dmp_gf_factor": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u, v = ring('x, y', FF(5))\nR.dmp_gf_factor(u * v + u)"
+],
+"sympy.polys.compatibility.IPolys.dmp_gf_sqf_list": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u, v = ring('x, y', FF(5))\nR.dmp_gf_sqf_list(u * v + u)"
+],
+"sympy.polys.compatibility.IPolys.dmp_gf_sqf_part": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u, v = ring('x, y', FF(5))\nR.dmp_gf_sqf_part(u * v + u)"
+],
 "sympy.polys.compatibility.IPolys.dmp_gff_list": [
 "int 7 as int_7\n((ring('t', ZZ))[0]).dmp_gff_list(int_7)",
 "int 2 as int_2\n((ring('t', ZZ))[0]).dmp_gff_list(int_2)"
@@ -21044,7 +21113,9 @@
 "sympy.polys.compatibility.IPolys.dmp_ground_trunc": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('x, y', ZZ)[int_0].dmp_ground_trunc((ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2), ZZ(int_3))"
 ],
-"sympy.polys.compatibility.IPolys.dmp_half_gcdex": [],
+"sympy.polys.compatibility.IPolys.dmp_half_gcdex": [
+"sympy ring as ring\nsympy QQ as QQ\ndo R, u, v = ring('x, y', QQ)\nR.dmp_half_gcdex(u * v, u + v)"
+],
 "sympy.polys.compatibility.IPolys.dmp_inner_gcd": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_inner_gcd(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_inner_gcd(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
@@ -21061,7 +21132,9 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_integrate_in(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, int_1, int_0)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_integrate_in(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, int_1, int_1)"
 ],
-"sympy.polys.compatibility.IPolys.dmp_invert": [],
+"sympy.polys.compatibility.IPolys.dmp_invert": [
+"sympy ring as ring\nsympy QQ as QQ\ndo R, u, v = ring('x, y', QQ)\nR.dmp_invert(u * v, u + v)"
+],
 "sympy.polys.compatibility.IPolys.dmp_irreducible_p": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_irreducible_p(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_irreducible_p(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
@@ -21145,7 +21218,9 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_qq_heu_gcd((ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2), (ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2))",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_qq_heu_gcd((ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2), (ring('x, y', QQ)[int_1] + int_2*ring('x, y', QQ)[int_2]))"
 ],
-"sympy.polys.compatibility.IPolys.dmp_qq_i_factor": [],
+"sympy.polys.compatibility.IPolys.dmp_qq_i_factor": [
+"sympy ring as ring\nsympy QQ_I as QQ_I\ndo R, u, v = ring('x, y', QQ_I)\nR.dmp_qq_i_factor(u ** 2 + v ** 2)"
+],
 "sympy.polys.compatibility.IPolys.dmp_quo": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_quo(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2, ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].dmp_quo(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2, ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
@@ -21242,7 +21317,9 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_heu_gcd((ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2), (ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2))",
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_heu_gcd((ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2), (ring('x, y', ZZ)[int_1] + int_2*ring('x, y', ZZ)[int_2]))"
 ],
-"sympy.polys.compatibility.IPolys.dmp_zz_i_factor": [],
+"sympy.polys.compatibility.IPolys.dmp_zz_i_factor": [
+"sympy ring as ring\nsympy ZZ_I as ZZ_I\ndo R, u, v = ring('x, y', ZZ_I)\nR.dmp_zz_i_factor(u ** 2 + v ** 2)"
+],
 "sympy.polys.compatibility.IPolys.dmp_zz_mignotte_bound": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].dmp_zz_mignotte_bound(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)"
 ],
@@ -21560,7 +21637,9 @@
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_qq_heu_gcd((ring('x', QQ)[int_1]**int_2 - int_1), (ring('x', QQ)[int_1]**int_2 - int_1))",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_qq_heu_gcd((ring('x', QQ)[int_1]**int_2 - int_1), (ring('x', QQ)[int_1] + int_2))"
 ],
-"sympy.polys.compatibility.IPolys.dup_qq_i_factor": [],
+"sympy.polys.compatibility.IPolys.dup_qq_i_factor": [
+"sympy ring as ring\nsympy QQ_I as QQ_I\ndo R, u = ring('x', QQ_I)\nR.dup_qq_i_factor(u ** 2 + 1)"
+],
 "sympy.polys.compatibility.IPolys.dup_quo": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_quo(ring('x', ZZ)[int_1]**int_2 - int_1, ring('x', ZZ)[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', QQ)[int_0].dup_quo(ring('x', QQ)[int_1]**int_2 - int_1, ring('x', QQ)[int_1]**int_2 - int_1)"
@@ -21703,7 +21782,9 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_factor_sqf((ring('x', ZZ)[int_1]**int_2 - int_1))",
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_factor_sqf((ring('x', ZZ)[int_1] + int_2))"
 ],
-"sympy.polys.compatibility.IPolys.dup_zz_hensel_lift": [],
+"sympy.polys.compatibility.IPolys.dup_zz_hensel_lift": [
+"sympy ring as ring\nsympy ZZ as ZZ\ndo R, u = ring('x', ZZ)\nR.dup_zz_hensel_lift(ZZ(5), u ** 4 - 1, [u - 1, u - 2, u + 2, u + 1], 4)"
+],
 "sympy.polys.compatibility.IPolys.dup_zz_hensel_step": [
 "sympy ring as ring\nsympy ZZ as ZZ\ndo R, u = ring('x', ZZ)\nR.dup_zz_hensel_step(5, u ** 4 - 1, u ** 3 + 2 * u ** 2 - u - 2, u - 2, -2, 2 * u ** 2 - 2 * u - 1)"
 ],
@@ -21711,14 +21792,18 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_heu_gcd((ring('x', ZZ)[int_1]**int_2 - int_1), (ring('x', ZZ)[int_1]**int_2 - int_1))",
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_heu_gcd((ring('x', ZZ)[int_1]**int_2 - int_1), (ring('x', ZZ)[int_1] + int_2))"
 ],
-"sympy.polys.compatibility.IPolys.dup_zz_i_factor": [],
+"sympy.polys.compatibility.IPolys.dup_zz_i_factor": [
+"sympy ring as ring\nsympy ZZ_I as ZZ_I\ndo R, u = ring('x', ZZ_I)\nR.dup_zz_i_factor(u ** 2 + 1)"
+],
 "sympy.polys.compatibility.IPolys.dup_zz_irreducible_p": [
 "int 7 as int_7\n((ring('t', ZZ))[0]).dup_zz_irreducible_p(int_7)"
 ],
 "sympy.polys.compatibility.IPolys.dup_zz_mignotte_bound": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', ZZ)[int_0].dup_zz_mignotte_bound(ring('x', ZZ)[int_1]**int_2 - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.dup_zz_zassenhaus": [],
+"sympy.polys.compatibility.IPolys.dup_zz_zassenhaus": [
+"sympy ring as ring\nsympy ZZ as ZZ\ndo R, u = ring('x', ZZ)\nR.dup_zz_zassenhaus(u ** 4 - 1)"
+],
 "sympy.polys.compatibility.IPolys.fateman_poly_F_1": [
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nring('x, y', ZZ)[int_0].fateman_poly_F_1()",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nring('x, y', QQ)[int_0].fateman_poly_F_1()"
@@ -21739,7 +21824,9 @@
 "function sympy.polys.rings.ring as ring\nsympy ZZ as ZZ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', ZZ)[int_0].from_dict(ring('x, y', ZZ)[int_1]**int_2 - ring('x, y', ZZ)[int_2]**int_2)",
 "function sympy.polys.rings.ring as ring\nsympy QQ as QQ\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x, y', QQ)[int_0].from_dict(ring('x, y', QQ)[int_1]**int_2 - ring('x, y', QQ)[int_2]**int_2)"
 ],
-"sympy.polys.compatibility.IPolys.from_gf_dense": [],
+"sympy.polys.compatibility.IPolys.from_gf_dense": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\nR.from_gf_dense([1, 0, 2])"
+],
 "sympy.polys.compatibility.IPolys.gf_LC": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_LC(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_LC(ring('x', GF(int_5))[int_1] - int_1)"
@@ -21800,13 +21887,19 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_div(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_div(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_edf_shoup": [],
-"sympy.polys.compatibility.IPolys.gf_edf_zassenhaus": [],
+"sympy.polys.compatibility.IPolys.gf_edf_shoup": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_edf_shoup(u ** 2 - 1, 1)"
+],
+"sympy.polys.compatibility.IPolys.gf_edf_zassenhaus": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_edf_zassenhaus(u ** 2 - 1, 1)"
+],
 "sympy.polys.compatibility.IPolys.gf_eval": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_eval(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_eval(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_2)"
 ],
-"sympy.polys.compatibility.IPolys.gf_expand": [],
+"sympy.polys.compatibility.IPolys.gf_expand": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_expand([(f, 1), (g, 2)])"
+],
 "sympy.polys.compatibility.IPolys.gf_exquo": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_exquo(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_exquo(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1] - int_1)"
@@ -21823,12 +21916,16 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_from_dict(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_from_dict(ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_from_int_poly": [],
+"sympy.polys.compatibility.IPolys.gf_from_int_poly": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\nR.gf_from_int_poly([7, -2, 3])"
+],
 "sympy.polys.compatibility.IPolys.gf_gcd": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_gcd(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_gcd(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_gcdex": [],
+"sympy.polys.compatibility.IPolys.gf_gcdex": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_gcdex(f, g)"
+],
 "sympy.polys.compatibility.IPolys.gf_irred_p_ben_or": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_irred_p_ben_or(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_irred_p_ben_or(ring('x', GF(int_5))[int_1] - int_1)"
@@ -21853,7 +21950,9 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_lshift(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_lshift(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_2)"
 ],
-"sympy.polys.compatibility.IPolys.gf_monic": [],
+"sympy.polys.compatibility.IPolys.gf_monic": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_monic(3 * f)"
+],
 "sympy.polys.compatibility.IPolys.gf_mul": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_mul(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_mul(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1] - int_1)"
@@ -21870,7 +21969,9 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_neg(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_neg(ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_normal": [],
+"sympy.polys.compatibility.IPolys.gf_normal": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_normal(f)"
+],
 "sympy.polys.compatibility.IPolys.gf_pow": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_pow(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_pow(ring('x', GF(int_5))[int_1]**int_2 - int_1, int_2)"
@@ -21895,12 +21996,16 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_rem(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_rem(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_rshift": [],
+"sympy.polys.compatibility.IPolys.gf_rshift": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_rshift(f, 1)"
+],
 "sympy.polys.compatibility.IPolys.gf_shoup": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_shoup(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_shoup(ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_sqf_list": [],
+"sympy.polys.compatibility.IPolys.gf_sqf_list": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_sqf_list(f)"
+],
 "sympy.polys.compatibility.IPolys.gf_sqf_p": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_sqf_p(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_sqf_p(ring('x', GF(int_5))[int_1] - int_1)"
@@ -21941,7 +22046,9 @@
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_trace_map(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1, int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_trace_map(ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1, ring('x', GF(int_5))[int_1]**int_2 - int_1, int_1, ring('x', GF(int_5))[int_1] - int_1)"
 ],
-"sympy.polys.compatibility.IPolys.gf_trunc": [],
+"sympy.polys.compatibility.IPolys.gf_trunc": [
+"sympy ring as ring\nsympy FF as FF\ndo R, u = ring('x', FF(5))\ndo f = u ** 3 + 2 * u ** 2 + u + 3\ndo g = u ** 2 + 1\nR.gf_trunc(f)"
+],
 "sympy.polys.compatibility.IPolys.gf_zassenhaus": [
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('x', GF(int_5))[int_0].gf_zassenhaus(ring('x', GF(int_5))[int_1]**int_2 - int_1)",
 "function sympy.polys.rings.ring as ring\nsympy GF as GF\nint 5 as int_5\nint 0 as int_0\nint 1 as int_1\nring('x', GF(int_5))[int_0].gf_zassenhaus(ring('x', GF(int_5))[int_1] - int_1)"
@@ -23739,13 +23846,19 @@
 "sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_QQ_python": [
 "class sympy.polys.domains.gmpyintegerring.GMPYIntegerRing as GMPYIntegerRing\n(GMPYIntegerRing()).from_QQ_python(Rational(1, 2), Rational(1, 2))"
 ],
-"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_RealField": [],
+"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_RealField": [
+"class builtins.type as type\ntype(GMPYIntegerRing().from_RealField(RR(2.0), RR)).__name__"
+],
 "sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_ZZ_gmpy": [
 "class sympy.polys.domains.gmpyintegerring.GMPYIntegerRing as GMPYIntegerRing\nint 3 as int_3\n(GMPYIntegerRing()).from_ZZ_gmpy(int_3, ZZ)",
 "class sympy.polys.domains.gmpyintegerring.GMPYIntegerRing as GMPYIntegerRing\n(GMPYIntegerRing()).from_ZZ_gmpy(x > 1, x > 1)"
 ],
-"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_ZZ_python": [],
-"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_sympy": [],
+"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_ZZ_python": [
+"class builtins.type as type\nint 3 as int_3\ntype(GMPYIntegerRing().from_ZZ_python(int_3, ZZ)).__name__"
+],
+"sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.from_sympy": [
+"class builtins.type as type\nint 3 as int_3\ntype(GMPYIntegerRing().from_sympy(Integer(int_3))).__name__"
+],
 "sympy.polys.domains.gmpyintegerring.GMPYIntegerRing.gcd": [
 "int 4 as int_4\nint 6 as int_6\nGMPYIntegerRing().gcd(ZZ(int_4), ZZ(int_6))"
 ],
@@ -23776,8 +23889,12 @@
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.exquo": [
 "int 3 as int_3\nint 2 as int_2\nGMPYRationalField().exquo(QQ(int_3), QQ(int_2))"
 ],
-"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.factorial": [],
-"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_GaussianRationalField": [],
+"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.factorial": [
+"class builtins.type as type\nint 4 as int_4\ntype(GMPYRationalField().factorial(QQ(int_4))).__name__"
+],
+"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_GaussianRationalField": [
+"class builtins.type as type\nint 3 as int_3\nint 0 as int_0\ntype(GMPYRationalField().from_GaussianRationalField(QQ_I(int_3, int_0), QQ_I)).__name__"
+],
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_QQ_gmpy": [
 "int 3 as int_3\nint 2 as int_2\nGMPYRationalField().from_QQ_gmpy(QQ(int_3, int_2), QQ)"
 ],
@@ -23787,8 +23904,12 @@
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_RealField": [
 "GMPYRationalField().from_RealField(RR(0.5), RR)"
 ],
-"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_ZZ_gmpy": [],
-"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_ZZ_python": [],
+"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_ZZ_gmpy": [
+"class builtins.type as type\nint 3 as int_3\ntype(GMPYRationalField().from_ZZ_gmpy(int_3, ZZ)).__name__"
+],
+"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_ZZ_python": [
+"class builtins.type as type\nint 3 as int_3\ntype(GMPYRationalField().from_ZZ_python(int_3, ZZ)).__name__"
+],
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.from_sympy": [
 "int 3 as int_3\nint 2 as int_2\nGMPYRationalField().from_sympy(Rational(int_3, int_2))"
 ],
@@ -23802,7 +23923,9 @@
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.quo": [
 "int 3 as int_3\nint 2 as int_2\nGMPYRationalField().quo(QQ(int_3), QQ(int_2))"
 ],
-"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.rem": [],
+"sympy.polys.domains.gmpyrationalfield.GMPYRationalField.rem": [
+"class builtins.type as type\nint 3 as int_3\nint 2 as int_2\ntype(GMPYRationalField().rem(QQ(int_3), QQ(int_2))).__name__"
+],
 "sympy.polys.domains.gmpyrationalfield.GMPYRationalField.to_sympy": [
 "int 3 as int_3\nint 2 as int_2\nGMPYRationalField().to_sympy(QQ(int_3, int_2))"
 ],
@@ -26514,7 +26637,9 @@
 "function sympy.polys.numberfields.galois_resolvents.s_vars as s_vars\nint 2 as int_2\ns_vars(int_2)",
 "function sympy.polys.numberfields.galois_resolvents.s_vars as s_vars\nint 7 as int_7\ns_vars(int_7)"
 ],
-"sympy.polys.numberfields.galois_resolvents.sparse_symmetrize_resolvent_coeffs": [],
+"sympy.polys.numberfields.galois_resolvents.sparse_symmetrize_resolvent_coeffs": [
+"function sympy.polys.numberfields.galois_resolvents.sparse_symmetrize_resolvent_coeffs as sparse_symmetrize_resolvent_coeffs\nsparse_symmetrize_resolvent_coeffs([])"
+],
 "sympy.polys.numberfields.galois_resolvents.wrap": [
 "function sympy.polys.numberfields.galois_resolvents.wrap as wrap\nwrap('x')",
 "function sympy.polys.numberfields.galois_resolvents.wrap as wrap\nwrap('abc')"
@@ -26858,7 +26983,9 @@
 "sympy.polys.numberfields.primes.PrimeIdeal.reduce_alg_num": [
 "sympy Poly as Poly\nsympy cyclotomic_poly as cyclotomic_poly\nsympy Symbol as Symbol\nsympy QQ as QQ\nsympy Integer as Integer\ndo x = Symbol('x')\ndo T = Poly(cyclotomic_poly(5, x))\ndo K = QQ.alg_field_from_poly(T)\ndo P = K.primes_above(11)[0]\nP.reduce_alg_num(K.to_alg_num(K.from_sympy(Integer(12))))"
 ],
-"sympy.polys.numberfields.primes.PrimeIdeal.reduce_element": [],
+"sympy.polys.numberfields.primes.PrimeIdeal.reduce_element": [
+"sympy Poly as Poly\nsympy cyclotomic_poly as cyclotomic_poly\nsympy Symbol as Symbol\nsympy prime_decomp as prime_decomp\nfunction sympy.polys.numberfields.modules.to_col as to_col\ndo x = Symbol('x')\ndo T = Poly(cyclotomic_poly(7, x))\ndo P = prime_decomp(7, T)[0]\nstr(P.reduce_element(P.ZK(to_col([3, 1, 0, 0, 0, 0]))))"
+],
 "sympy.polys.numberfields.primes.PrimeIdeal.repr": [
 "int 2 as int_2\nint 7 as int_7\nint 11 as int_11\n((QQ.algebraic_field(exp(int_2 * I * pi / int_7)).primes_above(int_11))[0]).repr()",
 "int 2 as int_2\nint 7 as int_7\nint 11 as int_11\n((QQ.algebraic_field(exp(int_2 * I * pi / int_7)).primes_above(int_11))[1]).repr()"
@@ -27442,7 +27569,9 @@
 "class builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nstr(DMP.from_list([], int_0, ZZ))",
 "class builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint 0 as int_0\nstr(DMP.from_list([int_0], int_0, ZZ))"
 ],
-"sympy.polys.polyclasses.DMP.from_monoms_coeffs": [],
+"sympy.polys.polyclasses.DMP.from_monoms_coeffs": [
+"class builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nstr(DMP.from_monoms_coeffs(((int_2,), (int_0,)), (ZZ(int_1), ZZ(int_3)), int_0, ZZ).to_dict())"
+],
 "sympy.polys.polyclasses.DMP.from_sympy_list": [
 "function builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 2 as int_2\nint 0 as int_0\nstr(DMP.from_sympy_list([Integer(int_1), Integer(int_2), Integer(int_0)], int_0, ZZ))"
 ],
@@ -27912,7 +28041,9 @@
 "class builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nstr((DMP([int_1], ZZ, int_0)).terms_gcd())",
 "class builtins.str as str\nclass sympy.polys.polyclasses.DMP as DMP\nint -1 as int__1\nint 0 as int_0\nstr((DMP([int__1], ZZ, int_0)).terms_gcd())"
 ],
-"sympy.polys.polyclasses.DMP_Python.to_DUP_Flint": [],
+"sympy.polys.polyclasses.DMP_Python.to_DUP_Flint": [
+"class sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 2 as int_2\nDMP([ZZ(int_1), ZZ(int_2)], ZZ).to_DUP_Flint()"
+],
 "sympy.polys.polyclasses.DMP_Python.to_list": [
 "int 2 as int_2\nint 3 as int_3\n(QQ.algebraic_field(sqrt(int_2), sqrt(int_3)).mod).to_list()",
 "class sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 2 as int_2\n((DMP([[[ZZ(int_1)]], [[ZZ(int_1)], [ZZ(int_2)]]], ZZ).exclude())[1]).to_list()"
@@ -27932,7 +28063,9 @@
 "sympy.polys.polyclasses.init_normal_ANP": [
 "function sympy.polys.polyclasses.init_normal_ANP as init_normal_ANP\nint 1 as int_1\nint 0 as int_0\nint 2 as int_2\ninit_normal_ANP([QQ(int_1), QQ(int_0), QQ(int_2)], [QQ(int_1), QQ(int_0), QQ(int_1)], QQ)"
 ],
-"sympy.polys.polyclasses.init_normal_DMF": [],
+"sympy.polys.polyclasses.init_normal_DMF": [
+"function sympy.polys.polyclasses.init_normal_DMF as init_normal_DMF\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\ninit_normal_DMF([int_1, int_2], [int_3], int_0, ZZ)"
+],
 "sympy.polys.polyconfig.configure": [
 "function sympy.polys.polyconfig.configure as configure\nconfigure()"
 ],
@@ -27946,7 +28079,9 @@
 "sympy.polys.polyconfig.using": [
 "function sympy.polys.polyconfig.using as using\nfunction sympy.polys.polyconfig.query as query\ndo u = using(gf_factor_method='berlekamp')\ndo u.__enter__()\ndo v = query('gf_factor_method')\ndo u.__exit__(None, None, None)\n(v, query('gf_factor_method'))"
 ],
-"sympy.polys.polyerrors.BasePolynomialError.new": [],
+"sympy.polys.polyerrors.BasePolynomialError.new": [
+"BasePolynomialError().new()"
+],
 "sympy.polys.polyerrors.ExactQuotientFailed.new": [
 "class sympy.polys.polyerrors.ExactQuotientFailed as ExactQuotientFailed\nint 1 as int_1\nint 0 as int_0\nint 2 as int_2\n(ExactQuotientFailed([int_1, int_0, int_0], [int_2, int_0], None)).new(Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x')))"
 ],
@@ -28218,7 +28353,9 @@
 "(Options((Symbol('x'), Symbol('y'), Symbol('z')), {'domain': 'ZZ'})).field",
 "function sympy.polys.polyoptions.build_options as build_options\n(build_options((Symbol('x'), Symbol('y'), Symbol('z')), {'domain': 'ZZ'})).field"
 ],
-"sympy.polys.polyoptions.Options.flags": [],
+"sympy.polys.polyoptions.Options.flags": [
+"function builtins.sorted as sorted\nsorted(Options((x,), {'domain': 'ZZ', 'polys': True}).flags)"
+],
 "sympy.polys.polyoptions.Options.formal": [
 "(Options((Symbol('x'), Symbol('y'), Symbol('z')), {'domain': 'ZZ'})).formal",
 "function sympy.polys.polyoptions.build_options as build_options\n(build_options((Symbol('x'), Symbol('y'), Symbol('z')), {'domain': 'ZZ'})).formal"
@@ -28381,7 +28518,9 @@
 "sympy.polys.polyquinticconst.PolyQuintic.b": [
 "class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nint -2 as int__2\n(PolyQuintic(Poly.new(DMP([int_1, int_0, int_0, int_0, int_0, int__2], ZZ, int_0), Symbol('x')))).b"
 ],
-"sympy.polys.polyquinticconst.PolyQuintic.c": [],
+"sympy.polys.polyquinticconst.PolyQuintic.c": [
+"class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nsympy Poly as Poly\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo s = PolyQuintic(Poly(x ** 5 + 15 * x + 12))\ns.c"
+],
 "sympy.polys.polyquinticconst.PolyQuintic.f20": [
 "class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nint -2 as int__2\n(PolyQuintic(Poly.new(DMP([int_1, int_0, int_0, int_0, int_0, int__2], ZZ, int_0), Symbol('x')))).f20",
 "class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nclass sympy.external.pythonmpq.PythonMPQ as PythonMPQ\nint 1 as int_1\nint 0 as int_0\nint -15 as int__15\nint -5 as int__5\nint 10 as int_10\nint 20 as int_20\nfunction sympy.core.symbol.symbols as symbols\nclass sympy.core.symbol.Dummy as Dummy\n(PolyQuintic(Poly.new(DMP([PythonMPQ(int_1, int_1), PythonMPQ(int_0, int_1), PythonMPQ(int__15, int_1), PythonMPQ(int__5, int_1), PythonMPQ(int_10, int_1), PythonMPQ(int_20, int_1)], QQ, int_0), (symbols('x:1', cls=Dummy))[0]))).f20"
@@ -28395,7 +28534,9 @@
 "sympy.polys.polyquinticconst.PolyQuintic.order": [
 "class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nint -2 as int__2\n(PolyQuintic(Poly.new(DMP([int_1, int_0, int_0, int_0, int_0, int__2], ZZ, int_0), Symbol('x')))).order(Integer(0), Integer(50000))"
 ],
-"sympy.polys.polyquinticconst.PolyQuintic.uv": [],
+"sympy.polys.polyquinticconst.PolyQuintic.uv": [
+"class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nsympy Poly as Poly\nsympy Symbol as Symbol\nsympy Integer as Integer\ndo x = Symbol('x')\ndo s = PolyQuintic(Poly(x ** 5 + 15 * x + 12))\ns.uv(Integer(-1), Integer(225000000))"
+],
 "sympy.polys.polyquinticconst.PolyQuintic.zeta": [
 "class sympy.polys.polyquinticconst.PolyQuintic as PolyQuintic\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nint -2 as int__2\n(PolyQuintic(Poly.new(DMP([int_1, int_0, int_0, int_0, int_0, int__2], ZZ, int_0), Symbol('x')))).zeta"
 ],
@@ -29382,7 +29523,9 @@
 "sympy.polys.ring_series.rs_puiseux": [
 "function sympy.polys.puiseux.puiseux_ring as puiseux_ring\nfunction sympy.polys.ring_series.rs_exp as rs_exp\nfunction sympy.polys.ring_series.rs_puiseux as rs_puiseux\nint 1 as int_1\nint 2 as int_2\nint 5 as int_5\nint 3 as int_3\nrs_puiseux(rs_exp, puiseux_ring('x', QQ)[int_1] ** QQ(int_2, int_5) + puiseux_ring('x', QQ)[int_1] ** QQ(int_2, int_3) + puiseux_ring('x', QQ)[int_1], puiseux_ring('x', QQ)[int_1], int_1)"
 ],
-"sympy.polys.ring_series.rs_puiseux2": [],
+"sympy.polys.ring_series.rs_puiseux2": [
+"sympy ring as ring\nsympy QQ as QQ\nfunction sympy.polys.ring_series.rs_puiseux2 as rs_puiseux2\nfunction sympy.polys.ring_series.rs_pow as rs_pow\ndo R, u, v = ring('x, y', QQ)\nrs_puiseux2(rs_pow, 1 + u, 3, u, 3)"
+],
 "sympy.polys.ring_series.rs_series": [
 "function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(Symbol('a'), Symbol('a'), int_5)",
 "function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(sin(Symbol('a')), Symbol('a'), int_5)"
@@ -30302,7 +30445,9 @@
 "function sympy.polys.subresultants_qq_zz.compute_sign as compute_sign\ncompute_sign(x, x)",
 "function sympy.polys.subresultants_qq_zz.compute_sign as compute_sign\ncompute_sign(x > 1, x**2 + 2*x)"
 ],
-"sympy.polys.subresultants_qq_zz.correct_sign": [],
+"sympy.polys.subresultants_qq_zz.correct_sign": [
+"function sympy.polys.subresultants_qq_zz.correct_sign as correct_sign\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nint 4 as int_4\ncorrect_sign(int_3, int_2, Matrix([[int_1, int_2, int_3, int_0, int_0], [int_0, int_1, int_2, int_3, int_0], [int_0, int_0, int_1, int_2, int_3], [int_3, int_4, int_3, int_0, int_0], [int_0, int_3, int_4, int_3, int_0]]), int_1, int_1)"
+],
 "sympy.polys.subresultants_qq_zz.create_ma": [
 "function sympy.polys.subresultants_qq_zz.create_ma as create_ma\ncreate_ma(Integer(6), Integer(4), MutableDenseMatrix(1, 16, (Integer(15), Integer(0), Integer(-3), Integer(0), Integer(9), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0))), MutableDenseMatrix(1, 16, (Integer(3), Integer(0), Integer(5), Integer(0), Integer(-4), Integer(-9), Integer(21), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0))), Integer(16))",
 "function sympy.polys.subresultants_qq_zz.create_ma as create_ma\ncreate_ma(Integer(8), Integer(6), MutableDenseMatrix(1, 16, (Integer(3), Integer(0), Integer(5), Integer(0), Integer(-4), Integer(-9), Integer(21), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0))), MutableDenseMatrix(1, 16, (Integer(1), Integer(0), Integer(1), Integer(0), Integer(-3), Integer(-3), Integer(8), Integer(2), Integer(-5), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0))), Integer(16))"
@@ -30476,7 +30621,9 @@
 "sympy.printing.codeprinter.print_rust_code": [
 "function sympy.printing.codeprinter.print_rust_code as print_rust_code\nprint_rust_code(x**2 + 2*x)"
 ],
-"sympy.printing.codeprinter.requires": [],
+"sympy.printing.codeprinter.requires": [
+"class sympy.printing.codeprinter.requires as requires\ndo f = requires(headers={'math.h': 1})(lambda s, e: s.headers)\ndo K = type('K', (), {'headers': {}, 'libraries': {}})\nf(K(), 1)"
+],
 "sympy.printing.codeprinter.rust_code": [
 "rust_code(sin(Symbol('x')), assign_to='s')",
 "int 2 as int_2\nint 7 as int_7\nrust_code((int_2 * Symbol('tau')) ** Rational(int_7, int_2))"
@@ -33873,7 +34020,9 @@
 "class sympy.stats.compound_rv.CompoundPSpace as CompoundPSpace\nclass sympy.stats.compound_rv.CompoundDistribution as CompoundDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.crv_types.NormalDistribution as NormalDistribution\nint 2 as int_2\nint 4 as int_4\n(CompoundPSpace(x, CompoundDistribution(NormalDistribution(Normal('X', int_2, int_4), int_4)))).compute_expectation(x**2 + 2*x)",
 "class sympy.stats.compound_rv.CompoundPSpace as CompoundPSpace\nclass sympy.stats.compound_rv.CompoundDistribution as CompoundDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.crv_types.NormalDistribution as NormalDistribution\nint 2 as int_2\nint 4 as int_4\n(CompoundPSpace(y, CompoundDistribution(NormalDistribution(Normal('X', int_2, int_4), int_4)))).compute_expectation(x**2 + 2*x)"
 ],
-"sympy.stats.compound_rv.CompoundPSpace.conditional_space": [],
+"sympy.stats.compound_rv.CompoundPSpace.conditional_space": [
+"function sympy.stats.crv_types.Normal as Normal\ndo X = Normal('X', 0, 1)\ndo Y = Normal('Y', X, 1)\nY.pspace.conditional_space(Y > 0)"
+],
 "sympy.stats.compound_rv.CompoundPSpace.distribution": [
 "class sympy.stats.compound_rv.CompoundPSpace as CompoundPSpace\nclass sympy.stats.compound_rv.CompoundDistribution as CompoundDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.crv_types.NormalDistribution as NormalDistribution\nint 2 as int_2\nint 4 as int_4\n(CompoundPSpace(x, CompoundDistribution(NormalDistribution(Normal('X', int_2, int_4), int_4)))).distribution",
 "class sympy.stats.compound_rv.CompoundPSpace as CompoundPSpace\nclass sympy.stats.compound_rv.CompoundDistribution as CompoundDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.crv_types.NormalDistribution as NormalDistribution\nint 2 as int_2\nint 4 as int_4\n(CompoundPSpace(y, CompoundDistribution(NormalDistribution(Normal('X', int_2, int_4), int_4)))).distribution"
@@ -34064,7 +34213,9 @@
 "class sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\nclass sympy.stats.crv_types.BetaDistribution as BetaDistribution\n(SingleContinuousPSpace(Symbol('B'), BetaDistribution(Integer(1), Integer(1)))).domain",
 "class sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\nclass sympy.stats.crv_types.BetaDistribution as BetaDistribution\n(SingleContinuousPSpace(Symbol('X'), BetaDistribution(Integer(1), Integer(2)))).domain"
 ],
-"sympy.stats.crv.SingleContinuousPSpace.sample": [],
+"sympy.stats.crv.SingleContinuousPSpace.sample": [
+"function sympy.stats.crv_types.Normal as Normal\ndo X = Normal('X', 0, 1)\nX.pspace.sample()"
+],
 "sympy.stats.crv.SingleContinuousPSpace.set": [
 "class sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\nclass sympy.stats.crv_types.BetaDistribution as BetaDistribution\n(SingleContinuousPSpace(Symbol('B'), BetaDistribution(Integer(1), Integer(1)))).set",
 "class sympy.stats.crv.SingleContinuousPSpace as SingleContinuousPSpace\nclass sympy.stats.crv_types.BetaDistribution as BetaDistribution\n(SingleContinuousPSpace(Symbol('X'), BetaDistribution(Integer(1), Integer(2)))).set"
@@ -34994,7 +35145,9 @@
 "class sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.ZetaDistribution as ZetaDistribution\n(SingleDiscretePSpace(Symbol('Z'), ZetaDistribution(Integer(2)))).domain",
 "class sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.PoissonDistribution as PoissonDistribution\n(SingleDiscretePSpace(Symbol('P'), PoissonDistribution(Integer(1)))).domain"
 ],
-"sympy.stats.drv.SingleDiscretePSpace.sample": [],
+"sympy.stats.drv.SingleDiscretePSpace.sample": [
+"function sympy.stats.drv_types.Poisson as Poisson\ndo X = Poisson('X', 2)\nX.pspace.sample()"
+],
 "sympy.stats.drv.SingleDiscretePSpace.set": [
 "class sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.ZetaDistribution as ZetaDistribution\n(SingleDiscretePSpace(Symbol('Z'), ZetaDistribution(Integer(2)))).set",
 "class sympy.stats.drv.SingleDiscretePSpace as SingleDiscretePSpace\nclass sympy.stats.drv_types.PoissonDistribution as PoissonDistribution\n(SingleDiscretePSpace(Symbol('P'), PoissonDistribution(Integer(1)))).set"
@@ -35228,7 +35381,9 @@
 "class sympy.stats.frv.FinitePSpace as FinitePSpace\nclass sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\n(FinitePSpace(SingleFiniteDomain(Symbol('Y'), FiniteSet(Integer(0), Integer(1))), Dict(Tuple(Integer(0), Rational(2, 3)), Tuple(Integer(1), Rational(1, 3))))).probability(Equality(Symbol('Y'), Integer(1)))",
 "class sympy.stats.frv.FinitePSpace as FinitePSpace\nclass sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\n(FinitePSpace(SingleFiniteDomain(Symbol('Y'), FiniteSet(Integer(0), Integer(1))), Dict(Tuple(Integer(0), Rational(1, 2)), Tuple(Integer(1), Rational(1, 2))))).probability(Equality(Symbol('Y'), Integer(1)))"
 ],
-"sympy.stats.frv.FinitePSpace.sample": [],
+"sympy.stats.frv.FinitePSpace.sample": [
+"function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 3)\nX.pspace.sample()"
+],
 "sympy.stats.frv.FinitePSpace.sorted_cdf": [
 "function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 6)\nX.pspace.sorted_cdf(X)",
 "function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 6)\nX.pspace.sorted_cdf(X, python_float=True)"
@@ -35284,7 +35439,9 @@
 "sympy.stats.frv.SingleFiniteDistribution.set": [
 "function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 6)\nX.pspace.distribution.set"
 ],
-"sympy.stats.frv.SingleFiniteDistribution.values": [],
+"sympy.stats.frv.SingleFiniteDistribution.values": [
+"function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 3)\nlist(X.pspace.distribution.values())"
+],
 "sympy.stats.frv.SingleFiniteDomain": [
 "class sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\nSingleFiniteDomain(Symbol('Y'), {Integer(0), Integer(1)})",
 "class sympy.stats.frv.SingleFiniteDomain as SingleFiniteDomain\nSingleFiniteDomain(Symbol('a'), {Integer(0), Integer(1)})"
@@ -35623,7 +35780,9 @@
 "sympy.stats.joint_rv.JointDistribution.pdf": [
 "function sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\n(JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]]))).pdf"
 ],
-"sympy.stats.joint_rv.JointDistribution.sample": [],
+"sympy.stats.joint_rv.JointDistribution.sample": [
+"function sympy.stats.joint_rv_types.MultivariateNormal as MultivariateNormal\ndo X = MultivariateNormal('X', [1, 2], [[1, 0], [0, 1]])\nX.pspace.distribution.sample()"
+],
 "sympy.stats.joint_rv.JointPSpace": [
 "class sympy.stats.joint_rv.JointPSpace as JointPSpace\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\nJointPSpace(x, JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))",
 "class sympy.stats.joint_rv.JointPSpace as JointPSpace\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\nJointPSpace(y, JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))"
@@ -35661,7 +35820,9 @@
 "sympy.stats.joint_rv.JointPSpace.probability": [
 "function sympy.stats.joint_rv_types.MultivariateNormal as MultivariateNormal\ndo X = MultivariateNormal('X', [3, 4], [[2, 1], [1, 2]])\nX.pspace.probability(X)"
 ],
-"sympy.stats.joint_rv.JointPSpace.sample": [],
+"sympy.stats.joint_rv.JointPSpace.sample": [
+"function sympy.stats.joint_rv_types.MultivariateNormal as MultivariateNormal\ndo X = MultivariateNormal('X', [1, 2], [[1, 0], [0, 1]])\nX.pspace.sample()"
+],
 "sympy.stats.joint_rv.JointPSpace.set": [
 "class sympy.stats.joint_rv.JointPSpace as JointPSpace\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\n(JointPSpace(x, JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))).set",
 "class sympy.stats.joint_rv.JointPSpace as JointPSpace\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\n(JointPSpace(y, JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))).set"
@@ -35688,7 +35849,9 @@
 "sympy.stats.joint_rv.MarginalDistribution.check": [
 "class sympy.stats.joint_rv.MarginalDistribution as MarginalDistribution\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\n(MarginalDistribution(JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))).check()"
 ],
-"sympy.stats.joint_rv.MarginalDistribution.compute_pdf": [],
+"sympy.stats.joint_rv.MarginalDistribution.compute_pdf": [
+"function sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.joint_rv.MarginalDistribution as MarginalDistribution\nsympy Symbol as Symbol\ndo x = Symbol('x')\ndo X = Normal('X', 0, 1)\ndo Y = Normal('Y', X, 1)\ndo d = MarginalDistribution(Y.pspace.distribution, (X,))\nd.compute_pdf(x)"
+],
 "sympy.stats.joint_rv.MarginalDistribution.marginalise_out": [
 "class sympy.stats.joint_rv.MarginalDistribution as MarginalDistribution\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\nfunction sympy.stats.joint_rv_types.JointRV as JointRV\n(MarginalDistribution(JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))).marginalise_out(x**2 + 2*x, JointRV(y, x))",
 "class sympy.stats.joint_rv.MarginalDistribution as MarginalDistribution\nfunction sympy.stats.random_matrix_models.JointEigenDistribution as JointEigenDistribution\nfunction sympy.stats.crv_types.Normal as Normal\nint 0 as int_0\nint 1 as int_1\nfunction sympy.stats.joint_rv_types.JointRV as JointRV\n(MarginalDistribution(JointEigenDistribution(Matrix([[Normal('A00', int_0, int_1), Normal('A01', int_0, int_1)], [Normal('A10', int_0, int_1), Normal('A11', int_0, int_1)]])))).marginalise_out(x, JointRV(y, x))"
@@ -35713,7 +35876,9 @@
 "class sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution as GeneralizedMultivariateLogGammaDistribution\nGeneralizedMultivariateLogGammaDistribution()",
 "class sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution as GeneralizedMultivariateLogGammaDistribution\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nGeneralizedMultivariateLogGammaDistribution([int_3, int_1, int_2], (x, y), [x, y])"
 ],
-"sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution.check": [],
+"sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution.check": [
+"class sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution as GeneralizedMultivariateLogGammaDistribution\nsympy S as S\nsympy Integer as Integer\nsympy Tuple as Tuple\ndo d = GeneralizedMultivariateLogGammaDistribution(S(1) / 2, Integer(1), Tuple(1, 2), Tuple(2, 3))\nd.check(*d.args) or 0"
+],
 "sympy.stats.joint_rv_types.GeneralizedMultivariateLogGammaDistribution.pdf": [
 "function sympy.stats.joint_rv_types.GeneralizedMultivariateLogGamma as GeneralizedMultivariateLogGamma\nfunction sympy.stats.rv.density as density\nint 1 as int_1\n(density(GeneralizedMultivariateLogGamma('G', S.Half, int_1, [int_1, int_1, int_1], [int_1, int_1, int_1]))).pdf()",
 "function sympy.stats.joint_rv_types.GeneralizedMultivariateLogGamma as GeneralizedMultivariateLogGamma\nfunction sympy.stats.rv.density as density\nint 1 as int_1\n(density(GeneralizedMultivariateLogGamma('G', S.Half, int_1, [int_1, int_1, int_1], [int_1, int_1, int_1]))).pdf(x, y)"
@@ -35893,7 +36058,9 @@
 "sympy.stats.matrix_distributions.MatrixDistribution.check": [
 "class sympy.stats.matrix_distributions.MatrixDistribution as MatrixDistribution\nint 1 as int_1\nMatrixDistribution.check(int_1)"
 ],
-"sympy.stats.matrix_distributions.MatrixDistribution.sample": [],
+"sympy.stats.matrix_distributions.MatrixDistribution.sample": [
+"function sympy.stats.matrix_distributions.MatrixGamma as MatrixGamma\ndo X = MatrixGamma('X', 1, 1, [[1, 0], [0, 1]])\nX.pspace.distribution.sample()"
+],
 "sympy.stats.matrix_distributions.MatrixGamma": [
 "function sympy.stats.matrix_distributions.MatrixGamma as MatrixGamma\nfunction sympy.stats.rv.density as density\nint 2 as int_2\nint 1 as int_1\ndensity(MatrixGamma('M', Symbol('a', positive=True), Symbol('b', positive=True), [[int_2, int_1], [int_1, int_2]]))(MatrixSymbol('X', int_2, int_2)).doit()",
 "function sympy.stats.matrix_distributions.MatrixGamma as MatrixGamma\nfunction sympy.stats.rv.density as density\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndensity(MatrixGamma('M', Symbol('a', positive=True), Symbol('b', positive=True), [[int_2, int_1], [int_1, int_2]]))([[int_1, int_0], [int_0, int_1]]).doit()"
@@ -35951,7 +36118,9 @@
 "function sympy.stats.matrix_distributions.MatrixNormal as MatrixNormal\ndo M = MatrixNormal('M', [[1, 2]], [1], [[1, 0], [0, 1]])\nM.pspace.domain",
 "function sympy.stats.matrix_distributions.MatrixNormal as MatrixNormal\ndo M = MatrixNormal('M', [[1, 2]], [1], [[1, 0], [0, 1]])\nM.pspace.domain"
 ],
-"sympy.stats.matrix_distributions.MatrixPSpace.sample": [],
+"sympy.stats.matrix_distributions.MatrixPSpace.sample": [
+"function sympy.stats.matrix_distributions.MatrixGamma as MatrixGamma\ndo X = MatrixGamma('X', 1, 1, [[1, 0], [0, 1]])\nX.pspace.sample()"
+],
 "sympy.stats.matrix_distributions.MatrixPSpace.symbol": [
 "class sympy.stats.matrix_distributions.MatrixPSpace as MatrixPSpace\n(MatrixPSpace(Symbol('n', integer=True), Symbol('n', integer=True), Symbol('n', integer=True), Symbol('n', integer=True))).symbol"
 ],
@@ -36204,7 +36373,9 @@
 "sympy.stats.rv.Distribution": [
 "function builtins.issubclass as issubclass\nclass sympy.stats.crv.SingleContinuousDistribution as SingleContinuousDistribution\nclass sympy.stats.rv.Distribution as Distribution\nissubclass(SingleContinuousDistribution, Distribution)"
 ],
-"sympy.stats.rv.Distribution.sample": [],
+"sympy.stats.rv.Distribution.sample": [
+"function sympy.stats.crv_types.Normal as Normal\ndo X = Normal('X', 0, 1)\nX.pspace.distribution.sample()"
+],
 "sympy.stats.rv.IndependentProductPSpace": [
 "class sympy.stats.rv.IndependentProductPSpace as IndependentProductPSpace\nIndependentProductPSpace()"
 ],
@@ -36288,7 +36459,9 @@
 "sympy.stats.rv.PSpace.probability": [
 "function sympy.stats.frv_types.Die as Die\ndo X = Die('X', 6)\nX.pspace.probability(X > 3)"
 ],
-"sympy.stats.rv.PSpace.sample": [],
+"sympy.stats.rv.PSpace.sample": [
+"function sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.rv.PSpace as PSpace\ndo X = Normal('X', 0, 1)\nPSpace.sample(X.pspace)"
+],
 "sympy.stats.rv.PSpace.symbols": [
 "class sympy.stats.frv.SingleFinitePSpace as SingleFinitePSpace\nclass sympy.stats.frv_types.DieDistribution as DieDistribution\n(SingleFinitePSpace(Symbol('x'), DieDistribution(Integer(6)))).symbols",
 "class sympy.stats.frv.SingleFinitePSpace as SingleFinitePSpace\nclass sympy.stats.frv_types.DieDistribution as DieDistribution\n(SingleFinitePSpace(Symbol('y'), DieDistribution(Integer(6)))).symbols"
@@ -36480,14 +36653,31 @@
 "function sympy.stats.rv.rv_subs as rv_subs\nrv_subs(x**2 + 2*x)",
 "function sympy.stats.rv.rv_subs as rv_subs\nrv_subs('x')"
 ],
-"sympy.stats.rv.sample": [],
-"sympy.stats.rv.sample_iter": [],
-"sympy.stats.rv.sample_iter_lambdify": [],
-"sympy.stats.rv.sample_iter_subs": [],
-"sympy.stats.rv.sample_stochastic_process": [],
-"sympy.stats.rv.sampling_E": [],
-"sympy.stats.rv.sampling_P": [],
-"sympy.stats.rv.sampling_density": [],
+"sympy.stats.rv.sample": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sample as sample\ndo X = Normal('X', 0, 1)\nsample(X)",
+"function sympy.stats.frv_types.Die as Die\nfunction sympy.stats.rv.sample as sample\ndo X = Die('X', 3)\nsample(X, size=2)"
+],
+"sympy.stats.rv.sample_iter": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sample_iter as sample_iter\ndo X = Normal('X', 0, 1)\nnext(sample_iter(X))"
+],
+"sympy.stats.rv.sample_iter_lambdify": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sample_iter_lambdify as sample_iter_lambdify\ndo X = Normal('X', 0, 1)\nnext(sample_iter_lambdify(X))"
+],
+"sympy.stats.rv.sample_iter_subs": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sample_iter_subs as sample_iter_subs\ndo X = Normal('X', 0, 1)\nnext(sample_iter_subs(X))"
+],
+"sympy.stats.rv.sample_stochastic_process": [
+"class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nsympy Matrix as Matrix\nsympy S as S\nfunction sympy.stats.rv.sample_stochastic_process as sample_stochastic_process\ndo C = DiscreteMarkovChain('X', trans_probs=Matrix([[S(1) / 2, S(1) / 2], [S(4) / 5, S(1) / 5]]))\nnext(sample_stochastic_process(C))"
+],
+"sympy.stats.rv.sampling_E": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sampling_E as sampling_E\ndo X = Normal('X', 0, 1)\nsampling_E(X, numsamples=2)"
+],
+"sympy.stats.rv.sampling_P": [
+"function sympy.stats.crv_types.Normal as Normal\nfunction sympy.stats.rv.sampling_P as sampling_P\ndo X = Normal('X', 0, 1)\nsampling_P(X > 0, numsamples=2)"
+],
+"sympy.stats.rv.sampling_density": [
+"function sympy.stats.frv_types.Die as Die\nfunction sympy.stats.rv.sampling_density as sampling_density\ndo X = Die('X', 3)\nsampling_density(X, numsamples=2)"
+],
 "sympy.stats.rv.sumsets": [
 "function sympy.stats.rv.sumsets as sumsets\nsumsets('x')"
 ],
@@ -36701,7 +36891,9 @@
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\n(DiscreteMarkovChain('Y')).limiting_distribution",
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\n(DiscreteMarkovChain('Y', trans_probs=MatrixSymbol('T', Symbol('n', nonnegative=True, integer=True), Symbol('n', nonnegative=True, integer=True)))).limiting_distribution"
 ],
-"sympy.stats.stochastic_process_types.DiscreteMarkovChain.sample": [],
+"sympy.stats.stochastic_process_types.DiscreteMarkovChain.sample": [
+"function builtins.next as next\nclass sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nnext(DiscreteMarkovChain('X').sample())"
+],
 "sympy.stats.stochastic_process_types.DiscreteMarkovChain.stationary_distribution": [
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nDiscreteMarkovChain('Y').stationary_distribution()",
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nDiscreteMarkovChain('Y').stationary_distribution(condition_set=True)"
@@ -36814,7 +37006,9 @@
 "sympy.stats.stochastic_process_types.StochasticProcess.probability": [
 "class sympy.stats.stochastic_process_types.BernoulliProcess as BernoulliProcess\nsympy Rational as Rational\nsympy Eq as Eq\ndo B = BernoulliProcess('B', p=Rational(3, 5))\nB.probability(Eq(B[1], 1))"
 ],
-"sympy.stats.stochastic_process_types.StochasticProcess.sample": [],
+"sympy.stats.stochastic_process_types.StochasticProcess.sample": [
+"class sympy.stats.stochastic_process_types.StochasticProcess as StochasticProcess\nclass sympy.stats.stochastic_process_types.BernoulliProcess as BernoulliProcess\nint 1 as int_1\nint 2 as int_2\nStochasticProcess.sample(BernoulliProcess('B', S(int_1) / int_2))"
+],
 "sympy.stats.stochastic_process_types.StochasticProcess.state_space": [
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nclass sympy.core.symbol.Str as Str\n(DiscreteMarkovChain(Symbol('Y'), Tuple(Integer(1), Integer(2), Integer(3)), MatrixSymbol(Str('_T'), Integer(3), Integer(3)))).state_space",
 "class sympy.stats.stochastic_process_types.DiscreteMarkovChain as DiscreteMarkovChain\nclass sympy.core.symbol.Str as Str\n(DiscreteMarkovChain(Symbol('Y'), Tuple(Integer(-1), Integer(1), Integer(3)), MatrixSymbol(Str('_T'), Integer(3), Integer(3)))).state_space"
@@ -37714,7 +37908,9 @@
 "sympy.tensor.tensor.TensExpr.get_indices": [
 "int 2 as int_2\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_2 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).get_indices()"
 ],
-"sympy.tensor.tensor.TensExpr.get_matrix": [],
+"sympy.tensor.tensor.TensExpr.get_matrix": [
+"class sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nclass sympy.tensor.tensor.TensExpr as TensExpr\nclass sympy.tensor.tensor.TensorHead as TensorHead\ndo L = TensorIndexType('L', dim=2)\ndo i = tensor_indices('i', L)\nTensExpr.get_matrix(TensorHead('A', [L])(i))"
+],
 "sympy.tensor.tensor.TensExpr.nocoeff": [
 "int 3 as int_3\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_3 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).nocoeff"
 ],
@@ -37862,7 +38058,9 @@
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).contract_metric(x**2 + 2*x)",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).contract_metric(x**2 + 2*x)"
 ],
-"sympy.tensor.tensor.Tensor.data": [],
+"sympy.tensor.tensor.Tensor.data": [
+"class sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nclass sympy.tensor.tensor.TensorHead as TensorHead\ndo L = TensorIndexType('L', dim=2)\ndo i = tensor_indices('i', L)\nTensorHead('A', [L])(i).data"
+],
 "sympy.tensor.tensor.Tensor.doit": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).doit()",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).doit()"
@@ -38467,8 +38665,12 @@
 "sympy.utilities.decorator.doctest_depends_on": [
 "do pass\nfunction sympy.utilities.decorator.doctest_depends_on as doctest_depends_on\ndoctest_depends_on(modules=('a',))(lambda e: e + 1)(2)"
 ],
-"sympy.utilities.decorator.memoize_property": [],
-"sympy.utilities.decorator.no_attrs_in_subclass": [],
+"sympy.utilities.decorator.memoize_property": [
+"sympy memoize_property as memoize_property\ndo q = []\ndo K = type('K', (), {'p': memoize_property(lambda self: q.append(1) or 5)})\ndo k = K()\n(k.p, k.p, q)"
+],
+"sympy.utilities.decorator.no_attrs_in_subclass": [
+"class sympy.utilities.decorator.no_attrs_in_subclass as no_attrs_in_subclass\ndo A = type('A', (), {'x': 'test'})\ndo A.x = no_attrs_in_subclass(A, A.x)\ndo B = type('B', (A,), {})\n(hasattr(A, 'x'), hasattr(B, 'x'))"
+],
 "sympy.utilities.decorator.public": [],
 "sympy.utilities.decorator.threaded": [
 "int 1 as int_1\nthreaded(expand)(Matrix([[Symbol('x') * (Symbol('x') + int_1)]]))",
@@ -38789,13 +38991,27 @@
 "class sympy.utilities.matchpy_connector.ReplacementInfo as ReplacementInfo\nReplacementInfo(x, x)",
 "class sympy.utilities.matchpy_connector.ReplacementInfo as ReplacementInfo\nReplacementInfo('x', 'x')"
 ],
-"sympy.utilities.matchpy_connector.Replacer": [],
-"sympy.utilities.matchpy_connector.Replacer.add": [],
-"sympy.utilities.matchpy_connector.Replacer.replace": [],
-"sympy.utilities.matchpy_connector.WildDot": [],
-"sympy.utilities.matchpy_connector.WildPlus": [],
-"sympy.utilities.matchpy_connector.WildStar": [],
-"sympy.utilities.matchpy_connector.Wildcard": [],
+"sympy.utilities.matchpy_connector.Replacer": [
+"class sympy.utilities.matchpy_connector.Replacer as Replacer\nReplacer()"
+],
+"sympy.utilities.matchpy_connector.Replacer.add": [
+"class sympy.utilities.matchpy_connector.Replacer as Replacer\nReplacer()"
+],
+"sympy.utilities.matchpy_connector.Replacer.replace": [
+"class sympy.utilities.matchpy_connector.Replacer as Replacer\nReplacer()"
+],
+"sympy.utilities.matchpy_connector.WildDot": [
+"class sympy.utilities.matchpy_connector.WildDot as WildDot\nWildDot('x_')"
+],
+"sympy.utilities.matchpy_connector.WildPlus": [
+"class sympy.utilities.matchpy_connector.WildPlus as WildPlus\nWildPlus('x_')"
+],
+"sympy.utilities.matchpy_connector.WildStar": [
+"class sympy.utilities.matchpy_connector.WildStar as WildStar\nWildStar('x_')"
+],
+"sympy.utilities.matchpy_connector.Wildcard": [
+"class sympy.utilities.matchpy_connector.Wildcard as Wildcard\ndo w = Wildcard(1, True, 'x', 2)\n(w.min_count, w.fixed_size, w.variable_name, w.optional)"
+],
 "sympy.utilities.memoization.assoc_recurrence_memo": [
 "do pass\nfunction sympy.utilities.memoization.assoc_recurrence_memo as assoc_recurrence_memo\nassoc_recurrence_memo(lambda n: n)(lambda n, m, prev: prev[n - 1][m - 1] + m)(3, 2)"
 ],
@@ -38844,7 +39060,9 @@
 "function sympy.utilities.misc.translate as translate\ntranslate('abc', None, 'a')",
 "function sympy.utilities.misc.translate as translate\ntranslate('abc', {'a': 'x'}, 'c')"
 ],
-"sympy.utilities.pkgdata.get_resource": [],
+"sympy.utilities.pkgdata.get_resource": [
+"function sympy.utilities.pkgdata.get_resource as get_resource\nget_resource('no_such_file')"
+],
 "sympy.utilities.source.get_class": [
 "function sympy.utilities.source.get_class as get_class\nget_class(x)"
 ],

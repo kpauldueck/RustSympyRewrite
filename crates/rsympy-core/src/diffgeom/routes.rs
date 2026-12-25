@@ -20,8 +20,27 @@ use crate::parsing::routes::{basic, expr, exprs, flag, given, small};
 use crate::rcall::{call as call_expr, rcall};
 use crate::tensor::array::{Class, NDimArray};
 
-/// `CoordSystem.transforms`, which only `connect_to` (not ported) fills.
-fn transforms() -> Obj {
+thread_local! {
+    /// `CoordSystem.transforms` of each system, by its node: `connect_to`
+    /// fills them.
+    static TRANSFORMS: RefCell<Vec<(Expr, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Forgets what `connect_to` told.
+pub(crate) fn reset() {
+    TRANSFORMS.take();
+}
+
+fn transforms(system: &Expr) -> Obj {
+    let known = |t: &Vec<(Expr, Obj)>| t.iter().find(|(e, _)| e == system).map(|t| t.1.clone());
+    TRANSFORMS.with_borrow(known).unwrap_or_else(|| {
+        let new = no_transforms();
+        TRANSFORMS.with_borrow_mut(|t| t.push((system.clone(), new.clone())));
+        new
+    })
+}
+
+fn no_transforms() -> Obj {
     let message = "
             CoordSystem.transforms is deprecated. The CoordSystem class is now
             immutable. Use the 'relations' keyword argument to the
@@ -407,10 +426,20 @@ fn system_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if *e == sys {
                 return matobj::wrap(c);
             }
-            match rn::transform_coordinates(e, &sys, &c.flat()) {
-                Some(v) => column(v),
-                None => not_ported("CoordSystem.transforms"),
+            if let Some(v) = rn::transform_coordinates(e, &sys, &c.flat()) {
+                return column(v);
             }
+            // transf = self.transforms[to_sys]
+            // coords = transf[1].subs(list(zip(transf[0], coords)))
+            let known = transforms(e);
+            let Obj::Inst(known) = &known else {
+                unreachable!("a _deprecated_dict")
+            };
+            let transf = dispatch::subscript(&known.base(), &expr(sys));
+            let part = |i: i64| dispatch::subscript(&transf, &Obj::Int(i.into()));
+            let from = dispatch::iterate(&part(0)).into_iter();
+            let pairs = from.zip(c.flat()).map(|(a, b)| Obj::tuple(vec![a, expr(b)]));
+            dispatch::method(&part(1), "subs", vec![Obj::list(pairs.collect())], vec![])
         }
         "jacobian" | "jacobian_matrix" | "jacobian_determinant" => {
             let [sys, c] = args.bind(["sys", "coordinates"], 1);
@@ -500,7 +529,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::Manifold | C::Patch | C::CoordSystem, "name") => arg(0),
         (C::Manifold, "dim") | (C::Patch, "manifold") | (C::CoordSystem, "patch") => arg(1),
         (C::Patch, "dim") => arg(1).and_then(|m| attribute(&m, name)),
-        (C::CoordSystem, "transforms") if !rn::is_ours(e) => Some(transforms()),
+        (C::CoordSystem, "transforms") if !rn::is_ours(e) => Some(transforms(e)),
         (C::CoordSystem, "symbols") => Some(Obj::tuple(exprs(coords::symbols(e)))),
         (C::CoordSystem, "relations") => arg(3),
         (C::CoordSystem, "manifold" | "dim") => system(e),
@@ -565,6 +594,13 @@ pub(crate) static AREA: Area = Area {
             if a.is_cls(C::CoordinateSymbol) || b.is_cls(C::CoordinateSymbol) =>
         {
             Some(a == b)
+        }
+        _ => None,
+    },
+    subscript: |obj, index| match obj {
+        Obj::Inst(i) if i.path().starts_with(super::DEPRECATED) => {
+            crate::ctx::warn_deprecated();
+            Some(dispatch::subscript(&i.base(), index))
         }
         _ => None,
     },

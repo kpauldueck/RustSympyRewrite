@@ -1342,17 +1342,33 @@ class NonInvertibleCipherWarning(RuntimeWarning):
         warnings.warn(self, stacklevel=stacklevel)
 #: sympy.diffgeom.diffgeom
 from sympy.matrices.immutable import ImmutableDenseMatrix as Matrix
-from sympy.utilities.exceptions import SymPyDeprecationWarning as SymPyDeprecationWarning
-from sympy.utilities.exceptions import ignore_warnings as ignore_warnings
+from sympy.core.sympify import _sympify as _sympify
+from sympy.solvers.solvers import solve as solve
 from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
-def CoordSystem__coord_tuple_transform_to(self, to_sys, coords):
-    sympy_deprecation_warning('\n            The CoordSystem.coord_tuple_transform_to() method is deprecated.\n            Use the CoordSystem.transform() method instead.\n            ', deprecated_since_version='1.7', active_deprecations_target='deprecated-diffgeom-mutable')
-    coords = Matrix(coords)
-    if self != to_sys:
-        with ignore_warnings(SymPyDeprecationWarning):
-            transf = self.transforms[to_sys]
-        coords = transf[1].subs(list(zip(transf[0], coords)))
-    return coords
+def dummyfy(args, exprs):
+    d_args = Matrix([s.as_dummy() for s in args])
+    reps = dict(zip(args, d_args))
+    d_exprs = Matrix([_sympify(expr).subs(reps) for expr in exprs])
+    return (d_args, d_exprs)
+def CoordSystem__static___fill_gaps_in_transformations():
+    raise NotImplementedError
+def CoordSystem__static___inv_transf(from_coords, to_exprs):
+    inv_from = [i.as_dummy() for i in from_coords]
+    inv_to = solve([t[0] - t[1] for t in zip(inv_from, to_exprs)], list(from_coords), dict=True)[0]
+    inv_to = [inv_to[fc] for fc in from_coords]
+    return (Matrix(inv_from), Matrix(inv_to))
+def CoordSystem__connect_to(self, to_sys, from_coords, to_exprs, inverse=True, fill_in_gaps=False):
+    sympy_deprecation_warning("\n            The CoordSystem.connect_to() method is deprecated. Instead,\n            generate a new instance of CoordSystem with the 'relations'\n            keyword argument (CoordSystem classes are now immutable).\n            ", deprecated_since_version='1.7', active_deprecations_target='deprecated-diffgeom-mutable')
+    from_coords, to_exprs = dummyfy(from_coords, to_exprs)
+    self.transforms[to_sys] = (Matrix(from_coords), Matrix(to_exprs))
+    if inverse:
+        to_sys.transforms[self] = self._inv_transf(from_coords, to_exprs)
+    if fill_in_gaps:
+        self._fill_gaps_in_transformations()
+#: sympy.external.ntheory
+import mpmath.libmp as mlib
+def factorial(x):
+    return int(mlib.ifac(int(x)))
 #: sympy.functions.elementary.trigonometric
 def ReciprocalTrigonometricFunction___calculate_reciprocal(self, method_name, *args, **kwargs):
     t = self._call_reciprocal(method_name, *args, **kwargs)
@@ -1363,6 +1379,8 @@ def ReciprocalTrigonometricFunction___call_reciprocal(self, method_name, *args, 
 def ReciprocalTrigonometricFunction__fdiff(self, argindex=1):
     return -self._calculate_reciprocal('fdiff', argindex) / self ** 2
 #: sympy.geometry.entity
+def GeometryEntity__ambient_dimension(self):
+    raise NotImplementedError()
 def GeometryEntity__bounds(self):
     raise NotImplementedError()
 def GeometryEntity__intersection(self, o):
@@ -1991,13 +2009,33 @@ class LRAVariable:
 
     def __hash__(self):
         return hash(self.var)
+#: sympy.logic.utilities.dimacs
+from pathlib import Path as Path
+from sympy.logic.utilities.dimacs import load
+def load_file(location):
+    s = Path(location).read_text()
+    return load(s)
 #: sympy.matrices.common
 from collections.abc import Iterable as Iterable
 from sympy.matrices.common import MatrixArithmetic
 from sympy.matrices.exceptions import ShapeError as ShapeError
+from sympy.matrices.common import _MatrixWrapper
 from sympy.matrices.utilities import _dotprodsimp as _dotprodsimp
 from sympy.matrices.utilities import _get_intermediate_simp_bool as _get_intermediate_simp_bool
-from sympy.matrices.common import _matrixify
+def _matrixify(mat):
+    if getattr(mat, 'is_Matrix', False) or getattr(mat, 'is_MatrixLike', False):
+        return mat
+    if not (getattr(mat, 'is_Matrix', True) or getattr(mat, 'is_MatrixLike', True)):
+        return mat
+    shape = None
+    if hasattr(mat, 'shape'):
+        if len(mat.shape) == 2:
+            shape = mat.shape
+    elif hasattr(mat, 'rows') and hasattr(mat, 'cols'):
+        shape = (mat.rows, mat.cols)
+    if shape:
+        return _MatrixWrapper(mat, shape)
+    return mat
 def MatrixArithmetic__multiply(self, other, dotprodsimp=None):
     isimpbool = _get_intermediate_simp_bool(False, dotprodsimp)
     other = _matrixify(other)
@@ -2038,6 +2076,20 @@ def MatrixArithmetic__rmultiply(self, other, dotprodsimp=None):
     return NotImplemented
 def MatrixOperations__simplify(self, **kwargs):
     return self.applyfunc(lambda x: x.simplify(**kwargs))
+#: sympy.matrices.dense
+def list2numpy(l, dtype=object):
+    from numpy import empty
+    a = empty(len(l), dtype)
+    for i, s in enumerate(l):
+        a[i] = s
+    return a
+def matrix2numpy(m, dtype=object):
+    from numpy import empty
+    a = empty(m.shape, dtype)
+    for i in range(m.rows):
+        for j in range(m.cols):
+            a[i, j] = m[i, j]
+    return a
 #: sympy.matrices.expressions.slice
 from sympy.matrices.expressions.slice import MatrixSlice
 from sympy.core.containers import Tuple as Tuple
@@ -2175,6 +2227,80 @@ def Dispatcher__cls__get_func_params(cls, func):
 def Dispatcher__help(self, *args, **kwargs):
     print(self._help(*args))
 #: sympy.ntheory.factor_
+from collections.abc import MutableMapping as MutableMapping
+from collections import OrderedDict as OrderedDict
+from sympy.ntheory.factor_ import bisect_left
+from sympy.ntheory.primetest import isprime as isprime
+from sympy.external.ntheory import remove as remove
+from sympy.ntheory.factor_ import sieve
+class FactorCache(MutableMapping):
+
+    def __init__(self, maxsize=None):
+        self._cache = OrderedDict()
+        self.maxsize = maxsize
+
+    def __len__(self):
+        return len(self._cache)
+
+    def __contains__(self, n):
+        return n in self._cache
+
+    def __getitem__(self, n):
+        factor = self.get(n)
+        if factor is None:
+            raise KeyError(f'{n} does not exist.')
+        return factor
+
+    def __setitem__(self, n, factor):
+        if not (1 < factor <= n and n % factor == 0 and isprime(factor)):
+            raise ValueError(f'{factor} is not a prime factor of {n}')
+        self._cache[n] = max(self._cache.get(n, 0), factor)
+        if self.maxsize is not None and len(self._cache) > self.maxsize:
+            self._cache.popitem(False)
+
+    def __delitem__(self, n):
+        if n not in self._cache:
+            raise KeyError(f'{n} does not exist.')
+        del self._cache[n]
+
+    def __iter__(self):
+        return self._cache.__iter__()
+
+    def cache_clear(self):
+        self._cache = OrderedDict()
+
+    @property
+    def maxsize(self):
+        return self._maxsize
+
+    @maxsize.setter
+    def maxsize(self, value):
+        if value is not None and value <= 0:
+            raise ValueError('maxsize must be None or a non-negative integer.')
+        self._maxsize = value
+        if value is not None:
+            while len(self._cache) > value:
+                self._cache.popitem(False)
+
+    def get(self, n, default=None):
+        if n <= sieve._list[-1]:
+            if sieve._list[bisect_left(sieve._list, n)] == n:
+                return n
+        if n in self._cache:
+            self._cache.move_to_end(n)
+            return self._cache[n]
+        if (factors := self.get_external(n)):
+            self.add(n, factors)
+            return self._cache[n]
+        return default
+
+    def add(self, n, factors):
+        for p in sorted(factors, reverse=True):
+            self[n] = p
+            n, _ = remove(n, p)
+
+    def FactorCache__get_external(self, n):
+        return None
 def FactorCache__get_external(self, n):
     return None
 #: sympy.parsing.sympy_parser
@@ -2247,6 +2373,10 @@ def sympy_to_scipy_sparse(m, **options):
         if m.is_Number or m.is_NumberSymbol or m == I:
             return complex(m)
     raise TypeError('Expected MatrixBase or complex scalar, got: %r' % m)
+def scipy_sparse_to_sympy(m, **options):
+    return MatrixBase(m.todense())
+def numpy_to_sympy(m, **options):
+    return MatrixBase(m)
 def to_numpy(m, **options):
     dtype = options.get('dtype', 'complex')
     if isinstance(m, (MatrixBase, Expr)):
@@ -2267,6 +2397,10 @@ def to_scipy_sparse(m, **options):
     elif isinstance(m, scipy_sparse_matrix):
         return m
     raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % m)
+#: sympy.physics.quantum.qasm
+from sympy.physics.quantum.qasm import Qasm
+def read_qasm_file(filename):
+    return Qasm(*open(filename).readlines())
 #: sympy.physics.quantum.shor
 from sympy.physics.quantum.shor import igcd
 from sympy.physics.quantum.shor import period_find
@@ -2296,7 +2430,11 @@ def Module__convert(self, elem, M=None):
         raise CoercionFailed
     return elem
 #: sympy.polys.compatibility
+from sympy.polys.factortools import dmp_gf_factor as dmp_gf_factor
+from sympy.polys.sqfreetools import dmp_gf_sqf_list as dmp_gf_sqf_list
+from sympy.polys.sqfreetools import dmp_gf_sqf_part as dmp_gf_sqf_part
 from sympy.polys.densebasic import dmp_to_dict as dmp_to_dict
+from sympy.polys.factortools import dup_zz_zassenhaus as dup_zz_zassenhaus
 from sympy.polys.galoistools import gf_LC as gf_LC
 from sympy.polys.galoistools import gf_Qmatrix as gf_Qmatrix
 from sympy.polys.galoistools import gf_TC as gf_TC
@@ -2354,6 +2492,21 @@ from sympy.polys.galoistools import gf_to_int_poly as gf_to_int_poly
 from sympy.polys.galoistools import gf_trace_map as gf_trace_map
 from sympy.polys.galoistools import gf_zassenhaus as gf_zassenhaus
 class IPolys:
+
+    def dup_zz_zassenhaus(self, f):
+        factors = dup_zz_zassenhaus(self.to_dense(f), self.domain)
+        return [(self.from_dense(g), k) for g, k in factors]
+
+    def dmp_gf_factor(self, f):
+        coeff, factors = dmp_gf_factor(self.to_dense(f), self.ngens - 1, self.domain)
+        return (coeff, [(self.from_dense(g), k) for g, k in factors])
+
+    def dmp_gf_sqf_part(self, f):
+        return self.from_dense(dmp_gf_sqf_part(self.to_dense(f), self.domain))
+
+    def dmp_gf_sqf_list(self, f, all=False):
+        coeff, factors = dmp_gf_sqf_list(self.to_dense(f), self.ngens - 1, self.domain, all=all)
+        return (coeff, [(self.from_dense(g), k) for g, k in factors])
 
     def to_gf_dense(self, element):
         return gf_strip([self.domain.dom.convert(c, self.domain) for c in self.wrap(element).to_dense()])
@@ -2588,6 +2741,46 @@ def GaussianIntegerRing__normalize(self, d, *args):
     d *= unit
     args = tuple((a * unit for a in args))
     return (d,) + args if args else d
+#: sympy.polys.domains.gmpyintegerring
+from sympy.polys.polyerrors import CoercionFailed as CoercionFailed
+from sympy.polys.domains.groundtypes import _GMPYInteger as GMPYInteger
+from sympy.core.numbers import int_valued as int_valued
+def GMPYIntegerRing__from_RealField(K1, a, K0):
+    p, q = K0.to_rational(a)
+    if q == 1:
+        return GMPYInteger(p)
+def GMPYIntegerRing__from_ZZ_python(K1, a, K0):
+    return GMPYInteger(a)
+def GMPYIntegerRing__from_sympy(self, a):
+    if a.is_Integer:
+        return GMPYInteger(a.p)
+    elif int_valued(a):
+        return GMPYInteger(int(a))
+    else:
+        raise CoercionFailed('expected an integer, got %s' % a)
+#: sympy.polys.domains.gmpyrationalfield
+from sympy.polys.domains.groundtypes import _GMPYRational as GMPYRational
+from sympy.external.ntheory import factorial as gmpy_factorial
+def GMPYRationalField__factorial(self, a):
+    return GMPYRational(gmpy_factorial(int(a)))
+def GMPYRationalField__from_GaussianRationalField(K1, a, K0):
+    if a.y == 0:
+        return GMPYRational(a.x)
+def GMPYRationalField__from_ZZ_gmpy(K1, a, K0):
+    return GMPYRational(a)
+def GMPYRationalField__from_ZZ_python(K1, a, K0):
+    return GMPYRational(a)
+def GMPYRationalField__rem(self, a, b):
+    return self.zero
+#: sympy.polys.domains.groundtypes
+class _GMPYInteger:
+
+    def __init__(self, obj):
+        pass
+class _GMPYRational:
+
+    def __init__(self, obj):
+        pass
 #: sympy.polys.domains.old_fractionfield
 def FractionField__factorial(self, a):
     return self.dtype(self.dom.factorial(a))
@@ -2977,6 +3170,7 @@ def term_div(a, b, domain):
 def Monomial__rebuild(self, exponents, gens=None):
     return self.__class__(exponents, gens or self.gens)
 #: sympy.polys.numberfields.galois_resolvents
+from sympy.core.symbol import Dummy as Dummy
 from mpmath import MPContext as MPContext
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.numberfields.galois_resolvents import ResolventException
@@ -2990,6 +3184,7 @@ from mpmath.libmp import prec_to_dps as prec_to_dps
 from sympy.polys.polyroots import preprocess_roots as preprocess_roots
 from sympy.core.evalf import quad_to_mpmath as quad_to_mpmath
 from sympy.core.symbol import symbols as symbols
+from sympy.polys.specialpolys import symmetric_poly as symmetric_poly
 class Resolvent:
 
     def __init__(self, F, X, s):
@@ -3085,6 +3280,65 @@ def wrap(text, width=80):
     return out
 def s_vars(n):
     return symbols([f's{i + 1}' for i in range(n)])
+def sparse_symmetrize_resolvent_coeffs(F, X, s, verbose=False):
+    import time, sys
+    root_forms = [F.compose(list(zip(X, sigma(X)))) for sigma in s]
+    Y = [Dummy(f'Y{i}') for i in range(len(s))]
+    coeff_forms = []
+    for i in range(1, len(s) + 1):
+        if verbose:
+            print('----')
+            print(f'Computing symmetric poly of degree {i}...')
+            sys.stdout.flush()
+        t0 = time.time()
+        G = symmetric_poly(i, *Y)
+        t1 = time.time()
+        if verbose:
+            print(f'took {t1 - t0} seconds')
+            print('lambdifying...')
+            sys.stdout.flush()
+        t0 = time.time()
+        C = lambdify(Y, (-1) ** i * G)
+        t1 = time.time()
+        if verbose:
+            print(f'took {t1 - t0} seconds')
+            sys.stdout.flush()
+        coeff_forms.append(C)
+    coeffs = []
+    for i, f in enumerate(coeff_forms):
+        if verbose:
+            print('----')
+            print(f'Plugging root forms into elem symm poly {i + 1}...')
+            sys.stdout.flush()
+        t0 = time.time()
+        g = f(*root_forms)
+        t1 = time.time()
+        coeffs.append(g)
+        if verbose:
+            print(f'took {t1 - t0} seconds')
+            sys.stdout.flush()
+    symmetrized = []
+    symmetrization_times = []
+    ss = s_vars(len(X))
+    for i, A in list(enumerate(coeffs)):
+        if verbose:
+            print('-----')
+            print(f'Coeff {i + 1}...')
+            sys.stdout.flush()
+        t0 = time.time()
+        B, rem, _ = A.symmetrize()
+        t1 = time.time()
+        if rem != 0:
+            msg = f'Got nonzero remainder {rem} for resolvent (F, X, s) = ({F}, {X}, {s})'
+            raise ResolventException(msg)
+        B_str = str(B.as_expr(*ss))
+        symmetrized.append(B_str)
+        symmetrization_times.append(t1 - t0)
+        if verbose:
+            print(wrap(B_str))
+            print(f'took {t1 - t0} seconds')
+            sys.stdout.flush()
+    return (symmetrized, symmetrization_times)
 #: sympy.polys.numberfields.galoisgroups
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.numberfields.galoisgroups import ZZ
@@ -3141,7 +3395,10 @@ from sympy.polys.polyclasses import DMP
 from sympy.polys.polyerrors import UnificationFailed as UnificationFailed
 from sympy.polys.euclidtools import dmp_cancel as dmp_cancel
 from sympy.polys.densebasic import dmp_convert as dmp_convert
+from sympy.polys.densebasic import dmp_normal as dmp_normal
 from sympy.polys.densebasic import dup_normal as dup_normal
+def init_normal_DMF(num, den, lev, dom):
+    return DMF(dmp_normal(num, lev, dom), dmp_normal(den, lev, dom), dom, lev)
 def init_normal_ANP(rep, mod, dom):
     return ANP(dup_normal(rep, dom), dup_normal(mod, dom), dom)
 def DMF__frac_unify(f, g):
@@ -3184,6 +3441,11 @@ def DMF__poly_unify(f, g):
                 num, den = dmp_cancel(num, den, lev, dom)
             return f.__class__.new((num, den), dom, lev)
         return (lev, dom, per, F, G)
+def DMP__cls__from_monoms_coeffs(cls, monoms, coeffs, lev, dom):
+    return cls(dict(list(zip(monoms, coeffs))), dom, lev)
+#: sympy.polys.polyerrors
+def BasePolynomialError__new(self, *args):
+    raise NotImplementedError('abstract base class')
 #: sympy.polys.polyquinticconst
 from sympy.polys.polyquinticconst import I
 from sympy.core.evalf import N as N
@@ -3345,11 +3607,33 @@ def expr_from_dict(rep, *gens):
 from sympy.core.expr import Expr as Expr
 from sympy.core.function import Function as Function
 from sympy.polys.ring_series import QQ
+from sympy.core.numbers import Rational as Rational
 from sympy.polys.ring_series import _convert_func
 from sympy.functions.elementary.integers import ceiling as ceiling
+from sympy.polys.ring_series import igcd
+from sympy.polys.ring_series import pow_xin
 from sympy.polys.ring_series import rs_pow
 from sympy.polys.ring_series import rs_trunc
 from sympy.polys.rings import sring as sring
+def rs_puiseux2(f, p, q, x, prec):
+    index = p.ring.gens.index(x)
+    n = 1
+    for k in p:
+        power = k[index]
+        if isinstance(power, Rational):
+            num, den = power.as_numer_denom()
+            n = n * den // igcd(n, den)
+        elif power != int(power):
+            den = power.denominator
+            n = n * den // igcd(n, den)
+    if n != 1:
+        p1 = pow_xin(p, index, n)
+        r = f(p1, q, x, prec * n)
+        n1 = QQ(1, n)
+        r = pow_xin(r, index, n1)
+    else:
+        r = f(p, q, x, prec)
+    return r
 def rs_min_pow(expr, series_rs, a):
     series = 0
     n = 2
@@ -3548,6 +3832,16 @@ def dmp_gf_sqf_list(f, u, K, all=False):
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.subresultants_qq_zz import rotate_r
 from sympy.matrices.dense import zeros as zeros
+def correct_sign(deg_f, deg_g, s1, rdel, cdel):
+    M = s1[:, :]
+    for i in range(M.rows - deg_f - 1, M.rows - deg_f - rdel - 1, -1):
+        M.row_del(i)
+    for i in range(M.rows - 1, M.rows - rdel - 1, -1):
+        M.row_del(i)
+    for i in range(cdel):
+        M.col_del(M.rows - 1)
+    Md = M[:, 0:M.rows]
+    return Md.det()
 def row2poly(row, deg, x):
     k = 0
     poly = []
@@ -3588,6 +3882,20 @@ def final_touches(s2, r, deg_g):
         i += 1
         mr -= 1
     return s2
+#: sympy.printing.codeprinter
+from functools import wraps as wraps
+class requires:
+
+    def __init__(self, **kwargs):
+        self._req = kwargs
+
+    def __call__(self, method):
+
+        def _method_wrapper(self_, *args, **kwargs):
+            for k, v in self._req.items():
+                getattr(self_, k).update(v)
+            return method(self_, *args, **kwargs)
+        return wraps(method)(_method_wrapper)
 #: sympy.printing.pretty.pretty_symbology
 from sympy.printing.pretty.pretty_symbology import unicode_warnings
 import unicodedata as unicodedata
@@ -4643,6 +4951,25 @@ def FinitePSpace__prob_of(self, elem):
     return density.get(tuple(elem)[0][1], S.Zero)
 def SingleFiniteDistribution__items(self):
     return self.dict.items
+#: sympy.stats.joint_rv
+from sympy.stats.rv import RandomSymbol as RandomSymbol
+def MarginalDistribution__compute_pdf(self, expr, rvs):
+    for rv in rvs:
+        lpdf = 1
+        if isinstance(rv, RandomSymbol):
+            lpdf = rv.pspace.pdf
+        expr = self.marginalise_out(expr * lpdf, rv)
+    return expr
+#: sympy.stats.joint_rv_types
+from sympy.stats.rv import _value_check as _value_check
+def GeneralizedMultivariateLogGammaDistribution__check(self, delta, v, l, mu):
+    _value_check((delta >= 0, delta <= 1), 'delta must be in range [0, 1].')
+    _value_check(v > 0, 'v must be positive')
+    for lk in l:
+        _value_check(lk > 0, 'lamda must be a positive vector.')
+    for muk in mu:
+        _value_check(muk > 0, 'mu must be a positive vector.')
+    _value_check(len(l) > 1, 'the distribution should have at least two random variables.')
 #: sympy.stats.matrix_distributions
 from sympy.stats.matrix_distributions import prod
 class SampleMatrixNumpy:
@@ -4672,6 +4999,8 @@ def RandomMatrixEnsembleModel__density(self, expr):
 from sympy.logic.boolalg import And as And
 def ConditionalDomain__as_boolean(self):
     return And(self.fulldomain.as_boolean(), self.condition)
+def PSpace__sample(self, size=(), library='scipy', seed=None):
+    raise NotImplementedError()
 #: sympy.stats.sampling.sample_numpy
 from functools import singledispatch as singledispatch
 @singledispatch
@@ -4700,6 +5029,8 @@ def MarkovProcess__replace_with_index(self, condition):
             lhs, rhs = (rhs, lhs)
         condition = type(condition)(self.index_of.get(lhs, lhs), self.index_of.get(rhs, rhs))
     return condition
+def StochasticProcess__sample(self):
+    raise NotImplementedError('Abstract method for sampling queries.')
 def StochasticStateSpaceOf__process(self):
     return self.args[0]
 #: sympy.tensor.array.expressions.array_expressions
@@ -4763,6 +5094,13 @@ def pollute(names, objects):
         del frame
 #: sympy.utilities.matchpy_connector
 from collections import namedtuple
+class Wildcard:
+
+    def __init__(self, min_length, fixed_size, variable_name, optional):
+        self.min_count = min_length
+        self.fixed_size = fixed_size
+        self.variable_name = variable_name
+        self.optional = optional
 ReplacementInfo = namedtuple('ReplacementInfo', 'replacement info')
 #: sympy.vector.orienters
 def ThreeAngleOrienter__rot_order(self):

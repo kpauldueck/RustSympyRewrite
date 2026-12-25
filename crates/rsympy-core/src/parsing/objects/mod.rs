@@ -814,6 +814,13 @@ pub(super) fn is_word(o: &Obj) -> bool {
 
 /// `o[i] = v`, if the object can do it.
 pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
+    if let Obj::Inst(d) = o
+        && d.is("sympy.diffgeom.diffgeom._deprecated_dict")
+    {
+        crate::ctx::warn_deprecated();
+        super::dispatch::set_subscript(&d.base(), i, v);
+        return true;
+    }
     if super::areas::set_subscript(o, i, v) {
         return true;
     }
@@ -1394,6 +1401,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        // _WildAbstract.__str__
+        Obj::Inst(i) if i.path().starts_with("sympy.utilities.matchpy_connector.Wild") => {
+            py_str(&i.get("name"), false)
+        }
         Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
             _ => not_ported("an EPath of no string"),

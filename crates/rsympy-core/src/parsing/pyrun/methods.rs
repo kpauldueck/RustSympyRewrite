@@ -189,7 +189,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("staticmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::Static(f.clone()))),
         ("classmethod", [f]) if plain => Obj::Run(Rc::new(PyObj::ClassMethod(f.clone()))),
-        ("property", [f]) if plain => Obj::Run(Rc::new(PyObj::Property(f.clone()))),
+        ("property", [f]) if plain => Obj::Run(Rc::new(PyObj::Property(f.clone(), None))),
         ("str" | "repr" | "len" | "int" | "float" | "abs" | "hash", [o]) if plain => {
             match classes::builtin(name, o) {
                 Some(v) => v,

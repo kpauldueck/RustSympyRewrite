@@ -105,6 +105,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     }
     let own = |path: &str| Obj::Inst(Instance::new(path, Obj::None, vec![]));
+    // (these run from SymPy's source)
     if is(GMPY_ZZ) || is(GMPY_QQ) {
         // (without gmpy its functions are None and its numbers take no value)
         match name {
@@ -204,7 +205,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         PYTHON_ZZ | PYTHON_QQ | GMPY_ZZ | GMPY_QQ => {
             let [] = args.bind([], 0);
-            new(vec![])
+            let number = match target {
+                GMPY_ZZ => "_GMPYInteger",
+                GMPY_QQ => "_GMPYRational",
+                _ => return new(vec![]),
+            };
+            let class = format!("sympy.polys.domains.groundtypes.{number}");
+            let class = crate::parsing::pyrun::library::python_object(&class);
+            let class = class.expect("it is one of the copied classes");
+            let number = |n: i64| dispatch::call(&class, vec![Obj::Int(n.into())], vec![]);
+            new(vec![("zero", number(0)), ("one", number(1))])
         }
         PYTHON_PRINTER if args.pos.is_empty() && args.kw.is_empty() => {
             let settings = [("order", Obj::None), ("perm_cyclic", Obj::Bool(true))];

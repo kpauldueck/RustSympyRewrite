@@ -1082,17 +1082,19 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
         let rep = super::routes_agca::nested_list(&k, &rep, lev);
         return dmp_obj(DMP::new(rep, &k, lev));
     }
+    if lev.is_some() {
+        let class = type_name(&rep);
+        raise(
+            ErrorKind::CoercionFailed,
+            format!("expected list, got <class '{class}'>"),
+        );
+    }
     let El::List(rep) = super::routes_agca::nested(&k, &rep) else {
         // rep = dmp_ground(...)
         not_ported("a DMP of an element")
     };
-    match lev {
-        Some(l) => dmp_obj(DMP::new(rep, &k, small(&l) as usize)),
-        None => {
-            let (rep, lev) = rsympy_poly::densebasic::dmp_validate(rep);
-            dmp_obj(DMP::new(rep, &k, lev))
-        }
-    }
+    let (rep, lev) = rsympy_poly::densebasic::dmp_validate(rep);
+    dmp_obj(DMP::new(rep, &k, lev))
 }
 
 /// `f.name(*args)` of a `DMP`.
@@ -1298,6 +1300,8 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         }
         "lift" => dmp_obj(p.lift()),
         "sturm" => list(p.sturm()),
+        // (without flint: DUP_Flint._validate_args)
+        "to_DUP_Flint" => raise(ErrorKind::AssertionError, ""),
         _ => not_ported(format!("the method DMP.{name}")),
     }
 }

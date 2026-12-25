@@ -247,6 +247,20 @@ fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
     expr(e)
 }
 
+/// `sample(...)` and its like without the package that they ask for, which
+/// is the first thing that they see to.
+fn sampled(args: &Args, name: &str) -> ! {
+    match args.kw.iter().find(|(k, _)| k == "library") {
+        None if args.pos.len() <= 2 => {
+            raise(ErrorKind::ValueError, "Failed to import scipy");
+        }
+        Some((_, Obj::Str(s))) if &**s == "scipy" => {
+            raise(ErrorKind::ValueError, "Failed to import scipy");
+        }
+        _ => not_ported(format!("sampling: {name}")),
+    }
+}
+
 fn no_sampling(numsamples: &Option<Obj>, what: &str) {
     if numsamples.as_ref().is_some_and(Obj::truthy) {
         not_ported(format!("sampling: {what}"));
@@ -553,14 +567,9 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
             "sample_stochastic_process" if args.pos.len() == 1 && args.kw.is_empty() => {
                 process_sample(&sympify_expr(&args.pos[0]))
             }
-            "sample"
-            | "sample_iter"
-            | "sampling_P"
-            | "sampling_E"
-            | "sampling_density"
-            | "sample_iter_lambdify"
-            | "sample_iter_subs"
-            | "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
+            "sample" | "sample_iter" | "sampling_P" | "sampling_E" | "sampling_density"
+            | "sample_iter_lambdify" | "sample_iter_subs" => sampled(&args, name),
+            "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
             _ => return construct(target, args),
         });
     }
@@ -920,7 +929,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     ops.compute_moment_generating_function(e, &x, &kw)
                 })
             }
-            "sample" => not_ported("sampling: sample"),
+            "sample" => sampled(&args, name),
             _ => return Err(args),
         });
     }
@@ -930,7 +939,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(density_answer(e.arg(0), a));
     }
     if rv::is_distribution(e) && name == "sample" {
-        not_ported("sampling: sample");
+        sampled(&args, name);
     }
     match e.cls() {
         C::Expectation | C::Variance | C::Covariance if name == "expand" => {

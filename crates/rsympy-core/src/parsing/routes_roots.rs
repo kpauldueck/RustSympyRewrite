@@ -1270,7 +1270,9 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 /// like: SymPy's own source of them.
 fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
-    let source = name.starts_with("gf_") || matches!(name, "to_gf_dense" | "from_gf_dense");
+    let source = name.starts_with("gf_")
+        || name.starts_with("dmp_gf_")
+        || matches!(name, "to_gf_dense" | "from_gf_dense" | "dup_zz_zassenhaus");
     match class {
         Some(class) if source => {
             let f = super::dispatch::attribute(&class, name);
