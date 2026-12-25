@@ -229,3 +229,29 @@ def public(obj):
         ns["__all__"].append(name)
 
     return obj
+
+
+# sympy.parsing.sympy_parser
+class ParenthesisGroup(list):
+    """List of tokens representing an expression in parentheses."""
+
+
+# sympy.parsing.sympy_parser
+class AppliedFunction:
+    def __init__(self, function, args, exponent=None):
+        if exponent is None:
+            exponent = []
+        self.function = function
+        self.args = args
+        self.exponent = exponent
+        self.items = ['function', 'args', 'exponent']
+
+    def expand(self):
+        return [self.function, *self.args]
+
+    def __getitem__(self, index):
+        return getattr(self, self.items[index])
+
+    def __repr__(self):
+        return "AppliedFunction(%s, %s, %s)" % (self.function, self.args,
+                                                self.exponent)

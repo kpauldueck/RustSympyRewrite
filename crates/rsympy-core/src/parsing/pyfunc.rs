@@ -160,6 +160,27 @@ pub(super) fn parse_expr(args: &mut Args) -> Obj {
 fn call_transformation(name: &str, t: Transformation, args: &mut Args) -> Obj {
     let names = ["tokens", "local_dict", "global_dict"];
     let [tokens, local, global] = args.bind(names, 3).map(|o| o.expect("required"));
+    // (a ParenthesisGroup is a list)
+    let tokens = super::pyrun::python_value(&tokens).unwrap_or(tokens);
+    // (without tokens nothing looks into the dicts)
+    if let Obj::List(l) = &tokens
+        && l.borrow().is_empty()
+        && matches!(
+            name,
+            "auto_symbol"
+                | "convert_xor"
+                | "auto_number"
+                | "factorial_notation"
+                | "repeated_decimals"
+                | "rationalize"
+        )
+    {
+        if t == Transformation::AutoSymbol {
+            let end = Obj::tuple(vec![int(-1), Obj::str("")]);
+            l.borrow_mut().push(end);
+        }
+        return Obj::list(vec![]);
+    }
     if let Obj::Str(s) = &tokens
         && !s.is_empty()
         && matches!(

@@ -144,7 +144,7 @@ pub(super) fn path_of(o: &Obj) -> Option<String> {
         Obj::Ring(_) => "sympy.polys.rings.PolyRing".to_string(),
         Obj::Field(_) => "sympy.polys.fields.FracField".to_string(),
         Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
-        Obj::Py(p) => p.class().to_string(),
+        Obj::Py(p) if !is_held(o) => p.class().to_string(),
         Obj::Order(o) => order_path(o)?,
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
             "sympy.core.singleton.SingletonRegistry".to_string()

@@ -440,7 +440,9 @@ pub fn merge_solution(var: &[V], var_t: &[V], solution: &[V]) -> Obj {
             sol.push(integer_symbol(&format!("n{n}")));
         }
     }
-    if sol.iter().zip(var).any(|(v, s)| contradicts(v, &s.s())) {
+    // (the `assumptions0` of what is no symbol is empty)
+    let differs = |(v, s): (&V, &V)| s.s().symbol_data().is_some() && contradicts(v, &s.s());
+    if sol.iter().zip(var).any(differs) {
         return Obj::tuple(vec![]);
     }
     tuple(&sol)

@@ -1380,6 +1380,18 @@ pub(crate) fn text(
                     .iter()
                     .all(|n| classes::own_attribute(&c, n).is_none())) =>
         {
+            // (`args` that the object itself has)
+            if p.class == REPR
+                && let Obj::Inst(i) = o
+                && let Some(own @ (Obj::List(_) | Obj::Tuple(_) | Obj::Inst(_))) = i.find("args")
+            {
+                let own = super::pyrun::python_value(&own).unwrap_or(own);
+                let v: Vec<String> = dispatch::iterate(&own)
+                    .iter()
+                    .map(|a| print(&obj_from_py(a)))
+                    .collect();
+                return Some(format!("{}({})", c.name, v.join(", ")));
+            }
             match classes::builtin("str", o) {
                 Some(Obj::Str(s)) if p.class != LATEX => s.to_string(),
                 Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
