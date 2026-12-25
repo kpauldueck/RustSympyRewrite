@@ -1,12 +1,14 @@
-//! A quick proof that the form `heurisch` tries has no solution.
+//! A quick test that the form `heurisch` tries has no solution.
 //!
 //! Most calls of `heurisch` end with that answer, after a linear system in
 //! hundreds of unknowns whose coefficients hold parameters and square roots.
 //! Here the same system is taken modulo a prime of 59 bits, with a random
 //! number for every parameter and one equation for each random point. A
 //! solution would remain one there, unless the prime divides one of its
-//! denominators (one chance in 2**50 or so). Hence no solution there means that
-//! there is none. The other answer proves nothing, and the exact way follows.
+//! denominators (one chance in 2**50 or so). So no solution there means that
+//! there is none, but for that chance. A second prime with other random numbers
+//! has to say the same: together they are wrong about once in 2**100 systems.
+//! This is a bound, not a proof. In all other cases the exact way follows.
 //!
 //! SymPy takes unrelated constants, such as `log(2)` and `sqrt(a + 1)`, as
 //! independent of each other. So the shortcut is only for those that are:
@@ -25,6 +27,12 @@ const MAX_UNKNOWNS: usize = 1500;
 /// The largest prime factor looked for below a root.
 const MAX_FACTOR: u64 = 1 << 16;
 
+/// How many primes have to agree that there is no solution.
+const TESTS: u64 = 2;
+
+/// The primes of different tests are at least this far from each other.
+const APART: u64 = 1 << 50;
+
 /// The sums of products that fit before a reduction: 32 of 118 bits.
 const LAZY: usize = 31;
 
@@ -41,10 +49,11 @@ pub(super) struct System<'a> {
     pub atans: &'a [Expr],
 }
 
-/// Whether it is certain that the system has no solution.
+/// Whether two independent primes say that the system has no solution, which
+/// is wrong about once in 2**100 systems.
 pub(super) fn unsolvable(s: &System<'_>) -> bool {
     let n = s.monoms.len() + s.logs.len() + s.atans.len();
-    n <= MAX_UNKNOWNS && s.refuted() == Ok(true)
+    n <= MAX_UNKNOWNS && (0..TESTS).all(|test| s.refuted(test) == Ok(true))
 }
 
 /// Why there is no value.
@@ -488,7 +497,8 @@ impl Values {
 }
 
 impl System<'_> {
-    fn refuted(&self) -> Result<bool, Stop> {
+    /// Whether there is no solution modulo the prime of this test.
+    fn refuted(&self, test: u64) -> Result<bool, Stop> {
         let mut constants = Constants {
             order: 8,
             ..Constants::default()
@@ -501,8 +511,8 @@ impl System<'_> {
         let powers: Option<Vec<Vec<u64>>> = self.monoms.iter().map(|m| self.exponents(m)).collect();
         let powers = powers.ok_or(Stop::Unknown)?;
 
-        let mut random = Random(0);
-        let mut values = values(&constants, &mut random)?;
+        let mut random = Random(test << 32);
+        let mut values = values(&constants, test, &mut random)?;
         let mut echelon = Echelon::new(self.monoms.len() + self.logs.len() + self.atans.len());
         let mut bad = 0;
         loop {
@@ -596,8 +606,8 @@ impl System<'_> {
 /// Each sum below a square root must be seen not to be a square of the
 /// numbers before it: with these all roots, but this one, must have existed
 /// modulo some prime. Otherwise the root is a hidden sum of other constants.
-fn values(constants: &Constants, random: &mut Random) -> Result<Values, Stop> {
-    let mut rest = (1 << 58) / constants.order + random.next() % (1 << 40);
+fn values(constants: &Constants, test: u64, random: &mut Random) -> Result<Values, Stop> {
+    let mut rest = ((1 << 58) + test * APART) / constants.order + random.next() % (1 << 30);
     let mut genuine = vec![false; constants.radicands.len()];
     let mut squares = vec![0; constants.radicands.len()];
     for _ in 0..3000 {
@@ -714,10 +724,10 @@ impl Echelon {
     }
 }
 
-/// What a prime says about the equations `sum(c*unknown) = c'` with rational
+/// What primes say about the equations `sum(c*unknown) = c'` with rational
 /// coefficients, where `c'` stands in the column `unknowns`.
 pub(super) enum Hint {
-    /// They contradict each other.
+    /// They contradict each other (wrong about once in 2**100 systems).
     Unsolvable,
     /// The unknowns that are not zero in the solution where the free ones are
     /// zero, and the numbers of equations that are enough for them.
@@ -725,10 +735,21 @@ pub(super) enum Hint {
 }
 
 /// Solves sparse equations modulo a prime. As in a reduced echelon form, an
-/// unknown is free if the ones after it can make up for it. `None` if the
-/// prime divides a denominator.
+/// unknown is free if the ones after it can make up for it. A contradiction
+/// has to come out for each of the [`TESTS`]. `None` if a prime divides a
+/// denominator or the primes disagree.
 pub(super) fn hint(rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
-    let f = &Field::after(8, (1 << 58) / 8);
+    let hint = |test: u64| {
+        let f = Field::after(8, ((1 << 58) + test * APART) / 8);
+        hint_modulo(&f, rows, unknowns)
+    };
+    let first = hint(0)?;
+    let agreed = !matches!(first, Hint::Unsolvable)
+        || (1..TESTS).all(|test| matches!(hint(test), Some(Hint::Unsolvable)));
+    agreed.then_some(first)
+}
+
+fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> Option<Hint> {
     let mut pivots: Vec<Option<Vec<(usize, u64)>>> = vec![None; unknowns];
     let mut used = Vec::new();
     // the row at work: its numbers, and which columns have one
@@ -829,5 +850,12 @@ mod tests {
         // a = 1, a = 2
         let rows = [vec![(0, q(1)), (1, q(1))], vec![(0, q(1)), (1, q(2))]];
         assert!(matches!(hint(&rows, 1), Some(Hint::Unsolvable)));
+        let p = Field::after(8, (1 << 58) / 8).p as i64;
+        // a = 1, (1 + p)*a = 1: a contradiction, but not modulo p
+        let rows = [vec![(0, q(1)), (1, q(1))], vec![(0, q(p + 1)), (1, q(1))]];
+        assert!(matches!(hint(&rows, 1), Some(Hint::Needed(..))));
+        // p*a = 1: a contradiction modulo p only
+        let rows = [vec![(0, q(p)), (1, q(1))]];
+        assert!(hint(&rows, 1).is_none());
     }
 }
