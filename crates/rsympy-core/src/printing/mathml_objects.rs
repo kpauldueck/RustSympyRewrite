@@ -259,7 +259,7 @@ fn print_method(p: &MathMlPrinter, name: &str, args: &mut Args) -> Option<Node> 
             return (class == short).then(|| p.print_obj(&o));
         }
     };
-    if !print_names(e.cls()).contains(&short) {
+    if !print_names(e.cls()).contains(short) {
         // (the method would find other attributes than it expects)
         return None;
     }

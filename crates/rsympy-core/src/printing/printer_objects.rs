@@ -62,7 +62,7 @@ impl CodePrinter {
     /// `self._print_<name>(e)` called from outside. (Python would call it
     /// with an object of any class, which the methods here do not expect.)
     pub fn call_method(&self, name: &str, e: &Expr) -> String {
-        if e.is_cls(C::AppliedUndef) || !print_names(e.cls()).contains(&name) {
+        if e.is_cls(C::AppliedUndef) || !print_names(e.cls()).contains(name) {
             not_ported(format!("_print_{name} of a {}", e.class_name()));
         }
         self.method(name, e)
