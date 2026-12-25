@@ -6,7 +6,7 @@
  "codegen": 89,
  "combinatorics": 171,
  "concrete": 158,
- "core": 1954,
+ "core": 1955,
  "crypto": 51,
  "diffgeom": 22,
  "discrete": 14,
@@ -36,6 +36,6 @@
  "tensor": 235,
  "testing": 29,
  "unify": 33,
- "utilities": 592,
+ "utilities": 595,
  "vector": 65
 }

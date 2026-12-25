@@ -130,6 +130,7 @@ fn classes(o: &Obj) -> Vec<String> {
 pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     let i = match o {
         Obj::Inst(i) => i,
+        Obj::SubsSet(s) => return Some(s.dicts()[0].clone()),
         Obj::Py(p) => {
             return match p.class() {
                 "sympy.polys.matrices.ddm.DDM" => {
@@ -390,8 +391,10 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         {
             return format!("<{name}");
         }
-        // (an exception has `args`)
-        Obj::Inst(i) if pyrun::is_exception_object(i) => {
+        // (an exception has `args`, and a condition of `sympy.core.logic`)
+        Obj::Inst(i)
+            if pyrun::is_exception_object(i) || i.path().starts_with("sympy.core.logic.") =>
+        {
             let args: Vec<String> = dispatch::iterate(&dispatch::attribute(o, "args"))
                 .iter()
                 .map(print)

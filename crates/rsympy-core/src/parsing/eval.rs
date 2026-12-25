@@ -228,7 +228,7 @@ impl<T: Names> Evaluator<'_, T> {
                 let obj = self.eval(node.node_at(0, "value"));
                 let name = node.at(1, "attr").str().expect("Attribute.attr");
                 let v = super::members::attribute(&obj, name);
-                if super::members::is_held(&v) {
+                if name != "__dict__" && super::members::is_held(&v) {
                     not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
                 }
                 v

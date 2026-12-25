@@ -646,6 +646,9 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
     }
 
     if f.is_cls(C::Tuple) {
+        if !f.has(x) {
+            return Some(crate::containers::tuple_mul(f, x));
+        }
         raise(
             ErrorKind::AttributeError,
             "'Tuple' object has no attribute 'as_poly'",

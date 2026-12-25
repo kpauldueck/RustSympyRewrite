@@ -1711,6 +1711,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some()
                 || e.target.starts_with("math.")
                 || e.target.starts_with("cmath."));
+            // `super().__repr__() + ', ' + self.rewrites.__repr__()`
+            if let Obj::SubsSet(s) = &o {
+                let texts = s.dicts().each_ref().map(|d| obj_from_py(d).py_str());
+                return Ok(Obj::str(&texts.join(", ")));
+            }
             if let Obj::Complex(re, im) = &o {
                 return Ok(Obj::str(&super::pyrepr::complex_repr(*re, *im)));
             }
@@ -1846,6 +1851,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            Obj::SubsSet(s) => Obj::Int(s.vars.len().into()),
             o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
                 type_error(format!("object of type '{}' has no len()", type_name(&o)))
             }
@@ -2430,6 +2436,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(crate) const METHODS: &[&str] = &[
+    "_eval_subs",
     "sort_key",
     "adjoint",
     "apart",
@@ -2958,10 +2965,8 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "_eval_subs" if args.kw.is_empty() && e.python().is_none() => {
             let [old, new] = args.bind(["old", "new"], 2).map(|o| o.expect("required"));
-            let (Obj::Expr(old), Obj::Expr(new)) = (&old, &new) else {
-                not_ported("_eval_subs of these objects");
-            };
-            crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
+            crate::basic::eval_subs(e, &sympify_expr(&old), &sympify_expr(&new))
+                .map_or(Obj::None, expr)
         }
         _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)

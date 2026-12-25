@@ -150,6 +150,89 @@
    "op": "ask",
    "args": [
     {
+     "str": "roots(iter([sqrt(5), x*y]), x)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{Mul(Rational(-1, 5), Symbol('x'), Symbol('y'), Pow(Integer(5), Rational(1, 2))): 1}"
+     },
+     {
+      "str": "{-sqrt(5)*x*y/5: 1}"
+     },
+     {
+      "str": "\\left\\{ - \\frac{\\sqrt{5} x y}{5} : 1\\right\\}"
+     },
+     {
+      "str": "⎧-√5⋅x⋅y    ⎫\n⎨────────: 1⎬\n⎩   5       ⎭"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "roots((sqrt(5) + x*y).lseries(x), x)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{Mul(Rational(-1, 5), Symbol('x'), Symbol('y'), Pow(Integer(5), Rational(1, 2))): 1}"
+     },
+     {
+      "str": "{-sqrt(5)*x*y/5: 1}"
+     },
+     {
+      "str": "\\left\\{ - \\frac{\\sqrt{5} x y}{5} : 1\\right\\}"
+     },
+     {
+      "str": "⎧-√5⋅x⋅y    ⎫\n⎨────────: 1⎬\n⎩   5       ⎭"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "integrate(oo**x, x)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Transpose()"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Transpose()"
+     },
+     {
+      "error": "IndexError"
+     },
+     {
+      "error": "IndexError"
+     },
+     {
+      "error": "IndexError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
      "str": "factorial(*[4])"
     }
    ],

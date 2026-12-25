@@ -259,6 +259,15 @@ impl PyObject for Held {
             .is_some_and(|h| h.name == self.name && py_eq(&h.class, &self.class)));
         same || not_ported(format!("comparing the attribute {} of a class", self.name))
     }
+
+    fn iterate(&self) -> Vec<Obj> {
+        let Some(row) = class_of(&self.class).filter(|_| self.name == "__dict__") else {
+            not_ported(format!("iterating the attribute {} of a class", self.name));
+        };
+        // (Python has them in the order of the definitions)
+        crate::error::needs_set_order("the order of a class's __dict__");
+        own_names(row).map(Obj::str).collect()
+    }
 }
 
 fn held(class: Obj, name: &str) -> Obj {
@@ -294,6 +303,15 @@ fn is_value(o: &Obj, name: &str) -> bool {
         row.and_then(|row| lookup(row, name)),
         Some(Found::Data | Found::Code | Found::Slot)
     )
+}
+
+/// Whether the class of the object `o` is in the tables, without this name.
+fn lacks(o: &Obj, name: &str) -> bool {
+    if class_of(o).is_some() || matches!(o, Obj::Entry(_)) {
+        return false;
+    }
+    let row = path_of(o).and_then(|path| row(&path));
+    row.is_some_and(|r| lookup(r, name).is_none() && lookup(r, "__getattr__").is_none())
 }
 
 /// `Expr.expr_free_symbols` and those of the classes below it.
@@ -521,6 +539,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     let e = match catch(|| getattr(o, name)) {
         // (a method is what an object may seem to have under any name)
         Ok(Obj::Method(_)) if is_value(o, name) => None,
+        Ok(Obj::Method(_)) if name.starts_with("__") && lacks(o, name) => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", type_name(o)),
+        ),
         Ok(v) => return v,
         Err(e) => Some(e),
     };

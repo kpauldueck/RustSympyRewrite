@@ -354,21 +354,21 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     if printers::is_function_class(c) {
         return Some(c.name.clone());
     }
+    // (a class inside a function has the function's name in its own; the
+    // classes that this port keeps as Python code know their module)
     if c.outer.kind != super::ScopeKind::Module || c.source.is_some() {
         return None;
     }
-    let module = match c.outer.own("__name__") {
-        None => "__main__".into(),
-        // (some classes that this port keeps as Python code have no module)
-        Some(Obj::Str(module)) if !module.is_empty() => module,
-        Some(_) => return None,
-    };
+    let module = c.outer.module_name()?;
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
-    plain.then(|| format!("<class '{module}.{}'>", c.name))
+    plain.then(|| match &*module {
+        "builtins" => format!("<class '{}'>", c.name),
+        module => format!("<class '{module}.{}'>", c.name),
+    })
 }
 
 /// `cls.__dict__`.
@@ -811,7 +811,10 @@ fn unbound(v: Obj, class: &Obj) -> Obj {
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, &Obj::None, class);
+            v
+        }
     }
 }
 
