@@ -3012,7 +3012,9 @@ pub(in crate::parsing) fn is_plain_exception(path: &str) -> bool {
 pub(in crate::parsing) fn exception(class: &Obj, args: Args) -> Result<Obj, Args> {
     match class {
         Obj::Entry(e)
-            if (e.target.starts_with("builtins.") || is_plain_exception(e.target))
+            if (e.target.starts_with("builtins.")
+                || is_plain_exception(e.target)
+                || (e.target == warns::CIPHER && args.pos.len() == 1))
                 && (is_catch_all(class) || exception_class(class).is_some())
                 && args.kw.is_empty() =>
         {

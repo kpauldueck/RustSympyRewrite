@@ -1351,7 +1351,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             let [Obj::Str(text)] = args.as_slice() else {
                 not_ported("the text of an exception with these args");
             };
-            return text.to_string();
+            return match i.is(super::pyrun::warns::CIPHER) {
+                true => format!("\n\t{text}"),
+                false => text.to_string(),
+            };
         }
         Obj::Inst(i) if i.is(PRINT_ERROR) => {
             let args = items(&i.base());
