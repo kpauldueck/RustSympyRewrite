@@ -186,6 +186,11 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
     })
 }
 
+/// Whether objects of `c` have nodes.
+pub(super) fn has_node(c: &Rc<PyClass>) -> bool {
+    node_class(c).is_some()
+}
+
 /// The facts among the attributes of the class: `is_real = True`, ...
 fn class_facts(c: &Rc<PyClass>, base: C) -> Kb {
     let mut facts: Vec<(Fact, Option<bool>)> = Vec::new();
@@ -434,7 +439,7 @@ fn is_passed(p: &PythonObject, name: &str) -> bool {
 /// `name` for so long: `super().name`.
 pub(super) fn inherited(me: &Obj, name: &str, f: impl FnOnce(&Obj) -> Obj) -> Obj {
     if let ("_hashable_content", Obj::Inst(i)) = (name, me) {
-        if node(me).is_some_and(|e| e.is_Symbol()) {
+        if classes::class_of(me).and_then(|c| node_class(&c)) == Some(C::Symbol) {
             not_ported("Symbol._hashable_content");
         }
         return Obj::tuple(i.args());
@@ -449,7 +454,8 @@ pub(super) fn inherited(me: &Obj, name: &str, f: impl FnOnce(&Obj) -> Obj) -> Ob
     let id = e.python().expect("a node of a Python object").object;
     PASSED.with(|t| t.borrow_mut().push((id, name.to_string())));
     let _passed = Passed;
-    f(&Obj::Expr(e))
+    let v = f(&Obj::Expr(e));
+    plain(&v).unwrap_or(v)
 }
 
 /// The attribute `name` that Python code gives the class of the node.
@@ -771,13 +777,14 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
     if !has_own(e, "_latex") {
         return None;
     }
-    if exp.is_some() {
-        not_ported("_latex with an exponent");
-    }
     LATEX.with(|t| t.borrow_mut().push(p.clone()));
     // (without settings: `latex_printed` answers for it)
     let printer = Obj::Printer(PrinterObj::new(LATEX_PRINTER, None));
-    let v = crate::error::catch(|| own_call(e, "_latex", vec![printer]));
+    let kw = exp.map(|t| ("exp".to_string(), Obj::str(t)));
+    let v = crate::error::catch(|| {
+        let f = object(e).and_then(|o| classes::attribute(&o, "_latex"));
+        f.map(|f| eval::call(&f, vec![printer], kw.into_iter().collect()))
+    });
     LATEX.with(|t| t.borrow_mut().pop());
     match v {
         Ok(Some(Obj::Str(t))) => Some(t.to_string()),

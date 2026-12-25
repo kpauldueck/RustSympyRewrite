@@ -73,7 +73,7 @@ impl Signature {
             more_names: false,
         };
         let mut by_name = false;
-        for word in text.split(' ') {
+        for word in text.split_whitespace() {
             match word {
                 "/" => s.unnamed = s.places.len(),
                 "*" => by_name = true,
@@ -281,7 +281,9 @@ pub(super) fn check_call(e: &NsEntry, args: &Args) {
         s
     });
     if let Some(s) = s {
-        s.check(usize::from(e.kind == NsKind::Type), args);
+        // (a class method, as an attribute of the class, gets it too)
+        let first = e.kind == NsKind::Type || s.first == First::Class;
+        s.check(usize::from(first), args);
     }
 }
 
@@ -300,6 +302,8 @@ pub(super) fn check_method(o: &Obj, name: &str, args: &Args) {
                 s
             })
         }
+        // (the metaclass of the functions has its own `xreplace`)
+        Obj::Entry(_) if name == "xreplace" => None,
         Obj::Entry(e) if e.kind == NsKind::Type => of_method(e.target, name),
         Obj::Int(_) | Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => None,
         o => members::path_of(o).and_then(|p| of_method(&p, name)),

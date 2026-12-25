@@ -1376,9 +1376,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
                     Found::Outside(b) if values::value(me).is_some() => values::bound(me, &b, name),
-                    Found::Outside(Obj::Entry(b))
-                        if c.is_basic() && super::nodes::node(me).is_some() =>
-                    {
+                    Found::Outside(Obj::Entry(b)) if c.is_basic() && super::nodes::has_node(&c) => {
                         match super::members::is_property(b.target, name) {
                             true => super::nodes::inherited(me, name, |e| eval::getattr(e, name)),
                             false => {
@@ -1865,7 +1863,29 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
             _ => new(c, args),
         },
         PyObj::Inherited(me, name) => {
-            super::nodes::inherited(me, name, |e| dispatch::method(e, name, args.pos, args.kw))
+            let word = name.strip_prefix("__").and_then(|n| n.strip_suffix("__"));
+            let (left, right) = match word {
+                Some(w) => (
+                    values::operator(w),
+                    w.strip_prefix('r').and_then(values::operator),
+                ),
+                None => (None, None),
+            };
+            match (name.as_str(), left, right, args.pos.as_slice()) {
+                ("__str__" | "__repr__", ..) => {
+                    let text = derived::print("sympy.printing.str.StrPrinter", "_sympystr", me);
+                    Obj::str(&text.unwrap_or_else(|| not_ported("super().__str__")))
+                }
+                (_, Some(op), _, [other]) => {
+                    super::nodes::inherited(me, name, |e| eval::binop(op, e, other))
+                }
+                (_, _, Some(op), [other]) => {
+                    super::nodes::inherited(me, name, |e| eval::binop(op, other, e))
+                }
+                _ => super::nodes::inherited(me, name, |e| {
+                    dispatch::method(e, name, args.pos, args.kw)
+                }),
+            }
         }
         PyObj::Bound(g, me) => match g {
             // object.__init__ and the like
@@ -2298,7 +2318,21 @@ pub(super) fn operator_name(op: Kind) -> &'static str {
 /// `a op b` where one is an object of Python code's class.
 pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
-        return None;
+        // (nodes of objects whose classes have operators of their own)
+        let own = |o: &Obj, side: &str| match o {
+            Obj::Expr(e) if e.python().is_some() => {
+                let name = format!("__{side}{}__", operator_name(op));
+                super::nodes::has_own(e, &name)
+                    .then(|| super::nodes::object(e))
+                    .flatten()
+            }
+            _ => None,
+        };
+        let (x, y) = (own(a, ""), own(b, "r"));
+        if x.is_none() && y.is_none() {
+            return None;
+        }
+        return binop(op, x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
     }
     if op == Kind::Pow
         && let Some(v) = derived::power_operand(a, b)
