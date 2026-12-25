@@ -662,6 +662,10 @@ pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
             _ => false,
         },
         (Obj::Entry(a), Obj::Entry(b)) => a.target == b.target,
+        // (`type(o)` of an object made in Rust)
+        (Obj::Entry(a), b @ Obj::Run(_)) | (b @ Obj::Run(_), Obj::Entry(a)) => {
+            source_path(b).is_some_and(|b| a.target == b)
+        }
         _ => false,
     }
 }
@@ -1935,7 +1939,29 @@ fn is_instance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Expr(e) = o {
         return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
     }
-    class_of(o).is_some_and(|c| is_subclass(&c, class))
+    match class_of(o) {
+        Some(c) => is_subclass(&c, class),
+        None => source_path(class).is_some_and(|path| {
+            let own = crate::parsing::members::path_of(o);
+            own.is_some_and(|o| o == path || crate::parsing::members::inherits(&o, &path))
+        }),
+    }
+}
+
+/// The path of a class of SymPy that runs from its source, when Rust may have
+/// objects of it too.
+fn source_path(class: &Obj) -> Option<String> {
+    let Obj::Run(p) = class else {
+        return None;
+    };
+    let c = p.class()?;
+    if c.outer.kind != super::ScopeKind::Module {
+        return None;
+    }
+    let module = c.outer.module_name()?;
+    module
+        .starts_with("sympy.")
+        .then(|| format!("{module}.{}", c.name))
 }
 
 /// `issubclass(a, b)`.
