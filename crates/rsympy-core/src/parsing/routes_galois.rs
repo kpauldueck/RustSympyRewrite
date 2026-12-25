@@ -132,7 +132,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (a, u) = gg::tschirnhausen_transformation(&list, s.max_tries, &mut Vec::new());
             let node = |rep: Vec<El>, gen_: &crate::expr::Expr| {
                 let rep = DMP::new(rep, &rsympy_poly::Dom::ZZ, 0);
-                Obj::Expr(Poly::new(rep, vec![gen_.clone()]).expr())
+                Obj::Expr(Poly::new(rep, vec![gen_.clone()]).into_expr())
             };
             let gen_ = Poly::of(e).expect("just seen").gens[0].clone();
             Ok(Obj::tuple(vec![node(a, &gen_), node(u, &x)]))

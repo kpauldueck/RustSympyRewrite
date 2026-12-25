@@ -379,7 +379,7 @@ impl Parser<'_> {
             "RealElement_" => {
                 let x = self.mpf();
                 self.expect(b',');
-                (Dom::RR(self.small()), El::Real(x))
+                (Dom::RR(self.small()), El::real(x))
             }
             "ComplexElement_" => {
                 let v = self.tuple_of(Self::mpf);
@@ -578,7 +578,7 @@ fn write_domain(out: &mut String, k: &Dom) {
         }
         Dom::Ext(f) => {
             out.push_str("ExtField_(");
-            super::write_expr(out, &extensions::modulus(f).expr());
+            super::write_expr(out, &extensions::modulus(f).into_expr());
             out.push(')');
         }
         Dom::Poly(r) => {

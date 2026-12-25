@@ -709,7 +709,7 @@ pub fn sparse_product<'a>(
     f: &[(&'a Monom, &'a El)],
     g: Option<&[(&'a Monom, &'a El)]>,
     k: &Dom,
-) -> Option<Vec<(Monom, El)>> {
+) -> Option<crate::densebasic::Terms> {
     let field = Field::of(k)?;
     let n = f.first()?.0.len();
     let most = |f: &[(&Monom, &El)]| {
@@ -765,11 +765,16 @@ pub fn sparse_product<'a>(
             })
             .collect()
     };
-    Some(
-        (places.keys.iter().enumerate())
-            .filter_map(|(i, &key)| Some((monom(key), made.at(i)?)))
-            .collect(),
-    )
+    // (the result is often the largest thing there is: no copy, no slack)
+    let Places { direct, keys } = places;
+    drop(direct);
+    let mut out = crate::densebasic::Terms::with_capacity(keys.len());
+    for (i, &key) in keys.iter().enumerate() {
+        if let Some(c) = made.at(i) {
+            out.insert(monom(key), c);
+        }
+    }
+    Some(out)
 }
 
 #[cfg(test)]
@@ -962,6 +967,7 @@ pub(crate) mod tests {
             }
             let want: Vec<(Monom, El)> = want.into_iter().filter(|(_, c)| c.truthy()).collect();
             let got = sparse_product(&f, (!square).then_some(&g), k).expect("a small product");
+            let got: Vec<(Monom, El)> = got.iter().map(|(m, c)| (m.clone(), c.clone())).collect();
             assert_eq!(got, want, "over {k:?}");
         }
     }

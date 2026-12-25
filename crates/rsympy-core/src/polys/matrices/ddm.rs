@@ -505,7 +505,7 @@ pub fn irref(a: &mut [Vec<El>], k: &Dom, partial_pivot: bool) -> Vec<usize> {
             let size = |ip: usize| match (k, &a[ip][j]) {
                 (Dom::CC(p), El::Cplx(z)) => {
                     let abs = rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest);
-                    El::Real(abs)
+                    El::real(abs)
                 }
                 (_, e) => k.abs(e),
             };

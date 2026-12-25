@@ -143,7 +143,7 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
                 static LAMBDA: Expr = crate::symbol::dummy(Some("lambda"), &[]);
             }
             let x = x.map_or_else(|| LAMBDA.with(Expr::clone), |x| sympify_expr(&x));
-            Obj::Expr(m.charpoly(&x, None).expr())
+            Obj::Expr(m.charpoly(&x, None).into_expr())
         }
         "singular_value_decomposition" => {
             none(&mut args);
@@ -161,7 +161,7 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
                 .filter(|o| !super::matobj_more::is_entry(o, "sympy.matrices.utilities._simplify"))
                 .map(function);
             let f = f.as_ref().map(|f| f as &dyn Fn(&Expr) -> Expr);
-            Obj::Expr(m.charpoly(&x, f).expr())
+            Obj::Expr(m.charpoly(&x, f).into_expr())
         }
         "eigenvals" | "berkowitz_eigenvals" => {
             let multiple = flag(args.take("multiple"), false);

@@ -396,12 +396,12 @@ fn measure(w: &Value, mode: &str, seconds: f64) -> Value {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [name, mode, rest @ ..] = args.as_slice() else {
-        eprintln!("usage: bench WORKLOAD {{cold|warm}} [seconds]");
+        eprintln!("usage: bench WORKLOAD {{cold|warm|once}} [seconds]");
         std::process::exit(2);
     };
     assert!(
-        mode == "cold" || mode == "warm",
-        "mode must be cold or warm"
+        mode == "cold" || mode == "warm" || mode == "once",
+        "mode must be cold, warm or once"
     );
     let seconds = rest.first().map_or(1.0, |s| s.parse().expect("seconds"));
     let path = concat!(
@@ -417,6 +417,15 @@ fn main() {
         .find(|w| w["name"] == name.as_str())
         .unwrap_or_else(|| panic!("no workload {name:?}"));
     rsympy::install();
+    if mode == "once" {
+        // For heap profilers: the setup, one run, and no clean-up, so that
+        // what the run allocates is what the profile ends with.
+        sstr(&read("x + 1", &PyDict::new()));
+        let p = prepare(w);
+        let r = std::hint::black_box((p.run)());
+        std::mem::forget((p, r));
+        std::process::exit(0);
+    }
     let result = catch(|| measure(w, mode, seconds)).unwrap_or_else(|e| {
         let key = if e.kind == ErrorKind::NotPortedYet {
             "not_ported"

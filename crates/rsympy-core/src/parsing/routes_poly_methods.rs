@@ -570,7 +570,7 @@ fn dmp_method(o: &Obj, p: &DMP, name: &str, mut args: Args) -> Result<Obj, Args>
             }
             if name == "unify_DMP" {
                 let (f, g) = p.unify(&g);
-                return Ok(tuple2(dmp_obj(f), dmp_obj(g)));
+                return Ok(tuple2(dmp_obj(f.into_owned()), dmp_obj(g.into_owned())));
             }
             if *k != g.dom {
                 not_ported("the function `per` of DMP.unify");
