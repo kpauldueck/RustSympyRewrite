@@ -17,6 +17,7 @@ use rsympy_num::HashMap;
 use std::cell::RefCell;
 
 use rsympy_num::Int;
+use rsympy_num::limbs::Fixed;
 
 use crate::constants::{ln2_fixed, mpf_e, mpf_phi, mpf_pi, pi_fixed};
 use crate::intmath::{bctable, bitcount, giant_steps, ifib, isqrt_fast, lshift, rshift};
@@ -944,6 +945,90 @@ pub enum ExpSeries {
     Pair(Int, Int),
 }
 
+/// `$f::<N>(..)`, a sum with numbers of `N` words, which have room for
+/// `$prec` bits behind the point and some before it; `None` for more bits.
+macro_rules! on_stack {
+    ($prec:expr, $f:ident($($arg:expr),*)) => {
+        match $prec {
+            // (two words are what `Int` multiplies without the heap)
+            ..=120 => None,
+            ..=184 => $f::<3>($($arg),*),
+            ..=248 => $f::<4>($($arg),*),
+            ..=312 => $f::<5>($($arg),*),
+            ..=376 => $f::<6>($($arg),*),
+            ..=504 => $f::<8>($($arg),*),
+            ..=632 => $f::<10>($($arg),*),
+            ..=760 => $f::<12>($($arg),*),
+            _ => None,
+        }
+    };
+}
+
+/// The sums of [`cos_sin_basecase`] for a small `x`.
+fn cos_sin_sums<const N: usize>(x: &Int, prec: i64) -> Option<(Int, Int)> {
+    let (x, wp) = (Fixed::<N>::of(x)?, u64::try_from(prec).ok()?);
+    let (mut cos, mut sin) = (Fixed::of(&shl(&Int::ONE, prec))?, x);
+    let mut a = x.mul_shr(&x, wp)?.neg();
+    let mut k = 2;
+    while !a.is_zero() {
+        a = a.div(k)?;
+        cos = cos.add(&a)?;
+        a = a.mul_shr(&x, wp)?.div(k + 1)?;
+        sin = sin.add(&a)?;
+        a = a.mul_shr(&x, wp)?.neg();
+        k += 2;
+    }
+    Some((cos.int(), sin.int()))
+}
+
+/// The sum of [`exponential_series`]: cosh, or cos with `alt`, of `x` times
+/// `2**r`.
+fn even_sum<const N: usize>(x: &Int, prec: i64, alt: bool, r: i64) -> Option<Int> {
+    let (x, wp) = (Fixed::<N>::of(x)?, u64::try_from(prec).ok()?);
+    let one = Fixed::of(&shl(&Int::ONE, prec))?;
+    let x2 = x.mul_shr(&x, wp)?;
+    let x4 = x2.mul_shr(&x2, wp)?;
+    let zero = Fixed::of(&Int::ZERO)?;
+    let (mut s0, mut s1, mut a) = (zero, zero, x2);
+    let mut k = 2;
+    while !a.is_zero() {
+        a = a.div((k - 1) * k)?;
+        s0 = s0.add(&a)?;
+        a = a.div((k + 1) * (k + 2))?;
+        s1 = s1.add(&a)?;
+        a = a.mul_shr(&x4, wp)?;
+        k += 4;
+    }
+    s1 = x2.mul_shr(&s1, wp)?;
+    let mut c = s1.add(&if alt { s0.neg() } else { s0 })?.add(&one)?;
+    for _ in 0..r {
+        c = c.mul_shr(&c, wp - 1)?.add(&one.neg())?;
+    }
+    Some(c.int())
+}
+
+/// The sum of [`exp_basecase`], squared `r` times.
+fn exp_sum<const N: usize>(x: &Int, prec: i64, r: i64) -> Option<Int> {
+    let (x, wp) = (Fixed::<N>::of(x)?, u64::try_from(prec).ok()?);
+    let one = Fixed::of(&shl(&Int::ONE, prec))?;
+    let x2 = x.mul_shr(&x, wp)?;
+    let (mut s0, mut s1, mut a) = (one, one, x2);
+    let mut k = 2;
+    while !a.is_zero() {
+        a = a.div(k)?;
+        s0 = s0.add(&a)?;
+        a = a.div(k + 1)?;
+        s1 = s1.add(&a)?;
+        a = a.mul_shr(&x2, wp)?;
+        k += 2;
+    }
+    let mut s = s0.add(&s1.mul_shr(&x, wp)?)?;
+    for _ in 0..r {
+        s = s.mul_shr(&s, wp)?;
+    }
+    Some(s.int())
+}
+
 /// `exponential_series(x, prec, type)`: Taylor series for exp (type 0),
 /// cosh/sinh (1) or cos/sin (2).
 pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
@@ -960,7 +1045,11 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
     x = shl(&x, extra - r);
     let one = shl(&Int::ONE, wp);
     let alt = typ == 2;
-    let mut c = if prec < EXP_SERIES_U_CUTOFF {
+    let sum = on_stack!(wp, even_sum(&x, wp, alt, if typ == 0 { 0 } else { r }));
+    let doubled = sum.is_some();
+    let mut c = if let Some(c) = sum {
+        c
+    } else if prec < EXP_SERIES_U_CUTOFF {
         let x2 = mul_sh(&x, &x, wp);
         let mut a = x2.clone();
         let x4 = mul_sh(&x2, &x2, wp);
@@ -1020,7 +1109,7 @@ pub fn exponential_series(x: &Int, prec: i64, typ: u8) -> ExpSeries {
     } else {
         // Repeatedly apply the double-angle formula
         let pshift = wp - 1;
-        for _ in 0..r {
+        for _ in 0..if doubled { 0 } else { r } {
             c = &mul_sh(&c, &c, pshift) - &one;
         }
         // With the abs, this is the same for sinh and sin
@@ -1053,6 +1142,9 @@ pub fn exp_basecase(x: &Int, prec: i64) -> Int {
     }
     let mut r = pyf_pow(prec as f64, 0.5) as i64;
     let prec = prec + r;
+    if let Some(s) = on_stack!(prec, exp_sum(x, prec, r)) {
+        return sh(&s, r);
+    }
     let mut s0 = shl(&Int::ONE, prec);
     let mut s1 = s0.clone();
     let mut k = 2i64;
@@ -1111,20 +1203,23 @@ pub fn cos_sin_basecase(x: &Int, prec: i64) -> (Int, Int) {
     let cos_t = sh(&cos_t, offset);
     let sin_t = sh(&sin_t, offset);
     let x = x - &shl(&t, precs);
-    let mut cos = shl(&Int::ONE, prec);
-    let mut sin = x.clone();
-    let mut k = 2i64;
-    let mut a = -mul_sh(&x, &x, prec);
-    while !a.is_zero() {
-        a = floordiv(&a, &Int::from(k));
-        cos = &cos + &a;
-        k += 1;
-        a = mul_sh(&a, &x, prec);
-        a = floordiv(&a, &Int::from(k));
-        sin = &sin + &a;
-        k += 1;
-        a = -mul_sh(&a, &x, prec);
-    }
+    let (cos, sin) = on_stack!(prec, cos_sin_sums(&x, prec)).unwrap_or_else(|| {
+        let mut cos = shl(&Int::ONE, prec);
+        let mut sin = x.clone();
+        let mut k = 2i64;
+        let mut a = -mul_sh(&x, &x, prec);
+        while !a.is_zero() {
+            a = floordiv(&a, &Int::from(k));
+            cos = &cos + &a;
+            k += 1;
+            a = mul_sh(&a, &x, prec);
+            a = floordiv(&a, &Int::from(k));
+            sin = &sin + &a;
+            k += 1;
+            a = -mul_sh(&a, &x, prec);
+        }
+        (cos, sin)
+    });
     (
         sh(&(&(&cos * &cos_t) - &(&sin * &sin_t)), prec),
         sh(&(&(&sin * &cos_t) + &(&cos * &sin_t)), prec),
