@@ -1791,22 +1791,22 @@ def interactive_traversal(expr):
         return result
     return _interactive_traversal(expr, 0)
 #: sympy.logic.algorithms.lra_theory
+from sympy.core.add import Add as Add
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.core.symbol import Dummy as Dummy
 from sympy.core.relational import Equality as Eq
 from sympy.matrices.dense import MutableDenseMatrix as Matrix
+from sympy.core.mul import Mul as Mul
+from sympy.core.relational import Unequality as Ne
 from sympy.assumptions.assume import Predicate as Predicate
 from sympy.logic.algorithms.lra_theory import Q
 from sympy.core.numbers import Rational as Rational
 from sympy.logic.algorithms.lra_theory import S
 from sympy.logic.algorithms.lra_theory import UnhandledInput
-from sympy.logic.algorithms.lra_theory import _eval_binrel
-from sympy.logic.algorithms.lra_theory import _list_terms
-from sympy.logic.algorithms.lra_theory import _sep_const_coeff
-from sympy.logic.algorithms.lra_theory import _sep_const_terms
 from sympy.matrices.dense import eye as eye
 from sympy.solvers.solveset import linear_eq_to_matrix as linear_eq_to_matrix
 from sympy.logic.algorithms.lra_theory import oo
+from sympy.core.sympify import sympify as sympify
 ALLOWED_PRED = {Q.eq, Q.gt, Q.lt, Q.le, Q.ge}
 HANDLE_NEGATION = True
 class LRASolver:
@@ -2113,6 +2113,56 @@ class LRASolver:
             if row != i:
                 A[row, :] = A[row, :] + A[row, j] * A[i, :]
         return A
+def _sep_const_coeff(expr):
+    if isinstance(expr, Add):
+        return (expr, sympify(1))
+    if isinstance(expr, Mul):
+        coeffs = expr.args
+    else:
+        coeffs = [expr]
+    var, const = ([], [])
+    for c in coeffs:
+        c = sympify(c)
+        if len(c.free_symbols) == 0:
+            const.append(c)
+        else:
+            var.append(c)
+    return (Mul(*var), Mul(*const))
+def _list_terms(expr):
+    if not isinstance(expr, Add):
+        return [expr]
+    return expr.args
+def _sep_const_terms(expr):
+    if isinstance(expr, Add):
+        terms = expr.args
+    else:
+        terms = [expr]
+    var, const = ([], [])
+    for t in terms:
+        if len(t.free_symbols) == 0:
+            const.append(t)
+        else:
+            var.append(t)
+    return (sum(var), sum(const))
+def _eval_binrel(binrel):
+    if not (len(binrel.lhs.free_symbols) == 0 and len(binrel.rhs.free_symbols) == 0):
+        return binrel
+    if binrel.function == Q.lt:
+        res = binrel.lhs < binrel.rhs
+    elif binrel.function == Q.gt:
+        res = binrel.lhs > binrel.rhs
+    elif binrel.function == Q.le:
+        res = binrel.lhs <= binrel.rhs
+    elif binrel.function == Q.ge:
+        res = binrel.lhs >= binrel.rhs
+    elif binrel.function == Q.eq:
+        res = Eq(binrel.lhs, binrel.rhs)
+    elif binrel.function == Q.ne:
+        res = Ne(binrel.lhs, binrel.rhs)
+    if res == True or res == False:
+        return res
+    else:
+        return None
 class Boundary:
 
     def __init__(self, var, const, upper, equality, strict=None):

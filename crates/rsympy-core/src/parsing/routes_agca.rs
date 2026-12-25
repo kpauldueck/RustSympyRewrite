@@ -1675,7 +1675,7 @@ impl PyObject for Dmf {
 }
 
 /// `str(o)` and `repr(o)`, which are the same for what is here.
-pub(super) fn text(o: &Obj) -> Option<String> {
+pub(crate) fn text(o: &Obj) -> Option<String> {
     if let Some(r) = as_ring(o) {
         return Some(r.name());
     }

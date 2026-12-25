@@ -54,7 +54,9 @@ HELPERS = {
     "sympy.integrals.laplace": "DEBUG_WRAP",
     "sympy.integrals.manualintegrate": "multiplexer proxy_rewriter rewriter trig_rewriter uncurry",
     "sympy.interactive.traversal": "interactive_traversal",
-    "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
+    "sympy.logic.algorithms.lra_theory":
+        "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable _eval_binrel _list_terms "
+        "_sep_const_coeff _sep_const_terms",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.common": "_matrixify",
     "sympy.matrices.dense": "list2numpy matrix2numpy",

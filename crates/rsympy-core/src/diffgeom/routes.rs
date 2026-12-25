@@ -587,6 +587,12 @@ pub(crate) static AREA: Area = Area {
             args.no_more_keywords();
             Ok(expr(coords::rewrite(e, &sympify_expr(&args.pos.remove(0)))))
         }
+        Obj::Expr(e) if name == "_eval_rewrite" && e.is_cls(C::CoordinateSymbol) => {
+            Ok(match is_expr(&args.pos[0], C::CoordSystem) {
+                true => expr(coords::rewrite(e, &sympify_expr(&args.pos[0]))),
+                false => Obj::None,
+            })
+        }
         _ => Err(args),
     },
     attribute,
