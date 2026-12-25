@@ -746,6 +746,16 @@ pub(super) fn text(obj: &Rc<Inst>, name: &str) -> Obj {
             .then(|| special(obj, "__repr__", vec![]))
             .flatten()
     });
+    let error = || {
+        let name = obj.path().rsplit('.').next()?.to_string();
+        ErrorKind::from_python_name(&name)?;
+        // BaseException.__repr__
+        let args: Vec<String> = (obj.args().iter())
+            .map(|a| super::pyrun::text(a, "repr"))
+            .collect();
+        Some(Obj::str(&format!("{name}({})", args.join(", "))))
+    };
+    let own = own.or_else(|| (name == "__repr__").then(error).flatten());
     own.unwrap_or_else(|| not_ported(format!("{name} of a {}", obj.class.name())))
 }
 

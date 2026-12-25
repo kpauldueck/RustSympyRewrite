@@ -718,9 +718,6 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
             Some(Some(Obj::Bool(same)))
         }
         ("__eq__", [other]) if plain_eq(b.target) => {
-            if classes::own_attribute(&c, "_hashable_content").is_some() {
-                return None;
-            }
             let (Obj::Inst(me), Some(d)) = (o, classes::class_of(other)) else {
                 return match other {
                     Obj::Inst(_) | Obj::Run(_) | Obj::Matrix(_) => None,
@@ -737,15 +734,36 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
             let Obj::Inst(them) = other else {
                 return None;
             };
-            let (a, b) = (me.args(), them.args());
+            let content = |i: &Rc<Instance>, o| own_content(&c, o).unwrap_or_else(|| i.args());
+            let (a, b) = (content(me, o), content(them, other));
             let same = a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| eval::py_eq(x, y));
             Some(Some(Obj::Bool(same)))
+        }
+        // hash((type(self).__name__,) + self._hashable_content())
+        ("__hash__", []) if plain_eq(b.target) => {
+            let Obj::Inst(me) = o else { return None };
+            if let Some(v) = own_content(&c, o) {
+                let whole = [vec![Obj::str(&c.current_name())], v].concat();
+                return Some(Some(super::methods::hash(&Obj::tuple(whole))));
+            }
+            let mut content = vec![Obj::str(&c.current_name())];
+            content.extend(me.args());
+            Some(Some(super::methods::hash(&Obj::tuple(content))))
         }
         ("__str__" | "__repr__", []) => {
             let text = print("sympy.printing.str.StrPrinter", "_sympystr", o)?;
             Some(Some(Obj::str(&text)))
         }
         _ => None,
+    }
+}
+
+/// `o._hashable_content()`, if Python code defines it.
+pub(super) fn own_content(c: &Rc<PyClass>, o: &Obj) -> Option<Vec<Obj>> {
+    classes::own_attribute(c, "_hashable_content")?;
+    match dispatch::method(o, "_hashable_content", vec![], vec![]) {
+        Obj::Tuple(t) => Some(t.to_vec()),
+        _ => not_ported("a _hashable_content that is no tuple"),
     }
 }
 
@@ -1140,6 +1158,8 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
         }
         (Native::CACHED | Native::MEMOIZE, []) => {
             given(1, &args);
+            // (the name is asked for first)
+            crate::parsing::members::attribute(&args.pos[0], "__name__");
             Obj::Run(Rc::new(PyObj::Property(
                 more(args.pos.remove(0)),
                 [Obj::None, Obj::None],

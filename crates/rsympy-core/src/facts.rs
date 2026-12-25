@@ -106,15 +106,22 @@ impl Kb {
 
     /// The KB holding exactly `known` (values from `truth`) plus `none`
     /// stored as `None`.
-    pub(crate) fn from_masks(known: u64, truth: u64, none: u64) -> Kb {
-        let mut kb = Kb::EMPTY;
-        for f in facts_in(known) {
-            kb.set(f, Some(truth & f.bit() != 0));
+    pub(crate) const fn from_masks(known: u64, truth: u64, none: u64) -> Kb {
+        let (mut kb, mut fact) = (0, 0);
+        while fact < 32 {
+            let state = if none >> fact & 1 != 0 {
+                STATE_NONE
+            } else if known & truth & 1 << fact != 0 {
+                STATE_TRUE
+            } else if known >> fact & 1 != 0 {
+                STATE_FALSE
+            } else {
+                0
+            };
+            kb |= state << (2 * fact);
+            fact += 1;
         }
-        for f in facts_in(none) {
-            kb.set(f, None);
-        }
-        kb
+        Kb(kb)
     }
 
     fn state(self, f: Fact) -> u64 {

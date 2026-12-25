@@ -40,6 +40,10 @@ fn apply(t: &Instance, name: &str, x: &Obj) -> Obj {
     eval::call(&t.get(name), vec![x.clone()], vec![])
 }
 
+pub(super) fn is_transform(o: &Obj) -> bool {
+    of(o).is_some()
+}
+
 pub(super) fn contains(o: &Obj, x: &Obj) -> Option<bool> {
     of(o).map(|t| apply(t, "_filter", x).truthy())
 }

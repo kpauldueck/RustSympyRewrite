@@ -114,9 +114,15 @@ pub(crate) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
+/// The `ValueError` of `as_int(o)`.
+pub(super) fn not_an_integer(o: &Obj) -> ! {
+    let text = super::pyrun::text(o, "str");
+    raise(ErrorKind::ValueError, format!("{text} is not an integer"))
+}
+
 /// `as_int(n)`.
 pub(crate) fn as_int(o: &Obj) -> Int {
-    let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
+    let bad = || -> ! { not_an_integer(o) };
     match o {
         Obj::Bool(_) => bad(),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("as_int of a {}", e.class_name())),
@@ -417,6 +423,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         }
         // (mpmath's numbers are none of SymPy's)
         Obj::Inst(i) if e.target.starts_with("sympy.") && super::core::mpnum::is_number(i) => false,
+        Obj::Inst(i) if let Some(v) = error_derives(i.path(), e.target) => v,
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
             if !(i.is(e.target) || basic) {
@@ -1887,6 +1894,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
             }
             Obj::Lambda(_) => super::dispatch::object("builtins.function", true),
+            Obj::None => super::dispatch::object("builtins.NoneType", true),
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             // (a class of its own for each modulus)
@@ -1959,6 +1967,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
             }
+            Obj::Inst(i)
+                if matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items") =>
+            {
+                Obj::Int(Int::from(super::core::views::len(&i) as i64))
+            }
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
             Obj::Expr(e) if e.is_cls(C::Dict) => {
@@ -2004,6 +2017,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "int" => match one(&args) {
             Obj::Expr(e) if is_plain(&e) => {
+                if e.is_a(Tag::Expr) && !e.is_number() && !e.is_Number() {
+                    raise(ErrorKind::TypeError, "Cannot convert symbols to int");
+                }
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
             o @ Obj::Int(_) => o,

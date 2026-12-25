@@ -10,11 +10,12 @@ object, and gives up (`None`) where it cannot be sure.
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
 Use the release build on an idle machine. For a profile build with
-`RUSTFLAGS=-Cforce-frame-pointers=yes` and run `perf record --call-graph fp`
+`RUSTFLAGS="-Cforce-frame-pointers=yes -Crelocation-model=static"` and run `perf record --call-graph fp`
 on `ask` with one line many times. Look at the *children* column: the time
 itself is spread over thousands of small functions, and what pays is a
 subtree that need not run.
@@ -80,13 +81,31 @@ subtree that need not run.
   they differ. A program that can live with either of SymPy's answers calls
   `ctx::allow_any_set_order()` and saves the second time.
 
+- **Places** (`places.rs`): where a name stands in a generated table, hashed by
+  the compiler. No map is built at the first use.
+
 ## Start and memory of a program
 
-A process that has done nothing yet holds about 30 MB, nearly all of it the
-program itself, which the system can drop and read again. The tables that it
-has to fill in take 2.4 MB. A program (not a library that others load) can
-avoid even that: with `RUSTFLAGS=-Crelocation-model=static` it starts in 4.4 ms
-instead of 6.7 (9.1 before tables were packed).
+A process that has done nothing yet holds about 25 MB, nearly all of it the
+program itself, which the system can drop, read again and share. Only 0.3 MB
+are its own. `.cargo/config.toml` gives our programs on Linux a fixed address
+(`-Crelocation-model=static`); without that the loader fills in the pointers of
+the tables at each start, which takes as long as the rest of the start and
+2.4 MB (5 before the tables were packed).
+
+- The setting reaches only what is built in this workspace: our examples,
+  benches and tests. A program elsewhere that uses these crates keeps the
+  defaults of Rust (tried). It can have the 2.4 MB and the time back with the
+  same setting in its own `.cargo/config.toml`.
+- What it gives up: the system can't move a program with a fixed address to a
+  random one, a protection against attacks through memory errors. We have no
+  `unsafe` code, but such a program may have some, or C libraries.
+- No tools are needed besides those of Rust itself: a C compiler that links.
+- The setting breaks macros made with `proc-macro`, unless cargo gets
+  `--target`. We use none.
+- Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
+  noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
+  address space.
 
 ## What to look out for
 

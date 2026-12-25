@@ -46,7 +46,18 @@ fn traverse(o: &Obj, sorted: bool, pre: bool, out: &mut Vec<Obj>) {
             }
             exprs(v)
         }
-        o => items(o).unwrap_or_default(),
+        o => match super::super::pyrun::classes::basic_args(o) {
+            Some(mut v) => {
+                if sorted {
+                    let key = dispatch::object("sympy.core.sorting.default_sort_key", false);
+                    let sorted = dispatch::object("builtins.sorted", false);
+                    let kw = vec![("key".to_string(), key)];
+                    v = dispatch::iterate(&dispatch::call(&sorted, vec![Obj::list(v)], kw));
+                }
+                v
+            }
+            None => items(o).unwrap_or_default(),
+        },
     };
     for a in &args {
         traverse(a, sorted, pre, out);
@@ -82,6 +93,16 @@ fn exception(target: &str) -> Option<ErrorKind> {
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    // (the old names of functions of `sympy.core.traversal`)
+    if let "sympy.simplify.simplify.bottom_up"
+    | "sympy.simplify.simplify.walk"
+    | "sympy.simplify.traversaltools.use" = target
+    {
+        ctx::warn_deprecated();
+        let name = target.rsplit('.').next().expect("a path");
+        let f = dispatch::object(&format!("sympy.core.traversal.{name}"), true);
+        return Ok(dispatch::call(&f, args.pos, args.kw));
+    }
     Ok(match target {
         "sympy.core.traversal.preorder_traversal"
         | "sympy.core.traversal.postorder_traversal"
@@ -605,6 +626,18 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     not_ported("xreplace with a list");
                 }
                 o.clone()
+            }
+            [t @ Obj::Inst(_)] if super::rules::is_transform(t) => {
+                expr(crate::basic::xreplace_with(
+                    e,
+                    &crate::basic::Transform {
+                        transform: &|x| {
+                            let v = super::rules::subscript(t, &expr(x.clone()));
+                            super::super::eval::sympify_expr(&v.expect("a Transform"))
+                        },
+                        filter: &|x| super::rules::contains(t, &expr(x.clone())) == Some(true),
+                    },
+                ))
             }
             _ => return Err(args),
         },

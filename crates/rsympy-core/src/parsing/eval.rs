@@ -600,6 +600,14 @@ pub fn check_hashable(o: &Obj) {
     }
 }
 
+/// What a set looks up for `o`: a frozenset in the place of a set.
+pub(super) fn as_key(o: &Obj) -> std::borrow::Cow<'_, Obj> {
+    match o {
+        Obj::Set(v) => std::borrow::Cow::Owned(Obj::FrozenSet(v.copy())),
+        o => std::borrow::Cow::Borrowed(o),
+    }
+}
+
 /// `{a, b, ...}`.
 pub fn new_set(items: Vec<Obj>) -> Obj {
     items.iter().for_each(check_hashable);
@@ -903,6 +911,32 @@ pub(super) fn op_symbol(op: Kind) -> &'static str {
 }
 
 pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
+    let is_sequence = |o: &Obj| {
+        matches!(
+            o,
+            Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Bytes(_)
+        )
+    };
+    match (op, a, b) {
+        (Kind::Add, Obj::Bytes(_), _) => {
+            type_error(format!("can't concat {} to bytes", type_name(b)))
+        }
+        (Kind::Add, _, _) if is_sequence(a) => {
+            let name = type_name(a);
+            type_error(format!(
+                "can only concatenate {name} (not \"{}\") to {name}",
+                type_name(b)
+            ))
+        }
+        (Kind::Mult, _, _) if is_sequence(a) || is_sequence(b) => {
+            let other = if is_sequence(a) { b } else { a };
+            type_error(format!(
+                "can't multiply sequence by non-int of type '{}'",
+                type_name(other)
+            ))
+        }
+        _ => {}
+    }
     type_error(format!(
         "unsupported operand type(s) for {}: '{}' and '{}'",
         op_symbol(op),
@@ -1341,7 +1375,16 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
     let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
         (Some(p), Some(q)) if bools => Obj::Bool(f(p, q) != 0),
         (Some(p), Some(q)) => Obj::Int(Int::from(f(p, q))),
-        _ => not_ported("bitwise operators on large Python ints"),
+        _ => {
+            // (a | b and a ^ b from the bits that both have)
+            let both = x & y;
+            let all = &(x + y) - &both;
+            Obj::Int(match op {
+                Kind::BitAnd => both,
+                Kind::BitOr => all,
+                _ => &all - &both,
+            })
+        }
     };
     let shift = || {
         if y.is_negative() {
@@ -1368,7 +1411,7 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
             }
             return match (small(x), small(y)) {
                 (Some(p), Some(q)) => Obj::Float(p as f64 / q as f64),
-                _ => not_ported("dividing large Python ints"),
+                _ => Obj::Float(divided(x, y)),
             };
         }
         Kind::Pow => {
@@ -1395,6 +1438,46 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
         Kind::BitXor => return bitwise(|p, q| p ^ q),
         _ => unsupported(op, a, b),
     })
+}
+
+/// `x / y`, rounded once.
+fn divided(x: &Int, y: &Int) -> f64 {
+    // (a quotient of at least 64 bits, its last one set if a rest is left)
+    let shift = 66 + y.bit_length() as i64 - x.bit_length() as i64;
+    let (p, q) = (x.abs(), y.abs());
+    let (p, q) = match shift {
+        0.. => (p << shift.unsigned_abs(), q),
+        _ => (p, q << shift.unsigned_abs()),
+    };
+    let (mut n, rest) = p.div_mod(&q).expect("not zero");
+    if !rest.is_zero() && n.is_even() {
+        n = &n + &Int::from(1);
+    }
+    let digits = n.to_f64().expect("of about 66 bits");
+    let size = 66 - shift;
+    if size > 1025 {
+        raise(
+            ErrorKind::OverflowError,
+            "integer division result too large for a float",
+        );
+    }
+    if size < -1020 && !n.is_zero() {
+        not_ported("a quotient of ints that is nearly 0");
+    }
+    // (in two steps, as 2**-shift itself may be out of range)
+    let half = (-shift / 2) as i32;
+    let value = digits * 2f64.powi(half) * 2f64.powi(-shift as i32 - half);
+    if value.is_infinite() {
+        raise(
+            ErrorKind::OverflowError,
+            "integer division result too large for a float",
+        );
+    }
+    if x.is_negative() == y.is_negative() {
+        value
+    } else {
+        -value
+    }
 }
 
 fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
@@ -1925,11 +2008,9 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
         Obj::Set(v) | Obj::FrozenSet(v) => {
-            if matches!(item, Obj::Set(_)) {
-                not_ported("whether a set holds a set");
-            }
-            check_hashable(item);
-            v.has(item)
+            let item = as_key(item);
+            check_hashable(&item);
+            v.has(&item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -2032,7 +2113,8 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     }
     let fail = || -> ! {
         type_error(format!(
-            "'{op:?}' not supported between instances of '{}' and '{}'",
+            "'{}' not supported between instances of '{}' and '{}'",
+            op.symbol(),
             type_name(a),
             type_name(b)
         ))
@@ -2166,6 +2248,25 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                 CmpOp::Ge => within(y, x),
             })
         }
+        (Obj::Bytes(x), Obj::Bytes(y)) => decide(Some(x.cmp(y))),
+        // (nothing but another set or other bytes compares with them)
+        (Obj::Bytes(_) | Obj::Set(_) | Obj::FrozenSet(_), o)
+        | (o, Obj::Bytes(_) | Obj::Set(_) | Obj::FrozenSet(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None
+                        | Obj::Str(_)
+                        | Obj::Bytes(_)
+                        | Obj::Tuple(_)
+                        | Obj::List(_)
+                        | Obj::Dict(_)
+                        | Obj::Set(_)
+                        | Obj::FrozenSet(_)
+                ) =>
+        {
+            fail()
+        }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
             not_ported("ordering these Python objects")
@@ -2224,6 +2325,12 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     if let Obj::Inst(i) = obj
         && name == "series"
         && let Some(v) = i.find(name)
+    {
+        return v;
+    }
+    if let Obj::Entry(e) = obj
+        && matches!(name, "__mro__" | "__bases__" | "__base__")
+        && let Some(v) = super::members::line_of(e.target, name)
     {
         return v;
     }
@@ -2873,6 +2980,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         pos,
         kw,
     };
+    match func {
+        Obj::Entry(e) => super::signatures::check_call(e, &args),
+        Obj::Method(m) => super::signatures::check_method(&m.0, &m.1, &args),
+        _ => {}
+    }
     let args = match areas::call_object(func, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -3690,9 +3802,17 @@ fn new_node(cls: C, args: Args) -> Expr {
     }
     // Function._new_ counts the arguments before sympifying them.
     if !head(cls).valid_nargs(args.pos.len()) {
+        let nargs = head(cls).class_nargs().unwrap_or_default();
+        let least = nargs.iter().min().copied().unwrap_or(0);
         type_error(format!(
-            "{} takes another number of arguments ({} given)",
-            args.name,
+            "{} takes {} {least} argument{} ({} given)",
+            args.name.rsplit('.').next().unwrap_or_default(),
+            if nargs.len() == 1 {
+                "exactly"
+            } else {
+                "at least"
+            },
+            if least == 1 { "" } else { "s" },
             args.pos.len()
         ));
     }
@@ -3779,7 +3899,15 @@ fn new_symbol(mut args: Args) -> Expr {
     if !matches!(name, Obj::Str(_)) {
         // (the assumptions that are there are looked at first)
         assumptions(&args.kw);
-        type_error(format!("name should be a string, not {}", type_name(&name)));
+        let class = super::dispatch::call(
+            &super::dispatch::object("builtins.type", true),
+            vec![name],
+            vec![],
+        );
+        type_error(format!(
+            "name should be a string, not {}",
+            super::pyrun::text(&class, "str")
+        ));
     }
     let assumptions = assumptions(&args.kw);
     match name {
@@ -3916,7 +4044,12 @@ fn new_function(args: Args) -> Obj {
 
 /// `Integer(i)`: `int(i)`.
 pub fn new_integer(i: &Obj) -> Expr {
-    let invalid = || -> ! { type_error("Argument of Integer should be of numeric type") };
+    let invalid = || -> ! {
+        type_error(format!(
+            "Argument of Integer should be of numeric type, got {}.",
+            super::pyrun::text(i, "str")
+        ))
+    };
     match i {
         Obj::Int(i) => Expr::integer(i.clone()),
         Obj::Bool(b) => Expr::integer(i64::from(*b)),

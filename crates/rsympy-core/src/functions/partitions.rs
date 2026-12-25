@@ -16,15 +16,29 @@ pub fn partition(n: &Int) -> Int {
         return Int::ZERO;
     }
     match n.as_i64() {
-        // (SymPy uses the recurrence there when its table is empty)
-        Some(n) if n < 14400 => recurrence(n),
+        Some(n) if n < 400 => recurrence(n),
+        // SymPy uses the recurrence there when its table is empty: it is
+        // 10 to 40 times slower, but draws no random numbers.
+        Some(n) if n < 14400 => with_random_numbers_kept(|| rademacher(n)),
         Some(n) if n < 1 << 40 => rademacher(n),
         _ => raise(ErrorKind::ValueError, "Input too big"),
     }
 }
 
+fn with_random_numbers_kept<T>(f: impl FnOnce() -> T) -> T {
+    let rng = with_nt(|nt| nt.rng.clone());
+    let out = f();
+    with_nt(|nt| nt.rng = rng);
+    out
+}
+
 /// `_partition_rec(n)`: Euler's pentagonal number recurrence.
 fn recurrence(n: i64) -> Int {
+    recurrence_up_to(n).pop().expect("not empty")
+}
+
+/// The numbers of partitions of 0 to `n`.
+fn recurrence_up_to(n: i64) -> Vec<Int> {
     let mut p = vec![Int::ONE];
     for m in 1..=n {
         let mut v = Int::ZERO;
@@ -45,7 +59,7 @@ fn recurrence(n: i64) -> Int {
         }
         p.push(v);
     }
-    p.pop().expect("not empty")
+    p
 }
 
 const R: Rnd = Rnd::Down;
@@ -266,4 +280,21 @@ fn rademacher(n: i64) -> Int {
     }
     let half = from_rational(&Int::ONE, &Int::from(2), 10, R).expect("2 is not 0");
     to_int(&mpf_add(&sum, &half, prec, R), None).expect("a finite number")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{partition, rademacher, recurrence_up_to};
+    use rsympy_num::Int;
+
+    #[test]
+    fn both_ways_agree() {
+        let all = recurrence_up_to(14_400);
+        for n in (300..1000).chain((1000..14_400).step_by(97)) {
+            assert_eq!(rademacher(n), all[n as usize], "partition({n})");
+        }
+        for n in [0, 1, 5, 399, 400, 401] {
+            assert_eq!(partition(&Int::from(n)), all[n as usize]);
+        }
+    }
 }

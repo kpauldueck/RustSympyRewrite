@@ -58,12 +58,14 @@ pub(crate) const AREA: Area = Area {
             .or_else(|| rules::subscript(o, i))
             .or_else(|| odd::subscript(o, i))
             .or_else(|| registry::subscript(o, i))
+            .or_else(|| views::subscript(o))
     },
     call_object: registry::call_object,
     contains: |o, x| {
         sieve::contains(o, x)
             .or_else(|| rules::contains(o, x))
             .or_else(|| plain::contains(o, x))
+            .or_else(|| views::contains(o, x))
     },
     ..Area::NONE
 };
@@ -193,6 +195,7 @@ pub(super) fn order(op: crate::relational::CmpOp, a: &Obj, b: &Obj) -> Option<Ob
         .or_else(|| funcs::order(op, a, b))
         .or_else(|| misc::order(op, a, b))
         .or_else(|| small::order(op, a, b))
+        .or_else(|| views::order(op, a, b))
 }
 
 /// The classes of the instances written with `New_` that are known here.

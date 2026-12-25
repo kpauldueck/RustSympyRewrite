@@ -485,6 +485,13 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
                 Some(Obj::Expr(e)) if e.is_cls(C::Dict) => not_ported("evalf with subs a Dict"),
+                // (nobody looks at it)
+                Some(o)
+                    if !matches!(o, Obj::List(_) | Obj::Tuple(_))
+                        && e.free_symbols().is_empty() =>
+                {
+                    None
+                }
                 Some(o) if o.truthy() => type_error("subs must be given as a dictionary"),
                 Some(_) => not_ported("evalf with this subs"),
             };
@@ -932,8 +939,7 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
         Obj::Expr(e) if !is_plain(&e) => not_ported(format!("factorint of a {}", e.class_name())),
-        o => index(&o)
-            .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
+        o => index(&o).unwrap_or_else(|| super::routes::not_an_integer(&o)),
     };
     let (factors, printed) = ctx::with_nt(|nt| {
         let factors = factorint(nt, &n, &opts);
@@ -1083,20 +1089,20 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         while let Some('l' | 'h' | 'L') = conversion {
             conversion = chars.next();
         }
-        match conversion {
-            None => raise(ErrorKind::ValueError, "incomplete format"),
-            Some(c) if "srdiuxXoeEfFgGc".contains(c) => {}
-            Some('a') => not_ported("Python string formatting"),
-            Some(c) => raise(
-                ErrorKind::ValueError,
-                format!("unsupported format character '{c}' (0x{:x})", c as u32),
-            ),
+        if conversion.is_none() {
+            raise(ErrorKind::ValueError, "incomplete format");
         }
         let is_named = named.is_some();
         let Some(v) = named.or_else(|| values.next()) else {
             type_error("not enough arguments for format string")
         };
         used += usize::from(!is_named);
+        if let Some(c) = conversion.filter(|c| !"sradiuxXoeEfFgGc".contains(*c)) {
+            raise(
+                ErrorKind::ValueError,
+                format!("unsupported format character '{c}' (0x{:x})", c as u32),
+            );
+        }
         // (`format` has the same types, but writes the flags in its own way)
         let spec = |kind: &str| -> String {
             let number = !matches!(kind, "" | "c");
@@ -1138,8 +1144,20 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
                         "int too large to convert to float",
                     )
                 }),
-                Obj::Expr(e) if e.is_cls(C::Float) => crate::numbers::number_float(e),
-                Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => {
+                Obj::Expr(e) if e.is_a(Tag::Expr) => crate::rounding::py_float(e),
+                Obj::Inst(_) if standard_number(&v).is_some() => {
+                    match super::dispatch::method(&v, "__float__", vec![], vec![]) {
+                        Obj::Float(x) => x,
+                        _ => unreachable!("a float"),
+                    }
+                }
+                Obj::Str(_)
+                | Obj::None
+                | Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::Dict(_)
+                | Obj::Set(_)
+                | Obj::FrozenSet(_) => {
                     type_error(format!("must be real number, not {}", type_name(&v)))
                 }
                 _ => not_ported("Python string formatting"),
@@ -1148,23 +1166,68 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             out += &super::pyrun::format::format(&Obj::Float(x), &code);
             continue;
         }
-        if let 'x' | 'X' | 'o' = kind {
+        if let 'd' | 'i' | 'u' | 'x' | 'X' | 'o' = kind {
+            let decimal = matches!(kind, 'd' | 'i' | 'u');
             let i = match &v {
                 Obj::Int(i) => i.clone(),
                 Obj::Bool(b) => Int::from(i64::from(*b)),
-                Obj::Float(_) | Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_) => {
-                    type_error(format!(
-                        "%{kind} format: an integer is required, not {}",
-                        type_name(&v)
-                    ))
+                // int(x), exactly; -0.5 is 0
+                Obj::Float(x) if decimal => match Int::from_f64_trunc(*x) {
+                    Some(i) => i,
+                    None if x.is_nan() => {
+                        raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+                    }
+                    None => raise(
+                        ErrorKind::OverflowError,
+                        "cannot convert float infinity to integer",
+                    ),
+                },
+                // Integer.__index__
+                Obj::Expr(e) if !decimal && e.is_Integer() => e.p(),
+                Obj::Expr(e) if !decimal && e.is_a(Tag::Expr) => type_error(format!(
+                    "%{kind} format: an integer is required, not {}",
+                    type_name(&v)
+                )),
+                Obj::Inst(_) if standard_number(&v).is_some() => {
+                    if !decimal {
+                        type_error(format!(
+                            "%{kind} format: an integer is required, not {}",
+                            type_name(&v)
+                        ));
+                    }
+                    match super::dispatch::method(&v, "__int__", vec![], vec![]) {
+                        Obj::Int(i) => i,
+                        _ => unreachable!("an int"),
+                    }
                 }
+                Obj::Expr(e) if decimal => {
+                    let i = e
+                        .is_a(Tag::Expr)
+                        .then(|| crate::functions::core_mod::py_int(e));
+                    match i.flatten() {
+                        Some(i) => i,
+                        None => type_error("%d format: a real number is required"),
+                    }
+                }
+                Obj::Float(_)
+                | Obj::Str(_)
+                | Obj::None
+                | Obj::Tuple(_)
+                | Obj::List(_)
+                | Obj::Dict(_)
+                | Obj::Set(_) => type_error(format!(
+                    "%{kind} format: an integer is required, not {}",
+                    type_name(&v)
+                )),
                 _ => not_ported("Python string formatting"),
             };
-            if precision.is_some() {
-                not_ported("Python string formatting");
-            }
-            let code = spec(&kind.to_string());
-            out += &super::pyrun::format::format(&Obj::Int(i), &code);
+            out += &super::pyrun::format::percent_int(
+                &i,
+                kind,
+                &flags,
+                width.unwrap_or(0),
+                precision.unwrap_or(0),
+            );
             continue;
         }
         let plain = match (conversion, &v) {
@@ -1175,30 +1238,20 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
                     .to_string(),
                 _ => raise(ErrorKind::OverflowError, "%c arg not in range(0x110000)"),
             },
-            (Some('c'), Obj::Str(_) | Obj::Float(_) | Obj::None) => {
-                type_error("%c requires int or char")
-            }
+            (Some('c'), Obj::Bool(b)) => char::from(u8::from(*b)).to_string(),
+            (
+                Some('c'),
+                Obj::Str(_)
+                | Obj::Float(_)
+                | Obj::None
+                | Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::Dict(_)
+                | Obj::Set(_),
+            ) => type_error("%c requires int or char"),
             (Some('s'), Obj::Str(s)) => s.to_string(),
             (Some('r'), Obj::Str(_)) => format!("{v:?}"),
-            (Some('d' | 'i' | 'u'), Obj::Int(i)) => i.to_string(),
-            // int(x), exactly; -0.5 is 0
-            (Some('d' | 'i' | 'u'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
-                0.0 => "0".to_string(),
-                x => format!("{x:.0}"),
-            },
-            (Some('d' | 'i' | 'u'), Obj::Bool(b)) => i32::from(*b).to_string(),
-            (Some('d' | 'i' | 'u'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
-                match crate::functions::core_mod::py_int(e) {
-                    Some(i) => i.to_string(),
-                    None => type_error("%d format: a real number is required"),
-                }
-            }
-            (Some('d' | 'i' | 'u'), Obj::Expr(_)) => {
-                type_error("%d format: a real number is required")
-            }
-            (Some('d' | 'i' | 'u'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
-                type_error("%d format: a real number is required")
-            }
+            (Some('a'), v) => super::pyrun::text(v, "ascii"),
             (Some(c @ ('s' | 'r')), v @ Obj::Inst(_)) => {
                 super::pyrun::text(v, if c == 's' { "str" } else { "repr" })
             }
@@ -1207,12 +1260,6 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         };
         if width.is_none() && precision.is_none() && flags.is_empty() {
             out += &plain;
-        } else if let 'd' | 'i' | 'u' = kind {
-            if precision.is_some() {
-                not_ported("Python string formatting");
-            }
-            let i: Int = plain.parse().expect("the digits of an int");
-            out += &super::pyrun::format::format(&Obj::Int(i), &spec("d"));
         } else {
             let text = match kind {
                 'c' => "c",
