@@ -737,7 +737,7 @@ fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> Option<PolyElem> {
             let t = from_rational(&Int::from(p), &Int::from(q), prec, rnd);
             let v = t.and_then(|t| mpf_pow(v, &t, prec, rnd));
             match v {
-                Ok(v) => r.ground_new(El::Real(v)),
+                Ok(v) => r.ground_new(El::real(v)),
                 Err(_) => not_ported("a root of this real number"),
             }
         }

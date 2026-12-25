@@ -233,7 +233,7 @@ fn ddm_irref_pivoting(a: &mut [Vec<El>], k: &Dom) {
     let size = |e: &El| match e {
         El::Cplx(z) => mpc_abs(z, 53, Rnd::Nearest),
         e => match k.abs(e) {
-            El::Real(x) => x,
+            El::Real(x) => *x,
             _ => not_ported("a matrix over this inexact domain"),
         },
     };

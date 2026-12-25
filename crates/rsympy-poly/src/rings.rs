@@ -443,7 +443,7 @@ impl PolyElem {
         let k = self.dom();
         let (f, g): (Vec<_>, Vec<_>) = (self.d.iter().collect(), other.d.iter().collect());
         if let Some(terms) = kernels::sparse_product(&f, Some(&g), k) {
-            return self.ring.raw(terms.into_iter().collect());
+            return self.ring.raw(terms);
         }
         if let Some(mut sums) = Sums::new(&[self, other], 1) {
             let (a, b) = (sums.pack(self), sums.pack(other));
@@ -469,7 +469,7 @@ impl PolyElem {
         let k = self.dom();
         let f: Vec<_> = self.d.iter().collect();
         if let Some(terms) = kernels::sparse_product(&f, None, k) {
-            return self.ring.raw(terms.into_iter().collect());
+            return self.ring.raw(terms);
         }
         if let Some(mut sums) = Sums::new(&[self], 2) {
             let terms = sums.pack(self);

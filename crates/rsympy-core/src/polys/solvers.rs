@@ -205,7 +205,7 @@ fn ddm_irref(rows: &[Row], n: usize, k: &Dom) -> Rref {
     let partial_pivot = matches!(k, Dom::RR(_) | Dom::CC(_));
     let size = |x: &El| match (k, x) {
         // (an element of RR)
-        (Dom::CC(p), El::Cplx(z)) => El::Real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
+        (Dom::CC(p), El::Cplx(z)) => El::real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
         _ => k.abs(x),
     };
     let at = |row: &Row, j: usize| row.get(&j).cloned().unwrap_or_else(|| k.zero());

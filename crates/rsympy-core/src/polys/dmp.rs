@@ -8,6 +8,7 @@ use rsympy_poly::euclidtools::*;
 use rsympy_poly::factortools::*;
 use rsympy_poly::sqfreetools::*;
 use rsympy_poly::{Dmp, Dom, El, Monom, Order};
+use std::borrow::Cow;
 
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -99,8 +100,18 @@ impl DMP {
         )
     }
 
+    /// [`DMP::convert`], borrowing `self` when it is in `dom` already.
+    pub fn convert_cow(&self, dom: &Dom) -> Cow<'_, DMP> {
+        if self.dom == *dom {
+            Cow::Borrowed(self)
+        } else {
+            Cow::Owned(self.convert(dom))
+        }
+    }
+
     /// `f.unify_DMP(g)`.
-    pub fn unify(&self, g: &DMP) -> (DMP, DMP) {
+    /// Borrows both when their domains agree already.
+    pub fn unify<'a>(&'a self, g: &'a DMP) -> (Cow<'a, DMP>, Cow<'a, DMP>) {
         if self.lev != g.lev {
             raise(
                 ErrorKind::UnificationFailed,
@@ -108,10 +119,10 @@ impl DMP {
             );
         }
         if self.dom == g.dom {
-            return (self.clone(), g.clone());
+            return (Cow::Borrowed(self), Cow::Borrowed(g));
         }
         let dom = self.dom.unify(&g.dom);
-        (self.convert(&dom), g.convert(&dom))
+        (self.convert_cow(&dom), g.convert_cow(&dom))
     }
 
     /// `f == g`.
@@ -166,6 +177,14 @@ impl DMP {
             return vec![(vec![0; self.lev + 1], self.dom.zero())];
         }
         dmp_list_terms(&self.rep, self.lev, &self.dom, order)
+    }
+
+    /// [`DMP::terms`] with each coefficient as `conv` makes it.
+    pub fn terms_with<T>(&self, order: Option<&Order>, conv: impl Fn(&El) -> T) -> Vec<(Monom, T)> {
+        if self.is_zero() {
+            return vec![(vec![0; self.lev + 1], conv(&self.dom.zero()))];
+        }
+        dmp_list_terms_with(&self.rep, self.lev, order, conv)
     }
 
     pub fn coeffs(&self, order: Option<&Order>) -> Vec<El> {

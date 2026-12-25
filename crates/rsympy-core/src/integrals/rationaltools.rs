@@ -210,7 +210,7 @@ pub fn ratint_logpart(f: &Expr, g: &Expr, x: &Expr, t: Option<&Expr>) -> Vec<(Po
         let (c, mut h_lc_sqf) = h_lc.sqf_list(true);
         include_sign(&c, &mut h_lc_sqf);
         for (a, j) in &h_lc_sqf {
-            h = h.quo(&poly_in(&a.gcd(&q).pow(*j).expr(), x), true);
+            h = h.quo(&poly_in(&a.gcd(&q).pow(*j).into_expr(), x), true);
         }
         let inv = h_lc.invert(&q, true);
         let mut coeffs = vec![s::one()];

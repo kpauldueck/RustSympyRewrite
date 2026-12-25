@@ -28,7 +28,7 @@ use super::routes::{flag, given};
 use super::routes_domains::items;
 
 pub(super) fn node(p: Poly) -> Obj {
-    Obj::Expr(p.expr())
+    Obj::Expr(p.into_expr())
 }
 
 pub(super) fn either(p: &PolyOr) -> Obj {
@@ -736,7 +736,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "unify" => {
             let g = sympify_expr(one());
             let u = p.unify_expr(&g);
-            pair(node(u.per(u.f.clone())), node(u.per(u.g.clone())))
+            pair(
+                node(u.per(u.f.clone().into_owned())),
+                node(u.per(u.g.clone().into_owned())),
+            )
         }
         "_unify" => {
             let g = sympify_expr(one());
@@ -744,7 +747,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if p.pure || Poly::of(&g).is_none() {
                 not_ported("Poly._unify of a PurePoly or with another object");
             }
-            let gens = u.per(u.f.clone()).gens;
+            let gens = u.per(u.f.clone().into_owned()).gens;
             let cls = super::dispatch::object("sympy.polys.polytools.Poly", true);
             let per = vec![
                 cls,
@@ -755,8 +758,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             Obj::tuple(vec![
                 Obj::Domain(u.dom.clone()),
                 Native::returned(Native::POLY_PER, per),
-                dmp_obj(u.f),
-                dmp_obj(u.g),
+                dmp_obj(u.f.into_owned()),
+                dmp_obj(u.g.into_owned()),
             ])
         }
         "exclude" => node(p.exclude()),
@@ -910,11 +913,18 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 };
                 // Q may be an expression: p.unify(q)
                 let u = a.unify_expr(b);
-                node(p.transform(&u.per(u.f.clone()), &u.per(u.g.clone())))
+                node(p.transform(
+                    &u.per(u.f.clone().into_owned()),
+                    &u.per(u.g.clone().into_owned()),
+                ))
             }
             [Obj::Expr(a), b] if Poly::of(a).is_some() => {
-                let u = Poly::of(a).expect("a Poly").unify_expr(&sympify_expr(b));
-                node(p.transform(&u.per(u.f.clone()), &u.per(u.g.clone())))
+                let b = sympify_expr(b);
+                let u = Poly::of(a).expect("a Poly").unify_expr(&b);
+                node(p.transform(
+                    &u.per(u.f.clone().into_owned()),
+                    &u.per(u.g.clone().into_owned()),
+                ))
             }
             _ => type_error("Poly.transform() takes two arguments"),
         },
@@ -962,7 +972,7 @@ fn other(p: &Poly, g: &Expr) -> Poly {
         Some(g) => g.clone(),
         None => {
             let u = p.unify_expr(g);
-            u.per(u.g.clone())
+            u.per(u.g.clone().into_owned())
         }
     }
 }

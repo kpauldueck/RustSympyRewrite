@@ -223,7 +223,7 @@ pub fn order_at(a: &Poly, p: &Poly, t: &Expr) -> Option<i64> {
     if is_zero(a) {
         return None;
     }
-    if p.py_eq(&poly_of(t, t).expr()) {
+    if p.py_eq(&poly_of(t, t).into_expr()) {
         let a = must_poly(a, std::slice::from_ref(t));
         let last = a.monoms(None).pop().expect("a nonzero polynomial");
         return Some(last[0]);

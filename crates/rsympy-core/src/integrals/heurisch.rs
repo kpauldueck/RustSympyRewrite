@@ -831,7 +831,7 @@ impl Problem {
             }
             if !self.derivation(p).is_cls(C::Zero) {
                 let (c, q) = poly_of(p, y).primitive();
-                let g = polytools::gcd_expr(&q.expr(), &q.diff(&[]).expr());
+                let g = polytools::gcd_expr(&q.expr(), &q.diff(&[]).into_expr());
                 return ops::mul(&self.deflation(&c), &g);
             }
         }
