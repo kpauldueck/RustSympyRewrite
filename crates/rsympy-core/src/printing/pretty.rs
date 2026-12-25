@@ -355,6 +355,8 @@ impl PrettyPrinter {
                 // _print_FunctionClass
                 Pict::from(self.sym.pretty_symbol(&name, false))
             }
+            // (_print_Fraction does what _print_Rational does)
+            Obj::Other(o) if let Some(e) = printers::standard_fraction(o) => self.print(&e),
             Obj::Other(o) if let Some(c) = printers::python_class(o) => {
                 self.nested(|| self.print_python(o, &c))
             }

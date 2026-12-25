@@ -19,7 +19,7 @@
  "doc/tutorials": 0,
  "external": 1,
  "functions": 1,
- "geometry": 2,
+ "geometry": 0,
  "holonomic": 0,
  "integrals": 0,
  "liealgebras": 0,
@@ -30,7 +30,7 @@
  "parsing": 0,
  "physics": 11,
  "plotting": 0,
- "polys": 19,
+ "polys": 7,
  "printing": 4,
  "sandbox": 0,
  "series": 0,
@@ -42,6 +42,6 @@
  "tensor": 9,
  "testing": 6,
  "unify": 1,
- "utilities": 11,
+ "utilities": 3,
  "vector": 1
 }

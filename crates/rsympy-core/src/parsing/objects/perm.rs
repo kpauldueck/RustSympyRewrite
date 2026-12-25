@@ -465,7 +465,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         }
         "_cyclic_form" | "_cycle_structure" => Obj::None,
         "print_cyclic" => print_cyclic(),
-        "_hashable_content" => Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string()))),
+        "_hashable_content" | "copy" => {
+            Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())))
+        }
         "is_Permutation" => Obj::Bool(true),
         "is_even" => Obj::Bool(!odd()),
         "is_odd" => Obj::Bool(odd()),

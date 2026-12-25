@@ -1451,6 +1451,13 @@ fn no_attribute(class: &str, name: &str) -> ! {
 }
 
 impl PyObject for Agca {
+    fn same(&self, other: &Obj) -> Option<bool> {
+        match (self, agca(other)) {
+            (Agca::Module(a), Some(Agca::Module(b))) => Some(Rc::ptr_eq(a, b)),
+            _ => None,
+        }
+    }
+
     fn class(&self) -> &'static str {
         match self {
             Agca::Module(m) => module_class(m),

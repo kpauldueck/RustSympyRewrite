@@ -76,6 +76,24 @@ pub(crate) fn poly_elem(p: PolyElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Poly(p.ring.clone()), El::Poly(Box::new(p)))))
 }
 
+/// The element of a field `f` with another `numer` or `denom`, as it is after
+/// a change of that element of the ring: nothing is cancelled.
+pub(super) fn with_part(f: &Obj, part: &str, new: &Obj) -> Option<Obj> {
+    let (Obj::Elem(f), Obj::Elem(new)) = (f, new) else {
+        return None;
+    };
+    let (El::Frac(f), El::Poly(new)) = (&f.1, &new.1) else {
+        return None;
+    };
+    let mut f = (**f).clone();
+    match part {
+        "numer" => f.numer = (**new).clone(),
+        "denom" => f.denom = (**new).clone(),
+        _ => return None,
+    }
+    Some(frac_elem(f))
+}
+
 pub(super) fn frac_elem(f: FracElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Frac(f.ring.clone()), El::Frac(Box::new(f)))))
 }
@@ -380,10 +398,12 @@ fn real(k: &Dom, o: &Obj) -> El {
         Obj::Elem(e) if matches!(e.0, Dom::RR(_)) => k.convert_from(&e.1, &e.0),
         Obj::Expr(e) if e.as_float().is_some() || e.is_Rational() => convert_expr(k, e),
         Obj::Expr(e) => type_error(format!("cannot create mpf from {e}")),
-        Obj::Str(_) => {
-            let r = eval::call_global("Float", vec![o.clone(), Obj::Int(Int::from(40))], vec![]);
-            let _ = r;
-            not_ported("an element of RR from a string")
+        Obj::Str(t) => {
+            let Dom::RR(p) = k else { unreachable!("RR") };
+            match rsympy_mpf::from_str(t, *p, rsympy_mpf::Rnd::Nearest) {
+                Ok(x) => El::Real(x),
+                Err(_) => raise(ErrorKind::ValueError, "could not convert string to float"),
+            }
         }
         _ => not_ported(format!("an element of RR from a {}", eval::type_name(o))),
     }

@@ -193,31 +193,75 @@ impl PartialOrd for Rational {
     }
 }
 
+/// `a + b`, or `a - b`. The greatest common divisors are of numbers as small as
+/// can be (Knuth, The Art of Computer Programming 2, 4.5.1), which takes much
+/// less time than reducing the whole fraction.
+fn sum(a: &Rational, b: &Rational, minus: bool) -> Rational {
+    let join = |x: Int, y: Int| if minus { x - y } else { x + y };
+    if a.den.is_one() && b.den.is_one() {
+        return Rational {
+            num: join(a.num.clone(), b.num.clone()),
+            den: Int::ONE,
+        };
+    }
+    if a.den == b.den {
+        let num = join(a.num.clone(), b.num.clone());
+        return Rational::new(num, a.den.clone()).expect("den > 0");
+    }
+    let g = a.den.gcd(&b.den);
+    if g.is_one() {
+        return Rational {
+            num: join(&a.num * &b.den, &b.num * &a.den),
+            den: &a.den * &b.den,
+        };
+    }
+    let part = a.den.div_exact(&g);
+    let num = join(&a.num * &b.den.div_exact(&g), &b.num * &part);
+    let h = num.gcd(&g);
+    if h.is_one() {
+        return Rational {
+            num,
+            den: part * &b.den,
+        };
+    }
+    Rational {
+        num: num.div_exact(&h),
+        den: part * &b.den.div_exact(&h),
+    }
+}
+
 impl Add<&Rational> for &Rational {
     type Output = Rational;
     fn add(self, rhs: &Rational) -> Rational {
-        if self.den == rhs.den {
-            return Rational::new(&self.num + &rhs.num, self.den.clone()).expect("den > 0");
-        }
-        Rational::new(
-            &self.num * &rhs.den + &rhs.num * &self.den,
-            &self.den * &rhs.den,
-        )
-        .expect("den > 0")
+        sum(self, rhs, false)
     }
 }
 
 impl Sub<&Rational> for &Rational {
     type Output = Rational;
     fn sub(self, rhs: &Rational) -> Rational {
-        self + &(-rhs)
+        sum(self, rhs, true)
     }
 }
 
 impl Mul<&Rational> for &Rational {
     type Output = Rational;
     fn mul(self, rhs: &Rational) -> Rational {
-        Rational::new(&self.num * &rhs.num, &self.den * &rhs.den).expect("den > 0")
+        // (each numerator has a divisor in common with the other denominator
+        // only; 0 has all of the denominator)
+        let cross = |n: &Int, d: &Int| {
+            let g = if d.is_one() { Int::ONE } else { n.gcd(d) };
+            match g.is_one() {
+                true => (n.clone(), d.clone()),
+                false => (n.div_exact(&g), d.div_exact(&g)),
+            }
+        };
+        let (n1, d2) = cross(&self.num, &rhs.den);
+        let (n2, d1) = cross(&rhs.num, &self.den);
+        Rational {
+            num: n1 * n2,
+            den: d1 * d2,
+        }
     }
 }
 
@@ -251,5 +295,29 @@ impl fmt::Display for Rational {
 impl fmt::Debug for Rational {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(self, f)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arithmetic_gives_reduced_fractions() {
+        let big = &Int::from(6).pow(90) + &Int::from(30);
+        let nums = [0, 1, -1, 2, 6, -15, 30, 77].map(Int::from);
+        let nums: Vec<Int> = nums.iter().flat_map(|n| [n.clone(), n * &big]).collect();
+        let dens: Vec<&Int> = nums.iter().filter(|d| d.is_positive()).collect();
+        let all: Vec<Rational> = (nums.iter())
+            .flat_map(|n| dens.iter().map(move |d| (n, *d)))
+            .map(|(n, d)| Rational::new(n.clone(), d.clone()).unwrap())
+            .collect();
+        for (a, b) in all.iter().flat_map(|a| all.iter().map(move |b| (a, b))) {
+            let ((n1, d1), (n2, d2)) = ((&a.num, &a.den), (&b.num, &b.den));
+            let whole = |n: Int| Rational::new(n, d1 * d2).unwrap();
+            assert_eq!(a + b, whole(n1 * d2 + n2 * d1));
+            assert_eq!(a - b, whole(n1 * d2 - n2 * d1));
+            assert_eq!(a * b, whole(n1 * n2));
+        }
     }
 }

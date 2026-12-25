@@ -590,8 +590,18 @@ fn poly_method(p: &Poly, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "same_root" => {
             let [a, b] = args.bind(["a", "b"], 2);
-            let [a, b] = [a, b].map(|x| sympify_expr(&x.expect("required")));
-            Obj::Bool(crate::polys::numberfields::same_root(p, &a, &b))
+            let [a, b] = [a, b].map(|x| x.expect("required"));
+            let plain = [&a, &b].iter().any(|x| matches!(x, Obj::Int(_)));
+            let [a, b] = [a, b].map(|x| sympify_expr(&x));
+            let same = crate::polys::numberfields::same_root(p, &a, &b);
+            if plain {
+                // (what comes before has raised its own errors)
+                raise(
+                    ErrorKind::AttributeError,
+                    "'int' object has no attribute '_prec'",
+                );
+            }
+            Obj::Bool(same)
         }
         _ => return Err(args),
     })
@@ -1250,9 +1260,8 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let func = sympify_expr(&func.expect("required"));
             Ok(Obj::Expr(RootSum::make(p, func, flag(auto, true))))
         }
-        Obj::Ring(_) => {
-            super::routes_isolation::ring_method(o, name, args).or_else(|args| ipolys(o, name, args))
-        }
+        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args)
+            .or_else(|args| ipolys(o, name, args)),
         o => interval_method(o, name, args),
     }
 }

@@ -98,7 +98,8 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         "frac_field" | "poly_ring" | "algebraic_field" | "unify" | "get_exact" | "inject"
         | "old_poly_ring" | "old_frac_field" => Err(args),
         _ => {
-            let same = crate::parsing::namespace::default_global_obj(if integers { "ZZ" } else { "QQ" });
+            let same =
+                crate::parsing::namespace::default_global_obj(if integers { "ZZ" } else { "QQ" });
             let same = same.expect("a name of sympy");
             Ok(dispatch::method(&same, name, args.pos, args.kw))
         }

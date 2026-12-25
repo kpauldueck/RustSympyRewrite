@@ -1782,7 +1782,11 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
                 })
                 .collect();
             let v = tc::transversal2coset(point(&required(size)), &usizes(&required(base)), &tr);
-            Obj::list(v.iter().map(|a| Obj::list(a.iter().map(|x| points(x)).collect())).collect())
+            Obj::list(
+                v.iter()
+                    .map(|a| Obj::list(a.iter().map(|x| points(x)).collect()))
+                    .collect(),
+            )
         }
         "perm_af_direct_product" => {
             let [x, y, signed] = a.bind(["gens1", "gens2", "signed"], 2);

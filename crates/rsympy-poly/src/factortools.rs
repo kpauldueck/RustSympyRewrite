@@ -893,6 +893,10 @@ pub fn dmp_zz_wang_seeded(
         .min_by(|a, b| norm(a).cmp(&norm(b)))
         .expect("at least one configuration");
     let lifted = catch(&[Kind::ExtraneousFactors], || {
+        // (SymPy finds this out at the end of a lifting that can take minutes)
+        if irreducible_at_sight(f, u) {
+            raise(Kind::ExtraneousFactors, "the factors of an irreducible f");
+        }
         let (g, h, lc) = dmp_zz_wang_lead_coeffs(f, &t, &best.cs, &best.e, &best.h, &best.a, u);
         dmp_zz_wang_hensel_lifting(&g, &h, &lc, &best.a, &p, u)
     });
@@ -907,6 +911,22 @@ pub fn dmp_zz_wang_seeded(
         ),
     };
     factors.iter().map(|f| positive_primitive(f, u).1).collect()
+}
+
+/// Whether a primitive `f` is plainly irreducible: `c*m*v + r`, where the
+/// variable `v` is neither in the monomial `m` nor in `r`, and no variable
+/// of `m` divides `r`.
+fn irreducible_at_sight(f: &[El], u: usize) -> bool {
+    let terms = dmp_to_dict(f, u);
+    (0..=u).any(|v| {
+        let mut with = terms.iter().filter(|(m, _)| m[v] != 0);
+        let (Some((m, _)), None) = (with.next(), with.next()) else {
+            return false;
+        };
+        m[v] == 1
+            && terms.len() > 1
+            && (0..=u).all(|w| w == v || m[w] == 0 || terms.iter().any(|(t, _)| t[w] == 0))
+    })
 }
 
 /// `dmp_zz_factor(f, u, K)`.
@@ -988,6 +1008,7 @@ fn gauss_field() -> Dom {
         ext: i,
         alias: None,
         modulus: alg_modulus(&Dom::QQI),
+        given: None,
         powers: Default::default(),
     }))
 }

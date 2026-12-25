@@ -113,6 +113,8 @@ pub struct AlgField {
     pub alias: Option<Obj>,
     /// `mod.to_list()`: its minimal polynomial over QQ.
     pub modulus: Dup,
+    /// The `Poly` that was given with the element, if one was.
+    pub given: Option<Obj>,
     /// The powers of `ext` as expressions, once they are known
     /// (`K._converter`).
     pub powers: OnceLock<Vec<Obj>>,

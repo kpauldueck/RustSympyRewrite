@@ -15,6 +15,7 @@ mod helpers;
 pub(crate) mod lra;
 mod misc;
 pub(super) mod mpctx;
+pub(super) mod mpiv;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
@@ -42,13 +43,14 @@ pub(crate) const AREA: Area = Area {
     method,
     attribute,
     binop: |op, a, b| {
-        mpnum::binop(op, a, b)
+        mpiv::binop(op, a, b)
+            .or_else(|| mpnum::binop(op, a, b))
             .or_else(|| funcs::binop(op, a, b))
             .or_else(|| misc::binop(op, a, b))
             .or_else(|| small::binop(op, a, b))
             .or_else(|| views::binop(a, b))
     },
-    unary: |op, a| mpnum::unary(Some(op), a),
+    unary: |op, a| mpiv::unary(op, a).or_else(|| mpnum::unary(Some(op), a)),
     eq,
     iterate: |o| odd::iterate(o).or_else(|| views::iterate(o)),
     subscript: |o, i| {

@@ -1037,12 +1037,22 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Obj::Ring(ring) = ring else {
                 not_ported("_solve_lin_sys in this object");
             };
-            let k = &ring.domain;
-            if !k.is_field() {
-                not_ported("a system over a ring that is no field");
-            }
+            let given = ring;
+            let ring = match given.domain.is_field() {
+                true => given.clone(),
+                false => given.with_domain(given.domain.get_field()),
+            };
+            let k = &given.domain;
+            let to_field = |p: &rsympy_poly::PolyElem| match k.is_field() {
+                true => p.clone(),
+                false => p.set_ring(&ring),
+            };
             let ground = |c: &Obj| match super::polyobj::own_domain(c) {
                 Some((d, c)) if d == *k => c,
+                // (zero and one of the ring)
+                Some((_, El::Poly(c))) if c.is_ground() => {
+                    c.d.values().next().cloned().unwrap_or_else(|| k.zero())
+                }
                 _ => not_ported("a coefficient of another domain"),
             };
             let mut eqs = vec![];
@@ -1053,7 +1063,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let Obj::Dict(eq) = eq else {
                     not_ported("an equation of this type");
                 };
-                let mut sum = ring.ground_new(ground(&rhs));
+                let mut sum = given.ground_new(ground(&rhs));
                 for (g, c) in eq.borrow().iter() {
                     let g = match g {
                         Obj::Elem(e) if e.0.is_poly() => e.1.as_poly().clone(),
@@ -1061,7 +1071,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                     };
                     sum = sum.add(&g.mul_ground(&ground(c)));
                 }
-                eqs.push(sum);
+                eqs.push(to_field(&sum));
             }
             let Some(mut found) = solvers::solve_lin_sys(&eqs, &ring) else {
                 return Ok(Obj::None);
@@ -1073,7 +1083,10 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                     found.reverse();
                 }
             }
-            solution(&ring, found, true)
+            if !k.is_field() && found.len() < ring.ngens() {
+                not_ported("the solutions with free generators over a ring that is no field");
+            }
+            solution(&given, &ring.domain, found, true)
         }
         "solvers.solve_lin_sys" => {
             let [eqs, ring, raw] = args.bind(["eqs", "ring", "_raw"], 2);
@@ -1094,7 +1107,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(found) = solvers::solve_lin_sys(&eqs, &ring) else {
                 return Ok(Obj::None);
             };
-            solution(&ring, found, raw)
+            solution(&ring, &ring.domain, found, raw)
         }
         "rationaltools.together" => {
             let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
@@ -1292,6 +1305,7 @@ fn monomials(name: &str, args: Args) -> Result<Obj, Args> {
 /// The dict that `solve_lin_sys(.., _raw=raw)` gives.
 fn solution(
     ring: &std::sync::Arc<rsympy_poly::PolyRing>,
+    ground: &Dom,
     found: Vec<(usize, solvers::Value)>,
     raw: bool,
 ) -> Obj {
@@ -1300,7 +1314,7 @@ fn solution(
     let pairs = found.into_iter().map(|(i, v)| {
         let g = El::Poly(Box::new(gens[i].clone()));
         let v = match v {
-            solvers::Value::Ground(c) => (ring.domain.clone(), c),
+            solvers::Value::Ground(c) => (ground.clone(), c),
             solvers::Value::Poly(p) => (k.clone(), El::Poly(Box::new(p))),
         };
         if raw {

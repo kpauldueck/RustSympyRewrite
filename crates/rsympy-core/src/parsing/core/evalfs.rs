@@ -189,8 +189,10 @@ fn entry(name: &str, args: Args) -> Result<Obj, Args> {
     };
     let prec = precision(Some(prec));
     // (these four look only at the first argument)
-    if matches!(name, "evalf_re" | "evalf_im" | "evalf_abs" | "evalf_floor" | "evalf_ceiling")
-        && !evaluates(name, x.cls())
+    if matches!(
+        name,
+        "evalf_re" | "evalf_im" | "evalf_abs" | "evalf_floor" | "evalf_ceiling"
+    ) && !evaluates(name, x.cls())
     {
         let Some(x) = x.args().first() else {
             raise(ErrorKind::IndexError, "tuple index out of range")

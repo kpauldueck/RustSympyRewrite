@@ -13,6 +13,9 @@ use super::super::pyrun;
 use super::super::routes::given;
 use super::{int, required};
 
+/// The version of mpmath whose functions are here.
+const MPMATH: &str = "1.3.0";
+
 const MINIMAL: &str = "sympy.matrices.common._MinimalMatrix";
 const FAILED: &str = "sympy.testing.pytest.Failed";
 const OBJECT: &str = "builtins.object";
@@ -88,7 +91,7 @@ fn new_minimal(mut args: Args) -> Obj {
     Obj::Inst(Instance::new(MINIMAL, Obj::None, state))
 }
 
-pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     match target {
         MINIMAL => Ok(new_minimal(args)),
         "sympy.polys.densebasic.dup_apply_pairs" | "sympy.polys.densebasic.dmp_apply_pairs" => {
@@ -117,6 +120,36 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
                 ) =>
             {
                 Ok(Obj::None)
+            }
+            Some(Obj::Str(name)) if &**name == "mpmath" => {
+                let [_, least] = args.bind(["module", "min_module_version"], 1);
+                let version = |s: &str| -> Vec<u64> {
+                    let number = |p: &str| {
+                        p.parse()
+                            .unwrap_or_else(|_| not_ported("a version that is no number"))
+                    };
+                    s.split('.').map(number).collect()
+                };
+                let new = match least {
+                    None | Some(Obj::None) => true,
+                    Some(Obj::Str(least)) if version(MPMATH) < version(&least) => {
+                        crate::warnings::give(crate::warnings::Warning {
+                            category: ErrorKind::UserWarning,
+                            message: Some(format!(
+                                "mpmath version is too old to use ({least} or newer required)"
+                            )),
+                            of_user: true,
+                        });
+                        false
+                    }
+                    Some(Obj::Str(_)) => true,
+                    Some(_) => not_ported("import_module with this version"),
+                };
+                Ok(if new {
+                    crate::parsing::modules::module("mpmath")
+                } else {
+                    Obj::None
+                })
             }
             _ => Err(args),
         },
