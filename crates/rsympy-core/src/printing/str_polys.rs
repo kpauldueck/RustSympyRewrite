@@ -178,6 +178,10 @@ impl StrPrinter {
             Obj::Field(r) => self.print_ring("Rational function field", r),
             Obj::Order(o) => order_str(o),
             Obj::Elem(e) => self.print_elem(&e.0, &e.1),
+            // (its coefficients print themselves)
+            Obj::Dmp(p) if p.dom.is_composite() => {
+                crate::parsing::routes_agca::text(o).expect("a DMP has a text")
+            }
             // (`DMP.__repr__`)
             Obj::Dmp(_) => super::repr::srepr_obj(&super::obj_from_py(o), Default::default()),
             // PolynomialRingBase.__str__

@@ -164,6 +164,7 @@ impl ReprPrinter {
             | "_print_Complexes" => e.class_name().to_string(),
             "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
             "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
+            "_print_Str" if e.is_py_none() => "None".to_string(),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
             "_print_AlgebraicNumber" => {
                 let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");

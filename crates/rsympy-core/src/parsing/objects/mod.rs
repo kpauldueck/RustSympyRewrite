@@ -191,6 +191,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
+const LRA_RATIONAL: &str = "sympy.logic.algorithms.lra_theory.LRARational";
 const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
 pub(super) const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
@@ -254,6 +255,7 @@ pub(crate) fn known(path: &str) -> bool {
     let warning = super::pyrun::warns::is_warning(path) || path == "warnings.WarningMessage";
     path.strip_prefix("builtins.").is_some_and(exception)
         || path == PRINT_ERROR
+        || super::pyrun::is_plain_exception(path)
         || warning
         || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
@@ -786,6 +788,10 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     match global(o) {
         Some("Sieve") => nt::sieve_item(i),
         Some(_) => nt::cache_item(i),
+        // LRARational.__getitem__
+        None if matches!(o, Obj::Inst(i) if i.is(LRA_RATIONAL)) => {
+            super::eval::subscript(&super::dispatch::attribute(o, "value"), i)
+        }
         None => not_ported(format!("indexing a {}", type_name(o))),
     }
 }
@@ -956,6 +962,12 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
+    if let ("dict_keys", "dict_keys") | ("dict_items", "dict_items") =
+        (&*type_name(a), &*type_name(b))
+    {
+        let [x, y] = [a, b].map(super::dispatch::iterate);
+        return x.len() == y.len() && x.iter().all(|x| y.iter().any(|y| super::eval::py_eq(x, y)));
+    }
     // Compound.__eq__, Variable.__eq__: `type(self) is type(other) and ...`
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Inst(x) = x
@@ -1068,9 +1080,11 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
-        None if type_name(o) == "dict_keys" => super::dispatch::iterate(o)
-            .iter()
-            .any(|y| super::eval::py_eq(y, x)),
+        None if ["dict_keys", "dict_values", "dict_items"].contains(&&*type_name(o)) => {
+            super::dispatch::iterate(o)
+                .iter()
+                .any(|y| super::eval::py_eq(y, x))
+        }
         None if holds_set(o) => items(o).iter().any(|y| super::eval::py_eq(y, x)),
         None => not_ported(format!("in for a {}", type_name(o))),
     }
@@ -1234,6 +1248,13 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return i.base().truthy();
     }
+    // (what has neither method is true)
+    if let Obj::Inst(i) = o
+        && let [Some(false), Some(false)] =
+            ["__bool__", "__len__"].map(|n| super::members::class_has(i.path(), n))
+    {
+        return true;
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
@@ -1313,6 +1334,18 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         {
             return py_str(&items(&i.base())[0], false);
         }
+        Obj::Inst(i) if !repr && super::pyrun::is_plain_exception(i.path()) => {
+            let args = items(&i.base());
+            return match args.as_slice() {
+                [] => String::new(),
+                [x] => py_str(x, false),
+                _ => py_str(&i.base(), true),
+            };
+        }
+        // LRARational.__repr__
+        Obj::Inst(i) if i.is(LRA_RATIONAL) => {
+            return py_str(&i.get("value"), true);
+        }
         // BaseException.__repr__
         Obj::Inst(i) if repr && super::pyrun::is_exception_object(i) => {
             let args: Vec<String> = items(&i.base()).iter().map(|o| py_str(o, true)).collect();
@@ -1323,7 +1356,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             let [Obj::Str(text)] = args.as_slice() else {
                 not_ported("the text of an exception with these args");
             };
-            return text.to_string();
+            return match i.is(super::pyrun::warns::CIPHER) {
+                true => format!("\n\t{text}"),
+                false => text.to_string(),
+            };
         }
         Obj::Inst(i) if i.is(PRINT_ERROR) => {
             let args = items(&i.base());
@@ -1401,6 +1437,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.ntheory.generate.Sieve" => super::core::sieve::text(i),
+        Obj::Inst(i) if i.path() == "sympy.combinatorics.perm_groups.Coset" => {
+            crate::printing::obj_from_py(o).py_str()
+        }
         // _WildAbstract.__str__
         Obj::Inst(i)
             if i.path()

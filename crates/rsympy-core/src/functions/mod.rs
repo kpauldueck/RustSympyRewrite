@@ -1595,7 +1595,8 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
         }
     }
     match FUNCTION_INFO[e.cls() as usize].hook(Hook::EvalRewrite) {
-        "Basic" => None,
+        // (the second one has a case for a `CoordSystem`)
+        "Basic" | "CoordinateSymbol" => None,
         o => not_ported(format!("{o}._eval_rewrite")),
     }
 }

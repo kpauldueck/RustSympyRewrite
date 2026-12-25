@@ -1146,6 +1146,12 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
             c.modified_coincidence(point(&required(a)), point(&required(b)), &w);
             Obj::None
         }
+        // (it gives nothing back)
+        "modified_rep" => {
+            let [k] = args.bind(["k"], 1);
+            c.rep(point(&required(k)), true);
+            Obj::None
+        }
         "rep" => {
             let [k, modified] = args.bind(["k", "modified"], 1);
             point_obj(c.rep(point(&required(k)), flag(modified, false)))
@@ -1635,7 +1641,18 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
         ("fp_groups", "FpGroup" | "fp_group" | "xfp_group") => {
             let [g, r] = a.bind(["fr_grp", "relators"], if f == "FpGroup" { 2 } else { 1 });
             let r = r.unwrap_or_else(|| Obj::tuple(vec![]));
-            let free = inst(&required(g), super::free::GROUP).clone();
+            let g = required(g);
+            if let Obj::Str(_) | Obj::Entry(_) = g {
+                let class = match g {
+                    Obj::Str(_) => "str",
+                    _ => "function",
+                };
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{class}' object has no attribute 'generators'"),
+                );
+            }
+            let free = inst(&g, super::free::GROUP).clone();
             let g = FpGroup::with(
                 &space(&free).free,
                 space(&free).gens.clone(),
@@ -1643,13 +1660,9 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             );
             let i = z.fp_obj(&g);
             i.set("relators", r);
-            let gens = i.get("generators");
             match f {
                 "FpGroup" => Obj::Inst(i),
-                _ => raise(
-                    ErrorKind::TypeError,
-                    format!("'method' object is not iterable ({})", items(&gens).len()),
-                ),
+                _ => raise(ErrorKind::TypeError, "'method' object is not iterable"),
             }
         }
         ("fp_groups", "FpSubgroup") => {

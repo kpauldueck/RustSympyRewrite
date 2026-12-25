@@ -40,6 +40,11 @@ fn solve(eqs: Obj, symbols: &[Expr], kwargs: &[(&str, bool)]) -> Obj {
     call("sympy.solvers.solvers.solve", args, kwargs)
 }
 
+/// `solve(eq)`, whatever it gives.
+pub(crate) fn solve_obj(eq: Obj) -> Vec<Obj> {
+    dispatch::iterate(&call("sympy.solvers.solvers.solve", vec![eq], &[]))
+}
+
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s.
 pub(crate) fn solve_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)>> {
     let found = solve(list(eqs), symbols, &[("dict", true)]);
