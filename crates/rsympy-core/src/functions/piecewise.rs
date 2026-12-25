@@ -25,7 +25,7 @@ use crate::ops;
 use crate::py::PyDict;
 use crate::relational::{canonical, canonical_coeff, negated, weak};
 
-pub use super::piecewise_simplify::piecewise_simplify;
+pub use super::piecewise_simplify::{piecewise_simplify, piecewise_simplify_arguments};
 
 const PIECEWISE: Pattern = Pattern::Class(C::Piecewise);
 

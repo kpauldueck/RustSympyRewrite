@@ -2,7 +2,9 @@
 //! `typing` and `io`.
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::LazyLock;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -196,6 +198,8 @@ class OrderedDict(dict):
             self[k] = v
 
     def popitem(self, last=True):
+        if not len(self):
+            raise KeyError('dictionary is empty')
         key = list(self)[-1 if last else 0]
         return key, self.pop(key)
 
@@ -351,6 +355,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
         "collections" => COLLECTIONS,
+        "collections.abc" if matches!(name, "SetMethods" | "MappingMethods") => STANDARD,
         "re" => super::regex::SOURCE,
         "functools" | "_functools" if name == "cmp_to_key" => COMPARE,
         "fractions" | "decimal" => STANDARD,
@@ -358,6 +363,11 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
         "bisect" | "_bisect" => STANDARD,
+        "mpmath.libmp" | "mpmath.libmp.libmpf" if name == "to_rational" => STANDARD,
+        "_thread" | "threading" | "_threading_local" if matches!(name, "_local" | "local") => {
+            STANDARD
+        }
+        "functools" if name == "singledispatch" => STANDARD,
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
         "sympy.core.power" if name == "power" => OBJECTS,
@@ -382,6 +392,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
             OBJECTS
         }
         "sympy.polys.polyutils" if name == "PicklableWithSlots" => OBJECTS,
+        "sympy.polys.monomials" if name.starts_with("MonomialOps__") => OBJECTS,
         "sympy.polys.numberfields.galois_resolvents" if name == "Resolvent" => OBJECTS,
         "sympy.polys.matrices.dense" if name == "_irref_of_numbers" => OBJECTS,
         "sympy.utilities.decorator"
@@ -389,7 +400,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         {
             OBJECTS
         }
-        _ => return None,
+        _ => helpers(module)?,
     };
     let there = |kind| {
         let start = format!("\n{kind}{name}");
@@ -397,9 +408,32 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
             .into_iter()
             .any(|end| source.contains(&format!("{start}{end}")))
     };
-    (there("class ") || there("def ") || there("")).then(|| glue::defined(source, name))
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    (there("class ") || there("def ") || there(""))
+        .then(|| glue::defined_in(home.map_or("", |_| module), source, name))
 }
 
+/// The helpers that `oracle/gen_tables_sources.py` took from this module.
+fn helpers(module: &str) -> Option<&'static str> {
+    let head = format!("#: {module}\n");
+    let start = SOURCES.find(&head)? + head.len() - 1;
+    let rest = &SOURCES[start..];
+    Some(&rest[..rest.find("\n#: ").map_or(rest.len(), |end| end + 1)])
+}
+
+/// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
+pub(crate) fn is_method_name(name: &str) -> bool {
+    static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+        let all = [SOURCES, OBJECTS].into_iter();
+        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
+        let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
+        functions.filter_map(method).collect()
+    });
+    NAMES.contains(name)
+}
+
+const SOURCES: &str = include_str!("generated_sources.py");
 const STANDARD: &str = include_str!("standard.py");
 const OBJECTS: &str = include_str!("sympy_objects.py");
 
@@ -607,6 +641,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "functools.partial" | "functools.lru_cache" | "functools.cache" | "functools.wraps" => {
             let f = glue::defined(FUNCTOOLS, &target["functools.".len()..]);
             eval::call(&f, args.pos, args.kw)
+        }
+        "inspect.isclass" => {
+            let [o] = args.bind(["object"], 1);
+            Obj::Bool(o.expect("required").is_type())
         }
         "inspect.signature" => match args.pos.as_slice() {
             [Obj::Entry(e)] if matches!(e.target, "sympy.latex" | "sympy.printing.latex.latex") => {

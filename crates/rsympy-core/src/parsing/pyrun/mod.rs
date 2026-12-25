@@ -15,6 +15,7 @@ pub(crate) mod class_nodes;
 pub mod classes;
 pub(crate) mod derived;
 mod format;
+pub(super) use format::converted;
 mod generators;
 pub(crate) mod glue;
 mod itertools;
@@ -146,10 +147,10 @@ pub enum PyObj {
     /// `super()`: where the lookup starts (after this class), and the
     /// object or class it is for.
     Super(Rc<PyClass>, Obj),
-    /// `staticmethod(f)`, `classmethod(f)`, `property(f)`.
+    /// `staticmethod(f)`, `classmethod(f)`, `property(f, set)`.
     Static(Obj),
     ClassMethod(Obj),
-    Property(Obj),
+    Property(Obj, Option<Obj>),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
@@ -377,7 +378,7 @@ impl PyObj {
     }
 
     pub(super) fn callable(&self) -> bool {
-        !matches!(self, PyObj::Super(..) | PyObj::Property(_))
+        !matches!(self, PyObj::Super(..) | PyObj::Property(..))
     }
 
     pub(super) fn type_name(&self) -> String {
@@ -386,7 +387,7 @@ impl PyObj {
             PyObj::Super(..) => "super",
             PyObj::Static(_) => "staticmethod",
             PyObj::ClassMethod(_) => "classmethod",
-            PyObj::Property(_) => "property",
+            PyObj::Property(..) => "property",
             PyObj::Bound(..) => "method",
             PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
@@ -2256,8 +2257,10 @@ impl Code {
             }
             // (matrices have no operators of this kind)
             (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
-                match c.own_or_inherited(&format!("__i{}__", classes::operator_name(op))) {
-                    Some(_) => not_ported("an operator of this kind in Python code"),
+                let name = format!("__i{}__", classes::operator_name(op));
+                match c.own_or_inherited(&name) {
+                    Some(_) => classes::special(&old, &name, vec![v.clone()])
+                        .unwrap_or_else(|| eval::binop(op, &old, &v)),
                     None => eval::binop(op, &old, &v),
                 }
             }

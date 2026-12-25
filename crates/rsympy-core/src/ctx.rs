@@ -91,6 +91,11 @@ pub fn set_evaluate(value: bool) {
     EVALUATE.set(value);
 }
 
+/// `global_parameters.distribute = value`.
+pub fn set_distribute(value: bool) {
+    DISTRIBUTE.set(value);
+}
+
 /// `with evaluate(value): f()`.
 pub fn with_evaluate<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EVALUATE, value, f)

@@ -6,6 +6,8 @@
 //! object in place, which an immutable node cannot do: [`with_norm`] makes a
 //! new one instead.
 
+use std::cell::RefCell;
+
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_not, fuzzy_or};
@@ -26,12 +28,36 @@ pub fn real_field(q: &Expr) -> bool {
     !matches!(q.attr("_real_field"), Some(AttrValue::Bool(false)))
 }
 
+thread_local! {
+    /// The quaternions whose `set_norm` was called, and what they have now.
+    static NORMS: RefCell<Vec<(Expr, Option<Expr>)>> = RefCell::default();
+}
+
+/// Forgets what `set_norm` did.
+pub(crate) fn reset() {
+    let old = NORMS.take();
+    drop(old);
+}
+
 /// `q._norm`.
-pub fn fixed_norm(q: &Expr) -> Option<&Expr> {
-    match q.attr("_norm") {
-        Some(AttrValue::Expr(n)) => Some(n),
+pub fn fixed_norm(q: &Expr) -> Option<Expr> {
+    let set = NORMS.with_borrow(|n| {
+        let known = n.iter().find(|(k, _)| k.ptr_eq(q));
+        known.map(|(_, norm)| norm.clone())
+    });
+    set.unwrap_or_else(|| match q.attr("_norm") {
+        Some(AttrValue::Expr(n)) => Some(n.clone()),
         _ => None,
-    }
+    })
+}
+
+/// `q.set_norm(norm)`, for this object only.
+pub(crate) fn set_norm(q: &Expr, norm: Option<Expr>) {
+    check_norm(q.args(), norm.as_ref());
+    NORMS.with_borrow_mut(|n| match n.iter_mut().find(|(k, _)| k.ptr_eq(q)) {
+        Some(known) => known.1 = norm,
+        None => n.push((q.clone(), norm)),
+    });
 }
 
 fn parts(q: &Expr) -> (&Expr, &Expr, &Expr, &Expr) {
@@ -592,13 +618,13 @@ pub fn pow(q: &Expr, p: &Expr) -> Option<Expr> {
 pub fn conjugate(q: &Expr) -> Expr {
     let (a, b, c, d) = parts(q);
     let args = [a.clone(), neg(b), neg(c), neg(d)];
-    new(args, true, fixed_norm(q).cloned())
+    new(args, true, fixed_norm(q))
 }
 
 /// `q.norm()`.
 pub fn norm(q: &Expr) -> Expr {
     if let Some(n) = fixed_norm(q) {
-        return n.clone();
+        return n;
     }
     let (a, b, c, d) = parts(q);
     sqrt(&crate::trigsimp::trigsimp(&sum(&[
@@ -661,7 +687,7 @@ pub(crate) fn eval_subs(q: &Expr, old: &Expr, new_: &Expr) -> Expr {
         )
     };
     let elements: [Expr; 4] = std::array::from_fn(|i| subs(q.arg(i)));
-    new(elements, true, fixed_norm(q).map(subs))
+    new(elements, true, fixed_norm(q).as_ref().map(subs))
 }
 
 /// `q._eval_evalf(prec)`.

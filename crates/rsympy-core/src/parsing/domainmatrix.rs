@@ -280,6 +280,17 @@ fn read_map(k: &Dom, o: &Obj) -> Map {
             Some(d) => d.0.borrow().clone(),
             None => type_error("expected a dict"),
         },
+        // (what `dict` takes)
+        Obj::Iter(_) => {
+            let pairs = super::dispatch::iterate(o);
+            let d = pairs
+                .iter()
+                .map(|p| match &super::dispatch::iterate(p)[..] {
+                    [k, v] => (k.clone(), v.clone()),
+                    _ => type_error("expected a dict"),
+                });
+            d.collect::<Vec<_>>().into()
+        }
         _ => type_error("expected a dict"),
     };
     let place = |o: &Obj, what: &str| {

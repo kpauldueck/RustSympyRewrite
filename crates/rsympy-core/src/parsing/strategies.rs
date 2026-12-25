@@ -57,7 +57,7 @@ fn basic_new() -> Obj {
 }
 
 /// `util.basic_fns`.
-fn basic_fns() -> Obj {
+pub(super) fn basic_fns() -> Obj {
     let lambda = |i| shared("sympy.strategies.util", "<lambda>", i).expect("known");
     let fns = [
         ("op", dispatch::object("builtins.type", true)),

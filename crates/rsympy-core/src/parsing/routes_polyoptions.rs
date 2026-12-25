@@ -145,7 +145,11 @@ fn default(name: &str) -> Obj {
         "order" => Obj::Order(Order::Lex),
         "frac" | "formal" | "include" | "all" | "series" => Obj::Bool(false),
         "gen" => Obj::Int(0.into()),
-        "symbols" => not_ported("numbered_symbols('s', start=1)"),
+        "symbols" => dispatch::call(
+            &dispatch::object("sympy.utilities.iterables.numbered_symbols", false),
+            vec![Obj::str("s")],
+            vec![("start".to_string(), Obj::Int(1.into()))],
+        ),
         _ => Obj::None,
     }
 }

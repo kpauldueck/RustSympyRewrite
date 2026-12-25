@@ -446,6 +446,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["minimum", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Minimum
     &["cosm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Cosm1
     &["powm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Powm1
+    &["CodegenAST", "Basic", "Printable", "object"], // CodegenAST
     &["Token", "CodegenAST", "Basic", "Printable", "object"], // Token
     &["BreakToken", "Token", "CodegenAST", "Basic", "Printable", "object"], // BreakToken
     &["ContinueToken", "Token", "CodegenAST", "Basic", "Printable", "object"], // ContinueToken
@@ -600,6 +601,9 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["HankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HankelTransform
     &["InverseHankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseHankelTransform
     &["NonElementaryIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NonElementaryIntegral
+    &["ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ExprWithLimits
+    &["AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AddWithLimits
+    &["ExprWithIntLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ExprWithIntLimits
     &["IndexedIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IndexedIntegral
     &["CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CharacteristicCurveFunction
     &["FiberForceLengthActiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthActiveDeGroote2016

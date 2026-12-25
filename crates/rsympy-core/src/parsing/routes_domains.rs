@@ -418,6 +418,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                     true,
                 ),
                 ("dom" | "domain", Dom::Alg(_)) => Obj::Domain(Dom::QQ),
+                ("dom", Dom::FF(_)) => Obj::Domain(Dom::ZZ),
                 ("dom" | "domain", _) if k.is_composite() || k.is_gaussian() => {
                     Obj::Domain(k.dom())
                 }
@@ -434,6 +435,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
                 ("dps", Dom::RR(p) | Dom::CC(p)) => int(rsympy_mpf::prec_to_dps(*p)),
+                ("_max_denom", Dom::RR(p)) => {
+                    let (bound, _) = Int::from(2).pow(*p as u64).div_mod(&Int::from(200)).ok()?;
+                    Obj::Int(bound.max(Int::from(99)))
+                }
                 ("dtype", Dom::ZZ) => Obj::from_entry(super::namespace::builtin("int")?),
                 ("rep", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::FF(_)) => Obj::str("FF"),
@@ -926,6 +931,9 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Obj {
         },
         // (`IPolys` of sympy.polys.compatibility)
         "to_dense" => super::poly_dense::dense_list(r, one(pos)),
+        "from_dense" if matches!(one(pos), Obj::Int(_)) => {
+            type_error("object of type 'int' has no len()")
+        }
         "from_dense" => poly_elem(r.from_dense(&super::poly_dense::ring_poly(r, one(pos)))),
         "from_expr" => poly_elem(domains::ring_from_expr(r, &sympify_expr(one(pos)))),
         "domain_new" => elem(&r.domain, convert(&r.domain, one(pos))),

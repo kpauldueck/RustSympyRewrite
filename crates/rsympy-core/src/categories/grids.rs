@@ -153,15 +153,20 @@ fn write_diagram_grid(g: &DiagramGrid) -> Obj {
 
 fn read_arrow(i: &Instance) -> ArrowStringDescription {
     let get = |name| text(&i.get(name));
+    // (written only if it is true)
+    let optional = |name| match i.get(name) {
+        Obj::None => String::new(),
+        o => text(&o),
+    };
     ArrowStringDescription {
-        unit: get("unit"),
-        curving: get("curving"),
+        unit: optional("unit"),
+        curving: optional("curving"),
         curving_amount: match i.get("curving_amount") {
             Obj::Str(_) | Obj::None => None,
             o => Some(small(&o)),
         },
-        looping_start: get("looping_start"),
-        looping_end: get("looping_end"),
+        looping_start: optional("looping_start"),
+        looping_end: optional("looping_end"),
         horizontal_direction: get("horizontal_direction"),
         vertical_direction: get("vertical_direction"),
         label_position: get("label_position"),

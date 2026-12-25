@@ -117,6 +117,8 @@ impl Class {
     pub fn made_by(path: &str) -> Option<Class> {
         Some(match path.strip_prefix("sympy.tensor.array.")? {
             "ndim_array.NDimArray"
+            | "ndim_array.ImmutableNDimArray"
+            | "mutable_ndim_array.MutableNDimArray"
             | "dense_ndim_array.DenseNDimArray"
             | "dense_ndim_array.ImmutableDenseNDimArray" => Class::DENSE,
             "sparse_ndim_array.SparseNDimArray" | "sparse_ndim_array.ImmutableSparseNDimArray" => {

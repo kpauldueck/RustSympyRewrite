@@ -1229,6 +1229,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         } else if let Some(n) = name.strip_prefix("dmp_") {
             match (n, before.split_last()) {
                 ("LC" | "TC", _) => run(n, true, &src(before, 0)),
+                ("zz_wang_non_divisors", _) => run(n, false, &src(before, 0)),
                 // f, u, K0, K1
                 ("convert", Some((_, [_, u]))) if index(u).is_some_and(|u| !u.is_negative()) => {
                     special(name, &src(&pos, small(u) as usize), &pos)
@@ -1330,10 +1331,11 @@ fn dict(v: Vec<(Obj, Obj)>) -> Obj {
 /// The coefficients of a dense polynomial that are not zero, from the lowest
 /// monomial on.
 fn to_dict(f: &Obj, u: usize, m: &mut Vec<i64>, add: &mut dyn FnMut(&[i64], &Obj)) {
-    let Obj::List(f) = f else {
+    // (a tuple is what `IPolys.gf_monic` passes on by mistake)
+    let Some(f) = items(f).filter(|_| matches!(f, Obj::List(_) | Obj::Tuple(_))) else {
         type_error("a dense polynomial expected");
     };
-    for (n, c) in f.borrow().iter().rev().enumerate() {
+    for (n, c) in f.iter().rev().enumerate() {
         m.push(n as i64);
         if u > 0 {
             to_dict(c, u - 1, m, add);
@@ -1644,6 +1646,13 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
         "gf_degree" => small_int(gf::gf_degree(&f(0))),
         "gf_LC" => Obj::Int(f(0).first().cloned().unwrap_or_default()),
         "gf_TC" => Obj::Int(f(0).last().cloned().unwrap_or_default()),
+        "gf_strip" if n + usize::from(at.is_some()) != 1 => type_error(format!(
+            "gf_strip() takes 1 positional argument but {} were given",
+            n + usize::from(at.is_some())
+        )),
+        "gf_edf_shoup" | "gf_edf_zassenhaus" if n == 2 => type_error(format!(
+            "{name}() missing 1 required positional argument: 'K'"
+        )),
         "gf_strip" => one(gf::gf_strip(f(0))),
         "gf_trunc" | "gf_normal" | "gf_from_int_poly" => one(gf::gf_trunc(&f(0), &int(1))),
         "gf_to_int_poly" if symmetric == Some(true) => one(gf::gf_to_int_poly(&f(0), &int(1))),
