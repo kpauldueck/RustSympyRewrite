@@ -144,6 +144,7 @@ pub(crate) fn pretty(p: &PrettyPrinter, e: &Expr) -> Option<Pict> {
         return None;
     }
     let dots = ["", "\u{307}", "\u{308}", "\u{20db}", "\u{20dc}"][syms.len()];
+    pform.made_from = Some(pform.s().into_owned());
     pform.picture[0] = match p.unicode() {
         true => center_accent(&pform.picture[0], dots),
         // if unicode is false then calculate number of apostrophes needed
