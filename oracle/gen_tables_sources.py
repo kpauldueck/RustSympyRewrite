@@ -22,7 +22,7 @@ import types
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/pyrun/generated_sources.py"
 
 HELPERS = {
-    "sympy.assumptions.lra_satask": "check_satisfiability get_all_pred_and_expr_from_enc_cnf",
+    "sympy.assumptions.lra_satask": "WHITE_LIST check_satisfiability get_all_pred_and_expr_from_enc_cnf",
     "sympy.assumptions.satask": "check_satisfiability",
     "sympy.assumptions.handlers.common": "AskHandler CommonHandler ask_all ask_any",
     "sympy.assumptions.handlers.matrices": "BM_elements MS_elements",
@@ -40,7 +40,7 @@ HELPERS = {
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
     "sympy.integrals.laplace": "DEBUG_WRAP",
-    "sympy.logic.algorithms.lra_theory": "Boundary LRARational LRASolver LRAVariable",
+    "sympy.logic.algorithms.lra_theory": "ALLOWED_PRED Boundary HANDLE_NEGATION LRARational LRASolver LRAVariable",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.multipledispatch.conflict": "edge",
     "sympy.multipledispatch.core": "ismethod",
@@ -62,7 +62,7 @@ HELPERS = {
     "sympy.polys.rootisolation": "dup_outer_refine_real_root",
     "sympy.polys.numberfields.galois_resolvents": "Resolvent s_vars wrap",
     "sympy.polys.subresultants_qq_zz": "create_ma final_touches find_degree row2poly",
-    "sympy.series.gruntz": "build_expression_tree",
+    "sympy.series.gruntz": "SubsSet build_expression_tree",
     "sympy.sets.sets": "is_function_invertible_in_set set_function",
     "sympy.simplify.cse_main": "FuncArgTracker",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
@@ -78,6 +78,8 @@ class Bare(ast.NodeTransformer):
 
     def body(self, node):
         self.generic_visit(node)
+        # (`public` only adds to `__all__`)
+        node.decorator_list = [d for d in node.decorator_list if ast.unparse(d) != "public"]
         if ast.get_docstring(node) is not None:
             node.body = node.body[1:] or [ast.Pass()]
         return node
@@ -86,6 +88,11 @@ class Bare(ast.NodeTransformer):
         if keep := METHODS.get(node.name):
             node.decorator_list = []
             node.body = [n for n in node.body if isinstance(n, ast.FunctionDef) and keep(n.name)]
+        # (`list[TOKEN]`)
+        node.bases = [b.value if isinstance(b, ast.Subscript) else b for b in node.bases]
+        if any(ast.unparse(b) == "NamedTuple" for b in node.bases):
+            fields = " ".join(n.target.id for n in node.body if isinstance(n, ast.AnnAssign))
+            return ast.parse(f"{node.name} = namedtuple({node.name!r}, {fields!r})").body[0]
         return self.body(node)
 
     def visit_FunctionDef(self, node):
@@ -105,7 +112,9 @@ def imported(module, name):
     o = vars(module)[name]
     if isinstance(o, types.ModuleType):
         return f"import {o.__name__} as {name}"
-    home = getattr(o, "__module__", None)
+    home = getattr(o, "__module__", None) or ""
+    if home.startswith("mpmath."):
+        home = "mpmath"
     if isinstance(o, (type, types.FunctionType)) and home != module.__name__ and "." not in o.__qualname__ \
             and getattr(importlib.import_module(home), o.__name__, None) is o:
         return f"from {home} import {o.__name__} as {name}"
@@ -120,6 +129,8 @@ def section(path, names):
     assert len(found) == len(names), (path, names)
     used = {n.id for f in found for n in ast.walk(f) if isinstance(n, ast.Name)}
     lines = [imported(module, n) for n in sorted(used - set(names)) if n in vars(module) and not hasattr(builtins, n)]
+    if "namedtuple" in used and "namedtuple" not in vars(module):
+        lines.append("from collections import namedtuple")
     return "\n".join([f"#: {path}", *lines, *(ast.unparse(ast.fix_missing_locations(f)) for f in found)])
 
 

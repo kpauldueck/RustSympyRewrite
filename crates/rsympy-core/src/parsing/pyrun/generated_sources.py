@@ -34,16 +34,17 @@ def BM_elements(predicate, expr, assumptions):
 def MS_elements(predicate, expr, assumptions):
     return ask(predicate(expr.parent), assumptions)
 #: sympy.assumptions.lra_satask
+from sympy.assumptions.lra_satask import ALLOWED_PRED
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.matrices.kind import MatrixKind as MatrixKind
 from sympy.assumptions.lra_satask import NumberKind
 from sympy.assumptions.lra_satask import Q
 from sympy.assumptions.lra_satask import S
 from sympy.logic.algorithms.lra_theory import UnhandledInput as UnhandledInput
-from sympy.assumptions.lra_satask import WHITE_LIST
 from sympy.assumptions.lra_satask import _preprocess
 from sympy.assumptions.lra_satask import extract_pred_from_old_assum
 from sympy.logic.inference import satisfiable as satisfiable
+WHITE_LIST = ALLOWED_PRED | {Q.positive, Q.negative, Q.zero, Q.nonzero, Q.nonpositive, Q.nonnegative, Q.extended_positive, Q.extended_negative, Q.extended_nonpositive, Q.extended_negative, Q.extended_nonzero, Q.negative_infinite, Q.positive_infinite}
 def check_satisfiability(prop, _prop, factbase):
     sat_true = factbase.copy()
     sat_false = factbase.copy()
@@ -106,8 +107,6 @@ def check_satisfiability(prop, _prop, factbase):
         raise ValueError('Inconsistent assumptions')
 #: sympy.combinatorics.fp_groups
 from sympy.combinatorics.fp_groups import FpGroup
-from sympy.utilities.decorator import public as public
-@public
 def xfp_group(fr_grp, relators=()):
     _fp_group = FpGroup(fr_grp, relators)
     return (_fp_group, _fp_group._generators)
@@ -942,11 +941,9 @@ def DEBUG_WRAP(func):
         return result
     return wrap
 #: sympy.logic.algorithms.lra_theory
-from sympy.logic.algorithms.lra_theory import ALLOWED_PRED
 from sympy.assumptions.assume import AppliedPredicate as AppliedPredicate
 from sympy.core.symbol import Dummy as Dummy
 from sympy.core.relational import Equality as Eq
-from sympy.logic.algorithms.lra_theory import HANDLE_NEGATION
 from sympy.matrices.dense import MutableDenseMatrix as Matrix
 from sympy.assumptions.assume import Predicate as Predicate
 from sympy.logic.algorithms.lra_theory import Q
@@ -960,6 +957,8 @@ from sympy.logic.algorithms.lra_theory import _sep_const_terms
 from sympy.matrices.dense import eye as eye
 from sympy.solvers.solveset import linear_eq_to_matrix as linear_eq_to_matrix
 from sympy.logic.algorithms.lra_theory import oo
+ALLOWED_PRED = {Q.eq, Q.gt, Q.lt, Q.le, Q.ge}
+HANDLE_NEGATION = True
 class LRASolver:
 
     def __init__(self, A, slack_variables, nonslack_variables, enc_to_boundary, s_subs, testing_mode):
@@ -1429,8 +1428,7 @@ def ismethod(func):
     signature = inspect.signature(func)
     return signature.parameters.get('self', None) is not None
 #: sympy.parsing.sympy_parser
-from sympy.parsing.sympy_parser import TOKEN
-class ParenthesisGroup(list[TOKEN]):
+class ParenthesisGroup(list):
     pass
 class AppliedFunction:
 
@@ -1732,7 +1730,7 @@ def dmp_slice_in(f, m, n, j, u, K):
     return dmp_from_dict(g, u, K)
 #: sympy.polys.domains.realfield
 from sympy.external.pythonmpq import PythonMPQ as MPQ
-from mpmath.libmp.libmpf import to_rational as _mpmath_to_rational
+from sympy.polys.domains.realfield import _mpmath_to_rational
 def to_rational(s, max_denom, limit=True):
     p, q = _mpmath_to_rational(s._mpf_)
     p = int(p)
@@ -2032,7 +2030,7 @@ def term_div(a, b, domain):
     else:
         return None
 #: sympy.polys.numberfields.galois_resolvents
-from mpmath.ctx_mp import MPContext as MPContext
+from mpmath import MPContext as MPContext
 from sympy.polys.polytools import Poly as Poly
 from sympy.polys.numberfields.galois_resolvents import ResolventException
 from sympy.polys.numberfields.galois_resolvents import ZZ
@@ -2041,7 +2039,7 @@ from sympy.polys.densetools import dup_eval as dup_eval
 from sympy.core.evalf import evalf as evalf
 from sympy.core.evalf import fastlog as fastlog
 from sympy.utilities.lambdify import lambdify as lambdify
-from mpmath.libmp.libmpf import prec_to_dps as prec_to_dps
+from sympy.polys.numberfields.galois_resolvents import prec_to_dps
 from sympy.polys.polyroots import preprocess_roots as preprocess_roots
 from sympy.core.evalf import quad_to_mpmath as quad_to_mpmath
 from sympy.core.symbol import symbols as symbols
@@ -2153,10 +2151,8 @@ from sympy.polys.polyquinticconst import I
 from sympy.core.evalf import N as N
 from sympy.polys.polytools import Poly as Poly
 from sympy.core.numbers import Rational as Rational
-from sympy.utilities.decorator import public as public
 from sympy.functions.elementary.miscellaneous import sqrt as sqrt
 from sympy.polys.polyquinticconst import x
-@public
 class PolyQuintic:
 
     def __init__(self, poly):
@@ -2346,7 +2342,49 @@ def final_touches(s2, r, deg_g):
         mr -= 1
     return s2
 #: sympy.series.gruntz
+from sympy.core.symbol import Dummy as Dummy
 from sympy.series.gruntz import reduce
+class SubsSet(dict):
+
+    def __init__(self):
+        self.rewrites = {}
+
+    def __repr__(self):
+        return super().__repr__() + ', ' + self.rewrites.__repr__()
+
+    def __getitem__(self, key):
+        if key not in self:
+            self[key] = Dummy()
+        return dict.__getitem__(self, key)
+
+    def do_subs(self, e):
+        for expr, var in self.items():
+            e = e.xreplace({var: expr})
+        return e
+
+    def meets(self, s2):
+        return set(self.keys()).intersection(list(s2.keys())) != set()
+
+    def union(self, s2, exps=None):
+        res = self.copy()
+        tr = {}
+        for expr, var in s2.items():
+            if expr in self:
+                if exps:
+                    exps = exps.xreplace({var: res[expr]})
+                tr[var] = res[expr]
+            else:
+                res[expr] = var
+        for var, rewr in s2.rewrites.items():
+            res.rewrites[var] = rewr.xreplace(tr)
+        return (res, exps)
+
+    def copy(self):
+        r = SubsSet()
+        r.rewrites = self.rewrites.copy()
+        for expr, var in self.items():
+            r[expr] = var
+        return r
 def build_expression_tree(Omega, rewrites):
 
     class Node:
@@ -2474,5 +2512,5 @@ def compute_m_ybar(x, poles, choice, N):
         ybar += choice[-1][i] * x ** i
     return (m.expr, ybar)
 #: sympy.utilities.matchpy_connector
-from typing import NamedTuple as NamedTuple
-class ReplacementInfo(NamedTuple):
+from collections import namedtuple
+ReplacementInfo = namedtuple('ReplacementInfo', 'replacement info')

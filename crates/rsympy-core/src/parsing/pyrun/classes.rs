@@ -1429,6 +1429,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
             }
             _ if x.target.starts_with("builtins.") && want.target.starts_with("sympy.") => false,
             _ if want.target.starts_with("builtins.") => false,
+            _ if !x.target.starts_with("sympy.") && want.target.starts_with("sympy.") => false,
             _ if let (Some(x), Some(_)) = (class_row(x.target), class_row(want.target)) => {
                 x.mro.contains(&want.target)
             }

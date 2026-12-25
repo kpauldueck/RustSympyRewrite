@@ -779,6 +779,12 @@ pub(crate) fn item(o: &Obj) -> Vec<(Expr, Expr)> {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Entry(class) = obj
+        && name == "check"
+        && class.target.starts_with("sympy.stats.")
+    {
+        return general(&format!("{}.check", class.target), args);
+    }
     let Some(e) = obj.as_expr().filter(|e| e.info().area) else {
         return Err(args);
     };

@@ -202,7 +202,10 @@ fn answer(code: &str) -> Json {
     let code = lines.pop().expect("one line");
     let mut options = SympifyOptions::default();
     for line in lines {
-        let (name, object) = import(line);
+        let (name, object) = match attempt(|| import(line)) {
+            Ok(v) => v,
+            Err(e) => return e,
+        };
         let locals = options.locals.get_or_insert_default();
         locals.insert(name.to_string(), object);
     }

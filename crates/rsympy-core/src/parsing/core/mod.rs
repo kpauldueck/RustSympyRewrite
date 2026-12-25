@@ -103,6 +103,14 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 
 fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Obj::Expr(e) = o
+        && e.is_cls(crate::generated::ClassId::Limit)
+        && name == "pow_heuristics"
+    {
+        let [power] = args.bind(["e"], 1);
+        let power = super::eval::sympify_expr(&power.expect("required"));
+        return Ok(crate::limit::pow_heuristics(e, &power).map_or(Obj::None, Obj::Expr));
+    }
+    if let Obj::Expr(e) = o
         && classmethods::has_basic_method(e, name)
     {
         args = match classmethods::basic_method(e, name, args) {

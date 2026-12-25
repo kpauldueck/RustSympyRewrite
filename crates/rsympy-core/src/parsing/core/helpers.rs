@@ -130,13 +130,16 @@ fn iszero(mpf: &Obj, scaled: bool) -> Obj {
     let (Obj::Tuple(_) | Obj::List(_) | Obj::None) = mpf else {
         not_ported("iszero of this object");
     };
-    if scaled {
-        not_ported("iszero of a scaled zero");
-    }
     if !mpf.truthy() {
-        return Obj::Bool(true);
+        return if scaled { mpf.clone() } else { Obj::Bool(true) };
     }
     let v = dispatch::iterate(mpf);
+    if scaled {
+        // isinstance(mpf[0], list) and mpf[1] == mpf[-1] == 1
+        let one = |o: &Obj| py_eq(o, &int(1));
+        let is = matches!(v[0], Obj::List(_)) && one(&v[1]) && one(&v[v.len() - 1]);
+        return Obj::Bool(is);
+    }
     let [_, man, .., last] = v.as_slice() else {
         not_ported("iszero of a short tuple");
     };

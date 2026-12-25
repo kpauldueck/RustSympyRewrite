@@ -374,6 +374,9 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 matches!(o, Obj::UndefFunction(_))
             } else if let Some(base) = match e.target {
                 "sympy.core.kind.KindMeta" => Some("sympy.core.kind.Kind"),
+                "sympy.assumptions.assume.PredicateMeta" => {
+                    Some("sympy.assumptions.assume.Predicate")
+                }
                 // (with_metaclass(ExpMeta) of exp alone)
                 "sympy.functions.elementary.exponential.ExpMeta" => {
                     Some("sympy.functions.elementary.exponential.exp")
