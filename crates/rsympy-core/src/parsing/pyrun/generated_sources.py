@@ -5489,8 +5489,6 @@ def CodeGenArgumentListError__missing_args(self):
 #: sympy.utilities.decorator
 import inspect as inspect
 from sympy.utilities.decorator import no_attrs_in_subclass
-import sys as sys
-import types as types
 def doctest_depends_on(exe=None, modules=None, disable_viewers=None, python_version=None, ground_types=None):
     dependencies = {}
     if exe is not None:
@@ -5523,20 +5521,6 @@ def doctest_depends_on(exe=None, modules=None, disable_viewers=None, python_vers
             fn.__doctest_skip__ = no_attrs_in_subclass(fn, fn.__doctest_skip__)
         return fn
     return depends_on_deco
-def public(obj):
-    if isinstance(obj, types.FunctionType):
-        ns = obj.__globals__
-        name = obj.__name__
-    elif isinstance(obj, (type(type), type)):
-        ns = sys.modules[obj.__module__].__dict__
-        name = obj.__name__
-    else:
-        raise TypeError('expected a function or a class, got %s' % obj)
-    if '__all__' not in ns:
-        ns['__all__'] = [name]
-    else:
-        ns['__all__'].append(name)
-    return obj
 #: sympy.utilities.iterables
 from sympy.utilities.decorator import deprecated as deprecated
 @deprecated('\n    Using interactive_traversal from the sympy.utilities.iterables submodule\n    is deprecated.\n\n    Instead, use interactive_traversal from the top-level sympy namespace,\n    like\n\n        sympy.interactive_traversal\n    ', deprecated_since_version='1.10', active_deprecations_target='deprecated-traversal-functions-moved')

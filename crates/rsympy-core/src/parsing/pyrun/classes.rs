@@ -1942,6 +1942,11 @@ fn is_instance(o: &Obj, class: &Obj) -> bool {
     match class_of(o) {
         Some(c) => is_subclass(&c, class),
         None => source_path(class).is_some_and(|path| {
+            // (objects that SymPy's modules hold)
+            if let Obj::Entry(e) = o {
+                let name = e.target.strip_prefix("object:");
+                return name.is_some() && name == path.rsplit('.').next();
+            }
             let own = crate::parsing::members::path_of(o);
             own.is_some_and(|o| o == path || crate::parsing::members::inherits(&o, &path))
         }),
@@ -1958,10 +1963,10 @@ fn source_path(class: &Obj) -> Option<String> {
     if c.outer.kind != super::ScopeKind::Module {
         return None;
     }
-    let module = c.outer.module_name()?;
-    module
-        .starts_with("sympy.")
-        .then(|| format!("{module}.{}", c.name))
+    let Some(Obj::Str(module)) = c.outer.own("__name__") else {
+        return None;
+    };
+    (module.starts_with("sympy.")).then(|| format!("{module}.{}", c.name))
 }
 
 /// `issubclass(a, b)`.

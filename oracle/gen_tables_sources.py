@@ -124,7 +124,7 @@ HELPERS = {
     "sympy.stats.sampling.sample_pymc": "do_sample_pymc",
     "sympy.stats.sampling.sample_scipy": "do_sample_scipy",
     "sympy.tensor.tensor": "get_postprocessor",
-    "sympy.utilities.decorator": "doctest_depends_on public",
+    "sympy.utilities.decorator": "doctest_depends_on",
     "sympy.utilities.iterables": "interactive_traversal",
     "sympy.utilities.magic": "pollute",
     "sympy.utilities.matchpy_connector": "ReplacementInfo Wildcard",

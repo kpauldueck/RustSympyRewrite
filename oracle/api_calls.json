@@ -5767,7 +5767,6 @@
 "class builtins.list as list\nint 2 as int_2\nint 3 as int_3\nlist(ordered([Symbol('y') + int_2, Symbol('x') + int_2, Symbol('x') ** int_2 + Symbol('y') + int_3], count_ops, default=False, warn=False))"
 ],
 "sympy.core.symbol.Dummy": [
-"Dummy()",
 "Dummy('x') == Dummy('x')"
 ],
 "sympy.core.symbol.Dummy.sort_key": [
