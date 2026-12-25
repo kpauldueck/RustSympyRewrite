@@ -129,7 +129,7 @@ impl Expr {
                 -1 => return s::negative_one(),
                 _ => {}
             }
-            if let Ok(at) = usize::try_from(v - LEAST_SMALL)
+            if let Ok(at) = usize::try_from(v.wrapping_sub(LEAST_SMALL))
                 && at < SMALL_INTEGERS
             {
                 return SMALL.with_borrow_mut(|all| {

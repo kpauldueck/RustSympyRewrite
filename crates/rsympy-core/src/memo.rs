@@ -14,8 +14,9 @@
 
 use std::cell::{Cell, RefCell};
 
-use crate::expr::{Data, Expr, SymbolExtra};
+use crate::expr::{Data, Expr, SymbolExtra, WildData};
 use crate::generated::{ClassId, Tag};
+use crate::matching::Repl;
 
 /// The most calls that are kept.
 const LIMIT: usize = 1 << 13;
@@ -64,13 +65,28 @@ struct Table {
 
 thread_local! {
     static TABLE: RefCell<Table> = RefCell::default();
+    /// By the hash of pattern and expression, each a power of two of places.
+    static MATCHES: RefCell<Vec<Option<Match>>> = RefCell::default();
     /// Objects of Python classes exist, whose methods can do anything.
     static PAUSED: Cell<bool> = const { Cell::new(false) };
 }
 
+/// `expr.match(pattern, old=old)`, and what it was.
+struct Match {
+    hash: u64,
+    old: bool,
+    flags: u32,
+    pattern: Expr,
+    expr: Expr,
+    found: Option<Repl>,
+}
+
+/// How many matches are kept.
+const MATCHES_KEPT: usize = 1 << 10;
+
 /// Forgets everything, as `clear_cache()` does.
 pub(crate) fn clear() {
-    let old = TABLE.take();
+    let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
     PAUSED.set(false);
@@ -87,6 +103,7 @@ pub(crate) fn note(data: &Data) {
     };
     if python && !PAUSED.replace(true) {
         TABLE.take();
+        MATCHES.take();
         crate::evalf::clear();
     }
 }
@@ -132,6 +149,9 @@ pub(crate) enum Call {
     Expand,
     /// `expand_mul(e)`.
     ExpandMul,
+    /// `e.evalf(15)` in `complex(e)`, which sorting terms asks for each time.
+    /// (The coefficient can be an integral.)
+    Complex,
 }
 
 impl Call {
@@ -143,6 +163,7 @@ impl Call {
             Call::ExSimplify => 2 << 16,
             Call::Expand => 3 << 16,
             Call::ExpandMul => 4 << 16,
+            Call::Complex => 5 << 16,
         };
         what << 5 | flags()
     }
@@ -171,6 +192,63 @@ pub(crate) fn of_one(what: Call, e: &Expr, make: impl FnOnce(&Expr) -> Expr) -> 
         return make(e);
     }
     call(what, vec![e.clone()], |v| make(&v[0]))
+}
+
+/// `expr.match(pattern, old=old)`. The rules of integration and of equations
+/// try the same patterns on the same expression from several places, and
+/// most of these tries fail after much work.
+pub(crate) fn matched(
+    pattern: &Expr,
+    expr: &Expr,
+    old: bool,
+    make: impl FnOnce() -> Option<Repl>,
+) -> Option<Repl> {
+    let plain = |e: &Expr| e.is_a(Tag::Expr) && !e.info().area && !e.args().is_empty();
+    if PAUSED.get() || !plain(pattern) || !plain(expr) {
+        return make();
+    }
+    let hash = (pattern.hash_value().rotate_left(5) ^ expr.hash_value())
+        .wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+    let at = (hash >> 32) as usize & (MATCHES_KEPT - 1);
+    let flags = flags();
+    let known = MATCHES.with_borrow(|t| {
+        let m = t.get(at)?.as_ref()?;
+        let found = m.hash == hash
+            && (m.old, m.flags) == (old, flags)
+            && same(&m.pattern, pattern)
+            && same(&m.expr, expr);
+        found.then(|| m.found.clone())
+    });
+    if let Some(found) = known {
+        return found;
+    }
+    let dummies = crate::ctx::dummy_count();
+    let found = make();
+    if !PAUSED.get() && dummies == crate::ctx::dummy_count() && !asks_functions(pattern) {
+        let new = Match {
+            hash,
+            old,
+            flags,
+            pattern: pattern.clone(),
+            expr: expr.clone(),
+            found: found.clone(),
+        };
+        let before = MATCHES.with_borrow_mut(|t| {
+            if t.is_empty() {
+                t.resize_with(MATCHES_KEPT, || None);
+            }
+            t[at].replace(new)
+        });
+        drop(before);
+    }
+    found
+}
+
+/// Whether a `Wild` in the pattern has properties, which are functions that
+/// can do anything.
+fn asks_functions(pattern: &Expr) -> bool {
+    let asks = |w: &WildData| !w.properties.is_empty();
+    pattern.wild_data().is_some_and(asks) || pattern.args().iter().any(asks_functions)
 }
 
 /// The value of `make(args)`, which is that of this call.
