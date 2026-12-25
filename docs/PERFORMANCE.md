@@ -47,6 +47,11 @@ subtree that need not run.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 
+- **Set orders** (`integrals/set_order.rs`): where SymPy's answer depends on the
+  order of a Python set, integrals are worked out in both orders, and refused if
+  they differ. A program that can live with either of SymPy's answers calls
+  `ctx::allow_any_set_order()` and saves the second time.
+
 ## What to look out for
 
 - A memo of a function that makes a `Dummy`, draws a random number or depends

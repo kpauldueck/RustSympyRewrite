@@ -379,7 +379,7 @@ pub fn heurisch_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<Expr> {
         )
     };
     let (result, choice) = run(false);
-    if choice {
+    if choice && !crate::ctx::any_set_order() {
         let other = run(true).0;
         if other != result && super::set_order::take_reversed("heurisch") {
             return other;
