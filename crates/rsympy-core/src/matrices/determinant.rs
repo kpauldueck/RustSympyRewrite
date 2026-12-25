@@ -1,6 +1,6 @@
 //! `matrices/determinant.py`: pivots, determinants and minors.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 use super::{Mat, non_square, py_sum, sdm, simp};
 use crate::error::{ErrorKind, raise};
@@ -339,7 +339,7 @@ impl Mat {
 
     /// `_det_laplace(M)`.
     pub fn det_laplace(&self) -> Expr {
-        self.det_laplace_with(&mut HashMap::new())
+        self.det_laplace_with(&mut HashMap::default())
     }
 
     /// `det_laplace`, which keeps the determinants of the submatrices, by

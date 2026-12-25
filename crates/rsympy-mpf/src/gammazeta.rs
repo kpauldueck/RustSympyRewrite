@@ -6,8 +6,9 @@
 //! coefficients can change the last guard bits of later results, so
 //! `clear_constant_cache` clears them with the constant memos.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use rsympy_num::Int;
 
@@ -140,10 +141,12 @@ pub fn mpf_bernoulli(n: i64, prec: i64, rnd: Option<Rnd>) -> MpfResult<Mpf> {
     }
     CACHES.with(|c| {
         let mut c = c.borrow_mut();
-        let (numbers, state) = c
-            .bernoulli
-            .entry(wp)
-            .or_insert_with(|| (HashMap::from([(0, FONE)]), (2, Int::from(10), Int::ONE)));
+        let (numbers, state) = c.bernoulli.entry(wp).or_insert_with(|| {
+            (
+                HashMap::from_iter([(0, FONE)]),
+                (2, Int::from(10), Int::ONE),
+            )
+        });
         if let Some(b) = numbers.get(&n) {
             return Ok(match rnd {
                 None => b.clone(),
@@ -1660,7 +1663,7 @@ pub fn mpc_zetasum(s: &Mpc, a: i64, n: i64, d: i64, prec: i64) -> Mpc {
     if a > 0 && n > 10 && d == 0 {
         // zetasum_sieved
         let (sieve, primes, mult) = primesieve(a + n);
-        let mut basic_powers = std::collections::HashMap::new();
+        let mut basic_powers = rsympy_num::HashMap::default();
         for p in primes {
             if p * 2 > a + n {
                 break;

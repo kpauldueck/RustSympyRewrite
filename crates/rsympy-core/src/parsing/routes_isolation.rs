@@ -134,7 +134,12 @@ fn real_sqf(f: &[El], k: &Dom, o: &Isolate, blackbox: bool) -> Obj {
 
 fn complex_sqf(f: &[El], k: &Dom, o: &Isolate, blackbox: bool) -> Obj {
     let (eps, inf, sup) = (o.eps.as_ref(), o.inf.as_ref(), o.sup.as_ref());
-    let v = iso::dup_isolate_complex_roots_sqf(f, k, eps, inf, sup);
+    let find = || iso::dup_isolate_complex_roots_sqf(f, k, eps, inf, sup);
+    let v = if blackbox {
+        iso::keeping_edges(find)
+    } else {
+        find()
+    };
     Obj::list(if blackbox {
         complex_objs(&v)
     } else {

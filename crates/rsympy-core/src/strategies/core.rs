@@ -1,7 +1,7 @@
 //! `sympy.strategies.core`: generic strategies, for objects of any type.
 
+use rsympy_num::HashMap;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::fmt::Display;
 use std::hash::Hash;
 use std::rc::Rc;

@@ -13,10 +13,12 @@ use rsympy_num::{Int, PyDict};
 use crate::add::add;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, Rounds, not_ported, raise};
+use crate::expand_poly::Powers;
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::functions::{HintValue, Hints, eval_expand_of};
 use crate::generated::{ClassId as C, Tag};
+use crate::memo;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -52,6 +54,21 @@ impl Hints {
     }
 }
 
+/// Whether the hints expand a polynomial in symbols completely, whichever
+/// of those that only concern other objects are on.
+fn polynomial_hints(hints: &Hints) -> Option<Powers> {
+    const OTHERS: [&str; 6] = ["power_base", "power_exp", "log", "basic", "func", "trig"];
+    let known = |k: &str| k == "mul" || k == "multinomial" || OTHERS.contains(&k);
+    if !hints.is_set("mul") || !hints.0.iter().all(|(k, _)| known(k)) {
+        return None;
+    }
+    Some(if hints.is_set("multinomial") {
+        Powers::Expand
+    } else {
+        Powers::Refuse
+    })
+}
+
 /// `Expr._expand_hint(expr, '_eval_expand_' + hint, deep=deep, **hints)`:
 /// the (possibly) expanded expression, and whether it changed.
 fn expand_hint(expr: &Expr, hint: &str, deep: bool, hints: &Hints) -> (Expr, bool) {
@@ -81,6 +98,13 @@ impl Expr {
     /// `mul`, `log`, `multinomial` and `basic` are on unless `hints` turns
     /// them off. (`modulus` is not ported.)
     pub fn expand(&self, deep: bool, hints: &Hints) -> Expr {
+        if deep && hints.0.is_empty() {
+            return memo::of_one(memo::Call::Expand, self, |e| e.expand_with(deep, hints));
+        }
+        self.expand_with(deep, hints)
+    }
+
+    fn expand_with(&self, deep: bool, hints: &Hints) -> Expr {
         if self.is_a(Tag::Relational) {
             // Relational.expand
             let args = self.args().iter().map(|a| a.expand(deep, hints));
@@ -118,6 +142,12 @@ impl Expr {
             C::MatMul => crate::matrices::expressions::matmul::canonicalize(&expr),
             _ => expr,
         };
+        if deep
+            && let Some(powers) = polynomial_hints(&hints)
+            && let Some(expanded) = crate::expand_poly::expand(self, powers)
+        {
+            return expanded;
+        }
         let mut expr = self.clone();
         // default matches fraction's default
         let exact = hints.is_set("exact");
@@ -192,7 +222,10 @@ pub(crate) fn pemexpand(expr: &Expr) -> Expr {
 
 /// `expand_mul(expr, deep)`.
 pub fn expand_mul(expr: &Expr, deep: bool) -> Expr {
-    only(expr, deep, "mul")
+    if !deep {
+        return only(expr, deep, "mul");
+    }
+    memo::of_one(memo::Call::ExpandMul, expr, |e| only(e, true, "mul"))
 }
 
 /// `expand_multinomial(expr, deep)`.

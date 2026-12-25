@@ -290,6 +290,14 @@ pub fn py_float(x: &Expr) -> f64 {
 
 /// `complex(x)`: `Expr.__complex__`.
 pub fn py_complex(x: &Expr) -> (f64, f64) {
-    let (re, im) = evalf(x, 15).as_real_imag();
+    // what a float holds, and a quotient of two such ints, is rounded once
+    let exact = |n: &Int| n.as_i64().filter(|n| n.unsigned_abs() <= 1 << 53);
+    if let Some(q) = x.as_rational()
+        && let (Some(p), Some(q)) = (exact(q.numer()), exact(q.denom()))
+    {
+        return (p as f64 / q as f64, 0.0);
+    }
+    let value = crate::memo::of_one(crate::memo::Call::Complex, x, |x| evalf(x, 15));
+    let (re, im) = value.as_real_imag();
     (py_float(&re), py_float(&im))
 }

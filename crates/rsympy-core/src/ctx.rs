@@ -271,6 +271,7 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     set_mp_prec(None);
     seterr(false);
+    crate::memo::clear();
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
     crate::basic::clear_subs_cache();

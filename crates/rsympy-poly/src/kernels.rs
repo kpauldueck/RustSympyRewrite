@@ -134,6 +134,16 @@ impl Coeffs {
         })
     }
 
+    pub fn of_ints(big: Vec<Int>) -> Coeffs {
+        let small: Option<Vec<i64>> = big.iter().map(Int::as_i64).collect();
+        Coeffs {
+            bits: big.iter().map(Int::bit_length).max().unwrap_or(0),
+            small: small.unwrap_or_default(),
+            big,
+            den: Int::ONE,
+        }
+    }
+
     pub fn of_words(small: Vec<i64>) -> Coeffs {
         let most = small.iter().fold(0, |m, c| m | c.unsigned_abs());
         Coeffs {

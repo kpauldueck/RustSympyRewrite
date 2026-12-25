@@ -1,6 +1,6 @@
 //! `sympy/simplify/ratsimp.py`.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use rsympy_poly::Order;
 
@@ -206,7 +206,7 @@ pub fn ratsimpmodprime(
         gens: &opt.gens,
         order: order.clone(),
         quick,
-        tested: HashSet::new(),
+        tested: HashSet::default(),
     };
     // preprocessing. this improves performance a bit when deg(num)
     // and deg(denom) are large:

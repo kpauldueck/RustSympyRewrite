@@ -2,8 +2,8 @@
 //! are infinite), and `iproduct` and `roundrobin` of
 //! `sympy.utilities.iterables`.
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use super::{contains_, is_iterable, range, tuple};
@@ -62,7 +62,7 @@ pub fn iter(e: &Expr) -> Items {
         }
         C::ImageSet => {
             let lamda = args[0].clone();
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             let vals = iproduct(args[1..].to_vec()).map(move |i| lambda::call(&lamda, &i));
             Box::new(vals.filter(move |v| seen.insert(v.clone())))
         }

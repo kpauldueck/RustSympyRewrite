@@ -4,7 +4,7 @@
 //! (in `add.rs`) with [`flatten`]. The `_eval_is_*` handlers live in
 //! [`handler`] at the bottom.
 
-use std::collections::HashSet;
+use rsympy_num::HashSet;
 
 use rsympy_num::Int;
 
@@ -27,6 +27,16 @@ pub fn mul(args: Vec<Expr>) -> Expr {
 
 /// `Mul(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Mul.flatten`.
 pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
+    if evaluate {
+        crate::memo::call(crate::memo::Call::New(C::Mul), args, |args| {
+            new_mul(args, true)
+        })
+    } else {
+        new_mul(args, false)
+    }
+}
+
+fn new_mul(args: Vec<Expr>, evaluate: bool) -> Expr {
     let mut order_symbols = None;
     let obj = assoc_new(C::Mul, args, evaluate, |seq| {
         flatten(seq, &mut order_symbols)

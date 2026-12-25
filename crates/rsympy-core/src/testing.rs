@@ -2763,7 +2763,7 @@ pub fn number_objects(text: &str) -> String {
     if !MARKS.iter().any(|m| text.contains(m)) {
         return text.to_string();
     }
-    let mut seen: std::collections::HashMap<&str, usize> = Default::default();
+    let mut seen: rsympy_num::HashMap<&str, usize> = Default::default();
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(i) = rest.find("_(") {

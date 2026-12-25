@@ -34,6 +34,11 @@ fn sh(a: &Int, n: i64) -> Int {
     a >> n as u64
 }
 
+/// `(a*b) >> n`, `n >= 0`.
+fn mul_sh(a: &Int, b: &Int, n: i64) -> Int {
+    a.mul_shr(b, n as u64)
+}
+
 /// `a << n`, `n >= 0`.
 fn shl(a: &Int, n: i64) -> Int {
     a << n as u64
@@ -104,12 +109,12 @@ pub fn mpf_erf(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     }
     let wp = prec + size.abs() + 25;
     let mut t = to_fixed(x, wp).abs();
-    let t2 = sh(&(&t * &t), wp);
+    let t2 = mul_sh(&t, &t, wp);
     let mut s = t.clone();
     let mut term = big(12345);
     let mut k = 1;
     while !term.is_zero() {
-        t = fdivi(&sh(&(&t * &t2), wp), k);
+        t = fdivi(&mul_sh(&t, &t2, wp), k);
         term = fdivi(&t, 2 * k + 1);
         s = if k & 1 == 1 { &s - &term } else { &s + &term };
         k += 1;
@@ -183,7 +188,7 @@ fn ei_taylor(x: &Int, prec: i64) -> Int {
     let (mut s, mut t) = (x.clone(), x.clone());
     let mut k = 2;
     while !t.is_zero() {
-        t = fdivi(&sh(&(&t * x), prec), k);
+        t = fdivi(&mul_sh(&t, x, prec), k);
         s = &s + &fdivi(&t, k);
         k += 1;
     }
@@ -486,7 +491,7 @@ pub fn mpf_expint(
             for (k, f) in facs.iter().enumerate().skip(1) {
                 let d = f * &t;
                 s = if k & 1 == 1 { &s - &d } else { &s + &d };
-                t = sh(&(&t * &r), wp);
+                t = mul_sh(&t, &r, wp);
             }
             let mut t2 = from_man_exp(&s, -wp, wp, RF);
             t2 = mul0(&t2, &mpf_exp(&negx, wp, RF));
@@ -719,7 +724,7 @@ pub fn mpf_besseljn(n: i64, x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
         wp -= n * mag;
     }
     let x = to_fixed(x, wp);
-    let x2 = sh(&(&x * &x), wp);
+    let x2 = mul_sh(&x, &x, wp);
     let mut s = if n == 0 {
         unit(wp)
     } else {

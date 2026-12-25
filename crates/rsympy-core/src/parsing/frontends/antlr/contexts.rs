@@ -2,7 +2,7 @@
 //! tracks, as graphs. Equal graphs get the same number, so comparing and
 //! hashing them is comparing numbers.
 
-use std::collections::HashMap;
+use rsympy_num::HashMap;
 
 pub(super) type CtxId = u32;
 /// `PredictionContext.EMPTY`
@@ -31,8 +31,8 @@ impl Default for Contexts {
             heights: Vec::new(),
             tallest: 0,
             all: Vec::new(),
-            ids: HashMap::new(),
-            merged: HashMap::new(),
+            ids: HashMap::default(),
+            merged: HashMap::default(),
         };
         c.id(vec![(EMPTY_RETURN, None)]);
         c

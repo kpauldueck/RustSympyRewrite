@@ -5,8 +5,8 @@
 //! `loads` makes only objects of SymPy and Python's plain values; it never
 //! calls another function by name, as Python would.
 
+use rsympy_num::HashMap;
 use std::any::Any;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -642,7 +642,7 @@ impl Pickler {
         if protocol >= 4 {
             out.extend([0; 9]);
         }
-        let (memo, kept) = (HashMap::new(), vec![]);
+        let (memo, kept) = (HashMap::default(), vec![]);
         Pickler {
             protocol,
             out,
@@ -1404,7 +1404,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Obj::Bytes(bytes) = &data else {
                 not_ported(format!("pickle.loads of a {}", type_name(&data)));
             };
-            let (stack, memo) = (vec![], HashMap::new());
+            let (stack, memo) = (vec![], HashMap::default());
             Unpickler {
                 bytes,
                 at: 0,

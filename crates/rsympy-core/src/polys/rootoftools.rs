@@ -2,8 +2,8 @@
 //! by their place among all the roots ([`RootOf`], SymPy's `ComplexRootOf`),
 //! and sums over all of them ([`RootSum`]).
 
+use rsympy_num::{HashMap, HashSet};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -418,7 +418,7 @@ fn get_roots_qq(which: Which, p: &Poly, radicals: bool) -> Vec<Expr> {
 fn get_roots_alg(which: Which, p: &Poly, radicals: bool) -> Vec<Expr> {
     // Existing QQ code can find and sort the roots
     let roots = get_roots_qq(which, &p.per(p.rep.lift()), radicals);
-    let mut subroots: HashMap<Expr, i64> = HashMap::new();
+    let mut subroots: HashMap<Expr, i64> = HashMap::default();
     for (f, m) in p.sqf_list(false).1 {
         let found = match which {
             Which::Real => f.which_real_roots(&roots),
@@ -426,7 +426,7 @@ fn get_roots_alg(which: Which, p: &Poly, radicals: bool) -> Vec<Expr> {
         };
         subroots.extend(found.into_iter().map(|r| (r, m)));
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut flat = vec![];
     for r in roots {
         if let Some(m) = subroots.get(&r)

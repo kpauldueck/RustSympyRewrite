@@ -110,7 +110,7 @@ impl Matrix {
 }
 
 /// `log2` of the Euclidean length, a little more than it is.
-fn length(v: &mut dyn Iterator<Item = &Int>) -> f64 {
+pub(crate) fn length(v: &mut dyn Iterator<Item = &Int>) -> f64 {
     let (mut top, mut sum) = (0i64, 0f64);
     for c in v {
         if c.is_zero() {
@@ -142,7 +142,7 @@ thread_local! {
 }
 
 /// The i-th of them.
-fn prime(i: usize) -> u64 {
+pub(crate) fn prime(i: usize) -> u64 {
     PRIMES.with_borrow_mut(|all| {
         while all.len() <= i {
             // (2**31 - 1 divides more numbers than others do)
@@ -156,13 +156,13 @@ fn prime(i: usize) -> u64 {
     })
 }
 
-fn invert(a: u64, p: u64) -> u64 {
+pub(crate) fn invert(a: u64, p: u64) -> u64 {
     crate::divide::invert(a, p).expect("a prime")
 }
 
 /// `r += c*b` for sums below `p**2`.
 #[inline]
-fn add_row(r: &mut [u64], c: u64, b: &[u64], square: u64) {
+pub(crate) fn add_row(r: &mut [u64], c: u64, b: &[u64], square: u64) {
     for (o, &b) in r.iter_mut().zip(b) {
         let v = *o + c * b;
         *o = if v >= square { v - square } else { v };
@@ -171,7 +171,7 @@ fn add_row(r: &mut [u64], c: u64, b: &[u64], square: u64) {
 
 /// How an elimination went: the column of each pivot and the row it was
 /// found in, or the row first where the rows are taken one by one.
-type Steps = Vec<(usize, usize)>;
+pub(crate) type Steps = Vec<(usize, usize)>;
 
 /// Gauss' algorithm modulo p, with the first row that is not 0 as the next
 /// pivot row: the steps and the product of the pivots. With `reduced` the
@@ -298,7 +298,7 @@ impl Crt {
 ///
 /// A prime that divides a number which is not 0 may find a pivot later than
 /// the integers do, never earlier: such primes are left out.
-fn lifted(bits: f64, f: impl Fn(u64) -> (Steps, Vec<u64>)) -> (Steps, Vec<Int>) {
+pub(crate) fn lifted(bits: f64, f: impl Fn(u64) -> (Steps, Vec<u64>)) -> (Steps, Vec<Int>) {
     // (each has more than 30.99 bits)
     let count = ((bits + 1.0) / 30.99).ceil() as usize;
     let mut steps: Option<Steps> = None;

@@ -2117,7 +2117,7 @@ fn continued_fraction_periodic(p: Int, q: Int, d: Int, s: Int) -> Obj {
         q = &q * &q;
     }
     let mut terms: Vec<Obj> = Vec::new();
-    let mut seen: std::collections::HashMap<(Int, Int), usize> = Default::default();
+    let mut seen: rsympy_num::HashMap<(Int, Int), usize> = Default::default();
     loop {
         if let Some(i) = seen.get(&(p.clone(), q.clone())) {
             let period = terms.split_off(*i);

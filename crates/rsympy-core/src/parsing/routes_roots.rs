@@ -87,7 +87,7 @@ pub(super) fn real_obj(r: &RealInterval) -> Obj {
 }
 
 pub(super) fn complex_obj(c: &ComplexInterval) -> Obj {
-    let r = &c.r;
+    let r = &c.r.with_edges(&c.f1, &c.f2);
     let critical = |v: &Vec<iso::Critical>| {
         let item = |(ends, indices, h): &iso::Critical| {
             let indices = indices.iter().map(|(i, k)| (int(*i as i64), int(*k)));
@@ -255,6 +255,8 @@ fn new_complex(v: &[Obj], conj: bool) -> ComplexInterval {
         n: 1,
         a: pair_of(a),
         b: pair_of(b),
+        edges: true,
+        origin: None,
         i: four(i, critical),
         q: four(q, names),
         f1: four(s1, |f| dense_of(&Dom::QQ, f)),
@@ -351,7 +353,12 @@ fn interval_attribute(o: &Obj, name: &str) -> Option<Obj> {
     })
 }
 
-fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+/// A method of an interval object, whose attributes show its edges.
+fn interval_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    iso::keeping_edges(|| interval_method_of(o, name, args))
+}
+
+fn interval_method_of(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(i) = interval_of(o) else {
         return Err(args);
     };

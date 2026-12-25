@@ -5,8 +5,8 @@
 //! Both classes are thin layers over matrices, `Poly` and expressions, so
 //! the port calls those the way SymPy does.
 
+use rsympy_num::HashSet;
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use super::areas::Area;
@@ -231,7 +231,7 @@ fn up_to(variables: &[Expr], max: i64, min: Option<&Obj>) -> Vec<Expr> {
     v.push(s::one());
     let n = usize::try_from(max).expect("not negative");
     let ones = usize::try_from(max - min).expect("min <= max");
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut found = vec![];
     let mut add = |pick: &[usize]| {
         let item: Vec<Expr> = pick.iter().map(|&i| v[i].clone()).collect();

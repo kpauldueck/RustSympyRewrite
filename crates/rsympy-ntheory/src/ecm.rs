@@ -40,7 +40,7 @@ impl Residues for Big<'_> {
 
 /// An odd modulus below `2**126`: the residue `a` is kept as
 /// `a*2**128 mod m` (Montgomery's form).
-struct Small {
+pub(crate) struct Small {
     m: u128,
     /// `-1/m mod 2**64`.
     inverse: u64,
@@ -53,7 +53,7 @@ fn low(a: u128) -> u64 {
 }
 
 impl Small {
-    fn new(m: &Int) -> Option<Small> {
+    pub(crate) fn new(m: &Int) -> Option<Small> {
         if m.is_even() || m.bit_length() > 126 || !m.is_positive() {
             return None;
         }
@@ -65,6 +65,65 @@ impl Small {
         }
         let (inverse, square) = (inverse.wrapping_neg(), to_u128(&square));
         Some(Small { m, inverse, square })
+    }
+
+    /// The first divisor above 1 that `pollard_rho` meets from `v` with the
+    /// polynomial `x**2 + a`, within so many steps.
+    pub(crate) fn rho(&self, v: &Int, a: &Int, mut steps: Option<Int>) -> Option<Int> {
+        /// The steps whose differences are looked at together.
+        const TOGETHER: i64 = 128;
+        let n = from_u128(self.m);
+        let a = self.read(a);
+        let next = |x: &u128| self.add(&self.mul(x, x), &a);
+        let divisor = |x: &u128| from_u128(*x).gcd(&n);
+        let start = self.read(v);
+        // (the factor `2**128` of the residues changes no divisor)
+        let (mut u, mut v) = (start, start);
+        loop {
+            let now = match &steps {
+                None => TOGETHER,
+                Some(left) => left.as_i64().map_or(TOGETHER, |l| l.min(TOGETHER)),
+            };
+            if now <= 0 {
+                return None;
+            }
+            steps = steps.map(|left| left - now);
+            let before = (u, v);
+            let mut product = self.read(&Int::ONE);
+            for _ in 0..now {
+                u = next(&u);
+                v = next(&next(&v));
+                product = self.mul(&product, &self.sub(&u, &v));
+            }
+            if divisor(&product).is_one() {
+                continue;
+            }
+            // one of these: which is seen one by one
+            (u, v) = before;
+            for _ in 0..now {
+                u = next(&u);
+                v = next(&next(&v));
+                let g = divisor(&self.sub(&u, &v));
+                if !g.is_one() {
+                    return Some(g);
+                }
+            }
+        }
+    }
+
+    /// `a**e` for all `e` in turn, modulo `m`.
+    pub(crate) fn pows(&self, a: &Int, exponents: impl Iterator<Item = u64>) -> Int {
+        let mut a = self.read(a);
+        for e in exponents {
+            let base = a;
+            for bit in (0..e.max(1).ilog2()).rev() {
+                a = self.mul(&a, &a);
+                if e >> bit & 1 == 1 {
+                    a = self.mul(&a, &base);
+                }
+            }
+        }
+        self.write(&a)
     }
 }
 
@@ -317,4 +376,48 @@ pub fn ecm_one_factor(
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One round of `pollard_rho`, and its first divisor above 1.
+    fn rho(n: &Int, v: &Int, a: &Int, steps: i64) -> Option<Int> {
+        let next = |x: &Int| md(&(&(x * x) + a), n);
+        let (mut u, mut v) = (v.clone(), v.clone());
+        for _ in 0..steps {
+            u = next(&u);
+            v = next(&next(&v));
+            let g = (&u - &v).gcd(n);
+            if !g.is_one() {
+                return Some(g);
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn same_steps_as_with_int() {
+        for i in 0..400 {
+            // (odd, with small and large factors)
+            let n = &(&Int::from(2 * i + 5) * &Int::from(1_000_003 + 2 * (i % 7)))
+                * &Int::from(if i % 3 == 0 { 1i64 } else { 4_294_967_291 });
+            let small = Small::new(&n).expect("odd and small");
+            let (v, a) = (Int::from(i % 11), Int::from(1 + i % 5));
+            for steps in [1, 100, 128, 700] {
+                let own = small.rho(&v, &a, Some(Int::from(steps)));
+                assert_eq!(own, rho(&n, &v, &a, steps), "{n} {steps}");
+            }
+            let powers = [2, 9, 625, 1];
+            let mut slow = Int::from(i + 2);
+            for e in powers {
+                slow = slow.pow_mod(&Int::from(e), &n).expect("n > 0");
+            }
+            assert_eq!(
+                small.pows(&Int::from(i + 2), powers.map(|e| e as u64).into_iter()),
+                slow
+            );
+        }
+    }
 }
