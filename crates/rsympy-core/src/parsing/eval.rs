@@ -2652,7 +2652,7 @@ pub(super) fn call_class_method(
 }
 
 /// `S.<name>`.
-fn singleton(name: &str) -> Obj {
+pub(super) fn singleton(name: &str) -> Obj {
     if let Some(made) = super::pyrun::singleton(name) {
         return made;
     }

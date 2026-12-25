@@ -159,9 +159,38 @@ pub(super) fn call(f: &NsEntry, args: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
     }))
 }
 
-/// `o.name` for a plain expression, where the core knows it.
+/// The numbers and sets that `S` has.
+const SINGLETONS: [&str; 18] = [
+    "Complexes",
+    "ComplexInfinity",
+    "EmptySet",
+    "Exp1",
+    "Half",
+    "ImaginaryUnit",
+    "Infinity",
+    "Integers",
+    "NaN",
+    "Naturals",
+    "Naturals0",
+    "NegativeInfinity",
+    "NegativeOne",
+    "One",
+    "Pi",
+    "Rationals",
+    "Reals",
+    "Zero",
+];
+
+/// `o.name` for a plain expression or `S`, where the core knows it.
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
-    let Obj::Expr(e) = o else { return None };
+    let e = match o {
+        Obj::Expr(e) => e,
+        // `S.One`
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" && SINGLETONS.contains(&name) => {
+            return Some(eval::singleton(name));
+        }
+        _ => return None,
+    };
     if !plain(e) {
         return None;
     }
