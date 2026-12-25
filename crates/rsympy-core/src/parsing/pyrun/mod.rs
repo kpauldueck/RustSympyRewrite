@@ -3171,7 +3171,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
     reraise(error)
 }
 
-fn is_exception(class: &Obj) -> bool {
+pub(in crate::parsing) fn is_exception(class: &Obj) -> bool {
     match class {
         Obj::Entry(e) => {
             matches!(e.target, "builtins.Exception" | "builtins.BaseException")
