@@ -980,7 +980,14 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             };
             return Obj::set(v);
         }
-        not_ported("operators on two dicts or sets");
+        if let (Kind::BitOr, Obj::Dict(x), Obj::Dict(y)) = (op, a, b) {
+            let mut all = x.borrow().clone();
+            for (k, v) in y.borrow().iter() {
+                all.put(k.clone(), v.clone());
+            }
+            return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(all)));
+        }
+        unsupported(op, a, b);
     }
     for o in [a, b] {
         match o {
@@ -2391,6 +2398,20 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
+/// Where a slice with step 1 begins.
+pub(super) fn slice_start(s: &(Obj, Obj, Obj), len: usize) -> usize {
+    match index(&s.0) {
+        None => 0,
+        Some(i) => {
+            let n = Int::from(len as i64);
+            let i = if i.is_negative() { &i + &n } else { i };
+            i.as_i64()
+                .unwrap_or(if i.is_negative() { 0 } else { i64::MAX })
+                .clamp(0, len as i64) as usize
+        }
+    }
+}
+
 pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {

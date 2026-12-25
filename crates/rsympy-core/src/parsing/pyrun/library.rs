@@ -100,15 +100,90 @@ def partial(func, *args, **keywords):
 def lru_cache(maxsize=128, typed=False):
     def decorating_function(user_function):
         known = {}
-        def wrapper(*args, **kwds):
+        hits = misses = 0
+        most = 128 if callable(maxsize) else maxsize
+        if most is not None and most < 0:
+            most = 0
+
+        def key_of(args, kwds):
             key = (args, tuple(kwds.items()))
-            if key not in known:
-                known[key] = user_function(*args, **kwds)
-            return known[key]
+            if typed:
+                key += (tuple([type(a) for a in args]), tuple([type(a) for a in kwds.values()]))
+            return key
+
+        def wrapper(*args, **kwds):
+            nonlocal hits, misses
+            key = key_of(args, kwds)
+            if key in known:
+                hits += 1
+                if most is not None:
+                    known[key] = known.pop(key)
+                return known[key]
+            misses += 1
+            value = user_function(*args, **kwds)
+            if most != 0:
+                if most is not None and len(known) >= most and key not in known:
+                    del known[next(iter(known))]
+                known[key] = value
+            return value
+
+        def cache_info():
+            from collections import namedtuple
+            info = namedtuple('CacheInfo', ['hits', 'misses', 'maxsize', 'currsize'])
+            return info(hits, misses, most, len(known))
+
+        def cache_clear():
+            nonlocal hits, misses
+            known.clear()
+            hits = misses = 0
+
+        update_wrapper(wrapper, user_function)
+        wrapper.cache_info = cache_info
+        wrapper.cache_clear = cache_clear
+        wrapper.cache_parameters = lambda: {'maxsize': most, 'typed': typed}
         return wrapper
     if callable(maxsize):
         return decorating_function(maxsize)
     return decorating_function
+
+def _known(user_function):
+    known = {}
+    def wrapper(*args, **kwds):
+        key = (args, tuple(kwds.items()))
+        if key not in known:
+            known[key] = user_function(*args, **kwds)
+        return known[key]
+    return wrapper
+
+def singledispatch(func):
+    registry = {object: func}
+
+    def dispatch(cls):
+        found = [c for c in registry if issubclass(cls, c)]
+        for c in found:
+            if all(issubclass(c, d) for d in found):
+                return registry[c]
+        raise RuntimeError('Ambiguous dispatch')
+
+    def register(cls, func=None):
+        if func is None:
+            if isinstance(cls, type):
+                return lambda f: register(cls, f)
+            func = cls
+            cls = next(iter(func.__annotations__.values()))
+        registry[cls] = func
+        return func
+
+    def wrapper(*args, **kw):
+        if not args:
+            raise TypeError(func.__name__ + ' requires at least 1 positional argument')
+        return dispatch(type(args[0]))(*args, **kw)
+
+    update_wrapper(wrapper, func)
+    wrapper.register = register
+    wrapper.dispatch = dispatch
+    wrapper.registry = registry
+    return wrapper
 
 def cache(user_function):
     return lru_cache(maxsize=None)(user_function)
@@ -119,7 +194,7 @@ def wraps(wrapped):
     return decorator
 
 def cacheit(func):
-    cfunc = lru_cache(1000, typed=True)(func)
+    cfunc = _known(func)
 
     @wraps(func)
     def wrapper(*args, **kwargs):
@@ -335,7 +410,7 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
             return dict(zip(names, self))
 
         def _replace(self, **kwds):
-            return Named(*[kwds.pop(n, x) for n, x in zip(names, self)])
+            return self.__class__(*[kwds.pop(n, x) for n, x in zip(names, self)])
 
         @classmethod
         def _make(cls, iterable):
@@ -624,7 +699,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(eval::call(&f, args.pos, args.kw));
     }
     Ok(match target {
-        "functools.partial" | "functools.lru_cache" | "functools.cache" | "functools.wraps" => {
+        "functools.partial"
+        | "functools.singledispatch"
+        | "functools.lru_cache"
+        | "functools.cache"
+        | "functools.wraps" => {
             let f = glue::defined(FUNCTOOLS, &target["functools.".len()..]);
             eval::call(&f, args.pos, args.kw)
         }

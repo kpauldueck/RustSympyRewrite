@@ -251,6 +251,10 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             });
         }
     }
+    let target = |b: &Obj, t: &str| matches!(b, Obj::Entry(e) if e.target == t);
+    bases.retain(|b| !target(b, "typing.Protocol"));
+    let of_fields = bases.iter().any(|b| target(b, "typing.NamedTuple"));
+    bases.retain(|b| !target(b, "typing.NamedTuple"));
     for b in &bases {
         match b {
             Obj::Run(p) if p.class().is_some() => {
@@ -269,6 +273,10 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         scope.set("__parameters__", v);
     }
     let mut attributes = scope.names.borrow().list.clone();
+    if of_fields {
+        let name = node.get("name").str().expect("a name");
+        bases.push(named_fields(name, &mut attributes));
+    }
     if let Some(text) = super::docstring(&node.children("body"))
         && !attributes.iter().any(|(k, _)| k == "__doc__")
     {
@@ -350,6 +358,29 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         _ => not_ported("a class with keywords that no base takes"),
     }
     class
+}
+
+/// The base of `class A(NamedTuple)`, which has the annotated names as its
+/// fields.
+fn named_fields(name: &str, attributes: &mut Vec<(String, Obj)>) -> Obj {
+    let names = match attributes.iter().find(|(k, _)| k == "__annotations__") {
+        Some((_, v)) => dispatch::iterate(v),
+        None => vec![],
+    };
+    let mut defaults = Vec::new();
+    for n in &names {
+        let Obj::Str(n) = n else { continue };
+        if let Some(i) = attributes.iter().position(|(k, _)| **k == **n) {
+            defaults.push(attributes.remove(i).1);
+        }
+    }
+    let make = library::python_object("collections.namedtuple").expect("it is written in Python");
+    let given = vec![Obj::str(name), Obj::list(names)];
+    eval::call(
+        &make,
+        given,
+        vec![("defaults".to_string(), Obj::list(defaults))],
+    )
 }
 
 /// Makes the values in the body of an `Enum` its members.
@@ -777,6 +808,28 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if let Some(base) = protocol::base_class(class) {
         return base.lookup(name).is_some();
     }
+    if super::is_exception(class) && !name.starts_with("__") {
+        let plain = [
+            "ValueError",
+            "TypeError",
+            "RuntimeError",
+            "ArithmeticError",
+            "ZeroDivisionError",
+            "NotImplementedError",
+            "LookupError",
+            "IndexError",
+            "KeyError",
+            "AssertionError",
+            "Exception",
+            "BaseException",
+        ];
+        if plain
+            .iter()
+            .any(|n| e.target.strip_prefix("builtins.") == Some(n))
+        {
+            return matches!(name, "args" | "with_traceback" | "add_note");
+        }
+    }
     if e.target == predicates::RELATION {
         return predicates::RELATION_ADDS.contains(&name)
             || outside_has(&dispatch::object(predicates::PREDICATE, true), name);
@@ -1053,6 +1106,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ if name == "__doc__" && !is_property => c.own(name).unwrap_or(Obj::None),
             Found::Own(v) => bound(v, o, &class),
             Found::Outside(b) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
+            Found::Outside(b) if name == "args" && super::is_exception(&b) => match o {
+                Obj::Inst(i) => i.base(),
+                _ => unreachable!("an exception is an instance"),
+            },
             Found::Outside(_) if name == "__class__" => class,
             Found::Outside(b) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) => {
                 match base.lookup(name) {
@@ -1212,6 +1269,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         }),
         Obj::Lambda(f) => Some(match name {
             "__name__" | "__qualname__" => f.attribute(name).unwrap_or_else(|| Obj::str(&f.name)),
+            "__annotations__" => f.annotations(),
             "__defaults__" => match f.defaults.borrow().as_slice() {
                 [] => Obj::None,
                 all => Obj::tuple(all.to_vec()),
@@ -1389,6 +1447,30 @@ pub(in crate::parsing) fn delete_attribute(o: &Obj, name: &str) {
     }
 }
 
+/// Why an object with `__slots__` only can't have this attribute.
+fn refuses(c: &Rc<PyClass>, name: &str) -> Option<String> {
+    let line = mro(c);
+    for b in &line {
+        let slots = match b {
+            Obj::Run(p) => p.class()?.own("__slots__")?,
+            Obj::Entry(e) if e.target == "builtins.object" => continue,
+            _ => return None,
+        };
+        let names = match slots {
+            Obj::Str(s) => vec![Obj::Str(s)],
+            v => dispatch::iterate(&v),
+        };
+        let has = |n: &str| (names.iter()).any(|x| matches!(x, Obj::Str(s) if &**s == n));
+        if has(name) || has("__dict__") {
+            return None;
+        }
+    }
+    Some(format!(
+        "'{}' object has no attribute '{name}' and no __dict__ for setting new attributes",
+        c.name
+    ))
+}
+
 /// `object.__setattr__(o, name, v)`.
 pub(super) fn set_plain(o: &Obj, name: &str, v: Obj) {
     let c = class_of(o).expect("an object of Python code's class");
@@ -1441,6 +1523,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
                 ));
+            }
+            if let Some(message) = refuses(&c, name) {
+                raise(ErrorKind::AttributeError, message);
             }
             // (what `args` gives)
             if name == "_args" && c.is_basic() && matches!(v, Obj::Tuple(_)) {
@@ -1633,10 +1718,14 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         PyObj::Bound(g, me) => match g {
             // object.__init__ and the like
             Obj::Method(m) => match (&m.0, m.1.as_str()) {
+                (class, "__init__") if super::is_exception(class) => {
+                    if let Obj::Inst(i) = me {
+                        i.set_base(Obj::tuple(args.pos));
+                    }
+                    Obj::None
+                }
                 (Obj::Entry(e), "__init__")
-                    if e.target == "builtins.object"
-                        || super::is_exception(&m.0)
-                        || eval::basic_class(e).is_some() =>
+                    if e.target == "builtins.object" || eval::basic_class(e).is_some() =>
                 {
                     Obj::None
                 }
@@ -1946,6 +2035,16 @@ pub(in crate::parsing) fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option
             v
         }
         Found::Outside(b) if let Some(v) = derived::special(o, &b, name, &args) => v?,
+        // BaseException.__repr__
+        Found::Outside(b) if name == "__repr__" && super::is_exception(&b) => {
+            let shown = match eval::getattr(o, "args") {
+                Obj::Tuple(t) => (t.iter())
+                    .map(|v| super::methods::text(v, "repr"))
+                    .collect(),
+                _ => vec![],
+            };
+            Obj::str(&format!("{}({})", c.name, shown.join(", ")))
+        }
         Found::Outside(b) => not_ported(format!(
             "{}.{name} for an object of a class derived from it",
             type_name_of_class(&b)

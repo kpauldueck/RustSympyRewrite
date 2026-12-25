@@ -140,6 +140,8 @@ pub struct PyIter {
     skips: Option<Rc<Cell<bool>>>,
     /// Of a generator function: runs it on.
     resume: Option<Rc<dyn Fn(Resume) -> Option<Obj>>>,
+    /// What the generator function returned at its end.
+    returned: Rc<RefCell<Obj>>,
     /// Not a generator, but an iterator of Python's own, such as `iter([1])`.
     pub(crate) builtin: bool,
 }
@@ -148,6 +150,8 @@ pub struct PyIter {
 pub(crate) enum Resume {
     Send(Obj),
     Throw(crate::error::SympyError),
+    /// `it.close()`
+    Close,
 }
 
 impl PyIter {
@@ -157,16 +161,22 @@ impl PyIter {
             numbered: None,
             skips: None,
             resume: None,
+            returned: Rc::new(RefCell::new(Obj::None)),
             builtin: false,
         }
     }
 
-    /// A generator with `send` and `throw`.
-    pub(crate) fn resumed(resume: impl Fn(Resume) -> Option<Obj> + 'static) -> PyIter {
+    /// A generator with `send` and `throw`, which leaves what its function
+    /// returns in `returned`.
+    pub(crate) fn resumed(
+        resume: impl Fn(Resume) -> Option<Obj> + 'static,
+        returned: Rc<RefCell<Obj>>,
+    ) -> PyIter {
         let resume = Rc::new(resume);
         let next = resume.clone();
         PyIter {
             resume: Some(resume),
+            returned,
             ..PyIter::new(std::iter::from_fn(move || next(Resume::Send(Obj::None))))
         }
     }
@@ -174,6 +184,11 @@ impl PyIter {
     /// `it.send(v)` and `it.throw(e)`; `None` without such a method.
     pub(crate) fn resume(&self, how: Resume) -> Option<Option<Obj>> {
         self.resume.as_ref().map(|f| f(how))
+    }
+
+    /// The value of `yield from it` once `it` has ended.
+    pub(crate) fn returned(&self) -> Obj {
+        self.returned.borrow().clone()
     }
 
     /// `iter([1, 2])`, `map(...)`, `zip(...)` and the others.

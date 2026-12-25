@@ -42,9 +42,11 @@ enum At {
     For(N, Items),
     While(N),
     /// `yield from`
-    From(Items),
+    From(Rc<PyIter>),
     /// `target = yield ...`
     Assign(N),
+    /// `return (yield ...)`
+    Return,
     Try(N),
     /// The body of an `except`, with the error that was handled before and
     /// the name of this one.
@@ -61,6 +63,7 @@ struct Steps {
     stack: Vec<At>,
     /// Whether a statement has a `yield`, by its address.
     known: HashMap<usize, bool>,
+    returned: Rc<RefCell<Obj>>,
     /// The function, whose body the addresses belong to.
     _function: Rc<Function>,
 }
@@ -69,10 +72,12 @@ const HANDLED: &str = super::HANDLED;
 
 /// A call of the generator function `f`, whose arguments `scope` has.
 pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
+    let returned = Rc::new(RefCell::new(Obj::None));
     let steps = Rc::new(RefCell::new(Steps {
         code: Code(scope),
         stack: vec![At::Block(body.to_vec(), 0)],
         known: HashMap::new(),
+        returned: returned.clone(),
         _function: f.clone(),
     }));
     let resume = move |how| {
@@ -81,7 +86,7 @@ pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
         };
         steps.resume(how)
     };
-    Obj::Iter(Rc::new(PyIter::resumed(resume)))
+    Obj::Iter(Rc::new(PyIter::resumed(resume, returned)))
 }
 
 impl Steps {
@@ -95,11 +100,22 @@ impl Steps {
                 Signal::Go
             }
             Resume::Throw(e) => Signal::Raise(e),
+            Resume::Close => {
+                // (one that has not begun has nothing to leave)
+                if let [At::Block(_, 0)] = self.stack.as_slice() {
+                    self.stack.clear();
+                }
+                Signal::Raise(super::generator_exit())
+            }
         };
         loop {
             let Some(top) = self.stack.pop() else {
                 return match signal {
                     Signal::Raise(e) => reraise(e),
+                    Signal::Flow(Flow::Return(v)) => {
+                        *self.returned.borrow_mut() = v;
+                        None
+                    }
                     _ => None,
                 };
             };
@@ -160,14 +176,55 @@ impl Steps {
                 Signal::Go
             }
             (At::For(..) | At::While(_), Signal::Flow(Flow::Break)) => Signal::Go,
-            (At::From(mut items), Signal::Go) => match catch(|| items.next()) {
-                Ok(Some(x)) => {
-                    self.stack.push(At::From(items));
-                    return Err(x);
+            // (nothing catches this one)
+            (_, Signal::Raise(e)) if e.kind == ErrorKind::NotPortedYet => {
+                self.stack.clear();
+                Signal::Raise(e)
+            }
+            (At::From(it), signal @ (Signal::Go | Signal::Raise(_))) => {
+                // (what is sent or thrown goes to the generator behind it)
+                let next = match signal {
+                    Signal::Raise(e) if e.kind == super::GENERATOR_EXIT => {
+                        if let Err(e) = catch(|| it.resume(Resume::Close))
+                            && e.kind != super::GENERATOR_EXIT
+                        {
+                            return Ok(Signal::Raise(e));
+                        }
+                        Err(e)
+                    }
+                    Signal::Raise(e) => {
+                        let mut error = Some(e);
+                        let thrown =
+                            catch(|| it.resume(Resume::Throw(error.clone().expect("not taken"))));
+                        match thrown {
+                            Ok(Some(next)) => Ok(next),
+                            Ok(None) => Err(error.take().expect("not taken")),
+                            Err(e) => Err(e),
+                        }
+                    }
+                    _ => {
+                        let v = std::mem::replace(sent, Obj::None);
+                        catch(|| match v {
+                            Obj::None => it.next(),
+                            v => it.resume(Resume::Send(v)).unwrap_or_else(|| it.next()),
+                        })
+                    }
+                };
+                match next {
+                    Ok(Some(x)) => {
+                        self.stack.push(At::From(it));
+                        return Err(x);
+                    }
+                    Ok(None) => {
+                        *sent = it.returned();
+                        Signal::Go
+                    }
+                    Err(e) => Signal::Raise(e),
                 }
-                Ok(None) => Signal::Go,
-                Err(e) => Signal::Raise(e),
-            },
+            }
+            (At::Return, Signal::Go) => {
+                Signal::Flow(Flow::Return(std::mem::replace(sent, Obj::None)))
+            }
             (At::Assign(n), Signal::Go) => {
                 let v = std::mem::replace(sent, Obj::None);
                 let set = catch(|| {
@@ -177,11 +234,6 @@ impl Steps {
                     Flow::Next
                 });
                 Signal::of(set)
-            }
-            // (nothing catches this one)
-            (_, Signal::Raise(e)) if e.kind == ErrorKind::NotPortedYet => {
-                self.stack.clear();
-                Signal::Raise(e)
             }
             (At::Try(n), Signal::Go) => {
                 self.stack.push(At::Else(n.clone()));
@@ -285,20 +337,27 @@ impl Steps {
     fn begin(&mut self, n: &N) -> Option<Obj> {
         let node = n.borrow();
         match node.kind {
-            Kind::ExprStmt | Kind::Assign => {
+            Kind::ExprStmt | Kind::Assign | Kind::Return => {
                 let value = node.child("value");
                 let value = value.borrow();
+                let after = match node.kind {
+                    Kind::Assign => Some(At::Assign(n.clone())),
+                    Kind::Return => Some(At::Return),
+                    _ => None,
+                };
                 match value.kind {
                     Kind::Yield => {
                         let v = value.get("value").node().map(|v| self.plain(v));
-                        if node.kind == Kind::Assign {
-                            self.stack.push(At::Assign(n.clone()));
-                        }
+                        self.stack.extend(after);
                         return Some(v.unwrap_or(Obj::None));
                     }
-                    Kind::YieldFrom if node.kind == Kind::ExprStmt => {
-                        let v = self.plain(&value.child("value"));
-                        self.stack.push(At::From(items(&v)));
+                    Kind::YieldFrom => {
+                        let it = match self.plain(&value.child("value")) {
+                            Obj::Iter(it) => it,
+                            v => Rc::new(PyIter::new(items(&v))),
+                        };
+                        self.stack.extend(after);
+                        self.stack.push(At::From(it));
                     }
                     _ => inside(),
                 }

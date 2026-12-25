@@ -597,6 +597,8 @@ pub struct Function {
     /// The source that [`function`] was given.
     pub source: Option<String>,
     pub origin: Origin,
+    /// What stands behind the `:` of the parameters and the `->`.
+    annotations: Vec<(String, N)>,
     /// What works it out on numpy's numbers, if that can.
     numeric: OnceCell<Option<Rc<numeric::Function>>>,
     /// `f.name = value`.
@@ -629,7 +631,6 @@ impl Function {
         }
     }
 
-    /// `functools.update_wrapper(f, wrapped)`.
     /// `f.__qualname__` for a function of a module or a class.
     fn qualified_name(&self) -> String {
         let class = self.outer.class.borrow();
@@ -639,6 +640,20 @@ impl Function {
         }
     }
 
+    /// `f.__annotations__`.
+    fn annotations(&self) -> Obj {
+        const NAME: &str = "__annotations__";
+        self.attribute(NAME).unwrap_or_else(|| {
+            let mut code = Code(self.outer.clone());
+            let all = self.annotations.iter();
+            let all = all.map(|(k, n)| (Obj::str(k), code.annotation(n)));
+            let all = Obj::dict(all.collect());
+            self.set_attribute(NAME, all.clone());
+            all
+        })
+    }
+
+    /// `functools.update_wrapper(f, wrapped)`.
     pub(super) fn wrap(&self, wrapped: &Obj) {
         if let Obj::Lambda(of) = wrapped {
             let kept = of.attributes.borrow().clone();
@@ -1141,6 +1156,19 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         keyword: all("kwonlyargs"),
         kwarg: args.get("kwarg").node().map(arg),
     };
+    let parameters = ["posonlyargs", "args"].map(|f| args.children(f)).concat();
+    let parameters = parameters.iter().chain(args.get("vararg").node());
+    let keyword = args.children("kwonlyargs");
+    let mut annotations: Vec<(String, N)> = parameters
+        .chain(&keyword)
+        .chain(args.get("kwarg").node())
+        .filter_map(|a| Some((arg(a), a.borrow().get("annotation").node()?.clone())))
+        .collect();
+    if node.kind != Kind::Lambda
+        && let Some(n) = node.get("returns").node()
+    {
+        annotations.push(("return".to_string(), n.clone()));
+    }
     let mut found = Found::default();
     let (name, body) = if node.kind == Kind::Lambda {
         let body = node.child("body");
@@ -1168,6 +1196,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         keyword_defaults: RefCell::default(),
         source,
         origin: Origin::Python,
+        annotations,
         numeric: OnceCell::new(),
         attributes: RefCell::default(),
     })
@@ -1979,14 +2008,7 @@ impl Code {
     /// `name: annotation` in a class body.
     fn annotate(&mut self, name: &str, annotation: &N) {
         const ALL: &str = "__annotations__";
-        let v = match catch(|| self.eval(annotation)) {
-            Ok(v) => v,
-            // (`List[int]`, say: an object that nothing can be done with)
-            Err(e) if e.kind == ErrorKind::NotPortedYet => {
-                super::dispatch::object("typing.an annotation", false)
-            }
-            Err(e) => reraise(e),
-        };
+        let v = self.annotation(annotation);
         let all = self.0.set_here(ALL).unwrap_or_else(|| {
             let all = Obj::dict(vec![]);
             self.assign_name(ALL, all.clone());
@@ -1994,6 +2016,17 @@ impl Code {
         });
         if let Obj::Dict(d) = all {
             d.borrow_mut().put(Obj::str(name), v);
+        }
+    }
+
+    fn annotation(&mut self, annotation: &N) -> Obj {
+        match catch(|| self.eval(annotation)) {
+            Ok(v) => v,
+            // (`List[int]`, say: an object that nothing can be done with)
+            Err(e) if e.kind == ErrorKind::NotPortedYet => {
+                super::dispatch::object("typing.an annotation", false)
+            }
+            Err(e) => reraise(e),
         }
     }
 
@@ -2499,6 +2532,10 @@ impl Code {
                 old.clone()
             }
             (Obj::Set(_), _) => eval::binop(op, &old, &v),
+            (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
+                dispatch::method(&old, "update", vec![v], vec![]);
+                old.clone()
+            }
             (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
@@ -2902,6 +2939,20 @@ pub(crate) fn is_exception_object(i: &Instance) -> bool {
     kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())
 }
 
+const GENERATOR_EXIT: ErrorKind = ErrorKind::OfPython("GeneratorExit");
+
+/// What `it.close()` raises where the generator stands.
+fn generator_exit() -> SympyError {
+    let object = Instance::new("builtins.GeneratorExit", Obj::tuple(vec![]), vec![]);
+    note_raised(&object);
+    let error = SympyError {
+        kind: GENERATOR_EXIT,
+        message: String::new(),
+    };
+    RAISED.set(Some((error.clone(), object)));
+    error
+}
+
 fn raise_object(i: &Rc<Instance>) -> ! {
     note_raised(i);
     let message = match i.args().first() {
@@ -2912,6 +2963,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
     let kind = match &class {
         c if let Some(kind) = exception_class(c) => kind,
         c if is_catch_all(c) => ErrorKind::OfPython("Exception"),
+        Obj::Entry(e) if e.target == "builtins.GeneratorExit" => GENERATOR_EXIT,
         Obj::Run(p) if let Some(c) = p.class() => {
             if !is_exception(&class) {
                 type_error("exceptions must derive from BaseException");
@@ -3016,7 +3068,11 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     }
     if let ErrorKind::OfPython(_) = e.kind {
         let class_of_it = raised(e).expect("it is kept").class();
-        return is_catch_all(class) || derives_from(&class_of_it, class);
+        let all = match class {
+            Obj::Entry(c) if e.kind == GENERATOR_EXIT => c.target == "builtins.BaseException",
+            _ => is_catch_all(class),
+        };
+        return all || derives_from(&class_of_it, class);
     }
     is_caught_kind(e.kind, class)
 }

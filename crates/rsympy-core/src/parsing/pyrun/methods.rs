@@ -222,6 +222,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             dispatch::method(o, "__reversed__", vec![], vec![])
         }
+        ("round", [o, digits @ ..])
+            if plain
+                && digits.len() < 2
+                && let Some(c) = classes::class_of(o)
+                && classes::own_attribute(&c, "__round__").is_some() =>
+        {
+            dispatch::method(o, "__round__", digits.to_vec(), vec![])
+        }
         ("ascii", [o]) if plain => {
             let mut out = String::new();
             for c in text(o, "repr").chars() {
@@ -399,7 +407,20 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let base = eval::index(base).and_then(|b| b.as_i64());
             match base.and_then(|b| in_base(t, b)) {
                 Some(i) => Obj::Int(i),
-                None => raise(ErrorKind::ValueError, "invalid literal for int() with base"),
+                None => {
+                    let base = base.unwrap_or_default();
+                    if base < 0 || base == 1 || base > 36 {
+                        raise(
+                            ErrorKind::ValueError,
+                            "int() base must be >= 2 and <= 36, or 0",
+                        );
+                    }
+                    let shown = text(&args.pos[0], "repr");
+                    raise(
+                        ErrorKind::ValueError,
+                        format!("invalid literal for int() with base {base}: {shown}"),
+                    )
+                }
             }
         }
         ("next", [Obj::Iter(it), default]) if plain => it.next().unwrap_or(default.clone()),
@@ -555,7 +576,13 @@ fn sequence_text(o: &Obj) -> Option<Obj> {
 fn int_of_text(text: &str) -> Obj {
     let t = text.trim();
     let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-    if !text.is_ascii() || digits.contains('_') {
+    // (an underscore between two digits means nothing)
+    let parts: Vec<&str> = digits.split('_').collect();
+    let number = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    if parts.len() > 1 && parts.iter().all(number) {
+        return int_of_text(&t.replace('_', ""));
+    }
+    if !text.is_ascii() {
         not_ported("int() of this str");
     }
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -572,11 +599,23 @@ fn int_of_text(text: &str) -> Obj {
 
 /// `int(text, base)` for 2 to 36.
 fn in_base(text: &str, base: i64) -> Option<Int> {
-    let base = u32::try_from(base).ok().filter(|b| (2..=36).contains(b))?;
+    let base = u32::try_from(base).ok()?;
     let t = text.trim().to_ascii_lowercase();
     let (negative, t) = match t.strip_prefix('-') {
         Some(t) => (true, t),
         None => (false, t.strip_prefix('+').unwrap_or(&t)),
+    };
+    // (`int(text, 0)`: as in Python code)
+    let base = match base {
+        0 => match t.get(..2) {
+            Some("0b") => 2,
+            Some("0o") => 8,
+            Some("0x") => 16,
+            _ if t.starts_with('0') && t.chars().any(|c| !matches!(c, '0' | '_')) => return None,
+            _ => 10,
+        },
+        2..=36 => base,
+        _ => return None,
     };
     let mark = match base {
         2 => "0b",
@@ -1057,6 +1096,17 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
             number_method(o, name, args)
         }
         Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
+        Obj::Iter(it) if name == "close" && args.pos.is_empty() && !it.builtin => {
+            match crate::error::catch(|| it.resume(Resume::Close)) {
+                Ok(Some(Some(_))) => {
+                    raise(ErrorKind::RuntimeError, "generator ignored GeneratorExit")
+                }
+                Ok(Some(None)) => Ok(Obj::None),
+                Ok(None) => Err(args),
+                Err(e) if e.kind == super::GENERATOR_EXIT => Ok(Obj::None),
+                Err(e) => crate::error::reraise(e),
+            }
+        }
         Obj::Iter(it) if matches!(name, "send" | "throw") && args.pos.len() == 1 => {
             let how = match (name, &args.pos[0]) {
                 ("send", v) => Resume::Send(v.clone()),
@@ -1224,8 +1274,30 @@ pub(super) fn put(d: &RefCell<crate::parsing::pydict::PyDict>, k: &Obj, v: Obj) 
 /// `o[index] = v`.
 pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
     match o {
-        Obj::List(_) if matches!(index, Obj::Slice(_)) => {
-            not_ported("assignment to a slice of a list")
+        Obj::List(l) if let Obj::Slice(s) = index => {
+            let new: Vec<Obj> = items(&v).collect();
+            let len = l.borrow().len();
+            let places: Vec<usize> = eval::slice_places(s, len).collect();
+            let step = eval::index(&s.2).map_or(Some(1), |i| i.as_i64());
+            if step == Some(1) {
+                // (where an empty slice stands)
+                let at = eval::slice_start(s, len);
+                l.borrow_mut().splice(at..at + places.len(), new);
+            } else if places.len() == new.len() {
+                let mut l = l.borrow_mut();
+                for (i, v) in places.into_iter().zip(new) {
+                    l[i] = v;
+                }
+            } else {
+                raise(
+                    ErrorKind::ValueError,
+                    format!(
+                        "attempt to assign sequence of size {} to extended slice of size {}",
+                        new.len(),
+                        places.len()
+                    ),
+                );
+            }
         }
         Obj::List(l) => {
             let at = place(index, l.borrow().len());
@@ -1245,7 +1317,16 @@ pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
 /// `del o[index]`.
 pub(in crate::parsing) fn delete_item(o: &Obj, index: &Obj) {
     match o {
-        Obj::List(l) if !matches!(index, Obj::Slice(_)) => {
+        Obj::List(l) if let Obj::Slice(s) = index => {
+            let mut places: Vec<usize> = eval::slice_places(s, l.borrow().len()).collect();
+            places.sort_unstable();
+            let mut at = 0;
+            l.borrow_mut().retain(|_| {
+                at += 1;
+                places.binary_search(&(at - 1)).is_err()
+            });
+        }
+        Obj::List(l) => {
             let at = place(index, l.borrow().len());
             l.borrow_mut().remove(at);
         }
