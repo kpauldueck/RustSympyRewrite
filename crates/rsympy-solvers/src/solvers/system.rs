@@ -528,6 +528,11 @@ pub fn solve_linear(
         .collect();
     py_sort_by(&mut keyed, |a, b| key_lt(&a.0, &b.0)); // canonical order
     for (_, xi) in keyed {
+        if derivs.is_empty() && has_higher_power(&n, xi) {
+            // its derivative by xi has xi in it
+            all_zero = false;
+            continue;
+        }
         // if there are derivatives in this var, calculate them now
         let done: Sol = derivs
             .iter()
@@ -976,4 +981,46 @@ pub fn inv_quick(m: &Rows) -> Vec<Vec<Expr>> {
     (0..n)
         .map(|j| (0..n).map(|i| element(j, i)).collect())
         .collect()
+}
+
+/// Whether `n` is a sum of monomials with rational coefficients, one of
+/// which has `x**2` or a higher power.
+fn has_higher_power(n: &Expr, x: &Expr) -> bool {
+    /// The exponent of `x` in a monomial.
+    fn degree(term: &Expr, x: &Expr) -> Option<i64> {
+        match term.cls() {
+            C::Symbol | C::Dummy if term.is_commutative() == Some(true) => {
+                Some(i64::from(term == x))
+            }
+            C::Pow => {
+                let (base, exp) = (term.arg(0), term.arg(1));
+                if !base.is_Symbol() || base.is_commutative() != Some(true) || !exp.is_Integer() {
+                    return None;
+                }
+                let exp = exp.p().as_i64().filter(|e| (2..1000).contains(e))?;
+                Some(if base == x { exp } else { 0 })
+            }
+            C::Mul => term
+                .args()
+                .iter()
+                .try_fold(0, |sum, a| Some(sum.max(degree(a, x)?))),
+            _ => (term.is_Rational() && term.truthy()).then_some(0),
+        }
+    }
+    if !n.is_cls(C::Add) {
+        return false;
+    }
+    let mut higher = None;
+    for term in n.args() {
+        match degree(term, x) {
+            None => return false,
+            Some(d) if d > 1 && higher.is_none() => higher = Some(term.as_coeff_Mul(false).1),
+            _ => {}
+        }
+    }
+    // (an unevaluated sum may have a monomial twice)
+    higher.is_some_and(|m| {
+        let same = |t: &&Expr| t.as_coeff_Mul(false).1 == m;
+        n.args().iter().filter(same).count() == 1
+    })
 }

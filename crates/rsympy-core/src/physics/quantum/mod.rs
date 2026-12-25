@@ -247,7 +247,7 @@ pub(crate) fn has(e: &Expr, name: &str) -> bool {
 /// Where `name` is defined for objects of the class: `module.Class`, and
 /// what it is.
 pub(crate) fn lookup(cls: C, name: &str) -> Option<(&'static str, Member)> {
-    CLASSES[cls as usize].mro.iter().find_map(|p| {
+    CLASSES[cls as usize].mro().iter().find_map(|p| {
         let owner = p.strip_prefix(PREFIX)?;
         let i = MEMBERS.binary_search_by(|(c, _)| (*c).cmp(owner)).ok()?;
         let names = MEMBERS[i].1;
@@ -542,14 +542,14 @@ pub(crate) fn class_id(o: &Obj) -> Option<C> {
 
 /// `issubclass(cls, path)`.
 pub(crate) fn is_subclass(cls: C, path: &str) -> bool {
-    CLASSES[cls as usize].mro.contains(&path)
+    CLASSES[cls as usize].mro().contains(path)
 }
 
 /// `isinstance(e, Class)`, by `module.Class` in this package.
 pub(crate) fn is(e: &Expr, class: &str) -> bool {
     e.info().area
         && e.info()
-            .mro
+            .mro()
             .iter()
             .any(|p| p.strip_prefix(PREFIX) == Some(class))
 }

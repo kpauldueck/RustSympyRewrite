@@ -11,6 +11,7 @@ object, and gives up (`None`) where it cannot be sure.
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
+| `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
 Use the release build on an idle machine. For a profile build with
@@ -52,8 +53,20 @@ subtree that need not run.
   of SymPy, and their edges are worked out when somebody looks.
 - **`heurisch`**: the equations for hundreds of unknown coefficients are
   sparse rows, not polynomials in all of the unknowns.
-- **`parsing/quick.rs`**: reads plain expressions in one pass; everything else
-  goes to CPython's grammar.
+- **`parsing/direct.rs`**: the value of a plain formula in one pass over its
+  text. SymPy rewrites the text into Python code and runs that; this does at
+  once what the code would do. It looks through the whole text first and
+  leaves everything else to the long way: `parsing/transform.rs` rewrites, and
+  **`parsing/quick.rs`** makes the tree of plain code (the rest goes to
+  CPython's grammar).
+- **Tables** (`names.rs`, made by `oracle/pack.py`): a pointer in a constant
+  table costs memory that no two processes share, and time at every start,
+  because the system has to fill it in. So tables of names hold each text once
+  and numbers of texts.
+- **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
+  steps of `_det_bareiss` are done in the ring of the entries, or from the
+  minors of the first columns if there are many symbols. The one case where
+  SymPy leaves a fraction in an intermediate step is left to the plain way.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 
@@ -64,15 +77,23 @@ subtree that need not run.
 
 - **Places** (`places.rs`): where a name stands in a generated table, hashed by
   the compiler. No map is built at the first use.
-- **Build settings** (`.cargo/config.toml`): on Linux our programs have a fixed
-  address (`-Crelocation-model=static`). The loader then has nothing to rewrite
-  in the tables, which saves 5 MB for each process and half the time of its
-  start. The price is that the system can't move the program to a random
-  address, a protection against attacks through memory errors; there is no
-  `unsafe` code here. **A program in another workspace that uses these crates
-  needs the same setting in its own `.cargo/config.toml`.** It breaks macros
-  made with `proc-macro`, unless cargo gets `--target`.
-  Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
+
+## Start and memory of a program
+
+A process that has done nothing yet holds about 25 MB, nearly all of it the
+program itself, which the system can drop, read again and share. Only 0.3 MB
+are its own. `.cargo/config.toml` gives our programs on Linux a fixed address
+(`-Crelocation-model=static`); without that the loader fills in the pointers of
+the tables at each start, which takes as long as the rest of the start and
+2.4 MB (5 before the tables were packed).
+
+- **A program in another workspace that uses these crates needs the same
+  setting in its own `.cargo/config.toml`.**
+- The system can't move such a program to a random address, a protection
+  against attacks through memory errors. There is no `unsafe` code here.
+- The setting breaks macros made with `proc-macro`, unless cargo gets
+  `--target`. We use none.
+- Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
   noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
   address space.
 

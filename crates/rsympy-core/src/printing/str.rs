@@ -212,7 +212,7 @@ impl StrPrinter {
     /// `self._print_<Class>(e)`: without counting a level, or asking the
     /// methods of a derived class.
     pub(crate) fn bare(&self, e: &Expr) -> String {
-        self.method(COMPARE_INFO[e.cls() as usize].str_print, e)
+        self.method(COMPARE_INFO[e.cls() as usize].str_print(), e)
     }
 
     /// The `StrPrinter` part of `derived`.
@@ -396,7 +396,7 @@ impl StrPrinter {
                 s
             }
             () => {
-                let method = COMPARE_INFO[e.cls() as usize].str_print;
+                let method = COMPARE_INFO[e.cls() as usize].str_print();
                 if self.vector
                     && let Some(text) = crate::physics::vector::printing::str(self, method, e)
                 {

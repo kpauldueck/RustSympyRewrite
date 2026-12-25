@@ -20,7 +20,7 @@ use super::{expr, int, required};
 /// `cls.name(*args)`.
 pub(in crate::parsing) fn call(cls: C, name: &str, mut args: Args) -> Result<Obj, Args> {
     let info = &FUNCTION_INFO[cls as usize];
-    let function = info.supers.contains(&C::Application);
+    let function = info.derives(C::Application);
     Ok(match name {
         // def eval(cls, arg, H0=S.Half)
         "eval" if cls == C::Heaviside && args.pos.len() == 1 && args.kw.is_empty() => {

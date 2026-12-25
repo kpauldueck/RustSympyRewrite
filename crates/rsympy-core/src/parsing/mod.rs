@@ -92,6 +92,7 @@ mod routes_util;
 
 pub mod alike;
 pub mod ast;
+mod direct;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
@@ -289,6 +290,9 @@ pub fn parse_expr_ns(
     transformations: &[Transformation],
     evaluate: bool,
 ) -> Obj {
+    if evaluate && let Some(v) = direct::evaluate(s, ns, transformations) {
+        return v;
+    }
     let code = stringify_expr(s, ns, transformations);
     evaluate_code(&code, ns, evaluate)
 }
