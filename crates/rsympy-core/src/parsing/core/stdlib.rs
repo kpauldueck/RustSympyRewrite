@@ -506,6 +506,27 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         // (how many objects it found is Python's own matter)
         "gc.collect" => crate::parsing::members::unknown("gc.collect()"),
+        // (there is no pytest here to run them)
+        "sympy.test" | "sympy.testing.runtests_pytest.test"
+            if !args.kw.iter().any(|(k, v)| match &**k {
+                "use_sympy_runner" | "parallel" | "store_durations" => true,
+                "tb" => !matches!(v, Obj::Str(s)
+                    if ["auto", "long", "short", "line", "native", "no"].contains(&&**s)),
+                _ => false,
+            }) =>
+        {
+            raise(
+                ErrorKind::OfPython("NoPytestError"),
+                "pytest must be installed to run tests via this function",
+            )
+        }
+        "sympy.testing.runtests.run_all_tests"
+            if args.pos.is_empty()
+                && (args.kw.iter())
+                    .any(|(k, v)| k == "test_kwargs" && matches!(v, Obj::Set(_))) =>
+        {
+            type_error("sympy.testing.runtests.test() argument after ** must be a mapping, not set")
+        }
         "inspect.getsourcefile" => match args.pos.as_slice() {
             [Obj::Lambda(f)] => {
                 let number = LAMBDIFIED.with_borrow(|(_, alive)| {
