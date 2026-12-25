@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use rsympy_mpf::Mpf;
 use rsympy_num::{Int, Rational};
@@ -506,12 +506,16 @@ impl Node {
 const _: () = assert!(size_of::<Node>() <= 80);
 
 /// The class-level `default_assumptions` of each class, as a KB.
-static CLASS_DEFAULTS: LazyLock<[Kb; NUM_CLASSES]> = LazyLock::new(|| {
-    std::array::from_fn(|i| {
+static CLASS_DEFAULTS: [Kb; NUM_CLASSES] = {
+    let mut all = [Kb::EMPTY; NUM_CLASSES];
+    let mut i = 0;
+    while i < NUM_CLASSES {
         let c = &CLASSES[i];
-        Kb::from_masks(c.default_known, c.default_true, c.default_none)
-    })
-});
+        all[i] = Kb::from_masks(c.default_known, c.default_true, c.default_none);
+        i += 1;
+    }
+    all
+};
 
 pub(crate) fn class_defaults(cls: ClassId) -> Kb {
     CLASS_DEFAULTS[cls as usize]

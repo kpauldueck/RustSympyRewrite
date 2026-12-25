@@ -10,10 +10,11 @@ object, and gives up (`None`) where it cannot be sure.
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
 Use the release build on an idle machine. For a profile build with
-`RUSTFLAGS=-Cforce-frame-pointers=yes` and run `perf record --call-graph fp`
+`RUSTFLAGS="-Cforce-frame-pointers=yes -Crelocation-model=static"` and run `perf record --call-graph fp`
 on `ask` with one line many times. Look at the *children* column: the time
 itself is spread over thousands of small functions, and what pays is a
 subtree that need not run.
@@ -60,6 +61,20 @@ subtree that need not run.
   order of a Python set, integrals are worked out in both orders, and refused if
   they differ. A program that can live with either of SymPy's answers calls
   `ctx::allow_any_set_order()` and saves the second time.
+
+- **Places** (`places.rs`): where a name stands in a generated table, hashed by
+  the compiler. No map is built at the first use.
+- **Build settings** (`.cargo/config.toml`): on Linux our programs have a fixed
+  address (`-Crelocation-model=static`). The loader then has nothing to rewrite
+  in the tables, which saves 5 MB for each process and half the time of its
+  start. The price is that the system can't move the program to a random
+  address, a protection against attacks through memory errors; there is no
+  `unsafe` code here. **A program in another workspace that uses these crates
+  needs the same setting in its own `.cargo/config.toml`.** It breaks macros
+  made with `proc-macro`, unless cargo gets `--target`.
+  Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
+  noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
+  address space.
 
 ## What to look out for
 
