@@ -1785,7 +1785,11 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> Vec<Obj>
             let path = format!("sympy.plotting.series.{class}___adaptive_sampling_helper");
             let f = crate::parsing::pyrun::library::python_object(&path).expect("it is copied");
             let pos = std::iter::once(s).chain(functions).map(|v| v.0.clone());
-            return crate::parsing::dispatch::iterate(&crate::parsing::dispatch::call(&f, pos.collect(), vec![]));
+            return crate::parsing::dispatch::iterate(&crate::parsing::dispatch::call(
+                &f,
+                pos.collect(),
+                vec![],
+            ));
         }
         for x in ends {
             for f in functions {

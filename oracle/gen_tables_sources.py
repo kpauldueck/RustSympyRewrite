@@ -47,6 +47,7 @@ HELPERS = {
     "sympy.core.multidimensional": "apply_on_element",
     "sympy.core.parameters": "distribute",
     "sympy.diffgeom.diffgeom": "dummyfy",
+    "sympy.external.importtools": "_component_re version_tuple",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
     "sympy.integrals.heurisch": "BesselTable DiffCache",
     "sympy.integrals.intpoly": "plot_polynomial",
@@ -145,7 +146,6 @@ PARTS = {
     "sympy.functions.elementary.trigonometric":
         "ReciprocalTrigonometricFunction._calculate_reciprocal ReciprocalTrigonometricFunction._call_reciprocal "
         "ReciprocalTrigonometricFunction.fdiff",
-    "sympy.external.importtools": "_component_re version_tuple",
     "sympy.geometry.entity":
         "GeometryEntity.ambient_dimension GeometryEntity.bounds GeometryEntity.intersection "
         "GeometryEntity.is_similar",

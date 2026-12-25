@@ -128,7 +128,11 @@ fn represented(o: &Obj) -> Obj {
 
 /// `entropy(density)`.
 fn entropy(density: &Obj) -> Obj {
-    if let Some(o) = super::packages("density", "entropy", &super::args(vec![density.clone()], &vec![])) {
+    if let Some(o) = super::packages(
+        "density",
+        "entropy",
+        &super::args(vec![density.clone()], &vec![]),
+    ) {
         return o;
     }
     let m = represented(density);

@@ -86,9 +86,7 @@ pub(super) fn flat(nd: &Nd, python: bool) -> Vec<Obj> {
 pub(crate) fn given(o: &Obj) -> Option<Nd> {
     match o {
         Obj::Py(p) => p.as_any().downcast_ref::<Array>().map(Array::nd),
-        Obj::Inst(_) => {
-            Some(of_recorded(recorded::NdArray::read(o)?))
-        }
+        Obj::Inst(_) => Some(of_recorded(recorded::NdArray::read(o)?)),
         _ => None,
     }
 }
@@ -307,9 +305,8 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         // (mpmath takes the number for Python's)
         let mp = |o: &Obj| matches!(o, Obj::Inst(i) if i.path().starts_with("mpmath."));
         if mp(a) || mp(b) {
-            let python = |o: &Obj| {
-                item::numpy_number(o).map_or_else(|| o.clone(), |(_, x)| item::python(x))
-            };
+            let python =
+                |o: &Obj| item::numpy_number(o).map_or_else(|| o.clone(), |(_, x)| item::python(x));
             let ours = item::numpy_number(a).or_else(|| item::numpy_number(b));
             return ours.map(|_| eval::binop(op, &python(a), &python(b)));
         }
@@ -520,11 +517,10 @@ pub(super) fn reduction(name: &str, a: &Nd, mut args: Args) -> Option<Obj> {
             let some = !args.pos.is_empty();
             some.then(|| args.pos.remove(0))
         });
-        let how = Along {
+        Along {
             axis: axis_of(given),
             keepdims: args.take("keepdims").is_some_and(|k| k.truthy()),
-        };
-        how
+        }
     };
     let r = match name {
         "sum" | "prod" | "mean" | "std" | "var" => {
@@ -936,10 +932,7 @@ impl PyObject for Array {
     }
 
     fn contains(&self, x: &Obj) -> Option<bool> {
-        let r = got(np::apply(
-            "equal",
-            &[Operand::array(self.nd()), operand(x)],
-        ));
+        let r = got(np::apply("equal", &[Operand::array(self.nd()), operand(x)]));
         Some(r.to_bools().contains(&true))
     }
 

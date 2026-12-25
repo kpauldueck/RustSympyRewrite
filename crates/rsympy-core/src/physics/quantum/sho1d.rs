@@ -4,8 +4,8 @@ use super::boson::kronecker;
 use super::cartesian::op;
 use super::constants::hbar;
 use super::{
-    Module, call, class_obj, construct, expr, items, matrix_zeros, not_implemented,
-    objs, option, qexpr, set_item,
+    Module, call, class_obj, construct, expr, items, matrix_zeros, not_implemented, objs, option,
+    qexpr, set_item,
 };
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

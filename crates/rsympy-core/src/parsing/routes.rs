@@ -2067,6 +2067,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ Obj::Complex(..) if name == "complex" => o,
             Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
             Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
+            o if name == "complex"
+                && let Some(rsympy_mpf::ctx::Value::Mpf(_)) = super::core::mpnum::value(&o) =>
+            {
+                let x = super::core::mpnum::py_float(&o).expect("an mpf");
+                Obj::Complex(x, 0.0)
+            }
             o if name == "float"
                 && let Some(x) = super::core::mpnum::py_float(&o) =>
             {

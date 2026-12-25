@@ -450,7 +450,12 @@ pub(super) fn converted(o: &Obj) -> Option<Expr> {
         return Some(super::calls::new_float(&v, None, precision));
     }
     if pyrun::classes::class_of(o).is_some_and(|c| c.name.ends_with("longdouble")) {
-        return Some(eval::sympify_expr(&dispatch::method(o, "_sympy_", vec![], vec![])));
+        return Some(eval::sympify_expr(&dispatch::method(
+            o,
+            "_sympy_",
+            vec![],
+            vec![],
+        )));
     }
     let nd = given(o).filter(|a| a.ndim() == 0)?;
     eval::convert(&array::flat(&nd, true).remove(0))
@@ -496,7 +501,7 @@ pub(crate) fn recorded(o: &Obj) -> Option<crate::plotting::array::NdArray> {
                 _ => unreachable!("integers"),
             });
             Data::I(ints.collect())
-        },
+        }
         np::DType::Float(_) => Data::F(got(nd.to_floats())),
         np::DType::Complex(_) => Data::C(got(nd.to_complexes())),
         np::DType::Object => return None,

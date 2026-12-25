@@ -28,7 +28,10 @@ fn shown(before: &[&str], code: &[&str]) -> Result<String, SympyError> {
 #[test]
 fn code_with_numpy_prints_what_python_prints() {
     rsympy::install();
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../oracle/diff/numpy_code.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../oracle/diff/numpy_code.json"
+    );
     let text = std::fs::read_to_string(path).expect("the vectors");
     let vectors: Value = serde_json::from_str(&text).expect("JSON");
     let before = strings(&vectors["before"]);
