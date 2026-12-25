@@ -331,6 +331,148 @@ impl Int {
     }
 }
 
+/// A signed fixed-point number of `N` words on the stack, for sums of series.
+/// The operations round as Python's `>>` and `//` do, down; they give `None`
+/// if the result has no room.
+#[derive(Clone, Copy, Debug)]
+pub struct Fixed<const N: usize> {
+    /// (never of zero)
+    negative: bool,
+    words: [u64; N],
+}
+
+impl<const N: usize> Fixed<N> {
+    pub fn of(n: &Int) -> Option<Fixed<N>> {
+        let own = Words::of(n, N)?;
+        let mut words = [0; N];
+        words.copy_from_slice(&own.words[..N]);
+        Some(Fixed {
+            negative: n.is_negative(),
+            words,
+        })
+    }
+
+    pub fn int(&self) -> Int {
+        let Some(last) = self.words.iter().rposition(|w| *w != 0) else {
+            return Int::ZERO;
+        };
+        let n = from_words(&self.words[..=last]);
+        if self.negative { -n } else { n }
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.words.iter().all(|w| *w == 0)
+    }
+
+    pub fn neg(mut self) -> Fixed<N> {
+        self.negative = !self.negative && !self.is_zero();
+        self
+    }
+
+    pub fn add(&self, rhs: &Fixed<N>) -> Option<Fixed<N>> {
+        let mut words = [0; N];
+        if self.negative == rhs.negative {
+            let mut carry = false;
+            for (o, (a, b)) in words.iter_mut().zip(self.words.iter().zip(&rhs.words)) {
+                let (sum, c1) = a.overflowing_add(*b);
+                let (sum, c2) = sum.overflowing_add(u64::from(carry));
+                (*o, carry) = (sum, c1 || c2);
+            }
+            return (!carry).then_some(Fixed {
+                negative: self.negative,
+                words,
+            });
+        }
+        let less = self.words.iter().rev().lt(rhs.words.iter().rev());
+        let (large, small) = if less { (rhs, self) } else { (self, rhs) };
+        let mut borrow = false;
+        for (o, (a, b)) in words.iter_mut().zip(large.words.iter().zip(&small.words)) {
+            let (rest, b1) = a.overflowing_sub(*b);
+            let (rest, b2) = rest.overflowing_sub(u64::from(borrow));
+            (*o, borrow) = (rest, b1 || b2);
+        }
+        let mut sum = Fixed {
+            negative: large.negative,
+            words,
+        };
+        sum.negative &= !sum.is_zero();
+        Some(sum)
+    }
+
+    /// One more away from zero, for a negative number that lost something.
+    fn floored(mut self, rest: bool) -> Option<Fixed<N>> {
+        if self.negative && rest {
+            for w in &mut self.words {
+                let carry;
+                (*w, carry) = w.overflowing_add(1);
+                if !carry {
+                    return Some(self);
+                }
+            }
+            return None;
+        }
+        self.negative &= !self.is_zero();
+        Some(self)
+    }
+
+    /// `(self * rhs) >> n`.
+    pub fn mul_shr(&self, rhs: &Fixed<N>, n: u64) -> Option<Fixed<N>> {
+        const { assert!(N <= MOST) };
+        // (the terms of a series become short)
+        let len = rhs.words.iter().rposition(|w| *w != 0).map_or(0, |i| i + 1);
+        let mut product = [0u64; 2 * MOST];
+        for (i, a) in self.words.iter().enumerate() {
+            if *a == 0 {
+                continue;
+            }
+            let mut carry = 0;
+            for (o, b) in product[i..i + len].iter_mut().zip(&rhs.words[..len]) {
+                let wide = u128::from(*a) * u128::from(*b) + u128::from(*o) + u128::from(carry);
+                (*o, carry) = (wide as u64, (wide >> 64) as u64);
+            }
+            product[i + len] = carry;
+        }
+        let (by, bit) = (usize::try_from(n / 64).ok()?, n % 64);
+        if by >= 2 * N {
+            return None;
+        }
+        let word = |i: usize| match product[..2 * N].get(i + by) {
+            None => 0,
+            Some(low) => {
+                let high = product[..2 * N].get(i + by + 1).copied().unwrap_or(0);
+                ((u128::from(high) << 64 | u128::from(*low)) >> bit) as u64
+            }
+        };
+        if (N..2 * N).any(|i| word(i) != 0) {
+            return None;
+        }
+        let rest = product[..by].iter().any(|w| *w != 0) || product[by] & ((1 << bit) - 1) != 0;
+        Fixed {
+            negative: self.negative != rhs.negative,
+            words: std::array::from_fn(word),
+        }
+        .floored(rest)
+    }
+
+    /// `self // k` for `k > 0`.
+    pub fn div(mut self, k: u64) -> Option<Fixed<N>> {
+        let mut rest = 0;
+        for w in self.words.iter_mut().rev().skip_while(|w| **w == 0) {
+            if let (0, Ok(low), Ok(k)) = (rest >> 32, u32::try_from(*w >> 32), u32::try_from(k)) {
+                // two divisions of 64 bits are cheaper than one of 128
+                let (k, high) = (u64::from(k), rest << 32 | u64::from(low));
+                let low = (high % k) << 32 | (*w & 0xffff_ffff);
+                (*w, rest) = ((high / k) << 32 | low / k, low % k);
+                continue;
+            }
+            let wide = u128::from(rest) << 64 | u128::from(*w);
+            *w = (wide / u128::from(k)) as u64;
+            rest = (wide % u128::from(k)) as u64;
+        }
+        self.floored(rest != 0)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -429,5 +571,54 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn fixed<const N: usize>(numbers: &[Int]) {
+        let (max, mut checked) = (Int::ONE << (64 * N as u64), 0);
+        let same = |x: Option<Fixed<N>>, y: Int| match x {
+            Some(x) => {
+                assert_eq!(x.int(), y);
+                assert!(!(x.is_zero() && x.negative));
+            }
+            None => assert!(y.abs() >= max || y.is_negative(), "{y}"),
+        };
+        for a in numbers {
+            let Some(x) = Fixed::<N>::of(a) else {
+                assert!(a.abs() >= max);
+                continue;
+            };
+            assert_eq!(x.int(), *a);
+            assert_eq!(x.neg().int(), -a);
+            for k in [1u64, 2, 3, 90, 7 << 40, u64::MAX] {
+                same(x.div(k), a.floor_div(&Int::from(k)).unwrap());
+            }
+            for b in numbers {
+                let Some(y) = Fixed::<N>::of(b) else { continue };
+                same(x.add(&y), a + b);
+                for n in [1, 63, 64, 64 * N as u64 - 5] {
+                    let z = x.mul_shr(&y, n);
+                    checked += usize::from(z.is_some());
+                    same(z, (a * b) >> n);
+                }
+            }
+        }
+        assert!(checked > 1000);
+    }
+
+    #[test]
+    fn fixed_point() {
+        let mut numbers = vec![Int::ZERO];
+        for n in [
+            0u64, 1, 31, 62, 63, 64, 65, 100, 127, 128, 200, 255, 256, 300, 511,
+        ] {
+            for more in [0i64, 1, -1, 12345] {
+                let v = (Int::ONE << n) + Int::from(more);
+                let w = &v * &Int::from(0x1234_5678_9abc_def1_i64);
+                numbers.extend([-&v, v, -&w, w]);
+            }
+        }
+        fixed::<2>(&numbers);
+        fixed::<4>(&numbers);
+        fixed::<8>(&numbers);
     }
 }
