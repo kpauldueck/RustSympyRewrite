@@ -873,7 +873,7 @@ impl Pickler {
             Obj::Tuple(t) => Rc::as_ptr(t).addr(),
             Obj::List(l) => Rc::as_ptr(l).addr(),
             Obj::Dict(d) => Rc::as_ptr(d).addr(),
-            Obj::Set(s) | Obj::FrozenSet(s) => Rc::as_ptr(s).addr(),
+            Obj::Set(s) | Obj::FrozenSet(s) => s.address(),
             Obj::Inst(i) => Rc::as_ptr(i).addr(),
             Obj::Matrix(m) => Rc::as_ptr(m).addr(),
             Obj::Dmp(d) => Rc::as_ptr(d).addr(),
@@ -1174,7 +1174,7 @@ impl Unpickler<'_> {
         for v in self.memo.values_mut() {
             let same = match (&*v, old) {
                 (Value::Obj(Obj::Inst(a)), Obj::Inst(b)) => Rc::ptr_eq(a, b),
-                (Value::Obj(Obj::Set(a)), Obj::Set(b)) => Rc::ptr_eq(a, b),
+                (Value::Obj(Obj::Set(a)), Obj::Set(b)) => a.is(b),
                 _ => false,
             };
             if same {
@@ -1336,7 +1336,7 @@ impl Unpickler<'_> {
                     let items = self.after_mark();
                     self.add(items);
                 }
-                0x8f => self.push(Obj::Set(Rc::new(vec![]))),
+                0x8f => self.push(Obj::set(vec![])),
                 0x90 => {
                     let items = self.after_mark();
                     let old = self.pop();

@@ -895,7 +895,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "left_hand_sides" => return Some(Obj::Expr(ast::left_hand_sides(e))),
             "free_symbols" => {
                 let free = e.free_symbols().into_iter().map(Obj::Expr).collect();
-                return Some(Obj::Set(Rc::new(free)));
+                return Some(Obj::set(free));
             }
             "right_hand_sides" => return Some(Obj::Expr(ast::right_hand_sides(e))),
             _ => {}
@@ -919,7 +919,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     match name {
         "free_symbols" => {
             let free = e.free_symbols().into_iter().map(Obj::Expr).collect();
-            Some(Obj::Set(Rc::new(free)))
+            Some(Obj::set(free))
         }
         "has" | "subs" | "xreplace" | "replace" | "atoms" | "find" => bound(),
         _ => None,

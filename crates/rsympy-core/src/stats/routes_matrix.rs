@@ -284,7 +284,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::RandomMatrixSymbol, "rows") => 1,
         (C::RandomMatrixSymbol, "cols") => 2,
         (C::RandomMatrixSymbol, "free_symbols") => {
-            return Some(Obj::Set(std::rc::Rc::new(vec![obj.clone()])));
+            return Some(Obj::set(vec![obj.clone()]));
         }
         (C::ExpectationMatrix | C::VarianceMatrix | C::CrossCovarianceMatrix, _) => {
             let (n, m) = match name {

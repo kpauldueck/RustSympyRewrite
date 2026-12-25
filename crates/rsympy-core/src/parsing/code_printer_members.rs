@@ -190,7 +190,7 @@ pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Optio
         "standard" | "_ns" | "headers" | "libraries" | "macros" | "math_macros" if !of_c => {
             missing()
         }
-        "headers" | "libraries" | "macros" => Some(Obj::Set(Rc::default())),
+        "headers" | "libraries" | "macros" => Some(Obj::set(vec![])),
         "_lead" if language == Some("Fortran") => {
             let pairs = code.lead().map(|(k, v)| (Obj::str(k), Obj::str(v)));
             Some(Obj::dict(pairs.to_vec()))

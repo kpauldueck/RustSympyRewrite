@@ -94,7 +94,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if path == "sympy.printing.latex.greek_letters_set" {
         let letters = crate::generated_printing::GREEK_LETTERS;
         let letters = letters.iter().map(|s| Obj::str(s)).collect();
-        return Some(Obj::FrozenSet(Rc::new(letters)));
+        return Some(Obj::frozenset(letters));
     }
     // (the context whose methods the functions of mpmath are)
     if path == "mpmath.mp" {

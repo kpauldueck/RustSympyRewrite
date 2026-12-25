@@ -2006,7 +2006,7 @@ fn symbolic_poles(s: &V) -> Vec<f64> {
         }
     }
     // list(set(poles))
-    let poles = Obj::Set(Rc::new(poles.into_iter().map(|p| p.0).collect()));
+    let poles = Obj::set(poles.into_iter().map(|p| p.0).collect());
     V(poles).items().iter().map(to_float).collect()
 }
 

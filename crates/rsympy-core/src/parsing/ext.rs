@@ -200,7 +200,7 @@ pub fn obj_text(o: &Obj, next: &mut u64) -> String {
         Obj::Tuple(v) => format!("({}, )", all(v).join(", ")),
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
         Obj::Set(v) => {
-            let mut items = all(v);
+            let mut items = all(&v.to_vec());
             items.sort();
             format!("Set_([{}])", items.join(", "))
         }
@@ -284,7 +284,7 @@ pub fn parse_text(text: &str) -> Option<Obj> {
             } else if let Some(t) = inside("[", "]") {
                 Obj::list(items(t)?)
             } else if let Some(t) = inside("Set_([", "])") {
-                Obj::Set(Rc::new(items(t)?))
+                Obj::set(items(t)?)
             } else if let Some(t) = inside("{", "}") {
                 let pairs = split_text(t, ',')?
                     .into_iter()

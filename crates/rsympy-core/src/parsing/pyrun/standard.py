@@ -315,6 +315,104 @@ class Decimal:
         x._sign = 0
         return x
 
+    # (the default context: 28 digits, half to even)
+    @staticmethod
+    def _rounded(n, exp, more=False):
+        sign, digits = int(n < 0), str(abs(n))
+        extra = len(digits) - 28
+        if extra > 0:
+            whole, rest = int(digits[:28]), int(digits[28:])
+            half = 5*10**(extra - 1)
+            if rest > half or rest == half and (more or whole % 2):
+                whole += 1
+            digits, exp = str(whole), exp + extra
+            if len(digits) > 28:
+                digits, exp = digits[:28], exp + 1
+        x = Decimal(0)
+        x._digits, x._exp, x._sign = digits, exp, sign
+        return x
+
+    def _int(self):
+        return -int(self._digits) if self._sign else int(self._digits)
+
+    def _other(self, other):
+        if isinstance(other, int):
+            other = Decimal(other)
+        return other if isinstance(other, Decimal) else None
+
+    def _with_special(self, other, op):
+        def small(x):
+            if x.is_finite():
+                return 0.0 if x.is_zero() else -1.0 if x._sign else 1.0
+            return float(x)
+        a, b = small(self), small(other)
+        r = op(a, b)
+        if r != r and a == a and b == b:
+            raise InvalidOperation([InvalidOperation])
+        return Decimal("NaN" if r != r else "Infinity" if r > 0 else "-Infinity")
+
+    def __add__(self, other):
+        other = self._other(other)
+        if other is None:
+            return NotImplemented
+        if not (self.is_finite() and other.is_finite()):
+            return self._with_special(other, lambda a, b: a + b)
+        exp = min(self._exp, other._exp)
+        n = self._int()*10**(self._exp - exp) + other._int()*10**(other._exp - exp)
+        return self._rounded(n, exp)
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        other = self._other(other)
+        return NotImplemented if other is None else self + (-other)
+
+    def __rsub__(self, other):
+        other = self._other(other)
+        return NotImplemented if other is None else other + (-self)
+
+    def __mul__(self, other):
+        other = self._other(other)
+        if other is None:
+            return NotImplemented
+        if not (self.is_finite() and other.is_finite()):
+            return self._with_special(other, lambda a, b: a*b)
+        x = self._rounded(self._int()*other._int(), self._exp + other._exp)
+        x._sign = self._sign ^ other._sign
+        return x
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        other = self._other(other)
+        if other is None:
+            return NotImplemented
+        if other.is_infinite() and self.is_finite():
+            x = Decimal("0E-1000026")
+            x._sign = self._sign ^ other._sign
+            return x
+        if not (self.is_finite() and other.is_finite()):
+            sign = -1.0 if other._sign else 1.0
+            return self._with_special(other, lambda a, b: a*(b or sign) if b == b and abs(b) < 2 else a/b)
+        if other.is_zero():
+            if self.is_zero():
+                raise InvalidOperation([DivisionUndefined])
+            raise DivisionByZero([DivisionByZero])
+        best = self._exp - other._exp
+        shift = max(0, len(other._digits) - len(self._digits) + 29)
+        n, rest = divmod(int(self._digits)*10**shift, int(other._digits))
+        exp = best - shift
+        if not rest:
+            while exp < best and n % 10 == 0:
+                n, exp = n//10, exp + 1
+        x = self._rounded(n, exp, bool(rest))
+        x._sign = self._sign ^ other._sign
+        return x
+
+    def __rtruediv__(self, other):
+        other = self._other(other)
+        return NotImplemented if other is None else other/self
+
 
 class DecimalException(ArithmeticError):
     pass
@@ -325,6 +423,14 @@ class InvalidOperation(DecimalException):
 
 
 class ConversionSyntax(InvalidOperation):
+    pass
+
+
+class DivisionByZero(DecimalException, ZeroDivisionError):
+    pass
+
+
+class DivisionUndefined(InvalidOperation, ZeroDivisionError):
     pass
 
 
@@ -765,28 +871,318 @@ class _local:
     pass
 
 
-# `functools.singledispatch`.
-class singledispatch:
+# enum
+class auto:
+    pass
+
+
+# dataclasses
+class _Missing:
+    def __repr__(self):
+        return "<dataclasses._MISSING_TYPE object>"
+
+
+_MISSING = _Missing()
+
+
+class FrozenInstanceError(AttributeError):
+    pass
+
+
+class Field:
+    def __init__(self, default, default_factory, init, repr, compare, kw_only):
+        self.name = None
+        self.type = None
+        self.default = default
+        self.default_factory = default_factory
+        self.init = init
+        self.repr = repr
+        self.compare = compare
+        self.kw_only = kw_only
+
+
+def field(*, default=_MISSING, default_factory=_MISSING, init=True, repr=True, compare=True, kw_only=False):
+    if default is not _MISSING and default_factory is not _MISSING:
+        raise ValueError("cannot specify both default and default_factory")
+    return Field(default, default_factory, init, repr, compare, kw_only)
+
+
+def _dataclass_init(cls, all_fields, frozen):
+    taken = [f for f in all_fields if f.init]
+    by_place = [f for f in taken if not f.kw_only]
+    given_default = False
+    for f in by_place:
+        if f.default is not _MISSING or f.default_factory is not _MISSING:
+            given_default = True
+        elif given_default:
+            raise TypeError("non-default argument %r follows default argument" % f.name)
+
+    def __init__(self, *args, **kwds):
+        start = cls.__name__ + ".__init__()"
+        if len(args) > len(by_place):
+            least = [f for f in by_place if f.default is _MISSING and f.default_factory is _MISSING]
+            many = len(by_place) + 1
+            count = str(many) if len(least) == len(by_place) else "from %d to %d" % (len(least) + 1, many)
+            raise TypeError("%s takes %s positional argument%s but %d were given" % (
+                start, count, "" if many == 1 else "s", len(args) + 1))
+        values = {}
+        for f, v in zip(by_place, args):
+            values[f.name] = v
+        names = [f.name for f in taken]
+        for k in kwds:
+            if k in values:
+                raise TypeError("%s got multiple values for argument %r" % (start, k))
+            if k not in names:
+                raise TypeError("%s got an unexpected keyword argument %r" % (start, k))
+            values[k] = kwds[k]
+        missing = [f.name for f in taken if f.name not in values and f.default is _MISSING and f.default_factory is _MISSING]
+        if missing:
+            shown = [repr(n) for n in missing]
+            text = shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + ("," if len(shown) > 2 else "") + " and " + shown[-1]
+            raise TypeError("%s missing %d required positional argument%s: %s" % (start, len(shown), "s"*(len(shown) > 1), text))
+        for f in all_fields:
+            if f.name in values:
+                v = values[f.name]
+            elif f.default is not _MISSING:
+                v = f.default
+            elif f.default_factory is not _MISSING:
+                v = f.default_factory()
+            else:
+                continue
+            object.__setattr__(self, f.name, v)
+        if hasattr(self, "__post_init__"):
+            self.__post_init__()
+    return __init__
+
+
+def _dataclass_made(cls, init, repr_, eq, order, frozen, kw_only):
+    found = {}
+    for base in cls.__mro__[1:]:
+        if getattr(base, "_dataclass_frozen", frozen) != frozen:
+            raise TypeError("cannot inherit frozen dataclass from a non-frozen one" if frozen
+                            else "cannot inherit non-frozen dataclass from a frozen one")
+    cls._dataclass_frozen = frozen
+    for base in reversed(cls.__mro__[1:]):
+        for f in getattr(base, "__dataclass_fields__", {}).values():
+            found[f.name] = f
+    mine = cls.__dict__
+    own = mine["__annotations__"] if "__annotations__" in mine else {}
+    for name in own:
+        default = mine[name] if name in mine else _MISSING
+        if isinstance(default, Field):
+            f = default
+            if f.default is _MISSING:
+                delattr(cls, name)
+            else:
+                setattr(cls, name, f.default)
+        else:
+            if isinstance(default, (list, dict, set)):
+                raise ValueError("mutable default %s for field %s is not allowed: use default_factory" % (type(default), name))
+            f = field(default=default)
+        f.name, f.type = name, own[name]
+        f.kw_only = f.kw_only or kw_only
+        found[name] = f
+    cls.__dataclass_fields__ = found
+    if "__match_args__" not in cls.__dict__:
+        cls.__match_args__ = tuple([f.name for f in found.values() if f.init and not f.kw_only])
+    all_fields = list(found.values())
+    compared = [f.name for f in all_fields if f.compare]
+
+    def key(o):
+        return tuple([getattr(o, n) for n in compared])
+
+    def __repr__(self):
+        shown = ["%s=%r" % (f.name, getattr(self, f.name)) for f in all_fields if f.repr]
+        return self.__class__.__qualname__ + "(" + ", ".join(shown) + ")"
+
+    def __eq__(self, other):
+        if other.__class__ is not self.__class__:
+            return NotImplemented
+        return key(self) == key(other)
+
+    def __lt__(self, other):
+        return key(self) < key(other) if other.__class__ is self.__class__ else NotImplemented
+
+    def __le__(self, other):
+        return key(self) <= key(other) if other.__class__ is self.__class__ else NotImplemented
+
+    def __gt__(self, other):
+        return key(self) > key(other) if other.__class__ is self.__class__ else NotImplemented
+
+    def __ge__(self, other):
+        return key(self) >= key(other) if other.__class__ is self.__class__ else NotImplemented
+
+    def __hash__(self):
+        return hash(key(self))
+
+    def __setattr__(self, name, value):
+        raise FrozenInstanceError("cannot assign to field %r" % name)
+
+    if init:
+        cls.__init__ = _dataclass_init(cls, all_fields, frozen)
+    if repr_ and "__repr__" not in cls.__dict__:
+        cls.__repr__ = __repr__
+    own_hash = "__hash__" in cls.__dict__ and cls.__dict__["__hash__"] is not None
+    if eq and "__eq__" not in cls.__dict__:
+        cls.__eq__ = __eq__
+    if order:
+        cls.__lt__, cls.__le__, cls.__gt__, cls.__ge__ = __lt__, __le__, __gt__, __ge__
+    if eq and not own_hash:
+        cls.__hash__ = __hash__ if frozen else None
+    if frozen:
+        cls.__setattr__ = __setattr__
+    return cls
+
+
+def dataclass(cls=None, *, init=True, repr=True, eq=True, order=False, frozen=False, kw_only=False, slots=False):
+    def made(c):
+        return _dataclass_made(c, init, repr, eq, order, frozen, kw_only)
+    return made if cls is None else made(cls)
+
+
+def fields(o):
+    if not hasattr(o, "__dataclass_fields__"):
+        raise TypeError("must be called with a dataclass type or instance")
+    return tuple(o.__dataclass_fields__.values())
+
+
+def is_dataclass(o):
+    return hasattr(o, "__dataclass_fields__")
+
+
+def _plain(o, whole):
+    if is_dataclass(o) and not isinstance(o, type):
+        return whole([(f.name, _plain(getattr(o, f.name), whole)) for f in fields(o)])
+    if type(o) in (list, tuple):
+        return type(o)([_plain(x, whole) for x in o])
+    if type(o) is dict:
+        return {_plain(k, whole): _plain(v, whole) for k, v in o.items()}
+    return o
+
+
+def asdict(o):
+    if not is_dataclass(o) or isinstance(o, type):
+        raise TypeError("asdict() should be called on dataclass instances")
+    return _plain(o, dict)
+
+
+def astuple(o):
+    if not is_dataclass(o) or isinstance(o, type):
+        raise TypeError("astuple() should be called on dataclass instances")
+    return _plain(o, lambda pairs: tuple([v for _, v in pairs]))
+
+
+def replace(o, **changes):
+    if not is_dataclass(o) or isinstance(o, type):
+        raise TypeError("replace() should be called on dataclass instances")
+    for f in fields(o):
+        if f.init and f.name not in changes:
+            changes[f.name] = getattr(o, f.name)
+    return o.__class__(**changes)
+
+
+# types
+class SimpleNamespace:
+    def __init__(self, **kwds):
+        for k in kwds:
+            setattr(self, k, kwds[k])
+
+    def __repr__(self):
+        return "namespace(" + ", ".join(["%s=%r" % (k, v) for k, v in self.__dict__.items()]) + ")"
+
+    def __eq__(self, other):
+        return self.__dict__ == other.__dict__ if isinstance(other, SimpleNamespace) else NotImplemented
+
+
+class cached_property:
     def __init__(self, func):
         self.func = func
-        self.registry = []
-        self.__name__ = func.__name__
+        self.attrname = None
+        self.__doc__ = func.__doc__
 
-    def register(self, cls, func=None):
-        if func is None:
-            return lambda f: self.register(cls, f)
-        self.registry.insert(0, (cls, func))
-        return func
+    def __set_name__(self, owner, name):
+        self.attrname = name
 
-    def dispatch(self, cls):
-        found = [(c, f) for c, f in self.registry if issubclass(cls, c)]
-        for c, f in found:
-            if all(issubclass(c, d) for d, _ in found):
-                return f
-        return self.func
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        if self.attrname is None:
+            raise TypeError("Cannot use cached_property instance without calling __set_name__ on it.")
+        value = self.func(instance)
+        instance.__dict__[self.attrname] = value
+        return value
 
-    def __call__(self, *args, **kwargs):
-        for c, f in self.registry:
-            if isinstance(args[0], c):
-                return self.dispatch(type(args[0]))(*args, **kwargs)
-        return self.func(*args, **kwargs)
+
+def total_ordering(cls):
+    own = [n for n in ("__lt__", "__le__", "__gt__", "__ge__") if any(n in _own_names(c) for c in cls.__mro__)]
+    if not own:
+        raise ValueError("must define at least one ordering operation: < > <= >=")
+    root = own[0]
+    less, strict = root in ("__lt__", "__le__"), root in ("__lt__", "__gt__")
+
+    def base(a, b):
+        return getattr(a, root)(b)
+
+    # (`a < b` from `a <= b` and `a != b`, and so on)
+    def opposite(a, b):
+        r = base(a, b)
+        if r is NotImplemented:
+            return r
+        return (not r and a != b) if strict else (not r or a == b)
+
+    def other_kind(a, b):
+        r = base(a, b)
+        if r is NotImplemented:
+            return r
+        return (r or a == b) if strict else (r and a != b)
+
+    def negated(a, b):
+        r = base(a, b)
+        return r if r is NotImplemented else not r
+
+    names = {
+        (True, True): "__lt__", (True, False): "__le__",
+        (False, True): "__gt__", (False, False): "__ge__",
+    }
+    made = {
+        names[not less, strict]: opposite,
+        names[less, not strict]: other_kind,
+        names[not less, not strict]: negated,
+    }
+    for name, f in made.items():
+        if name not in own:
+            setattr(cls, name, f)
+    return cls
+
+
+def _own_names(c):
+    return () if c is object else c.__dict__
+
+
+class Template:
+    delimiter = "$"
+
+    def __init__(self, template):
+        self.template = template
+
+    def _replace(self, mapping, kws, safe):
+        values = {**mapping, **kws}
+
+        def convert(m):
+            if m.group(1) is not None:
+                return "$"
+            name = m.group(2) or m.group(3)
+            if name is None:
+                if safe:
+                    return m.group(0)
+                raise ValueError("Invalid placeholder in string")
+            if safe and name not in values:
+                return m.group(0)
+            return str(values[name])
+        return re.sub(r"\$(?:(\$)|([_a-zA-Z][_a-zA-Z0-9]*)|\{([_a-zA-Z][_a-zA-Z0-9]*)\}|)", convert, self.template)
+
+    def substitute(self, mapping={}, /, **kws):
+        return self._replace(mapping, kws, False)
+
+    def safe_substitute(self, mapping={}, /, **kws):
+        return self._replace(mapping, kws, True)
