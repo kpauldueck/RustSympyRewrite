@@ -1035,8 +1035,7 @@ impl Problem {
                 &self.denom,
             )
         {
-            let found: Vec<Expr> = found?.iter().map(Expr::from_rational).collect();
-            return Some(candidate(&found));
+            return Some(candidate(&found?));
         }
 
         let candidate = candidate(poly_coeffs);

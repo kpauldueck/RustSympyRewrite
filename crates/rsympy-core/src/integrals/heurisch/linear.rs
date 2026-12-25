@@ -15,7 +15,11 @@ use rsympy_num::Rational;
 use rsympy_poly::rings::PolyElem;
 use rsympy_poly::{Dom, El, Order, PolyRing};
 
+use crate::expand::expand_mul;
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
+use crate::mul::mul;
+use crate::ops;
 use crate::polys::domains::wrap_all;
 
 /// The exponents of a power product.
@@ -29,6 +33,10 @@ pub(super) struct Derivation {
     ring: Arc<PolyRing>,
     v: Vec<Expr>,
     numers: Vec<PolyElem>,
+    /// A constant factor of `numers[i]` that is not rational and was left
+    /// out, such as the `1/sqrt(pi)` of `erf`: the ring's generator is then
+    /// `v[i]/scales[i]`.
+    scales: Vec<Option<Expr>>,
 }
 
 /// A fraction of polynomials.
@@ -42,9 +50,51 @@ impl Derivation {
             ring,
             v: v.to_vec(),
             numers: Vec::new(),
+            scales: Vec::new(),
         };
-        d.numers = numers.iter().map(|e| d.poly(e)).collect::<Option<_>>()?;
+        d.scales = numers.iter().map(|e| d.scale(e)).collect();
+        for (e, scale) in numers.iter().zip(&d.scales) {
+            let n = match scale {
+                Some(c) => d.poly(&expand_mul(&ops::div(e, c), true))?,
+                None => d.poly(e)?,
+            };
+            d.numers.push(n);
+        }
         Some(d)
+    }
+
+    /// The factor of `e` that has no variables and is not rational, if all
+    /// terms have the same.
+    fn scale(&self, e: &Expr) -> Option<Expr> {
+        let of_term = |t: &Expr| {
+            let known = |f: &Expr| f.is_Rational() || !f.free_symbols().is_empty();
+            mul(t.mul_args().into_iter().filter(|f| !known(f)).collect())
+        };
+        let terms = e.add_args();
+        let c = of_term(terms.first()?);
+        (!c.is_Rational() && terms[1..].iter().all(|t| of_term(t) == c)).then_some(c)
+    }
+
+    /// The factor that the coefficient of the power product `m` lacks.
+    fn unscaled(&self, m: &Expr) -> Option<Expr> {
+        let m = self.monomial(m)?;
+        let powers = self.scales.iter().zip(&m);
+        let powers = powers.filter_map(|(c, n)| Some(c.as_ref()?.powi(-n)));
+        Some(mul(powers.collect()))
+    }
+
+    /// The exponents of the power product `e`.
+    fn monomial(&self, e: &Expr) -> Option<Monom> {
+        let mut m = vec![0; self.v.len()];
+        for f in e.mul_args() {
+            if f.is_cls(C::One) {
+                continue;
+            }
+            let (b, n) = f.as_base_exp();
+            let i = self.v.iter().position(|v| *v == b)?;
+            m[i] += n.is_Integer().then(|| n.p().as_i64())??;
+        }
+        Some(m)
     }
 
     /// `e` as a polynomial in the variables with rational coefficients.
@@ -69,7 +119,8 @@ impl Derivation {
                 .map(|p| p.pow(n));
         }
         let i = self.v.iter().position(|v| v == e)?;
-        Some(self.ring.gen_at(i))
+        let scaled = self.scales.get(i).is_some_and(Option::is_some);
+        (!scaled).then(|| self.ring.gen_at(i))
     }
 
     /// The derivative of `p`.
@@ -104,14 +155,14 @@ pub(super) struct Candidate<'a> {
 }
 
 /// Solves `derivation(candidate) = scale*f` for the unknowns `A`, `B`, `C`,
-/// numbered in this order. `None` if a coefficient is not rational, and
-/// `Some(None)` if there is no solution.
+/// numbered in this order. `None` if a coefficient is not a rational number
+/// (up to the constants of `scales`), and `Some(None)` if there is no solution.
 pub(super) fn solve(
     d: &Derivation,
     candidate: &Candidate<'_>,
     f: &Expr,
     scale: &Expr,
-) -> Option<Option<Vec<Rational>>> {
+) -> Option<Option<Vec<Expr>>> {
     let (p, q) = f.as_numer_denom();
     let (p, q, scale) = (d.poly(&p)?, d.poly(&q)?, d.poly(scale)?);
     let (scale, q) = Derivation::reduced(scale, q);
@@ -164,7 +215,7 @@ pub(super) fn solve(
         .map(|n| terms(&n.mul(&u)))
         .collect::<Option<_>>()?;
     for (column, m) in candidate.monoms.iter().enumerate() {
-        let m = d.poly(m)?.lm();
+        let m = d.monomial(m)?;
         let times = |n: &Monom| -> Monom { m.iter().zip(n).map(|(a, b)| a + b).collect() };
         for (i, slope) in slopes.iter().enumerate().filter(|(i, _)| m[*i] > 0) {
             let k = Rational::from(m[i]);
@@ -185,7 +236,16 @@ pub(super) fn solve(
             put(n, first + i, c);
         }
     }
-    Some(eliminate(rows.into_values().collect(), unknowns))
+    let Some(found) = eliminate(rows.into_values().collect(), unknowns) else {
+        return Some(None);
+    };
+    let mut found: Vec<Expr> = found.iter().map(Expr::from_rational).collect();
+    for (a, m) in found.iter_mut().zip(candidate.monoms) {
+        if a.truthy() {
+            *a = ops::mul(a, &d.unscaled(m)?);
+        }
+    }
+    Some(Some(found))
 }
 
 /// The terms of a polynomial over QQ.
