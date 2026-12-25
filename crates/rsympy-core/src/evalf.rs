@@ -28,6 +28,7 @@ use crate::numbers::{self, float_new, s};
 use crate::ops;
 use crate::py::PyDict;
 
+mod rough;
 mod sums;
 pub(crate) use sums::{hypsum, nsum};
 
@@ -171,6 +172,8 @@ pub struct Options {
     mpf_subs: bool,
     /// `options.get('quad') == 'osc'`.
     quadosc: bool,
+    /// The only value of `subs`, for [`rough`].
+    value: Option<f64>,
 }
 
 impl Options {
@@ -276,6 +279,21 @@ pub fn evalf_with_bounded_error(x: &Expr, eps: Option<&Expr>, m: i64) -> Res {
 /// `pure_complex(v, or_real)`: `(a, b)` when `v` is `a + I*b` with Numbers
 /// `a` and `b` (`b` nonzero), or `(v, 0)` for a Number `v` when `or_real`.
 pub fn pure_complex(v: &Expr, or_real: bool) -> Option<(Expr, Expr)> {
+    // Only a sum or product of two args can be one. `as_coeff_Add` would
+    // build the sum of the others to find out.
+    let identity = match v.cls() {
+        C::Add => Some(C::Zero),
+        C::Mul => Some(C::One),
+        C::Pow if v.python().is_none() => return None,
+        _ => None,
+    };
+    if let Some(identity) = identity
+        && v.python().is_none()
+        && (v.args().len() != 2 || !v.arg(0).is_Number())
+        && !v.args().iter().any(|a| a.is_cls(identity))
+    {
+        return None;
+    }
     let (h, t) = v.as_coeff_Add(false);
     if t.truthy() {
         let (c, i) = t.as_coeff_Mul(false);
@@ -796,6 +814,9 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let mut has_zero = false;
     let mut special = Vec::new();
     for arg in &args {
+        if rough::look(arg, prec, options) {
+            continue;
+        }
         let q = match evalf_(arg, prec, options) {
             Res::ComplexInfinity => {
                 special.push(s::complex_infinity());
@@ -1931,6 +1952,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         chop: opts.chop,
         strict: opts.strict,
         quadosc: opts.quadosc,
+        value: None,
         text_subs: opts.text_subs.clone(),
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::default(),

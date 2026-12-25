@@ -1325,6 +1325,9 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         if s.man.is_zero() {
             return Ok(FZERO);
         }
+        if prec > 0 && s.man.is_odd() {
+            return Ok(mpf_mul(s, s, prec, rnd)); // (the same, exactly rounded)
+        }
         let man = &s.man * &s.man;
         if man.is_one() {
             return Ok(Mpf {
@@ -1358,9 +1361,23 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         return Ok(FZERO);
     }
     if let Some(nn) = n.as_i64().filter(|nn| s.bc.saturating_mul(*nn) < 1000) {
-        let man = s.man.pow(nn as u64);
-        let bc = bitcount(&man);
         let exp = &s.exp * n;
+        let half = nn as u64 / 2;
+        let low = s.man.pow(half);
+        let high = if nn % 2 == 0 {
+            low.clone()
+        } else {
+            &low * &s.man
+        };
+        // (the last product and its rounding in one step)
+        if prec > 0
+            && s.man.is_odd()
+            && let Some(odd) = limbs::mul_round(&low, &high, prec as u64, rnd.cut(result_sign))
+        {
+            return Ok(from_odd(result_sign, odd, exp));
+        }
+        let man = &low * &high;
+        let bc = bitcount(&man);
         return Ok(normalize1(result_sign, man, exp, bc, prec, rnd));
     }
     let rounds_down = rnd == Rnd::Nearest || rnd.shifts_down(result_sign);

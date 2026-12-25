@@ -1591,6 +1591,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         }
         return matobj::eq(a, b);
     }
+    if let Some(v) = super::core::views::same_set(a, b) {
+        return v;
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::eq(a, b);
     }
