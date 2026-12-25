@@ -20,6 +20,7 @@ pub(crate) mod glue;
 mod itertools;
 pub(crate) mod library;
 pub(super) mod matrices;
+pub(in crate::parsing) mod metaclass;
 pub(in crate::parsing) mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
@@ -973,6 +974,18 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
+    /// The class whose body defines the running function.
+    fn enclosing_class(&self) -> Option<Rc<classes::PyClass>> {
+        let mut at = self.outer.clone();
+        while let Some(s) = at {
+            if s.kind == ScopeKind::Class {
+                return s.class.borrow().clone();
+            }
+            at = s.outer.clone();
+        }
+        None
+    }
+
     fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<String>>) -> Rc<Scope> {
         Rc::new(Scope {
             kind,
@@ -1113,6 +1126,11 @@ impl Scope {
         }
         match namespace::builtin(name) {
             Some(e) => Obj::from_entry(e),
+            None if name == "__class__"
+                && let Some(c) = self.enclosing_class() =>
+            {
+                classes::object(&c)
+            }
             None => raise(
                 ErrorKind::NameError,
                 format!("name '{name}' is not defined"),

@@ -504,6 +504,13 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
         Obj::Inst(i) if fp::ours(i) => return fp::call_inst(i, &args),
         Obj::Inst(i) if elliptic::ours(i) => return elliptic::call_inst(i, args),
+        // (the old names of `preorder_traversal`: `deprecated` derives a class
+        // from it that warns)
+        Obj::MadeClass(c) if c.bases[0] == "sympy.core.traversal.preorder_traversal" => {
+            crate::ctx::warn_deprecated();
+            let base = super::dispatch::object("sympy.core.traversal.preorder_traversal", true);
+            return super::dispatch::call(&base, args.pos, args.kw);
+        }
         Obj::MadeClass(_) => return free::make(f, args),
         Obj::Inst(i) if lie::ours(i) => {
             if let Some(v) = lie::call_inst(i, &args) {
@@ -1068,9 +1075,6 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
-        None if type_name(o) == "dict_keys" => super::dispatch::iterate(o)
-            .iter()
-            .any(|y| super::eval::py_eq(y, x)),
         None if holds_set(o) => items(o).iter().any(|y| super::eval::py_eq(y, x)),
         None => not_ported(format!("in for a {}", type_name(o))),
     }
@@ -1232,7 +1236,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if let Obj::Inst(i) = o
         && matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items")
     {
-        return i.base().truthy();
+        return super::core::views::len(i) > 0;
     }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
@@ -1461,7 +1465,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("_IndexStructure({free}, {dum}, [{}])", types.join(", "))
         }
         Obj::Inst(i) if matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items") => {
-            format!("{}({})", i.class_name(), py_str(&i.base(), true))
+            super::core::views::repr(i)
         }
         o if let Some((text, _)) = facts::text_and_hash(o) => text,
         _ if global(o) == Some("Sieve") => super::core::sieve::shared_text(),

@@ -582,6 +582,14 @@ pub fn check_hashable(o: &Obj) {
     }
 }
 
+/// What a set looks up for `o`: a frozenset in the place of a set.
+pub(super) fn as_key(o: &Obj) -> std::borrow::Cow<'_, Obj> {
+    match o {
+        Obj::Set(v) => std::borrow::Cow::Owned(Obj::FrozenSet(v.copy())),
+        o => std::borrow::Cow::Borrowed(o),
+    }
+}
+
 /// `{a, b, ...}`.
 pub fn new_set(items: Vec<Obj>) -> Obj {
     items.iter().for_each(check_hashable);
@@ -1311,7 +1319,16 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
     let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
         (Some(p), Some(q)) if bools => Obj::Bool(f(p, q) != 0),
         (Some(p), Some(q)) => Obj::Int(Int::from(f(p, q))),
-        _ => not_ported("bitwise operators on large Python ints"),
+        _ => {
+            // (a | b and a ^ b from the bits that both have)
+            let both = x & y;
+            let all = &(x + y) - &both;
+            Obj::Int(match op {
+                Kind::BitAnd => both,
+                Kind::BitOr => all,
+                _ => &all - &both,
+            })
+        }
     };
     let shift = || {
         if y.is_negative() {
@@ -1338,7 +1355,7 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
             }
             return match (small(x), small(y)) {
                 (Some(p), Some(q)) => Obj::Float(p as f64 / q as f64),
-                _ => not_ported("dividing large Python ints"),
+                _ => Obj::Float(divided(x, y)),
             };
         }
         Kind::Pow => {
@@ -1365,6 +1382,46 @@ fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
         Kind::BitXor => return bitwise(|p, q| p ^ q),
         _ => unsupported(op, a, b),
     })
+}
+
+/// `x / y`, rounded once.
+fn divided(x: &Int, y: &Int) -> f64 {
+    // (a quotient of at least 64 bits, its last one set if a rest is left)
+    let shift = 66 + y.bit_length() as i64 - x.bit_length() as i64;
+    let (p, q) = (x.abs(), y.abs());
+    let (p, q) = match shift {
+        0.. => (p << shift.unsigned_abs(), q),
+        _ => (p, q << shift.unsigned_abs()),
+    };
+    let (mut n, rest) = p.div_mod(&q).expect("not zero");
+    if !rest.is_zero() && n.is_even() {
+        n = &n + &Int::from(1);
+    }
+    let digits = n.to_f64().expect("of about 66 bits");
+    let size = 66 - shift;
+    if size > 1025 {
+        raise(
+            ErrorKind::OverflowError,
+            "integer division result too large for a float",
+        );
+    }
+    if size < -1020 && !n.is_zero() {
+        not_ported("a quotient of ints that is nearly 0");
+    }
+    // (in two steps, as 2**-shift itself may be out of range)
+    let half = (-shift / 2) as i32;
+    let value = digits * 2f64.powi(half) * 2f64.powi(-shift as i32 - half);
+    if value.is_infinite() {
+        raise(
+            ErrorKind::OverflowError,
+            "integer division result too large for a float",
+        );
+    }
+    if x.is_negative() == y.is_negative() {
+        value
+    } else {
+        -value
+    }
 }
 
 fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
@@ -1870,11 +1927,9 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
         Obj::Set(v) | Obj::FrozenSet(v) => {
-            if matches!(item, Obj::Set(_)) {
-                not_ported("whether a set holds a set");
-            }
-            check_hashable(item);
-            v.has(item)
+            let item = as_key(item);
+            check_hashable(&item);
+            v.has(&item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -2101,6 +2156,25 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                 CmpOp::Gt => x.len() > y.len() && within(y, x),
                 CmpOp::Ge => within(y, x),
             })
+        }
+        (Obj::Bytes(x), Obj::Bytes(y)) => decide(Some(x.cmp(y))),
+        // (nothing but another set or other bytes compares with them)
+        (Obj::Bytes(_) | Obj::Set(_) | Obj::FrozenSet(_), o)
+        | (o, Obj::Bytes(_) | Obj::Set(_) | Obj::FrozenSet(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None
+                        | Obj::Str(_)
+                        | Obj::Bytes(_)
+                        | Obj::Tuple(_)
+                        | Obj::List(_)
+                        | Obj::Dict(_)
+                        | Obj::Set(_)
+                        | Obj::FrozenSet(_)
+                ) =>
+        {
+            fail()
         }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {

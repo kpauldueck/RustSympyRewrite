@@ -1925,6 +1925,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
             }
+            Obj::Inst(i)
+                if matches!(&*i.class_name(), "dict_keys" | "dict_values" | "dict_items") =>
+            {
+                Obj::Int(Int::from(super::core::views::len(&i) as i64))
+            }
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
             Obj::Expr(e) if e.is_cls(C::Dict) => {

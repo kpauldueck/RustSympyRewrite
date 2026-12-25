@@ -181,12 +181,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, targets @ ..] = args.pos.as_slice() else {
                 type_error("walk() missing 1 required positional argument: 'e'");
             };
-            let is = |x: &Expr| {
-                let x = expr(x.clone());
-                targets.iter().any(|t| isinstance(&x, t))
+            let (e, targets) = (sympify_strict(e), targets.to_vec());
+            // (nothing is looked at before the first item is wanted)
+            let found = move || {
+                let is = |x: &Expr| {
+                    let x = expr(x.clone());
+                    targets.iter().any(|t| isinstance(&x, t))
+                };
+                exprs(traversal::walk(&e, &is))
             };
-            let found = traversal::walk(&sympify_strict(e), &is);
-            Obj::Iter(Rc::new(PyIter::new(exprs(found).into_iter())))
+            Obj::Iter(Rc::new(PyIter::new(std::iter::once_with(found).flatten())))
         }
         // ------------------------------------------------------- functions
         "functions.elementary._trigonometric_special.migcdex" => {

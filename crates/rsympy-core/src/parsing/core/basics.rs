@@ -81,6 +81,12 @@ fn exception(target: &str) -> Option<ErrorKind> {
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let "sympy.simplify.simplify.bottom_up" | "sympy.simplify.simplify.walk" = target {
+        ctx::warn_deprecated();
+        let name = target.trim_start_matches("sympy.simplify.simplify.");
+        let f = dispatch::object(&format!("sympy.core.traversal.{name}"), true);
+        return Ok(dispatch::call(&f, args.pos, args.kw));
+    }
     Ok(match target {
         "sympy.core.traversal.preorder_traversal"
         | "sympy.core.traversal.postorder_traversal"
