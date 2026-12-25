@@ -133,6 +133,15 @@ impl StrPrinter {
         }
     }
 
+    /// `self._print(p.to_list())` of a `DMP`.
+    fn print_nested(&self, k: &Dom, v: &[El]) -> String {
+        let item = |c: &El| match c {
+            El::List(v) => self.print_nested(k, v),
+            c => self.print_elem(k, c),
+        };
+        format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
+    }
+
     /// `parenthesize(c, level, strict=True)`.
     fn parenthesize_elem(&self, k: &Dom, c: &El, level: i32) -> String {
         let s = self.print_elem(k, c);
@@ -178,8 +187,11 @@ impl StrPrinter {
             Obj::Field(r) => self.print_ring("Rational function field", r),
             Obj::Order(o) => order_str(o),
             Obj::Elem(e) => self.print_elem(&e.0, &e.1),
-            // (`DMP.__repr__`)
-            Obj::Dmp(_) => super::repr::srepr_obj(&super::obj_from_py(o), Default::default()),
+            // _print_DMP
+            Obj::Dmp(p) => {
+                let rep = self.print_nested(&p.dom, &p.rep);
+                format!("DMP_Python({rep}, {})", domains::name(&p.dom))
+            }
             // PolynomialRingBase.__str__
             o if let Some(r) = Ring::of(o) => {
                 let gens: Vec<String> = r.gens.iter().map(super::str_of).collect();
