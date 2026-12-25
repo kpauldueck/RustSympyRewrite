@@ -2,11 +2,12 @@
 //! detection ([`pslq`]) and the constant recognition built on it
 //! ([`findpoly`], [`identify`]), at the context's working precision.
 
-use rsympy_num::Int;
+use rsympy_num::{Int, ZeroDivision};
 
 use crate::ctx::{self, CtxError, CtxResult, Num, Value};
 use crate::intmath::sqrt_fixed;
 use crate::mpf::{MpfError, to_fixed};
+use crate::wide::{Wide, dot_shr};
 
 /// `round_fixed(x, prec)`: to the nearest integer.
 fn round_fixed(x: &Int, prec: u64) -> Int {
@@ -78,6 +79,130 @@ struct Reduction {
 }
 
 impl Reduction {
+    fn new(x: &[Int], fixed_prec: i64) -> Result<Reduction, ZeroDivision> {
+        let (n, prec) = (x.len() - 1, fixed_prec as u64);
+        // Initialization
+        // step 1
+        let mut r = Reduction {
+            n,
+            prec,
+            y: x.to_vec(),
+            b: Matrix::new(n),
+            h: Matrix::new(n),
+        };
+        for i in 1..=n {
+            r.b.set(i, i, Int::ONE << prec);
+        }
+        // step 2
+        let mut s = vec![Int::ZERO; n + 1];
+        for k in 1..=n {
+            let t: Int = x[k..].iter().map(|xj| (xj * xj) >> prec).sum();
+            s[k] = sqrt_fixed(&t, fixed_prec);
+        }
+        let t = s[1].clone();
+        for k in 1..=n {
+            r.y[k] = (&x[k] << prec).floor_div(&t)?;
+            s[k] = (&s[k] << prec).floor_div(&t)?;
+        }
+        // step 3
+        for i in 1..=n {
+            if i < n && !s[i].is_zero() {
+                r.h.set(i, i, div(&s[i + 1] << prec, &s[i]));
+            }
+            for j in 1..i {
+                let sjj1 = &s[j] * &s[j + 1];
+                if !sjj1.is_zero() {
+                    let v = (-(&r.y[i] * &r.y[j])) << prec;
+                    r.h.set(i, j, div(v, &sjj1));
+                }
+            }
+        }
+        // step 4
+        for i in 2..=n {
+            for j in (1..i).rev() {
+                // t = floor(H[i,j]/H[j,j] + 0.5)
+                if !r.h.at(j, j).is_zero() {
+                    let t = round_fixed(&div(r.h.at(i, j) << prec, r.h.at(j, j)), prec);
+                    r.reduce(i, j, &t);
+                }
+            }
+        }
+        Ok(r)
+    }
+
+    /// The main algorithm.
+    fn search(mut self, g: &Int, tol: &Int, maxcoeff: i64, maxsteps: usize) -> Option<Vec<Int>> {
+        let r = &mut self;
+        let (n, prec, fixed_prec) = (r.n, r.prec, r.prec as i64);
+        for _rep in 0..maxsteps {
+            // Step 1
+            let mut m = 0;
+            let mut szmax = Int::from(-1);
+            for i in 1..n {
+                let sz = (g.pow(i as u64) * r.h.at(i, i).abs()) >> (prec * (i as u64 - 1));
+                if sz > szmax {
+                    m = i;
+                    szmax = sz;
+                }
+            }
+            // Step 2
+            r.y.swap(m, m + 1);
+            for i in 1..=n {
+                r.h.swap((m, i), (m + 1, i));
+                r.b.swap((i, m), (i, m + 1));
+            }
+            // Step 3
+            if m + 2 <= n {
+                let (hm, hm1) = (r.h.at(m, m).clone(), r.h.at(m, m + 1).clone());
+                let t0 = sqrt_fixed(&((&hm * &hm + &hm1 * &hm1) >> prec), fixed_prec);
+                // A zero element probably indicates that the precision has been
+                // exhausted.
+                if t0.is_zero() {
+                    break;
+                }
+                let t1 = div(hm << prec, &t0);
+                let t2 = div(hm1 << prec, &t0);
+                for i in m..=n {
+                    let (t3, t4) = (r.h.at(i, m).clone(), r.h.at(i, m + 1).clone());
+                    r.h.set(i, m, (&t1 * &t3 + &t2 * &t4) >> prec);
+                    r.h.set(i, m + 1, (-(&t2 * &t3) + &t1 * &t4) >> prec);
+                }
+            }
+            // Step 4
+            for i in m + 1..=n {
+                for j in (1..=(i - 1).min(m + 1)).rev() {
+                    // Precision probably exhausted
+                    let Ok(q) = (r.h.at(i, j) << prec).floor_div(r.h.at(j, j)) else {
+                        break;
+                    };
+                    r.reduce(i, j, &round_fixed(&q, prec));
+                }
+            }
+            for i in 1..=n {
+                // Maybe we are done?
+                if r.y[i].abs() < *tol {
+                    // We are done if the coefficients are acceptable
+                    let vec: Vec<Int> = (1..=n)
+                        .map(|j| round_fixed(r.b.at(j, i), prec) >> prec)
+                        .collect();
+                    if vec.iter().all(|v| v.abs() < maxcoeff) {
+                        return Some(vec);
+                    }
+                }
+            }
+            // Calculate a lower bound for the norm.
+            let recnorm = r.h.a.iter().map(Int::abs).max().expect("not empty");
+            if recnorm.is_zero() {
+                break; // norm = ctx.inf
+            }
+            let norm = div(Int::ONE << (2 * prec), &recnorm) >> prec;
+            if div(norm, &Int::from(100)) >= maxcoeff {
+                break;
+            }
+        }
+        None
+    }
+
     /// Subtracts the multiple `t` of row `j` from row `i`. (mpmath also keeps
     /// a matrix `A` that it never reads.)
     fn reduce(&mut self, i: usize, j: usize, t: &Int) {
@@ -89,6 +214,199 @@ impl Reduction {
         for k in 1..=self.n {
             self.b.add_multiple((k, j), t, (k, i), prec);
         }
+    }
+}
+
+/// [`Reduction`] with numbers of a fixed size, for at most [`Small::PREC`]
+/// bits. The multiples of a reduction step are whole numbers, and so are the
+/// entries of `B`: they are kept without their factor `2**prec`.
+struct Small {
+    n: usize,
+    prec: u32,
+    /// (`y` and `H` have at most `prec + 10` bits, so that all products
+    /// fit.)
+    y: Vec<Wide>,
+    b: Vec<i128>,
+    h: Vec<Wide>,
+    tol: Wide,
+    /// The powers of `g`, exactly and as doubles for `g = 2**prec`.
+    g: Vec<(Int, f64)>,
+}
+
+impl Small {
+    const PREC: u64 = 180;
+
+    fn new(r: &Reduction, g: &Int, tol: &Int) -> Option<Small> {
+        if r.prec > Small::PREC {
+            return None;
+        }
+        let limit = r.prec as u32 + 10;
+        let wide = |v: &[Int]| -> Option<Vec<Wide>> {
+            v.iter()
+                .map(|x| Wide::from_int(x).filter(|w| w.bits() <= limit))
+                .collect()
+        };
+        let b = r.b.a.iter().map(|x| {
+            let x = x >> r.prec;
+            Some(i128::from(x.as_i64()?))
+        });
+        let one = 2f64.powi(r.prec as i32);
+        let ratio = g.to_f64()? / one;
+        Some(Small {
+            n: r.n,
+            prec: r.prec as u32,
+            y: wide(&r.y)?,
+            b: b.collect::<Option<_>>()?,
+            h: wide(&r.h.a)?,
+            tol: wide(std::slice::from_ref(tol))?[0],
+            g: (0..r.n as u64)
+                .map(|i| (g.pow(i), ratio.powi(i as i32)))
+                .collect(),
+        })
+    }
+
+    /// The place of the entry `(i, j)`.
+    fn at(&self, i: usize, j: usize) -> usize {
+        (i - 1) * self.n + j - 1
+    }
+
+    /// The row in which `g**i*abs(H[i,i])` is largest, the first of them.
+    fn largest(&self) -> usize {
+        let exact = |i: usize| {
+            let size = self.h[self.at(i, i)].abs().to_int();
+            (&self.g[i].0 * &size) >> (u64::from(self.prec) * (i as u64 - 1))
+        };
+        let about = |i: usize| self.g[i].1 * self.h[self.at(i, i)].abs().to_f64();
+        let mut m = 1;
+        for i in 2..self.n {
+            let (old, new) = (about(m), about(i));
+            let clear = (old - new).abs() > 1e-9 * old.max(new) + 1e6;
+            if if clear {
+                new > old
+            } else {
+                exact(i) > exact(m)
+            } {
+                m = i;
+            }
+        }
+        m
+    }
+
+    /// `floor(H[i,j]/H[j,j] + 1/2)` for a diagonal entry that is not zero,
+    /// or `None` if it is too large.
+    fn multiple(&self, i: usize, j: usize) -> Option<i64> {
+        let (mut a, mut b) = (self.h[self.at(i, j)], self.h[self.at(j, j)]);
+        if b.is_negative() {
+            (a, b) = (a.neg(), b.neg());
+        }
+        let about = (a.to_f64() / b.to_f64() + 0.5).floor();
+        if about.abs() > 1e9 {
+            return None;
+        }
+        let mut t = about as i64;
+        // 0 <= 2*(a - t*b) + b < 2*b
+        let rest = a.sub(b.times(t));
+        let mut rest = rest.add(rest).add(b);
+        let twice = b.add(b);
+        while rest.is_negative() {
+            rest = rest.add(twice);
+            t -= 1;
+        }
+        while !rest.lt(twice) {
+            rest = rest.sub(twice);
+            t += 1;
+        }
+        Some(t)
+    }
+
+    fn reduce(&mut self, i: usize, j: usize, t: i64) -> Option<()> {
+        let limit = self.prec + 10;
+        let fits = |w: Wide| (w.bits() <= limit).then_some(w);
+        self.y[j] = fits(self.y[j].add(self.y[i].times(t)))?;
+        for k in 1..=j {
+            let (to, by) = (self.at(i, k), self.at(j, k));
+            self.h[to] = fits(self.h[to].sub(self.h[by].times(t)))?;
+        }
+        for k in 1..=self.n {
+            let (to, by) = (self.at(k, j), self.at(k, i));
+            let more = self.b[by].checked_mul(i128::from(t))?;
+            self.b[to] = self.b[to].checked_add(more)?;
+        }
+        Some(())
+    }
+
+    /// [`Reduction::search`], or `None` if a number gets too large.
+    fn search(mut self, maxcoeff: i64, maxsteps: usize) -> Option<Option<Vec<Int>>> {
+        let (n, prec) = (self.n, self.prec);
+        let one = Wide::from_int(&(Int::ONE << u64::from(prec)))?;
+        let hundredfold = maxcoeff.checked_mul(100)?;
+        for _ in 0..maxsteps {
+            // Step 1
+            let m = self.largest();
+            // Step 2
+            self.y.swap(m, m + 1);
+            for i in 1..=n {
+                let (row, next) = (self.at(m, i), self.at(m + 1, i));
+                self.h.swap(row, next);
+                let (col, next) = (self.at(i, m), self.at(i, m + 1));
+                self.b.swap(col, next);
+            }
+            // Step 3
+            if m + 2 <= n {
+                let (hm, hm1) = (self.h[self.at(m, m)], self.h[self.at(m, m + 1)]);
+                let t0 = dot_shr(hm, hm, hm1, hm1, prec).to_int();
+                let t0 = sqrt_fixed(&t0, i64::from(prec));
+                if t0.is_zero() {
+                    break;
+                }
+                let part = |x: Wide| Wide::from_int(&div(x.to_int() << u64::from(prec), &t0));
+                let (t1, t2) = (part(hm)?, part(hm1)?);
+                for i in m..=n {
+                    let (p, q) = (self.at(i, m), self.at(i, m + 1));
+                    let (t3, t4) = (self.h[p], self.h[q]);
+                    if t3.bits().max(t4.bits()) > prec + 10 {
+                        return None;
+                    }
+                    self.h[p] = dot_shr(t1, t3, t2, t4, prec);
+                    self.h[q] = dot_shr(t2.neg(), t3, t1, t4, prec);
+                }
+            }
+            // Step 4
+            for i in m + 1..=n {
+                for j in (1..=(i - 1).min(m + 1)).rev() {
+                    if self.h[self.at(j, j)].is_zero() {
+                        break;
+                    }
+                    let t = self.multiple(i, j)?;
+                    if t != 0 {
+                        self.reduce(i, j, t)?;
+                    }
+                }
+            }
+            for i in 1..=n {
+                if self.y[i].abs().lt(self.tol) {
+                    let row = (1..=n).map(|j| self.b[self.at(j, i)]);
+                    if row.clone().all(|v| v.unsigned_abs() < maxcoeff as u128) {
+                        return Some(Some(row.map(Int::from).collect()));
+                    }
+                }
+            }
+            // 2**prec // recnorm // 100 >= maxcoeff
+            let mut recnorm = Wide::ZERO;
+            for h in &self.h {
+                let size = h.abs();
+                if recnorm.lt(size) {
+                    recnorm = size;
+                }
+            }
+            if recnorm.bits() > prec + 10 {
+                return None;
+            }
+            if recnorm.is_zero() || !one.lt(recnorm.times(hundredfold)) {
+                break;
+            }
+        }
+        Some(None)
     }
 }
 
@@ -143,124 +461,29 @@ pub fn pslq(
         return Ok(None);
     }
 
-    let g = sqrt_fixed(&div(Int::from(4) << prec as u64, &Int::from(3)), prec);
-    let fixed_prec = prec;
-    let prec = prec as u64;
-    // Initialization
-    // step 1
-    let mut r = Reduction {
-        n,
-        prec,
-        y: x.clone(),
-        b: Matrix::new(n),
-        h: Matrix::new(n),
-    };
-    for i in 1..=n {
-        r.b.set(i, i, Int::ONE << prec);
+    relation(&x, &tol, prec, maxcoeff, maxsteps).map_err(|_| CtxError::Mpf(MpfError::ZeroDivision))
+}
+
+/// The search of [`pslq`], for numbers and a tolerance in fixed point.
+/// (`x[0]` is not used.)
+pub fn relation(
+    x: &[Int],
+    tol: &Int,
+    fixed_prec: i64,
+    maxcoeff: i64,
+    maxsteps: usize,
+) -> Result<Option<Vec<Int>>, ZeroDivision> {
+    let g = sqrt_fixed(
+        &div(Int::from(4) << fixed_prec as u64, &Int::from(3)),
+        fixed_prec,
+    );
+    let start = Reduction::new(x, fixed_prec)?;
+    if let Some(small) = Small::new(&start, &g, tol)
+        && let Some(found) = small.search(maxcoeff, maxsteps)
+    {
+        return Ok(found);
     }
-    // step 2
-    let mut s = vec![Int::ZERO; n + 1];
-    for k in 1..=n {
-        let t: Int = x[k..].iter().map(|xj| (xj * xj) >> prec).sum();
-        s[k] = sqrt_fixed(&t, fixed_prec);
-    }
-    let t = s[1].clone();
-    for k in 1..=n {
-        let zero = |_| CtxError::Mpf(MpfError::ZeroDivision);
-        r.y[k] = (&x[k] << prec).floor_div(&t).map_err(zero)?;
-        s[k] = (&s[k] << prec).floor_div(&t).map_err(zero)?;
-    }
-    // step 3
-    for i in 1..=n {
-        if i < n && !s[i].is_zero() {
-            r.h.set(i, i, div(&s[i + 1] << prec, &s[i]));
-        }
-        for j in 1..i {
-            let sjj1 = &s[j] * &s[j + 1];
-            if !sjj1.is_zero() {
-                let v = (-(&r.y[i] * &r.y[j])) << prec;
-                r.h.set(i, j, div(v, &sjj1));
-            }
-        }
-    }
-    // step 4
-    for i in 2..=n {
-        for j in (1..i).rev() {
-            // t = floor(H[i,j]/H[j,j] + 0.5)
-            if !r.h.at(j, j).is_zero() {
-                let t = round_fixed(&div(r.h.at(i, j) << prec, r.h.at(j, j)), prec);
-                r.reduce(i, j, &t);
-            }
-        }
-    }
-    // Main algorithm
-    for _rep in 0..maxsteps {
-        // Step 1
-        let mut m = 0;
-        let mut szmax = Int::from(-1);
-        for i in 1..n {
-            let sz = (g.pow(i as u64) * r.h.at(i, i).abs()) >> (prec * (i as u64 - 1));
-            if sz > szmax {
-                m = i;
-                szmax = sz;
-            }
-        }
-        // Step 2
-        r.y.swap(m, m + 1);
-        for i in 1..=n {
-            r.h.swap((m, i), (m + 1, i));
-            r.b.swap((i, m), (i, m + 1));
-        }
-        // Step 3
-        if m + 2 <= n {
-            let (hm, hm1) = (r.h.at(m, m).clone(), r.h.at(m, m + 1).clone());
-            let t0 = sqrt_fixed(&((&hm * &hm + &hm1 * &hm1) >> prec), fixed_prec);
-            // A zero element probably indicates that the precision has been
-            // exhausted.
-            if t0.is_zero() {
-                break;
-            }
-            let t1 = div(hm << prec, &t0);
-            let t2 = div(hm1 << prec, &t0);
-            for i in m..=n {
-                let (t3, t4) = (r.h.at(i, m).clone(), r.h.at(i, m + 1).clone());
-                r.h.set(i, m, (&t1 * &t3 + &t2 * &t4) >> prec);
-                r.h.set(i, m + 1, (-(&t2 * &t3) + &t1 * &t4) >> prec);
-            }
-        }
-        // Step 4
-        for i in m + 1..=n {
-            for j in (1..=(i - 1).min(m + 1)).rev() {
-                // Precision probably exhausted
-                let Ok(q) = (r.h.at(i, j) << prec).floor_div(r.h.at(j, j)) else {
-                    break;
-                };
-                r.reduce(i, j, &round_fixed(&q, prec));
-            }
-        }
-        for i in 1..=n {
-            // Maybe we are done?
-            if r.y[i].abs() < tol {
-                // We are done if the coefficients are acceptable
-                let vec: Vec<Int> = (1..=n)
-                    .map(|j| round_fixed(r.b.at(j, i), prec) >> prec)
-                    .collect();
-                if vec.iter().all(|v| v.abs() < maxcoeff) {
-                    return Ok(Some(vec));
-                }
-            }
-        }
-        // Calculate a lower bound for the norm.
-        let recnorm = r.h.a.iter().map(Int::abs).max().expect("not empty");
-        if recnorm.is_zero() {
-            break; // norm = ctx.inf
-        }
-        let norm = div(Int::ONE << (2 * prec), &recnorm) >> prec;
-        if div(norm, &Int::from(100)) >= maxcoeff {
-            break;
-        }
-    }
-    Ok(None)
+    Ok(start.search(&g, tol, maxcoeff, maxsteps))
 }
 
 /// `ctx.findpoly(x, n)`: the coefficients of an integer polynomial of degree
@@ -559,4 +782,50 @@ pub fn identify(x: &Value, options: &IdentifyOptions) -> CtxResult<Vec<String>> 
     }
     solutions.sort_by_key(|s| s.chars().count());
     Ok(solutions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The search with numbers of a fixed size finds what the plain one does.
+    #[test]
+    fn small_like_plain() {
+        let mut seed = 5_u64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            seed >> 11
+        };
+        let (mut used, mut found) = (0, 0);
+        for round in 0..400 {
+            let n = 2 + round % 5;
+            let prec = [113_u64, 143, 163, 180][round / 5 % 4];
+            let mut number = || {
+                let x = (0..4).fold(Int::ZERO, |x, _| (x << 53) + Int::from(next()));
+                (x >> 212) + ((Int::from(next()) << (prec - 50)) + Int::from(next()))
+            };
+            let mut x: Vec<Int> = (0..=n).map(|_| number()).collect();
+            if round % 3 > 0 {
+                // a relation with small coefficients
+                let sum: Int = x[1..n].iter().enumerate().fold(Int::ZERO, |s, (k, x)| {
+                    s + x * &Int::from((round * (k + 3)) % 23) - x * &Int::from(11)
+                });
+                x[n] = div(sum, &Int::from(round % 7 + 1));
+                if x[n].is_zero() {
+                    x[n] = Int::ONE << (prec - 1);
+                }
+            }
+            let tol = Int::ONE << (prec / 2);
+            let g = sqrt_fixed(&div(Int::from(4) << prec, &Int::from(3)), prec as i64);
+            let start = || Reduction::new(&x, prec as i64).expect("no zeros");
+            let plain = start().search(&g, &tol, 1000, 100);
+            let small = Small::new(&start(), &g, &tol).and_then(|s| s.search(1000, 100));
+            if let Some(small) = small {
+                used += 1;
+                assert_eq!(small, plain, "round {round}");
+                found += usize::from(plain.is_some());
+            }
+        }
+        assert!(used > 350 && found > 150, "{used} {found}");
+    }
 }

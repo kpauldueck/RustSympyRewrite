@@ -462,9 +462,12 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         } else {
             eval_derivative_n_times(&expr, &v, count)
         };
+        // (Whether a first derivative is zero makes no difference if nothing
+        // is left to do with it.)
+        let only = variable_count.len() == 1 && old_v.is_none() && py_eq(count, &s::one());
         if let Some(o) = &obj
             && o.is_a(Tag::Expr)
-            && o.is_zero() == Some(true)
+            && (only && !has_derivative(o) || o.is_zero() == Some(true))
         {
             return o.clone();
         }
@@ -515,6 +518,11 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         );
     }
     expr
+}
+
+/// Whether a part of `e` is a Derivative.
+fn has_derivative(e: &Expr) -> bool {
+    is_derivative(e) || e.args().iter().any(has_derivative)
 }
 
 fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {

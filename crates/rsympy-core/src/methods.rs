@@ -240,6 +240,11 @@ impl Expr {
         // return the standard has() if there are no literal symbols, else
         // check to see that symbol-deps are in the free symbols.
         let has = |e: &Expr| -> bool {
+            if other.is_empty()
+                && let Some(has) = has_symbol(e, &sym)
+            {
+                return has;
+            }
             let has_other = crate::basic::has(e, &other);
             if sym.is_empty() {
                 return has_other;
@@ -1440,5 +1445,21 @@ fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>)
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);
+    }
+}
+
+/// Whether one of `symbols` occurs in `e`, if `e` is made of symbols and
+/// numbers by addition, multiplication and powers.
+fn has_symbol(e: &Expr, symbols: &[Expr]) -> Option<bool> {
+    match e.cls() {
+        C::Symbol | C::Dummy => Some(symbols.contains(e)),
+        C::Add | C::Mul | C::Pow => {
+            let mut found = false;
+            for a in e.args() {
+                found |= has_symbol(a, symbols)?;
+            }
+            Some(found)
+        }
+        _ => e.is_Number().then_some(false),
     }
 }
