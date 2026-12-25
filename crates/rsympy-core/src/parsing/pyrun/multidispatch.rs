@@ -633,9 +633,7 @@ fn no_signature(d: &Instance, how: &str, types: &[Obj]) -> ! {
 /// The call of a method that a [`METHOD_DISPATCHER`] of its class chooses.
 pub(super) fn call_of(f: &Obj, me: &Obj, args: &Args) -> Option<Obj> {
     let d = dispatcher(f).filter(|d| d.is(METHOD_DISPATCHER))?;
-    let class = eval::call_global("type", vec![me.clone()], vec![]);
-    d.set("obj", me.clone());
-    d.set("cls", class);
+    get(f, me, &eval::call_global("type", vec![me.clone()], vec![]));
     Some(call_method(d, args.clone()))
 }
 
@@ -755,6 +753,7 @@ pub fn is_dispatcher_method(o: &Obj, name: &str) -> bool {
                 | "register"
                 | "reorder"
                 | "dispatch"
+                | "dispatch_iter"
                 | "resolve"
                 | "help"
                 | "_help"
@@ -792,6 +791,10 @@ pub(super) fn method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
         }
         _ if !given.kw.is_empty() => return None,
         "dispatch" => choose(d, &given.pos).unwrap_or(Obj::None),
+        "dispatch_iter" => {
+            let found = Obj::list(matching(d, &given.pos));
+            eval::call_global("iter", vec![found], vec![])
+        }
         "resolve" => match given.pos.as_slice() {
             [types] => {
                 crate::warnings::warn(

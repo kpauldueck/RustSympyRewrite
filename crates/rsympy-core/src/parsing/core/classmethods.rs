@@ -108,13 +108,13 @@ pub(super) fn has_basic_method(e: &Expr, name: &str) -> bool {
         "sort_key",
     ];
     let owner = || members::owner(e.info().path, name);
-    e.python().is_none()
+    NAMES.contains(&name)
+        && e.python().is_none()
         && match name {
             // (Atom's is written there for all)
             "sort_key" => owner().is_some_and(|o| !o.ends_with(".Expr")),
             _ => owner() == Some("sympy.core.basic.Basic"),
         }
-        && NAMES.contains(&name)
 }
 
 /// `e.name(*args)`, see [`has_basic_method`].

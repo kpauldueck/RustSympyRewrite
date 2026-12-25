@@ -397,13 +397,14 @@ impl FromIterator<rsympy_num::Int> for PyIntSet {
 /// A string that lives as long as the program, one for each text: for the
 /// names of attributes.
 pub fn intern(s: &str) -> &'static str {
-    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    static NAMES: std::sync::Mutex<std::collections::BTreeSet<&'static str>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
     let mut names = NAMES.lock().expect("no panic while it is held");
-    if let Some(n) = names.iter().find(|n| **n == s) {
+    if let Some(n) = names.get(s) {
         return n;
     }
     let n: &'static str = Box::leak(s.to_string().into_boxed_str());
-    names.push(n);
+    names.insert(n);
     n
 }
 

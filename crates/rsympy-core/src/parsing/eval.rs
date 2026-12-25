@@ -228,7 +228,7 @@ impl<T: Names> Evaluator<'_, T> {
                 let obj = self.eval(node.node_at(0, "value"));
                 let name = node.at(1, "attr").str().expect("Attribute.attr");
                 let v = super::members::attribute(&obj, name);
-                if super::members::is_held(&v) {
+                if name != "__dict__" && super::members::is_held(&v) {
                     not_ported(format!("the attribute {name} of a {}", type_name(&obj)));
                 }
                 v
@@ -412,8 +412,24 @@ impl<T: Names> Evaluator<'_, T> {
                 if std::rc::Rc::strong_count(items) != 2 {
                     not_ported(format!("set.{name}() of a set with two names"));
                 }
-                let (left, answer) = change_set(items, name, &args);
                 let id = place.get("id").str().expect("Name.id");
+                let plain = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Str(_) | Obj::Expr(_));
+                if name == "add"
+                    && let [x] = args.as_slice()
+                    && plain(x)
+                    && items.iter().all(plain)
+                {
+                    if !items.iter().any(|y| py_eq(x, y)) {
+                        // (the set is `of`'s alone while it grows)
+                        if !self.names.change(id, Obj::None) {
+                            not_ported("set.add() here");
+                        }
+                        std::rc::Rc::make_mut(items).push(x.clone());
+                        self.names.change(id, Obj::Set(items.clone()));
+                    }
+                    return Obj::None;
+                }
+                let (left, answer) = change_set(items, name, &args);
                 if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
                     return answer;
                 }
@@ -2403,6 +2419,7 @@ fn call_unbound(class: &Obj, name: &str, mut args: Args) -> Obj {
     if [
         "sympy.sets.sets.Set._infimum_key",
         "sympy.core.logic.Logic.fromstring",
+        "sympy.sets.ordinals.Ordinal.convert",
     ]
     .contains(&path.as_str())
     {
@@ -2467,6 +2484,14 @@ pub(super) fn call_class_method(
 fn singleton(name: &str) -> Obj {
     if let Some(made) = super::pyrun::singleton(name) {
         return made;
+    }
+    if name == "_classes_to_install" {
+        // (the two whose names nothing asks for: `S.true` is no name of a class)
+        let class = |name: &str| {
+            let path = format!("sympy.logic.boolalg.{name}");
+            (Obj::str(name), super::dispatch::object(&path, true))
+        };
+        return Obj::dict(["BooleanTrue", "BooleanFalse"].map(class).to_vec());
     }
     Obj::Expr(match name {
         "Zero" => s::zero(),
@@ -2540,6 +2565,23 @@ fn py_range_len(o: &Obj) -> usize {
 }
 
 pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    // (no area has a part in the items of a list or a tuple)
+    if let Obj::Int(i) = idx
+        && let Some(i) = i.as_i64()
+    {
+        let item = |v: &[Obj]| {
+            let i = if i < 0 { i + v.len() as i64 } else { i };
+            usize::try_from(i).ok().and_then(|i| v.get(i).cloned())
+        };
+        let found = match obj {
+            Obj::List(v) => item(&v.borrow()),
+            Obj::Tuple(v) => item(v),
+            _ => None,
+        };
+        if let Some(v) = found {
+            return v;
+        }
+    }
     if let Some(v) = areas::subscript(obj, idx) {
         return v;
     }
@@ -2747,6 +2789,15 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     {
         return super::pyrun::call(f, pos, kw);
     }
+    let mut pos = pos;
+    if let Obj::Entry(e) = func
+        && kw.is_empty()
+    {
+        pos = match call_with_numbers(e, pos) {
+            Ok(v) => return v,
+            Err(pos) => pos,
+        };
+    }
     let args = Args {
         name: type_name(func),
         pos,
@@ -2929,6 +2980,74 @@ pub fn call_global(name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Ob
 pub fn application_class(o: &Obj) -> Option<C> {
     let Obj::Entry(e) = o else { return None };
     basic_class(e).filter(|c| CLASSES[*c as usize].tags >> Tag::Application as u8 & 1 == 1)
+}
+
+/// A function of Python itself, or of `sympy.external.ntheory`, of plain
+/// numbers, and `len` of a plain container: no area has objects of its own
+/// there, so none is asked. Loops spend most of their time in these.
+fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
+    let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_));
+    if !pos.iter().all(number) {
+        return match (e.target, pos.as_slice()) {
+            ("builtins.len", [Obj::List(v)]) => Ok(Obj::Int(v.borrow().len().into())),
+            ("builtins.len", [Obj::Tuple(v)]) => Ok(Obj::Int(v.len().into())),
+            // (only the area of categories has classes of its own)
+            ("builtins.isinstance", [o, class])
+                if match class {
+                    Obj::Entry(c) => {
+                        c.kind == NsKind::Type && !c.target.starts_with("sympy.categories.")
+                    }
+                    Obj::Tuple(_) => true,
+                    _ => false,
+                } && match o {
+                    Obj::Expr(e) => !e.info().area && e.python().is_none(),
+                    Obj::Int(_) | Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) => true,
+                    Obj::None | Obj::Dict(_) | Obj::Set(_) | Obj::Bool(_) => true,
+                    _ => false,
+                } =>
+            {
+                Ok(Obj::Bool(routes::isinstance(o, class)))
+            }
+            _ => Err(pos),
+        };
+    }
+    if pos.is_empty() {
+        return Err(pos);
+    }
+    let args = |pos| Args {
+        name: e.name.to_string(),
+        pos,
+        kw: vec![],
+    };
+    if let Some(name) = e.target.strip_prefix("sympy.external.ntheory.") {
+        return routes::external_ntheory(name, args(pos)).map_err(|args| args.pos);
+    }
+    match (e.target, pos.as_slice()) {
+        ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
+            Ok(pow_mod(b, x, m))
+        }
+        ("builtins.abs", [Obj::Int(i)]) => Ok(Obj::Int(i.abs())),
+        ("builtins.str" | "builtins.repr", [Obj::Int(i)]) => {
+            Ok(Obj::str(&crate::printing::py_int_str(i)))
+        }
+        ("builtins.range" | "builtins.int", _) => {
+            (super::pyrun::AREA.call)(e.target, args(pos)).map_err(|args| args.pos)
+        }
+        ("builtins.max" | "builtins.min", [Obj::Int(first), rest @ ..]) if !rest.is_empty() => {
+            let max = e.target.ends_with("max");
+            let mut best = first;
+            for o in rest {
+                let Obj::Int(i) = o else {
+                    return Err(pos);
+                };
+                if if max { i > best } else { i < best } {
+                    best = i;
+                }
+            }
+            Ok(Obj::Int(best.clone()))
+        }
+        _ => Err(pos),
+    }
 }
 
 /// Calls a class or function of the namespace.

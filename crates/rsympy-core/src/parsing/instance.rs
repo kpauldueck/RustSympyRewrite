@@ -136,7 +136,7 @@ impl ObjClass {
             ObjClass::Known(r) => r.path,
             ObjClass::Named(path) => path,
             ObjClass::Made(m) => intern(&m.bases[0]),
-            ObjClass::Python(c) => intern(&format!("test.{}", c.name)),
+            ObjClass::Python(c) => c.path(),
         }
     }
 

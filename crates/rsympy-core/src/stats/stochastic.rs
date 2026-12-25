@@ -1994,6 +1994,10 @@ pub(crate) fn is_ergodic(p: &Expr) -> Expr {
 /// `chain.is_absorbing_state(state)`.
 pub(crate) fn is_absorbing_state(p: &Expr, state: &Expr) -> Option<bool> {
     let t = p.arg(2);
+    // (a bool is the index 0 or 1 too)
+    let index = state.is_cls(C::BooleanTrue).then(crate::numbers::s::one);
+    let index = index.or_else(|| state.is_cls(C::BooleanFalse).then(crate::numbers::s::zero));
+    let state = index.as_ref().unwrap_or(state);
     if mx::is_explicit(t) && ops::lt(state, &mx::shape(t).0).truthy() {
         return Some(mx::item(t, state, state).is_cls(C::One));
     }

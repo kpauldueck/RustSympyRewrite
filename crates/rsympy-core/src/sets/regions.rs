@@ -20,6 +20,15 @@ pub(crate) fn complex_region(sets: &Expr, polar: bool) -> Expr {
 
 /// `PolarComplexRegion(sets)`.
 pub(crate) fn polar_complex_region(sets: &Expr) -> Expr {
+    if !sets.is_a(Tag::Set) {
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'is_ProductSet'",
+                sets.class_name()
+            ),
+        );
+    }
     let parts = if sets.is_cls(C::ProductSet) {
         vec![sets.clone()]
     } else {

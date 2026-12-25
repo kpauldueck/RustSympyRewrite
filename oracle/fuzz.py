@@ -49,7 +49,7 @@ TEXTS = ("repr", "str", "latex", "pretty")
 class Problems:
     """Random SymPy code; the methods named in KINDS each give a line."""
 
-    functions = None
+    classes_of_functions = None
 
     def __init__(self, seed):
         self.r = random.Random(seed)
@@ -593,12 +593,12 @@ class Problems:
         """A function class of SymPy's with arguments of its number."""
         import sympy
 
-        if self.functions is None:
+        if self.classes_of_functions is None:
             found = [n for n in sorted(sympy.functions.__all__) if isinstance(getattr(sympy, n, None), sympy.core.function.FunctionClass)
                      and n not in ("Piecewise", "Function")]
-            Problems.functions = [(n, sorted(map(int, a)) if (a := getattr(sympy, n).nargs) and a.is_finite_set else [1, 2, 3])
+            Problems.classes_of_functions = [(n, sorted(map(int, a)) if (a := getattr(sympy, n).nargs) and a.is_finite_set else [1, 2, 3])
                                   for n in found]
-        name, counts = self.p(*self.functions)
+        name, counts = self.p(*self.classes_of_functions)
         args = ", ".join(self.e(d) for _ in range(self.p(*counts)))
         return f"{name}({args}{self.p('', '', ', evaluate=False')})"
 
@@ -916,6 +916,67 @@ class Problems:
                 f"[{code}, x]", f"Matrix([[{code}, 1], [x, 2]]).{self.p('det()', 'inv()', 'T', 'trace()', 'applyfunc(simplify)')}", f"Eq({code}, {self.e(1)})", f"{self.p('Abs', 're', 'im', 'sign', 'sqrt', 'exp', 'log', 'sin', 'floor', 'arg', 'conjugate', 'gamma')}({code})", f"({code}) {self.p('+', '*', '-', '/', '**')} ({self.e(1)})", f"solve({code}, x)", f"solveset({code}, x)", f"collect({code}, x)", f"Poly({code}, x)", f"cse({code})", f"powsimp({code})", f"radsimp({code})", f"lambdify(x, {code})(2)", f"piecewise_fold({code})", f"trigsimp({code})", f"nsimplify({code})", f"logcombine({code})", f"signsimp({code})", f"count_ops({code})", f"sympify({code})", f"degree({code}, x)", f"roots({code}, x)", f"integrate({code}, x)", f"limit({code}, x, 0)", f"srepr({code})", f"pycode({code})", f"ccode({code})", f"mathematica_code({code})", f"Tuple({code}, 1)")
         return code
 
+    DEEP_ONE = "sin cos tan cot sec csc asin acos atan acot asec acsc sinh cosh tanh coth sech csch asinh acosh atanh acoth exp log sqrt cbrt" \
+        " Abs sign re im arg conjugate floor ceiling frac gamma loggamma digamma factorial erf erfc erfi Si Ci Ei li zeta fresnels airyai" \
+        " LambertW Heaviside DiracDelta sinc elliptic_k expint_1 polylog_2 besselj_0 besselj_h exp_polar principal_branch_2 dirichlet_eta"
+    DEEP_TWO = "Max Min binomial beta uppergamma lowergamma besselj besseli bessely besselk chebyshevt legendre hermite laguerre atan2 polygamma RisingFactorial FallingFactorial KroneckerDelta Mod log Derivative_x Piecewise_x polylog zeta expint LeviCivita".split()
+    DEEP_NAMES = {"a": "", "x": "", "y": "real=True", "p": "positive=True", "n": "integer=True", "m": "integer=True, nonnegative=True",
+                  "k": "integer=True, positive=True", "z": "complex=True", "q": "negative=True", "e": "even=True, integer=True", "w": "imaginary=True"}
+
+    def deep(self):
+        """Larger expressions of every function there is, in symbols about
+        which something is known, through one or two of the functions that
+        rewrite expressions."""
+        used = self.r.sample(sorted(self.DEEP_NAMES), self.p(1, 2, 2, 3))
+
+        def sym(n):
+            known = self.DEEP_NAMES[n]
+            return f"Symbol('{n}'{', ' + known if known else ''})"
+
+        def leaf():
+            return self.p(*[sym(self.p(*used))] * 5, self.num(), "2", "I", "pi", "E", "Rational(1, 2)", "sqrt(2)", "-1", "oo" if self.chance(0.1) else "3")
+
+        def make(d):
+            if d <= 0:
+                return leaf()
+            a = make(d - 1)
+            kind = self.r.random()
+            if kind < 0.35:
+                return f"({a} {self.p('+', '+', '-', '*', '*', '/')} {make(self.p(0, d - 1))})"
+            if kind < 0.48:
+                return f"({a})**{self.p('2', '-1', '3', 'Rational(1, 2)', 'Rational(-3, 2)', '-2', 'Rational(1, 3)', leaf())}"
+            if kind < 0.86:
+                name, _, order = self.p(*self.DEEP_ONE.split()).partition("_")
+                if name in ("elliptic", "exp", "principal", "dirichlet") and order:
+                    name, order = {"elliptic": "elliptic_k", "exp": "exp_polar", "principal": "exp", "dirichlet": "dirichlet_eta"}[name], ""
+                first = {"": "", "h": "Rational(1, 2), "}.get(order, f"{order}, ")
+                return f"{name}({first}{a})"
+            name = self.p(*self.DEEP_TWO)
+            if name == "Derivative_x":
+                return f"Derivative({a}, {sym(self.p(*used))})"
+            if name == "Piecewise_x":
+                return f"Piecewise(({a}, {leaf()} {self.p('<', '>=')} {sym(self.p(*used))}), ({make(d - 2)}, True))"
+            return f"{name}({leaf()}, {a})"
+        code = make(self.p(2, 3, 3, 4))
+        v = sym(self.p(*used))
+        for _ in range(self.p(1, 1, 1, 2)):
+            code = self.p(
+                f"simplify({code})", f"({code}).diff({v})", f"({code}).diff({v}, 2)", f"({code}).doit()", f"expand({code})", f"expand_func({code})",
+                f"expand_log({code}, force={self.p('True', 'False')})", f"expand_complex({code})", f"expand_trig({code})", f"({code}).expand(complex=True)",
+                f"({code}).as_real_imag()", f"refine({code}, Q.{self.p('positive', 'negative', 'real', 'integer', 'zero')}({v}))", f"powsimp({code})",
+                f"powsimp({code}, force=True)", f"powdenest({code})", f"powdenest({code}, force=True)", f"gammasimp({code})", f"combsimp({code})",
+                f"besselsimp({code})", f"trigsimp({code})", f"logcombine({code}, force={self.p('True', 'False')})", f"radsimp({code})", f"factor({code})",
+                f"factor_terms({code})", f"together({code})", f"cancel({code})", f"collect({code}, {v})", f"signsimp({code})", f"hyperexpand({code})",
+                f"({code}).rewrite({self.p('exp', 'cos', 'sin', 'tan', 'gamma', 'factorial', 'hyper', 'meijerg', 'Piecewise', 'log', 'sqrt', 'erf', 'Heaviside', 'besselj', 'sign', 'Abs', 'floor', 'zeta', 'uppergamma', 'expint', 'Integral', 'Sum')})",
+                f"({code}).subs({v}, {self.p('0', '1', '-1', 'oo', '-oo', 'I', 'pi', 'Rational(1, 2)', leaf())})", f"({code}).xreplace({{{v}: {leaf()}}})",
+                f"({code}).evalf(subs={{{v}: {self.p('2', '0.5', '-1.25', '3')}}})", f"N({code}, {self.p('15', '25', '5')})", f"({code}).series({v}, 0, 3)",
+                f"({code}).as_leading_term({v})", f"limit({code}, {v}, {self.p('0', 'oo', '1')})", f"nsimplify({code})", f"conjugate({code})", f"Abs({code})",
+                f"({code}).{self.p(*[f'is_{f}' for f in 'real positive negative zero integer finite nonzero rational algebraic extended_real imaginary complex even odd nonnegative hermitian infinite commutative'.split()])}",
+                f"({code}).{self.p('as_numer_denom()', 'as_coeff_Mul()', 'as_base_exp()', 'as_powers_dict()', 'as_independent(' + v + ')', 'free_symbols', 'count_ops()', 'could_extract_minus_sign()', 'is_constant()', 'as_ordered_terms()', 'sort_key()', 'primitive()', 'as_content_primitive()', 'getO()', 'is_meromorphic(' + v + ', 0)', 'is_polynomial(' + v + ')', 'atoms()', 'period()', 'inverse()', 'fdiff()', 'func', 'as_set()', 'equals(0)', 'transpose()', 'canonical', 'is_comparable', 'taylor_term(2, ' + v + ')', 'aseries(' + v + ', n=3)', 'nseries(' + v + ', n=3)', 'round(2)')}",
+                f"latex({code})", f"pretty({code})", f"str({code})", f"mathematica_code({code})", f"ccode({code})", f"pycode({code})", f"octave_code({code})",
+                f"integrate({code}, {v})", f"sqrtdenest({code})", f"piecewise_fold({code})", f"cse({code})", f"count_ops({code}, visual=True)",
+                f"periodicity({code}, {v})", f"continuous_domain({code}, {v}, S.Reals)", f"separatevars({code})", f"nfloat({code})", f"polarify({code})", f"unpolarify({code})")
+        return code
 
     # -- calculus
 
@@ -1040,7 +1101,7 @@ class Problems:
             f"{self.r.randint(-9, 25)}*pi/{self.p(2, 3, 4, 5, 6, 8, 10, 12, 24)}", f"{self.r.randint(-9, 9)}*I*pi/{self.p(2, 3, 4, 6)}", f"Rational({self.r.randint(-9, 15)}, {self.p(2, 2, 3, 4, 5)})", f"{self.r.randint(-40, 90) / 16}", f"{self.r.randint(-40, 90) / 16} + {self.r.randint(1, 30) / 8}*I",
             "sqrt(3)/2", "-sqrt(2)/2", "sqrt(2 - sqrt(3))/2", "p", "-p", "t", "k", "exp(x)", "log(x)", "asin(x)", "acos(y)", "f(x)", "exp_polar(I*pi)", "sqrt(2)", "GoldenRatio", "EulerGamma", "AccumBounds(0, 1)")
 
-    def applied(self):
+    def with_values(self):
         n = self.p(1, 1, 1, 2, 2, 3)
         name = self.p(*self.FUNCTIONS[n].split())
         name, _, given = name.partition("(")
@@ -1050,7 +1111,7 @@ class Problems:
         return f"{name}({', '.join([*given, *(self.value() for _ in range(n - (len(given) if n > 1 else 0)))])})"
 
     def functions(self):
-        f = self.applied()
+        f = self.with_values()
         if self.chance(.3):
             return f
         way = self.p(
@@ -1058,7 +1119,7 @@ class Problems:
             "is_zero", "is_finite", "is_integer", "is_extended_real", "is_nonnegative", "is_algebraic", "is_rational", "conjugate()", "inverse()", "args", "free_symbols", "subs(x, 0)", "subs(x, 1)", "subs(x, oo)", "subs(n, 2)", "subs(x, y)", "limit(x, 0)", "limit(x, oo)",
             "simplify()", "rewrite(exp)", "rewrite(gamma)", "rewrite(hyper)", "rewrite(meijerg)", "rewrite(cos)", "rewrite(sin)", "rewrite(tan)", "rewrite(log)", "rewrite(besselj)", "rewrite(Piecewise)", "rewrite(Sum)", "rewrite(Integral)", "rewrite(factorial)", "rewrite(erf)", "rewrite(zeta)",
             "rewrite(uppergamma)", "rewrite(expint)", "rewrite(sqrt)", "rewrite(Heaviside)", "rewrite(polygamma)", "rewrite(harmonic)", "rewrite(jn)", "rewrite(besseli)", "rewrite(binomial)", "rewrite(tractable)", "is_commutative", "period()", "fdiff()", "fdiff(2)", "count_ops()", "is_comparable", "nseries(x, n=2)", "integrate(x)")
-        return f"({f}).{way}" if self.chance(.75) else f"{f} {self.p('+', '*', '-', '/', '**')} {self.applied()}"
+        return f"({f}).{way}" if self.chance(.75) else f"{f} {self.p('+', '*', '-', '/', '**')} {self.with_values()}"
 
     def matrices(self):
         """Methods of matrices that have a use, with fitting arguments."""
@@ -1189,6 +1250,7 @@ KINDS = {
     "sets": 3, "transforms": 2, "assume": 3,
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
+    "deep": 4,
     "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "printers": 6, "printers_exotic": 6,
 }
 # where the names are that `from sympy import *` does not give

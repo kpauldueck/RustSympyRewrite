@@ -37,7 +37,6 @@ pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_m
 pub use values::value as python_value;
 
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -783,7 +782,7 @@ enum ScopeKind {
 struct Variables {
     list: Vec<(String, Obj)>,
     /// Where they are, once there are many.
-    index: OnceCell<HashMap<String, usize>>,
+    index: OnceCell<crate::expr::NameMap<String, usize>>,
 }
 
 impl Variables {
@@ -791,7 +790,11 @@ impl Variables {
 
     fn position(&self, name: &str) -> Option<usize> {
         if self.list.len() < Self::MANY {
-            return self.list.iter().position(|(n, _)| n == name);
+            // (most names already differ in length or in the first byte)
+            let first = name.as_bytes().first();
+            return self.list.iter().position(|(n, _)| {
+                n.len() == name.len() && n.as_bytes().first() == first && n == name
+            });
         }
         let index = self.index.get_or_init(|| {
             let names = self.list.iter().enumerate();
@@ -2052,6 +2055,15 @@ impl Code {
     }
 
     fn assign_name(&mut self, name: &str, v: Obj) {
+        // (a function's scope has no names but its own)
+        let known = {
+            let mut names = self.0.names.borrow_mut();
+            let at = names.position(name);
+            at.map(|i| std::mem::replace(&mut names.list[i].1, v.clone()))
+        };
+        if known.is_some() {
+            return;
+        }
         if self.0.kind != ScopeKind::Function || self.0.locals.iter().any(|l| l == name) {
             self.0.set(name, v);
             return;

@@ -962,8 +962,13 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 // Poly(f, *gens, **flags)
                 let f = match super::routes_poly::iterable(f) {
                     None => sympify_expr(f),
-                    Some(_) => {
-                        let mut pos = vec![f.clone()];
+                    Some(items) => {
+                        // (a generator gives its items once)
+                        let f = match f {
+                            Obj::Iter(_) => Obj::list(items),
+                            f => f.clone(),
+                        };
+                        let mut pos = vec![f];
                         pos.extend(gens.iter().cloned());
                         let made = || {
                             super::routes_poly::new(

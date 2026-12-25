@@ -952,6 +952,15 @@ fn deduce_all_facts(kb: &Instance, facts: &Obj) {
 // ---------------------------------------------------------------------------
 // functions, methods and operators
 
+/// `str(o)` and `hash(o)` of an object of `sympy.core.logic`.
+pub(in crate::parsing) fn text_and_hash(o: &Obj) -> Option<(String, i64)> {
+    let Obj::Inst(i) = o else { return None };
+    [AND, OR, NOT].contains(&i.path()).then(|| {
+        let logic = Logic::read(o);
+        (logic.text(), logic.py_hash())
+    })
+}
+
 /// Calls the function or class `name` of `sympy.core`.
 pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
     let rules = |o: &Obj| -> Vec<Rule> {
