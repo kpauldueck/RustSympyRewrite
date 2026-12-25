@@ -12,6 +12,7 @@ use std::sync::Arc;
 use rsympy_ntheory::multinomial_coefficients;
 use rsympy_num::{Int, PyDict};
 
+use crate::coprime::coprime;
 use crate::densebasic::{self as db, NINF, Terms};
 use crate::domain::Dom;
 use crate::el::{Dmp, El, Obj};
@@ -929,6 +930,29 @@ impl PolyElem {
         (h.monic(), cff, cfg)
     }
 
+    /// The second and third of [`cofactors`](Self::cofactors), both perhaps
+    /// with the other sign.
+    pub(crate) fn without_gcd(&self, g: &PolyElem) -> (PolyElem, PolyElem) {
+        let k = self.dom();
+        if k.is_zz()
+            && self.ring.ngens() > 1
+            && self.d.len().min(g.d.len()) > 1
+            && self.d.len() + g.d.len() > 8
+            && coprime(self, g)
+        {
+            let c = k.gcd(&self.content(), &g.content());
+            // (in the order in which the division by the gcd gives them)
+            let part = |f: &PolyElem| {
+                let terms = f.terms(None).into_iter();
+                self.ring
+                    .raw(terms.map(|(m, a)| (m, k.quo(&a, &c))).collect())
+            };
+            return (part(self), part(g));
+        }
+        let (_, p, q) = self.cofactors(g);
+        (p, q)
+    }
+
     /// `cancel(g)`: `f/g` in lowest terms.
     pub fn cancel(&self, g: &PolyElem) -> (PolyElem, PolyElem) {
         let ring = &self.ring;
@@ -940,13 +964,12 @@ impl PolyElem {
             let k1 = k.get_ring();
             let new_ring = ring.with_domain(k1.clone());
             let ((cq, f), (cp, g)) = (self.clear_denoms(), g.clear_denoms());
-            let (_, p, q) = f.set_ring(&new_ring).cofactors(&g.set_ring(&new_ring));
+            let (p, q) = f.set_ring(&new_ring).without_gcd(&g.set_ring(&new_ring));
             let (_, cp, cq) = k1.cofactors(&cp, &cq);
             let up = |f: PolyElem, c: &El| f.set_ring(ring).mul_ground(&k.convert_from(c, &k1));
             (up(p, &cp), up(q, &cq))
         } else {
-            let (_, p, q) = self.cofactors(g);
-            (p, q)
+            self.without_gcd(g)
         };
         let u = k.canonical_unit(&q.lc());
         if u == k.one() {
