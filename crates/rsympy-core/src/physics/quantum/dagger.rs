@@ -42,6 +42,10 @@ pub(crate) fn dagger_obj(arg: &Obj) -> Obj {
             let adjoint = crate::parsing::eval::getattr(arg, "adjoint");
             crate::parsing::eval::call(&adjoint, vec![], vec![])
         }
+        o if crate::parsing::numpy::is_foreign(o) => {
+            let c = crate::parsing::dispatch::method(arg, "conjugate", vec![], vec![]);
+            crate::parsing::dispatch::method(&c, "transpose", vec![], vec![])
+        }
         o => Obj::Expr(unevaluated(&sympify_expr(o))),
     }
 }

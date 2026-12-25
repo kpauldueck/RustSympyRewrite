@@ -486,6 +486,10 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
                 let flat = rows.concat().iter().map(sympify_expr).collect();
                 return (rows.len(), cols, flat);
             }
+            // (`hasattr(args[0], "__array__")`)
+            if let Some(a) = array_of(o) {
+                return dense_inputs(&[a], evaluate);
+            }
             let Some(dat) = sequence(o) else {
                 if let Obj::Entry(e) = o {
                     not_ported(format!("a matrix of {}", e.target));
@@ -519,6 +523,13 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
         }
         _ => not_understood(),
     }
+}
+
+/// `o.__array__()` for an object of a class that has it.
+fn array_of(o: &Obj) -> Option<Obj> {
+    let class = super::pyrun::classes::class_of(o)?;
+    class.own_or_inherited("__array__")?;
+    Some(super::dispatch::method(o, "__array__", vec![], vec![]))
 }
 
 fn not_understood() -> ! {
@@ -1472,7 +1483,14 @@ fn operand(o: &Obj) -> Option<Operand> {
     match o {
         Obj::Expr(e) => Some(Operand::Expr(e.clone())),
         Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => Some(Operand::Expr(sympify_strict(o))),
-        _ => None,
+        // (_matrixify)
+        o if let Some((shape, flat)) = super::numpy::entries(o)
+            && let [rows, cols] = shape[..] =>
+        {
+            let flat = flat.iter().map(sympify_expr).collect();
+            Some(Operand::Mat(Mat::new(MatClass::Dense, rows, cols, flat)))
+        }
+        o => super::numpy::converted(o).map(Operand::Expr),
     }
 }
 

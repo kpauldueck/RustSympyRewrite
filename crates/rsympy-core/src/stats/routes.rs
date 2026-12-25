@@ -251,7 +251,11 @@ fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
 
 /// `sample(...)` and its like without the package that they ask for, which
 /// is the first thing that they see to.
-fn sampled(args: &Args, name: &str) -> ! {
+fn sampled(args: Args, name: &str) -> Obj {
+    if crate::parsing::numpy::on() {
+        let f = crate::parsing::pyrun::library::python_object(&format!("sympy.stats.rv.{name}"));
+        return dispatch::call(&f.expect("it is copied"), args.pos, args.kw);
+    }
     match args.kw.iter().find(|(k, _)| k == "library") {
         None if args.pos.len() <= 2 => {
             raise(ErrorKind::ValueError, "Failed to import scipy");
@@ -261,6 +265,15 @@ fn sampled(args: &Args, name: &str) -> ! {
         }
         _ => not_ported(format!("sampling: {name}")),
     }
+}
+
+/// A method that is copied from SymPy's source.
+fn embedded_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let Some((f, _)) = crate::parsing::members::embedded(obj, name) else {
+        return Err(args);
+    };
+    let pos = [vec![obj.clone()], args.pos].concat();
+    Ok(dispatch::call(&f, pos, args.kw))
 }
 
 fn no_sampling(numsamples: &Option<Obj>, what: &str) {
@@ -575,7 +588,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
             | "sampling_E"
             | "sampling_density"
             | "sample_iter_lambdify"
-            | "sample_iter_subs" => sampled(&args, name),
+            | "sample_iter_subs" => sampled(args, name),
             "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
             _ => return construct(target, args),
         });
@@ -937,7 +950,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 })
             }
             "sample" if e.is_instance(PROCESS) && args.pos.is_empty() => process_sample(e),
-            "sample" => sampled(&args, name),
+            "sample" => sampled(args, name),
             _ => return Err(args),
         });
     }
@@ -950,7 +963,10 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(process_sample(e));
     }
     if rv::is_distribution(e) && name == "sample" {
-        sampled(&args, name);
+        if crate::parsing::numpy::on() {
+            return embedded_method(obj, name, args);
+        }
+        return Ok(sampled(args, name));
     }
     match e.cls() {
         C::Expectation | C::Variance | C::Covariance if name == "expand" => {

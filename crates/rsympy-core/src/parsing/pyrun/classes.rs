@@ -931,6 +931,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None if e.target == derived::HYPER_REP && name == "rewrite" => true,
+        // (every attribute of Python's own classes is in the table)
+        None if e.target == "builtins.str" => {
+            crate::parsing::members::owner(e.target, name).is_some()
+        }
         None => not_ported(format!(
             "the attribute {name} of a class derived from {}",
             e.name
@@ -1584,6 +1588,10 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "distribute" => {
             crate::ctx::set_distribute(v.truthy());
         }
+        Obj::Entry(e) if e.target.ends_with("._dotprodsimp_state") && name == "state" => {
+            let state = (!matches!(v, Obj::None)).then(|| v.truthy());
+            crate::matrices::simp::set_dotprodsimp_state(state);
+        }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }
@@ -1698,7 +1706,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
-        "builtins.float" if args.kw.is_empty() && args.pos.len() == 1 => {
+        "builtins.float" | "builtins.str" if args.kw.is_empty() && args.pos.len() == 1 => {
             eval::call(base, std::mem::take(&mut args.pos), vec![])
         }
         // (object.__new__: what the class keeps in slots is set later)

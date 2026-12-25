@@ -502,6 +502,22 @@ impl<O: Object> NdArray<O> {
         })
     }
 
+    /// `a.resize(shape)`: zeros come behind the items.
+    pub fn padded(&self, shape: &[usize]) -> NdArray<O> {
+        let n: usize = shape.iter().product();
+        let zeros = NdArray::new(vec![1], self.dtype(), Buf::zeros(self.dtype(), 1));
+        let mut buf = self.ravel().to_buf();
+        let places: Vec<usize> = (0..n.min(self.size())).collect();
+        buf = buf.pick(&places);
+        if n > self.size() {
+            let more = NdArray::new(vec![places.len()], self.dtype(), buf);
+            let rest = zeros.resized(&[n - self.size()]);
+            let all = crate::concatenate(&[more, rest], 0).expect("the same type");
+            buf = all.to_buf();
+        }
+        NdArray::new(shape.to_vec(), self.dtype(), buf)
+    }
+
     /// `a.resize(shape)`: the same items, then zeros.
     pub fn resized(&self, shape: &[usize]) -> NdArray<O> {
         let size = shape.iter().product();

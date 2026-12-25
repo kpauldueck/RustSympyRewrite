@@ -86,6 +86,7 @@ fn iterable(x: &V) -> bool {
         Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) => true,
         Obj::Str(_) | Obj::Bytes(_) | Obj::PyRange(..) => true,
         Obj::Expr(e) => e.has_attribute("__iter__"),
+        Obj::Py(_) => crate::parsing::numpy::is_array(&x.0),
         Obj::Inst(i) => i.is(array::PATH) || i.class.lookup("__iter__").is_some(),
         _ => false,
     }
@@ -718,7 +719,10 @@ fn init_list(s: &V, list_x: &V, list_y: &V, label: &V, kw: &Kwargs) {
         s.set("list_y", float_array(&y));
     }
     s.set("_expr", tup(args![s.attr("list_x"), s.attr("list_y")]));
-    if !matches!(&s.attr("list_x").0, Obj::Inst(i) if i.is(array::PATH)) {
+    let given = s.attr("list_x").0;
+    if !matches!(&given, Obj::Inst(i) if i.is(array::PATH))
+        && !crate::parsing::numpy::is_array(&given)
+    {
         check_free_symbols(s);
     }
     s.set("is_polar", kw.either("is_polar", "polar", false));
@@ -1770,9 +1774,19 @@ fn apply_transform(s: &V, args: Vec<Obj>) -> Vec<Obj> {
 
 /// `_adaptive_sampling()`, as far as it does not depend on chance: the ends
 /// of the line are evaluated first, which can fail.
-fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
+fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> Vec<Obj> {
     let signature = v(vec![s.attr("var")]);
     let evaluate = |functions: &[V]| {
+        if crate::parsing::numpy::on() && functions.len() < 3 {
+            let class = match functions.len() {
+                1 => "LineOver1DRangeSeries",
+                _ => "Parametric2DLineSeries",
+            };
+            let path = format!("sympy.plotting.series.{class}___adaptive_sampling_helper");
+            let f = crate::parsing::pyrun::library::python_object(&path).expect("it is copied");
+            let pos = std::iter::once(s).chain(functions).map(|v| v.0.clone());
+            return crate::parsing::dispatch::iterate(&crate::parsing::dispatch::call(&f, pos.collect(), vec![]));
+        }
         for x in ends {
             for f in functions {
                 // _adaptive_eval(f, x)
@@ -1788,7 +1802,16 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
         not_ported("adaptive sampling, whose points are random")
     };
     let with = |modules: &V| {
-        let one = |e: &V| lambdify(&signature, e, modules.clone(), false);
+        let one = |e: &V| {
+            if !crate::parsing::numpy::on() {
+                return lambdify(&signature, e, modules.clone(), false);
+            }
+            // (Python's own: `_adaptive_sampling_helper` calls it)
+            let f = crate::parsing::dispatch::object("sympy.utilities.lambdify.lambdify", false);
+            let kw = vec![("modules".to_string(), modules.0.clone())];
+            let args = vec![signature.0.clone(), e.0.clone()];
+            V(crate::parsing::dispatch::call(&f, args, kw))
+        };
         exprs.iter().map(one).collect::<Vec<V>>()
     };
     let failed = catch(|| {
@@ -1804,6 +1827,7 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
             warn_of_failure(&modules, &e);
             evaluate(&with(&v("sympy")))
         }
+        Ok(points) => points,
     }
 }
 
@@ -1811,7 +1835,7 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
 fn line_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") && !is(s, "only_integers") {
         let ends = ["start", "end"].map(|e| to_complex(&s.attr(e)).0);
-        adaptive_sampling(s, &[s.attr("expr")], ends, s.attr("modules"));
+        return adaptive_sampling(s, &[s.attr("expr")], ends, s.attr("modules"));
     }
     let (axes, results) = evaluate(s);
     let result = results[0].complex();
@@ -1835,7 +1859,7 @@ fn line_points(s: &V) -> Vec<Obj> {
 fn parametric_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") {
         let ends = ["start", "end"].map(|e| to_float(&s.attr(e)));
-        adaptive_sampling(s, &s.attr("expr").items(), ends, none());
+        return adaptive_sampling(s, &s.attr("expr").items(), ends, none());
     }
     let (axes, results) = evaluate(s);
     let mut coords: Vec<Obj> = results.iter().map(|r| r.real_or_nan().obj()).collect();

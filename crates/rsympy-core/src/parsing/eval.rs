@@ -727,6 +727,12 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         {
             return convert(&i.base());
         }
+        // (a kind of string)
+        Obj::Inst(i)
+            if super::protocol::handles(o).is_some() && matches!(i.base(), Obj::Str(_)) =>
+        {
+            return None;
+        }
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
@@ -1588,6 +1594,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         return matobj::eq(a, b);
     }
     if objects::involved(a) || objects::involved(b) {
+        if let Some(v) = super::numpy::compare(Kind::Eq, a, b) {
+            return v.truthy();
+        }
         return objects::eq(a, b);
     }
     if polyobj::is_ours(a) || polyobj::is_ours(b) {
@@ -1837,6 +1846,8 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Py(_), o) | (o, Obj::Py(_)) if !matches!(o, Obj::Py(_)) => false,
+        (Obj::Py(_), Obj::Py(_)) if super::numpy::is_array(a) => false,
         (Obj::Py(x), _) if !x.eq(b) => false,
         (Obj::Py(x), Obj::Py(_)) => x
             .same(b)

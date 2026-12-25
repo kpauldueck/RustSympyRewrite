@@ -3,6 +3,7 @@
 //! operators and items.
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -20,13 +21,17 @@ use crate::plotting::array as recorded;
 
 /// An array. Those that share their numbers do so inside [`NdArray`].
 pub(crate) struct Array {
-    pub nd: Nd,
+    /// (`resize` changes the shape of the object)
+    nd: RefCell<Nd>,
     /// `numpy.matrix`: two dimensions, and `*` is the product of matrices.
     pub matrix: bool,
 }
 
 pub(super) fn object(nd: Nd) -> Obj {
-    Obj::Py(Rc::new(Array { nd, matrix: false }))
+    Obj::Py(Rc::new(Array {
+        nd: RefCell::new(nd),
+        matrix: false,
+    }))
 }
 
 /// `numpy.matrix`.
@@ -36,7 +41,10 @@ pub(super) fn matrix(nd: &Nd) -> Obj {
         2 => nd.clone(),
         _ => raise(ErrorKind::ValueError, "matrix must be 2-dimensional"),
     };
-    Obj::Py(Rc::new(Array { nd, matrix: true }))
+    Obj::Py(Rc::new(Array {
+        nd: RefCell::new(nd),
+        matrix: true,
+    }))
 }
 
 /// What a function gives: numbers for an array of no dimension.
@@ -77,17 +85,20 @@ pub(super) fn flat(nd: &Nd, python: bool) -> Vec<Obj> {
 /// The array that an object is.
 pub(crate) fn given(o: &Obj) -> Option<Nd> {
     match o {
-        Obj::Py(p) => p.as_any().downcast_ref::<Array>().map(|a| a.nd.clone()),
+        Obj::Py(p) => p.as_any().downcast_ref::<Array>().map(Array::nd),
         Obj::Inst(_) => {
-            let a = recorded::NdArray::read(o)?;
-            Some(match a.data {
-                recorded::Data::B(v) => NdArray::bools(a.shape, v),
-                recorded::Data::I(v) => NdArray::ints(a.shape, v),
-                recorded::Data::F(v) => NdArray::floats(a.shape, v),
-                recorded::Data::C(v) => NdArray::new(a.shape, np::COMPLEX128, np::Buf::Complex(v)),
-            })
+            Some(of_recorded(recorded::NdArray::read(o)?))
         }
         _ => None,
+    }
+}
+
+pub(super) fn of_recorded(a: recorded::NdArray) -> Nd {
+    match a.data {
+        recorded::Data::B(v) => NdArray::bools(a.shape, v),
+        recorded::Data::I(v) => NdArray::ints(a.shape, v),
+        recorded::Data::F(v) => NdArray::floats(a.shape, v),
+        recorded::Data::C(v) => NdArray::new(a.shape, np::COMPLEX128, np::Buf::Complex(v)),
     }
 }
 
@@ -159,6 +170,18 @@ pub(super) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
             Some(to) => got(a.as_type(to)),
             None => a,
         };
+    }
+    // (`MatrixExpr.__array__` is that of `as_explicit()`)
+    if let Obj::Expr(e) = o
+        && !matobj::is_matrix(o)
+        && e.is_instance("sympy.matrices.expressions.matexpr.MatrixExpr")
+    {
+        return asarray(&dispatch::method(o, "as_explicit", vec![], vec![]), to);
+    }
+    if let Obj::Inst(_) = o
+        && super::has(o, "__array__")
+    {
+        return asarray(&dispatch::method(o, "__array__", vec![], vec![]), to);
     }
     // (an ndarray of SymPy objects)
     let to = to.or_else(|| matobj::is_matrix(o).then_some(DType::Object));
@@ -281,6 +304,15 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let name = function_of(op)?;
     let (x, y) = (is_array(a), is_array(b));
     if !x && !y {
+        // (mpmath takes the number for Python's)
+        let mp = |o: &Obj| matches!(o, Obj::Inst(i) if i.path().starts_with("mpmath."));
+        if mp(a) || mp(b) {
+            let python = |o: &Obj| {
+                item::numpy_number(o).map_or_else(|| o.clone(), |(_, x)| item::python(x))
+            };
+            let ours = item::numpy_number(a).or_else(|| item::numpy_number(b));
+            return ours.map(|_| eval::binop(op, &python(a), &python(b)));
+        }
         // two numbers; one of numpy's next to a SymPy object is Python's
         let numbers = item::number(a).is_some() && item::number(b).is_some();
         let ours = item::numpy_number(a).is_some() || item::numpy_number(b).is_some();
@@ -427,7 +459,7 @@ fn index(idx: &Obj) -> Vec<np::Index<Item>> {
 
 pub(super) fn subscript(a: &Array, idx: &Obj) -> Obj {
     let parts = index(idx);
-    match got(a.nd.get(&parts)) {
+    match got(a.nd().get(&parts)) {
         np::Got::Item(r) => first(&r),
         np::Got::Array(r) if a.matrix => {
             // matrix.__getitem__: a column stays one
@@ -719,8 +751,19 @@ pub(super) fn method(nd: &Nd, is_matrix: bool, name: &str, mut args: Args) -> Ob
         }
         "argsort" => object(got(np::argsort(nd))),
         "diagonal" | "trace" => {
-            let [k] = args.bind(["offset"], 0);
-            let d = got(nd.diagonal(k.map_or(0, |k| small(&k))));
+            let [k, i, j] = args.bind(["offset", "axis1", "axis2"], 0);
+            let axis = |o: Option<Obj>, usual| match o {
+                None => usual,
+                Some(o) => got(nd.axis(small(&o))) as isize,
+            };
+            let (i, j) = (axis(i, 0), axis(j, 1));
+            let mut order = vec![i, j];
+            order.extend((0..nd.ndim() as isize).filter(|n| *n != i && *n != j));
+            let turned = match nd.ndim() {
+                0 | 1 => nd.clone(),
+                _ => got(nd.transpose(&order)),
+            };
+            let d = got(turned.diagonal(k.map_or(0, |k| small(&k))));
             if name == "trace" {
                 to_obj(got(np::sum(&d, &Along::default())))
             } else {
@@ -788,8 +831,13 @@ fn tolist(nd: &Nd) -> Obj {
 }
 
 impl Array {
+    /// The array, which shares its numbers.
+    pub(super) fn nd(&self) -> Nd {
+        self.nd.borrow().clone()
+    }
+
     pub(super) fn str(&self) -> String {
-        self.nd.str()
+        self.nd().str()
     }
 }
 
@@ -807,7 +855,7 @@ impl PyObject for Array {
     }
 
     fn text(&self) -> String {
-        self.nd.repr(if self.matrix { "matrix" } else { "array" })
+        self.nd().repr(if self.matrix { "matrix" } else { "array" })
     }
 
     fn repr(&self) -> Option<String> {
@@ -822,7 +870,7 @@ impl PyObject for Array {
             return true;
         }
         let me = Obj::Py(Rc::new(Array {
-            nd: self.nd.clone(),
+            nd: RefCell::new(self.nd()),
             matrix: self.matrix,
         }));
         match binop(Kind::Eq, &me, other) {
@@ -842,19 +890,19 @@ impl PyObject for Array {
     }
 
     fn truthy(&self) -> bool {
-        got(self.nd.truthy())
+        got(self.nd().truthy())
     }
 
     fn attribute(&self, name: &str) -> Option<Obj> {
         if self.matrix {
             match name {
-                "I" => return Some(matrix(&got(np::linalg::inv(&self.nd)))),
+                "I" => return Some(matrix(&got(np::linalg::inv(&self.nd())))),
                 "H" => {
-                    let t = Operand::array(self.nd.t());
+                    let t = Operand::array(self.nd().t());
                     return Some(matrix(&got(np::apply("conjugate", &[t]))));
                 }
-                "A" => return Some(object(self.nd.clone())),
-                "A1" => return Some(object(self.nd.ravel())),
+                "A" => return Some(object(self.nd())),
+                "A1" => return Some(object(self.nd().ravel())),
                 _ => {}
             }
         }
@@ -867,11 +915,20 @@ impl PyObject for Array {
                 format!("'numpy.ndarray' object has no attribute '{name}'"),
             );
         }
-        attribute(&self.nd, self.matrix, name)
+        attribute(&self.nd(), self.matrix, name)
     }
 
     fn method(&self, name: &str, args: Args) -> Obj {
-        method(&self.nd, self.matrix, name, args)
+        if name == "resize" {
+            let to = match &args.pos[..] {
+                [one] => sizes(one),
+                many => sizes(&Obj::tuple(many.to_vec())),
+            };
+            let resized = self.nd().padded(&to);
+            self.nd.replace(resized);
+            return Obj::None;
+        }
+        method(&self.nd(), self.matrix, name, args)
     }
 
     fn subscript(&self, idx: &Obj) -> Obj {
@@ -881,7 +938,7 @@ impl PyObject for Array {
     fn contains(&self, x: &Obj) -> Option<bool> {
         let r = got(np::apply(
             "equal",
-            &[Operand::array(self.nd.clone()), operand(x)],
+            &[Operand::array(self.nd()), operand(x)],
         ));
         Some(r.to_bools().contains(&true))
     }
@@ -889,33 +946,33 @@ impl PyObject for Array {
     fn set_item(&self, idx: &Obj, value: &Obj) {
         let parts = index(idx);
         // (one place of an array of objects takes any object as it is)
-        let whole = self.nd.dtype() == DType::Object
+        let whole = self.nd().dtype() == DType::Object
             && !is_array(value)
-            && matches!(got(self.nd.get(&parts)), np::Got::Item(_));
+            && matches!(got(self.nd().get(&parts)), np::Got::Item(_));
         let value = if whole {
             NdArray::objects(vec![], vec![Item(value.clone())])
-        } else if self.nd.dtype() == DType::Object {
+        } else if self.nd().dtype() == DType::Object {
             asarray(value, None)
         } else {
             asarray(
                 value,
                 item::numpy_number(value)
                     .is_none()
-                    .then_some(self.nd.dtype())
+                    .then_some(self.nd().dtype())
                     .filter(|_| !is_array(value)),
             )
         };
-        got(self.nd.set(&parts, &value));
+        got(self.nd().set(&parts, &value));
     }
 
     fn length(&self) -> usize {
-        length(&self.nd)
+        length(&self.nd())
     }
 
     fn iterate(&self) -> Vec<Obj> {
         if self.matrix {
-            return got(self.nd.rows()).iter().map(matrix).collect();
+            return got(self.nd().rows()).iter().map(matrix).collect();
         }
-        items_of(&self.nd)
+        items_of(&self.nd())
     }
 }

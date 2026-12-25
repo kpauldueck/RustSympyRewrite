@@ -1365,6 +1365,19 @@ def CoordSystem__connect_to(self, to_sys, from_coords, to_exprs, inverse=True, f
         to_sys.transforms[self] = self._inv_transf(from_coords, to_exprs)
     if fill_in_gaps:
         self._fill_gaps_in_transformations()
+#: sympy.external.importtools
+import re as re
+_component_re = re.compile('(\\d+ | [a-z]+ | \\.)', re.VERBOSE)
+def version_tuple(vstring):
+    components = []
+    for x in _component_re.split(vstring):
+        if x and x != '.':
+            try:
+                x = int(x)
+            except ValueError:
+                pass
+            components.append(x)
+    return tuple(components)
 #: sympy.functions.elementary.trigonometric
 def ReciprocalTrigonometricFunction___calculate_reciprocal(self, method_name, *args, **kwargs):
     t = self._call_reciprocal(method_name, *args, **kwargs)
@@ -1495,9 +1508,105 @@ def plot_polynomial(expr):
     else:
         plot(expr)
 #: sympy.integrals.laplace
+from sympy.functions.elementary.complexes import Abs as Abs
+from sympy.core.add import Add as Add
+from sympy.logic.boolalg import And as And
+from sympy.core.function import AppliedUndef as AppliedUndef
+from sympy.core.function import Derivative as Derivative
+from sympy.functions.special.delta_functions import DiracDelta as DiracDelta
+from sympy.core.symbol import Dummy as Dummy
+from sympy.core.relational import Equality as Eq
+from sympy.core.expr import Expr as Expr
+from sympy.core.relational import GreaterThan as Ge
+from sympy.core.relational import StrictGreaterThan as Gt
+from sympy.functions.special.delta_functions import Heaviside as Heaviside
+from sympy.integrals.laplace import I
+from sympy.integrals.integrals import Integral as Integral
+from sympy.integrals.transforms import IntegralTransformError as IntegralTransformError
+from sympy.integrals.laplace import InverseLaplaceTransform
+from sympy.integrals.laplace import LaplaceTransform
+from sympy.functions.elementary.miscellaneous import Max as Max
+from sympy.functions.elementary.miscellaneous import Min as Min
+from sympy.core.mul import Mul as Mul
+from sympy.core.relational import Unequality as Ne
+from sympy.logic.boolalg import Or as Or
+from sympy.functions.elementary.piecewise import Piecewise as Piecewise
+from sympy.polys.polytools import Poly as Poly
+from sympy.core.relational import Relational as Relational
+from sympy.integrals.laplace import S
+from sympy.functions.special.singularity_functions import SingularityFunction as SingularityFunction
+from sympy.core.symbol import Wild as Wild
+from sympy.core.function import WildFunction as WildFunction
 from sympy.integrals.laplace import _LT_level
+from sympy.core.relational import _canonical as _canonical
+from sympy.integrals.laplace import _debug
+from sympy.integrals.laplace import _inverse_laplace_apply_prog_rules
+from sympy.integrals.laplace import _inverse_laplace_apply_simple_rules
+from sympy.integrals.laplace import _inverse_laplace_build_rules
+from sympy.integrals.laplace import _inverse_laplace_diff
+from sympy.integrals.laplace import _inverse_laplace_early_prog_rules
+from sympy.integrals.laplace import _inverse_laplace_expand
+from sympy.integrals.laplace import _inverse_laplace_freq_shift
+from sympy.integrals.laplace import _inverse_laplace_irrational
+from sympy.integrals.laplace import _inverse_laplace_rational
+from sympy.integrals.laplace import _inverse_laplace_time_diff
+from sympy.integrals.laplace import _inverse_laplace_time_shift
+from sympy.integrals.laplace import _inverse_laplace_transform
+from sympy.integrals.laplace import _inverse_laplace_transform_integration
+from sympy.integrals.laplace import _laplace_apply_prog_rules
+from sympy.integrals.laplace import _laplace_apply_simple_rules
+from sympy.integrals.laplace import _laplace_build_rules
+from sympy.integrals.laplace import _laplace_deep_collect
+from sympy.integrals.laplace import _laplace_expand
+from sympy.integrals.laplace import _laplace_rule_delta
+from sympy.integrals.laplace import _laplace_rule_diff
+from sympy.integrals.laplace import _laplace_rule_exp
+from sympy.integrals.laplace import _laplace_rule_heaviside
+from sympy.integrals.laplace import _laplace_rule_sdiff
+from sympy.integrals.laplace import _laplace_rule_timescale
+from sympy.integrals.laplace import _laplace_rule_trig
+from sympy.integrals.laplace import _laplace_transform
+from sympy.integrals.laplace import _laplace_transform_integration
+from sympy.integrals.laplace import _laplace_trig_expsum
+from sympy.integrals.laplace import _laplace_trig_ltex
+from sympy.integrals.laplace import _laplace_trig_split
+from sympy.polys.matrices.linsolve import _lin_eq2dict as _lin_eq2dict
+from sympy.integrals.laplace import _piecewise_to_heaviside
+from sympy.integrals.transforms import _simplify as _simplify
+from sympy.integrals.laplace import _simplifyconds
+from sympy.functions.elementary.complexes import arg as arg
+from sympy.functions.special.bessel import besselj as besselj
+from sympy.logic.boolalg import conjuncts as conjuncts
+from sympy.functions.elementary.trigonometric import cos as cos
+from sympy.functions.elementary.hyperbolic import cosh as cosh
+from sympy.core.function import diff as diff
+from sympy.logic.boolalg import disjuncts as disjuncts
+from sympy.functions.special.error_functions import erf as erf
+from sympy.functions.special.error_functions import erfc as erfc
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.core.function import expand as expand
+from sympy.core.function import expand_complex as expand_complex
+from sympy.core.function import expand_mul as expand_mul
+from sympy.core.function import expand_trig as expand_trig
+from sympy.functions.elementary.complexes import im as im
+from sympy.integrals.integrals import integrate as integrate
+from sympy.functions.elementary.exponential import log as log
+from sympy.core.sorting import ordered as ordered
+from sympy.functions.elementary.complexes import periodic_argument as periodic_argument
+from sympy.integrals.laplace import pi
+from sympy.functions.elementary.piecewise import piecewise_exclusive as piecewise_exclusive
+from sympy.functions.elementary.complexes import polar_lift as polar_lift
+from sympy.core.mul import prod as prod
+from sympy.functions.elementary.complexes import re as re
+from sympy.polys.polyroots import roots as roots
+from sympy.functions.elementary.trigonometric import sin as sin
+from sympy.functions.elementary.trigonometric import sinc as sinc
+from sympy.functions.elementary.hyperbolic import sinh as sinh
+from sympy.functions.elementary.miscellaneous import sqrt as sqrt
+from sympy.core.symbol import symbols as symbols
 import sympy as sympy
 import sys as sys
+from sympy.logic.boolalg import to_cnf as to_cnf
 def DEBUG_WRAP(func):
 
     def wrap(*args, **kwargs):
@@ -1522,6 +1631,917 @@ def DEBUG_WRAP(func):
             print('-' * 78 + '\n', file=sys.stderr)
         return result
     return wrap
+@DEBUG_WRAP
+def expand_dirac_delta(expr):
+    return _lin_eq2dict(expr, expr.atoms(DiracDelta))
+@DEBUG_WRAP
+def _laplace_transform_integration(f, t, s_, *, simplify):
+    s = Dummy('s')
+    if f.has(DiracDelta):
+        return None
+    F = integrate(f * exp(-s * t), (t, S.Zero, S.Infinity))
+    if not F.has(Integral):
+        return (_simplify(F.subs(s, s_), simplify), S.NegativeInfinity, S.true)
+    if not F.is_Piecewise:
+        return None
+    F, cond = F.args[0]
+    if F.has(Integral):
+        return None
+
+    def process_conds(conds):
+        from sympy.solvers.inequalities import _solve_inequality
+        a = S.NegativeInfinity
+        aux = S.true
+        conds = conjuncts(to_cnf(conds))
+        p, q, w1, w2, w3, w4, w5 = symbols('p q w1 w2 w3 w4 w5', cls=Wild, exclude=[s])
+        patterns = (p * Abs(arg((s + w3) * q)) < w2, p * Abs(arg((s + w3) * q)) <= w2, Abs(periodic_argument((s + w3) ** p * q, w1)) < w2, Abs(periodic_argument((s + w3) ** p * q, w1)) <= w2, Abs(periodic_argument(polar_lift(s + w3) ** p * q, w1)) < w2, Abs(periodic_argument(polar_lift(s + w3) ** p * q, w1)) <= w2)
+        for c in conds:
+            a_ = S.Infinity
+            aux_ = []
+            for d in disjuncts(c):
+                if d.is_Relational and s in d.rhs.free_symbols:
+                    d = d.reversed
+                if d.is_Relational and isinstance(d, (Ge, Gt)):
+                    d = d.reversedsign
+                for pat in patterns:
+                    m = d.match(pat)
+                    if m:
+                        break
+                if m and m[q].is_positive and (m[w2] / m[p] == pi / 2):
+                    d = -re(s + m[w3]) < 0
+                m = d.match(p - cos(w1 * Abs(arg(s * w5)) * w2) * Abs(s ** w3) ** w4 < 0)
+                if not m:
+                    m = d.match(cos(p - Abs(periodic_argument(s ** w1 * w5, q)) * w2) * Abs(s ** w3) ** w4 < 0)
+                if not m:
+                    m = d.match(p - cos(Abs(periodic_argument(polar_lift(s) ** w1 * w5, q)) * w2) * Abs(s ** w3) ** w4 < 0)
+                if m and all((m[wild].is_positive for wild in [w1, w2, w3, w4, w5])):
+                    d = re(s) > m[p]
+                d_ = d.replace(re, lambda x: x.expand().as_real_imag()[0]).subs(re(s), t)
+                if not d.is_Relational or d.rel_op in ('==', '!=') or d_.has(s) or (not d_.has(t)):
+                    aux_ += [d]
+                    continue
+                soln = _solve_inequality(d_, t)
+                if not soln.is_Relational or soln.rel_op in ('==', '!='):
+                    aux_ += [d]
+                    continue
+                if soln.lts == t:
+                    return None
+                else:
+                    a_ = Min(soln.lts, a_)
+            if a_ is not S.Infinity:
+                a = Max(a_, a)
+            else:
+                aux = And(aux, Or(*aux_))
+        return (a, aux.canonical if aux.is_Relational else aux)
+    conds = [process_conds(c) for c in disjuncts(cond)]
+    conds2 = [x for x in conds if x[1] != S.false and x[0] is not S.NegativeInfinity]
+    if not conds2:
+        conds2 = [x for x in conds if x[1] != S.false]
+    conds = list(ordered(conds2))
+
+    def cnt(expr):
+        if expr in (True, False):
+            return 0
+        return expr.count_ops()
+    conds.sort(key=lambda x: (-x[0], cnt(x[1])))
+    if not conds:
+        return None
+    a, aux = conds[0]
+
+    def sbs(expr):
+        return expr.subs(s, s_)
+    if simplify:
+        F = _simplifyconds(F, s, a)
+        aux = _simplifyconds(aux, s, a)
+    return (_simplify(F.subs(s, s_), simplify), sbs(a), _canonical(sbs(aux)))
+@DEBUG_WRAP
+def _laplace_deep_collect(f, t):
+    if not isinstance(f, Expr):
+        return f
+    if (p := f.as_poly(t)) is not None:
+        return p.as_expr()
+    func = f.func
+    args = [_laplace_deep_collect(arg, t) for arg in f.args]
+    return func(*args)
+@DEBUG_WRAP
+def _laplace_rule_timescale(f, t, s):
+    a = Wild('a', exclude=[t])
+    g = WildFunction('g', nargs=1)
+    ma1 = f.match(g)
+    if ma1:
+        arg = ma1[g].args[0].collect(t)
+        ma2 = arg.match(a * t)
+        if ma2 and ma2[a].is_positive and (ma2[a] != 1):
+            _debug('     rule: time scaling (4.1.4)')
+            r, pr, cr = _laplace_transform(1 / ma2[a] * ma1[g].func(t), t, s / ma2[a], simplify=False)
+            return (r, pr, cr)
+    return None
+@DEBUG_WRAP
+def _laplace_rule_heaviside(f, t, s):
+    a = Wild('a', exclude=[t])
+    y = Wild('y')
+    g = Wild('g')
+    if (ma1 := f.match(Heaviside(y) * g)):
+        if (ma2 := ma1[y].match(t - a)):
+            if ma2[a].is_positive:
+                _debug('     rule: time shift (4.1.4)')
+                r, pr, cr = _laplace_transform(ma1[g].subs(t, t + ma2[a]), t, s, simplify=False)
+                return (exp(-ma2[a] * s) * r, pr, cr)
+            if ma2[a].is_negative:
+                _debug('     rule: Heaviside factor; negative time shift (4.1.4)')
+                r, pr, cr = _laplace_transform(ma1[g], t, s, simplify=False)
+                return (r, pr, cr)
+        if (ma2 := ma1[y].match(a - t)):
+            if ma2[a].is_positive:
+                _debug('     rule: Heaviside window open')
+                r, pr, cr = _laplace_transform((1 - Heaviside(t - ma2[a])) * ma1[g], t, s, simplify=False)
+                return (r, pr, cr)
+            if ma2[a].is_negative:
+                _debug('     rule: Heaviside window closed')
+                return (0, 0, S.true)
+    return None
+@DEBUG_WRAP
+def _laplace_rule_exp(f, t, s):
+    a = Wild('a', exclude=[t])
+    y = Wild('y')
+    z = Wild('z')
+    ma1 = f.match(exp(y) * z)
+    if ma1:
+        ma2 = ma1[y].collect(t).match(a * t)
+        if ma2:
+            _debug('     rule: multiply with exp (4.1.5)')
+            r, pr, cr = _laplace_transform(ma1[z], t, s - ma2[a], simplify=False)
+            return (r, pr + re(ma2[a]), cr)
+    return None
+@DEBUG_WRAP
+def _laplace_rule_delta(f, t, s):
+    a = Wild('a', exclude=[t])
+    b = Wild('b', exclude=[t])
+    y = Wild('y')
+    z = Wild('z')
+    ma1 = f.match(DiracDelta(y) * z)
+    if ma1 and (not ma1[z].has(DiracDelta)):
+        ma2 = ma1[y].collect(t).match(b * t - a)
+        if ma2:
+            _debug('     rule: multiply with DiracDelta')
+            loc = ma2[a] / ma2[b]
+            if re(loc) >= 0 and im(loc) == 0:
+                fn = exp(-ma2[a] / ma2[b] * s) * ma1[z]
+                if fn.has(sin, cos):
+                    fn = fn.rewrite(sinc).ratsimp()
+                n, d = [x.subs(t, ma2[a] / ma2[b]) for x in fn.as_numer_denom()]
+                if d != 0:
+                    return (n / d / ma2[b], S.NegativeInfinity, S.true)
+                else:
+                    return None
+            else:
+                return (0, S.NegativeInfinity, S.true)
+        if ma1[y].is_polynomial(t):
+            ro = roots(ma1[y], t)
+            if ro != {} and set(ro.values()) == {1}:
+                slope = diff(ma1[y], t)
+                r = Add(*[exp(-x * s) * ma1[z].subs(t, s) / slope.subs(t, x) for x in list(ro.keys()) if im(x) == 0 and re(x) >= 0])
+                return (r, S.NegativeInfinity, S.true)
+    return None
+@DEBUG_WRAP
+def _laplace_trig_split(fn):
+    trigs = [S.One]
+    other = [S.One]
+    for term in Mul.make_args(fn):
+        if term.has(sin, cos, sinh, cosh, exp):
+            trigs.append(term)
+        else:
+            other.append(term)
+    f = Mul(*trigs)
+    g = Mul(*other)
+    return (f, g)
+@DEBUG_WRAP
+def _laplace_trig_expsum(f, t):
+    c1 = Wild('c1', exclude=[t])
+    c0 = Wild('c0', exclude=[t])
+    p = Wild('p', exclude=[t])
+    xm = []
+    xn = []
+    x1 = f.rewrite(exp).expand()
+    for term in Add.make_args(x1):
+        if not term.has(t):
+            xm.append({'k': term, 'a': 0, re: 0, im: 0})
+            continue
+        term = _laplace_deep_collect(term.powsimp(combine='exp'), t)
+        if (r := term.match(p * exp(c1 * t + c0))) is not None:
+            xm.append({'k': r[p] * exp(r[c0]), 'a': r[c1], re: re(r[c1]), im: im(r[c1])})
+        else:
+            xn.append(term)
+    return (xm, xn)
+@DEBUG_WRAP
+def _laplace_trig_ltex(xm, t, s):
+    results = []
+    planes = []
+
+    def _simpc(coeffs):
+        nc = coeffs.copy()
+        for k in range(len(nc)):
+            ri = nc[k].as_real_imag()
+            if ri[0].has(im):
+                nc[k] = nc[k].rewrite(cos)
+            else:
+                nc[k] = (ri[0] + I * ri[1]).rewrite(cos)
+        return nc
+
+    def _quadpole(t1, k1, k2, k3, s):
+        a, k0, a_r, a_i = (t1['a'], t1['k'], t1[re], t1[im])
+        nc = [k0 + k1 + k2 + k3, a * (k0 + k1 - k2 - k3) - 2 * I * a_i * k1 + 2 * I * a_i * k2, a ** 2 * (-k0 - k1 - k2 - k3) + a * (4 * I * a_i * k0 + 4 * I * a_i * k3) + 4 * a_i ** 2 * k0 + 4 * a_i ** 2 * k3, a ** 3 * (-k0 - k1 + k2 + k3) + a ** 2 * (4 * I * a_i * k0 + 2 * I * a_i * k1 - 2 * I * a_i * k2 - 4 * I * a_i * k3) + a * (4 * a_i ** 2 * k0 - 4 * a_i ** 2 * k3)]
+        dc = [S.One, S.Zero, 2 * a_i ** 2 - 2 * a_r ** 2, S.Zero, a_i ** 4 + 2 * a_i ** 2 * a_r ** 2 + a_r ** 4]
+        n = Add(*[x * s ** y for x, y in zip(_simpc(nc), range(len(nc))[::-1])])
+        d = Add(*[x * s ** y for x, y in zip(dc, range(len(dc))[::-1])])
+        return n / d
+
+    def _ccpole(t1, k1, s):
+        a, k0, a_r, a_i = (t1['a'], t1['k'], t1[re], t1[im])
+        nc = [k0 + k1, -a * k0 - a * k1 + 2 * I * a_i * k0]
+        dc = [S.One, -2 * a_r, a_i ** 2 + a_r ** 2]
+        n = Add(*[x * s ** y for x, y in zip(_simpc(nc), range(len(nc))[::-1])])
+        d = Add(*[x * s ** y for x, y in zip(dc, range(len(dc))[::-1])])
+        return n / d
+
+    def _rspole(t1, k2, s):
+        a, k0, a_r, a_i = (t1['a'], t1['k'], t1[re], t1[im])
+        nc = [k0 + k2, a * k0 - a * k2 - 2 * I * a_i * k0]
+        dc = [S.One, -2 * I * a_i, -a_i ** 2 - a_r ** 2]
+        n = Add(*[x * s ** y for x, y in zip(_simpc(nc), range(len(nc))[::-1])])
+        d = Add(*[x * s ** y for x, y in zip(dc, range(len(dc))[::-1])])
+        return n / d
+
+    def _sypole(t1, k3, s):
+        a, k0 = (t1['a'], t1['k'])
+        nc = [k0 + k3, a * (k0 - k3)]
+        dc = [S.One, S.Zero, -a ** 2]
+        n = Add(*[x * s ** y for x, y in zip(_simpc(nc), range(len(nc))[::-1])])
+        d = Add(*[x * s ** y for x, y in zip(dc, range(len(dc))[::-1])])
+        return n / d
+
+    def _simplepole(t1, s):
+        a, k0 = (t1['a'], t1['k'])
+        n = k0
+        d = s - a
+        return n / d
+    while len(xm) > 0:
+        t1 = xm.pop()
+        i_imagsym = None
+        i_realsym = None
+        i_pointsym = None
+        for i in range(len(xm)):
+            real_eq = t1[re] == xm[i][re]
+            realsym = t1[re] == -xm[i][re]
+            imag_eq = t1[im] == xm[i][im]
+            imagsym = t1[im] == -xm[i][im]
+            if realsym and imagsym and (t1[re] != 0) and (t1[im] != 0):
+                i_pointsym = i
+            elif realsym and imag_eq and (t1[re] != 0):
+                i_realsym = i
+            elif real_eq and imagsym and (t1[im] != 0):
+                i_imagsym = i
+        if i_imagsym is not None and i_realsym is not None and (i_pointsym is not None):
+            results.append(_quadpole(t1, xm[i_imagsym]['k'], xm[i_realsym]['k'], xm[i_pointsym]['k'], s))
+            planes.append(Abs(re(t1['a'])))
+            indices_to_pop = [i_imagsym, i_realsym, i_pointsym]
+            indices_to_pop.sort(reverse=True)
+            for i in indices_to_pop:
+                xm.pop(i)
+        elif i_imagsym is not None:
+            results.append(_ccpole(t1, xm[i_imagsym]['k'], s))
+            planes.append(t1[re])
+            xm.pop(i_imagsym)
+        elif i_realsym is not None:
+            results.append(_rspole(t1, xm[i_realsym]['k'], s))
+            planes.append(Abs(t1[re]))
+            xm.pop(i_realsym)
+        elif i_pointsym is not None:
+            results.append(_sypole(t1, xm[i_pointsym]['k'], s))
+            planes.append(Abs(t1[re]))
+            xm.pop(i_pointsym)
+        else:
+            results.append(_simplepole(t1, s))
+            planes.append(t1[re])
+    return (Add(*results), Max(*planes))
+@DEBUG_WRAP
+def _laplace_rule_trig(fn, t_, s):
+    t = Dummy('t', real=True)
+    if not fn.has(sin, cos, sinh, cosh):
+        return None
+    f, g = _laplace_trig_split(fn.subs(t_, t))
+    xm, xn = _laplace_trig_expsum(f, t)
+    if len(xn) > 0:
+        return None
+    if not g.has(t):
+        r, p = _laplace_trig_ltex(xm, t, s)
+        return (g * r, p, S.true)
+    else:
+        planes = []
+        results = []
+        G, G_plane, G_cond = _laplace_transform(g, t, s, simplify=False)
+        for x1 in xm:
+            results.append(x1['k'] * G.subs(s, s - x1['a']))
+            planes.append(G_plane + re(x1['a']))
+    return (Add(*results).subs(t, t_), Max(*planes), G_cond)
+@DEBUG_WRAP
+def _laplace_rule_diff(f, t, s):
+    a = Wild('a', exclude=[t])
+    n = Wild('n', exclude=[t])
+    g = WildFunction('g')
+    ma1 = f.match(a * Derivative(g, (t, n)))
+    if ma1 and ma1[n].is_integer:
+        m = [z.has(t) for z in ma1[g].args]
+        if sum(m) == 1:
+            _debug('     rule: time derivative (4.1.8)')
+            d = []
+            for k in range(ma1[n]):
+                if k == 0:
+                    y = ma1[g].subs(t, 0)
+                else:
+                    y = Derivative(ma1[g], (t, k)).subs(t, 0)
+                d.append(s ** (ma1[n] - k - 1) * y)
+            r, pr, cr = _laplace_transform(ma1[g], t, s, simplify=False)
+            return (ma1[a] * (s ** ma1[n] * r - Add(*d)), pr, cr)
+    return None
+@DEBUG_WRAP
+def _laplace_rule_sdiff(f, t, s):
+    if f.is_Mul:
+        pfac = [1]
+        ofac = [1]
+        for fac in Mul.make_args(f):
+            if fac.is_polynomial(t):
+                pfac.append(fac)
+            else:
+                ofac.append(fac)
+        if len(pfac) > 1:
+            pex = prod(pfac)
+            pc = Poly(pex, t).all_coeffs()
+            N = len(pc)
+            if N > 1:
+                oex = prod(ofac)
+                r_, p_, c_ = _laplace_transform(oex, t, s, simplify=False)
+                deri = [r_]
+                d1 = False
+                try:
+                    d1 = -diff(deri[-1], s)
+                except ValueError:
+                    d1 = False
+                if r_.has(LaplaceTransform):
+                    for k in range(N - 1):
+                        deri.append((-1) ** (k + 1) * Derivative(r_, s, k + 1))
+                elif d1:
+                    deri.append(d1)
+                    for k in range(N - 2):
+                        deri.append(-diff(deri[-1], s))
+                if d1:
+                    r = Add(*[pc[N - n - 1] * deri[n] for n in range(N)])
+                    return (r, p_, c_)
+    n = Wild('n', exclude=[t])
+    g = Wild('g')
+    if (ma1 := f.match(t ** n * g)):
+        if ma1[n].is_integer and ma1[n].is_positive:
+            r_, p_, c_ = _laplace_transform(ma1[g], t, s, simplify=False)
+            return ((-1) ** ma1[n] * diff(r_, (s, ma1[n])), p_, c_)
+    return None
+@DEBUG_WRAP
+def _laplace_expand(f, t, s):
+    r = expand(f, deep=False)
+    if r.is_Add:
+        return _laplace_transform(r, t, s, simplify=False)
+    r = expand_mul(f)
+    if r.is_Add:
+        return _laplace_transform(r, t, s, simplify=False)
+    r = expand(f)
+    if r.is_Add:
+        return _laplace_transform(r, t, s, simplify=False)
+    if r != f:
+        return _laplace_transform(r, t, s, simplify=False)
+    r = expand(expand_trig(f))
+    if r.is_Add:
+        return _laplace_transform(r, t, s, simplify=False)
+    return None
+@DEBUG_WRAP
+def _laplace_apply_prog_rules(f, t, s):
+    prog_rules = [_laplace_rule_heaviside, _laplace_rule_delta, _laplace_rule_timescale, _laplace_rule_exp, _laplace_rule_trig, _laplace_rule_diff, _laplace_rule_sdiff]
+    for p_rule in prog_rules:
+        if (L := p_rule(f, t, s)) is not None:
+            return L
+    return None
+@DEBUG_WRAP
+def _laplace_apply_simple_rules(f, t, s):
+    simple_rules, t_, s_ = _laplace_build_rules()
+    prep_old = ''
+    prep_f = ''
+    for t_dom, s_dom, check, plane, prep in simple_rules:
+        if prep_old != prep:
+            prep_f = prep(f.subs({t: t_}))
+            prep_old = prep
+        ma = prep_f.match(t_dom)
+        if ma:
+            try:
+                c = check.xreplace(ma)
+            except TypeError:
+                continue
+            if c == S.true:
+                return (s_dom.xreplace(ma).subs({s_: s}), plane.xreplace(ma), S.true)
+    return None
+@DEBUG_WRAP
+def _piecewise_to_heaviside(f, t):
+    if not t.is_real:
+        r = Dummy('r', real=True)
+        return _piecewise_to_heaviside(f.xreplace({t: r}), r).xreplace({r: t})
+    x = piecewise_exclusive(f)
+    r = []
+    for fn, cond in x.args:
+        if isinstance(cond, Relational) and t in cond.args:
+            if isinstance(cond, (Eq, Ne)):
+                return f
+            else:
+                r.append(Heaviside(cond.gts - cond.lts) * fn)
+        elif isinstance(cond, Or) and len(cond.args) == 2:
+            for c2 in cond.args:
+                if c2.lhs == t:
+                    r.append(Heaviside(c2.gts - c2.lts) * fn)
+                else:
+                    return f
+        elif isinstance(cond, And) and len(cond.args) == 2:
+            c0, c1 = cond.args
+            if c0.lhs == t and c1.lhs == t:
+                if '>' in c0.rel_op:
+                    c0, c1 = (c1, c0)
+                r.append((Heaviside(c1.gts - c1.lts) - Heaviside(c0.lts - c0.gts)) * fn)
+            else:
+                return f
+        else:
+            return f
+    return Add(*r)
+@DEBUG_WRAP
+def _laplace_transform(fn, t_, s_, *, simplify):
+    terms_t = Add.make_args(fn)
+    terms_s = []
+    terms = []
+    planes = []
+    conditions = []
+    for ff in terms_t:
+        k, ft = ff.as_independent(t_, as_Add=False)
+        if ft.has(SingularityFunction):
+            _terms = Add.make_args(ft.rewrite(Heaviside))
+            for _term in _terms:
+                k1, f1 = _term.as_independent(t_, as_Add=False)
+                terms.append((k * k1, f1))
+        elif ft.func == Piecewise and (not ft.has(DiracDelta(t_))):
+            _terms = Add.make_args(_piecewise_to_heaviside(ft, t_))
+            for _term in _terms:
+                k1, f1 = _term.as_independent(t_, as_Add=False)
+                terms.append((k * k1, f1))
+        else:
+            terms.append((k, ft))
+    for k, ft in terms:
+        if ft.has(SingularityFunction):
+            r = (LaplaceTransform(ft, t_, s_), S.NegativeInfinity, True)
+        else:
+            if ft.has(Heaviside(t_)) and (not ft.has(DiracDelta(t_))):
+                ft = ft.subs(Heaviside(t_), 1)
+            if (r := _laplace_apply_simple_rules(ft, t_, s_)) is not None or (r := _laplace_apply_prog_rules(ft, t_, s_)) is not None or (r := _laplace_expand(ft, t_, s_)) is not None:
+                pass
+            elif any((undef.has(t_) for undef in ft.atoms(AppliedUndef))):
+                r = (LaplaceTransform(ft, t_, s_), S.NegativeInfinity, True)
+            elif (r := _laplace_transform_integration(ft, t_, s_, simplify=simplify)) is not None:
+                pass
+            else:
+                r = (LaplaceTransform(ft, t_, s_), S.NegativeInfinity, True)
+        ri_, pi_, ci_ = r
+        terms_s.append(k * ri_)
+        planes.append(pi_)
+        conditions.append(ci_)
+    result = Add(*terms_s)
+    if simplify:
+        result = result.simplify(doit=False)
+    plane = Max(*planes)
+    condition = And(*conditions)
+    return (result, plane, condition)
+@DEBUG_WRAP
+def _inverse_laplace_transform_integration(F, s, t_, plane, *, simplify):
+    from sympy.integrals.meijerint import meijerint_inversion, _get_coeff_exp
+    from sympy.integrals.transforms import inverse_mellin_transform
+    t = Dummy('t', real=True)
+
+    def pw_simp(*args):
+        if len(args) != 3:
+            return Piecewise(*args)
+        arg = args[2].args[0].argument
+        coeff, exponent = _get_coeff_exp(arg, t)
+        e1 = args[0].args[0]
+        e2 = args[1].args[0]
+        return Heaviside(1 / Abs(coeff) - t ** exponent) * e1 + Heaviside(t ** exponent - 1 / Abs(coeff)) * e2
+    if F.is_rational_function(s):
+        F = F.apart(s)
+    if F.is_Add:
+        f = Add(*[_inverse_laplace_transform_integration(X, s, t, plane, simplify) for X in F.args])
+        return (_simplify(f.subs(t, t_), simplify), True)
+    try:
+        f, cond = inverse_mellin_transform(F, s, exp(-t), (None, S.Infinity), needeval=True, noconds=False)
+    except IntegralTransformError:
+        f = None
+    if f is None:
+        f = meijerint_inversion(F, s, t)
+        if f is None:
+            return None
+        if f.is_Piecewise:
+            f, cond = f.args[0]
+            if f.has(Integral):
+                return None
+        else:
+            cond = S.true
+        f = f.replace(Piecewise, pw_simp)
+    if f.is_Piecewise:
+        return (f.subs(t, t_), cond)
+    u = Dummy('u')
+
+    def simp_heaviside(arg, H0=S.Half):
+        a = arg.subs(exp(-t), u)
+        if a.has(t):
+            return Heaviside(arg, H0)
+        from sympy.solvers.inequalities import _solve_inequality
+        rel = _solve_inequality(a > 0, u)
+        if rel.lts == u:
+            k = log(rel.gts)
+            return Heaviside(t + k, H0)
+        else:
+            k = log(rel.lts)
+            return Heaviside(-(t + k), H0)
+    f = f.replace(Heaviside, simp_heaviside)
+
+    def simp_exp(arg):
+        return expand_complex(exp(arg))
+    f = f.replace(exp, simp_exp)
+    return (_simplify(f.subs(t, t_), simplify), cond)
+@DEBUG_WRAP
+def _complete_the_square_in_denom(f, s):
+    from sympy.simplify.radsimp import fraction
+    [n, d] = fraction(f)
+    if d.is_polynomial(s):
+        cf = d.as_poly(s).all_coeffs()
+        if len(cf) == 3:
+            a, b, c = cf
+            d = a * ((s + b / (2 * a)) ** 2 + c / a - (b / (2 * a)) ** 2)
+    return n / d
+@DEBUG_WRAP
+def _inverse_laplace_apply_simple_rules(f, s, t):
+    if f == 1:
+        _debug('     rule: 1 o---o DiracDelta()')
+        return (DiracDelta(t), S.true)
+    _ILT_rules, s_, t_ = _inverse_laplace_build_rules()
+    _prep = ''
+    fsubs = f.subs({s: s_})
+    for s_dom, t_dom, check, prep, fac in _ILT_rules:
+        if _prep != (prep, fac):
+            _F = prep(fsubs * fac)
+            _prep = (prep, fac)
+        ma = _F.match(s_dom)
+        if ma:
+            c = check
+            if c is not S.true:
+                args = [x.xreplace(ma) for x in c[0]]
+                c = c[1](*args)
+            if c == S.true:
+                return (Heaviside(t) * t_dom.xreplace(ma).subs({t_: t}), S.true)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_diff(f, s, t, plane):
+    a = Wild('a', exclude=[s])
+    n = Wild('n', exclude=[s])
+    g = Wild('g')
+    ma = f.match(a * Derivative(g, (s, n)))
+    if ma and ma[n].is_integer:
+        _debug('     rule: t**n*f(t) o---o (-1)**n*diff(F(s), s, n)')
+        r, c = _inverse_laplace_transform(ma[g], s, t, plane, simplify=False, dorational=False)
+        return ((-t) ** ma[n] * r, c)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_time_shift(F, s, t, plane):
+    a = Wild('a', exclude=[s])
+    g = Wild('g')
+    if not F.has(s):
+        return (F * DiracDelta(t), S.true)
+    if not F.has(exp):
+        return None
+    ma1 = F.match(exp(a * s))
+    if ma1:
+        if ma1[a].is_negative:
+            _debug('     rule: exp(-a*s) o---o DiracDelta(t-a)')
+            return (DiracDelta(t + ma1[a]), S.true)
+        else:
+            return (InverseLaplaceTransform(F, s, t, plane), S.true)
+    ma1 = F.match(exp(a * s) * g)
+    if ma1:
+        if ma1[a].is_negative:
+            _debug('     rule: exp(-a*s)*F(s) o---o Heaviside(t-a)*f(t-a)')
+            return _inverse_laplace_transform(ma1[g], s, t + ma1[a], plane, simplify=False, dorational=True)
+        else:
+            return (InverseLaplaceTransform(F, s, t, plane), S.true)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_freq_shift(F, s, t, plane):
+    if not F.has(s):
+        return (F * DiracDelta(t), S.true)
+    if len((args := F.args)) == 1:
+        a = Wild('a', exclude=[s])
+        if (ma := args[0].match(s - a)) and re(ma[a]).is_positive:
+            _debug('     rule: F(s-a) o---o exp(-a*t)*f(t)')
+            return (exp(-ma[a] * t) * InverseLaplaceTransform(F.func(s), s, t, plane), S.true)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_time_diff(F, s, t, plane):
+    n = Wild('n', exclude=[s])
+    g = Wild('g')
+    ma1 = F.match(s ** n * g)
+    if ma1 and ma1[n].is_integer and ma1[n].is_positive:
+        _debug('     rule: s**n*F(s) o---o diff(f(t), t, n)')
+        r, c = _inverse_laplace_transform(ma1[g], s, t, plane, simplify=False, dorational=True)
+        r = r.replace(Heaviside(t), 1)
+        if r.has(InverseLaplaceTransform):
+            return (diff(r, t, ma1[n]), c)
+        else:
+            return (Heaviside(t) * diff(r, t, ma1[n]), c)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_irrational(fn, s, t, plane):
+    a = Wild('a', exclude=[s])
+    b = Wild('b', exclude=[s])
+    m = Wild('m', exclude=[s])
+    n = Wild('n', exclude=[s])
+    result = None
+    condition = S.true
+    fa = fn.as_ordered_factors()
+    ma = [x.match((a * s ** m + b) ** n) for x in fa]
+    if None in ma:
+        return None
+    constants = S.One
+    zeros = []
+    poles = []
+    rest = []
+    for term in ma:
+        if term[a] == 0:
+            constants = constants * term
+        elif term[n].is_positive:
+            zeros.append(term)
+        elif term[n].is_negative:
+            poles.append(term)
+        else:
+            rest.append(term)
+    poles = sorted(poles, key=lambda x: (x[n], x[b] != 0, x[b]))
+    zeros = sorted(zeros, key=lambda x: (x[n], x[b] != 0, x[b]))
+    if len(rest) != 0:
+        return None
+    if len(poles) == 1 and len(zeros) == 0:
+        if poles[0][n] == -1 and poles[0][m] == S.Half:
+            a_ = poles[0][b] / poles[0][a]
+            k_ = 1 / poles[0][a] * constants
+            if a_.is_positive:
+                result = k_ / sqrt(pi) / sqrt(t) - k_ * a_ * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t))
+                _debug('     rule 5.3.4')
+        elif poles[0][n] == -2 and poles[0][m] == S.Half:
+            a_sq = poles[0][b] / poles[0][a]
+            a_ = a_sq ** 2
+            k_ = 1 / poles[0][a] ** 2 * constants
+            if a_sq.is_positive:
+                result = k_ * (1 - 2 / sqrt(pi) * sqrt(a_) * sqrt(t) + (1 - 2 * a_ * t) * exp(a_ * t) * (erf(sqrt(a_) * sqrt(t)) - 1))
+                _debug('     rule 5.3.10')
+        elif poles[0][n] == -3 and poles[0][m] == S.Half:
+            a_ = poles[0][b] / poles[0][a]
+            k_ = 1 / poles[0][a] ** 3 * constants
+            if a_.is_positive:
+                result = k_ * (2 / sqrt(pi) * (a_ ** 2 * t + 1) * sqrt(t) - a_ * t * exp(a_ ** 2 * t) * (2 * a_ ** 2 * t + 3) * erfc(a_ * sqrt(t)))
+                _debug('     rule 5.3.13')
+        elif poles[0][n] == -4 and poles[0][m] == S.Half:
+            a_ = poles[0][b] / poles[0][a]
+            k_ = 1 / poles[0][a] ** 4 * constants / 3
+            if a_.is_positive:
+                result = k_ * (t * (4 * a_ ** 4 * t ** 2 + 12 * a_ ** 2 * t + 3) * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 2 / sqrt(pi) * a_ ** 3 * t ** (S(5) / 2) * (2 * a_ ** 2 * t + 5))
+                _debug('     rule 5.3.16')
+        elif poles[0][n] == -S.Half and poles[0][m] == 2:
+            a_ = sqrt(poles[0][b] / poles[0][a])
+            k_ = 1 / sqrt(poles[0][a]) * constants
+            result = k_ * besselj(0, a_ * t)
+            _debug('     rule 5.3.35/44')
+    elif len(poles) == 1 and len(zeros) == 1:
+        if poles[0][n] == -3 and poles[0][m] == S.Half and (zeros[0][n] == S.Half) and (zeros[0][b] == 0):
+            a_ = poles[0][b]
+            k_ = sqrt(zeros[0][a]) / poles[0][a] * constants
+            result = k_ * (2 * a_ ** 4 * t ** 2 + 5 * a_ ** 2 * t + 1) * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 2 / sqrt(pi) * a_ * (a_ ** 2 * t + 2) * sqrt(t)
+            _debug('     rule 5.3.14')
+        if poles[0][n] == -1 and poles[0][m] == 1 and (zeros[0][n] == S.Half) and (zeros[0][m] == 1):
+            a_ = zeros[0][b] / zeros[0][a]
+            b_ = poles[0][b] / poles[0][a]
+            k_ = sqrt(zeros[0][a]) / poles[0][a] * constants
+            result = k_ * (exp(-a_ * t) / sqrt(t) / sqrt(pi) + sqrt(a_ - b_) * exp(-b_ * t) * erf(sqrt(a_ - b_) * sqrt(t)))
+            _debug('     rule 5.3.22')
+    elif len(poles) == 2 and len(zeros) == 0:
+        if poles[0][n] == -1 and poles[0][m] == 1 and (poles[1][n] == -S.Half) and (poles[1][m] == 1) and (poles[1][b] == 0):
+            a_ = -poles[0][b] / poles[0][a]
+            k_ = 1 / sqrt(poles[1][a]) / poles[0][a] * constants
+            if a_.is_positive:
+                result = k_ / sqrt(a_) * exp(a_ * t) * erf(sqrt(a_) * sqrt(t))
+                _debug('     rule 5.3.1')
+        elif poles[0][n] == -1 and poles[0][m] == 1 and (poles[0][b] == 0) and (poles[1][n] == -1) and (poles[1][m] == S.Half):
+            a_ = poles[1][b] / poles[1][a]
+            k_ = 1 / poles[0][a] / poles[1][a] / a_ * constants
+            if a_.is_positive:
+                result = k_ * (1 - exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)))
+                _debug('     rule 5.3.5')
+        elif poles[0][n] == -1 and poles[0][m] == S.Half and (poles[1][n] == -S.Half) and (poles[1][m] == 1) and (poles[1][b] == 0):
+            a_ = poles[0][b] / poles[0][a]
+            k_ = 1 / (poles[0][a] * sqrt(poles[1][a])) * constants
+            if a_.is_positive:
+                result = k_ * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t))
+                _debug('     rule 5.3.7')
+        elif poles[0][n] == -S(3) / 2 and poles[0][m] == 1 and (poles[0][b] == 0) and (poles[1][n] == -1) and (poles[1][m] == S.Half):
+            a_ = poles[1][b] / poles[1][a]
+            k_ = 1 / (poles[0][a] ** (S(3) / 2) * poles[1][a]) / a_ ** 2 * constants
+            if a_.is_positive:
+                result = k_ * (2 / sqrt(pi) * a_ * sqrt(t) + exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 1)
+                _debug('     rule 5.3.8')
+        elif poles[0][n] == -2 and poles[0][m] == S.Half and (poles[1][n] == -1) and (poles[1][m] == 1) and (poles[1][b] == 0):
+            a_sq = poles[0][b] / poles[0][a]
+            a_ = a_sq ** 2
+            k_ = 1 / poles[0][a] ** 2 / poles[1][a] * constants
+            if a_sq.is_positive:
+                result = k_ * (1 / a_ + (2 * t - 1 / a_) * exp(a_ * t) * erfc(sqrt(a_) * sqrt(t)) - 2 / sqrt(pi) / sqrt(a_) * sqrt(t))
+                _debug('     rule 5.3.11')
+        elif poles[0][n] == -2 and poles[0][m] == S.Half and (poles[1][n] == -S.Half) and (poles[1][m] == 1) and (poles[1][b] == 0):
+            a_ = poles[0][b] / poles[0][a]
+            k_ = 1 / poles[0][a] ** 2 / sqrt(poles[1][a]) * constants
+            if a_.is_positive:
+                result = k_ * (2 / sqrt(pi) * sqrt(t) - 2 * a_ * t * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)))
+                _debug('     rule 5.3.12')
+        elif poles[0][n] == -3 and poles[0][m] == S.Half and (poles[1][n] == -S.Half) and (poles[1][m] == 1) and (poles[1][b] == 0):
+            a_ = poles[0][b]
+            k_ = constants / sqrt(poles[1][a]) / poles[0][a]
+            result = k_ * ((2 * a_ ** 2 * t + 1) * t * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 2 / sqrt(pi) * a_ * t ** (S(3) / 2))
+            _debug('     rule 5.3.15')
+        elif poles[0][n] == -1 and poles[0][m] == 1 and (poles[1][n] == -S.Half) and (poles[1][m] == 1):
+            a_ = poles[0][b] / poles[0][a]
+            b_ = poles[1][b] / poles[1][a]
+            k_ = constants / sqrt(poles[1][a]) / poles[0][a]
+            result = k_ * (1 / sqrt(b_ - a_) * exp(-a_ * t) * erf(sqrt(b_ - a_) * sqrt(t)))
+            _debug('     rule 5.3.23')
+    elif len(poles) == 2 and len(zeros) == 1:
+        if poles[0][n] == -1 and poles[0][m] == 1 and (poles[1][n] == -1) and (poles[1][m] == S.Half) and (zeros[0][n] == S.Half) and (zeros[0][m] == 1) and (zeros[0][b] == 0):
+            a_sq = poles[1][b] / poles[1][a]
+            a_ = a_sq ** 2
+            b_ = -poles[0][b] / poles[0][a]
+            k_ = sqrt(zeros[0][a]) / poles[0][a] / poles[1][a] / (a_ - b_) * constants
+            if a_sq.is_positive and b_.is_positive:
+                result = k_ * (a_ * exp(a_ * t) * erfc(sqrt(a_) * sqrt(t)) + sqrt(a_) * sqrt(b_) * exp(b_ * t) * erfc(sqrt(b_) * sqrt(t)) - b_ * exp(b_ * t))
+                _debug('     rule 5.3.6')
+        elif poles[0][n] == -1 and poles[0][m] == 1 and (poles[0][b] == 0) and (poles[1][n] == -1) and (poles[1][m] == S.Half) and (zeros[0][n] == 1) and (zeros[0][m] == S.Half):
+            a_num = zeros[0][b] / zeros[0][a]
+            a_ = poles[1][b] / poles[1][a]
+            if a_ + a_num == 0:
+                k_ = zeros[0][a] / poles[0][a] / poles[1][a] * constants
+                result = k_ * (2 * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 1)
+                _debug('     rule 5.3.17')
+        elif poles[1][n] == -1 and poles[1][m] == 1 and (poles[1][b] == 0) and (poles[0][n] == -2) and (poles[0][m] == S.Half) and (zeros[0][n] == 2) and (zeros[0][m] == S.Half):
+            a_num = zeros[0][b] / zeros[0][a]
+            a_ = poles[0][b] / poles[0][a]
+            if a_ + a_num == 0:
+                k_ = zeros[0][a] ** 2 / poles[1][a] / poles[0][a] ** 2 * constants
+                result = k_ * (1 + 8 * a_ ** 2 * t * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 8 / sqrt(pi) * a_ * sqrt(t))
+                _debug('     rule 5.3.18')
+        elif poles[1][n] == -1 and poles[1][m] == 1 and (poles[1][b] == 0) and (poles[0][n] == -3) and (poles[0][m] == S.Half) and (zeros[0][n] == 3) and (zeros[0][m] == S.Half):
+            a_num = zeros[0][b] / zeros[0][a]
+            a_ = poles[0][b] / poles[0][a]
+            if a_ + a_num == 0:
+                k_ = zeros[0][a] ** 3 / poles[1][a] / poles[0][a] ** 3 * constants
+                result = k_ * (2 * (8 * a_ ** 4 * t ** 2 + 8 * a_ ** 2 * t + 1) * exp(a_ ** 2 * t) * erfc(a_ * sqrt(t)) - 8 / sqrt(pi) * a_ * sqrt(t) * (2 * a_ ** 2 * t + 1) - 1)
+                _debug('     rule 5.3.19')
+    elif len(poles) == 3 and len(zeros) == 0:
+        if poles[0][n] == -1 and poles[0][b] == 0 and (poles[0][m] == 1) and (poles[1][n] == -1) and (poles[1][m] == 1) and (poles[2][n] == -S.Half) and (poles[2][m] == 1):
+            a_ = -poles[1][b] / poles[1][a]
+            k_ = 1 / poles[0][a] / poles[1][a] / sqrt(poles[2][a]) * constants
+            if a_.is_positive:
+                result = k_ * (a_ ** (-S(3) / 2) * exp(a_ * t) * erf(sqrt(a_) * sqrt(t)) - 2 / a_ / sqrt(pi) * sqrt(t))
+                _debug('     rule 5.3.2')
+        elif poles[0][n] == -1 and poles[0][m] == 1 and (poles[1][n] == -1) and (poles[1][m] == S.Half) and (poles[2][n] == -S.Half) and (poles[2][m] == 1) and (poles[2][b] == 0):
+            a_sq = poles[1][b] / poles[1][a]
+            a_ = a_sq ** 2
+            b_ = -poles[0][b] / poles[0][a]
+            k_ = 1 / poles[0][a] / poles[1][a] / sqrt(poles[2][a]) / (sqrt(b_) * (a_ - b_))
+            if a_sq.is_positive and b_.is_positive:
+                result = k_ * (sqrt(b_) * exp(a_ * t) * erfc(sqrt(a_) * sqrt(t)) + sqrt(a_) * exp(b_ * t) * erf(sqrt(b_) * sqrt(t)) - sqrt(b_) * exp(b_ * t))
+                _debug('     rule 5.3.9')
+    if result is None:
+        return None
+    else:
+        return (Heaviside(t) * result, condition)
+@DEBUG_WRAP
+def _inverse_laplace_early_prog_rules(F, s, t, plane):
+    prog_rules = [_inverse_laplace_irrational]
+    for p_rule in prog_rules:
+        if (r := p_rule(F, s, t, plane)) is not None:
+            return r
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_apply_prog_rules(F, s, t, plane):
+    prog_rules = [_inverse_laplace_time_shift, _inverse_laplace_freq_shift, _inverse_laplace_time_diff, _inverse_laplace_diff, _inverse_laplace_irrational]
+    for p_rule in prog_rules:
+        if (r := p_rule(F, s, t, plane)) is not None:
+            return r
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_expand(fn, s, t, plane):
+    if fn.is_Add:
+        return None
+    r = expand(fn, deep=False)
+    if r.is_Add:
+        return _inverse_laplace_transform(r, s, t, plane, simplify=False, dorational=True)
+    r = expand_mul(fn)
+    if r.is_Add:
+        return _inverse_laplace_transform(r, s, t, plane, simplify=False, dorational=True)
+    r = expand(fn)
+    if r.is_Add:
+        return _inverse_laplace_transform(r, s, t, plane, simplify=False, dorational=True)
+    if fn.is_rational_function(s):
+        r = fn.apart(s).doit()
+    if r.is_Add:
+        return _inverse_laplace_transform(r, s, t, plane, simplify=False, dorational=True)
+    return None
+@DEBUG_WRAP
+def _inverse_laplace_rational(fn, s, t, plane, *, simplify):
+    x_ = symbols('x_')
+    f = fn.apart(s)
+    terms = Add.make_args(f)
+    terms_t = []
+    conditions = [S.true]
+    for term in terms:
+        [n, d] = term.as_numer_denom()
+        dc = d.as_poly(s).all_coeffs()
+        dc_lead = dc[0]
+        dc = [x / dc_lead for x in dc]
+        nc = [x / dc_lead for x in n.as_poly(s).all_coeffs()]
+        if len(dc) == 1:
+            N = len(nc) - 1
+            for c in enumerate(nc):
+                r = c[1] * DiracDelta(t, N - c[0])
+                terms_t.append(r)
+        elif len(dc) == 2:
+            r = nc[0] * exp(-dc[1] * t)
+            terms_t.append(Heaviside(t) * r)
+        elif len(dc) == 3:
+            a = dc[1] / 2
+            b = (dc[2] - a ** 2).factor()
+            if len(nc) == 1:
+                nc = [S.Zero] + nc
+            l, m = tuple(nc)
+            if b == 0:
+                r = (m * t + l * (1 - a * t)) * exp(-a * t)
+            else:
+                hyp = False
+                if b.is_negative:
+                    b = -b
+                    hyp = True
+                b2 = list(roots(x_ ** 2 - b, x_).keys())[0]
+                bs = sqrt(b).simplify()
+                if hyp:
+                    r = l * exp(-a * t) * cosh(b2 * t) + (m - a * l) / bs * exp(-a * t) * sinh(bs * t)
+                else:
+                    r = l * exp(-a * t) * cos(b2 * t) + (m - a * l) / bs * exp(-a * t) * sin(bs * t)
+            terms_t.append(Heaviside(t) * r)
+        else:
+            ft, cond = _inverse_laplace_transform(term, s, t, plane, simplify=simplify, dorational=False)
+            terms_t.append(ft)
+            conditions.append(cond)
+    result = Add(*terms_t)
+    if simplify:
+        result = result.simplify(doit=False)
+    return (result, And(*conditions))
+@DEBUG_WRAP
+def _inverse_laplace_transform(fn, s_, t_, plane, *, simplify, dorational):
+    terms = Add.make_args(fn)
+    terms_t = []
+    conditions = []
+    for term in terms:
+        if term.has(exp):
+            term = term.subs(s_, -s_).together().subs(s_, -s_)
+        k, f = term.as_independent(s_, as_Add=False)
+        if dorational and term.is_rational_function(s_) and ((r := _inverse_laplace_rational(f, s_, t_, plane, simplify=simplify)) is not None) or (r := _inverse_laplace_apply_simple_rules(f, s_, t_)) is not None or (r := _inverse_laplace_early_prog_rules(f, s_, t_, plane)) is not None or ((r := _inverse_laplace_expand(f, s_, t_, plane)) is not None) or ((r := _inverse_laplace_apply_prog_rules(f, s_, t_, plane)) is not None):
+            pass
+        elif any((undef.has(s_) for undef in f.atoms(AppliedUndef))):
+            r = (InverseLaplaceTransform(f, s_, t_, plane), S.true)
+        elif (r := _inverse_laplace_transform_integration(f, s_, t_, plane, simplify=simplify)) is not None:
+            pass
+        else:
+            r = (InverseLaplaceTransform(f, s_, t_, plane), S.true)
+        ri_, ci_ = r
+        terms_t.append(k * ri_)
+        conditions.append(ci_)
+    result = Add(*terms_t)
+    if simplify:
+        result = result.simplify(doit=False)
+    condition = And(*conditions)
+    return (result, condition)
 #: sympy.integrals.manualintegrate
 from sympy.integrals.manualintegrate import DontKnowRule
 from sympy.integrals.manualintegrate import RewriteRule
@@ -2350,14 +3370,39 @@ def ActivationBase__state_vars(self):
     pass
 def ActivationBase__x(self):
     pass
+#: sympy.physics.quantum.density#packages
+from sympy.physics.quantum.density import Density
+from sympy.matrices.dense import MutableDenseMatrix as Matrix
+from sympy.core.function import expand as expand
+from sympy.functions.elementary.exponential import log as log
+from sympy.physics.quantum.matrixutils import numpy_ndarray as numpy_ndarray
+from sympy.physics.quantum.represent import represent as represent
+from sympy.physics.quantum.matrixutils import scipy_sparse_matrix as scipy_sparse_matrix
+from sympy.physics.quantum.matrixutils import to_numpy as to_numpy
+def entropy(density):
+    if isinstance(density, Density):
+        density = represent(density)
+    if isinstance(density, scipy_sparse_matrix):
+        density = to_numpy(density)
+    if isinstance(density, Matrix):
+        eigvals = density.eigenvals().keys()
+        return expand(-sum((e * log(e) for e in eigvals)))
+    elif isinstance(density, numpy_ndarray):
+        import numpy as np
+        eigvals = np.linalg.eigvals(density)
+        return -np.sum(eigvals * np.log(eigvals))
+    else:
+        raise ValueError('numpy.ndarray, scipy.sparse or SymPy matrix expected')
 #: sympy.physics.quantum.matrixutils
 from sympy.core.expr import Expr as Expr
 from sympy.physics.quantum.matrixutils import I
 from sympy.matrices.matrixbase import MatrixBase as MatrixBase
-from sympy.physics.quantum.matrixutils import np
 from sympy.physics.quantum.matrixutils import numpy_ndarray
 from sympy.physics.quantum.matrixutils import scipy_sparse_matrix
-from sympy.physics.quantum.matrixutils import sparse
+from sympy.external import import_module
+np = import_module('numpy')
+scipy = import_module('scipy', import_kwargs={'fromlist': ['sparse']})
+sparse = scipy.sparse if scipy else None
 def sympy_to_numpy(m, **options):
     if not np:
         raise ImportError
@@ -2402,10 +3447,256 @@ def to_scipy_sparse(m, **options):
     elif isinstance(m, scipy_sparse_matrix):
         return m
     raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % m)
+#: sympy.physics.quantum.matrixutils#packages
+from sympy.core.expr import Expr as Expr
+from sympy.matrices.matrixbase import MatrixBase as MatrixBase
+from sympy.physics.quantum.matrixutils import S
+from sympy.physics.quantum.matrixutils import _sympy_tensor_product
+from sympy.matrices.dense import eye as eye
+from sympy.physics.quantum.matrixutils import numpy_ndarray
+from sympy.physics.quantum.matrixutils import numpy_to_sympy
+from sympy.physics.quantum.matrixutils import scipy_sparse_matrix
+from sympy.physics.quantum.matrixutils import scipy_sparse_to_sympy
+from sympy.matrices.dense import zeros as zeros
+from sympy.external import import_module
+np = import_module('numpy')
+scipy = import_module('scipy', import_kwargs={'fromlist': ['sparse']})
+sparse = scipy.sparse if scipy else None
+def to_sympy(m, **options):
+    if isinstance(m, MatrixBase):
+        return m
+    elif isinstance(m, numpy_ndarray):
+        return numpy_to_sympy(m)
+    elif isinstance(m, scipy_sparse_matrix):
+        return scipy_sparse_to_sympy(m)
+    elif isinstance(m, Expr):
+        return m
+    raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % m)
+def flatten_scalar(e):
+    if isinstance(e, MatrixBase):
+        if e.shape == (1, 1):
+            e = e[0]
+    if isinstance(e, (numpy_ndarray, scipy_sparse_matrix)):
+        if e.shape == (1, 1):
+            e = complex(e[0, 0])
+    return e
+def matrix_dagger(e):
+    if isinstance(e, MatrixBase):
+        return e.H
+    elif isinstance(e, (numpy_ndarray, scipy_sparse_matrix)):
+        return e.conjugate().transpose()
+    raise TypeError('Expected sympy/numpy/scipy.sparse matrix, got: %r' % e)
+def _numpy_tensor_product(*product):
+    if not np:
+        raise ImportError
+    answer = product[0]
+    for item in product[1:]:
+        answer = np.kron(answer, item)
+    return answer
+def _scipy_sparse_tensor_product(*product):
+    if not sparse:
+        raise ImportError
+    answer = product[0]
+    for item in product[1:]:
+        answer = sparse.kron(answer, item)
+    return sparse.csr_matrix(answer)
+def matrix_tensor_product(*product):
+    if isinstance(product[0], MatrixBase):
+        return _sympy_tensor_product(*product)
+    elif isinstance(product[0], numpy_ndarray):
+        return _numpy_tensor_product(*product)
+    elif isinstance(product[0], scipy_sparse_matrix):
+        return _scipy_sparse_tensor_product(*product)
+def _numpy_eye(n):
+    if not np:
+        raise ImportError
+    return np.array(np.eye(n, dtype='complex'))
+def _scipy_sparse_eye(n):
+    if not sparse:
+        raise ImportError
+    return sparse.eye(n, n, dtype='complex')
+def matrix_eye(n, **options):
+    format = options.get('format', 'sympy')
+    if format == 'sympy':
+        return eye(n)
+    elif format == 'numpy':
+        return _numpy_eye(n)
+    elif format == 'scipy.sparse':
+        return _scipy_sparse_eye(n)
+    raise NotImplementedError('Invalid format: %r' % format)
+def _numpy_zeros(m, n, **options):
+    dtype = options.get('dtype', 'float64')
+    if not np:
+        raise ImportError
+    return np.zeros((m, n), dtype=dtype)
+def _scipy_sparse_zeros(m, n, **options):
+    spmatrix = options.get('spmatrix', 'csr')
+    dtype = options.get('dtype', 'float64')
+    if not sparse:
+        raise ImportError
+    if spmatrix == 'lil':
+        return sparse.lil_matrix((m, n), dtype=dtype)
+    elif spmatrix == 'csr':
+        return sparse.csr_matrix((m, n), dtype=dtype)
+def matrix_zeros(m, n, **options):
+    format = options.get('format', 'sympy')
+    if format == 'sympy':
+        return zeros(m, n)
+    elif format == 'numpy':
+        return _numpy_zeros(m, n, **options)
+    elif format == 'scipy.sparse':
+        return _scipy_sparse_zeros(m, n, **options)
+    raise NotImplementedError('Invaild format: %r' % format)
+def _numpy_matrix_to_zero(e):
+    if not np:
+        raise ImportError
+    test = np.zeros_like(e)
+    if np.allclose(e, test):
+        return 0.0
+    else:
+        return e
+def _scipy_sparse_matrix_to_zero(e):
+    if not np:
+        raise ImportError
+    edense = e.todense()
+    test = np.zeros_like(edense)
+    if np.allclose(edense, test):
+        return 0.0
+    else:
+        return e
+def matrix_to_zero(e):
+    if isinstance(e, MatrixBase):
+        if zeros(*e.shape) == e:
+            e = S.Zero
+    elif isinstance(e, numpy_ndarray):
+        e = _numpy_matrix_to_zero(e)
+    elif isinstance(e, scipy_sparse_matrix):
+        e = _scipy_sparse_matrix_to_zero(e)
+    return e
 #: sympy.physics.quantum.qasm
 from sympy.physics.quantum.qasm import Qasm
 def read_qasm_file(filename):
     return Qasm(*open(filename).readlines())
+#: sympy.physics.quantum.represent#packages
+from sympy.core.add import Add as Add
+from sympy.physics.quantum.anticommutator import AntiCommutator as AntiCommutator
+from sympy.physics.quantum.state import BraBase as BraBase
+from sympy.physics.quantum.commutator import Commutator as Commutator
+from sympy.physics.quantum.dagger import Dagger as Dagger
+from sympy.core.expr import Expr as Expr
+from sympy.physics.quantum.represent import I
+from sympy.physics.quantum.innerproduct import InnerProduct as InnerProduct
+from sympy.physics.quantum.state import KetBase as KetBase
+from sympy.core.mul import Mul as Mul
+from sympy.physics.quantum.operator import Operator as Operator
+from sympy.physics.quantum.operator import OuterProduct as OuterProduct
+from sympy.core.power import Pow as Pow
+from sympy.physics.quantum.qexpr import QExpr as QExpr
+from sympy.physics.quantum.tensorproduct import TensorProduct as TensorProduct
+from sympy.physics.quantum.matrixutils import flatten_scalar as flatten_scalar
+from sympy.physics.quantum.represent import get_basis
+from sympy.physics.quantum.represent import integrate_result
+from sympy.physics.quantum.represent import rep_expectation
+from sympy.physics.quantum.represent import rep_innerproduct
+def _sympy_to_scalar(e):
+    if isinstance(e, Expr):
+        if e.is_Integer:
+            return int(e)
+        elif e.is_Float:
+            return float(e)
+        elif e.is_Rational:
+            return float(e)
+        elif e.is_Number or e.is_NumberSymbol or e == I:
+            return complex(e)
+    raise TypeError('Expected number, got: %r' % e)
+def represent(expr, **options):
+    format = options.get('format', 'sympy')
+    if format == 'numpy':
+        import numpy as np
+    if isinstance(expr, QExpr) and (not isinstance(expr, OuterProduct)):
+        options['replace_none'] = False
+        temp_basis = get_basis(expr, **options)
+        if temp_basis is not None:
+            options['basis'] = temp_basis
+        try:
+            return expr._represent(**options)
+        except NotImplementedError as strerr:
+            options['replace_none'] = True
+            if isinstance(expr, (KetBase, BraBase)):
+                try:
+                    return rep_innerproduct(expr, **options)
+                except NotImplementedError:
+                    raise NotImplementedError(strerr)
+            elif isinstance(expr, Operator):
+                try:
+                    return rep_expectation(expr, **options)
+                except NotImplementedError:
+                    raise NotImplementedError(strerr)
+            else:
+                raise NotImplementedError(strerr)
+    elif isinstance(expr, Add):
+        result = represent(expr.args[0], **options)
+        for args in expr.args[1:]:
+            result = result + represent(args, **options)
+        return result
+    elif isinstance(expr, Pow):
+        base, exp = expr.as_base_exp()
+        if format in ('numpy', 'scipy.sparse'):
+            exp = _sympy_to_scalar(exp)
+        base = represent(base, **options)
+        if format == 'scipy.sparse' and exp < 0:
+            from scipy.sparse.linalg import inv
+            exp = -exp
+            base = inv(base.tocsc()).tocsr()
+        if format == 'numpy':
+            return np.linalg.matrix_power(base, exp)
+        return base ** exp
+    elif isinstance(expr, TensorProduct):
+        new_args = [represent(arg, **options) for arg in expr.args]
+        return TensorProduct(*new_args)
+    elif isinstance(expr, Dagger):
+        return Dagger(represent(expr.args[0], **options))
+    elif isinstance(expr, Commutator):
+        A = expr.args[0]
+        B = expr.args[1]
+        return represent(Mul(A, B) - Mul(B, A), **options)
+    elif isinstance(expr, AntiCommutator):
+        A = expr.args[0]
+        B = expr.args[1]
+        return represent(Mul(A, B) + Mul(B, A), **options)
+    elif not isinstance(expr, (Mul, OuterProduct, InnerProduct)):
+        if format in ('numpy', 'scipy.sparse'):
+            return _sympy_to_scalar(expr)
+        return expr
+    if not isinstance(expr, (Mul, OuterProduct, InnerProduct)):
+        raise TypeError('Mul expected, got: %r' % expr)
+    if 'index' in options:
+        options['index'] += 1
+    else:
+        options['index'] = 1
+    if 'unities' not in options:
+        options['unities'] = []
+    result = represent(expr.args[-1], **options)
+    last_arg = expr.args[-1]
+    for arg in reversed(expr.args[:-1]):
+        if isinstance(last_arg, Operator):
+            options['index'] += 1
+            options['unities'].append(options['index'])
+        elif isinstance(last_arg, BraBase) and isinstance(arg, KetBase):
+            options['index'] += 1
+        elif isinstance(last_arg, KetBase) and isinstance(arg, Operator):
+            options['unities'].append(options['index'])
+        elif isinstance(last_arg, KetBase) and isinstance(arg, BraBase):
+            options['unities'].append(options['index'])
+        next_arg = represent(arg, **options)
+        if format == 'numpy' and isinstance(next_arg, np.ndarray):
+            result = np.matmul(next_arg, result)
+        else:
+            result = next_arg * result
+        last_arg = arg
+    result = flatten_scalar(result)
+    result = integrate_result(expr, result, **options)
+    return result
 #: sympy.physics.quantum.shor
 from sympy.physics.quantum.shor import igcd
 from sympy.physics.quantum.shor import period_find
@@ -2425,6 +3716,115 @@ class KeyPrinter(StrPrinter):
 
     def _print_Dummy(self, expr):
         return '(%s_%i)' % (expr.name, expr.dummy_index)
+#: sympy.plotting.series
+from sympy.core.expr import Expr as Expr
+from sympy.external.importtools import import_module as import_module
+def _adaptive_eval(f, x):
+    np = import_module('numpy')
+    y = f(x)
+    if isinstance(y, Expr) and (not y.is_Number):
+        y = y.evalf()
+    y = complex(y)
+    if y.imag > 1e-08:
+        return np.nan
+    return y.real
+def flat(x, y, z, eps=0.001):
+    np = import_module('numpy')
+    vector_a = (x - y).astype(float)
+    vector_b = (z - y).astype(float)
+    dot_product = np.dot(vector_a, vector_b)
+    vector_a_norm = np.linalg.norm(vector_a)
+    vector_b_norm = np.linalg.norm(vector_b)
+    cos_theta = dot_product / (vector_a_norm * vector_b_norm)
+    return abs(cos_theta + 1) < eps
+def LineOver1DRangeSeries___adaptive_sampling_helper(self, f):
+    np = import_module('numpy')
+    x_coords = []
+    y_coords = []
+
+    def sample(p, q, depth):
+        random = 0.45 + np.random.rand() * 0.1
+        if self.xscale == 'log':
+            xnew = 10 ** (np.log10(p[0]) + random * (np.log10(q[0]) - np.log10(p[0])))
+        else:
+            xnew = p[0] + random * (q[0] - p[0])
+        ynew = _adaptive_eval(f, xnew)
+        new_point = np.array([xnew, ynew])
+        if depth > self.depth:
+            x_coords.append(q[0])
+            y_coords.append(q[1])
+        elif depth < 6:
+            sample(p, new_point, depth + 1)
+            sample(new_point, q, depth + 1)
+        elif p[1] is None and q[1] is None:
+            if self.xscale == 'log':
+                xarray = np.logspace(p[0], q[0], 10)
+            else:
+                xarray = np.linspace(p[0], q[0], 10)
+            yarray = list(map(f, xarray))
+            if not all((y is None for y in yarray)):
+                for i in range(len(yarray) - 1):
+                    if not (yarray[i] is None and yarray[i + 1] is None):
+                        sample([xarray[i], yarray[i]], [xarray[i + 1], yarray[i + 1]], depth + 1)
+        elif p[1] is None or q[1] is None or new_point[1] is None or (not flat(p, new_point, q)):
+            sample(p, new_point, depth + 1)
+            sample(new_point, q, depth + 1)
+        else:
+            x_coords.append(q[0])
+            y_coords.append(q[1])
+    f_start = _adaptive_eval(f, self.start.real)
+    f_end = _adaptive_eval(f, self.end.real)
+    x_coords.append(self.start.real)
+    y_coords.append(f_start)
+    sample(np.array([self.start.real, f_start]), np.array([self.end.real, f_end]), 0)
+    return (x_coords, y_coords)
+def Parametric2DLineSeries___adaptive_sampling_helper(self, f_x, f_y):
+    x_coords = []
+    y_coords = []
+    param = []
+
+    def sample(param_p, param_q, p, q, depth):
+        np = import_module('numpy')
+        random = 0.45 + np.random.rand() * 0.1
+        param_new = param_p + random * (param_q - param_p)
+        xnew = _adaptive_eval(f_x, param_new)
+        ynew = _adaptive_eval(f_y, param_new)
+        new_point = np.array([xnew, ynew])
+        if depth > self.depth:
+            x_coords.append(q[0])
+            y_coords.append(q[1])
+            param.append(param_p)
+        elif depth < 6:
+            sample(param_p, param_new, p, new_point, depth + 1)
+            sample(param_new, param_q, new_point, q, depth + 1)
+        elif p[0] is None and q[1] is None or (p[1] is None and q[1] is None):
+            param_array = np.linspace(param_p, param_q, 10)
+            x_array = [_adaptive_eval(f_x, t) for t in param_array]
+            y_array = [_adaptive_eval(f_y, t) for t in param_array]
+            if not all((x is None and y is None for x, y in zip(x_array, y_array))):
+                for i in range(len(y_array) - 1):
+                    if x_array[i] is not None and y_array[i] is not None or (x_array[i + 1] is not None and y_array[i + 1] is not None):
+                        point_a = [x_array[i], y_array[i]]
+                        point_b = [x_array[i + 1], y_array[i + 1]]
+                        sample(param_array[i], param_array[i], point_a, point_b, depth + 1)
+        elif p[0] is None or p[1] is None or q[1] is None or (q[0] is None) or (not flat(p, new_point, q)):
+            sample(param_p, param_new, p, new_point, depth + 1)
+            sample(param_new, param_q, new_point, q, depth + 1)
+        else:
+            x_coords.append(q[0])
+            y_coords.append(q[1])
+            param.append(param_p)
+    f_start_x = _adaptive_eval(f_x, self.start)
+    f_start_y = _adaptive_eval(f_y, self.start)
+    start = [f_start_x, f_start_y]
+    f_end_x = _adaptive_eval(f_x, self.end)
+    f_end_y = _adaptive_eval(f_y, self.end)
+    end = [f_end_x, f_end_y]
+    x_coords.append(f_start_x)
+    y_coords.append(f_start_y)
+    param.append(self.start)
+    sample(self.start, self.end, start, end, 0)
+    return (x_coords, y_coords, param)
 #: sympy.polys.agca.ideals
 def Ideal__reduce_element(self, x):
     return x
@@ -4883,6 +6283,8 @@ from sympy.integrals.integrals import integrate as integrate
 from sympy.stats.crv import oo
 from sympy.solvers.solveset import solveset as solveset
 from sympy.core.symbol import symbols as symbols
+def SingleContinuousPSpace__sample(self, size=(), library='scipy', seed=None):
+    return {self.value: self.distribution.sample(size, library=library, seed=seed)}
 def ContinuousPSpace__compute_cdf(self, expr, **kwargs):
     if not self.domain.set.is_Interval:
         raise ValueError('CDF not well defined on multivariate expressions')
@@ -4944,6 +6346,8 @@ def DiscretePSpace__eval_prob(self, _domain):
     elif isinstance(_domain, Union):
         rv = sum((self.eval_prob(x) for x in _domain.args))
         return rv
+def SingleDiscretePSpace__sample(self, size=(), library='scipy', seed=None):
+    return {self.value: self.distribution.sample(size, library=library, seed=seed)}
 #: sympy.stats.frv
 from sympy.sets.sets import FiniteSet as FiniteSet
 from sympy.stats.frv import S
@@ -4954,10 +6358,90 @@ def FinitePSpace__prob_of(self, elem):
     if isinstance(list(density.keys())[0], FiniteSet):
         return density.get(elem, S.Zero)
     return density.get(tuple(elem)[0][1], S.Zero)
+def FinitePSpace__sample(self, size=(), library='scipy', seed=None):
+    return {self.value: self.distribution.sample(size, library, seed)}
 def SingleFiniteDistribution__items(self):
     return self.dict.items
 #: sympy.stats.joint_rv
 from sympy.stats.rv import RandomSymbol as RandomSymbol
+from sympy.external.importtools import import_module as import_module
+from sympy.matrices.dense import list2numpy as list2numpy
+from sympy.matrices.dense import matrix2numpy as matrix2numpy
+from sympy.stats.joint_rv import prod
+class SampleJointScipy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_scipy(dist, size, seed)
+
+    @classmethod
+    def _sample_scipy(cls, dist, size, seed):
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        from scipy import stats as scipy_stats
+        scipy_rv_map = {'MultivariateNormalDistribution': lambda dist, size: scipy_stats.multivariate_normal.rvs(mean=matrix2numpy(dist.mu).flatten(), cov=matrix2numpy(dist.sigma), size=size, random_state=rand_state), 'MultivariateBetaDistribution': lambda dist, size: scipy_stats.dirichlet.rvs(alpha=list2numpy(dist.alpha, float).flatten(), size=size, random_state=rand_state), 'MultinomialDistribution': lambda dist, size: scipy_stats.multinomial.rvs(n=int(dist.n), p=list2numpy(dist.p, float).flatten(), size=size, random_state=rand_state)}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = scipy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        samples = scipy_rv_map[dist.__class__.__name__](dist, size)
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleJointNumpy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_numpy(dist, size, seed)
+
+    @classmethod
+    def _sample_numpy(cls, dist, size, seed):
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        numpy_rv_map = {'MultivariateNormalDistribution': lambda dist, size: rand_state.multivariate_normal(mean=matrix2numpy(dist.mu, float).flatten(), cov=matrix2numpy(dist.sigma, float), size=size), 'MultivariateBetaDistribution': lambda dist, size: rand_state.dirichlet(alpha=list2numpy(dist.alpha, float).flatten(), size=size), 'MultinomialDistribution': lambda dist, size: rand_state.multinomial(n=int(dist.n), pvals=list2numpy(dist.p, float).flatten(), size=size)}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = numpy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        samples = numpy_rv_map[dist.__class__.__name__](dist, prod(size))
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleJointPymc:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_pymc(dist, size, seed)
+
+    @classmethod
+    def _sample_pymc(cls, dist, size, seed):
+        try:
+            import pymc
+        except ImportError:
+            import pymc3 as pymc
+        pymc_rv_map = {'MultivariateNormalDistribution': lambda dist: pymc.MvNormal('X', mu=matrix2numpy(dist.mu, float).flatten(), cov=matrix2numpy(dist.sigma, float), shape=(1, dist.mu.shape[0])), 'MultivariateBetaDistribution': lambda dist: pymc.Dirichlet('X', a=list2numpy(dist.alpha, float).flatten()), 'MultinomialDistribution': lambda dist: pymc.Multinomial('X', n=int(dist.n), p=list2numpy(dist.p, float).flatten(), shape=(1, len(dist.p)))}
+        sample_shape = {'MultivariateNormalDistribution': lambda dist: matrix2numpy(dist.mu).flatten().shape, 'MultivariateBetaDistribution': lambda dist: list2numpy(dist.alpha).flatten().shape, 'MultinomialDistribution': lambda dist: list2numpy(dist.p).flatten().shape}
+        dist_list = pymc_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        import logging
+        logging.getLogger('pymc3').setLevel(logging.ERROR)
+        with pymc.Model():
+            pymc_rv_map[dist.__class__.__name__](dist)
+            samples = pymc.sample(draws=prod(size), chains=1, progressbar=False, random_seed=seed, return_inferencedata=False, compute_convergence_checks=False)[:]['X']
+        return samples.reshape(size + sample_shape[dist.__class__.__name__](dist))
+_get_sample_class_jrv = {'scipy': SampleJointScipy, 'pymc3': SampleJointPymc, 'pymc': SampleJointPymc, 'numpy': SampleJointNumpy}
+def JointDistribution__sample(self, size=(), library='scipy', seed=None):
+    libraries = ('scipy', 'numpy', 'pymc3', 'pymc')
+    if library not in libraries:
+        raise NotImplementedError('Sampling from %s is not supported yet.' % str(library))
+    if not import_module(library):
+        raise ValueError('Failed to import %s' % library)
+    samps = _get_sample_class_jrv[library](self, size, seed=seed)
+    if samps is not None:
+        return samps
+    raise NotImplementedError('Sampling for %s is not currently implemented from %s' % (self.__class__.__name__, library))
+def JointPSpace__sample(self, size=(), library='scipy', seed=None):
+    return {RandomSymbol(self.symbol, self): self.distribution.sample(size, library=library, seed=seed)}
 def MarginalDistribution__compute_pdf(self, expr, rvs):
     for rv in rvs:
         lpdf = 1
@@ -4976,7 +6460,29 @@ def GeneralizedMultivariateLogGammaDistribution__check(self, delta, v, l, mu):
         _value_check(muk > 0, 'mu must be a positive vector.')
     _value_check(len(l) > 1, 'the distribution should have at least two random variables.')
 #: sympy.stats.matrix_distributions
+from sympy.external.importtools import import_module as import_module
+from sympy.matrices.dense import matrix2numpy as matrix2numpy
 from sympy.stats.matrix_distributions import prod
+class SampleMatrixScipy:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_scipy(dist, size, seed)
+
+    @classmethod
+    def _sample_scipy(cls, dist, size, seed):
+        from scipy import stats as scipy_stats
+        import numpy
+        scipy_rv_map = {'WishartDistribution': lambda dist, size, rand_state: scipy_stats.wishart.rvs(df=int(dist.n), scale=matrix2numpy(dist.scale_matrix, float), size=size), 'MatrixNormalDistribution': lambda dist, size, rand_state: scipy_stats.matrix_normal.rvs(mean=matrix2numpy(dist.location_matrix, float), rowcov=matrix2numpy(dist.scale_matrix_1, float), colcov=matrix2numpy(dist.scale_matrix_2, float), size=size, random_state=rand_state)}
+        sample_shape = {'WishartDistribution': lambda dist: dist.scale_matrix.shape, 'MatrixNormalDistribution': lambda dist: dist.location_matrix.shape}
+        dist_list = scipy_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        samp = scipy_rv_map[dist.__class__.__name__](dist, prod(size), rand_state)
+        return samp.reshape(size + sample_shape[dist.__class__.__name__](dist))
 class SampleMatrixNumpy:
 
     def __new__(cls, dist, size, seed=None):
@@ -4996,31 +6502,483 @@ class SampleMatrixNumpy:
             rand_state = seed
         samp = numpy_rv_map[dist.__class__.__name__](dist, prod(size), rand_state)
         return samp.reshape(size + sample_shape[dist.__class__.__name__](dist))
+class SampleMatrixPymc:
+
+    def __new__(cls, dist, size, seed=None):
+        return cls._sample_pymc(dist, size, seed)
+
+    @classmethod
+    def _sample_pymc(cls, dist, size, seed):
+        try:
+            import pymc
+        except ImportError:
+            import pymc3 as pymc
+        pymc_rv_map = {'MatrixNormalDistribution': lambda dist: pymc.MatrixNormal('X', mu=matrix2numpy(dist.location_matrix, float), rowcov=matrix2numpy(dist.scale_matrix_1, float), colcov=matrix2numpy(dist.scale_matrix_2, float), shape=dist.location_matrix.shape), 'WishartDistribution': lambda dist: pymc.WishartBartlett('X', nu=int(dist.n), S=matrix2numpy(dist.scale_matrix, float))}
+        sample_shape = {'WishartDistribution': lambda dist: dist.scale_matrix.shape, 'MatrixNormalDistribution': lambda dist: dist.location_matrix.shape}
+        dist_list = pymc_rv_map.keys()
+        if dist.__class__.__name__ not in dist_list:
+            return None
+        import logging
+        logging.getLogger('pymc').setLevel(logging.ERROR)
+        with pymc.Model():
+            pymc_rv_map[dist.__class__.__name__](dist)
+            samps = pymc.sample(draws=prod(size), chains=1, progressbar=False, random_seed=seed, return_inferencedata=False, compute_convergence_checks=False)['X']
+        return samps.reshape(size + sample_shape[dist.__class__.__name__](dist))
+_get_sample_class_matrixrv = {'scipy': SampleMatrixScipy, 'pymc3': SampleMatrixPymc, 'pymc': SampleMatrixPymc, 'numpy': SampleMatrixNumpy}
+def MatrixDistribution__sample(self, size=(), library='scipy', seed=None):
+    libraries = ['scipy', 'numpy', 'pymc3', 'pymc']
+    if library not in libraries:
+        raise NotImplementedError('Sampling from %s is not supported yet.' % str(library))
+    if not import_module(library):
+        raise ValueError('Failed to import %s' % library)
+    samps = _get_sample_class_matrixrv[library](self, size, seed)
+    if samps is not None:
+        return samps
+    raise NotImplementedError('Sampling for %s is not currently implemented from %s' % (self.__class__.__name__, library))
+def MatrixPSpace__sample(self, size=(), library='scipy', seed=None):
+    return {self.value: self.distribution.sample(size, library=library, seed=seed)}
 #: sympy.stats.random_matrix_models
 from sympy.stats.rv import Density as Density
 def RandomMatrixEnsembleModel__density(self, expr):
     return Density(expr)
 #: sympy.stats.rv
+from sympy.core.add import Add as Add
 from sympy.logic.boolalg import And as And
+from sympy.stats.rv import RandomSymbol
+from sympy.stats.rv import S
+from sympy.core.containers import Tuple as Tuple
+from sympy.utilities.decorator import doctest_depends_on as doctest_depends_on
+from sympy.external.importtools import import_module as import_module
+from sympy.utilities.lambdify import lambdify as lambdify
+from sympy.stats.rv import prod
+from sympy.stats.rv import pspace
+from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
+@doctest_depends_on(modules=('scipy',))
+def sample(expr, condition=None, size=(), library='scipy', numsamples=1, seed=None, **kwargs):
+    iterator = sample_iter(expr, condition, size=size, library=library, numsamples=numsamples, seed=seed)
+    if numsamples != 1:
+        sympy_deprecation_warning(f'\n            The numsamples parameter to sympy.stats.sample() is deprecated.\n            Either use a list comprehension, like\n\n            [sample(...) for i in range({numsamples})]\n\n            or add a dimension to size, like\n\n            sample(..., size={(numsamples,) + size})\n            ', deprecated_since_version='1.9', active_deprecations_target='deprecated-sympy-stats-numsamples')
+        return [next(iterator) for i in range(numsamples)]
+    return next(iterator)
+def sample_iter(expr, condition=None, size=(), library='scipy', numsamples=S.Infinity, seed=None, **kwargs):
+    from sympy.stats.joint_rv import JointRandomSymbol
+    if not import_module(library):
+        raise ValueError('Failed to import %s' % library)
+    if condition is not None:
+        ps = pspace(Tuple(expr, condition))
+    else:
+        ps = pspace(expr)
+    rvs = list(ps.values)
+    if isinstance(expr, JointRandomSymbol):
+        expr = expr.subs({expr: RandomSymbol(expr.symbol, expr.pspace)})
+    else:
+        sub = {}
+        for arg in expr.args:
+            if isinstance(arg, JointRandomSymbol):
+                sub[arg] = RandomSymbol(arg.symbol, arg.pspace)
+        expr = expr.subs(sub)
+
+    def fn_subs(*args):
+        return expr.subs(dict(zip(rvs, args)))
+
+    def given_fn_subs(*args):
+        if condition is not None:
+            return condition.subs(dict(zip(rvs, args)))
+        return False
+    if library in ('pymc', 'pymc3'):
+        fn = lambdify(rvs, expr, **kwargs)
+    else:
+        fn = lambdify(rvs, expr, modules=library, **kwargs)
+    if condition is not None:
+        given_fn = lambdify(rvs, condition, **kwargs)
+
+    def return_generator_infinite():
+        count = 0
+        _size = (1,) + ((size,) if isinstance(size, int) else size)
+        while count < numsamples:
+            d = ps.sample(size=_size, library=library, seed=seed)
+            args = [d[rv][0] for rv in rvs]
+            if condition is not None:
+                try:
+                    gd = given_fn(*args)
+                except (NameError, TypeError):
+                    gd = given_fn_subs(*args)
+                if gd != True and gd != False:
+                    raise ValueError('Conditions must not contain free symbols')
+                if not gd:
+                    continue
+            yield fn(*args)
+            count += 1
+
+    def return_generator_finite():
+        faulty = True
+        while faulty:
+            d = ps.sample(size=(numsamples,) + ((size,) if isinstance(size, int) else size), library=library, seed=seed)
+            faulty = False
+            count = 0
+            while count < numsamples and (not faulty):
+                args = [d[rv][count] for rv in rvs]
+                if condition is not None:
+                    try:
+                        gd = given_fn(*args)
+                    except (NameError, TypeError):
+                        gd = given_fn_subs(*args)
+                    if gd != True and gd != False:
+                        raise ValueError('Conditions must not contain free symbols')
+                    if not gd:
+                        faulty = True
+                count += 1
+        count = 0
+        while count < numsamples:
+            args = [d[rv][count] for rv in rvs]
+            try:
+                yield fn(*args)
+            except (NameError, TypeError):
+                yield fn_subs(*args)
+            count += 1
+    if numsamples is S.Infinity:
+        return return_generator_infinite()
+    return return_generator_finite()
+def sample_iter_lambdify(expr, condition=None, size=(), numsamples=S.Infinity, seed=None, **kwargs):
+    return sample_iter(expr, condition=condition, size=size, numsamples=numsamples, seed=seed, **kwargs)
+def sample_iter_subs(expr, condition=None, size=(), numsamples=S.Infinity, seed=None, **kwargs):
+    return sample_iter(expr, condition=condition, size=size, numsamples=numsamples, seed=seed, **kwargs)
+def sampling_P(condition, given_condition=None, library='scipy', numsamples=1, evalf=True, seed=None, **kwargs):
+    count_true = 0
+    count_false = 0
+    samples = sample_iter(condition, given_condition, library=library, numsamples=numsamples, seed=seed, **kwargs)
+    for sample in samples:
+        if sample:
+            count_true += 1
+        else:
+            count_false += 1
+    result = S(count_true) / numsamples
+    if evalf:
+        return result.evalf()
+    else:
+        return result
+def sampling_E(expr, given_condition=None, library='scipy', numsamples=1, evalf=True, seed=None, **kwargs):
+    samples = list(sample_iter(expr, given_condition, library=library, numsamples=numsamples, seed=seed, **kwargs))
+    result = Add(*samples) / numsamples
+    if evalf:
+        return result.evalf()
+    else:
+        return result
+def sampling_density(expr, given_condition=None, library='scipy', numsamples=1, seed=None, **kwargs):
+    results = {}
+    for result in sample_iter(expr, given_condition, library=library, numsamples=numsamples, seed=seed, **kwargs):
+        results[result] = results.get(result, 0) + 1
+    return results
 def ConditionalDomain__as_boolean(self):
     return And(self.fulldomain.as_boolean(), self.condition)
+def Distribution__sample(self, size=(), library='scipy', seed=None):
+    module = import_module(library)
+    if library in {'scipy', 'numpy', 'pymc3', 'pymc'} and module is None:
+        raise ValueError('Failed to import %s' % library)
+    if library == 'scipy':
+        from sympy.stats.sampling.sample_scipy import do_sample_scipy
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        samps = do_sample_scipy(self, size, rand_state)
+    elif library == 'numpy':
+        from sympy.stats.sampling.sample_numpy import do_sample_numpy
+        import numpy
+        if seed is None or isinstance(seed, int):
+            rand_state = numpy.random.default_rng(seed=seed)
+        else:
+            rand_state = seed
+        _size = None if size == () else size
+        samps = do_sample_numpy(self, _size, rand_state)
+    elif library in ('pymc', 'pymc3'):
+        from sympy.stats.sampling.sample_pymc import do_sample_pymc
+        import logging
+        logging.getLogger('pymc').setLevel(logging.ERROR)
+        try:
+            import pymc
+        except ImportError:
+            import pymc3 as pymc
+        with pymc.Model():
+            if do_sample_pymc(self) is not None:
+                samps = pymc.sample(draws=prod(size), chains=1, compute_convergence_checks=False, progressbar=False, random_seed=seed, return_inferencedata=False)[:]['X']
+                samps = samps.reshape(size)
+            else:
+                samps = None
+    else:
+        raise NotImplementedError('Sampling from %s is not supported yet.' % str(library))
+    if samps is not None:
+        return samps
+    raise NotImplementedError('Sampling for %s is not currently implemented from %s' % (self, library))
+def IndependentProductPSpace__sample(self, size=(), library='scipy', seed=None):
+    return {k: v for space in self.spaces for k, v in space.sample(size=size, library=library, seed=seed).items()}
 def PSpace__sample(self, size=(), library='scipy', seed=None):
     raise NotImplementedError()
 #: sympy.stats.sampling.sample_numpy
+from sympy.stats.crv_types import BetaDistribution as BetaDistribution
+from sympy.stats.frv_types import BinomialDistribution as BinomialDistribution
+from sympy.stats.crv_types import ChiSquaredDistribution as ChiSquaredDistribution
+from sympy.stats.crv_types import ExponentialDistribution as ExponentialDistribution
+from sympy.stats.crv_types import FDistributionDistribution as FDistributionDistribution
+from sympy.stats.crv_types import GammaDistribution as GammaDistribution
+from sympy.stats.drv_types import GeometricDistribution as GeometricDistribution
+from sympy.stats.crv_types import GumbelDistribution as GumbelDistribution
+from sympy.stats.frv_types import HypergeometricDistribution as HypergeometricDistribution
+from sympy.stats.crv_types import LaplaceDistribution as LaplaceDistribution
+from sympy.stats.crv_types import LogNormalDistribution as LogNormalDistribution
+from sympy.stats.crv_types import LogisticDistribution as LogisticDistribution
+from sympy.stats.crv_types import NormalDistribution as NormalDistribution
+from sympy.stats.crv_types import ParetoDistribution as ParetoDistribution
+from sympy.stats.drv_types import PoissonDistribution as PoissonDistribution
+from sympy.stats.crv_types import RayleighDistribution as RayleighDistribution
+from sympy.stats.crv_types import TriangularDistribution as TriangularDistribution
+from sympy.stats.crv_types import UniformDistribution as UniformDistribution
+from sympy.stats.drv_types import ZetaDistribution as ZetaDistribution
 from functools import singledispatch as singledispatch
+from sympy.external import import_module
+numpy = import_module('numpy')
 @singledispatch
 def do_sample_numpy(dist, size, rand_state):
     return None
+@do_sample_numpy.register(BetaDistribution)
+def _(dist, size, rand_state):
+    return rand_state.beta(a=float(dist.alpha), b=float(dist.beta), size=size)
+@do_sample_numpy.register(ChiSquaredDistribution)
+def _(dist, size, rand_state):
+    return rand_state.chisquare(df=float(dist.k), size=size)
+@do_sample_numpy.register(ExponentialDistribution)
+def _(dist, size, rand_state):
+    return rand_state.exponential(1 / float(dist.rate), size=size)
+@do_sample_numpy.register(FDistributionDistribution)
+def _(dist, size, rand_state):
+    return rand_state.f(dfnum=float(dist.d1), dfden=float(dist.d2), size=size)
+@do_sample_numpy.register(GammaDistribution)
+def _(dist, size, rand_state):
+    return rand_state.gamma(shape=float(dist.k), scale=float(dist.theta), size=size)
+@do_sample_numpy.register(GumbelDistribution)
+def _(dist, size, rand_state):
+    return rand_state.gumbel(loc=float(dist.mu), scale=float(dist.beta), size=size)
+@do_sample_numpy.register(LaplaceDistribution)
+def _(dist, size, rand_state):
+    return rand_state.laplace(loc=float(dist.mu), scale=float(dist.b), size=size)
+@do_sample_numpy.register(LogisticDistribution)
+def _(dist, size, rand_state):
+    return rand_state.logistic(loc=float(dist.mu), scale=float(dist.s), size=size)
+@do_sample_numpy.register(LogNormalDistribution)
+def _(dist, size, rand_state):
+    return rand_state.lognormal(mean=float(dist.mean), sigma=float(dist.std), size=size)
+@do_sample_numpy.register(NormalDistribution)
+def _(dist, size, rand_state):
+    return rand_state.normal(loc=float(dist.mean), scale=float(dist.std), size=size)
+@do_sample_numpy.register(RayleighDistribution)
+def _(dist, size, rand_state):
+    return rand_state.rayleigh(scale=float(dist.sigma), size=size)
+@do_sample_numpy.register(ParetoDistribution)
+def _(dist, size, rand_state):
+    return (numpy.random.pareto(a=float(dist.alpha), size=size) + 1) * float(dist.xm)
+@do_sample_numpy.register(TriangularDistribution)
+def _(dist, size, rand_state):
+    return rand_state.triangular(left=float(dist.a), mode=float(dist.b), right=float(dist.c), size=size)
+@do_sample_numpy.register(UniformDistribution)
+def _(dist, size, rand_state):
+    return rand_state.uniform(low=float(dist.left), high=float(dist.right), size=size)
+@do_sample_numpy.register(GeometricDistribution)
+def _(dist, size, rand_state):
+    return rand_state.geometric(p=float(dist.p), size=size)
+@do_sample_numpy.register(PoissonDistribution)
+def _(dist, size, rand_state):
+    return rand_state.poisson(lam=float(dist.lamda), size=size)
+@do_sample_numpy.register(ZetaDistribution)
+def _(dist, size, rand_state):
+    return rand_state.zipf(a=float(dist.s), size=size)
+@do_sample_numpy.register(BinomialDistribution)
+def _(dist, size, rand_state):
+    return rand_state.binomial(n=int(dist.n), p=float(dist.p), size=size)
+@do_sample_numpy.register(HypergeometricDistribution)
+def _(dist, size, rand_state):
+    return rand_state.hypergeometric(ngood=int(dist.N), nbad=int(dist.m), nsample=int(dist.n), size=size)
 #: sympy.stats.sampling.sample_pymc
+from sympy.stats.frv_types import BernoulliDistribution as BernoulliDistribution
+from sympy.stats.crv_types import BetaDistribution as BetaDistribution
+from sympy.stats.frv_types import BinomialDistribution as BinomialDistribution
+from sympy.stats.crv_types import CauchyDistribution as CauchyDistribution
+from sympy.stats.crv_types import ChiSquaredDistribution as ChiSquaredDistribution
+from sympy.stats.crv_types import ExponentialDistribution as ExponentialDistribution
+from sympy.stats.crv_types import GammaDistribution as GammaDistribution
+from sympy.stats.crv_types import GaussianInverseDistribution as GaussianInverseDistribution
+from sympy.stats.drv_types import GeometricDistribution as GeometricDistribution
+from sympy.stats.crv_types import LogNormalDistribution as LogNormalDistribution
+from sympy.stats.drv_types import NegativeBinomialDistribution as NegativeBinomialDistribution
+from sympy.stats.crv_types import NormalDistribution as NormalDistribution
+from sympy.stats.crv_types import ParetoDistribution as ParetoDistribution
+from sympy.stats.drv_types import PoissonDistribution as PoissonDistribution
+from sympy.stats.crv_types import UniformDistribution as UniformDistribution
+from sympy.stats.sampling.sample_pymc import pymc
 from functools import singledispatch as singledispatch
 @singledispatch
 def do_sample_pymc(dist):
     return None
+@do_sample_pymc.register(BetaDistribution)
+def _(dist):
+    return pymc.Beta('X', alpha=float(dist.alpha), beta=float(dist.beta))
+@do_sample_pymc.register(CauchyDistribution)
+def _(dist):
+    return pymc.Cauchy('X', alpha=float(dist.x0), beta=float(dist.gamma))
+@do_sample_pymc.register(ChiSquaredDistribution)
+def _(dist):
+    return pymc.ChiSquared('X', nu=float(dist.k))
+@do_sample_pymc.register(ExponentialDistribution)
+def _(dist):
+    return pymc.Exponential('X', lam=float(dist.rate))
+@do_sample_pymc.register(GammaDistribution)
+def _(dist):
+    return pymc.Gamma('X', alpha=float(dist.k), beta=1 / float(dist.theta))
+@do_sample_pymc.register(LogNormalDistribution)
+def _(dist):
+    return pymc.Lognormal('X', mu=float(dist.mean), sigma=float(dist.std))
+@do_sample_pymc.register(NormalDistribution)
+def _(dist):
+    return pymc.Normal('X', float(dist.mean), float(dist.std))
+@do_sample_pymc.register(GaussianInverseDistribution)
+def _(dist):
+    return pymc.Wald('X', mu=float(dist.mean), lam=float(dist.shape))
+@do_sample_pymc.register(ParetoDistribution)
+def _(dist):
+    return pymc.Pareto('X', alpha=float(dist.alpha), m=float(dist.xm))
+@do_sample_pymc.register(UniformDistribution)
+def _(dist):
+    return pymc.Uniform('X', lower=float(dist.left), upper=float(dist.right))
+@do_sample_pymc.register(GeometricDistribution)
+def _(dist):
+    return pymc.Geometric('X', p=float(dist.p))
+@do_sample_pymc.register(NegativeBinomialDistribution)
+def _(dist):
+    return pymc.NegativeBinomial('X', mu=float(dist.p * dist.r / (1 - dist.p)), alpha=float(dist.r))
+@do_sample_pymc.register(PoissonDistribution)
+def _(dist):
+    return pymc.Poisson('X', mu=float(dist.lamda))
+@do_sample_pymc.register(BernoulliDistribution)
+def _(dist):
+    return pymc.Bernoulli('X', p=float(dist.p))
+@do_sample_pymc.register(BinomialDistribution)
+def _(dist):
+    return pymc.Binomial('X', n=int(dist.n), p=float(dist.p))
 #: sympy.stats.sampling.sample_scipy
+from sympy.stats.crv_types import BetaDistribution as BetaDistribution
+from sympy.stats.crv_types import CauchyDistribution as CauchyDistribution
+from sympy.stats.crv_types import ChiSquaredDistribution as ChiSquaredDistribution
+from sympy.stats.drv_types import DiscreteDistributionHandmade as DiscreteDistributionHandmade
+from sympy.core.symbol import Dummy as Dummy
+from sympy.stats.crv_types import ExponentialDistribution as ExponentialDistribution
+from sympy.stats.crv_types import GammaDistribution as GammaDistribution
+from sympy.stats.drv_types import GeometricDistribution as GeometricDistribution
+from sympy.stats.crv_types import LogNormalDistribution as LogNormalDistribution
+from sympy.stats.drv_types import LogarithmicDistribution as LogarithmicDistribution
+from sympy.stats.drv_types import NegativeBinomialDistribution as NegativeBinomialDistribution
+from sympy.stats.crv_types import NormalDistribution as NormalDistribution
+from sympy.stats.crv_types import ParetoDistribution as ParetoDistribution
+from sympy.stats.drv_types import PoissonDistribution as PoissonDistribution
+from sympy.stats.crv import SingleContinuousDistribution as SingleContinuousDistribution
+from sympy.stats.frv import SingleFiniteDistribution as SingleFiniteDistribution
+from sympy.stats.drv_types import SkellamDistribution as SkellamDistribution
+from sympy.stats.crv_types import StudentTDistribution as StudentTDistribution
+from sympy.stats.crv_types import UniformDistribution as UniformDistribution
+from sympy.stats.drv_types import YuleSimonDistribution as YuleSimonDistribution
+from sympy.stats.drv_types import ZetaDistribution as ZetaDistribution
+from sympy.functions.elementary.exponential import exp as exp
+from sympy.utilities.lambdify import lambdify as lambdify
 from functools import singledispatch as singledispatch
+from sympy.external import import_module
+scipy = import_module('scipy', import_kwargs={'fromlist': ['stats']})
 @singledispatch
 def do_sample_scipy(dist, size, seed):
     return None
+@do_sample_scipy.register(SingleContinuousDistribution)
+def _(dist, size, seed):
+    import scipy.stats
+    z = Dummy('z')
+    handmade_pdf = lambdify(z, dist.pdf(z), ['numpy', 'scipy'])
+
+    class scipy_pdf(scipy.stats.rv_continuous):
+
+        def _pdf(dist, x):
+            return handmade_pdf(x)
+    scipy_rv = scipy_pdf(a=float(dist.set._inf), b=float(dist.set._sup), name='scipy_pdf')
+    return scipy_rv.rvs(size=size, random_state=seed)
+@do_sample_scipy.register(ChiSquaredDistribution)
+def _(dist, size, seed):
+    return scipy.stats.chi2.rvs(df=float(dist.k), size=size, random_state=seed)
+@do_sample_scipy.register(ExponentialDistribution)
+def _(dist, size, seed):
+    return scipy.stats.expon.rvs(scale=1 / float(dist.rate), size=size, random_state=seed)
+@do_sample_scipy.register(GammaDistribution)
+def _(dist, size, seed):
+    return scipy.stats.gamma.rvs(a=float(dist.k), scale=float(dist.theta), size=size, random_state=seed)
+@do_sample_scipy.register(LogNormalDistribution)
+def _(dist, size, seed):
+    return scipy.stats.lognorm.rvs(scale=float(exp(dist.mean)), s=float(dist.std), size=size, random_state=seed)
+@do_sample_scipy.register(NormalDistribution)
+def _(dist, size, seed):
+    return scipy.stats.norm.rvs(loc=float(dist.mean), scale=float(dist.std), size=size, random_state=seed)
+@do_sample_scipy.register(ParetoDistribution)
+def _(dist, size, seed):
+    return scipy.stats.pareto.rvs(b=float(dist.alpha), scale=float(dist.xm), size=size, random_state=seed)
+@do_sample_scipy.register(StudentTDistribution)
+def _(dist, size, seed):
+    return scipy.stats.t.rvs(df=float(dist.nu), size=size, random_state=seed)
+@do_sample_scipy.register(UniformDistribution)
+def _(dist, size, seed):
+    return scipy.stats.uniform.rvs(loc=float(dist.left), scale=float(dist.right - dist.left), size=size, random_state=seed)
+@do_sample_scipy.register(BetaDistribution)
+def _(dist, size, seed):
+    return scipy.stats.beta.rvs(a=float(dist.alpha), b=float(dist.beta), size=size, random_state=seed)
+@do_sample_scipy.register(CauchyDistribution)
+def _(dist, size, seed):
+    return scipy.stats.cauchy.rvs(loc=float(dist.x0), scale=float(dist.gamma), size=size, random_state=seed)
+@do_sample_scipy.register(DiscreteDistributionHandmade)
+def _(dist, size, seed):
+    from scipy.stats import rv_discrete
+    z = Dummy('z')
+    handmade_pmf = lambdify(z, dist.pdf(z), ['numpy', 'scipy'])
+
+    class scipy_pmf(rv_discrete):
+
+        def _pmf(dist, x):
+            return handmade_pmf(x)
+    scipy_rv = scipy_pmf(a=float(dist.set._inf), b=float(dist.set._sup), name='scipy_pmf')
+    return scipy_rv.rvs(size=size, random_state=seed)
+@do_sample_scipy.register(GeometricDistribution)
+def _(dist, size, seed):
+    return scipy.stats.geom.rvs(p=float(dist.p), size=size, random_state=seed)
+@do_sample_scipy.register(LogarithmicDistribution)
+def _(dist, size, seed):
+    return scipy.stats.logser.rvs(p=float(dist.p), size=size, random_state=seed)
+@do_sample_scipy.register(NegativeBinomialDistribution)
+def _(dist, size, seed):
+    return scipy.stats.nbinom.rvs(n=float(dist.r), p=float(dist.p), size=size, random_state=seed)
+@do_sample_scipy.register(PoissonDistribution)
+def _(dist, size, seed):
+    return scipy.stats.poisson.rvs(mu=float(dist.lamda), size=size, random_state=seed)
+@do_sample_scipy.register(SkellamDistribution)
+def _(dist, size, seed):
+    return scipy.stats.skellam.rvs(mu1=float(dist.mu1), mu2=float(dist.mu2), size=size, random_state=seed)
+@do_sample_scipy.register(YuleSimonDistribution)
+def _(dist, size, seed):
+    return scipy.stats.yulesimon.rvs(alpha=float(dist.rho), size=size, random_state=seed)
+@do_sample_scipy.register(ZetaDistribution)
+def _(dist, size, seed):
+    return scipy.stats.zipf.rvs(a=float(dist.s), size=size, random_state=seed)
+@do_sample_scipy.register(SingleFiniteDistribution)
+def _(dist, size, seed):
+    from scipy.stats import rv_discrete
+    density_ = dist.dict
+    x, y = ([], [])
+    for k, v in density_.items():
+        x.append(int(k))
+        y.append(float(v))
+    scipy_rv = rv_discrete(name='scipy_rv', values=(x, y))
+    return scipy_rv.rvs(size=size, random_state=seed)
 #: sympy.stats.stochastic_process
 def StochasticPSpace__compute_expectation(self, expr, condition=None, evaluate=True, **kwargs):
     return self.process.expectation(expr, condition, evaluate, **kwargs)

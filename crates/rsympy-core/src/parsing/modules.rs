@@ -85,6 +85,11 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if numpy::is_module(module) {
         return numpy::member(module, name);
     }
+    if module == "sympy.physics.quantum.matrixutils"
+        && let Some(c) = numpy::quantum_class(name)
+    {
+        return Some(c);
+    }
     if module == "pytest" {
         let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
         return own.or_else(|| member("sympy.testing.pytest", name));

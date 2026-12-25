@@ -92,10 +92,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if !r.truthy() {
                 return Ok(Obj::tuple(vec![r, e]));
             }
-            let (rv, esyms) = cse::cse_release_variables(&replacements(&r), &expressions(&e));
+            // (a matrix that can change comes back as it is)
+            let given = dispatch::iterate(&e);
+            let frozen: Vec<Expr> = given.iter().map(eval::sympify_strict).collect();
+            let (rv, esyms) = cse::cse_release_variables(&replacements(&r), &frozen);
+            let back = |x: Expr| match frozen.iter().position(|f| *f == x) {
+                Some(i) => given[i].clone(),
+                None => expr(x),
+            };
             let rv = rv
                 .into_iter()
-                .map(|(s, x)| Obj::tuple(vec![expr(s), x.map_or(Obj::None, expr)]))
+                .map(|(s, x)| Obj::tuple(vec![expr(s), x.map_or(Obj::None, back)]))
                 .collect();
             Obj::tuple(vec![Obj::list(rv), Obj::tuple(exprs(esyms))])
         }

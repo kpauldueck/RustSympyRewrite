@@ -48,6 +48,7 @@ impl PyObject for Context {
         match name {
             "dps" => Some(int(mp::dps())),
             "prec" => Some(int(mp::prec())),
+            "workprec" | "workdps" | "extraprec" | "extradps" => Some(manager(name)),
             "NoConvergence" => modules::member("mpmath.libmp", name),
             // (the module has the functions of this context)
             name => lambdify::mpmath_attribute(name),
@@ -59,6 +60,76 @@ impl PyObject for Context {
             Some(f) => dispatch::call(&f, args.pos, args.kw),
             None => not_ported(format!("mpmath.mp.{name}")),
         }
+    }
+}
+
+/// `ctx_mp.PrecisionManager` and the functions that make one.
+const MANAGERS: &str = "
+class PrecisionManager:
+    def __init__(self, ctx, precfun, dpsfun, normalize_output=False):
+        self.ctx = ctx
+        self.precfun = precfun
+        self.dpsfun = dpsfun
+        self.normalize_output = normalize_output
+
+    def __call__(self, f):
+        def g(*args, **kwargs):
+            orig = self.ctx.prec
+            try:
+                if self.precfun:
+                    self.ctx.prec = self.precfun(self.ctx.prec)
+                else:
+                    self.ctx.dps = self.dpsfun(self.ctx.dps)
+                if self.normalize_output:
+                    v = f(*args, **kwargs)
+                    if type(v) is tuple:
+                        return tuple([+a for a in v])
+                    return +v
+                else:
+                    return f(*args, **kwargs)
+            finally:
+                self.ctx.prec = orig
+        return g
+
+    def __enter__(self):
+        self.origp = self.ctx.prec
+        if self.precfun:
+            self.ctx.prec = self.precfun(self.ctx.prec)
+        else:
+            self.ctx.dps = self.dpsfun(self.ctx.dps)
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.ctx.prec = self.origp
+        return False
+
+def workprec(n, normalize_output=False):
+    from mpmath import mp
+    return PrecisionManager(mp, lambda p: n, None, normalize_output)
+
+def workdps(n, normalize_output=False):
+    from mpmath import mp
+    return PrecisionManager(mp, None, lambda d: n, normalize_output)
+
+def extraprec(n, normalize_output=False):
+    from mpmath import mp
+    return PrecisionManager(mp, lambda p: p + n, None, normalize_output)
+
+def extradps(n, normalize_output=False):
+    from mpmath import mp
+    return PrecisionManager(mp, None, lambda d: d + n, normalize_output)
+";
+
+fn manager(name: &str) -> Obj {
+    crate::parsing::pyrun::glue::defined_in("mpmath.ctx_mp", MANAGERS, name)
+}
+
+/// `mpmath.workprec(n)` and the like.
+pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    match target.strip_prefix("mpmath.") {
+        Some(name @ ("workprec" | "workdps" | "extraprec" | "extradps")) => {
+            Ok(dispatch::call(&manager(name), args.pos, args.kw))
+        }
+        _ => Err(args),
     }
 }
 

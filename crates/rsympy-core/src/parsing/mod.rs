@@ -31,7 +31,7 @@ mod mateig;
 pub mod matobj;
 mod matobj_more;
 mod matrix_tools;
-mod members;
+pub(crate) mod members;
 pub(crate) use members::bound_method;
 mod modules;
 pub(crate) mod numberfields;

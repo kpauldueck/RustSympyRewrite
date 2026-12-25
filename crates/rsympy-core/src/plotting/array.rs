@@ -63,6 +63,9 @@ impl NdArray {
 
     /// The content of a recorded array.
     pub fn read(o: &Obj) -> Option<NdArray> {
+        if let Obj::Py(_) = o {
+            return crate::parsing::numpy::recorded(o);
+        }
         let i = o.as_inst().filter(|i| i.is(PATH))?;
         let [Obj::Str(dtype), Obj::Tuple(shape), Obj::Str(data)] = &i.args()[..] else {
             panic!("an array without its three parts");
@@ -91,6 +94,9 @@ impl NdArray {
 
     /// A new array object.
     pub fn obj(&self) -> Obj {
+        if crate::parsing::numpy::on() {
+            return crate::parsing::numpy::from_recorded(self.clone());
+        }
         let mut out = String::new();
         let mut put = |x: String| {
             if !out.is_empty() {

@@ -2194,6 +2194,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
             }
+            [Obj::Entry(e), Obj::Str(name)] if super::numpy::is_module(e.target) => {
+                Obj::Bool(super::numpy::member(e.target, name).is_some())
+            }
             _ => not_ported("hasattr of this object"),
         },
         "dir" if args.pos.len() == 1 => {

@@ -58,6 +58,11 @@ class errstate:
 class finfo:
     def __init__(self, dtype):
         import numpy
+        if isinstance(dtype, (longdouble, clongdouble)) or dtype is longdouble or dtype is clongdouble:
+            self.dtype, self.bits, self.nmant, self.precision, self.maxexp = longdouble, 128, 63, 18, 16384
+            self.minexp = 2 - self.maxexp
+            self.eps, self.resolution = longdouble(2.0**-63), longdouble(1)/longdouble(10**18)
+            return
         if not isinstance(dtype, (type, str, numpy.dtype)):
             dtype = numpy.asarray(dtype).dtype
         self.dtype = numpy.dtype(dtype)
@@ -190,7 +195,9 @@ def testing_assert_allclose(actual, desired, rtol=1e-07, atol=0, equal_nan=True,
 
 def testing_assert_array_equal(actual, desired, err_msg='', verbose=True):
     import numpy
-    if not numpy.all(numpy.asarray(actual) == numpy.asarray(desired)):
+    x, y = numpy.asarray(actual), numpy.asarray(desired)
+    # (nan is where nan is)
+    if not numpy.all((x == y) | ((x != x) & (y != y))):
         raise AssertionError('Arrays are not equal')
 
 def testing_assert_equal(actual, desired, err_msg='', verbose=True):
@@ -209,3 +216,64 @@ def testing_assert_array_almost_equal(actual, desired, decimal=6, err_msg='', ve
 def testing_assert_(val, msg=''):
     if not val:
         raise AssertionError(msg)
+
+def angle(z, deg=False):
+    import numpy
+    z = numpy.asanyarray(z)
+    a = numpy.arctan2(z.imag, z.real) if z.dtype.kind == 'c' else numpy.arctan2(0, z)
+    return a*(180/numpy.pi) if deg else a
+
+class str_(str):
+    pass
+
+# (the 80 bits of x86: 64 of them for the digits)
+class longdouble:
+    def __init__(self, x=0):
+        import mpmath
+        with mpmath.workprec(64):
+            self.v = +mpmath.mpf(x.v if isinstance(x, longdouble) else x)
+
+    def _with(self, other, f):
+        import mpmath
+        with mpmath.workprec(64):
+            return longdouble(f(self.v, longdouble(other).v))
+
+    def __add__(self, other):
+        return self._with(other, lambda a, b: a + b)
+
+    def __sub__(self, other):
+        return self._with(other, lambda a, b: a - b)
+
+    def __mul__(self, other):
+        return self._with(other, lambda a, b: a*b)
+
+    def __truediv__(self, other):
+        return self._with(other, lambda a, b: a/b)
+
+    def __neg__(self):
+        return longdouble(-self.v)
+
+    def __float__(self):
+        return float(self.v)
+
+    def __eq__(self, other):
+        return self.v == (other.v if isinstance(other, longdouble) else other)
+
+    def _sympy_(self):
+        from sympy import Float
+        return Float(self.v, precision=64)
+
+class clongdouble:
+    def __init__(self, x=0):
+        x = complex(x)
+        self.real, self.imag = longdouble(x.real), longdouble(x.imag)
+
+    def _sympy_(self):
+        from sympy import I
+        return self.real._sympy_() + self.imag._sympy_()*I
+
+def metadata_version(distribution_name):
+    import numpy
+    if distribution_name != 'numpy':
+        raise ModuleNotFoundError('No package metadata was found for ' + distribution_name)
+    return numpy.__version__

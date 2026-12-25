@@ -23,6 +23,8 @@ import types
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/pyrun/generated_sources.py"
 
+# (`module#packages`: functions that are written in Rust for SymPy's objects,
+# as they are for those of numpy and scipy)
 HELPERS = {
     "sympy.assumptions.ask": "AssumptionKeys",
     "sympy.assumptions.assume": "assuming",
@@ -55,6 +57,7 @@ HELPERS = {
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.common": "_matrixify",
     "sympy.matrices.dense": "list2numpy matrix2numpy symarray",
+    "sympy.external.importtools": "_component_re version_tuple",
     "sympy.matrices.expressions.slice": "mat_slice_of_slice normalize slice_of_slice",
     "sympy.matrices.immutable": "sympify_mpmath_matrix",
     "sympy.matrices.utilities": "DotProdSimpState _get_intermediate_simp _get_intermediate_simp_bool dotprodsimp",
@@ -65,9 +68,16 @@ HELPERS = {
     "sympy.parsing.sympy_parser": "AppliedFunction ParenthesisGroup",
     "sympy.physics.quantum.matrixutils":
         "numpy_to_sympy scipy_sparse_to_sympy sympy_to_numpy sympy_to_scipy_sparse to_numpy to_scipy_sparse",
+    "sympy.physics.quantum.density#packages": "entropy",
+    "sympy.physics.quantum.matrixutils#packages":
+        "_numpy_eye _numpy_matrix_to_zero _numpy_tensor_product _numpy_zeros _scipy_sparse_eye "
+        "_scipy_sparse_matrix_to_zero _scipy_sparse_tensor_product _scipy_sparse_zeros flatten_scalar "
+        "matrix_dagger matrix_eye matrix_tensor_product matrix_to_zero matrix_zeros to_sympy",
+    "sympy.physics.quantum.represent#packages": "_sympy_to_scalar represent",
     "sympy.physics.quantum.qasm": "read_qasm_file",
     "sympy.physics.quantum.shor": "shor",
     "sympy.physics.secondquant": "KeyPrinter",
+    "sympy.plotting.series": "_adaptive_eval flat",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
     "sympy.polys.domains.groundtypes": "_GMPYInteger _GMPYRational",
@@ -107,7 +117,11 @@ HELPERS = {
         "check_nonlinear_2eq_order1 check_nonlinear_3eq_order1 sysode_linear_2eq_order1 "
         "sysode_nonlinear_2eq_order1",
     "sympy.solvers.ode.riccati": "compute_m_ybar",
-    "sympy.stats.matrix_distributions": "SampleMatrixNumpy",
+    "sympy.stats.joint_rv": "SampleJointNumpy SampleJointPymc SampleJointScipy _get_sample_class_jrv",
+    "sympy.stats.matrix_distributions":
+        "SampleMatrixNumpy SampleMatrixPymc SampleMatrixScipy _get_sample_class_matrixrv",
+    "sympy.stats.rv":
+        "sample sample_iter sample_iter_lambdify sample_iter_subs sampling_E sampling_P sampling_density",
     "sympy.stats.sampling.sample_numpy": "do_sample_numpy",
     "sympy.stats.sampling.sample_pymc": "do_sample_pymc",
     "sympy.stats.sampling.sample_scipy": "do_sample_scipy",
@@ -149,6 +163,8 @@ PARTS = {
     "sympy.physics.biomechanics.activation":
         "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order "
         "ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
+    "sympy.plotting.series":
+        "LineOver1DRangeSeries._adaptive_sampling_helper Parametric2DLineSeries._adaptive_sampling_helper",
     "sympy.polys.agca.ideals": "Ideal.reduce_element",
     "sympy.polys.agca.modules": "Module.convert",
     "sympy.polys.domains.expressionrawdomain": "ExpressionRawDomain.new",
@@ -182,15 +198,17 @@ PARTS = {
         "SingleODEProblem.iter_numbered_constants SinglePatternODESolver.wilds SinglePatternODESolver.wilds_match",
     "sympy.stats.compound_rv": "CompoundPSpace.set CompoundPSpace.symbol",
     "sympy.stats.crv":
+        "SingleContinuousPSpace.sample "
         "ContinuousPSpace.compute_cdf ContinuousPSpace.compute_characteristic_function "
         "ContinuousPSpace.compute_density ContinuousPSpace.compute_moment_generating_function "
         "ContinuousPSpace.compute_quantile",
-    "sympy.stats.drv": "DiscretePSpace.eval_prob",
-    "sympy.stats.frv": "FinitePSpace.prob_of SingleFiniteDistribution.items",
-    "sympy.stats.joint_rv": "MarginalDistribution.compute_pdf",
+    "sympy.stats.drv": "DiscretePSpace.eval_prob SingleDiscretePSpace.sample",
+    "sympy.stats.frv": "FinitePSpace.prob_of FinitePSpace.sample SingleFiniteDistribution.items",
+    "sympy.stats.joint_rv": "JointDistribution.sample JointPSpace.sample MarginalDistribution.compute_pdf",
     "sympy.stats.joint_rv_types": "GeneralizedMultivariateLogGammaDistribution.check",
+    "sympy.stats.matrix_distributions": "MatrixDistribution.sample MatrixPSpace.sample",
     "sympy.stats.random_matrix_models": "RandomMatrixEnsembleModel.density",
-    "sympy.stats.rv": "ConditionalDomain.as_boolean PSpace.sample",
+    "sympy.stats.rv": "ConditionalDomain.as_boolean Distribution.sample IndependentProductPSpace.sample PSpace.sample",
     "sympy.stats.stochastic_process": "StochasticPSpace.compute_expectation",
     "sympy.stats.stochastic_process_types":
         "MarkovProcess.replace_with_index StochasticProcess.sample StochasticStateSpaceOf.process",
@@ -248,6 +266,18 @@ class Bare(ast.NodeTransformer):
         return ast.Assign([node.target], node.value) if node.value else None
 
 
+def package(tree, name):
+    """The statement that gives a module what `name` is, for a package that may
+    not be there."""
+    if name == "sparse":
+        return "sparse = scipy.sparse if scipy else None"
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == name \
+                and isinstance(n.value, ast.Call) and ast.unparse(n.value.func) == "import_module":
+            return ast.unparse(n)
+    return None
+
+
 def imported(module, name):
     """The line that gives `name` in the module."""
     o = vars(module)[name]
@@ -287,7 +317,7 @@ def base_method(tree, name):
 
 
 def section(path, names, methods):
-    module = importlib.import_module(path)
+    module = importlib.import_module(path.split("#")[0])
     tree = ast.parse(inspect.getsource(module))
     bare = Bare(module.__package__)
     # (`else:` of what is not installed)
@@ -295,10 +325,19 @@ def section(path, names, methods):
     found = [bare.visit(n) for n in body
              if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in names]
     assert len(found) == len(names), (path, names)
+    # (`@do_sample_numpy.register(BetaDistribution)`)
+    found += [bare.visit(n) for n in tree.body if isinstance(n, ast.FunctionDef) for d in n.decorator_list
+              if ast.unparse(d).split(".register(")[0] in names]
     found += [bare.visit(base_method(tree, m)) for m in methods]
     used = {n.id for f in found for n in ast.walk(f) if isinstance(n, ast.Name)}
-    lines = [imported(module, n) for n in sorted(used - set(names)) if n in vars(module) and not hasattr(builtins, n)
-             and n not in __future__.all_feature_names]
+    if "sparse" in used:
+        used.add("scipy")
+    packages = {n: package(tree, n) for n in sorted(used - set(names))}
+    lines = [imported(module, n) for n, p in packages.items() if n in vars(module) and not hasattr(builtins, n)
+             and n not in __future__.all_feature_names and not p]
+    if any(packages.values()):
+        lines.append("from sympy.external import import_module")
+        lines += [p for p in packages.values() if p]
     if "namedtuple" in used and "namedtuple" not in vars(module):
         lines.append("from collections import namedtuple")
     return "\n".join([f"#: {path}", *lines, *(ast.unparse(ast.fix_missing_locations(f)) for f in found)])

@@ -360,6 +360,11 @@ thread_local! {
     static DEFINED: RefCell<Vec<(usize, Rc<Scope>)>> = RefCell::default();
 }
 
+/// Forgets what the sources define: it can depend on which packages are there.
+pub(in crate::parsing) fn forget() {
+    DEFINED.with(|d| d.borrow_mut().clear());
+}
+
 pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> Obj {
     let at = source.as_ptr() as usize;
     let known = DEFINED.with(|d| {

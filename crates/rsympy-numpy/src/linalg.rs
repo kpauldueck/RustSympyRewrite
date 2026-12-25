@@ -396,6 +396,133 @@ pub(crate) fn symmetric_eigen(a: &[f64], n: usize) -> (Vec<f64>, Vec<Vec<f64>>) 
     (values, vectors)
 }
 
+/// `numpy.linalg.eigvals(a)`: by QR steps on the Hessenberg form, as LAPACK's
+/// `geev` does, but always with complex numbers.
+pub fn eigvals<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
+    let (t, n) = square(a)?;
+    let mut h = a.to_complexes()?;
+    if h.iter().any(|z| !z.0.is_finite() || !z.1.is_finite()) {
+        return Err(error("Array must not contain infs or NaNs"));
+    }
+    let minus = |x: C, y: C| (x.0 - y.0, x.1 - y.1);
+    let conj = |z: C| (z.0, -z.1);
+    // the turn of two rows (or columns) that makes y zero: (c, s, r)
+    let turn = |x: C, y: C| -> (f64, C) {
+        let (p, q) = (complex_abs(x), complex_abs(y));
+        if q == 0.0 {
+            return (1.0, (0.0, 0.0));
+        }
+        if p == 0.0 {
+            return (0.0, (y.0 / q, -y.1 / q));
+        }
+        let r = p.hypot(q);
+        let unit = (x.0 / p, x.1 / p);
+        let s = cmath::mul(unit, conj(y));
+        (p / r, (s.0 / r, s.1 / r))
+    };
+    // rows i and j become c*i + s*j and c*j - conj(s)*i
+    let rows = |h: &mut [C], i: usize, j: usize, (c, s): (f64, C)| {
+        for k in 0..n {
+            let (x, y) = (h[i * n + k], h[j * n + k]);
+            let (sy, sx) = (cmath::mul(s, y), cmath::mul(conj(s), x));
+            h[i * n + k] = (c * x.0 + sy.0, c * x.1 + sy.1);
+            h[j * n + k] = (c * y.0 - sx.0, c * y.1 - sx.1);
+        }
+    };
+    let columns = |h: &mut [C], i: usize, j: usize, (c, s): (f64, C)| {
+        for k in 0..n {
+            let (x, y) = (h[k * n + i], h[k * n + j]);
+            let (sy, sx) = (cmath::mul(conj(s), y), cmath::mul(s, x));
+            h[k * n + i] = (c * x.0 + sy.0, c * x.1 + sy.1);
+            h[k * n + j] = (c * y.0 - sx.0, c * y.1 - sx.1);
+        }
+    };
+    for k in 0..n.saturating_sub(2) {
+        for i in (k + 2..n).rev() {
+            let g = turn(h[(i - 1) * n + k], h[i * n + k]);
+            if g.1 != (0.0, 0.0) {
+                rows(&mut h, i - 1, i, g);
+                columns(&mut h, i - 1, i, g);
+                h[i * n + k] = (0.0, 0.0);
+            }
+        }
+    }
+    let mut end = n;
+    let mut steps = 0;
+    while end > 1 {
+        // the last block without a zero below its diagonal
+        let mut start = end - 1;
+        while start > 0 {
+            let below = complex_abs(h[start * n + start - 1]);
+            let beside =
+                complex_abs(h[start * n + start]) + complex_abs(h[(start - 1) * n + start - 1]);
+            if below <= f64::EPSILON * beside {
+                h[start * n + start - 1] = (0.0, 0.0);
+                break;
+            }
+            start -= 1;
+        }
+        if start == end - 1 {
+            end -= 1;
+            steps = 0;
+            continue;
+        }
+        steps += 1;
+        if steps > 300 {
+            return Err(error("Eigenvalues did not converge"));
+        }
+        // the eigenvalue of the last 2x2 block next to its last number
+        let (p, q) = (h[(end - 2) * n + end - 2], h[(end - 2) * n + end - 1]);
+        let (r, s) = (h[(end - 1) * n + end - 2], h[(end - 1) * n + end - 1]);
+        let half = minus(p, s);
+        let half = (half.0 / 2.0, half.1 / 2.0);
+        let (square, product) = (cmath::mul(half, half), cmath::mul(q, r));
+        let root = cmath::csqrt((square.0 + product.0, square.1 + product.1));
+        let far = (half.0 + root.0, half.1 + root.1);
+        let near = minus(half, root);
+        let step = if complex_abs(far) < complex_abs(near) {
+            far
+        } else {
+            near
+        };
+        let mut shift = (s.0 + step.0, s.1 + step.1);
+        if steps % 10 == 0 {
+            shift = (s.0 + complex_abs(r), s.1);
+        }
+        for i in start..end {
+            h[i * n + i] = minus(h[i * n + i], shift);
+        }
+        let mut turns = vec![];
+        for i in start..end - 1 {
+            let g = turn(h[i * n + i], h[(i + 1) * n + i]);
+            rows(&mut h, i, i + 1, g);
+            turns.push(g);
+        }
+        for (i, g) in turns.into_iter().enumerate() {
+            columns(&mut h, start + i, start + i + 1, g);
+        }
+        for i in start..end {
+            let z = h[i * n + i];
+            h[i * n + i] = (z.0 + shift.0, z.1 + shift.1);
+        }
+    }
+    let mut v: Vec<C> = (0..n).map(|i| h[i * n + i]).collect();
+    if matches!(t, DType::Complex(_)) {
+        return NdArray::new(vec![n], COMPLEX128, Buf::Complex(v)).as_type(t);
+    }
+    // (those of real numbers are real or come in pairs)
+    let size = v.iter().map(|z| complex_abs(*z)).fold(0.0, f64::max);
+    for z in &mut v {
+        if z.1.abs() <= 8.0 * n as f64 * f64::EPSILON * size {
+            z.1 = 0.0;
+        }
+    }
+    if v.iter().all(|z| z.1 == 0.0) {
+        return NdArray::floats(vec![n], v.iter().map(|z| z.0).collect()).as_type(t);
+    }
+    Ok(NdArray::new(vec![n], COMPLEX128, Buf::Complex(v)))
+}
+
 /// `numpy.linalg.matrix_rank(a)`.
 pub fn matrix_rank<O: Object>(a: &NdArray<O>) -> Result<i64> {
     if a.ndim() < 2 {

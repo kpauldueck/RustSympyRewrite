@@ -133,7 +133,7 @@ pub(super) fn is_property(path: &str, name: &str) -> bool {
 
 /// A method that `oracle/gen_tables_sources.py` copies, as a function, and
 /// whether it is a property.
-pub(super) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
+pub(crate) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
     if !super::pyrun::library::is_method_name(name) || matches!(o, Obj::Entry(_) | Obj::Run(_)) {
         return None;
     }

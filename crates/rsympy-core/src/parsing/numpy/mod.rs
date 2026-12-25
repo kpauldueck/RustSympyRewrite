@@ -49,7 +49,9 @@ pub(crate) fn on() -> bool {
 /// Makes `import numpy` work in this thread (`true`), or fail as it does
 /// where NumPy is not installed.
 pub fn install(there: bool) {
-    ON.set(there);
+    if ON.replace(there) != there {
+        pyrun::glue::forget();
+    }
     random::forget();
 }
 
@@ -84,7 +86,7 @@ fn has(o: &Obj, name: &str) -> bool {
 pub(super) fn is_module(path: &str) -> bool {
     on() && matches!(
         path,
-        "numpy" | "numpy.linalg" | "numpy.random" | "numpy.testing"
+        "numpy" | "numpy.linalg" | "numpy.random" | "numpy.testing" | "importlib.metadata"
     )
 }
 
@@ -95,6 +97,9 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     let path = format!("{module}.{name}");
     if is_module(&path) {
         return Some(objects::module(&path));
+    }
+    if path == "importlib.metadata.version" {
+        return Some(pyrun::glue::defined_in(module, SOURCE, "metadata_version"));
     }
     let known = names().get(module)?;
     if !name.starts_with("__") && !known.iter().any(|v| v.contains(&name)) {
@@ -110,6 +115,8 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
             "nan" => return float(f64::NAN),
             "newaxis" => return Some(Obj::None),
             "__version__" => return Some(Obj::str(VERSION)),
+            "float128" => return member(module, "longdouble"),
+            "complex256" => return member(module, "clongdouble"),
             "bool_" => return Some(dispatch::object("numpy.bool", true)),
             _ => {}
         }
@@ -139,6 +146,12 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     Some(dispatch::object(&path, false))
 }
 
+/// The classes in `sympy.physics.quantum.matrixutils`.
+pub(super) fn quantum_class(name: &str) -> Option<Obj> {
+    let there = on() && name == "numpy_ndarray";
+    there.then(|| dispatch::object("numpy.ndarray", true))
+}
+
 /// The name in `source.py`: `testing_assert_allclose`.
 fn source_name(module: &str, name: &str) -> String {
     match module.strip_prefix("numpy.") {
@@ -161,6 +174,11 @@ fn array_of(o: &Obj) -> Option<&Array> {
 
 fn is_ours(o: &Obj) -> bool {
     array::is_array(o) || item::numpy_number(o).is_some()
+}
+
+/// Whether the object is an array.
+pub(crate) fn is_foreign(o: &Obj) -> bool {
+    on() && array::is_array(o)
 }
 
 /// Whether objects of the class at this path are numbers of numpy's.
@@ -406,6 +424,11 @@ pub(super) fn compare(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     array::binop(op, a, b)
 }
 
+/// Whether this is an `ndarray`.
+pub(crate) fn is_array(o: &Obj) -> bool {
+    on() && array::is_array(o)
+}
+
 /// `sympify` of a number of numpy's that is none of Python's as well, or of
 /// an array of no dimension.
 pub(super) fn converted(o: &Obj) -> Option<Expr> {
@@ -426,8 +449,19 @@ pub(super) fn converted(o: &Obj) -> Option<Expr> {
         let precision = Some(Obj::Int(precision.into()));
         return Some(super::calls::new_float(&v, None, precision));
     }
+    if pyrun::classes::class_of(o).is_some_and(|c| c.name.ends_with("longdouble")) {
+        return Some(eval::sympify_expr(&dispatch::method(o, "_sympy_", vec![], vec![])));
+    }
     let nd = given(o).filter(|a| a.ndim() == 0)?;
     eval::convert(&array::flat(&nd, true).remove(0))
+}
+
+/// `float(o)` of one of numpy's numbers.
+pub(super) fn real(o: &Obj) -> Option<f64> {
+    match item::numpy_number(o).filter(|_| on())? {
+        (np::DType::Complex(_), _) => None,
+        (_, x) => Some(x.float()),
+    }
 }
 
 /// What `sympify` that is not strict gives for an array.
@@ -448,6 +482,31 @@ pub(super) fn entries(o: &Obj) -> Option<(Vec<usize>, Vec<Obj>)> {
     }
     let nd = given(o)?;
     Some((nd.shape().to_vec(), array::flat(&nd, false)))
+}
+
+/// An array for `plotting`, whose arrays are simpler ones.
+pub(crate) fn recorded(o: &Obj) -> Option<crate::plotting::array::NdArray> {
+    use crate::plotting::array::{Data, NdArray};
+    let nd = given(o)?;
+    let data = match nd.dtype() {
+        np::DType::Bool => Data::B(nd.to_bools()),
+        np::DType::Int(_) | np::DType::UInt(_) => {
+            let ints = (0..nd.size()).map(|i| match nd.number(i) {
+                Some(np::Scalar::Int(n)) => n as i64,
+                _ => unreachable!("integers"),
+            });
+            Data::I(ints.collect())
+        },
+        np::DType::Float(_) => Data::F(got(nd.to_floats())),
+        np::DType::Complex(_) => Data::C(got(nd.to_complexes())),
+        np::DType::Object => return None,
+    };
+    Some(NdArray::new(nd.shape().to_vec(), data))
+}
+
+/// The array that one of `plotting` is.
+pub(crate) fn from_recorded(a: crate::plotting::array::NdArray) -> Obj {
+    array::object(array::of_recorded(a))
 }
 
 /// The nested lists of numpy's numbers that an array is.

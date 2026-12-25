@@ -76,6 +76,17 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let copy = truthy(args.take("copy"), true);
             let [o, t] = args.bind(["object", "dtype"], 1);
             let o = o.expect("required");
+            if name == "array" && !copy && array::given(&o).is_none() {
+                if crate::parsing::matobj::is_matrix(&o)
+                    || matches!(&o, Obj::Expr(e) if e.is_a(crate::generated::Tag::MatrixExpr))
+                {
+                    type_error("Cannot implement copy=False when converting Matrix to ndarray");
+                }
+                raise(
+                    ErrorKind::ValueError,
+                    "Unable to avoid copy while creating an array as requested.",
+                );
+            }
             let mut a = asarray(&o, t.and_then(|t| dtype::of(&t)));
             if name == "array" && copy {
                 a = a.copy();
@@ -309,7 +320,22 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             args.take("optimize");
             args.no_more_keywords();
             let Some(Obj::Str(subscripts)) = args.pos.first() else {
-                not_ported("einsum without a string of subscripts");
+                // einsum(a, [0, 1], b, [1, 2], [0, 2])
+                let letters = |o: &Obj| -> String {
+                    let one = |i: &Obj| {
+                        let i = small(i) as u8;
+                        char::from(if i < 26 { b'A' + i } else { b'a' + i - 26 })
+                    };
+                    dispatch::iterate(o).iter().map(one).collect()
+                };
+                let (pairs, output) = args.pos.as_chunks::<2>();
+                let inputs: Vec<String> = pairs.iter().map(|p| letters(&p[1])).collect();
+                let mut text = inputs.join(",");
+                if let [o] = output {
+                    text = format!("{text}->{}", letters(o));
+                }
+                let all: Vec<Nd> = pairs.iter().map(|p| asarray(&p[0], None)).collect();
+                return Ok(to_obj(got(np::einsum(&text, &all))));
             };
             let all: Vec<Nd> = args.pos[1..].iter().map(|o| asarray(o, None)).collect();
             to_obj(got(np::einsum(subscripts, &all)))
@@ -354,9 +380,8 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             object(got(asarray(&a, None).expand_dims(small(&axis) as isize)))
         }
         "diagonal" => {
-            let [a, k] = args.bind(["a", "offset"], 1);
-            let k = k.map_or(0, |k| small(&k) as isize);
-            object(got(asarray(&a.expect("required"), None).diagonal(k)))
+            let a = asarray(&first_of(&mut args), None);
+            array::method(&a, false, name, args)
         }
         "diag" | "diagflat" => {
             let [v, k] = args.bind(["v", "k"], 1);
@@ -692,6 +717,10 @@ fn linalg(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "det" => to_obj(got(la::det(&a))),
                 _ => item::scalar(np::INT64, Scalar::Int(got(la::matrix_rank(&a)).into())),
             }
+        }
+        "eigvals" => {
+            let [a] = required(args.bind(["a"], 1));
+            object(got(la::eigvals(&asarray(&a, None))))
         }
         "matrix_power" => {
             let [a, n] = required(args.bind(["a", "n"], 2));
