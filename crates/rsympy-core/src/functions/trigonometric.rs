@@ -717,31 +717,40 @@ impl Head for Atan2Head {
 
 /// `atan2.eval(y, x)`.
 fn atan2_eval(y: &Expr, x: &Expr) -> Option<Expr> {
-    let pi = s::pi();
     let (mut y, mut x) = (y.clone(), x.clone());
+    atan2_known(&mut y, &mut x).or_else(|| {
+        let numbers = x.is_number() && y.is_number();
+        numbers.then(|| atan2_log(&y, &x)).flatten()
+    })
+}
+
+/// `atan2.eval(y, x)` up to its last case, a logarithm for the numbers `y`
+/// and `x`, which it may change.
+pub(crate) fn atan2_known(y: &mut Expr, x: &mut Expr) -> Option<Expr> {
+    let pi = s::pi();
     if x.is_cls(C::NegativeInfinity) {
         if yes(y.is_zero()) {
             // Special case y = 0 because we define Heaviside(0) = 1/2
             return Some(pi);
         }
-        let h = call(C::Heaviside, vec![crate::functions::re(&y)]);
+        let h = call(C::Heaviside, vec![crate::functions::re(y)]);
         let two_pi = ops::mul(&int(2), &pi);
         return Some(ops::sub(&ops::mul(&two_pi, &h), &pi));
     } else if x.is_cls(C::Infinity) {
         return Some(s::zero());
     } else if yes(x.is_imaginary()) && yes(y.is_imaginary()) && x.is_number() && y.is_number() {
-        x = im(&x);
-        y = im(&y);
+        *x = im(x);
+        *y = im(y);
     }
 
     if yes(x.is_extended_real()) && yes(y.is_extended_real()) {
         if yes(x.is_positive()) {
-            return Some(atan(&ops::div(&y, &x)));
+            return Some(atan(&ops::div(y, x)));
         } else if yes(x.is_negative()) {
             if yes(y.is_negative()) {
-                return Some(ops::sub(&atan(&ops::div(&y, &x)), &pi));
+                return Some(ops::sub(&atan(&ops::div(y, x)), &pi));
             } else if yes(y.is_nonnegative()) {
-                return Some(ops::add(&atan(&ops::div(&y, &x)), &pi));
+                return Some(ops::add(&atan(&ops::div(y, x)), &pi));
             }
         } else if yes(x.is_zero()) {
             if yes(y.is_positive()) {
@@ -755,20 +764,17 @@ fn atan2_eval(y: &Expr, x: &Expr) -> Option<Expr> {
     }
     if yes(y.is_zero()) {
         if yes(x.is_extended_nonzero()) {
-            let h = call(C::Heaviside, vec![x]);
+            let h = call(C::Heaviside, vec![x.clone()]);
             return Some(ops::mul(&pi, &ops::sub(&s::one(), &h)));
         }
         if x.is_number() {
             // Piecewise((pi, re(x) < 0), (0, Ne(x, 0)), (S.NaN, True))
             return Some(super::piecewise::piecewise(vec![
-                (pi, ops::lt(&super::re(&x), &s::zero())),
-                (s::zero(), crate::relational::unequality(&x, &s::zero())),
+                (pi, ops::lt(&super::re(x), &s::zero())),
+                (s::zero(), crate::relational::unequality(x, &s::zero())),
                 (s::nan(), s::true_()),
             ]));
         }
-    }
-    if x.is_number() && y.is_number() {
-        return atan2_log(&y, &x);
     }
     None
 }

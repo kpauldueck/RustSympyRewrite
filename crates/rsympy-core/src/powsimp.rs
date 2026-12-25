@@ -196,6 +196,10 @@ pub fn powsimp_with(expr: &Expr, options: PowsimpOptions<'_>) -> Expr {
     if expr.is_cls(C::ExpPolar) && (expr.arg(0).is_cls(C::Zero) || expr.arg(0).is_cls(C::One)) {
         return expr.clone();
     }
+    // (its bases differ, and none is the inverse or the negative of another)
+    if (options.combine == Combine::Exp || expr.is_Pow()) && crate::expand::is_monomial(expr) {
+        return expr.clone();
+    }
     let y = &*Y;
     let mut expr = expr.clone();
     if options.deep || expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {

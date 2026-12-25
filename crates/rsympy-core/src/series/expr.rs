@@ -372,6 +372,12 @@ pub fn series(
         Start::Here => {}
     }
 
+    if logx.is_none()
+        && let Some(s) = super::taylor::series(e, x, n)
+    {
+        return s;
+    }
+
     // nseries handling
     let n = &Expr::integer(n);
     let nseries = |n: &Expr| eval_nseries(e, x, n, logx, &cdir);

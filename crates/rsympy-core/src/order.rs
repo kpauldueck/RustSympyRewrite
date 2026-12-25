@@ -597,7 +597,78 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
     {
         return Some(rv);
     }
+    if let [(symbol, _)] = vp.as_slice()
+        && point == s::zero()
+        && let (Some((p, m)), Some((q, n))) = (growth(slf, symbol), growth(expr, symbol))
+    {
+        // what the limit of `symbol**d*log(symbol)**(m - n)` at 0 says, for
+        // `d = p - q`
+        let d = &p - &q;
+        if d != Rational::from(0) && d != Rational::from(1) {
+            // (as in [`limit_is_nonzero`])
+            crate::ctx::next_dummy_index();
+        }
+        let zero = Rational::from(0);
+        return Some(d < zero || d == zero && m >= n);
+    }
     contains(o, &order(expr, &o.args()[1..]))
+}
+
+/// `(p, n)`, if `e` goes to 0 or infinity as a nonzero constant times
+/// `x**p*log(x)**n` for `x` to 0, and is made of `x`, logarithms of its
+/// multiples and constants of a simple kind.
+fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
+    let zero = || Rational::from(0);
+    if e == x {
+        return Some((Rational::from(1), 0));
+    }
+    if is_simple_constant(e, x) {
+        return Some((zero(), 0));
+    }
+    if e.is_Mul() {
+        let mut sum = (zero(), 0i64);
+        for a in e.args() {
+            let (p, n) = growth(a, x)?;
+            sum = (&sum.0 + &p, sum.1.checked_add(n)?);
+        }
+        return Some(sum);
+    }
+    if e.is_Add() {
+        // one term outgrows the others (if two were alike, they could cancel)
+        let all: Option<Vec<_>> = e.args().iter().map(|a| growth(a, x)).collect();
+        let mut all = all?;
+        all.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+        return (all[0] != all[1]).then(|| all.swap_remove(0));
+    }
+    if e.is_Pow() {
+        let k = e.arg(1);
+        if e.arg(0) == x {
+            return Some((k.as_rational()?, 0));
+        }
+        if k.is_Rational() && is_simple_constant(e.arg(0), x) {
+            return Some((zero(), 0));
+        }
+        let k = k.is_Integer().then(|| k.p().as_i64())??;
+        let (p, n) = growth(e.arg(0), x)?;
+        return Some((&p * &Rational::from(k), n.checked_mul(k)?));
+    }
+    if e.is_cls(C::Log) && e.args().len() == 1 {
+        let (c, a) = e.arg(0).as_coeff_Mul(true);
+        return (a == *x && c != s::zero()).then(|| (zero(), 1));
+    }
+    None
+}
+
+/// Whether `e` is a commutative constant, not known to be zero, made of
+/// numbers, other symbols than `x`, and their logarithms.
+fn is_simple_constant(e: &Expr, x: &Expr) -> bool {
+    let known = e.is_Rational()
+        || e.is_cls(C::Pi)
+        || e.is_cls(C::Exp1)
+        || e.is_cls(C::ImaginaryUnit)
+        || e.is_symbol() && e != x && e.is_commutative() == Some(true)
+        || e.is_cls(C::Log) && e.args().len() == 1 && is_simple_constant(e.arg(0), x);
+    known && e.is_zero() != Some(true)
 }
 
 /// `expr in o`: raises when that cannot be told.
