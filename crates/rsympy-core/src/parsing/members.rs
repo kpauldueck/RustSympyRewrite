@@ -563,6 +563,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
             dispatch::object(&format!("{c}.{name}"), false)
         }
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
+        // (an object may have another value than its class)
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
         _ => fail(),
     }
