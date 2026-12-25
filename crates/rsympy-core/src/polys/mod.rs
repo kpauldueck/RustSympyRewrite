@@ -27,6 +27,7 @@ pub mod polytools;
 pub mod polyutils;
 pub mod puiseux;
 pub mod quintic;
+mod ratfunc;
 pub mod rationaltools;
 pub mod ring_series;
 pub mod rootoftools;

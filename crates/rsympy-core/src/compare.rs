@@ -1266,7 +1266,11 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
         return new_sort_key(e, order);
     }
     let of = (e.clone(), crate::ctx::exp_is_pow());
-    if let Some(key) = KEYS.with(|k| k.borrow().get(&of).cloned()) {
+    let known = KEYS.with_borrow(|k| {
+        let ((x, _), key) = k.get_key_value(&of)?;
+        same_roots(x, e).then(|| key.clone())
+    });
+    if let Some(key) = known {
         return key;
     }
     let key = new_sort_key(e, order);
@@ -1275,9 +1279,25 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
         if k.len() >= MOST {
             k.clear();
         }
+        // (an equal one that is there would stay as the table's key)
+        k.remove(&of);
         k.insert(of, key.clone());
     });
     key
+}
+
+/// Whether the roots of polynomials in two equal expressions also show the
+/// same generator, which is part of their key but not of their equality.
+fn same_roots(a: &Expr, b: &Expr) -> bool {
+    a.ptr_eq(b)
+        || a.args().len() == b.args().len()
+            && a.args().iter().zip(b.args()).all(|(x, y)| {
+                if a.is_cls(C::ComplexRootOf) {
+                    x == y
+                } else {
+                    same_roots(x, y)
+                }
+            })
 }
 
 fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {

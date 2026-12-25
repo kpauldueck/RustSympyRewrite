@@ -2131,6 +2131,72 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
     )
 }
 
+/// Whether `fraction(e)` of a Mul has the denominator 1, if it is easy to see
+/// that its numerator is not an Integer: there is a symbol in it, and
+/// otherwise only numbers, symbols, sums and whole powers of these.
+pub(crate) fn letters_on_top(e: &Expr) -> Option<bool> {
+    let is_symbol = |x: &Expr| x.is_cls(C::Symbol) || x.is_cls(C::Dummy);
+    let (mut letters, mut whole) = (false, true);
+    for (i, x) in e.args().iter().enumerate() {
+        if x.has_hooks() || x.is_commutative() != Some(true) {
+            return None;
+        }
+        if x.is_Rational() {
+            if i > 0 || x.p().is_zero() {
+                return None;
+            }
+            whole &= x.is_Integer();
+        } else if x.is_Pow() {
+            let (b, n) = (x.arg(0), x.arg(1));
+            if b.has_hooks() || !n.is_Integer() || !(is_symbol(b) || b.is_Add()) {
+                return None;
+            }
+            match n.p().is_negative() {
+                true => whole = false,
+                false => letters |= is_symbol(b) && !n.p().is_zero(),
+            }
+        } else if is_symbol(x) {
+            letters = true;
+        } else if !x.is_Add() {
+            return None;
+        }
+    }
+    letters.then_some(whole)
+}
+
+/// Whether `e` is made of nonzero Rationals and symbols without assumptions
+/// by Add, Mul and whole powers, with a symbol in every sum. Of such a thing
+/// `is_finite` is never False. (A large one is not looked through: `false`.)
+pub(crate) fn is_plain_rational_function(e: &Expr) -> bool {
+    /// Whether there is a symbol in `e`; `None` if it is something else.
+    fn letters(e: &Expr, left: &mut u32) -> Option<bool> {
+        *left = left.checked_sub(1)?;
+        if e.has_hooks() {
+            return None;
+        }
+        match e.cls() {
+            C::Symbol | C::Dummy => {
+                let d = e.symbol_data()?;
+                let plain = d.assumptions_orig.is_empty()
+                    && d.other_assumptions.is_empty()
+                    && d.extra.is_none()
+                    && e.is_commutative() == Some(true);
+                plain.then_some(true)
+            }
+            C::Add | C::Mul => {
+                let mut any = false;
+                for x in e.args() {
+                    any |= letters(x, left)?;
+                }
+                any.then_some(true)
+            }
+            C::Pow if e.arg(1).is_Integer() => letters(e.arg(0), left).filter(|x| *x),
+            _ => (e.is_Rational() && !e.p().is_zero()).then_some(false),
+        }
+    }
+    letters(e, &mut 1_000_000) == Some(true)
+}
+
 /// `ex.is_constant()` for the negative exponents [`fraction`] meets.
 ///
 /// `Expr.is_constant` simplifies, then evaluates at 0, at 1 and at random
