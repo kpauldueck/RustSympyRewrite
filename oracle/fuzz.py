@@ -29,6 +29,7 @@ import os
 import pathlib
 import random
 import re
+import resource
 import signal
 import subprocess
 import sys
@@ -1117,6 +1118,46 @@ class Problems:
         sums = p(f"summation({t}, (n, {p('1', '1', '0', '2')}, oo))", f"summation({t}, (n, 1, {p('10', '20', 'k', 'k - 1')}))", f"Sum({t}, (n, 2, oo)).is_convergent()", f"Sum({t}, (n, 2, oo)).is_absolutely_convergent()", f"limit({t}, n, oo)", f"limit_seq({t}, n)", f"Sum({t}, (n, 1, oo)).evalf()", f"simplify({t}.subs(n, n + 1)/{t})", f"limit(Abs(simplify({t}.subs(n, n + 1)/{t})), n, oo)", f"product({t}, (n, 1, {p('5', 'k')}))")
         return sums if self.chance(.2) else top(g)
 
+    def awkward(self):
+        """Sizes at which a limit of ours could cut an answer short: numbers
+        around the edges of machine integers, long ranges, lists and texts,
+        empty and large matrices, high degrees."""
+        p, r = self.p, self.r
+        edge = lambda: p(-1, 1, 1) * (p(0, 2**15, 2**16, 2**24, 2**31, 2**31, 2**32, 2**32, 2**53, 2**63, 2**63, 2**64, 2**64, 2**127, 2**128, 10**6, 10**9, 10**18, 10**19, 10**30) + r.randint(-3, 3))
+        z = lambda: str(e) if (e := edge()) >= 0 else f"({e})"
+        up = lambda: str(abs(edge()) + 4)
+        n = lambda: p(0, 1, 2, 5, 60, 61, 64, 65, 100, 128, 200, 255, 256, 257, 400, 500, 1000, 1001)
+        m = lambda: p(0, 1, 2, 3, 9, 16, 17, 33, 60)
+        long = lambda: p(1023, 1024, 1025, 4000, 4097, 9999, 10001, 65537, 100001, 500001, 700001)
+        i, x = lambda: r.randint(1, 9), "x"
+        a, b, c, N, L = z(), z(), z(), n(), long()
+        return p(
+            # numbers
+            f"{a}*{b} + {c}", f"Integer({a})*{b} - {c}", f"Integer({a})//{up()}", f"Integer({a}) % {up()}", f"{a} // {up()}, {a} % {up()}", f"divmod(Integer({a}), {up()})",
+            f"{a} >> {n()}, {a} << {n()}", f"Integer({a}) & {b}, Integer({a}) | {b}, Integer({a}) ^ {b}", f"~{a}", f"Integer({a}) >> {n()}", f"Integer({a}) << {n()}",
+            f"Rational({a}, {up()}) + Rational({b}, {up()})", f"Rational({a}, {up()})**{i()}", f"floor(Rational({a}, {i()})), ceiling(Rational({a}, {i()}))", f"Float({a})", f"Float({a}, {n() + 1})", f"float({a})", f"int(float({a}))", f"int({a}*1.0)",
+            f"Float('1e{a}')".replace("(-", "-").replace(")')", "')"), f"Float(2)**{a}", f"exp({a}).evalf()", f"sin({a}).evalf()", f"log({up()}).evalf({N + 1})", f"N(sqrt({up()}), {n() + 1})", f"N(pi, {long()})", f"gamma(Float({a}))", f"tan({a}).n(30)", f"Float({a}) == {a}", f"round({a}.5)" if "(" not in a else f"round({a}/7, 3)",
+            f"x**{a}*x**{b}", f"(x**{a})**{b}", f"(x**2)**{a}", f"(-1)**{a}", f"I**{a}", f"(-I)**{a}", f"(-x)**{a}", f"0**{a}", f"1**{a}", f"exp({a}*I*pi)", f"cos({a}*pi), sin({a}*pi/2)", f"cos({a}*pi/{i()})", f"tan(x + {a}*pi)", f"log(exp({a}))", f"root({up()}, {i()})", f"root(-{up()}, {n() + 1})", f"sqrt({up()}*{i()}**2)", f"sqrt({a})*sqrt({b})",
+            f"Integer(2)**{n()}", f"Integer({i()})**(-{n()})", f"len(str(Integer({i()})**{p(3000, 4300, 9000, 20000)}))", f"Integer(10)**{p(4299, 4300)} % {up()}", f"binomial({up()}, {i()})", f"binomial({p(1000, 5000, 20000)}, {n()}) % {up()}", f"binomial({a}, {b})", f"factorial({n()}) % {up()}", f"factorial({p(3000, 20000)}) % {up()}", f"ff({up()}, {i()}), rf({up()}, {i()})", f"subfactorial({n()})", f"factorial2({n()})",
+            f"fibonacci({n()}), lucas({n()})", f"fibonacci({p(5000, 20000)}) % {up()}", f"bernoulli({n()})", f"euler({n()})", f"harmonic({n()})", f"catalan({n()})", f"bell({n()})", f"tribonacci({n()})", f"partition({n()})", f"zeta({n() + 2})", f"zeta(-{n()})", f"stirling({p(60, 100, 130)}, {i()})", f"motzkin({n()})", f"genocchi({n() + 1})",
+            # number theory
+            f"factorint({up()})", f"isprime({up()})", f"nextprime({up()})", f"prevprime({up()})", f"divisor_count({up()})", f"divisors({up()})[-5:]", f"totient({up()})", f"primepi({p(10**4, 10**5, 10**6)})", f"prime({p(1000, 10001, 80000)})", f"len(list(primerange({up()}, {up()})))" if r.random() < .1 else f"list(primerange({(k := up())}, {k} + {p(100, 1000)}))", f"mobius({up()})",
+            f"perfect_power({up()})", f"integer_nthroot({up()}, {p(2, 3, 10, 64, 1000, 2**31, 2**64)})", f"integer_log({up()}, {p(2, 3, 10, 2**32, 2**64)})", f"multiplicity({p(2, 3, 2**32)}, {up()})", f"mod_inverse({a}, {up()})", f"igcd({a}, {b}, {c}), ilcm({a}, {b})", f"igcdex({a}, {b})", f"pow({a}, {up()}, {up()})", f"Mod({a}, {b})", f"Mod(x**{up()}, {i()})", f"digits({a}, {p(2, 10, 256, 2**32, 2**64)})", f"continued_fraction(Rational({a}, {up()}))", f"egyptian_fraction(Rational({p(3, 7, 11)}, {p(100, 1009, 2**16 + 1)}))",
+            f"crt([{up()}, {up()}], [{a}, {b}])", f"sqrt_mod({a}, {up()})", f"n_order({i()}, {p(2**31 - 1, 2**32 + 15, 2**61 - 1)})", f"primitive_root({p(2**31 - 1, 2**32 + 15, 2**61 - 1)})", f"trailing({a})", f"nsimplify({a}.5)" if "(" not in a else f"nsimplify({a}/3)", f"Integer({a}).bit_length()", f"cyclotomic_poly({n() + 1}, x)", f"primorial({n() + 1})", f"sorted(sqrt_mod({p(1, 4, 0)}, {p(2**24, 3**12, 2**4*3**2*5*7*11*13)}, True))[-9:]",
+            # ranges, lists and texts
+            f"sum(range({L}))", f"sum([k % {i()} for k in range({L})])", f"len(list(range({L}))), max(range({L}))", f"len(range({a}, {b}, {p(1, 2, 3, 2**33, -1)}))", f"list(range({(k := z())}, {k} + {i()}))", f"{a} in range({up()})", f"range({up()})[-1]", f"list(range({up()}))[{-i()}:]" if r.random() < .05 else f"list(range({L}))[{-i()}:]", f"[1, 2, 3]*{p(0, 3, 1000)} == [1, 2, 3]", f"len([1, 2]*{L})", f"[1, 2, 3][{a}:{b}]", f"[1, 2, 3][{a}]", f"(1, 2, 3)[::{a}]", f"'abcdef'[{a}:]", f"'abc'*{p(0, -1, 5)}", f"len('ab'*{L})", f"('ab'*{L}).count('ba')", f"('x'*{L} + 'y').find('y')", f"'x'.rjust({n()})", f"'%d' % {a}", f"'{{:,}}'.format({a})", f"'{{:e}}'.format({a})", f"hex({a}), bin({a}), oct({a})", f"int('{up()}', {p(10, 16, 36)})", f"int('1'*{p(4300, 4301, 100)}) % {up()}",
+            f"str({a}*{b}), str(Integer({a})**{i()})", f"Range({a}, {b}).size", f"Range({a}, {b}, {p(1, 2, 7, 2**33)})[{p(0, -1, 5, 2**33)}]", f"len(Range({L}))", f"sum(Range({L}))", f"list(Range({a}, {b}))[-3:]" if r.random() < .05 else f"Range({a}, oo)[:3]", f"{a} in Range({b}, oo, {i()})", f"Range({a}, {b}).inf, Range({a}, {b}).sup", f"Range({L}).intersect(Range({b}, {c}, {i()}))", f"len(FiniteSet(*range({p(1000, 1025, 5000)})))", f"Interval({a}, {b}).measure", f"Intersection(Interval({a}, {b}), S.Integers)", f"sorted(set(range({L})))[-3:]", f"dict(zip(range({L}), range({L})))[{L - 1}]", f"len(set(k*k % {p(1009, 65537)} for k in range({L})))",
+            f"list(itertools.islice(itertools.count({a}), 3))", f"len(list(subsets(range({p(9, 12, 14)}))))", f"len(list(subsets(range({p(20, 30)}), 3)))", f"len(list(multiset_permutations(range({p(4, 7)}))))", f"sum(1 for _ in partitions({p(20, 30, 40)}))", f"len(list(multiset_partitions({p(5, 8, 9)})))", f"nC({n()}, {i()}), nP({n()}, {i()})", f"len(list(cartes(range({p(30, 65)}), range({p(30, 65)}))))", f"len(list(combinations(range({p(20, 24)}), 5)))", f"list(sieve.primerange({L}))[-3:]", f"Permutation({p(100, 1025, 5000)}).size", f"Permutation(list(range(1, {p(100, 1025)})) + [0]).order()", f"SymmetricGroup({p(20, 21, 25, 40)}).order()", f"len(list(SymmetricGroup({p(5, 6)}).generate()))", f"(Permutation([1, 2, 0, 4, 3])**{a}).array_form", f"nT({p(30, 60)}), nT({p(10, 20)}, 3)",
+            # sums and products, symbols
+            f"Sum(k, (k, {a}, {b})).doit()", f"summation(k**{i()}, (k, 1, {up()}))", f"Sum(1/k, (k, 1, {p(100, 1000)})).doit()", f"Product(k, (k, 1, {p(50, 170, 300)})).doit()", f"summation(2**k, (k, 0, {n()}))", f"Sum(x**k, (k, 0, {p(60, 100, 300)})).doit()", f"len(symbols('a:{p(1000, 1025, 5000)}'))", f"symbols('x{a}')" if "(" not in a else f"Symbol('x')*{a}", f"Add(*symbols('a:{p(60, 300, 1025)}')).args[-1]", f"len(Mul(*symbols('a:{p(60, 300, 1025)}')).args)", f"Add(*[x]*{L})", f"Mul(*[x]*{L})", f"Max(*range({p(100, 1025)}))", f"diff(x**{a}, x, {i()})", f"diff(x**{N}, x, {n()})", f"diff(exp(2*x), x, {n()})", f"diff(sin(x), x, {up()})", f"Derivative(f(x), (x, {n()}))", f"integrate(x**{a}, x)", f"integrate(x**{N}, (x, 0, {i()}))", f"limit(x**{a}, x, oo)", f"limit((1 + 1/x)**({i()}*x), x, oo)", f"series(exp(x), x, 0, {p(30, 61, 70)}).coeff(x, {p(29, 60, 61)})", f"series(1/(1 - x), x, 0, {p(60, 61, 62, 100)})", f"series(sin(x), x, 0, {p(59, 61, 63)})", f"series(x**{N}*cos(x), x, 0, {p(5, 62, 70)})", f"O(x**{a}) + x**{b}",
+            f"expand((x + 1)**{n()}).coeff(x, {i()})", f"expand((x + y)**{p(60, 100, 256, 257)}).coeff(y, {p(30, 57)})", f"len(expand((x + y + z)**{p(20, 30, 40)}).args)", f"expand((x + 1)**{N}).subs(x, {i()})", f"(x + 1).subs(x, {a})", f"Poly(x**{N} - 1, x).degree()", f"Poly((x + 1)**{p(100, 500)}, x).coeff_monomial(x**{i()})", f"factor(x**{p(60, 100, 105, 128, 240)} - 1)", f"factor_list(x**{p(255, 256, 500)} - 1)[1][:3]", f"Poly(x**{N} + {a}*x + {b}, x).eval({i()})", f"gcd(x**{n()} - 1, x**{n()} - 1)", f"div(x**{n()} - 1, x**{i()} - 1, x)[1]", f"rem(x**{N}, x**2 - x - 1, x)", f"resultant(x**{p(20, 60)} - 1, x**{p(5, 30)} + 2, x)", f"discriminant(x**{p(20, 60)} + x + 1, x)", f"Poly(x**{p(100, 500)} + {i()}, x, modulus={p(2, 7, 65537, 2**31 - 1, 2**61 - 1)}).pow(2).degree()", f"Poly({a}*x + {b}, x, modulus={p(7, 2**31 - 1, 2**61 - 1, 2**89 - 1)})", f"chebyshevt({n()}, x).subs(x, {i()})", f"legendre({p(20, 60, 100)}, x).coeff(x, {i()})", f"hermite({p(20, 60, 100)}, {i()})", f"laguerre({p(20, 60, 100)}, {i()})", f"Poly(x**{p(60, 100)} - 2, x).count_roots()", f"count_roots((x - {a})*(x - {b})*(x**2 - 2))", f"real_roots((x - {a})*(x - {b}))", f"roots(x**2 + {a}*x + {b})", f"solve(x**2 - {a})", f"solve(x - {a}*x + {b})", f"nroots(x**{p(20, 60, 100)} - 1, n=5)[:3]", f"len(nroots(x**{p(20, 60)} + x + 1, n=5))", f"degree(x**{up()} + 1, x)", f"factor(x**{up()}*y + x**{up()})", f"solve(x**{p(20, 60, 100)} - 1)[:3]", f"len(solve(x**{p(20, 60, 100)} - 1))", f"solveset(sin(x) - 1, x, Interval(0, {p(100, 1000)}))", f"interpolate([k**2 for k in range(1, {p(10, 30, 61)})], x)", f"apart(1/(x**{p(8, 12, 20)} - 1))", f"cancel((x**{n()} - 1)/(x - 1)).subs(x, 2)", f"Poly(range({p(100, 1000, 1025)}), x).degree()",
+            # matrices
+            f"zeros({m()}, {m()}).shape", f"eye({m()}).det()", f"Matrix({m()}, {m()}, lambda i, j: i*j + {i()}).rank()", f"Matrix({(k := m())}, {k}, lambda i, j: 1/(i + j + Integer(1))).trace()", f"Matrix({(k := p(0, 1, 2, 9, 16, 17, 33))}, {k}, lambda i, j: Integer({i()})**(i*j) % 97).det()", f"(eye({(k := m())})*{a}).det()", f"(eye({(k := m())})*{i()} + ones({k})).inv()[:3]", f"ones({(k := m())})**{n()} == ones({k})*{k}", f"Matrix([[1, 1], [1, 0]])**{n()}", f"Matrix([[{a}, {b}], [{c}, {z()}]]).det()", f"Matrix([[{a}, {b}], [{c}, {z()}]]).inv()", f"Matrix([[{i()}, {i()}], [0, {i()}]])**{p(60, 200)}", f"Matrix([[0, 1], [0, 0]])**{up()}", f"eye(2)**{up()}", f"diag(*range({m()})).charpoly().degree()" , f"diag(*range({p(0, 1, 5, 17)})).eigenvals()", f"Matrix({m()}, {m()}, range).shape" if 0 else f"Matrix(1, {m()}, lambda i, j: j)*Matrix({m()}, 1, lambda i, j: i)", f"zeros({m()}, 0).T.shape, zeros(0, {m()}).det()" , f"Matrix({p(5, 33, 60)}, {p(5, 33, 60)}, lambda i, j: (i*7 + j*j) % 11).rref()[1]", f"len(Matrix({p(3, 33)}, {p(40, 60)}, lambda i, j: (i*7 + j*j) % 11).nullspace())", f"str(ones({m()}, {m()}))", f"SparseMatrix({up()}, {up()}, {{(1, 1): 2}}).shape", f"SparseMatrix({up()}, {up()}, {{(3, 1): 2}})[3, 1]", f"MatrixSymbol('A', {up()}, {up()}).shape", f"MatrixSymbol('A', {up()}, 3)[{a}, 1]", f"hstack({i()})" if 0 else f"Matrix.hstack(*[eye(2)]*{p(1, 60, 600)}).shape", f"Matrix(range({p(100, 1025)})).norm()",
+            # logic
+            f"satisfiable(And(*[Or(symbols(f'a{{k}}'), Not(symbols(f'a{{k + 1}}'))) for k in range({p(5, 40, 70)})])) is not False", f"len(list(satisfiable(Or(*symbols('a:{p(3, 6, 9)}')), all_models=True)))", f"simplify_logic(And(*symbols('a:{p(5, 8, 9, 12)}')))", f"len(truth_table_rows)" if 0 else f"len(list(truth_table(Or(*symbols('a:{p(3, 8, 11)}')), symbols('a:{p(3, 8, 11)}'))))",
+            f"nsum" if 0 else f"Sum(1/k**2, (k, 1, oo)).evalf({p(15, 50, 100)})", f"Integral(exp(-x**2), (x, 0, {i()})).evalf({p(15, 50, 70)})", f"nsolve(x**{i()} - {up()}, x, {up()})", f"besselj({n()}, {i()}).evalf()", f"polygamma({p(0, 5, 60)}, {i()}).evalf()", f"uppergamma({p(2, 60, 100)}, x).subs(x, 1)", f"expand_func(gamma(x + {n()})).subs(x, 1)", f"gammasimp(gamma(x + {n()})/gamma(x))" , f"rf(x, {n()}).subs(x, 1)", f"combsimp(factorial(k + {i()})/factorial(k))", f"LC(Poly({a}*x**3 + {b}*x))", f"Poly({a}*x**2 + {b}*x + {c}).primitive()", f"terms_gcd({a}*x**{up()} + {b}*x**{up()})",
+            f"powsimp(x**{a}*y**{a})", f"powdenest((x**{a})**y)", f"simplify(x**{a}/x**{b})", f"together(1/x**{a} + 1/x**{b})", f"collect({a}*x**{up()} + {b}*x**{up()}, x)", f"Eq(x, {a}).subs(x, {b})", f"{a} < {b}, Integer({a}) >= {b}, {a} == Float({b})", f"abs({a}), sign({a}), -{a}", f"hash({a}), hash(Integer({a}))", f"hash(Rational({a}, {up()}))", f"random_poly(x, 3, 0, 1)" if 0 else f"Float({a}, 5)*Float({b}, 30)", f"latex({a}*x**{b})", f"pretty({a}*x + {b})", f"srepr(Float({a})/3)")
+
     def marking(self):
         """An answer that a student typed (right, right in another form, or
         nearly right) and how a program marks it against the expected one."""
@@ -1503,7 +1544,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "awkward": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
@@ -1514,7 +1555,8 @@ HOMES = {
     "ntheory.continued_fraction": "continued_fraction continued_fraction_periodic continued_fraction_reduce",
     "ntheory.factor_": "factorrat antidivisors udivisors is_perfect is_abundant is_deficient is_amicable core proper_divisors"
     " smoothness_p abundance mersenne_prime_exponent is_carmichael",
-    "ntheory.primetest": "is_strong_lucas_prp is_square mr", "ntheory.multinomial": "binomial_coefficients multinomial_coefficients",
+    "ntheory.primetest": "is_strong_lucas_prp is_square mr",
+    "ntheory.multinomial": "binomial_coefficients multinomial_coefficients",
     "core.intfunc": "igcdex",
     "combinatorics.permutations": "Permutation Cycle", "combinatorics.perm_groups": "PermutationGroup",
     "combinatorics.named_groups": "SymmetricGroup CyclicGroup AlternatingGroup DihedralGroup AbelianGroup",
@@ -1523,7 +1565,7 @@ HOMES = {
     "logic.boolalg": "Xnor to_anf distribute_and_over_or distribute_or_over_and to_int_repr is_nnf is_cnf is_dnf ANFform"
     " gateinputcount truth_table term_to_integer",
     "logic.inference": "valid entails", "solvers.simplex": "linprog lpmin lpmax",
-    "matrices.normalforms": "smith_normal_form hermite_normal_form smith_normal_decomp", "functions.combinatorial.numbers": "nC stirling",
+    "matrices.normalforms": "smith_normal_form hermite_normal_form smith_normal_decomp", "functions.combinatorial.numbers": "nC nP nT stirling",
     "printing.glsl": "glsl_code", "printing.maple": "maple_code", "printing.rcode": "rcode", "printing.pycode": "MpmathPrinter SymPyPrinter CmathPrinter",
     "printing.numpy": "NumPyPrinter SciPyPrinter CuPyPrinter JaxPrinter", "printing.tensorflow": "TensorflowPrinter", "printing.pytorch": "TorchPrinter",
     "printing.lambdarepr": "LambdaPrinter NumExprPrinter IntervalPrinter", "printing.dot": "dotprint", "printing.tree": "tree", "printing.str": "sstrrepr",
@@ -1565,7 +1607,7 @@ def problem(seed, kinds):
     code = getattr(g, kind)()
     # (Python reads `f` and `g` as symbols in the arguments of calls)
     code = re.sub(r"(?<![\w'.])([fg])(?=\()", r"Function('\1')", code)
-    if kind not in ("parse", "student", "marking"):
+    if kind not in ("parse", "student", "marking", "awkward"):
         # a number with a name of its own, so that `1/2` is no float
         for name in "xyank":
             if g.chance(.15):
@@ -1765,9 +1807,10 @@ def make(job):
     return kind, code, ask_sympy(code)
 
 
-def alone(f, jobs, limit=600):
+def alone(f, jobs, limit=600, skip=False):
     """`[f(job) for job in jobs]`, each in a process of its own, JOBS at once.
-    One that ends without an answer or takes `limit` seconds is an error.
+    One that ends without an answer or takes `limit` seconds is an error, or
+    None with `skip`.
     (`multiprocessing.Pool` would wait for it forever.)"""
     def run(job, pipe):
         pipe.send(f(job))
@@ -1783,17 +1826,19 @@ def alone(f, jobs, limit=600):
             process.start()
             end.close()
             running[answer] = i, process, time.time()
-        ready = multiprocessing.connection.wait([*running, *(p.sentinel for _, p, _ in running.values())], 5)
+        ready = multiprocessing.connection.wait([*running, *(p.sentinel for _, p, _ in running.values())], min(limit, 5))
         for answer, (i, process, start) in list(running.items()):
             if answer in ready or process.sentinel in ready:
                 try:
                     out[i] = answer.recv()
                 except EOFError:
                     process.join()
-                    sys.exit(f"the process for {jobs[i]!r:.300} ended without an answer (exit code {process.exitcode})")
+                    if not skip:
+                        sys.exit(f"the process for {jobs[i]!r:.300} ended without an answer (exit code {process.exitcode})")
             elif time.time() - start > limit:
                 process.kill()
-                sys.exit(f"no answer in {limit} s: {jobs[i]!r:.300}")
+                if not skip:
+                    sys.exit(f"no answer in {limit} s: {jobs[i]!r:.300}")
             else:
                 continue
             del running[answer]
@@ -1801,11 +1846,26 @@ def alone(f, jobs, limit=600):
     return out
 
 
+# set while there are problems that Python can't be interrupted in, such as
+# a power with 2**63 digits: each gets a process of its own, with 3 GB
+ENDLESS = "FUZZ_ENDLESS"
+
+
+def bounded(job):
+    f, arg = job
+    resource.setrlimit(resource.RLIMIT_AS, (3 << 30, 3 << 30))
+    return f(arg)
+
+
 def recheck():
     """(another process, with another hash seed) SymPy's answers again"""
+    codes = json.load(sys.stdin)
     with contextlib.redirect_stdout(sys.stderr):  # (some answers print)
-        with multiprocessing.Pool(JOBS, maxtasksperchild=200) as pool:
-            answers = pool.map(ask_sympy, json.load(sys.stdin), chunksize=5)
+        if ENDLESS in os.environ:
+            answers = alone(bounded, [(ask_sympy, c) for c in codes], 3 * LIM, True)
+        else:
+            with multiprocessing.Pool(JOBS, maxtasksperchild=200) as pool:
+                answers = pool.map(ask_sympy, codes, chunksize=5)
     json.dump(answers, sys.stdout)
 
 
@@ -1867,9 +1927,15 @@ def main():
     seed, count = int(sys.argv[1]), int(sys.argv[2])
     kinds = sys.argv[3:] or list(KINDS)
     start = time.time()
-    with multiprocessing.Pool(JOBS, maxtasksperchild=500) as pool:
-        jobs = [(s, kinds) for s in range(seed, seed + count)]
-        made = {c: (k, w) for k, c, w in pool.imap(make, jobs, chunksize=10) if w}
+    jobs = [(s, kinds) for s in range(seed, seed + count)]
+    if "awkward" in kinds:
+        import sympy  # noqa: F401 (once, not in each process)
+        os.environ[ENDLESS] = "1"
+        answers = alone(bounded, [(make, job) for job in jobs], 3 * LIM, True)
+        made = {a[1]: (a[0], a[2]) for a in answers if a and a[2]}
+    else:
+        with multiprocessing.Pool(JOBS, maxtasksperchild=500) as pool:
+            made = {c: (k, w) for k, c, w in pool.imap(make, jobs, chunksize=10) if w}
     report(made, count, time.time() - start)
 
 

@@ -442,24 +442,6 @@ static FUTRIG_RULES: LazyLock<Vec<Tree>> = LazyLock::new(|| {
     ]
 });
 
-/// How many times larger an expression may get on the way through the rules
-/// of `_futrig`, and the number of nodes below which that does not matter.
-const SWELL: usize = 64;
-const LARGE: usize = 10_000;
-
-/// The number of nodes of `e`, or `limit` if there are as many or more.
-fn nodes_up_to(e: &Expr, limit: usize) -> usize {
-    let (mut n, mut left) = (0, vec![e]);
-    while let Some(e) = left.pop() {
-        n += 1;
-        if n == limit {
-            break;
-        }
-        left.extend(e.args());
-    }
-    n
-}
-
 /// Whether `e` is `f(n*x)` or a positive power of it: no equal expression has
 /// a smaller `Lops`, so that the identity wins in `_futrig`.
 fn is_least(e: &Expr) -> bool {
@@ -493,17 +475,9 @@ fn run_futrig(e: &Expr) -> Expr {
             x.is_Add(),
         )
     };
-    // Some expressions swell to millions of nodes on the way through the
-    // chain, and SymPy needs hours for them. Among 21,000 random ones the
-    // chain has never won over the identity once its expression was 6 times
-    // larger than the first one, so one that is SWELL times larger is given up.
-    let limit = LARGE.max(nodes_up_to(e, usize::MAX / SWELL) * SWELL);
     let mut best = e.clone();
     for rule in FUTRIG_RULES.iter() {
         best = greedy(rule, &lops, &best);
-        if nodes_up_to(&best, limit) == limit {
-            return e.clone();
-        }
     }
     min_by_key(vec![e.clone(), best], &lops)
 }
