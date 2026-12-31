@@ -114,7 +114,7 @@ pub enum El {
     /// QQ_I: `GaussianRational(x, y)`.
     GaussQ(Box<(Rational, Rational)>),
     /// RR: `_mpf_`.
-    Real(Mpf),
+    Real(Box<Mpf>),
     /// CC: `_mpc_`.
     Cplx(Box<Mpc>),
     /// An algebraic field: `ANP.to_list()`, a dense polynomial over QQ.
@@ -132,12 +132,21 @@ pub enum El {
     List(Dmp),
 }
 
+/// Every coefficient of every polynomial is one of these: its size is worth
+/// watching.
+const _: () = assert!(size_of::<El>() <= 56);
+
 /// A dense polynomial of a lower level than expected.
 fn lower_level() -> ! {
     raise(Kind::TypeError, "this object is not subscriptable")
 }
 
 impl El {
+    /// An element of RR.
+    pub fn real(x: Mpf) -> El {
+        El::Real(Box::new(x))
+    }
+
     pub fn int(n: i64) -> El {
         El::Int(Int::from(n))
     }
@@ -149,7 +158,7 @@ impl El {
             El::Rat(q) => !q.is_zero(),
             El::GaussZ(z) => !(z.0.is_zero() && z.1.is_zero()),
             El::GaussQ(z) => !(z.0.is_zero() && z.1.is_zero()),
-            El::Real(x) => *x != rsympy_mpf::FZERO,
+            El::Real(x) => **x != rsympy_mpf::FZERO,
             El::Cplx(z) => rsympy_mpf::mpc_is_nonzero(z),
             El::Alg(v) | El::Ext(v) | El::List(v) => !v.is_empty(),
             El::Poly(p) => !p.d.is_empty(),

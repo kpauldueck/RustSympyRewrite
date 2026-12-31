@@ -785,7 +785,7 @@ fn cancel_in_ring(p: &Expr, q: &Expr, opt: &Options) -> Option<(Expr, Expr, Vec<
 /// `cancel(f)`.
 pub fn cancel(f: &Expr) -> Expr {
     memo::of_one(memo::Call::Cancel, f, |f| {
-        cancel_with(f, &Options::default(), true)
+        super::ratfunc::cancel(f).unwrap_or_else(|| cancel_with(f, &Options::default(), true))
     })
 }
 

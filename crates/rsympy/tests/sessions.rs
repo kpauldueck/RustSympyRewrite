@@ -73,3 +73,18 @@ fn the_order_of_a_set_can_be_left_open() {
     rsympy::core::ctx::allow_any_set_order();
     assert_eq!(run().expect("it runs").1, "True\n");
 }
+
+/// Equal roots can show different generators: the order of the solutions must
+/// not depend on which of them was sorted first.
+#[test]
+fn roots_of_a_system_are_listed_as_sympy_does() {
+    let text = printed(&[
+        "from sympy import *",
+        "x, y = symbols('x y')",
+        "s = nonlinsolve([2*x*y**2 + 2*x - 3*x**2 + 4, -3*x*y + 2*x**2 - 3*y - 30], [x, y])",
+        "print([list(t[0].atoms(CRootOf))[0].args[1] for t in s])",
+        "s = nonlinsolve([4*x**2*y + 2*x*y**2 - x**3 + 64, y**2 - y - x + 3], [x, y])",
+        "print([t[1].args[1] for t in s])",
+    ]);
+    assert_eq!(text, "[3, 4, 0, 1, 2]\n[2, 3, 4, 5, 0, 1]\n");
+}

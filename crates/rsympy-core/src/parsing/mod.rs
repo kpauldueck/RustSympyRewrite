@@ -90,6 +90,7 @@ mod routes_special;
 mod routes_subresultants;
 mod routes_trig;
 mod routes_util;
+mod shortcuts;
 mod signatures;
 
 pub mod alike;

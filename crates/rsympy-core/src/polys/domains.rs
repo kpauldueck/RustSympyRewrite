@@ -243,7 +243,7 @@ impl ExOps for CoreOps {
     }
 
     fn modulus_cmp(&self, a: &ExtField, b: &ExtField) -> Ordering {
-        let [x, y] = [a, b].map(|k| extensions::modulus(k).expr());
+        let [x, y] = [a, b].map(|k| extensions::modulus(k).into_expr());
         match compare::ordered(vec![x.clone(), y])[0] == x {
             true => Ordering::Less,
             false => Ordering::Greater,
@@ -420,6 +420,18 @@ pub fn to_sympy(k: &Dom, a: &El) -> Expr {
 
 /// `PolyElement.as_expr(*symbols)`.
 pub fn poly_as_expr(p: &PolyElem, symbols: Option<&[Expr]>) -> Expr {
+    if symbols.is_none() && p.ring.symbols.len() > 8 {
+        // hundreds of generators, of which few are in use
+        let used: Vec<usize> = (0..p.ring.symbols.len())
+            .filter(|i| p.d.iter().any(|(m, _)| m[*i] != 0))
+            .collect();
+        let symbols: Vec<_> = used.iter().map(|i| p.ring.symbols[*i].clone()).collect();
+        let terms = p.d.iter().map(|(m, c)| {
+            let m = used.iter().map(|i| m[*i]).collect();
+            (m, to_sympy(&p.ring.domain, c))
+        });
+        return expr_from_dict(terms, &unwrap_all(&symbols));
+    }
     let own;
     let symbols = match symbols {
         Some(v) => v,
@@ -599,7 +611,7 @@ pub fn from_sympy(k: &Dom, e: &Expr) -> El {
             if !n.is_Number() {
                 coercion_failed(k, e);
             }
-            El::Real(number_mpf(&n, *prec))
+            El::real(number_mpf(&n, *prec))
         }
         Dom::CC(prec) => {
             let n = evalf(e, rsympy_mpf::prec_to_dps(*prec));

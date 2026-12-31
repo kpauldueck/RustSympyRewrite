@@ -103,7 +103,7 @@ pub(super) fn own_domain(o: &Obj) -> Option<(Dom, El)> {
     Some(match o {
         Obj::Int(n) => (Dom::ZZ, El::Int(n.clone())),
         Obj::Bool(b) => (Dom::ZZ, El::int(i64::from(*b))),
-        Obj::Float(x) => (Dom::RR(53), El::Real(mpf_of_f64(*x))),
+        Obj::Float(x) => (Dom::RR(53), El::real(mpf_of_f64(*x))),
         Obj::Complex(x, y) => {
             let z = (mpf_of_f64(*x), mpf_of_f64(*y));
             (Dom::CC(53), El::Cplx(Box::new(z)))
@@ -135,7 +135,7 @@ pub(super) fn sympified(o: &Obj) -> Option<Expr> {
         Dom::CC(_) => {
             let El::Cplx(z) = &e.1 else { return None };
             if z.1 == FZERO {
-                return Some(to_sympy(&Dom::RR(precision(&e.0)), &El::Real(z.0.clone())));
+                return Some(to_sympy(&Dom::RR(precision(&e.0)), &El::real(z.0.clone())));
             }
             Some(to_sympy(&e.0, &e.1))
         }
@@ -348,7 +348,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
         Dom::CC(p) => {
             let r = Dom::RR(*p);
             let part = |o: &Obj| match real(&r, o) {
-                El::Real(x) => x,
+                El::Real(x) => *x,
                 _ => unreachable!("a real number"),
             };
             match args {
@@ -401,7 +401,7 @@ fn real(k: &Dom, o: &Obj) -> El {
         Obj::Str(t) => {
             let Dom::RR(p) = k else { unreachable!("RR") };
             match rsympy_mpf::from_str(t, *p, rsympy_mpf::Rnd::Nearest) {
-                Ok(x) => El::Real(x),
+                Ok(x) => El::real(x),
                 Err(_) => raise(ErrorKind::ValueError, "could not convert string to float"),
             }
         }
@@ -1139,7 +1139,7 @@ fn poly_method(op: Kind, f: &Poly, other: &Obj, reflected: bool) -> Option<Obj> 
             if !g.is_Integer() {
                 return None;
             }
-            poly::power(f, &g.p())?.expr()
+            poly::power(f, &g.p())?.into_expr()
         }
         Kind::Div => {
             let g = Poly::of(&g).map_or(g.clone(), Poly::as_expr);
@@ -1222,7 +1222,7 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
         ))
     };
     match (op, a) {
-        (Kind::USub, Obj::Expr(e)) if let Some(p) = Poly::of(e) => Obj::Expr(p.neg().expr()),
+        (Kind::USub, Obj::Expr(e)) if let Some(p) = Poly::of(e) => Obj::Expr(p.neg().into_expr()),
         (Kind::USub, Obj::Expr(e)) => Obj::Expr(ops::neg(e)),
         (Kind::USub, Obj::Int(n)) => Obj::Int(-n.clone()),
         (Kind::USub, Obj::Float(x)) => Obj::Float(-x),
@@ -1236,13 +1236,13 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
 /// `abs(a)`.
 pub(super) fn abs(a: &Obj) -> Obj {
     match a {
-        Obj::Expr(e) if let Some(p) = Poly::of(e) => Obj::Expr(p.abs().expr()),
+        Obj::Expr(e) if let Some(p) = Poly::of(e) => Obj::Expr(p.abs().into_expr()),
         Obj::Elem(e) if matches!(e.0, Dom::QQ | Dom::EX(_) | Dom::RR(_)) => {
             elem(&e.0, e.0.abs(&e.1))
         }
         Obj::Elem(e) if let (Dom::CC(p), El::Cplx(z)) = (&e.0, &e.1) => elem(
             &Dom::RR(*p),
-            El::Real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
+            El::real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
         ),
         Obj::Dmp(p) => Obj::Dmp(Rc::new(p.abs())),
         _ => type_error(format!(

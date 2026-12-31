@@ -4,6 +4,12 @@ The rule comes first: **an answer may not change**, not even the order of its
 terms or the number of a `Dummy`. Everything here is a faster way to the same
 object, and gives up (`None`) where it cannot be sure.
 
+One shortcut is sure only up to a bound. `integrals/heurisch/modular.rs` says
+that a linear system has no solution when two independent primes of 59 bits
+both say so. That is wrong about once in 2^100 systems, less often than the
+computer itself; then an integral that SymPy finds by `heurisch` would be
+looked for by the methods that follow. Any doubt leads to the exact way.
+
 ## How to measure
 
 | Command | What |
@@ -11,6 +17,7 @@ object, and gives up (`None`) where it cannot be sure.
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
+| `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise; `direct` runs it too |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
@@ -27,7 +34,8 @@ subtree that need not run.
   memory of `a`. `Rational` divides by gcds of the parts before it multiplies.
 - **Floats** (`rsympy_num::limbs`, used by `rsympy-mpf`). One product, sum or
   quotient of mantissas of up to 1,024 bits, rounded, on the stack.
-  `mul_shr` does the same for fixed-point series.
+  `mul_shr` does the same for fixed-point series, and `dot_round` for
+  `a*b + c*d`, which complex products, quotients and lengths are made of.
   Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
   it was most of the time.
 - **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
@@ -57,8 +65,8 @@ subtree that need not run.
   text. SymPy rewrites the text into Python code and runs that; this does at
   once what the code would do. It looks through the whole text first and
   leaves everything else to the long way: `parsing/transform.rs` rewrites, and
-  **`parsing/quick.rs`** makes the tree of plain code (the rest goes to
-  CPython's grammar).
+  **`parsing/quick.rs`** makes the tree of plain code, dictionaries
+  and sets included (the rest goes to CPython's grammar).
 - **Tables** (`names.rs`, made by `oracle/pack.py`): a pointer in a constant
   table costs memory that no two processes share, and time at every start,
   because the system has to fill it in. So tables of names hold each text once
@@ -82,7 +90,9 @@ subtree that need not run.
   `ctx::allow_any_set_order()` and saves the second time.
 
 - **Places** (`places.rs`): where a name stands in a generated table, hashed by
-  the compiler. No map is built at the first use.
+  the compiler. No map is built at the first use: a `LazyLock` with a map of the
+  8,800 signatures of `generated_signatures.rs` made the first call of every
+  process 4 times slower. `./ci.sh first` finds such a map.
 
 ## Start and memory of a program
 
@@ -106,6 +116,27 @@ the tables at each start, which takes as long as the rest of the start and
 - Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
   noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
   address space.
+
+## Memory of polynomials
+
+`bench WORKLOAD once` runs the setup and one run and exits without cleaning up.
+Under massif (`--time-unit=i`), take the peak after the end time of a copy of
+the workload whose code is `0`, minus that copy's final heap. The bench's
+`peak_kb` counts the program's pages, and peak minus peak hides everything
+when the setup's own transient is the larger one. SymPy's side is the
+tracemalloc peak of the code.
+
+A term of a sparse polynomial costs about 130 bytes: a `PyDict` entry (hash,
+`Vec<i64>` monomial, 56-byte `El`), the monomial's heap and the table. SymPy's
+is about the same, so a polynomial that is kept is 1.2 to 1.7 times smaller
+here (#78), not orders of magnitude. A compact layout would gain 4 to 5 times
+over SymPy, no more, since the numbers themselves have to be stored:
+- monomials packed in one `u64`/`u128` while the exponents fit (`packed.rs`
+  has the layout), so the dict keys need no heap;
+- `El` at 32 bytes by boxing `Rat` (QQ then allocates once more per
+  coefficient), or 16 with small integers inline.
+It would touch `El` everywhere in rsympy-poly and the rings and DMP in
+polys/. Not done: few polynomials are large enough for it to matter.
 
 ## What to look out for
 
