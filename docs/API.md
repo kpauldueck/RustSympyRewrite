@@ -6,7 +6,9 @@ SymPy's own tests check. The layer adds what those lack for a Rust program:
 errors as values, time limits, a stack that is large enough, and types.
 
 `cargo doc -p rsympy --open` shows the functions with examples;
-[`examples/homework.rs`](../crates/rsympy/examples/homework.rs) marks homework.
+[`examples/homework.rs`](../crates/rsympy/examples/homework.rs) marks answers,
+[`examples/steps.rs`](../crates/rsympy/examples/steps.rs) finds the first wrong
+line of a worked solution and draws a curve.
 
 ```rust
 use rsympy::{Parser, equivalent, latex, parse, set_time_limit};
@@ -75,6 +77,11 @@ anything is evaluated, and makes the variables symbols even where SymPy means
 something else by `E`, `I`, `S`, `N`, `O` or `Q`. It is the switch for
 untrusted text; `evaluate` and `parse` can call all of SymPy, only no files.
 
+**Functions, not methods.** `Expr` has methods with SymPy's names (`e.subs`,
+`e.diff`). They are the engine's own: they panic where SymPy raises, and see no
+time limit. An application uses `subs(&e, ...)?`. The documentation of `Expr`
+lists the methods that are safe.
+
 **Expressions keep their operators.** `&x + 1` gives an `Expr`, not a
 `Result`, as formulas would be unreadable otherwise. Operators and
 `to_string()` run in the calling thread without the safety net. For what comes
@@ -110,6 +117,7 @@ it with the API alone and compares with SymPy's answers.
 | `parse_expr(t, evaluate=False)` | `.as_written()` |
 | `local_dict={"x": Symbol("x", positive=True)}` | `.name("x", symbol_with("x", &[(Fact::Positive, true)])?)` |
 | own checks before parsing: allowed symbols, unknown commands | `.only(["x", "y"])`, which also refuses `\Delta x`, `\overline{AB}` and `\frac{dy}{dx}` |
+| `Eq(parse_expr(left), parse_expr(right))` after `t.split("=")` | `.parse_equation(t)` and `.parse_latex_equation(t)` give the two sides |
 | `simplify(a - b) == 0`; `a.equals(b)` | `equivalent(a, b)?`; `equals(a, b)?` |
 | `simplify`, `expand`, `factor`, `trigsimp`, `expand_trig`, `expand_log`, `numer`, `denom`, `gcd`, `count_ops`, `solve`, `solveset`, `nsolve`, `rsolve`, `limit`, `summation`, `real_roots`, `nroots` | functions of the same name; `solve(..., dict=True)` is `solve_system` |
 | `sympy.simplify.fu.fu` | `fu(e)?` |
@@ -119,6 +127,7 @@ it with the API alone and compares with SymPy's answers.
 | `isinstance(e, Pow)`, `e.args`, `rel.lhs` | `e.class_name() == "Pow"`, `e.args()`, `rel.arg(0)` |
 | `e.replace(...)`, building a tree again | `rewrite(e, \|part\| ...)?` |
 | `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
+| `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
 | `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
 | `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |
 | `singularities`, `continuous_domain`, `Interval`, `FiniteSet`, `Union` | `sets::{singularities, continuous_domain, interval, finite, union}` |

@@ -306,6 +306,38 @@ impl Parser {
         read.map_err(|e| e.while_reading(|| explain::latex(text)))
     }
 
+    /// Reads an equation and gives its two sides. [`eq`](crate::eq) makes an
+    /// `Eq` of them, and `left - right` is what [`solve`](crate::solve)
+    /// takes too.
+    ///
+    /// ```
+    /// use rsympy::{Parser, solve, symbol};
+    ///
+    /// let reader = Parser::new().implicit_multiplication().only(["x"]);
+    /// let (left, right) = reader.parse_equation("2x + 3 = 7")?;
+    /// assert_eq!(solve(left - right, symbol("x"))?, [2.into()]);
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn parse_equation(&self, text: &str) -> Result<(Expr, Expr)> {
+        self.sides(text, Parser::parse)
+    }
+
+    /// Reads an equation in LaTeX and gives its two sides.
+    pub fn parse_latex_equation(&self, text: &str) -> Result<(Expr, Expr)> {
+        self.sides(text, Parser::parse_latex)
+    }
+
+    fn sides(&self, text: &str, read: fn(&Parser, &str) -> Result<Expr>) -> Result<(Expr, Expr)> {
+        let (left, right) = explain::sides(text).map_err(|(reason, at)| Error::Unreadable {
+            reason,
+            at,
+            sympy: String::new(),
+        })?;
+        let before = text.chars().count() - right.chars().count();
+        let right = read(self, right).map_err(|e| e.moved(before));
+        Ok((read(self, left)?, right?))
+    }
+
     fn read(&self, text: &str) -> Obj {
         let mut locals = PyDict::new();
         for name in self.only.iter().flat_map(|(variables, _)| variables) {

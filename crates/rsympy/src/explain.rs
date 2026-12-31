@@ -55,6 +55,22 @@ pub(crate) fn latex(text: &str) -> Option<Problem> {
     brackets(&tokens).or_else(|| order(&tokens, true, true))
 }
 
+/// The two sides of an equation.
+pub(crate) fn sides(text: &str) -> Result<(&str, &str), Problem> {
+    let Some((left, right)) = text.split_once('=') else {
+        return Err(("there is no = in this equation".into(), None));
+    };
+    let at = Some(left.chars().count());
+    if left.ends_with(['<', '>', '!']) {
+        return Err(("it is no equation".into(), at));
+    }
+    if let Some(i) = right.find('=') {
+        let second = left.chars().count() + 1 + right[..i].chars().count();
+        return Err(("there is a second = in this equation".into(), Some(second)));
+    }
+    Ok((left, right))
+}
+
 /// What SymPy's message says to somebody who knows no Python.
 pub(crate) fn message(message: &str) -> Problem {
     if message.contains("object is not callable") {
@@ -410,6 +426,25 @@ mod tests {
             why(implicit.parse("2x (")),
             "the bracket ( is not closed (character 4)"
         );
+    }
+
+    #[test]
+    fn mistakes_in_equations_are_named() {
+        for (text, says) in [
+            ("2x + 1", "there is no = in this equation"),
+            ("2x <= 1", "it is no equation (character 5)"),
+            (
+                "x = 2 = 3",
+                "there is a second = in this equation (character 7)",
+            ),
+            ("x = 2*(3", "the bracket ( is not closed (character 7)"),
+            ("(x = 2", "the bracket ( is not closed (character 1)"),
+            ("x =", "there is nothing to read"),
+        ] {
+            let reader = Parser::new().implicit_multiplication();
+            let sides = reader.parse_equation(text).map(|(left, _)| left);
+            assert_eq!(why(sides), says, "{text}");
+        }
     }
 
     #[test]

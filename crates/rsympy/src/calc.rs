@@ -2,6 +2,7 @@
 //! same name, called as `name(e, ...)`; its other options are reached with
 //! [`call_with`](crate::call_with).
 
+use rsympy_core::error::{ErrorKind, catch_any};
 use rsympy_core::functions::{call_undefined, undefined_function};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::symbol::{symbol as raw_symbol, symbol_with as raw_symbol_with};
@@ -195,8 +196,10 @@ pub fn exact(e: impl Into<Expr>) -> Result<Expr> {
 }
 
 /// `count_ops(e)`: how many operations it is written with.
-pub fn count_ops(e: impl Into<Expr>) -> Result<Expr> {
-    call_expr("count_ops", vec![e.into().into()], vec![])
+pub fn count_ops(e: impl Into<Expr>) -> Result<usize> {
+    let count = call_expr("count_ops", vec![e.into().into()], vec![])?;
+    let small = count.as_int().and_then(|n| n.as_usize());
+    small.ok_or_else(|| Value::from(count).unexpected())
 }
 
 /// `Poly(e, x).all_coeffs()`: the coefficients of a polynomial, that of the
@@ -448,6 +451,47 @@ pub fn to_f64(e: impl Into<Expr>) -> Result<f64> {
         Value::Float(x) => Ok(x),
         other => Err(other.unexpected()),
     }
+}
+
+/// The values of an expression at many places, for a plot: `lambdify`. `None`
+/// where it has no real value. It is much faster than [`subs`] and [`to_f64`]
+/// for each place.
+///
+/// ```
+/// use rsympy::{parse, sample, symbol};
+///
+/// let y = sample(parse("sqrt(x) + 1/(x - 1)")?, symbol("x"), &[-1.0, 1.0, 4.0])?;
+/// assert_eq!(y, [None, None, Some(2.0 + 1.0 / 3.0)]);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn sample(e: impl Into<Expr>, x: impl Into<Expr>, at: &[f64]) -> Result<Vec<Option<f64>>> {
+    let (e, x, at) = (e.into(), x.into(), at.to_vec());
+    if let Some(other) = e.free_symbols().iter().find(|s| **s != x) {
+        return Err(Error::Raised {
+            kind: ErrorKind::NameError,
+            message: format!("name '{other}' is not defined"),
+        });
+    }
+    run(move || {
+        let f = call_objects("lambdify", vec![Obj::Expr(x), Obj::Expr(e)], vec![]);
+        // (`math.sqrt(-1)`, `1/0` and `exp(1000)` are errors in Python)
+        let none = [
+            ErrorKind::ValueError,
+            ErrorKind::ZeroDivisionError,
+            ErrorKind::OverflowError,
+            ErrorKind::TypeError,
+        ];
+        let value = |x: &f64| {
+            let y = catch_any(&none, || dispatch::call(&f, vec![Obj::Float(*x)], vec![]));
+            match y.ok()? {
+                Obj::Float(y) => Some(y),
+                Obj::Int(n) => n.to_f64(),
+                _ => None,
+            }
+            .filter(|y| y.is_finite())
+        };
+        Ok(at.iter().map(value).collect())
+    })
 }
 
 /// `str(e)`, like `e.to_string()`, but on the thread for calculations: with

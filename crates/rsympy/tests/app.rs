@@ -99,7 +99,7 @@ fn checks_the_course() {
             Ok(text_of(sets::intersection(sets::interval(0, 5)?, sets::finite(&[1.into(), 7.into()])?)?));
         "radical": "Mul(Integer(2), Pow(Integer(50), Rational(1, 2)))" =>
             srepr(Parser::new().as_written().parse("2*sqrt(50)")?);
-        "count_ops": "4" => Ok(text_of(count_ops(parse("x**2 + 2*x + 1")?)?));
+        "count_ops": "4" => Ok(count_ops(parse("x**2 + 2*x + 1")?)?.to_string());
     }
 }
 
