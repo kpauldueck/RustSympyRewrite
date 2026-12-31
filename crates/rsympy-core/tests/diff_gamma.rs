@@ -1,12 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_gamma.json`
 //! (`sympy.physics.hep.gamma_matrices`; see `oracle/gen_diff_gamma.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::{Obj, dispatch};
 
 /// The answer, a matrix as (class, rows, columns, *entries).

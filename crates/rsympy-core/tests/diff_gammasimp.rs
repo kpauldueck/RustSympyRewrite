@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays
 //! `oracle/diff/core_gammasimp.json` (see `oracle/gen_diff_gammasimp.py`).
 
-mod common;
-
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::simplify::gammasimp::{gammasimp, gammasimp_};
 
 fn dispatch(v: &Vector) -> Value {

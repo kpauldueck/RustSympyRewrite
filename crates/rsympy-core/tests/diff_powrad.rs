@@ -2,9 +2,7 @@
 //! (`powsimp`, `powdenest`, `radsimp` with the `collect` functions, and
 //! `sqrtdenest`; see `oracle/gen_diff_powrad.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::Hints;
 use rsympy_core::ops;
 use rsympy_core::powsimp::{Combine, PowsimpOptions, powdenest_with, powsimp_with};

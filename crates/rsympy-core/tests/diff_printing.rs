@@ -2,9 +2,7 @@
 //! (the str, repr and LaTeX printers and their helpers; see
 //! `oracle/gen_diff_printing.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::logic::boolalg::as_boolean;
 use rsympy_core::printing::Obj;

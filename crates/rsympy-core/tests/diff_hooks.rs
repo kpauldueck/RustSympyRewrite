@@ -2,9 +2,7 @@
 //! the series hooks of the function classes (see
 //! `oracle/gen_diff_hooks.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::facts::Fact;
 use rsympy_core::functions::{call, head};
 use rsympy_core::polyhooks::together;

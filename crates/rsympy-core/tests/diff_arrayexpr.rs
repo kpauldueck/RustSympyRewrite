@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_arrayexpr.json`
 //! (`sympy.tensor.array.expressions`; see `oracle/gen_diff_arrayexpr.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::matrices::expressions::{others::matrix_symbol, special::identity};
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};

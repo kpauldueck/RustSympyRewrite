@@ -44,7 +44,7 @@ mod polymatrix;
 pub(crate) mod polyobj;
 pub(crate) mod printers;
 pub(crate) mod pyop;
-mod quick;
+pub(crate) mod quick;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
 mod routes_algnum;
@@ -100,7 +100,7 @@ mod signatures;
 
 pub mod alike;
 pub mod ast;
-mod direct;
+pub(crate) mod direct;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;

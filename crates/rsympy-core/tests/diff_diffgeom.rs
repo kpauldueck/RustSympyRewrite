@@ -2,9 +2,7 @@
 //! `oracle/diff/core_diffgeom.json` (`sympy.diffgeom`; see
 //! `oracle/gen_diff_diffgeom.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::diffgeom::rn;
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};

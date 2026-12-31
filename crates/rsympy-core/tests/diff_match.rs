@@ -3,11 +3,9 @@
 //! `_combine_inverse`, `signsimp`, `collect`, `count_ops`, `as_coeff_*` and
 //! `extract_*`; see `oracle/gen_diff_match.py`).
 
-mod common;
-
 use std::sync::Arc;
 
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::basic::Pattern;
 use rsympy_core::functions::application::FunctionClass;
 use rsympy_core::matching::{self, Repl, ReplaceOptions, ReplaceQuery, ReplaceValue};

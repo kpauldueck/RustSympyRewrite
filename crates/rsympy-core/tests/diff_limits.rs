@@ -2,9 +2,7 @@
 //! (`limit`, `gruntz`, `Order`, `residue`, `limit_seq`, `approximants` and
 //! their relatives; see `oracle/gen_diff_limits.py`).
 
-mod common;
-
-use common::{Value, Vector, load_answers, run_partial};
+use crate::common::{Value, Vector, load_answers, run_partial};
 use rsympy_core::functions::Hints;
 use rsympy_core::polyhooks::with_answers;
 use rsympy_core::series::gruntz::{self, Sign};

@@ -3,11 +3,9 @@
 //! ellipse.py, parabola.py and curve.py; see
 //! `oracle/gen_diff_geometry_b.py`).
 
-mod common;
-
 use std::hash::{BuildHasher, RandomState};
 
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};
 use rsympy_core::py::PyDict;

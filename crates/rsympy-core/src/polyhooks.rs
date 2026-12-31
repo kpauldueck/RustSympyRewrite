@@ -683,13 +683,12 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
     None
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::symbol::{dummy, symbol};
 
-    #[test]
-    fn recorded_answers_keep_the_dummies_of_the_question() {
+    pub(crate) fn recorded_answers_keep_the_dummies_of_the_question() {
         crate::ctx::reset();
         let key = "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))";
         let answers = HashMap::from_iter([(

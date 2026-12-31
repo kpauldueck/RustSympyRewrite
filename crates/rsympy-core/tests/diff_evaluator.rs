@@ -2,9 +2,7 @@
 //! `oracle/diff/core_evaluator.json` (the Python evaluator behind
 //! `parse_expr`; see `oracle/gen_diff_evaluator.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::expand::expand_log;
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::pyrepr::float_repr;

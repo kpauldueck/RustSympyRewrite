@@ -2,9 +2,7 @@
 //! `oracle/diff/core_pyrun.json` (Python functions and classes, run by
 //! `parsing::pyrun`; see `oracle/gen_diff_pyrun.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::pyrun::{Native, PyObj, function};
 use rsympy_core::parsing::{Obj, dispatch, namespace};

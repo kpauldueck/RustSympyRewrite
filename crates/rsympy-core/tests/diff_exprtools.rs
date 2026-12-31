@@ -3,9 +3,7 @@
 //! `_mask_nc` and the content/primitive methods; see
 //! `oracle/gen_diff_exprtools.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::exprtools::{self, Exponent, Factors, Term};
 use rsympy_core::py::PyDict;
 use rsympy_core::{Expr, testing};

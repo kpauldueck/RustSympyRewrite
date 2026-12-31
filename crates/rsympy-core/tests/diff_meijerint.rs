@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays
 //! `oracle/diff/core_meijerint.json` (see `oracle/gen_diff_meijerint.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::basic::Pattern;
 use rsympy_core::compare::sorted_default;

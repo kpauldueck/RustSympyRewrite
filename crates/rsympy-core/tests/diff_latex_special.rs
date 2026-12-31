@@ -2,9 +2,7 @@
 //! `oracle/diff/core_latex_special.json`, the LaTeX of the special functions
 //! (`oracle/gen_diff_latex_special.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::printing::latex::latex;
 use rsympy_core::sympify::sympify_str;
 

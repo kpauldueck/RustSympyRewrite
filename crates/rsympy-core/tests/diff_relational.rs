@@ -3,9 +3,7 @@
 //! the Relational classes and the fuzzy comparisons of `core.relational`,
 //! and `logic.boolalg`; see `oracle/gen_diff_relational.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::ClassId as C;
 use rsympy_core::logic::boolalg::{self as b, BitOp};
 use rsympy_core::relational::{self as r, Fuzzy};

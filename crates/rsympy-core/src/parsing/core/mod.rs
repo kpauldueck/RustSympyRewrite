@@ -21,7 +21,7 @@ mod ntheory;
 mod odd;
 pub(super) mod pickle;
 pub(crate) mod plain;
-mod pyhash;
+pub(crate) mod pyhash;
 pub(crate) mod registry;
 mod rules;
 mod sandbox;

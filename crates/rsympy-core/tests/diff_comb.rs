@@ -2,9 +2,7 @@
 //! (the combinatorial, number-theoretic, gamma, delta and Chebyshev
 //! functions, and LambertW; see `oracle/gen_diff_comb.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::{self, FunctionClass, HintValue, Hints, head_of};
 use rsympy_core::{Expr, Fact, evalf, expand, ops, testing};
 

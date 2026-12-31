@@ -2,12 +2,8 @@
 //! (`mathml`, `python`, `dotprint`, `tree`, `smtlib_code`, `torch_code`; see
 //! `oracle/gen_diff_printers.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::parsing::{Obj, dispatch};
 

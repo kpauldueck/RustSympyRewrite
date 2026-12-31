@@ -2,9 +2,7 @@
 //! (`integral_steps`, `manualintegrate`, `find_substitutions` and
 //! `manual_diff`; see `oracle/gen_diff_manual.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::integrals::manual;
 use rsympy_core::parsing::{Obj, dispatch, instance};
 use rsympy_core::testing::number_objects;

@@ -2783,8 +2783,8 @@ pub fn number_objects(text: &str) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// Strings printed by SymPy 1.14's `srepr(e, order='none')`.
@@ -2824,15 +2824,13 @@ mod tests {
         "EmptySet",
     ];
 
-    #[test]
-    fn round_trips() {
+    pub(crate) fn round_trips() {
         for &s in SAMPLES {
             assert_eq!(encode(&parse(s)), s);
         }
     }
 
-    #[test]
-    fn builds_raw_nodes() {
+    pub(crate) fn builds_raw_nodes() {
         let e = parse("Add(Integer(1), Integer(1))");
         assert!(e.is_Add());
         assert_eq!(e.args().len(), 2);
@@ -2842,8 +2840,7 @@ mod tests {
         assert_eq!(parse("Rational(1, 2)").cls(), C::Half);
     }
 
-    #[test]
-    fn function_assumptions() {
+    pub(crate) fn function_assumptions() {
         let e = parse("Function('g', real=True)(Symbol('x'))");
         assert_eq!(e.is_real(), Some(true));
         assert_eq!(e.is_commutative(), Some(true));

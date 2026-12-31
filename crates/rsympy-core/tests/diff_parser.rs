@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_parser.json`
 //! (`sympy.parsing.sympy_parser`; see `oracle/gen_diff_parser.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::namespace::{Globals, Namespace, default_global_obj};
 use rsympy_core::parsing::pyrepr::float_repr;

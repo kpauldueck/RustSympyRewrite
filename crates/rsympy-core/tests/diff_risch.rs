@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_risch.json`
 //! (see `oracle/gen_diff_risch.py`).
 
-mod common;
-
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::Expr;
 use rsympy_core::integrals::risch::{
     self, BuildOptions, DifferentialExtension, First, RischOptions,

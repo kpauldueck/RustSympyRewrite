@@ -2,9 +2,7 @@
 //! `oracle/diff/core_concrete.json` (`Sum`, `Product`, `KroneckerDelta`
 //! sums, guessing, `evalf` of sums; see `oracle/gen_diff_concrete.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::concrete::with_int_limits::{self, LimitRef};
 use rsympy_core::concrete::{self, Limit, delta, gosper, guess, products, summations};
 use rsympy_core::functions::{HintValue, Hints, undefined_function};

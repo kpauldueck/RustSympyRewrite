@@ -4,12 +4,10 @@
 //! `oracle/gen_diff_crypto.py`. Both call the functions by name, as SymPy's
 //! own tests do, so that the routes are tested too.
 
-mod common;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
