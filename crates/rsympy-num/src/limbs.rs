@@ -196,7 +196,7 @@ impl<const R: usize> Words<R> {
 }
 
 /// The number with these words, of which the last is not zero.
-fn from_words<const R: usize>(words: &[u64]) -> Int {
+pub(crate) fn from_words<const R: usize>(words: &[u64]) -> Int {
     match words {
         [w] => return Int::from(*w),
         [low, high] => {
@@ -479,7 +479,7 @@ impl Int {
 }
 
 /// The words of `|n|`, the lowest first.
-fn put_words(n: &Int, out: &mut Vec<u64>) {
+pub(crate) fn put_words(n: &Int, out: &mut Vec<u64>) {
     out.clear();
     if let Some(v) = n.as_i64() {
         if v != 0 {
