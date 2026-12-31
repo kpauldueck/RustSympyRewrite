@@ -193,6 +193,7 @@ impl Legend {
             }),
             clip: None,
             snap: Some(true),
+            smooth: true,
         });
         let rows = self.rows(dpi).0;
         for ((sample, _), (up, text)) in self.entries.iter().zip(rows) {

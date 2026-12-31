@@ -40,6 +40,8 @@ pub enum Op {
         /// Whether the points go to the middle of pixels; `None`: if all lines
         /// are horizontal or vertical.
         snap: Option<bool>,
+        /// Pixels at its edge are partly covered (`antialiased`).
+        smooth: bool,
     },
     Text {
         at: Point,
@@ -48,6 +50,7 @@ pub enum Op {
         /// In degrees.
         angle: f64,
         color: Rgba,
+        bold: bool,
         clip: Option<Bbox>,
     },
 }
@@ -103,6 +106,7 @@ impl Op {
                 angle,
                 color: c,
                 clip: b,
+                bold: _,
             } => format!(
                 "text {},{} size={} angle={} colour={}{} {text}",
                 number(at[0]),
@@ -118,6 +122,7 @@ impl Op {
                 stroke,
                 clip: b,
                 snap,
+                smooth,
             } => {
                 let mut out = format!("path face={}", color(*fill));
                 if let Some(s) = stroke.as_ref().filter(|s| s.color[3] != 0.0) {
@@ -151,7 +156,8 @@ impl Op {
                     Some(true) => "True",
                     Some(false) => "False",
                 };
-                let _ = write!(out, "{} snap={snap}", clip(b));
+                let hard = if *smooth { "" } else { " hard" };
+                let _ = write!(out, "{}{hard} snap={snap}", clip(b));
                 for ([x, y], c) in path.points.iter().zip(&path.codes) {
                     let letter = match c {
                         Code::Move => 'M',

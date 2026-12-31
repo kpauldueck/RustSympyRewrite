@@ -635,7 +635,7 @@ impl Grid {
                 _ => None,
             }
         };
-        let mut go = |g: &mut Grid, s: Option<Start>| {
+        let go = |g: &mut Grid, s: Option<Start>| {
             if let Some((bit, edge, li, hole, boundary)) = s
                 && !g.has(q, bit)
             {

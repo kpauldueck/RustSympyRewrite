@@ -119,6 +119,7 @@ impl Line {
                 stroke: Some(stroke).filter(|s| s.width > 0.0),
                 clip,
                 snap: None,
+                smooth: true,
             });
         }
         let Some(m) = self.marker.as_deref().and_then(marker) else {
@@ -151,6 +152,7 @@ impl Line {
                 .filter(|s| s.width > 0.0),
                 clip,
                 snap: m.snap.map(|s| size >= s),
+                smooth: true,
             });
         }
     }
@@ -244,6 +246,7 @@ impl Patch {
             }),
             clip: clip.filter(|_| self.clip),
             snap: None,
+            smooth: true,
         });
     }
 }
@@ -278,6 +281,7 @@ pub struct Collection {
     /// `contourf`: the numbers are for the faces, not for the lines.
     pub filled: bool,
     /// Margins end here: the lowest and the highest point (`sticky_edges`).
+    pub smooth: bool,
     pub sticky: Option<[Point; 2]>,
     pub label: String,
     pub visible: bool,
@@ -302,6 +306,7 @@ impl Collection {
             cmap: Colormap::Viridis,
             limits: None,
             filled: !lines,
+            smooth: true,
             sticky: None,
             label: String::new(),
             visible: true,
@@ -369,6 +374,7 @@ impl Collection {
                     }),
                 clip: clip.filter(|_| self.clip),
                 snap: None,
+                smooth: self.smooth,
             });
         }
     }
@@ -382,5 +388,6 @@ pub(crate) fn background(path: Path) -> Op {
         stroke: None,
         clip: None,
         snap: None,
+        smooth: true,
     }
 }

@@ -73,7 +73,7 @@ class Renderer(RendererBase):
             offset, dashes = gc.get_dashes()
             if dashes is not None:
                 line += " dash=" + ",".join(number(self.points_to_pixels(d)) for d in [offset, *dashes])
-        line += self.clip(gc) + f" snap={gc.get_snap()} " + " ".join(text)
+        line += self.clip(gc) + ("" if gc.get_antialiased() else " hard") + f" snap={gc.get_snap()} " + " ".join(text)
         self.lines.append(line)
 
     def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):

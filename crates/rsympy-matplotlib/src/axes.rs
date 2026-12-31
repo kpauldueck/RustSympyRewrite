@@ -1049,6 +1049,7 @@ impl Axes {
             }),
             clip: None,
             snap: None,
+            smooth: true,
         });
     }
 

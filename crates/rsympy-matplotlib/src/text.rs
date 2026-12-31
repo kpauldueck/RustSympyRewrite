@@ -124,13 +124,13 @@ pub(crate) fn measure(line: &str, size: f64, dpi: f64, bold: bool) -> (f64, f64,
 
 /// The outline of a line of text from the left end of its baseline, for a
 /// size in pixels.
-pub fn outline(line: &str, size: f64) -> Path {
+pub fn outline(line: &str, size: f64, bold: bool) -> Path {
     if is_math(line) {
         return mathtext::parse(line, size, 72.0)
             .unwrap_or_default()
             .outline();
     }
-    let f = face(false);
+    let f = face(bold);
     let mut out = Path::default();
     for p in font::layout(f, line, size) {
         out.extend(
@@ -284,6 +284,7 @@ impl Text {
                 }),
                 clip,
                 snap: None,
+                smooth: true,
             });
         }
         for (text, _, [x, y]) in layout.lines {
@@ -301,6 +302,7 @@ impl Text {
                 size: self.size * dpi / 72.0,
                 angle: self.angle,
                 color: self.color,
+                bold: self.bold,
                 clip,
             });
         }

@@ -138,6 +138,7 @@ pub(super) fn contour(i: &In, args: &mut Args, filled: bool) -> Obj {
     c.cmap = cmap.map_or(Colormap::Viridis, |o| cmap_of(&o));
     c.edges = vec![];
     if filled {
+        c.smooth = false;
         c.zorder = 1.0;
     } else {
         c.faces = vec![];
