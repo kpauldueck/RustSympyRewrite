@@ -266,6 +266,17 @@ impl Parser {
     }
 
     /// Reads LaTeX.
+    ///
+    /// The answer may be an equation. Operators panic with one, so put them
+    /// into [`run`](crate::run) if somebody else typed the text:
+    ///
+    /// ```
+    /// # use rsympy::{Parser, run, symbol};
+    /// let answer = Parser::new().only(["x", "y"]).parse_latex("y = x")?;
+    /// assert_eq!(answer.class_name(), "Equality");
+    /// assert!(run(move || Ok(&answer - &symbol("x"))).is_err());
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
         let (reader, typed) = (self.clone(), text.to_string());
         let read = run(move || {

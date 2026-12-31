@@ -78,7 +78,16 @@ untrusted text; `evaluate` and `parse` can call all of SymPy, only no files.
 **Expressions keep their operators.** `&x + 1` gives an `Expr`, not a
 `Result`, as formulas would be unreadable otherwise. Operators and
 `to_string()` run in the calling thread without the safety net. For what comes
-from strangers and is large, use `run(|| ...)` and `text(e)`.
+from strangers, use `run(|| ...)` and `text(e)`.
+
+> **A typed text can be an equation.** `y = x` in LaTeX is an `Eq`, and `a - b`
+> with it panics in the application, as it is a `TypeError` in Python.
+> `equivalent(a, b)` is safe. Around operators, `run` makes it an `Error`:
+>
+> ```rust
+> let answer = Parser::new().only(["x", "y"]).parse_latex("y = x")?;
+> let difference = run(move || Ok(&answer - &right)); // Err(Raised { .. })
+> ```
 
 **No methods on `Expr`.** `Expr` belongs to `rsympy-core`, whose methods of
 the same names (`subs`, `diff`, `expand`) raise. So the API has functions, in
