@@ -195,10 +195,7 @@ impl RecurrenceOperator {
         if py::eq(n, &num(0)) {
             return result;
         }
-        let Obj::Int(_) = n else {
-            not_ported("an operator to a power that is no int");
-        };
-        let n = py::int(n);
+        let n = py::exponent(n);
         // if self is `Sn`
         let shift = RecurrenceOperator::of(&parent.0.get("shift_operator")).expect("an operator");
         if same_list(&self.list(), &shift.list()) {

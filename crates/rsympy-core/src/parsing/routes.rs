@@ -3120,6 +3120,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 type_error("fdiff() missing 1 required positional argument: 'argindex'");
             }
             let i = i.map_or(default as i64, |i| small(&i, "fdiff with an argindex"));
+            // (no argument has such a number, as none has 0)
+            let i = if i < 0 && !e.is_cls(C::Hyper) && !e.is_cls(C::Meijerg) {
+                0
+            } else {
+                i
+            };
             if !e.is_a(Tag::Application) || i < 0 {
                 not_ported("fdiff with these arguments");
             }

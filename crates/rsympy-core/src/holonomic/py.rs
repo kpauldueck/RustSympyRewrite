@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::Tag;
 use crate::parsing::{Obj, dispatch};
 
 pub(crate) type List = Rc<RefCell<Vec<Obj>>>;
@@ -56,6 +57,19 @@ pub(crate) fn sym(o: &Obj) -> Expr {
     match crate::parsing::sympify_obj(o) {
         Obj::Expr(e) => e,
         o => not_ported(format!("a holonomic function with the value {o:?}")),
+    }
+}
+
+/// The exponent of an operator, which has to be something like an int: a list
+/// is repeated so often, or its bits are shifted.
+pub(crate) fn exponent(o: &Obj) -> i64 {
+    match crate::parsing::eval::index(o) {
+        Some(n) => (n.as_i64())
+            .unwrap_or_else(|| not_ported("a number of this size in a holonomic function")),
+        None if matches!(o, Obj::Expr(e) if !e.is_a(Tag::MatrixExpr)) => {
+            raise(ErrorKind::TypeError, "an exponent that is no int")
+        }
+        None => not_ported("an operator to a power that is no int"),
     }
 }
 

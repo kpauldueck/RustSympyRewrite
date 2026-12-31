@@ -160,6 +160,14 @@ impl Operator {
             ],
         );
         if !base.gens[0].is_Symbol() {
+            // `base.gens[0][0]`
+            let e = &base.gens[0];
+            if e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_Function() {
+                raise(
+                    ErrorKind::TypeError,
+                    format!("'{}' object is not subscriptable", e.class_name()),
+                );
+            }
             not_ported("operators over a ring whose generator is no Symbol");
         }
         for k in 0..n {
@@ -305,10 +313,7 @@ impl Operator {
         if py::eq(n, &num(0)) {
             return result;
         }
-        let Obj::Int(_) = n else {
-            not_ported("an operator to a power that is no int");
-        };
-        let n = py::int(n);
+        let n = py::exponent(n);
         // if self is `Dx`
         if same_list(&self.list(), &parent.derivative_operator().list()) {
             // (`[zero]*n` is empty for a negative n)

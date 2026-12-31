@@ -313,6 +313,35 @@ fn what_sympy_never_ends_is_not_cut_short() {
 }
 
 #[test]
+fn slips_and_numbers_of_another_kind() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy.integrals.quadrature import gauss_legendre, gauss_chebyshev_u",
+        "from sympy.integrals.laplace import laplace_correspondence",
+        "from sympy.functions.combinatorial.numbers import nP",
+        "x, t, s, phi, theta = symbols('x t s phi theta')",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x), 'Dx')",
+        "print(HolonomicFunction(Dx**S(2) + 1, x, 0, [0, 1]).series(n=S(4)))",
+        "print([kind(f) for f in (lambda: R - 1, lambda: x*R, lambda: Dx**S.Half, lambda: DifferentialOperators('Dx', QQ.old_poly_ring(x)), lambda: DifferentialOperators(QQ.old_poly_ring(x**2), 'Dx'), lambda: DifferentialOperators(ZZ, 'Dx'))])",
+        "print(gauss_legendre(0, 5), gauss_chebyshev_u(3, 0)[0], pi.n(0), sqrt(2).evalf(-3))",
+        "print(simplify(Ynm(2, -1, theta, phi)), nP('aab', -2), kind(lambda: sin(x).fdiff(-1)))",
+        "y, Y = Function('y'), Function('Y')",
+        "print(laplace_correspondence(laplace_transform(y(t).diff(t), t, s, noconds=False), {y: Y}))",
+    ]);
+    let lines = [
+        "x - x**3/6 + O(x**4)",
+        "['TypeError', 'TypeError', 'TypeError', 'AttributeError', 'TypeError', 'AttributeError']",
+        "([], []) [0.e+0, 0, -0.e+0] 0.e+0 0.e+0",
+        "-exp(-2*I*phi)*Ynm(2, 1, theta, phi) 0 ArgumentIndexError",
+        "(s*LaplaceTransform(y(t), t, s) - y(0), -oo, True)",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+#[test]
 fn the_standard_library_answers_as_pythons() {
     let text = printed(&[
         "import re, heapq",
