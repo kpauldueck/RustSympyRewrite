@@ -312,7 +312,7 @@ fn full_decomposition(p: &Poly, q: &Poly) -> Expr {
 /// `Q`'s factors solve a linear system over `Q`'s domain.
 pub fn undetermined_coeffs(p: &Poly, q: &Poly) -> Expr {
     let dom = q.dom();
-    if dom.is_rr() || dom.is_cc() || dom.is_ex() {
+    if dom.is_rr() || dom.is_cc() {
         not_ported("apart over an inexact domain");
     }
     if matches!(dom, rsympy_poly::Dom::FF(..)) {

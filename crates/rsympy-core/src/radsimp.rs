@@ -757,10 +757,34 @@ fn divided_term(m: &Expr, fv: &Factors) -> Option<Expr> {
 /// `radsimp(expr, symbolic, max_terms)`: rationalizes the denominator by
 /// removing square roots. SymPy's defaults are `true` and 4.
 pub fn radsimp(expr: &Expr, symbolic: bool, max_terms: usize) -> Expr {
+    radsimp_with(expr, symbolic, &MaxTerms::Count(max_terms))
+}
+
+/// `max_terms` of `radsimp`: a count, or a SymPy object that `nrad >
+/// max_terms` compares with (a symbol makes that comparison raise).
+#[derive(Clone)]
+pub enum MaxTerms {
+    Count(usize),
+    Object(Expr),
+}
+
+impl MaxTerms {
+    /// `nrad > max_terms`.
+    fn exceeded(&self, nrad: usize) -> bool {
+        match self {
+            MaxTerms::Count(m) => nrad > *m,
+            MaxTerms::Object(m) => crate::relational::lt(m, &Expr::integer(nrad as i64)).truthy(),
+        }
+    }
+}
+
+/// [`radsimp`] with any `max_terms`.
+pub fn radsimp_with(expr: &Expr, symbolic: bool, max_terms: &MaxTerms) -> Expr {
     if !expr.is_a(Tag::Expr) {
         let args = expr.args().iter();
-        return expr.func(args.map(|a| radsimp(a, symbolic, max_terms)).collect());
+        return expr.func(args.map(|a| radsimp_with(a, symbolic, max_terms)).collect());
     }
+    let max_terms = max_terms.clone();
 
     let (coeff, expr) = expr.as_coeff_Add(false);
     let expr = expr.normal();
@@ -800,7 +824,7 @@ pub fn radsimp(expr: &Expr, symbolic: bool, max_terms: usize) -> Expr {
 /// The options of `radsimp` that its inner functions see.
 struct Rationalizer {
     symbolic: bool,
-    max_terms: usize,
+    max_terms: MaxTerms,
 }
 
 impl Rationalizer {
@@ -908,7 +932,7 @@ impl Rationalizer {
             let nrad = rterms.len() - usize::from(rterms[0].0.is_cls(C::One));
             if nrad < 1 {
                 break;
-            } else if nrad > self.max_terms {
+            } else if self.max_terms.exceeded(nrad) {
                 // there may have been invalid operations leading to this point
                 // so don't keep changes, e.g. this expression is troublesome
                 // in collecting terms so as not to raise the issue of 2834:

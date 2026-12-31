@@ -204,9 +204,19 @@ fn radsimp_function(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "radsimp" => {
             let [e, symbolic, max_terms] = args.bind(["expr", "symbolic", "max_terms"], 1);
-            let max_terms = max_terms.map_or(4, |n| small(&n, "max_terms").max(0) as usize);
+            let max_terms = match max_terms {
+                None => radsimp::MaxTerms::Count(4),
+                Some(Obj::Expr(m)) if !m.is_Integer() => radsimp::MaxTerms::Object(m),
+                // (an int is greater than a float f when it is greater than
+                // floor(f); never than nan or inf)
+                Some(Obj::Float(f)) if f.is_nan() || f >= usize::MAX as f64 => {
+                    radsimp::MaxTerms::Count(usize::MAX)
+                }
+                Some(Obj::Float(f)) => radsimp::MaxTerms::Count(f.max(0.0).floor() as usize),
+                Some(n) => radsimp::MaxTerms::Count(small(&n, "max_terms").max(0) as usize),
+            };
             let e = basic(e, name);
-            expr(radsimp::radsimp(&e, flag(symbolic, true), max_terms))
+            expr(radsimp::radsimp_with(&e, flag(symbolic, true), &max_terms))
         }
         "rad_rationalize" => {
             let [num, den] = args.bind(["num", "den"], 2);

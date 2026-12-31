@@ -15,7 +15,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 | Command | What |
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
-| `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/heavy.py` | 62 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
 | `python oracle/bench/server.py` | A server that marks for hours: whether its memory or its time per submit grow; the first call |
 | `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise, and refuses a release build with other settings; `direct` runs it too |
@@ -107,6 +107,18 @@ subtree that need not run.
   that are far enough apart to read the answer from its bits. The terms of
   such an element are in another order than in SymPy's dict, so only
   `Matrix.charpoly`, which sorts them, uses it, not `DomainMatrix.charpoly`.
+- **Factors over the rational numbers and `I`** (`rsympy-poly/gauss_factor.rs`),
+  which every `simplify` of hyperbolic functions asks for: no norm for a
+  polynomial that has a variable of degree 1 or becomes real when `I` is moved
+  into its variables.
+- **Factors that were just found** (`rsympy-poly/factor_memo.rs`): 256 places,
+  exact domains only. Wang's algorithm draws from SymPy's shared random
+  numbers, so nothing that drew is kept once a program has seeded them
+  (`NtCtx::seeded`).
+- **Is this sum of roots zero?** (`polys/zero_test.rs`): a root separation
+  bound says how many digits decide it. SymPy looks for the minimal
+  polynomial, which can take hours. `equals` asks it only for sums of 60 parts
+  or more: for short ones SymPy's guess is sometimes wrong, and is copied.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 

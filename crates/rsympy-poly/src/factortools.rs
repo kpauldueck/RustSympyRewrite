@@ -1088,6 +1088,24 @@ fn alg_to_gauss(c: &El) -> El {
 
 /// `dmp_qq_i_factor(f, u, K0)`.
 pub fn dmp_qq_i_factor(f: &[El], u: usize) -> (El, FactorList) {
+    // (the numbers that Wang's algorithm takes from a seeded generator must
+    // be those that it takes in SymPy)
+    if dmp_ground_p(f, None, u) || with_nt(|nt| nt.seeded) {
+        return by_norm(f, u);
+    }
+    let over = |f: &[El], h: &dyn Fn(&El) -> El| dmp_map(f, u, &h);
+    let mut factors: FactorList = (crate::gauss_factor::factors(f, u).iter())
+        .map(|(f, i)| (over(f, &gauss_to_alg), *i))
+        .collect();
+    sort_factors(&mut factors, &gauss_field());
+    for (f, _) in &mut factors {
+        *f = over(f, &alg_to_gauss);
+    }
+    (dmp_ground_lc(f, u, &Dom::QQI), factors)
+}
+
+/// The same with the norm, as SymPy does it.
+pub(crate) fn by_norm(f: &[El], u: usize) -> (El, FactorList) {
     let k1 = gauss_field();
     let (c, factors) = dmp_factor_list(&dmp_map(f, u, &gauss_to_alg), u, &k1);
     let back = |(f, i): (Dmp, i64)| (dmp_map(&f, u, &alg_to_gauss), i);
@@ -1178,6 +1196,10 @@ fn factor_over_ring(f: &[El], u: usize, k: &Dom, given: &Dom) -> (El, FactorList
 
 /// `dmp_factor_list(f, u, K0)`.
 pub fn dmp_factor_list(f: &[El], u: usize, k0: &Dom) -> (El, FactorList) {
+    crate::factor_memo::factors(f, u, k0, || factor_list(f, u, k0))
+}
+
+fn factor_list(f: &[El], u: usize, k0: &Dom) -> (El, FactorList) {
     let (j, f) = if u == 0 {
         let (j, f) = dup_terms_gcd(f);
         (vec![j], f)
