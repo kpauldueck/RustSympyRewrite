@@ -326,7 +326,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {
                 Some(Obj::Int(i)) => {
-                    ctx::with_nt(|nt| nt.rng.seed(&i));
+                    ctx::with_nt(|nt| {
+                        nt.rng.seed(&i);
+                        nt.seeded = true;
+                    });
                     seed_assumptions(&i);
                 }
                 _ => not_ported("random.seed without a number"),
@@ -339,6 +342,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 && args.kw.is_empty() =>
         {
             let state = ctx::with_nt(|nt| {
+                nt.seeded = true;
                 if let Some(Obj::Int(seed)) = args.pos.first() {
                     nt.rng.seed(seed);
                 }

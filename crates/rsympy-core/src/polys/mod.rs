@@ -35,6 +35,7 @@ pub mod roots;
 pub mod solvers;
 pub mod specialpolys;
 pub mod subresultants_qq_zz;
+pub(crate) mod zero_test;
 
 pub use dmp::DMP;
 pub use poly::{Poly, PolyOr};
