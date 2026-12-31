@@ -1084,6 +1084,78 @@ class Problems:
             f"integrate({self.poly('xy', 2)}, (y, 0, x), (x, 0, 1))", f"Sum({term}, (n, 1, oo)).is_convergent()", f"dsolve(f(x).diff(x) - {p('f(x)', 'x*f(x)', 'x', 'f(x) + x', 'f(x)**2')}, f(x))",
             f"stationary_points({self.poly('x', 3)}, x)", f"idiff(x**2 + y**2 - {k()}, y, x)", f"apart(({self.poly('x', 1)})/({p('x**2 - 1', 'x**2 + 3*x + 2', 'x**3 - x')}), x)", f"({f}).evalf(subs={{x: {k()}}})")
 
+    def awkward(self):
+        """Homework polynomials that are awkward rather than big: parameters with
+        assumptions, extensions and moduli, partial fractions with symbols,
+        cubics and quartics with symbolic coefficients, inequalities, systems
+        with infinitely many solutions."""
+        p = self.p
+        fact = p("positive", "real", "integer", "nonzero", "negative", "nonnegative")
+        a = p("a", "a", f"Symbol('a', {fact}=True)")
+        b = p("b", f"Symbol('b', {p('positive', 'real', 'integer')}=True)")
+
+        def coef(symbolic=True):
+            plain = ["1", "2", "-1", "-3", "4", "1/2", "-2/3", "5", "0", "6"]
+            more = [a, f"-{a}", f"2*{a}", f"({a} + 1)", f"{a}*{b}", f"{a}**2", b, f"({a} - {b})",
+                    "sqrt(2)", "I", f"sqrt({a})", f"1/{a}"] if symbolic else ["sqrt(2)", "I", "3/4"]
+            return p(*plain, *plain, *more)
+
+        def poly(deg, symbolic=True, var="x"):
+            terms = [f"({coef(symbolic)})*{var}**{i}" for i in range(deg, 0, -1) if i == deg or self.chance(.7)]
+            return " + ".join(terms + [f"({coef(symbolic)})"])
+
+        def integer_poly(deg, var="x"):
+            terms = [f"{p('', '2*', '-', '3*', '-4*', '6*')}{var}**{i}" for i in range(deg, 0, -1) if i == deg or self.chance(.6)]
+            return " + ".join(terms + [p("1", "-1", "2", "-6", "4", "0", "-3")])
+
+        def factored(symbolic=True):
+            roots = [p("1", "-2", "3", "1/2", a, f"-{a}", b, "sqrt(2)", "-sqrt(3)", "I", f"2*{a}")
+                     if symbolic else p("1", "-2", "3", "1/2", "-1", "4") for _ in range(p(2, 3, 3, 4))]
+            f = "*".join(f"(x - ({r}))" for r in roots)
+            return f"expand({f})" if self.chance(.7) else f
+
+        def rel():
+            op = p("<", "<=", ">", ">=")
+            left = p(integer_poly(p(1, 2, 2, 3)), f"({integer_poly(1)})/({integer_poly(p(1, 2))})",
+                     f"Abs({integer_poly(1)})", f"({integer_poly(2)})*({integer_poly(1)})", factored(False))
+            return f"{left} {op} {p('0', '0', '1', '-2', '3', 'x')}"
+
+        def lin(names):
+            return " + ".join(f"({p('1', '2', '-1', '3', '-2', '1/2', a)})*{n}" for n in names) + f" - ({p('0', '1', '4', '-3', b)})"
+
+        deg = p(2, 3, 3, 4, 5)
+        f, g = p(poly(deg), factored(), poly(deg, False)), p(poly(p(1, 2, 3)), factored())
+        ext = p(", extension=sqrt(2)", ", extension=I", ", gaussian=True", ", extension=[sqrt(2), sqrt(3)]",
+                ", extension=sqrt(-3)", ", domain=QQ.algebraic_field(sqrt(5))")
+        mod = p(", modulus=2", ", modulus=3", ", modulus=5", ", modulus=7", ", modulus=11")
+        ratio = p(f"({poly(p(0, 1, 2))})/({factored()})", f"({integer_poly(2)})/(({integer_poly(1)})*({integer_poly(2)}))",
+                  f"1/((x - {a})*(x - {b}))", f"x/((x + {a})**2*(x - 1))", f"({a}*x + 1)/(x**2 - {a}**2)",
+                  f"1/(x**2 + {a}**2)", f"(x**3 + {a})/(x**2 - 1)")
+        cubic = p(f"x**3 + ({coef()})*x + ({coef()})", f"x**3 + ({coef()})*x**2 + ({coef()})",
+                  f"x**3 - {a}", f"x**4 + ({coef()})*x**2 + ({coef()})", f"x**4 - {a}*x**2 + {b}",
+                  f"x**3 + {a}*x**2 + {b}*x", f"x**4 - {a}", poly(p(3, 4)))
+        e1, e2, e3 = lin("xyz"), lin("xyz"), lin("xy")
+        dependent = p(f"[{e1}, {e2}, ({e1}) + ({e2})]", f"[{e1}, 2*({e1})]", f"[{e3}, -3*({e3})]",
+                      f"[{e1}, {e2}]", f"[{e3}, {lin('xy')}]")
+        return p(
+            f"factor({f})", f"factor({f}, x)", f"factor({poly(deg, False)}{ext})", f"factor({integer_poly(deg)}{mod})",
+            f"factor_list({f}, x)", f"factor({f}{ext})", f"sqf_list({f}, x)",
+            f"Poly({f}, x)", f"Poly({f}, x).all_coeffs()", f"Poly({f}, x).LC()", f"Poly({f}, x).discriminant()",
+            f"Poly({integer_poly(deg)}, x{mod})", f"Poly({integer_poly(deg)}, x{mod}).factor_list()",
+            f"Poly({poly(deg, False)}, x{ext})", f"Poly({f}, x).domain", f"Poly({f}, x, {a}).degree_list()",
+            f"gcd({f}, {g})", f"lcm({f}, {g})", f"cancel(({f})/({g}))", f"div({f}, {g}, x)", f"resultant({f}, {g}, x)",
+            f"discriminant({f}, x)", f"together(1/({g}) + 1/x)",
+            f"apart({ratio}, x)", f"apart({ratio}, x)", f"apart({ratio}, x, full={p('True', 'False')})",
+            f"apart({ratio})",
+            f"roots({cubic}, x)", f"roots({cubic}, x)", f"roots({cubic}, x, cubics=False)", f"roots({factored()}, x)",
+            f"roots({cubic}, x, multiple=True)", f"solve({cubic}, x)", f"solveset({factored()}, x)",
+            f"real_roots({integer_poly(deg)})", f"nroots({integer_poly(deg)}, n={p('5', '15')})",
+            f"solve_univariate_inequality({rel()}, x)", f"solve_univariate_inequality({rel()}, x, relational=False)",
+            f"reduce_inequalities([{rel()}, {rel()}], x)", f"reduce_inequalities({rel()}, x)", f"solve({rel()}, x)",
+            f"solveset({rel()}, x, S.Reals)",
+            f"linsolve({dependent}, [x, y, z])", f"linsolve({dependent}, [x, y])", f"solve({dependent}, [x, y, z], dict=True)",
+            f"solve({dependent}, [x, y])", f"nonlinsolve([x*y - {a}, {lin('xy')}], [x, y])")
+
     def student(self):
         """What a student types into a homework program, and what the program then asks."""
         p = self.p
@@ -1416,7 +1488,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "awkward": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
