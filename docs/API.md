@@ -34,7 +34,9 @@ A program outside the workspace, written with the functions as they were:
 ## Decisions
 
 **Errors.** One type. Its variants are what a caller does something different
-about: `Unreadable` and `NotAllowed` (tell who wrote the text), `Raised`
+about: `Unreadable` and `NotAllowed` (tell who wrote the text: the first says `the
+bracket ( is not closed` and at which character, not SymPy's `TokenError`,
+which it keeps in a field), `Raised`
 (SymPy's exception, with its kind), `TimeLimit`, `NotPorted`, `OtherKind` (the
 answer is a list where an expression is expected) and `Bug`. A text that holds
 no single expression (`1, 2`) is `Unreadable`.
@@ -94,6 +96,7 @@ it with the API alone and compares with SymPy's answers.
 | In Python | In Rust |
 |---|---|
 | `parse_latex(t, backend="lark")` | `Parser::new().latex_backend(LatexBackend::Lark).parse_latex(t)` |
+| `parse_latex(t)`; `strict=True` | `parse_latex(t)`; `.strict()`, which `.only` includes: without it SymPy reads `x + 1)` as `x + 1` |
 | `parse_expr(t, ... implicit_multiplication_application)` | `Parser::new().implicit_multiplication().parse(t)` |
 | `parse_expr(t, evaluate=False)` | `.as_written()` |
 | `local_dict={"x": Symbol("x", positive=True)}` | `.name("x", symbol_with("x", &[(Fact::Positive, true)])?)` |
@@ -116,8 +119,9 @@ it with the API alone and compares with SymPy's answers.
 | `Matrix`: `det`, `inv`, `*`, `**`, `.T`, `eigenvects`, `applyfunc` | `Matrix`: `det`, `inverse`, `mul`, `pow`, `transpose`, `eigenvectors`, `map` |
 | `Point`, `Line`, `Circle`, `Triangle`, `Polygon` and their measures | `geometry::{point, line, circle, triangle, polygon, distance, angle, incenter, ...}` |
 | `convert_to(q, [m, s])` and a parser for `12 m/s` | `units::convert_to`, `units::amount`, and the reader in its example |
-| `Die`, `FiniteRV`, `P`, `E` of `sympy.stats` | by name: `call("stats.P", [...])` |
-| `circle.tangent_lines(p)`, `triangle.medians` and other rare members | `call_method(circle, "tangent_lines", [p])`, `attribute(triangle, "medians")` |
+| `Die`, `FiniteRV`, `P`, `E`, `variance`, `density` of `sympy.stats` | `stats::{die, finite, probability, probability_given, expectation, variance, distribution, ...}` |
+| `circle.tangent_lines(p)`, `line.equation()`, `triangle.medians`, `.altitudes`, `.bisectors()` | functions of the same name in `geometry` |
+| what else a class has | `call_method(circle, "random_point", [])`, `attribute(circle, "vradius")` |
 | `sympy.physics.vector`: components, `magnitude`, `dot` | `Matrix::column([...])` with `norm` and `dot`; a `ReferenceFrame` cannot leave its call |
 | the process pool that kills a submission after 5 s | `set_time_limit(Some(Duration::from_secs(5)))` |
 

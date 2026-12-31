@@ -514,3 +514,12 @@ pub(crate) fn exprs(v: Value) -> Result<Vec<Expr>> {
         .map(Value::into_expr)
         .collect::<Result<_, Error>>()
 }
+
+/// The entries of a dict of expressions.
+pub(crate) fn pairs(v: Value) -> Result<Vec<(Expr, Expr)>> {
+    let Value::Dict(entries) = v else {
+        return Err(v.unexpected());
+    };
+    let pair = |(k, v): (Value, Value)| Ok((k.into_expr()?, v.into_expr()?));
+    entries.into_iter().map(pair).collect()
+}

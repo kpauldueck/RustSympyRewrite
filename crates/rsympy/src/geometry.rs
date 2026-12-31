@@ -13,11 +13,11 @@
 //! ```
 //!
 //! [`call`](crate::call) and [`call_method`](crate::call_method) reach the
-//! rest: `call("Polygon", points)`, `call_method(circle, "tangent_lines", ...)`.
+//! rest: `call("Ellipse", ...)`, `call_method(line, "perpendicular_line", ...)`.
 
 use rsympy_core::Expr;
 
-use crate::calc::exprs;
+use crate::calc::{exprs, pairs};
 use crate::error::Result;
 use crate::value::{Value, attribute, call, call_expr, call_method};
 
@@ -84,6 +84,50 @@ pub fn angle(a: impl Into<Expr>, vertex: impl Into<Expr>, b: impl Into<Expr>) ->
 /// The points, segments, ... that the two have in common.
 pub fn intersection(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Vec<Expr>> {
     exprs(call_method(a.into(), "intersection", [b.into().into()])?)
+}
+
+/// The one or two lines through a point that touch the circle; none if the
+/// point is inside.
+pub fn tangent_lines(circle: impl Into<Expr>, through: impl Into<Expr>) -> Result<Vec<Expr>> {
+    let through = through.into().into();
+    exprs(call_method(circle.into(), "tangent_lines", [through])?)
+}
+
+/// `Eq(..., 0)` without the `Eq`: what is 0 in the points (x, y) of a line or
+/// a circle.
+///
+/// ```
+/// # use rsympy::geometry::{circle, equation, point};
+/// let e = equation(circle(point(1, 0)?, 2)?)?;
+/// assert_eq!(e.to_string(), "y**2 + (x - 1)**2 - 4");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn equation(figure: impl Into<Expr>) -> Result<Expr> {
+    call_method(figure.into(), "equation", [])?.into_expr()
+}
+
+/// Every corner of a triangle with the segment from it to the middle of the
+/// opposite side.
+///
+/// ```
+/// # use rsympy::geometry::{medians, point, segment, triangle};
+/// let (a, b, c) = (point(0, 0)?, point(4, 0)?, point(0, 2)?);
+/// let all = medians(triangle(&a, b, c)?)?;
+/// assert_eq!(all[0], (a.clone(), segment(a, point(2, 1)?)?));
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn medians(triangle: impl Into<Expr>) -> Result<Vec<(Expr, Expr)>> {
+    pairs(attribute(triangle.into(), "medians")?)
+}
+
+/// Every corner of a triangle with its height on the opposite side.
+pub fn altitudes(triangle: impl Into<Expr>) -> Result<Vec<(Expr, Expr)>> {
+    pairs(attribute(triangle.into(), "altitudes")?)
+}
+
+/// Every corner of a triangle with the segment that halves its angle.
+pub fn bisectors(triangle: impl Into<Expr>) -> Result<Vec<(Expr, Expr)>> {
+    pairs(call_method(triangle.into(), "bisectors", [])?)
 }
 
 macro_rules! tests {

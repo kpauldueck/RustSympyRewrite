@@ -7,6 +7,7 @@ use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
 use rsympy_core::{Expr, Tag};
 
 use crate::error::{Error, Result};
+use crate::explain;
 use crate::value::{Value, call_objects, expr_of};
 use crate::worker::run;
 
@@ -58,20 +59,23 @@ pub const SCHOOL_NAMES: &[&str] = &[
 
 /// Reads an expression as `sympify` does: `x**2` or `x^2`, `2*x`, `sqrt(x)`,
 /// `Integral(x, x)`. Every name of SymPy means what it means there, so `E` is
-/// Euler's number; [`Parser`] reads otherwise.
+/// Euler's number; [`Parser`] reads otherwise. The error says what is wrong
+/// with a text, and where.
 ///
 /// ```
 /// use rsympy::parse;
 ///
 /// assert_eq!(parse("(x^2 - 1)/2")?.to_string(), "x**2/2 - 1/2");
-/// assert!(parse("(x + ").unwrap_err().is_unreadable());
+/// let error = parse("2*(x + 1").unwrap_err();
+/// assert_eq!(error.to_string(), "cannot read this: the bracket ( is not closed (character 3)");
 /// # Ok::<(), rsympy::Error>(())
 /// ```
 pub fn parse(text: &str) -> Result<Expr> {
     Parser::new().parse(text)
 }
 
-/// Reads LaTeX as `parse_latex` does.
+/// Reads LaTeX as `parse_latex` does, which leaves out what comes after a
+/// mistake; see [`Parser::strict`].
 ///
 /// ```
 /// use rsympy::parse_latex;
@@ -131,6 +135,7 @@ pub struct Parser {
     implicit: bool,
     exact: bool,
     as_written: bool,
+    strict: bool,
     latex: LatexBackend,
     names: Vec<(String, Expr)>,
     /// The variables and functions of [`Parser::only`].
@@ -174,6 +179,21 @@ impl Parser {
         self
     }
 
+    /// Refuses LaTeX of which SymPy's usual reader understands only the
+    /// beginning. SymPy leaves the rest out without a word, so that it reads
+    /// `x + 1)` as `x + 1`, unless `strict=True`.
+    ///
+    /// ```
+    /// # use rsympy::{Parser, parse_latex};
+    /// assert_eq!(parse_latex(r"x + 3 \cdot")?.to_string(), "x + 3");
+    /// assert!(Parser::new().strict().parse_latex(r"x + 3 \cdot").is_err());
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn strict(mut self) -> Parser {
+        self.strict = true;
+        self
+    }
+
     pub fn latex_backend(mut self, backend: LatexBackend) -> Parser {
         self.latex = backend;
         self
@@ -199,7 +219,8 @@ impl Parser {
     /// [`Error::NotAllowed`], before any of it is evaluated.
     ///
     /// In LaTeX it refuses functions, derivatives and integrals by the name of
-    /// their class: `\overline{AB}`, which SymPy reads as `conjugate(A*B)`.
+    /// their class: `\overline{AB}`, which SymPy reads as `conjugate(A*B)`. It
+    /// also reads as [`strict`](Parser::strict) does.
     ///
     /// The variables are symbols even where SymPy has another meaning for the
     /// name:
@@ -234,25 +255,28 @@ impl Parser {
     /// Reads a text.
     pub fn parse(&self, text: &str) -> Result<Expr> {
         self.check(text)?;
-        let (reader, text) = (self.clone(), text.to_string());
+        let (reader, typed) = (self.clone(), text.to_string());
         let read = run(move || {
-            let read = reader.read(&text);
+            let read = reader.read(&typed);
             let e = expr_of(&read)?;
             reader.check_symbols(&e, false)?;
             Ok(e)
         });
-        read.map_err(Error::while_reading)
+        read.map_err(|e| e.while_reading(|| explain::plain(text, self.implicit)))
     }
 
     /// Reads LaTeX.
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
-        let (reader, text) = (self.clone(), text.to_string());
+        let (reader, typed) = (self.clone(), text.to_string());
         let read = run(move || {
             let options = match reader.latex {
-                LatexBackend::Antlr => vec![],
+                LatexBackend::Antlr => {
+                    let strict = reader.strict || reader.only.is_some();
+                    vec![("strict".to_string(), Obj::Bool(strict))]
+                }
                 LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
             };
-            let args = vec![Obj::str(&text)];
+            let args = vec![Obj::str(&typed)];
             let mut e = expr_of(&call_objects("parsing.latex.parse_latex", args, options))?;
             if reader.exact {
                 let options = vec![("rational".to_string(), Obj::Bool(true))];
@@ -268,7 +292,7 @@ impl Parser {
             }
             Ok(e)
         });
-        read.map_err(Error::while_reading)
+        read.map_err(|e| e.while_reading(|| explain::latex(text)))
     }
 
     fn read(&self, text: &str) -> Obj {

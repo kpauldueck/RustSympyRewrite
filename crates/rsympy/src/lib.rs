@@ -16,7 +16,7 @@
 //! - **Reading**: [`parse`], [`parse_latex`], and [`Parser`] for texts of
 //!   strangers, implicit multiplication, exact decimals and units.
 //! - **Calculating**: the functions here, [`functions`], [`sets`], [`units`],
-//!   [`geometry`] and [`Matrix`]. [`call`] reaches everything else of SymPy by its name.
+//!   [`geometry`], [`stats`] and [`Matrix`]. [`call`] reaches everything else of SymPy by its name.
 //! - **Expressions**: an [`Expr`] is cheap to clone, can go to other threads
 //!   and has the operators `+ - * /`, with integers too; `x.pow(&y)` and
 //!   `x.powi(2)` are powers, never `^`. `==` compares how expressions are
@@ -56,10 +56,12 @@ pub mod functions;
 pub mod geometry;
 pub mod raw;
 pub mod sets;
+pub mod stats;
 pub mod units;
 
 mod calc;
 mod error;
+mod explain;
 mod latex;
 mod matrix;
 mod read;

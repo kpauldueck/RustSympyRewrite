@@ -178,7 +178,7 @@ fn geometry_and_chance() {
         "circle": "Point2D(-4, 3) Point2D(4, 3) 2" => {
             let c = circle(point(0, 0)?, 5)?;
             let v = intersection(&c, line(point(0, 3)?, point(1, 3)?)?)?;
-            let t = call_method(&c, "tangent_lines", [point(5, 5)?.into()])?.into_items()?.len();
+            let t = tangent_lines(&c, point(5, 5)?)?.len();
             Ok(format!("{} {} {t}", v[0], v[1]))
         };
         "similar": "true true" => {
@@ -194,14 +194,30 @@ fn geometry_and_chance() {
             Ok(format!("{} {}", distance(point(&a, 0)?, point(0, &b)?)?, slope(line(point(&a, 0)?, point(0, &b)?)?)?))
         };
         "stats": "3/4" => {
-            let die = call("stats.Die", ["X".into(), 6.into()])?.into_expr()?;
-            let p = call("stats.P", [gt(&die, 3)?.into(), gt(&die, 2)?.into()])?;
-            Ok(text_of(p.into_expr()?))
+            let die = stats::die("X", 6)?;
+            Ok(text_of(stats::probability_given(gt(&die, 3)?, gt(&die, 2)?)?))
         };
-        "FiniteRV": "7/4" => {
-            let d = Value::Dict(vec![(1.into(), rational(1, 4).into()), (2.into(), rational(3, 4).into())]);
-            let v = call("stats.FiniteRV", ["X".into(), d])?;
-            Ok(text_of(call("stats.E", [v])?.into_expr()?))
+        "FiniteRV": "7/4 3/16" => {
+            let table = [(1.into(), rational(1, 4)), (2.into(), rational(3, 4))];
+            let x = stats::finite("X", &table)?;
+            Ok(format!("{} {}", stats::expectation(&x)?, stats::variance(x)?))
+        };
+        "other variables": "105/512 1/2 3 10 1/2" => {
+            let some = stats::binomial("B", 10, rational(1, 2))?;
+            let good = stats::hypergeometric("H", 10, 5, 2)?;
+            let all = [
+                stats::probability(eq(some, 4)?)?,
+                stats::probability(gt(stats::normal("N", 3, 2)?, 3)?)?,
+                stats::expectation(stats::poisson("K", 3)?)?,
+                stats::expectation(stats::geometric("G", rational(1, 10))?)?,
+                stats::expectation(good)? / 2,
+            ];
+            Ok(all.map(text_of).join(" "))
+        };
+        "distribution": "[(1, 1/2), (2, 1/2)]" => {
+            let rows = stats::distribution(stats::die("X", 2)?)?;
+            let rows = rows.iter().map(|(x, p)| format!("({x}, {p})"));
+            Ok(format!("[{}]", rows.collect::<Vec<_>>().join(", ")))
         };
         "binomial": "120" => Ok(text_of(binomial(10, 3)?));
     }
