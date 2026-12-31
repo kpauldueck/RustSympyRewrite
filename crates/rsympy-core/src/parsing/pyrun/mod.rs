@@ -1785,6 +1785,31 @@ pub struct Session {
     /// The names that a statement which is not ported would have bound or
     /// changed, and what it said.
     broken: Vec<(String, String)>,
+    /// The last statement: programs run the same one again and again.
+    last: Option<Statement>,
+}
+
+/// A statement that has been read.
+struct Statement {
+    source: String,
+    body: Rc<[N]>,
+    /// The names that it binds or changes.
+    assigned: Rc<[String]>,
+}
+
+impl Statement {
+    fn read(source: &str) -> Statement {
+        let module = super::parser::parse_module(source);
+        let body = module.borrow().children("body");
+        let mut found = Found::default();
+        body.iter().for_each(|s| found.node(s));
+        body.iter().for_each(|s| changed(s, &mut found.assigned));
+        Statement {
+            source: source.to_string(),
+            body: body.into(),
+            assigned: found.assigned.into(),
+        }
+    }
 }
 
 impl Default for Session {
@@ -1795,6 +1820,7 @@ impl Default for Session {
                 Obj::str("__main__"),
             )])),
             broken: vec![],
+            last: None,
         }
     }
 }
@@ -1837,34 +1863,32 @@ impl Session {
     }
 
     fn statement(&mut self, source: &str) -> Result<Option<Obj>, SympyError> {
-        let tree = catch(|| {
-            let module = super::parser::parse_module(source);
-            module.borrow().children("body")
+        let known = self.last.take().filter(|s| s.source == source);
+        let statement = match known {
+            Some(s) => s,
+            None => catch(|| Statement::read(source))?,
+        };
+        let (body, assigned) = (statement.body.clone(), statement.assigned.clone());
+        self.last = Some(statement);
+        let made = catch(|| match &body[..] {
+            [s] if ast::kind(s) == Kind::ExprStmt => {
+                Some(self.code.eval(&s.borrow().child("value")))
+            }
+            _ => {
+                self.code.block(&body);
+                None
+            }
         });
-        tree.and_then(|body| {
-            let made = catch(|| match body.as_slice() {
-                [s] if ast::kind(s) == Kind::ExprStmt => {
-                    Some(self.code.eval(&s.borrow().child("value")))
-                }
-                _ => {
-                    self.code.block(&body);
-                    None
-                }
-            });
-            for (name, o) in INJECTED.take() {
-                self.bind(&name, o);
+        for (name, o) in INJECTED.take() {
+            self.bind(&name, o);
+        }
+        match made {
+            Err(e) => Err(self.failed(e, assigned.to_vec())),
+            Ok(v) => {
+                self.broken.retain(|(n, _)| !assigned.contains(n));
+                Ok(v)
             }
-            let mut found = Found::default();
-            body.iter().for_each(|s| found.node(s));
-            body.iter().for_each(|s| changed(s, &mut found.assigned));
-            match made {
-                Err(e) => Err(self.failed(e, found.assigned)),
-                Ok(v) => {
-                    self.broken.retain(|(n, _)| !found.assigned.contains(n));
-                    Ok(v)
-                }
-            }
-        })
+        }
     }
 
     fn failed(&mut self, mut e: SympyError, names: Vec<String>) -> SympyError {
