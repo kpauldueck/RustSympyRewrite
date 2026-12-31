@@ -12,7 +12,7 @@
 //! # Ok::<(), rsympy::Error>(())
 //! ```
 //!
-//! [`call`](crate::call) and [`call_method`](crate::call_method) reach the
+//! [`call`] and [`call_method`] reach the
 //! rest: `call("Ellipse", ...)`, `call_method(line, "perpendicular_line", ...)`.
 
 use rsympy_core::Expr;

@@ -19,7 +19,7 @@ pub enum Error {
         reason: String,
         /// At which character of the text, counted from 0, if that is known.
         at: Option<usize>,
-        /// SymPy's own message: `SympifyError: ...`.
+        /// SymPy's own message: `SympifyError: ...`; empty if it was not asked.
         sympy: String,
     },
     /// The text has a name that [`Parser::only`](crate::Parser::only) does
@@ -59,10 +59,20 @@ impl Error {
         matches!(self, Error::Unreadable { .. } | Error::NotAllowed(_))
     }
 
+    /// The same for a text of which `before` characters were not read.
+    pub(crate) fn moved(mut self, before: usize) -> Error {
+        if let Error::Unreadable { at: Some(at), .. } = &mut self {
+            *at += before;
+        }
+        self
+    }
+
     /// Any failure while reading a text as what it is for who wrote the text;
     /// `problem` finds the mistake in it.
     pub(crate) fn while_reading(self, problem: impl FnOnce() -> Option<Problem>) -> Error {
         let (sympy, message) = match self {
+            // (nothing is wrong with the text)
+            Error::Raised { kind, .. } if kind == ErrorKind::MemoryError => return self,
             Error::Raised { kind, message } => (
                 format!("{}: {message}", kind.python_name()),
                 explain::message(&message),

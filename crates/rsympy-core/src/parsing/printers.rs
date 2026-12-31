@@ -310,7 +310,7 @@ pub(super) fn class_of(p: &PrinterObj) -> Obj {
 
 /// Methods that the printers' own methods call: their callers here would not
 /// notice another definition.
-const CALLED: &[&str] = &[
+static CALLED: &[&str] = &[
     "_print_Add",
     "_print_ArraySymbol",
     "_print_Atom",

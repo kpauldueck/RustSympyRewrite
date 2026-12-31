@@ -18,7 +18,7 @@ use super::pyobj::{Obj, PrinterObj};
 
 /// Every attribute that an object of any class derived from `CodePrinter`
 /// has, but for the `_print_...` methods and `__...__`.
-const NAMES: &[&str] = &[
+static NAMES: &[&str] = &[
     "_add",
     "_arrayify",
     "_as_ordered_terms",

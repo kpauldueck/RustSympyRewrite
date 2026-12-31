@@ -68,10 +68,10 @@ pub fn time_limit() -> Option<Duration> {
 /// limit of the operating system.
 ///
 /// ```
-/// use rsympy::{Error, ErrorKind, parse, set_memory_limit};
+/// use rsympy::{Error, ErrorKind, evaluate, set_memory_limit};
 ///
 /// set_memory_limit(Some(10 << 20));
-/// let got = parse("Integer(len('a'*10**8))");
+/// let got = evaluate("len('a'*10**8)");
 /// assert!(matches!(got, Err(Error::Raised { kind: ErrorKind::MemoryError, .. })));
 /// ```
 pub fn set_memory_limit(limit: Option<usize>) {

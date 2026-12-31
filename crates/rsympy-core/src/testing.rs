@@ -20,6 +20,7 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
+use rsympy_num::InOrder;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
@@ -2691,7 +2692,7 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
         .map(|(k, v)| (k.as_str(), None, v.as_str()))
         .collect();
     keywords.extend(u.methods.iter().map(|(k, f)| (&**k, Some(f), "")));
-    keywords.sort_by_key(|(k, ..)| *k);
+    keywords.in_order_by_key(|(k, ..)| *k);
     for (k, f, text) in keywords {
         out.push_str(&format!(", {k}={text}"));
         if let Some(f) = f {
@@ -2787,7 +2788,7 @@ mod tests {
     use super::*;
 
     /// Strings printed by SymPy 1.14's `srepr(e, order='none')`.
-    const SAMPLES: &[&str] = &[
+    static SAMPLES: &[&str] = &[
         "Integer(0)",
         "Integer(-1)",
         "Integer(123456789012345678901234567890)",

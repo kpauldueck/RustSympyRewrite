@@ -432,7 +432,7 @@ fn get_roots_alg(which: Which, p: &Poly, radicals: bool) -> Vec<Expr> {
         if let Some(m) = subroots.get(&r)
             && seen.insert(r.clone())
         {
-            flat.extend(std::iter::repeat_n(r, *m as usize));
+            flat.extend(rsympy_num::limit::repeated(r, *m as usize));
         }
     }
     flat
@@ -687,6 +687,14 @@ impl RootOf {
         let root = root.unwrap_or_else(|e| crate::error::raise_ctx(e));
         let part = |x: N| crate::numbers::float_new(x.raw_mpf(), prec, false);
         part(root.re()) + s::imaginary_unit() * part(root.im())
+    }
+
+    /// `eval_approx(n, return_mpmath=True)`: the root as mpmath has it, an
+    /// mpf or an mpc.
+    pub fn eval_approx_mpmath(&self, n: i64) -> ctx::Value {
+        let prec = dps_to_prec(n);
+        let root = ctx::workprec(prec, || pynum::attempt(|| self.find_root().value()));
+        root.unwrap_or_else(|e| crate::error::raise_ctx(e))
     }
 
     fn find_root(&self) -> N {

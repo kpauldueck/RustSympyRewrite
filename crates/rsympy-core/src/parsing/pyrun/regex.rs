@@ -9,7 +9,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval;
 use crate::parsing::pyobj::Obj;
 
-pub(super) const SOURCE: &str = "
+pub(super) static SOURCE: &str = "
 import re
 class Match:
     def __init__(self, re, string, spans, names):

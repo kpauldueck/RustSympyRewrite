@@ -205,7 +205,7 @@ fn cycles(size: usize, c: &[&[usize]]) -> Af {
 
 pub fn rubik_cube_generators() -> Vec<Af> {
     type Move = [[usize; 4]; 5];
-    const MOVES: [Move; 6] = [
+    static MOVES: [Move; 6] = [
         [
             [1, 3, 8, 6],
             [2, 5, 7, 4],

@@ -88,7 +88,13 @@ pub(crate) fn sub_mul_trunc(c: &[El], pairs: &[(&[El], &Terms)], u: usize, m: &I
     }
     let dims: Vec<usize> = deg.iter().map(|d| *d as usize + 1).collect();
     let size = dims.iter().try_fold(1usize, |a, d| a.checked_mul(*d))?;
-    if size > MOST {
+    // (dmp_sub_mul skips empty rows: a sparse result is not for this)
+    let work: usize = ct.len()
+        + ss.iter()
+            .zip(pairs)
+            .map(|(s, (_, b))| s.len() * b.len())
+            .sum::<usize>();
+    if size > MOST || size > 16 * work + 4096 {
         return None;
     }
     // (products below 2**124 each; reduce when the sum might pass 2**128)
@@ -199,6 +205,7 @@ mod tests {
     fn like_sub_mul_then_trunc() {
         let k = &Dom::ZZ;
         let mut d = Dice(0x5eed_0bad_cafe_f00d);
+        let mut compared = 0;
         for round in 0..3000 {
             let u = d.below(4);
             let deg = 1 + d.below(5);
@@ -225,8 +232,12 @@ mod tests {
             let terms: Vec<Terms> = pairs.iter().map(|(_, b)| Terms::new(b, u, m64)).collect();
             let given: Vec<(&[El], &Terms)> =
                 pairs.iter().map(|(s, _)| &s[..]).zip(&terms).collect();
-            let got = sub_mul_trunc(&c, &given, u, &m).expect("small enough");
+            let Some(got) = sub_mul_trunc(&c, &given, u, &m) else {
+                continue;
+            };
             assert_eq!(got, want, "round {round}, u {u}, m {m}");
+            compared += 1;
         }
+        assert!(compared > 1500, "only {compared} compared");
     }
 }

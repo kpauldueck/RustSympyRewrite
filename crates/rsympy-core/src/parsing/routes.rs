@@ -173,7 +173,7 @@ pub(crate) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 31] = [
+static TAGS: [(&str, Tag); 31] = [
     (
         "sympy.matrices.expressions.matexpr.MatrixExpr",
         Tag::MatrixExpr,
@@ -2111,16 +2111,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Iter(Rc::new(super::pyobj::PyIter::builtin(v.into_iter())))
         }
         "len" => match one(&args) {
-            // (the distance is rounded up to whole steps)
-            Obj::PyRange(a, b, c) => {
-                let (a, b, c) = (i128::from(a), i128::from(b), i128::from(c));
-                let n = if c > 0 {
-                    (b - a + c - 1) / c
-                } else {
-                    (a - b - c - 1) / -c
-                };
-                Obj::Int(Int::from(n.max(0) as i64))
-            }
             o if let Some(all) = super::pyrun::enum_members(&o) => {
                 Obj::Int(Int::from(all.len() as i64))
             }
@@ -2148,6 +2138,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
+            o @ Obj::PyRange(..) => Obj::Int(Int::from(super::eval::py_range_len(&o) as i64)),
             o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_)) => {
                 Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }

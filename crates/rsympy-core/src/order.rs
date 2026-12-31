@@ -5,6 +5,7 @@
 //! product of powers of the variables, with exponents free of them) needs
 //! neither, and `leading_monomial` and `exponents` say so at once.
 
+use rsympy_num::InOrder;
 use rsympy_num::Rational;
 
 use crate::add::add;
@@ -637,7 +638,7 @@ fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
         // one term outgrows the others (if two were alike, they could cancel)
         let all: Option<Vec<_>> = e.args().iter().map(|a| growth(a, x)).collect();
         let mut all = all?;
-        all.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+        all.in_order_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
         return (all[0] != all[1]).then(|| all.swap_remove(0));
     }
     if e.is_Pow() {

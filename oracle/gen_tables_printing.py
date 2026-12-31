@@ -157,7 +157,7 @@ def lines():
 
     def table(doc, name, ty, items):
         out.append(f"/// {doc}")
-        out.append(f"pub(crate) const {name}: &[{ty}] = &[")
+        out.append(f"pub(crate) static {name}: &[{ty}] = &[")
         out.extend(f"    {i}," for i in items)
         out.append("];")
         out.append("")

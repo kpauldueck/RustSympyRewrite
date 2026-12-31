@@ -2836,8 +2836,22 @@ pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Ite
 }
 
 /// `len(o)` of a range.
-fn py_range_len(o: &Obj) -> usize {
-    super::dispatch::iterate(o).len()
+pub(super) fn py_range_len(o: &Obj) -> usize {
+    let Obj::PyRange(a, b, c) = o else {
+        unreachable!("it is a range");
+    };
+    let (from, to) = if *c > 0 { (*a, *b) } else { (*b, *a) };
+    let (span, step) = (
+        (i128::from(to) - i128::from(from)).max(0),
+        i128::from(*c).abs(),
+    );
+    match i64::try_from((span + step - 1) / step) {
+        Ok(n) => n as usize,
+        Err(_) => raise(
+            ErrorKind::OverflowError,
+            "Python int too large to convert to C ssize_t",
+        ),
+    }
 }
 
 pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
@@ -2905,6 +2919,9 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             Obj::Bytes(b) => return Obj::Bytes(slice_places(s, b.len()).map(|i| b[i]).collect()),
             Obj::PyRange(a, _, step) => {
                 let len = py_range_len(obj);
+                if len > 10_000_000 {
+                    not_ported("a slice of a long range");
+                }
                 let places: Vec<usize> = slice_places(s, len).collect();
                 // (the end of other slices shows in their repr)
                 let (Some(&first), Some(&last)) = (places.first(), places.last()) else {
@@ -3557,7 +3574,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
 
 /// The functions of SymPy that are generators, of those that are ported as
 /// functions that make a list.
-const GENERATORS: [&str; 40] = [
+static GENERATORS: [&str; 40] = [
     "sympy.combinatorics.generators.alternating",
     "sympy.combinatorics.generators.cyclic",
     "sympy.combinatorics.generators.dihedral",

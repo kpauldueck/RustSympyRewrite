@@ -131,7 +131,7 @@ def lines():
     out.extend(pool.rust())
     table, naturals0, other = function_class_key_funcs()
     out.append("/// `funcs` in `Function.class_key`: `class_key()[1]` by class name.")
-    out.append("pub(crate) const FUNCTION_CLASS_KEY_FUNCS: &[(&str, i32)] = &[")
+    out.append("pub(crate) static FUNCTION_CLASS_KEY_FUNCS: &[(&str, i32)] = &[")
     out.extend(f"    ({rust_str(n)}, {i})," for n, i in table)
     out.append("];")
     out.append("")

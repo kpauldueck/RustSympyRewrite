@@ -1,6 +1,7 @@
 //! `sympy.ntheory`: Python's arguments and answers around the functions of
 //! `rsympy-ntheory`, and the parts of the package that work on SymPy objects.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_ntheory::modular::{self as md, Typed};
@@ -101,7 +102,7 @@ fn listed(mut v: Vec<Int>, generator: Option<Obj>) -> Obj {
     if flag(generator, false) {
         return int_iter(v.into_iter());
     }
-    v.sort();
+    v.in_order();
     int_list(v)
 }
 
@@ -834,7 +835,7 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
             let [n, f] = args.bind(["n", "factors"], 2);
             let mut n = whole(n);
             let mut f = int_items(&required(f));
-            f.sort();
+            f.in_order();
             for p in f.iter().rev() {
                 cache_set(&Obj::Int(n.clone()), &Obj::Int(p.clone()));
                 n = ok(nt::remove(&n, p)).0;
@@ -945,7 +946,7 @@ pub(in crate::parsing) fn visual_factors(mut f: Vec<(Int, i64)>) -> Expr {
     if f.is_empty() {
         return s::one();
     }
-    f.sort();
+    f.in_order();
     let minus = Int::from(-1);
     let mut parts = Vec::new();
     if let Some(i) = f.iter().position(|(p, _)| *p == minus) {
@@ -984,7 +985,7 @@ fn repeated(p: &Int, e: i64) -> impl Iterator<Item = Obj> {
     } else {
         expr(Expr::rational(Int::ONE, p.clone()))
     };
-    std::iter::repeat_n(o, e.unsigned_abs() as usize)
+    rsympy_num::limit::repeated(o, e.unsigned_abs() as usize)
 }
 
 /// Adds `e` to the exponent of `p`.
@@ -1047,7 +1048,7 @@ pub(in crate::parsing) fn factor_product(
         }
     }
     if multiple {
-        f.sort();
+        f.in_order();
         return Obj::list(f.iter().flat_map(|(p, e)| repeated(p, *e)).collect());
     }
     let shown = match visual {
@@ -1086,7 +1087,7 @@ fn factorrat(mut args: Args) -> Obj {
                 Rational::new(Int::ONE, p.clone()).expect("a factor")
             }
         };
-        f.sort_by_key(value);
+        f.in_order_by_key(value);
         return Obj::list(f.iter().flat_map(|(p, e)| repeated(p, *e)).collect());
     }
     if visual.is_some_and(|v| v.truthy()) {
@@ -1361,7 +1362,7 @@ fn smoothness_p(mut args: Args) -> Obj {
             })
             .collect();
         let k = if power { 2 } else { 1 };
-        rows.sort_by(|x, y| (&x.1[k], &x.0).cmp(&(&y.1[k], &y.0)));
+        rows.in_order_by(|x, y| (&x.1[k], &x.0).cmp(&(&y.1[k], &y.0)));
         let rows = rows.into_iter().map(|(f, r)| {
             let r = Obj::tuple(r.into_iter().map(Obj::Int).collect());
             Obj::tuple(vec![Obj::Int(f), r])
@@ -1657,14 +1658,20 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, p, domain] = args.bind(["a", "p", "domain"], 2);
             let (a, p) = (need(a), need(p));
             let roots = ok(with_nt(|c| residue::sqrt_mod_iter(c, &a, &p)));
-            let roots = roots.take(4000).map(ok);
+            let mut roots = roots.map(ok);
             match domain {
-                None => int_list(roots),
-                Some(f) => Obj::list(
-                    roots
-                        .map(|r| dispatch::call(&f, vec![Obj::Int(r)], vec![]))
-                        .collect(),
-                ),
+                None => lazy(Box::new(roots)),
+                Some(f) => {
+                    let first: Vec<Int> = roots.by_ref().take(4000).collect();
+                    let ends = first.len() < 4000;
+                    let all = (first.into_iter().chain(roots))
+                        .map(move |r| dispatch::call(&f, vec![Obj::Int(r)], vec![]));
+                    if ends {
+                        Obj::list(all.collect())
+                    } else {
+                        Obj::Iter(Rc::new(crate::parsing::pyobj::PyIter::new(all)))
+                    }
+                }
             }
         }
         "_sqrt_mod_prime_power" => {

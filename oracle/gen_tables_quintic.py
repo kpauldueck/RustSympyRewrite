@@ -45,7 +45,7 @@ def lines():
         "pub type Term = (i64, [u8; 4]);",
     ]
     for name, coeffs in tables:
-        out += ["", "#[rustfmt::skip]", f"pub const {name}: &[&[Term]] = &["]
+        out += ["", "#[rustfmt::skip]", f"pub static {name}: &[&[Term]] = &["]
         for c in coeffs:
             terms = sp.Poly(c, p, q, r, s).terms()
             out.append("    &[")

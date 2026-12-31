@@ -55,6 +55,7 @@ use rsympy_core::simplify::signsimp;
 use rsympy_core::symbol::{dummy, symbol_with, wild};
 use rsympy_core::traversal::{Keys, preorder_traversal};
 use rsympy_core::{ClassId as C, Tag, add, mul};
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::need_solveset::{self as need, Poly};
@@ -1139,7 +1140,7 @@ pub fn solveset_multi(eqs: &[Expr], syms: &[Expr], domains: &[Expr]) -> Option<E
         return Some(image_set(&lambda(&point, &point), vec![solset]).doit(&hints));
     }
 
-    eqs.sort_by_key(|eq| {
+    eqs.in_order_by_key(|eq| {
         let free = eq.free_symbols();
         syms.iter().filter(|x| free.contains(x)).count()
     });

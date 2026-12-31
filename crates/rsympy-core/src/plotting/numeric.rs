@@ -8,6 +8,7 @@
 //! for newer processors, whose last bit can differ from the C library's. Here
 //! it is always the C library, which numpy uses on every other processor.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_mpf::ctx as mp;
@@ -1489,7 +1490,7 @@ fn lambdified(args: &[Obj]) -> Function {
     let mut order: Vec<usize> = (0..params.len()).collect();
     if let [_, _, ..] = params[..] {
         let sorted = crate::compare::ordered(params.clone());
-        order.sort_by_key(|i| sorted.iter().position(|p| *p == params[*i]));
+        order.in_order_by_key(|i| sorted.iter().position(|p| *p == params[*i]));
     }
     for &i in order.iter().rev() {
         let name = crate::physics::py::str(&Obj::Expr(params[i].clone()));

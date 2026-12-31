@@ -1,6 +1,7 @@
 //! `combinatorics.fp_groups`: finitely presented groups, their subgroups
 //! and presentations.
 
+use rsympy_num::InOrder;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -705,7 +706,7 @@ pub fn simplify_presentation(
 }
 
 fn sort(v: &mut [W]) {
-    v.sort_by(free::cmp);
+    v.in_order_by(free::cmp);
 }
 
 /// `_simplify_relators(rels)`.
@@ -921,7 +922,7 @@ pub fn rewrite(c: &CosetTable, p: &[Vec<Option<W>>], alpha: usize, w: &W) -> W {
 /// `elimination_technique_2(C)`, for the generators and relators in it.
 pub fn elimination_technique_2(gens: &[W], rels: &[W]) -> (Vec<W>, Vec<W>) {
     let (mut gens, mut rels) = (gens.to_vec(), rels.to_vec());
-    rels.sort_by(|a, b| free::cmp(b, a));
+    rels.in_order_by(|a, b| free::cmp(b, a));
     for i in (0..gens.len()).rev() {
         let Some(rel) = rels.get(i).cloned() else {
             raise(ErrorKind::IndexError, "list index out of range");

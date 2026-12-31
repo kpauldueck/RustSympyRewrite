@@ -84,7 +84,7 @@ impl Int {
         match small {
             Some(s) => Int(Repr::Small(s)),
             None => {
-                crate::limit::tick();
+                crate::limit::made(v.as_sign_words().1.len());
                 Int(Repr::Big(v))
             }
         }
@@ -532,7 +532,10 @@ impl Int {
                 x = next;
             }
         }
-        Int::from_ubig(self.to_ubig_abs().nth_root(n as usize))
+        // (deprecated since dashu-int 0.6.5, whose trait 0.6.4 doesn't have)
+        #[allow(deprecated)]
+        let root = self.to_ubig_abs().nth_root(n as usize);
+        Int::from_ubig(root)
     }
 
     /// Python's `float(int)`: round half to even, `None` on overflow

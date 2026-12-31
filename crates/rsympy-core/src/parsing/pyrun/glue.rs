@@ -112,7 +112,7 @@ pub(crate) fn pytest_class(name: &str) -> Option<Obj> {
 }
 
 /// (`slow` and the others only mark a test)
-const PYTEST_SOURCE: &str = "
+static PYTEST_SOURCE: &str = "
 from sympy.testing.pytest import Failed
 
 class ExceptionInfo:
@@ -236,7 +236,7 @@ def tuple_wrapper(method):
     return wrap_tuples
 ";
 
-const MULTIDIMENSIONAL: &str = "
+static MULTIDIMENSIONAL: &str = "
 def apply_on_element(f, args, kwargs, n):
     if isinstance(n, int):
         structure = args[n]
@@ -298,7 +298,7 @@ class vectorize:
         return wrapper
 ";
 
-const DECORATORS: &str = "
+static DECORATORS: &str = "
 class _SympifyWrapper:
     def __init__(self, func, args):
         self.func = func

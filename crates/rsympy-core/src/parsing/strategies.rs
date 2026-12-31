@@ -2,6 +2,7 @@
 //! that combine them. What those return are functions made in SymPy's own
 //! source, [`Closure`]s, which [`call_closure`] runs.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -299,7 +300,7 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some((names, made_name)) = two {
         let [a, b] = args.bind(names, 2).map(required);
         let mut captured = vec![(names[0], a), (names[1], b)];
-        captured.sort_by_key(|(k, _)| *k);
+        captured.in_order_by_key(|(k, _)| *k);
         let made_name = format!("{function}.<locals>.{made_name}");
         return Ok(made(module, &made_name, captured));
     }

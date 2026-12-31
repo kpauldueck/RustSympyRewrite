@@ -13,6 +13,7 @@
 //! A matrix in `exprs` is handled as the tuple of its entries, and is a
 //! matrix of the same class again in the answer.
 
+use rsympy_num::InOrder;
 use rsympy_num::{HashMap, HashSet};
 use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
@@ -205,7 +206,7 @@ pub fn cse_release_variables(
             (-ops, x.clone(), sym.clone())
         })
         .collect();
-    keyed.sort_by_key(|k| k.0);
+    keyed.in_order_by_key(|k| k.0);
 
     let definitions = r
         .iter()
@@ -218,7 +219,7 @@ pub fn cse_release_variables(
             .into_iter()
             .map(|f| (f.to_string(), f))
             .collect();
-        c.sort_by(|a, b| a.0.cmp(&b.0));
+        c.in_order_by(|a, b| a.0.cmp(&b.0));
         for (_, f) in c {
             in_use.remove(&f);
             rv.push((f, None));
@@ -455,7 +456,7 @@ pub fn match_common_args(func_class: C, funcs: &[Expr], opt_subs: &mut OptSubs) 
     // Sort to ensure that whole-function subexpressions come before the
     // items that use them.
     let mut funcs = funcs.to_vec();
-    funcs.sort_by_key(|f| f.args().len());
+    funcs.in_order_by_key(|f| f.args().len());
     let mut arg_tracker = FuncArgTracker::new(&funcs);
     let mut changed = HashSet::default();
 

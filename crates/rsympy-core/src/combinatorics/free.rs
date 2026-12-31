@@ -190,7 +190,9 @@ impl Word {
             not_ported("the letters of a word of this length");
         }
         (self.0.iter())
-            .flat_map(|&(g, e)| std::iter::repeat_n(column(g, e), e.unsigned_abs() as usize))
+            .flat_map(|&(g, e)| {
+                rsympy_num::limit::repeated(column(g, e), e.unsigned_abs() as usize)
+            })
             .collect()
     }
 

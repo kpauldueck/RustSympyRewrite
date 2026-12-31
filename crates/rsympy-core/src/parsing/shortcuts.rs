@@ -28,7 +28,7 @@ enum Role {
 }
 
 /// The functions of one argument that no area makes itself.
-const FUNCTIONS: [&str; 41] = [
+static FUNCTIONS: [&str; 41] = [
     "combinatorial.factorials.factorial",
     "elementary.complexes.Abs",
     "elementary.complexes.arg",

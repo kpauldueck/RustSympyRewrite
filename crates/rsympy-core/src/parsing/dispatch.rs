@@ -424,10 +424,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::PyRange(a, b, c) => {
-            let n = (i128::from(*b) - i128::from(*a)).unsigned_abs() / u128::from(c.unsigned_abs());
-            if super::pyobj::py_range(*a, *b, *c).next().is_some() {
-                eval::room_for(usize::try_from(n).unwrap_or(usize::MAX));
-            }
+            eval::room_for(eval::py_range_len(obj));
             super::pyobj::py_range(*a, *b, *c)
                 .map(|i| Obj::Int(i.into()))
                 .collect()
@@ -480,7 +477,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 }
 
 /// So many items that Python would hardly get to the end either.
-const ENDLESS: usize = 1 << 22;
+const ENDLESS: usize = 2_000_000;
 
 /// `hash(o)`, if it is the same in every process.
 fn fixed_hash(o: &Obj) -> Option<u64> {

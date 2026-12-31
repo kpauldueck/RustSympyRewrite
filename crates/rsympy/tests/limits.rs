@@ -5,8 +5,9 @@
 use std::time::{Duration, Instant};
 
 use rsympy::{
-    Error, ErrorKind, Result, Value, evaluate, parse, parse_latex, run, run_within,
-    set_memory_limit, set_time_limit,
+    Error, ErrorKind, Expr, Parser, Result, Value, equivalent, evaluate, expand, latex, nsimplify,
+    parse, parse_latex, run, run_within, set_memory_limit, set_time_limit, simplify, symbol,
+    to_f64,
 };
 
 const LIMIT: Duration = Duration::from_millis(300);
@@ -50,7 +51,7 @@ fn too_much_memory_is_an_error() {
         "'a'.ljust(10**12)",
         "'a'.zfill(10**12)",
         "'\\t'.expandtabs(10**12)",
-        "'a'.join(['b'*1000]*10**7)",
+        "'a'.join(['b'*10000]*10**5)",
         // SymPy
         "ones(10**5)",
         "diag(*[1]*10**5)",
@@ -110,6 +111,53 @@ fn work_without_end_stops_in_time() {
     assert_eq!(got, Err(Error::TimeLimit));
 }
 
+/// What a student may write down, and what marking it does.
+#[test]
+fn answers_that_explode_when_they_are_marked() {
+    type Step = fn(Expr) -> Result<()>;
+    let steps: [(&str, Step); 7] = [
+        ("equivalent", |e| {
+            let x = symbol("x");
+            equivalent(e, &x * &x + 1).map(|_| ())
+        }),
+        ("simplify", |e| simplify(e).map(|_| ())),
+        ("expand", |e| expand(e).map(|_| ())),
+        ("nsimplify", |e| nsimplify(e).map(|_| ())),
+        ("to_f64", |e| to_f64(e).map(|_| ())),
+        ("latex", |e| latex(e).map(|_| ())),
+        ("text", |e| rsympy::text(e).map(|_| ())),
+    ];
+    for text in [
+        r"\sin(1)^{10^{12}}",
+        r"\cos(x)^{10^{9}}\sin(x)^{10^{9}}",
+        r"9^{9^{9^{9}}}",
+        r"\sin(9^{9^{9^{9}}})",
+        r"|9^{9^{9^{9}}}|",
+        r"\ln(9^{9^{9^{9}}})",
+        r"(\frac{1}{3})^{10^{8}}",
+        r"\log_{2}(3^{10^{8}})",
+        r"(a+b+c+d+e+f+g+h)^{40}",
+        r"\frac{d^{1000000000}}{dx^{1000000000}} \tan(x)",
+    ] {
+        let e = Parser::new().implicit_multiplication().parse_latex(text);
+        let e = e.unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        for (name, step) in steps {
+            let e = e.clone();
+            let (got, took) = run(move || {
+                let start = Instant::now();
+                let got = run_within(LIMIT, move || step(e));
+                Ok((got, start.elapsed()))
+            })
+            .unwrap_or_else(|e| panic!("{name} of {text}: {e:?}"));
+            assert!(
+                !matches!(got, Err(Error::Bug(_))),
+                "{name} of {text}: {got:?}"
+            );
+            assert!(took < LIMIT * 4, "{name} of {text} took {took:?}");
+        }
+    }
+}
+
 #[test]
 fn an_application_can_choose_the_memory() {
     let text = "len('a'*10**7)";
@@ -117,6 +165,8 @@ fn an_application_can_choose_the_memory() {
     set_memory_limit(Some(1 << 20));
     assert!(is_memory_error(&evaluate(text)));
     assert!(is_memory_error(&run(move || evaluate(text))));
+    // (a text that asks for too much is readable)
+    assert!(is_memory_error(&parse("ones(1000)[0, 0]")));
     assert_eq!(parse("1 + 1"), Ok(2.into()));
     set_memory_limit(None);
     assert_eq!(evaluate(text), Ok(Value::from(10_000_000)));

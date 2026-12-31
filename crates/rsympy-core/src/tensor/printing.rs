@@ -11,6 +11,7 @@ use crate::printing::pretty::PrettyPrinter;
 use crate::printing::pretty_symbology::Symbology;
 use crate::printing::stringpict::{FUNC, MUL, Pict, row};
 use crate::py::PyDict;
+use rsympy_num::InOrder;
 
 /// `expr._print()`.
 pub(crate) fn own_str(e: &Expr) -> String {
@@ -119,7 +120,7 @@ pub(crate) fn latex(p: &LatexPrinter, e: &Expr) -> String {
         }
         C::TensAdd => {
             let mut a = parts(e.args());
-            a.sort();
+            a.in_order();
             join_terms(&a)
         }
         C::PartialDerivative => {

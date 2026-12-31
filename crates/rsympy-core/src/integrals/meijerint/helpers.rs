@@ -222,7 +222,7 @@ pub fn mul_args(f: &Expr) -> Vec<Expr> {
             let Some(n) = n.as_i64().filter(|n| *n < 1 << 16) else {
                 not_ported("meijerint._mul_args of a huge power");
             };
-            gs.extend(std::iter::repeat_n(base, n as usize));
+            gs.extend(rsympy_num::limit::repeated(base, n as usize));
         } else {
             gs.push(g);
         }
@@ -282,7 +282,7 @@ fn two_part_partitions(gs: &[Expr]) -> Vec<(Vec<Expr>, Vec<Expr>)> {
         let part = |v: &[usize]| {
             let items = elements.iter().zip(v);
             items
-                .flat_map(|((e, _), k)| std::iter::repeat_n(e.clone(), *k))
+                .flat_map(|((e, _), k)| rsympy_num::limit::repeated(e.clone(), *k))
                 .collect()
         };
         out.push((part(&first), part(&second)));

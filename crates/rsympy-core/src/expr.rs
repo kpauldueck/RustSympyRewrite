@@ -18,6 +18,20 @@ use crate::generated::{CLASSES, ClassId, ClassInfo, Flag, Method, NUM_CLASSES, T
 use crate::parsing::Obj;
 
 /// A SymPy expression (any `Basic`).
+///
+/// # In an application
+///
+/// These look at an expression and are safe: [`args`](Expr::args),
+/// [`arg`](Expr::arg), [`class_name`](Expr::class_name),
+/// [`free_symbols`](Expr::free_symbols), [`has`](Expr::has),
+/// [`preorder`](Expr::preorder), [`name`](Expr::name), `==`, `clone()`.
+///
+/// The other methods are the engine's own. They calculate (`subs`, `diff`,
+/// `expand`, `rewrite`, `is_positive`, ...) in the calling thread, without a
+/// time limit, and panic where SymPy raises an exception. The functions of
+/// the crate `rsympy` with the same names give a `Result` instead:
+/// `rsympy::subs(&e, &x, 3)?`, not `e.subs(...)`. Its `run` makes any code
+/// safe that uses these methods or the operators `+ - * /`.
 #[derive(Clone)]
 pub struct Expr(pub(crate) Arc<Node>);
 
@@ -1088,6 +1102,13 @@ impl From<&Expr> for Expr {
 impl From<i64> for Expr {
     fn from(n: i64) -> Expr {
         Expr::integer(n)
+    }
+}
+
+/// `Float(x)`.
+impl From<f64> for Expr {
+    fn from(x: f64) -> Expr {
+        crate::numbers::float_from_f64(x)
     }
 }
 

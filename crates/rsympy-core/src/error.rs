@@ -790,7 +790,10 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
     panic::catch_unwind(AssertUnwindSafe(f)).map_err(raised)
 }
 
-/// The Python error a panic stands for; any other goes on.
+/// The Python error a panic stands for; any other goes on. (Apart from
+/// [`catch`], of which there is a copy for each call.)
+#[cold]
+#[inline(never)]
 fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
     let payload = match payload.downcast::<SympyError>() {
         Ok(e) => return *e,
@@ -836,19 +839,22 @@ fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
 /// `try: f() except (kinds): ...`: the error if it is of one of these
 /// classes; any other keeps unwinding.
 pub fn catch_any<T>(kinds: &[ErrorKind], f: impl FnOnce() -> T) -> SympyResult<T> {
-    match catch(f) {
-        Err(e) if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) => reraise(e),
-        r => r,
+    catch(f).map_err(|e| of_kinds(e, kinds))
+}
+
+/// The error, if it is of one of these classes.
+#[cold]
+#[inline(never)]
+fn of_kinds(e: SympyError, kinds: &[ErrorKind]) -> SympyError {
+    if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) {
+        reraise(e);
     }
+    e
 }
 
 /// `try: f() except kind: ...`: catches only `kind` (and its subclasses).
 pub fn catch_kind<T>(kind: ErrorKind, f: impl FnOnce() -> T) -> Option<T> {
-    match catch(f) {
-        Ok(v) => Some(v),
-        Err(e) if e.kind.is_subclass_of(kind) => None,
-        Err(e) => reraise(e),
-    }
+    catch(f).map_err(|e| drop(of_kinds(e, &[kind]))).ok()
 }
 
 /// Raised errors are control flow, so they must not print a panic message.

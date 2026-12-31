@@ -1,6 +1,7 @@
 //! Routes of the functions that the modules of `sympy.polys` keep for
 //! themselves, which their docstrings show.
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El, PolyElem, densetools, modulargcd, monomials};
 
@@ -133,7 +134,7 @@ fn collect_factors(factors: &Obj) -> Obj {
         }
     }
     // _sort_factors
-    found.sort_by(|(f, m), (g, n)| (f.len(), m, f).cmp(&(g.len(), n, g)));
+    found.in_order_by(|(f, m), (g, n)| (f.len(), m, f).cmp(&(g.len(), n, g)));
     let factor = |(f, n): (Vec<Int>, i64)| {
         let f = f.into_iter().map(Obj::Int).collect();
         Obj::tuple(vec![Obj::list(f), int(n)])

@@ -164,7 +164,10 @@ const RESOLVENT: &str = "sympy.polys.numberfields.galois_resolvents.Resolvent";
 /// otherwise) that is computed here.
 pub(crate) fn is_native(o: &Obj, name: &str) -> bool {
     matches!(o, Obj::Inst(i) if super::instance::type_path(i) == RESOLVENT)
-        && matches!(name, "eval_for_poly" | "round_roots_to_integers_for_poly")
+        && matches!(
+            name,
+            "eval_for_poly" | "round_roots_to_integers_for_poly" | "approximate_roots_of_poly"
+        )
 }
 
 /// `o.name(...)`, if [`is_native`].
@@ -183,10 +186,14 @@ fn resolvent_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     };
     let f = sympify_expr(&attr("F"));
     let p = Poly::from_expr(&f, &Options::with_gens(&xs));
-    let f: Vec<Vec<usize>> = (p.terms(None).into_iter())
+    let terms = p.terms(None);
+    // (r terms of degree t; their signs are not in the native resolvent)
+    let (count, degree) = (terms.len() as i64, terms[0].0.iter().sum::<i64>());
+    let negative = terms.iter().any(|(_, c)| c.is_negative() != Some(false));
+    let f: Vec<Vec<usize>> = (terms.into_iter())
         .map(|(m, _)| {
             (m.iter().enumerate())
-                .flat_map(|(k, e)| std::iter::repeat_n(k, *e as usize))
+                .flat_map(|(k, e)| rsympy_num::limit::repeated(k, *e as usize))
                 .collect()
         })
         .collect();
@@ -200,6 +207,7 @@ fn resolvent_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             .unwrap_or_else(|| not_ported("a resolvent with these permutations")),
         _ => not_ported("a resolvent with these permutations"),
     };
+    let ms = s.len() as i64;
     let r = gg::Resolvent0::new(f, s);
     fn unsure<T>() -> T {
         not_ported("rounding these roots of a resolvent as SymPy does")
@@ -212,7 +220,22 @@ fn resolvent_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         _ => not_ported("a resolvent for this object"),
     };
     let zz = |a: &El| Obj::Int(a.as_int().clone());
+    if negative && name != "approximate_roots_of_poly" {
+        not_ported("a resolvent of a form with negative coefficients");
+    }
     match name {
+        "approximate_roots_of_poly" => {
+            let [t, target] = args.bind(["T", "target"], 1);
+            let coeffs = match target {
+                None => true,
+                Some(Obj::Str(s)) => &*s == "coeffs",
+                Some(_) => not_ported("this target"),
+            };
+            let (p, roots) = gg::approximate_roots_mpmath(&poly(t), count, ms, degree, coeffs);
+            let k = rsympy_poly::Dom::CC(p);
+            let item = |z: rsympy_mpf::Mpc| super::polyobj::elem(&k, El::Cplx(Box::new(z)));
+            Obj::list(roots.into_iter().map(item).collect())
+        }
         "eval_for_poly" => {
             let [t, find] = args.bind(["T", "find_integer_root"], 1);
             let find = find.is_some_and(|f| f.truthy());

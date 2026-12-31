@@ -960,7 +960,7 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
     if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {
-            out.extend(std::iter::repeat_n(Obj::Int(p), e as usize));
+            out.extend(rsympy_num::limit::repeated(Obj::Int(p), e as usize));
         }
         return Obj::list(out);
     }

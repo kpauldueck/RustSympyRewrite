@@ -13,6 +13,7 @@
 //! [`INF`] standing for `inf`.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 
 use rsympy_mpf::{self as mlib, FINF, FNAN, FNINF, FONE, FZERO, Mpf, ROUND_FAST, Rnd};
 use rsympy_num::Int;
@@ -1438,7 +1439,7 @@ fn size_at(e: &Expr, prec: i64, options: &Options) -> Option<f64> {
         C::Add => {
             let sizes = e.args().iter().map(|f| size_at(f, prec, options));
             let mut sizes: Vec<f64> = sizes.collect::<Option<_>>()?;
-            sizes.sort_by(f64::total_cmp);
+            sizes.in_order_by(f64::total_cmp);
             let [.., second, first] = sizes.as_slice() else {
                 return None;
             };

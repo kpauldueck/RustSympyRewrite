@@ -39,7 +39,7 @@ struct Group {
     attribute: fn(&Expr, &str) -> Option<Obj>,
 }
 
-const GROUPS: &[Group] = &[
+static GROUPS: &[Group] = &[
     // (first: a transform's own `doit` has more to return than an expression)
     Group {
         functions: transforms::call_function,

@@ -4,6 +4,7 @@
 //! strings, which it joins; [`Text`] is either.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 
 use rsympy_num::Int;
 
@@ -396,7 +397,7 @@ fn rails_of(len: usize, rails: &Int) -> Vec<usize> {
 fn rail_order(len: usize, rails: &Int) -> Vec<usize> {
     let rail = rails_of(len, rails);
     let mut idx: Vec<usize> = (0..len).collect();
-    idx.sort_by_key(|i| rail[*i]);
+    idx.in_order_by_key(|i| rail[*i]);
     idx
 }
 

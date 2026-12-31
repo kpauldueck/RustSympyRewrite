@@ -2,6 +2,7 @@
 //! them, their attributes and methods, and the text in which the recorder
 //! of SymPy's tests (`oracle/suite/codec.py`) writes them.
 
+use rsympy_num::InOrder;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -365,7 +366,7 @@ fn attr_text(a: &Attr) -> String {
         Attr::List(v) => format!("[{}]", texts(v).join(", ")),
         Attr::Set(v) => {
             let mut v = texts(v);
-            v.sort();
+            v.in_order();
             format!("Set_([{}])", v.join(", "))
         }
         Attr::Coeffs(c) => dict_text(c.iter().map(|(k, v)| (k.to_string(), testing::encode(v)))),

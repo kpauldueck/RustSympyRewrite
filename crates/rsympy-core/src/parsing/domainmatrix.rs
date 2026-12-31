@@ -1,6 +1,7 @@
 //! `sympy.polys.matrices` for the evaluator: the classes `DomainMatrix`,
 //! `DDM`, `SDM` and `DomainScalar`, and the functions of the package.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -2331,7 +2332,7 @@ fn collect_factors(o: &Obj) -> Obj {
             None => found.push((f, n)),
         }
     }
-    found.sort_by(|(f, m), (g, n)| (f.len(), m, f).cmp(&(g.len(), n, g)));
+    found.in_order_by(|(f, m), (g, n)| (f.len(), m, f).cmp(&(g.len(), n, g)));
     let of = |(f, n): (Vec<Int>, Int)| {
         let f = Obj::list(f.into_iter().map(Obj::Int).collect());
         Obj::tuple(vec![f, Obj::Int(n)])

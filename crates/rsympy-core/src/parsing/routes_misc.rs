@@ -43,7 +43,9 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
         "normal" | "collect" | "invert" => e.is_a(Tag::Expr),
         "from_real" => e.is_a(Tag::Set),
-        "__iter__" => e.is_cls(C::PowerSet),
+        "__iter__" => {
+            e.is_cls(C::PowerSet) || e.is_a(Tag::Set) && super::routes_sets::gives_items(e)
+        }
         _ => false,
     }
 }
@@ -85,7 +87,14 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "__iter__" => {
             args.bind::<0>([], 0);
-            Obj::list(dispatch::iterate_some(&expr(e.clone()), 1 << 10).0)
+            match dispatch::iterate_some(&expr(e.clone()), 1 << 10) {
+                (items, true) => Obj::list(items),
+                // (or without an end)
+                _ if e.is_a(Tag::Set) => Obj::Iter(std::rc::Rc::new(super::pyobj::PyIter::new(
+                    super::routes_sets::iterate(e),
+                ))),
+                _ => not_ported(format!("iterating over a long {}", e.class_name())),
+            }
         }
         _ => return Err(args),
     })

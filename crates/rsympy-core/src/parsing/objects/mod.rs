@@ -201,7 +201,7 @@ const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedE
 pub(super) const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
-const STATEFUL: &[&str] = &[
+static STATEFUL: &[&str] = &[
     super::utilities::PART,
     super::utilities::TRAVERSER,
     "collections.defaultdict",

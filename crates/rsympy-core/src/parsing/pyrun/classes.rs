@@ -6,6 +6,7 @@
 //! defines, and what a SymPy base class would have to do is
 //! `NotPortedYet`.
 
+use rsympy_num::InOrder;
 use std::cell::{Cell, OnceCell, RefCell, RefMut};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
@@ -1828,7 +1829,7 @@ fn check_abstract(c: &Rc<PyClass>) {
         }
     }
     if !missing.is_empty() {
-        missing.sort();
+        missing.in_order();
         type_error(format!(
             "Can't instantiate abstract class {} without an implementation for abstract method{} {}",
             c.name,

@@ -536,9 +536,12 @@ fn match_last_power(e: &Expr) -> Option<Expr> {
 /// `str(i)` for a Python int: CPython 3.13 refuses to convert an int of
 /// more than `sys.get_int_max_str_digits()` (default 4300) decimal digits.
 pub(crate) fn py_int_str(i: &Int) -> String {
-    let s = i.to_string();
+    // (a number of 2**20 bits has more digits by far, so it is not written
+    // out first)
+    let long = i.bit_length() > 1 << 20;
+    let s = if long { String::new() } else { i.to_string() };
     let digits = s.len() - usize::from(s.starts_with('-'));
-    if digits > 4300 {
+    if long || digits > 4300 {
         raise(
             ErrorKind::ValueError,
             "Exceeds the limit (4300 digits) for integer string conversion; use \

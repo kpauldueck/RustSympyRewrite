@@ -22,7 +22,7 @@ const TICKS: u32 = 64;
 
 /// More bits than this are not worked out under a deadline: a single product
 /// of such numbers cannot be stopped.
-const MOST_BITS: u64 = 1 << 28;
+const MOST_BITS: u64 = 1 << 26;
 
 /// The most bytes for one block of memory: with a deadline, what is filled in
 /// less than a second, and without one what a large computer has.
@@ -106,6 +106,24 @@ pub fn room(bytes: usize) {
 /// The same for a list of `n` things.
 pub fn room_of<T>(n: usize) {
     before_items(n, size_of::<T>(), String::new);
+}
+
+/// `itertools.repeat(x, n)`, with room for all of them.
+pub fn repeated<T: Clone>(x: T, n: usize) -> std::iter::RepeatN<T> {
+    room_of::<T>(n);
+    std::iter::repeat_n(x, n)
+}
+
+/// After a number of so many words was worked out. (A few products of
+/// enormous numbers take longer than all the ticks between two looks.)
+#[inline]
+pub(crate) fn made(words: usize) {
+    if words < 1 << 10 {
+        tick();
+    } else {
+        before_bits(64 * words as u64);
+        check();
+    }
 }
 
 /// Before a number of so many bits is worked out in one go.

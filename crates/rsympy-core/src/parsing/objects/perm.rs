@@ -2,6 +2,7 @@
 //! `AppliedPermutation`.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 
 use rsympy_num::Int;
@@ -323,7 +324,7 @@ pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
     } else {
         let args: Vec<Int> = args.iter().map(to_int).collect();
         let mut sorted = args.clone();
-        sorted.sort();
+        sorted.in_order();
         if sorted.windows(2).any(|w| w[0] == w[1]) {
             value_error("there were repeated elements.");
         }
