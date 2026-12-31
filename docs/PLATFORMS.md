@@ -45,10 +45,10 @@ repeat it, except for the first line):
 |---|---|
 | Linux, x86-64 | the one that all of `./ci.sh` checks |
 | Linux, x86, 32 bits (`i686-unknown-linux-musl`) | run: SymPy's test suite and 1,167 random problems, one of which took too long |
-| Windows, x86-64 (`x86_64-pc-windows-gnu`) | run in Wine: 963 random problems, `homework.rs` |
+| Windows, x86-64 (`x86_64-pc-windows-gnu`) | run in Wine: 787 random problems, `homework.rs` |
 | Linux, ARM, 64 bits (`aarch64-unknown-linux-musl`) | run in QEMU: 326 random problems, `homework.rs` |
-| Browsers (`wasm32-unknown-unknown`) | run in Chromium 159: `examples/browser`; in Node.js 24 the same program with 1,018 random problems, 6 of which took too long |
-| WebAssembly outside browsers (`wasm32-wasip1`) | run in the engines of Chrome (V8 13.6: 963 random problems) and of Safari (JavaScriptCore in Bun 1.4: 370), `homework.rs` |
+| Browsers (`wasm32-unknown-unknown`) | run in Chromium 159: `examples/browser`; the same program in Node.js 24 (Chrome's engine) with 1,018 random problems, 6 of which took too long, and in Bun 1.4 (Safari's engine) with 259 |
+| WebAssembly outside browsers (`wasm32-wasip1`) | run in Node.js 24 and Bun 1.4 on an earlier version of the same day |
 | macOS, ARM (`aarch64-apple-darwin`) | only compiled (`cargo check`): nobody had a Mac |
 
 Not tried: Android and iOS, Firefox, `x86_64-pc-windows-msvc`, and machines
@@ -78,12 +78,13 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
   `-Zbuild-std` is not a stable option of Cargo. A nightly Rust takes it, and
   with `RUSTC_BOOTSTRAP=1` so does the stable one, though nobody promises that.
   This ends when Rust ships that library with unwinding, or makes `build-std`
-  stable; the [page of the target][wasm] says that neither is planned soon.
+  stable; the [page of the target][wasm] knows of no concrete plans for the
+  first.
   With nothing but stable options it goes through Emscripten
   (`wasm32-unknown-emscripten`, which unwinds as it comes): `homework.rs` and
-  240 problems had the same answers there, size and speed are the same too. But
-  Emscripten must be the version that Rust's own library was built with (6.0.2
-  for Rust 1.97), and calls from JavaScript have to be written by hand.
+  20 problems had the same answers there, size and speed are about the same. But
+  Emscripten should be the version that Rust's own library was built with (6.0.2
+  worked for Rust 1.97), and calls from JavaScript have to be written by hand.
 
 [wasm]: https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-unknown-unknown.html
 
