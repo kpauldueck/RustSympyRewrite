@@ -544,7 +544,8 @@ fn definition(source: &'static str, name: &str) -> Option<&'static str> {
             .is_some_and(|r| r.starts_with(['(', ':']))
     })?;
     let end = starts().find(|i| *i > start).unwrap_or(source.len());
-    Some(&source[start..end])
+    // (with the end of the line before it)
+    Some(&source[start - 1..end])
 }
 
 /// The module, the source that defines it there, and the name.

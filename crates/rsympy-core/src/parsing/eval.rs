@@ -3278,6 +3278,15 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
     }
     match (e.target, pos.as_slice()) {
         ("sympy.core.numbers.Integer", [Obj::Int(i)]) => Ok(Obj::Expr(Expr::integer(i.clone()))),
+        // (no area knows better, and one argument is what they take)
+        (
+            "sympy.ntheory.primetest.isprime"
+            | "sympy.ntheory.generate.nextprime"
+            | "sympy.ntheory.generate.prevprime"
+            | "sympy.ntheory.factor_.factorint"
+            | "sympy.ntheory.factor_.divisors",
+            [Obj::Int(_)],
+        ) => routes::call_function(e.target, args(pos)).map_err(|args| args.pos),
         ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
             Ok(pow_mod(b, x, m))
         }

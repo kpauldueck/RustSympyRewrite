@@ -541,10 +541,10 @@ impl Code {
     fn small(&self, x: &X) -> Option<i64> {
         match x {
             X::Const(o) => small(o),
-            X::Name(v) => match self.0.names.borrow().list.get(v.own.get() as usize) {
-                Some((n, o)) if std::ptr::eq(*n, v.id) => small(o),
-                _ => None,
-            },
+            X::Name(v) => {
+                let i = self.0.place(v.id, &v.own)?;
+                small(&self.0.names.borrow().list[i].1)
+            }
             X::Binary(op, simple, sides) if simple.get() => {
                 let v = self.small_binary(*op, sides);
                 // (these are other things, so it is not tried again)
@@ -844,15 +844,16 @@ impl Code {
     /// is something else.
     #[inline]
     fn change_small(&self, v: &Var, op: Kind, b: i64) -> bool {
-        match (self.0.names.borrow_mut().list).get_mut(v.own.get() as usize) {
-            Some((n, o))
-                if std::ptr::eq(*n, v.id)
-                    && let Some(r) = small(o).and_then(|a| whole(op, a, b)) =>
-            {
+        let Some(i) = self.0.place(v.id, &v.own) else {
+            return false;
+        };
+        let o = &mut self.0.names.borrow_mut().list[i].1;
+        match small(o).and_then(|a| whole(op, a, b)) {
+            Some(r) => {
                 *o = Obj::Int(Int::from(r));
                 true
             }
-            _ => false,
+            None => false,
         }
     }
 
