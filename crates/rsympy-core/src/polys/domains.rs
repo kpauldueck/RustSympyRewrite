@@ -420,6 +420,18 @@ pub fn to_sympy(k: &Dom, a: &El) -> Expr {
 
 /// `PolyElement.as_expr(*symbols)`.
 pub fn poly_as_expr(p: &PolyElem, symbols: Option<&[Expr]>) -> Expr {
+    if symbols.is_none() && p.ring.symbols.len() > 8 {
+        // hundreds of generators, of which few are in use
+        let used: Vec<usize> = (0..p.ring.symbols.len())
+            .filter(|i| p.d.iter().any(|(m, _)| m[*i] != 0))
+            .collect();
+        let symbols: Vec<_> = used.iter().map(|i| p.ring.symbols[*i].clone()).collect();
+        let terms = p.d.iter().map(|(m, c)| {
+            let m = used.iter().map(|i| m[*i]).collect();
+            (m, to_sympy(&p.ring.domain, c))
+        });
+        return expr_from_dict(terms, &unwrap_all(&symbols));
+    }
     let own;
     let symbols = match symbols {
         Some(v) => v,

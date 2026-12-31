@@ -4,6 +4,12 @@ The rule comes first: **an answer may not change**, not even the order of its
 terms or the number of a `Dummy`. Everything here is a faster way to the same
 object, and gives up (`None`) where it cannot be sure.
 
+One shortcut is sure only up to a bound. `integrals/heurisch/modular.rs` says
+that a linear system has no solution when two independent primes of 59 bits
+both say so. That is wrong about once in 2^100 systems, less often than the
+computer itself; then an integral that SymPy finds by `heurisch` would be
+looked for by the methods that follow. Any doubt leads to the exact way.
+
 ## How to measure
 
 | Command | What |
