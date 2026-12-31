@@ -3187,6 +3187,9 @@ const SYMBOL_NOT_STR: &[(&str, usize, &str)] = &[
     ("sympy.solvers.bivariate._linab", 1, "symbol"),
     ("sympy.solvers.bivariate._filtered_gens", 1, "symbol"),
     ("sympy.solvers.inequalities._solve_inequality", 1, "s"),
+    ("sympy.solvers.solveset._solve_logarithm", 2, "symbol"),
+    ("sympy.concrete.delta._extract_delta", 1, "index"),
+    ("sympy.integrals.meijerint._find_splitting_points", 1, "x"),
 ];
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
@@ -3203,7 +3206,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     }
     if matches!(
         e.target,
-        "sympy.solvers.solveset.linsolve" | "sympy.solvers.solveset.linear_coeffs"
+        "sympy.solvers.solveset.linsolve"
+            | "sympy.solvers.solveset.linear_coeffs"
+            | "sympy.simplify.radsimp.rcollect"
+            | "sympy.solvers.solvers.denoms"
     ) && pos.iter().skip(1).any(|o| matches!(o, Obj::Str(_)))
     {
         crate::error::not_ported(format!("{} with a str for a symbol", e.target));

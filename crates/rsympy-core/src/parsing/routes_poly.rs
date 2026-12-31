@@ -647,6 +647,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "replace" => {
             if args.pos.len() == 2 && args.kw.is_empty() {
+                // (a str is not in f.gens: SymPy returns f)
+                if matches!(args.pos[0], Obj::Str(_)) {
+                    return Obj::Expr(e.clone());
+                }
                 let v = exprs(&args.pos);
                 return node(p.replace(&v[0], &v[1]));
             }
