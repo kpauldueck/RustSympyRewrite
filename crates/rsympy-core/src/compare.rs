@@ -1499,24 +1499,6 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
     }
 }
 
-/// A hash of what [`key_eq`] looks at in the strings of a key; numbers of
-/// different types can be equal, so they do not count.
-pub(crate) fn key_hash(k: &SortKey) -> u64 {
-    fn add(k: &SortKey, h: &mut FxHasher) {
-        match k {
-            SortKey::Tuple(v) => {
-                v.len().hash(h);
-                v.iter().for_each(|k| add(k, h));
-            }
-            SortKey::Str(s) => s.hash(h),
-            _ => {}
-        }
-    }
-    let mut h = FxHasher::default();
-    add(k, &mut h);
-    h.finish()
-}
-
 /// Python's `a < b` on sort keys (`TypeError` on mismatched types).
 pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
     key_unequal_lt(a, b).unwrap_or(false)
@@ -2097,7 +2079,7 @@ const COMPARED: usize = 8;
 
 /// [`group_and_sort`] by sort keys, which finds the group of an item by a
 /// hash of its key, like the dict.
-fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+pub(crate) fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     let hash = |k: &SortKey, mut items: usize| {
         let mut h = FxHasher::default();
         hash_key(k, &mut h, &mut items);

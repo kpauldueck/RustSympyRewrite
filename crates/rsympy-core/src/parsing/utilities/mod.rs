@@ -17,7 +17,7 @@ pub mod textwrap;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rsympy_num::{HashMap, Int};
+use rsympy_num::Int;
 
 use crate::compare::{self, SortKey};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -306,22 +306,15 @@ fn nodes(o: &Obj) -> f64 {
 fn grouped<K>(
     seq: Vec<Obj>,
     f: impl Fn(&Obj) -> K,
-    // equal for equal keys
-    hash: impl Fn(&K) -> u64,
     eq: impl Fn(&K, &K) -> bool,
     lt: impl Fn(&K, &K) -> bool,
 ) -> Vec<Vec<Obj>> {
     let mut groups: Vec<(K, Vec<Obj>)> = Vec::new();
-    let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
-        let places = places.entry(hash(&k)).or_default();
-        match places.iter().find(|i| eq(&groups[**i].0, &k)) {
-            Some(i) => groups[*i].1.push(a),
-            None => {
-                places.push(groups.len());
-                groups.push((k, vec![a]));
-            }
+        match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
+            Some((_, v)) => v.push(a),
+            None => groups.push((k, vec![a])),
         }
     }
     compare::py_sort_by(&mut groups, |a, b| lt(&a.0, &b.0));
@@ -334,15 +327,9 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
         return seq;
     }
     let mut out = Vec::new();
-    for group in grouped(seq, nodes, |n| n.to_bits(), |a, b| a == b, |a, b| a < b) {
+    for group in grouped(seq, nodes, |a, b| a == b, |a, b| a < b) {
         if group.len() > 1 {
-            let groups = grouped(
-                group,
-                default_sort_key,
-                compare::key_hash,
-                compare::key_eq,
-                compare::key_lt,
-            );
+            let groups = compare::group_by_sort_key(group, default_sort_key);
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);
