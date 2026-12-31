@@ -249,3 +249,25 @@ fn an_answer_is_whole_or_an_error() {
     ];
     assert_eq!(text.lines().collect::<Vec<_>>(), lines);
 }
+
+#[test]
+fn what_sympy_never_ends_is_not_cut_short() {
+    rsympy::raw::install();
+    let mut session = Session::default();
+    for statement in [
+        "from sympy import *",
+        "from sympy.physics.quantum.gate import random_circuit",
+        "from sympy.tensor.array.expressions import convert_matrix_to_array",
+        "M = MatrixSymbol('M', 2, 2)",
+    ] {
+        assert!(session.run(statement).is_ok(), "{statement}");
+    }
+    for n in ["2**40", "2**64"] {
+        for call in ["random_circuit(N, 2)", "convert_matrix_to_array(M**(N))"] {
+            let got = session.run(&call.replace('N', n));
+            assert!(got.is_err(), "{call} with {n}: {got:?}");
+        }
+    }
+    // (an empty circuit is the number 1)
+    assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
+}
