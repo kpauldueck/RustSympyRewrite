@@ -36,7 +36,8 @@ A program outside the workspace, written with the functions as they were:
 **Errors.** One type. Its variants are what a caller does something different
 about: `Unreadable` and `NotAllowed` (tell who wrote the text), `Raised`
 (SymPy's exception, with its kind), `TimeLimit`, `NotPorted`, `OtherKind` (the
-answer is a list where an expression is expected) and `Bug`.
+answer is a list where an expression is expected) and `Bug`. A text that holds
+no single expression (`1, 2`) is `Unreadable`.
 
 **Where calculations run.** Each calling thread gets one helper thread with a
 large stack, started by its first call and ended with it. Rust cannot enlarge
@@ -125,8 +126,9 @@ it with the API alone and compares with SymPy's answers.
 - Policy of an application: which form of an answer counts, how decimals are
   rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more.
 - Objects that are neither expressions nor Python's own (rings, domains,
-  iterators, objects of Python classes): `Value::Other` only shows them. Do the whole
-  calculation in one `evaluate`.
+  iterators, frames of `physics.vector`, objects of Python classes):
+  `Value::Other` only shows them. Do the whole calculation in one `evaluate`,
+  which knows what `from sympy import *` gives.
 
 ## What it costs
 
