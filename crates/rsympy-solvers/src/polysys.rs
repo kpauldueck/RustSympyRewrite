@@ -27,7 +27,7 @@ fn sort_solutions(solutions: Vec<Solution>) -> Vec<Solution> {
         .map(|t| {
             // ((10, 0, 'tuple'), (len(args), args), S.One.sort_key(), S.One):
             // all but the args is the same for each
-            let args = t.iter().map(|e| default_sort_key(e, None)).collect();
+            let args: Vec<_> = t.iter().map(|e| default_sort_key(e, None)).collect();
             let key = SortKey::tuple(vec![
                 SortKey::Int(t.len() as i64),
                 SortKey::tuple(args),

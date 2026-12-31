@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use rsympy_poly::densearith::{dup_mul, dup_mul_ground, dup_quo_ground};
 use rsympy_poly::densetools::{dmp_clear_denoms, dup_content, dup_primitive, dup_transform};
 use rsympy_poly::factortools::{dup_factor_list, sort_factors};
-use rsympy_poly::{Dom, El};
+use rsympy_poly::{Dom, El, matrices as kernels};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::polys::domains::truthy;
@@ -1025,9 +1025,25 @@ impl DomainMatrix {
     // ----- characteristic polynomial -----
 
     pub fn charpoly(&self) -> Vec<El> {
+        self.product_of_blocks(Self::charpoly_base)
+    }
+
+    /// `charpoly()`, where the terms of an element that is a polynomial may
+    /// be in another order.
+    pub fn charpoly_in_any_order(&self) -> Vec<El> {
+        self.product_of_blocks(|block| {
+            let quick = || kernels::charpoly_of_polynomials(&block.to_ddm().rows, block.domain());
+            match block.domain() {
+                Dom::Poly(_) => quick().unwrap_or_else(|| block.charpoly_base()),
+                _ => block.charpoly_base(),
+            }
+        })
+    }
+
+    fn product_of_blocks(&self, base: impl Fn(&Self) -> Vec<El>) -> Vec<El> {
         let k = self.domain();
         let mut cp = vec![k.one()];
-        for (f, n) in self.charpoly_factor_blocks() {
+        for (f, n) in self.factor_blocks(base) {
             for _ in 0..n {
                 cp = dup_mul(&cp, &f, k);
             }
@@ -1049,8 +1065,12 @@ impl DomainMatrix {
     /// `charpoly_factor_blocks()`: a factor for each strongly connected
     /// component.
     pub fn charpoly_factor_blocks(&self) -> Factors {
+        self.factor_blocks(Self::charpoly_base)
+    }
+
+    fn factor_blocks(&self, base: impl Fn(&Self) -> Vec<El>) -> Factors {
         self.square("not square");
-        let block = |v: Vec<usize>| (self.extract_places(&v, &v).charpoly_base(), 1);
+        let block = |v: Vec<usize>| (base(&self.extract_places(&v, &v)), 1);
         collect_factors(self.scc().into_iter().map(block).collect(), self.domain())
     }
 

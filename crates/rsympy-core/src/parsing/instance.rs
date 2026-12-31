@@ -41,6 +41,7 @@ use super::eval::type_name;
 use super::generated_objects::OBJECT_CLASSES;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::{Obj, PySet};
+use super::pyrun::code::id;
 use super::pyrun::{self, Origin, PyClass, PyObj};
 
 /// A row of the table of classes.
@@ -183,7 +184,8 @@ pub struct Instance {
     /// What a subclass of `tuple`, `list`, `dict`, `str`, ... holds as one,
     /// and the `args` (a tuple) of a `Basic`; else `None`.
     base: RefCell<Obj>,
-    attributes: RefCell<Vec<(String, Obj)>>,
+    /// (the names are from [`pyrun::code::id`])
+    attributes: RefCell<Vec<(&'static str, Obj)>>,
     /// Written as `path.Class(*args)`: the args say all.
     plain: bool,
     /// What a port computed from the object, for its next use.
@@ -225,17 +227,14 @@ impl Instance {
     }
 
     fn with(class: ObjClass, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
-        let attributes = attributes
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect();
+        let attributes = attributes.into_iter().map(|(k, v)| (id(k), v)).collect();
         Instance::raw(class, base, attributes, false)
     }
 
     fn raw(
         class: ObjClass,
         base: Obj,
-        attributes: Vec<(String, Obj)>,
+        attributes: Vec<(&'static str, Obj)>,
         plain: bool,
     ) -> Rc<Instance> {
         let inst = Rc::new(Instance {
@@ -310,8 +309,21 @@ impl Instance {
         let attributes = self.attributes.borrow();
         attributes
             .iter()
-            .find(|(k, _)| k == name)
+            .find(|(k, _)| *k == name)
             .map(|(_, v)| v.clone())
+    }
+
+    /// [`Self::find`] of an attribute that was at this place the last time.
+    pub(super) fn find_near(&self, name: &str, place: &Cell<usize>) -> Option<Obj> {
+        let attributes = self.attributes.borrow();
+        if let Some((k, v)) = attributes.get(place.get())
+            && *k == name
+        {
+            return Some(v.clone());
+        }
+        let at = attributes.iter().position(|(k, _)| *k == name)?;
+        place.set(at);
+        Some(attributes[at].1.clone())
     }
 
     /// `self.name` for an attribute the object itself holds; an
@@ -328,9 +340,9 @@ impl Instance {
     /// `self.name = value`, not through a property.
     pub fn set(&self, name: &str, value: Obj) {
         let mut attributes = self.attributes.borrow_mut();
-        match attributes.iter_mut().find(|(k, _)| k == name) {
+        match attributes.iter_mut().find(|(k, _)| *k == name) {
             Some(slot) => slot.1 = value,
-            None => attributes.push((name.to_string(), value)),
+            None => attributes.push((id(name), value)),
         }
     }
 
@@ -342,7 +354,7 @@ impl Instance {
     /// `del self.name`.
     pub fn delete(&self, name: &str) {
         let mut attributes = self.attributes.borrow_mut();
-        match attributes.iter().position(|(k, _)| k == name) {
+        match attributes.iter().position(|(k, _)| *k == name) {
             Some(i) => drop(attributes.remove(i)),
             None => {
                 drop(attributes);
@@ -353,7 +365,9 @@ impl Instance {
 
     /// `list(self.__dict__.items())`.
     pub fn attributes(&self) -> Vec<(String, Obj)> {
-        self.attributes.borrow().clone()
+        let attributes = self.attributes.borrow();
+        let named = attributes.iter().map(|(k, v)| (k.to_string(), v.clone()));
+        named.collect()
     }
 
     /// `f()`, once for each object. (Only for what no change of the object
@@ -975,7 +989,7 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push_str(&super::pyrepr::str_repr(k));
         out.push_str(": ");
         match v {
-            Obj::Int(c) if frame && k == "index" => out.push_str(&format!("Count_({c})")),
+            Obj::Int(c) if frame && *k == "index" => out.push_str(&format!("Count_({c})")),
             v => write(out, v),
         }
     });

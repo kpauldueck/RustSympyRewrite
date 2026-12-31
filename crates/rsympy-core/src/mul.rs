@@ -82,6 +82,19 @@ fn make_args(e: &Expr) -> Vec<Expr> {
 /// `_gather(c_powers)` in `Mul.flatten`: gather exponents of common bases,
 /// `x**(2*y) * x**(3*y) -> x**(5*y)`, matching terms by `as_coeff_Mul`.
 fn gather(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
+    // (nothing to add up if the bases differ, as nearly always)
+    let same = |b: &Expr, c: &Expr| b.hash_value() == c.hash_value() && b == c;
+    let base = |i: usize| &c_powers[i].0;
+    if c_powers.len() <= 8 && (1..c_powers.len()).all(|i| (0..i).all(|j| !same(base(i), base(j)))) {
+        let power = |(b, e): (Expr, Expr)| {
+            if e.is_Rational() {
+                return (b, e);
+            }
+            let (c, t) = e.as_coeff_Mul(false);
+            (b, ops::mul(&c, &t))
+        };
+        return c_powers.into_iter().map(power).collect();
+    }
     let mut common_b: PyDict<Expr, PyDict<Expr, Vec<Expr>>> = PyDict::new();
     for (b, e) in c_powers {
         let (c, t) = e.as_coeff_Mul(false);
@@ -762,8 +775,25 @@ pub fn keep_coeff(coeff: &Expr, factors: &Expr, clear: bool, sign: bool) -> Expr
     }
 }
 
+/// Whether the sign of a Mul sits in a rational first arg, and nowhere else.
+fn plain_coefficient(e: &Expr) -> bool {
+    // (-zoo is zoo)
+    matches!(e.args(), [c, x, ..]
+        if c.is_Rational() && !x.is_Number() && !x.is_cls(C::ComplexInfinity))
+}
+
 /// `Mul.__neg__`.
 pub fn neg(a: &Expr) -> Expr {
+    if plain_coefficient(a) {
+        // (the coefficient changes, or goes if it was -1)
+        let c = ops::neg(a.arg(0));
+        let mut args = Vec::with_capacity(a.args().len());
+        if !c.is_cls(C::One) {
+            args.push(c);
+        }
+        args.extend_from_slice(&a.args()[1..]);
+        return from_args(args, Some(a.is_commutative()));
+    }
     let (mut c, mut args) = as_coeff_mul(a, true);
     if !args[0].is_cls(C::ComplexInfinity) {
         c = ops::neg(&c);
@@ -1359,11 +1389,12 @@ pub fn as_two_terms(e: &Expr) -> (Expr, Expr) {
 
 /// `Mul.could_extract_minus_sign()`.
 pub fn could_extract_minus_sign(e: &Expr) -> bool {
-    if *e == ops::neg(e) {
-        return false; // e.g. zoo*x == -zoo*x
-    }
     let c = e.arg(0);
-    c.is_Number() && c.is_extended_negative() == Some(true)
+    if !c.is_Number() || c.is_extended_negative() != Some(true) {
+        return false;
+    }
+    // e.g. zoo*x == -zoo*x
+    plain_coefficient(e) || *e != ops::neg(e)
 }
 
 /// `type(e)._prop_handler[fact](e)` for a Mul.

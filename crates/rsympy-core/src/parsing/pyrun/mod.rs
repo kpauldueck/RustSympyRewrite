@@ -13,6 +13,7 @@
 
 pub(crate) mod class_nodes;
 pub mod classes;
+pub(in crate::parsing) mod code;
 pub(crate) mod derived;
 pub(super) mod format;
 mod generators;
@@ -599,8 +600,13 @@ pub struct Function {
     body: Body,
     /// Where it was defined.
     outer: Rc<Scope>,
-    locals: Rc<Vec<Rc<str>>>,
+    locals: Rc<Vec<&'static str>>,
     generator: bool,
+    /// Whether it has only positional parameters, which its locals begin
+    /// with.
+    simple: bool,
+    /// Whether it is of a module that is a [`Scope::library`].
+    library: bool,
     /// The default values: of the last positional parameters, and of
     /// keyword-only ones by name.
     pub defaults: RefCell<Vec<Obj>>,
@@ -617,6 +623,8 @@ pub struct Function {
     /// Of a generator: whether a statement of the body has a `yield`, by its
     /// address.
     yielding: RefCell<rsympy_num::HashMap<usize, bool>>,
+    /// Its statements, if they are simple enough.
+    steps: OnceCell<Option<code::Simple>>,
 }
 
 impl Function {
@@ -864,9 +872,10 @@ enum ScopeKind {
 /// Names and their values, in the order in which they were first set.
 #[derive(Default)]
 struct Variables {
-    list: Vec<(Rc<str>, Obj)>,
-    /// Where they are, once there are many.
-    index: OnceCell<crate::expr::NameMap<String, usize>>,
+    /// (the names are from [`code::id`], so one text has one address)
+    list: Vec<(&'static str, Obj)>,
+    /// Where they are, by address, once there are many.
+    index: OnceCell<rsympy_num::HashMap<usize, usize>>,
 }
 
 impl Variables {
@@ -880,17 +889,25 @@ impl Variables {
                 n.len() == name.len() && n.as_bytes().first() == first && **n == *name
             });
         }
+        self.place(code::id(name))
+    }
+
+    /// [`Self::position`] of a name from [`code::id`].
+    fn place(&self, id: &'static str) -> Option<usize> {
+        if self.list.len() < Self::MANY {
+            return self.list.iter().position(|(n, _)| std::ptr::eq(*n, id));
+        }
         let index = self.index.get_or_init(|| {
             let names = self.list.iter().enumerate();
-            names.map(|(i, (n, _))| (n.to_string(), i)).collect()
+            names.map(|(i, (n, _))| (n.as_ptr() as usize, i)).collect()
         });
-        index.get(name).copied()
+        index.get(&(id.as_ptr() as usize)).copied()
     }
 
     /// Adds a name that is not there.
-    fn push(&mut self, name: Rc<str>, value: Obj) {
+    fn push(&mut self, name: &'static str, value: Obj) {
         if let Some(index) = self.index.get_mut() {
-            index.insert(name.to_string(), self.list.len());
+            index.insert(name.as_ptr() as usize, self.list.len());
         }
         self.list.push((name, value));
     }
@@ -917,13 +934,16 @@ pub struct Scope {
     names: RefCell<Variables>,
     outer: Option<Rc<Scope>>,
     /// The names that code of this scope assigns.
-    locals: Rc<Vec<Rc<str>>>,
+    locals: Rc<Vec<&'static str>>,
     /// In a class body: the class, once it is made.
     class: RefCell<Option<Rc<PyClass>>>,
     /// Where `eval` runs: its scope has the locals, the module's the globals.
     names_of_eval: Option<Rc<Namespace>>,
     /// Of a module: whether it did `from sympy import *`.
     star: Cell<bool>,
+    /// Of a module: whether its functions stand for those of Python that are
+    /// not Python code.
+    library: Cell<bool>,
 }
 
 /// `globals()` of the code of a module.
@@ -1023,6 +1043,15 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
+    /// Whether its module is a [`Scope::library`].
+    fn of_library(&self) -> bool {
+        let mut s = self;
+        while let Some(outer) = &s.outer {
+            s = outer;
+        }
+        s.library.get()
+    }
+
     /// The class whose body defines the running function.
     fn enclosing_class(&self) -> Option<Rc<classes::PyClass>> {
         let mut at = self.outer.clone();
@@ -1035,11 +1064,22 @@ impl Scope {
         None
     }
 
-    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<Rc<str>>>) -> Rc<Scope> {
+    fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Rc<Vec<&'static str>>) -> Rc<Scope> {
+        let list = Vec::with_capacity(locals.len());
+        Scope::with(kind, outer, locals, list)
+    }
+
+    /// A scope that has these variables.
+    fn with(
+        kind: ScopeKind,
+        outer: Option<Rc<Scope>>,
+        locals: Rc<Vec<&'static str>>,
+        list: Vec<(&'static str, Obj)>,
+    ) -> Rc<Scope> {
         Rc::new(Scope {
             kind,
             names: RefCell::new(Variables {
-                list: Vec::with_capacity(locals.len()),
+                list,
                 index: OnceCell::new(),
             }),
             outer,
@@ -1047,6 +1087,7 @@ impl Scope {
             class: RefCell::default(),
             names_of_eval: None,
             star: Cell::new(false),
+            library: Cell::new(false),
         })
     }
 
@@ -1073,6 +1114,7 @@ impl Scope {
             class: RefCell::default(),
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
+            library: Cell::new(false),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
@@ -1080,7 +1122,9 @@ impl Scope {
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
         let s = Scope::new(ScopeKind::Module, None, Rc::default());
-        s.names.borrow_mut().list = names.into_iter().map(|(n, v)| (n.into(), v)).collect();
+        s.names.borrow_mut().list = (names.into_iter())
+            .map(|(n, v)| (code::id(&n), v))
+            .collect();
         s
     }
 
@@ -1130,8 +1174,7 @@ impl Scope {
         let old = match names.position(name) {
             Some(i) => Some(std::mem::replace(&mut names.list[i].1, value)),
             None => {
-                let known = self.locals.iter().find(|l| ***l == *name);
-                names.push(known.map_or_else(|| name.into(), Rc::clone), value);
+                names.push(code::id(name), value);
                 None
             }
         };
@@ -1319,12 +1362,18 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
     locals.extend(params.vararg.iter().chain(&params.kwarg).cloned());
     locals.extend(found.assigned);
     locals.retain(|l| !found.outer.contains(l));
+    let simple = params.vararg.is_none()
+        && params.keyword.is_empty()
+        && params.kwarg.is_none()
+        && locals.starts_with(&params.names);
     Rc::new(Function {
         name,
         params,
         body,
         outer: scope.clone(),
-        locals: Rc::new(locals.into_iter().map(Rc::from).collect()),
+        locals: Rc::new(locals.iter().map(|l| code::id(l)).collect()),
+        simple,
+        library: scope.of_library(),
         generator: found.yields,
         defaults: RefCell::default(),
         keyword_defaults: RefCell::default(),
@@ -1334,6 +1383,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         numeric: OnceCell::new(),
         attributes: RefCell::default(),
         yielding: RefCell::default(),
+        steps: OnceCell::new(),
     })
 }
 
@@ -1496,9 +1546,15 @@ impl Found {
 // ---------------------------------------------------------------------------
 // calls
 
-/// How deep calls may nest. (Python stops at 1000 frames, SymPy's own
-/// included, which nothing here counts.)
+/// How deep calls may nest where the stack may not be large.
 const MAX_CALLS: usize = 200;
+/// How deep they surely may in Python, whose limit is 1000 frames, SymPy's own
+/// included, which nothing here counts.
+const SURELY: usize = 800;
+/// Calls this deep surely are too many for Python.
+const ENDLESS: usize = 3000;
+/// How many calls between the two may be made to see whether they are.
+const TRIES: usize = 100_000;
 
 /// On a caught exception whose text is known to be SymPy's, for `str(e)`.
 pub(in crate::parsing) const EXACT: &str = "<its text is exact>";
@@ -1507,39 +1563,89 @@ thread_local! {
     /// The text of the last exception that a `raise` of the code made.
     static RAISED_TEXT: RefCell<Option<String>> = const { RefCell::new(None) };
     static CALLS: Cell<usize> = const { Cell::new(0) };
+    /// How many calls were deeper than [`SURELY`] since the outermost began.
+    static DEEP: Cell<usize> = const { Cell::new(0) };
 }
 
-struct Frame;
+/// A call that runs, or a round of a generator.
+struct Frame {
+    /// 0 if it runs what is not Python code in Python (`lru_cache`).
+    counts: usize,
+}
 
 impl Frame {
-    fn enter() -> Frame {
-        let n = CALLS.with(|c| {
-            c.set(c.get() + 1);
-            c.get()
-        });
-        let frame = Frame;
-        if n > MAX_CALLS {
-            not_ported("Python functions that call each other this deep");
+    #[inline]
+    fn enter(library: bool) -> Frame {
+        rsympy_num::limit::tick();
+        let frame = Frame {
+            counts: usize::from(!library),
+        };
+        let n = CALLS.get() + frame.counts;
+        CALLS.set(n);
+        if n <= 1 {
+            DEEP.set(0);
+        } else if n > MAX_CALLS || crate::stack::is_full() {
+            Frame::deep(n);
         }
         frame
+    }
+
+    #[cold]
+    fn deep(n: usize) {
+        if !crate::stack::is_limited() {
+            Frame::too_deep();
+        }
+        if n > ENDLESS || crate::stack::is_full() {
+            DEEP.set(0);
+            crate::stack::too_deep();
+        }
+        if n > SURELY {
+            DEEP.set(DEEP.get() + 1);
+            if DEEP.get() > TRIES {
+                Frame::too_deep();
+            }
+        }
+    }
+
+    fn too_deep() -> ! {
+        not_ported("Python functions that call each other this deep")
+    }
+
+    /// Before a value is given back: whether the calls it took came near to
+    /// Python's limit, so that there may have been an error instead.
+    #[inline]
+    fn leave(self) {
+        if DEEP.get() > 0 && CALLS.get() <= SURELY {
+            Frame::too_deep();
+        }
     }
 }
 
 impl Drop for Frame {
     fn drop(&mut self) {
-        CALLS.with(|c| c.set(c.get() - 1));
+        CALLS.set(CALLS.get() - self.counts);
     }
 }
 
 /// `f(*pos, **kw)`.
 pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
-    let _frame = Frame::enter();
-    let scope = Scope::new(ScopeKind::Function, Some(f.outer.clone()), f.locals.clone());
-    bind(f, &scope, pos, kw);
+    let frame = Frame::enter(f.library);
+    let outer = Some(f.outer.clone());
+    let scope = if f.simple && kw.is_empty() && pos.len() == f.params.names.len() {
+        let mut list = Vec::with_capacity(f.locals.len());
+        list.extend(f.locals.iter().copied().zip(pos));
+        Scope::with(ScopeKind::Function, outer, f.locals.clone(), list)
+    } else {
+        let scope = Scope::new(ScopeKind::Function, outer, f.locals.clone());
+        bind(f, &scope, pos, kw);
+        scope
+    };
     if f.generator {
         return steps::generator(f, steps::body(f), scope);
     }
-    run(f, &scope)
+    let v = run(f, &scope);
+    frame.leave();
+    v
 }
 
 fn run(f: &Function, scope: &Rc<Scope>) -> Obj {
@@ -1606,7 +1712,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
         };
         // (the locals begin with the parameters)
         let known = scope.locals.get(i).filter(|l| ***l == **name);
-        let name = known.map_or_else(|| name.as_str().into(), Rc::clone);
+        let name = known.map_or_else(|| code::id(name), |l| *l);
         scope.names.borrow_mut().push(name, v);
     }
     let rest: Vec<Obj> = pos.collect();
@@ -1642,7 +1748,7 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
                 }
             },
         };
-        scope.names.borrow_mut().push(name.as_str().into(), v);
+        scope.names.borrow_mut().push(code::id(name), v);
     }
     match &p.kwarg {
         Some(name) => {
@@ -1660,6 +1766,45 @@ fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) 
             }
         }
     }
+}
+
+/// The values that `targets` targets get from `v`, of which the `star`th
+/// takes what is left.
+fn unpacked(v: &Obj, targets: usize, star: Option<usize>) -> Vec<Obj> {
+    if let Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None = v {
+        not_unpacked(v);
+    }
+    if matches!(v, Obj::Expr(e) if e.is_Symbol() || e.is_Number() || e.is_Add() || e.is_Mul() || e.is_Pow())
+    {
+        not_unpacked(v);
+    }
+    let mut values = if matches!(v, Obj::Iter(_)) && star.is_none() {
+        // (one more than there are targets shows that there are)
+        dispatch::iterate_some(v, targets + 1).0
+    } else {
+        dispatch::iterate(v)
+    };
+    let few = values.len() < targets - usize::from(star.is_some());
+    if few || star.is_none() && values.len() > targets {
+        let wanted = targets - usize::from(star.is_some());
+        let least = if star.is_some() { "at least " } else { "" };
+        raise(
+            ErrorKind::ValueError,
+            match few {
+                true => format!(
+                    "not enough values to unpack (expected {least}{wanted}, got {})",
+                    values.len()
+                ),
+                false => format!("too many values to unpack (expected {wanted})"),
+            },
+        );
+    }
+    if let Some(at) = star {
+        let n = values.len() + 1 - targets;
+        let middle: Vec<Obj> = values.drain(at..at + n).collect();
+        values.insert(at, Obj::list(middle));
+    }
+    values
 }
 
 /// `a, b = v` where `v` has no items.
@@ -1843,6 +1988,8 @@ impl Session {
             let module = super::parser::parse_module(source);
             module.borrow().children("body")
         });
+        // (what other code than this session's made is not for it)
+        INJECTED.take();
         tree.and_then(|body| {
             let made = catch(|| match body.as_slice() {
                 [s] if ast::kind(s) == Kind::ExprStmt => {
@@ -2011,7 +2158,10 @@ impl Names for Code {
 
 impl Code {
     fn eval(&mut self, n: &N) -> Obj {
-        Evaluator { names: self }.eval(n)
+        match n.borrow().made.expression(n) {
+            Some(x) => self.value(x),
+            None => Evaluator { names: self }.eval(n),
+        }
     }
 
     /// Whether `v` is of this pattern of a `case`; the names it binds go to
@@ -2216,7 +2366,11 @@ impl Code {
             Kind::GeneratorExp => {
                 let elt = node.child("elt");
                 let comp = self.comprehend(ScopeKind::Generator, &node.children("generators"));
-                Obj::Iter(Rc::new(PyIter::new(comp.map(move |mut c| c.eval(&elt)))))
+                let mut comp = comp.map(move |mut c| c.eval(&elt));
+                Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
+                    let _frame = Frame::enter(false);
+                    comp.next()
+                }))))
             }
             Kind::Yield | Kind::YieldFrom => not_ported("a yield inside of an expression"),
             Kind::JoinedStr => {
@@ -2312,6 +2466,10 @@ impl Code {
 
     fn statement(&mut self, n: &N) -> Flow {
         let node = n.borrow();
+        let is_loop = matches!(node.kind, Kind::For | Kind::While);
+        if let Some(s) = node.made.statement(n, is_loop) {
+            return self.step(s);
+        }
         match node.kind {
             Kind::ExprStmt => {
                 self.eval(node.node_at(0, "value"));
@@ -2528,44 +2686,15 @@ impl Code {
 
     fn assign(&mut self, target: &N, v: Obj) {
         let node = target.borrow();
+        if let Some(t) = node.made.target(target) {
+            return self.give(t, v);
+        }
         match node.kind {
             Kind::Name => self.assign_name(node.at(0, "id").str().expect("Name.id"), v),
             Kind::Tuple | Kind::List => {
                 let targets = node.children("elts");
-                if let Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None = v {
-                    not_unpacked(&v);
-                }
-                if matches!(&v, Obj::Expr(e) if e.is_Symbol() || e.is_Number() || e.is_Add() || e.is_Mul() || e.is_Pow())
-                {
-                    not_unpacked(&v);
-                }
                 let star = targets.iter().position(|t| ast::kind(t) == Kind::Starred);
-                let mut values = if matches!(v, Obj::Iter(_)) && star.is_none() {
-                    // (one more than there are targets shows that there are)
-                    dispatch::iterate_some(&v, targets.len() + 1).0
-                } else {
-                    dispatch::iterate(&v)
-                };
-                let few = values.len() < targets.len() - usize::from(star.is_some());
-                if few || star.is_none() && values.len() > targets.len() {
-                    let wanted = targets.len() - usize::from(star.is_some());
-                    let least = if star.is_some() { "at least " } else { "" };
-                    raise(
-                        ErrorKind::ValueError,
-                        match few {
-                            true => format!(
-                                "not enough values to unpack (expected {least}{wanted}, got {})",
-                                values.len()
-                            ),
-                            false => format!("too many values to unpack (expected {wanted})"),
-                        },
-                    );
-                }
-                if let Some(at) = star {
-                    let n = values.len() + 1 - targets.len();
-                    let middle: Vec<Obj> = values.drain(at..at + n).collect();
-                    values.insert(at, Obj::list(middle));
-                }
+                let values = unpacked(&v, targets.len(), star);
                 for (t, v) in targets.iter().zip(values) {
                     if ast::kind(t) == Kind::Starred {
                         self.assign(&t.borrow().child("value"), v);
@@ -2666,57 +2795,7 @@ impl Code {
             Some((o, None)) => eval::getattr(o, &attr()),
         };
         let v = self.eval(&node.child("value"));
-        let new = match (&old, op) {
-            (Obj::List(l), Kind::Add) => {
-                let more = dispatch::iterate(&v);
-                l.borrow_mut().extend(more);
-                old.clone()
-            }
-            // (matrices have no operators of this kind)
-            (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
-                let name = format!("__i{}__", classes::operator_name(op));
-                let own = c.own_or_inherited(&name);
-                let new = own.map(|_| dispatch::method(&old, &name, vec![v.clone()], vec![]));
-                match new {
-                    Some(Obj::Entry(e)) if e.target == "builtins.NotImplemented" => {
-                        eval::binop(op, &old, &v)
-                    }
-                    Some(new) => new,
-                    None => eval::binop(op, &old, &v),
-                }
-            }
-            // (neither matrices nor the words of a free group have
-            // operators of this kind)
-            (Obj::Inst(_), _)
-                if crate::parsing::objects::is_word(&old) || !changes_itself(&old, op) =>
-            {
-                eval::binop(op, &old, &v)
-            }
-            (Obj::Set(_), Kind::BitOr | Kind::BitAnd | Kind::BitXor | Kind::Sub)
-                if matches!(v, Obj::Set(_) | Obj::FrozenSet(_)) =>
-            {
-                let name = match op {
-                    Kind::BitOr => "update",
-                    Kind::BitAnd => "intersection_update",
-                    Kind::BitXor => "symmetric_difference_update",
-                    _ => "difference_update",
-                };
-                dispatch::method(&old, name, vec![v], vec![]);
-                old.clone()
-            }
-            (Obj::Set(_), _) => eval::binop(op, &old, &v),
-            (Obj::Inst(_), _) if crate::parsing::numpy::class_of(&old).is_some() => {
-                eval::binop(op, &old, &v)
-            }
-            (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
-                dispatch::method(&old, "update", vec![v], vec![]);
-                old.clone()
-            }
-            (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
-                not_ported(format!("an operator that changes a {}", type_name(&old)))
-            }
-            _ => eval::binop(op, &old, &v),
-        };
+        let new = augment(&old, op, v);
         match place {
             None => self.assign(&target, new),
             Some((o, Some(i))) => methods::set_item(&o, &i, new),
@@ -3002,6 +3081,59 @@ impl Code {
             return flow;
         }
         reraise(e)
+    }
+}
+
+/// What `old op= v` makes of `old`.
+fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
+    match (old, op) {
+        (Obj::List(l), Kind::Add) => {
+            let more = dispatch::iterate(&v);
+            l.borrow_mut().extend(more);
+            old.clone()
+        }
+        // (matrices have no operators of this kind)
+        (Obj::Inst(_), _) if let Some(c) = classes::class_of(old) => {
+            let name = format!("__i{}__", classes::operator_name(op));
+            let own = c.own_or_inherited(&name);
+            let new = own.map(|_| dispatch::method(old, &name, vec![v.clone()], vec![]));
+            match new {
+                Some(Obj::Entry(e)) if e.target == "builtins.NotImplemented" => {
+                    eval::binop(op, old, &v)
+                }
+                Some(new) => new,
+                None => eval::binop(op, old, &v),
+            }
+        }
+        // (neither matrices nor the words of a free group have
+        // operators of this kind)
+        (Obj::Inst(_), _) if crate::parsing::objects::is_word(old) || !changes_itself(old, op) => {
+            eval::binop(op, old, &v)
+        }
+        (Obj::Set(_), Kind::BitOr | Kind::BitAnd | Kind::BitXor | Kind::Sub)
+            if matches!(v, Obj::Set(_) | Obj::FrozenSet(_)) =>
+        {
+            let name = match op {
+                Kind::BitOr => "update",
+                Kind::BitAnd => "intersection_update",
+                Kind::BitXor => "symmetric_difference_update",
+                _ => "difference_update",
+            };
+            dispatch::method(old, name, vec![v], vec![]);
+            old.clone()
+        }
+        (Obj::Set(_), _) => eval::binop(op, old, &v),
+        (Obj::Inst(_), _) if crate::parsing::numpy::class_of(old).is_some() => {
+            eval::binop(op, old, &v)
+        }
+        (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
+            dispatch::method(old, "update", vec![v], vec![]);
+            old.clone()
+        }
+        (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
+            not_ported(format!("an operator that changes a {}", type_name(old)))
+        }
+        _ => eval::binop(op, old, &v),
     }
 }
 
@@ -3386,6 +3518,7 @@ impl Iterator for Comprehension {
 
     fn next(&mut self) -> Option<Code> {
         while let Some(it) = self.running.last_mut() {
+            rsympy_num::limit::tick();
             let Some(x) = it.next() else {
                 self.running.pop();
                 continue;

@@ -1,7 +1,10 @@
 //! Python code run statement by statement, as `./ci.sh direct` does it: what
 //! the replayed calls of SymPy's tests cannot show.
 
+use std::time::{Duration, Instant};
+
 use rsympy::core::parsing::pyrun::Session;
+use rsympy::run_within;
 
 /// What the statements print; each is one that must not fail.
 fn printed(code: &[&str]) -> String {
@@ -101,4 +104,64 @@ fn letters_of_a_ring_do_not_outlive_a_reset() {
         "print(type(x))",
     ]);
     assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
+}
+
+#[test]
+fn names_made_outside_do_not_reach_a_session() {
+    rsympy::raw::install();
+    // (`vring` binds x where it's called, which is no session)
+    rsympy::raw::sympify_str_with("vring('x', ZZ, lex)", Default::default());
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x).__name__)",
+        "from sympy import var",
+        "y = var('z')",
+        "print(z)",
+    ]);
+    assert_eq!(text, "Symbol\nz\n");
+}
+
+/// Python code without any expression of SymPy ends in time too.
+#[test]
+fn endless_code_sees_the_time_limit() {
+    rsympy::raw::install();
+    for code in [
+        "while True: pass",
+        "for i in count(): pass",
+        "list(zip(count(), count()))",
+        "while f(1): x = 1",
+        "[0 for i in range(10**12) if i < 0]",
+        "sum(i for i in range(10**12))",
+        "any(g())",
+        "h(40)",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(Duration::from_millis(200), move || {
+            let mut session = Session::default();
+            // (an error, not the end of the program)
+            session
+                .run("def e(n): return e(n + 1)")
+                .expect("a definition");
+            assert!(session.run("e(0)").is_err());
+            for made in [
+                "from itertools import count",
+                "def f(x):\n    return x",
+                "def g():\n    while True:\n        yield 0",
+                "def h(n):\n    return n if n < 2 else h(n - 1) + h(n - 2)",
+            ] {
+                session.run(made).expect("a definition");
+            }
+            match session.run(code) {
+                Ok(_) => panic!("it has no end"),
+                Err(e) => Err(e.into()),
+            }
+        });
+        assert!(
+            matches!(got, Err(rsympy::Error::TimeLimit)),
+            "{code}: {got:?}"
+        );
+        // (after 50 ms more the caller would give up on the thread)
+        println!("{code}: {:?}", start.elapsed());
+    }
 }

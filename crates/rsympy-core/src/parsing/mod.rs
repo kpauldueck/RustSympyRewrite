@@ -31,6 +31,7 @@ mod lexer;
 mod mateig;
 pub mod matobj;
 mod matobj_more;
+pub mod matplotlib;
 mod matrix_tools;
 pub(crate) mod members;
 pub(crate) use members::bound_method;

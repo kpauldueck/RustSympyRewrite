@@ -7,6 +7,7 @@
 //! `clear_constant_cache` clears them with the constant memos.
 
 use rsympy_num::HashMap;
+use rsympy_num::limbs::sum_mul_shr;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -628,20 +629,21 @@ fn zeta_array(n_max: i64, prec: i64) -> MpfResult<Vec<Int>> {
         let u = (n - 3) / 4;
         let at = |i: i64| &z[i as usize];
         let mut s = fdiv_i(&(at(4 * u + 4) * &Int::from(4 * u + 7)), 4);
-        for k in 1..=u {
-            s = &s - &mulshift(at(4 * k), at(4 * u + 4 - 4 * k), wp);
-        }
+        let terms = (1..=u).map(|k| (at(4 * k), at(4 * u + 4 - 4 * k), false));
+        s = &s - &sum_mul_shr(terms, wp as u64);
         let t = mulshift(&(&s << 1u64), &reciprocal_pi, wp);
         z[n as usize] = &z[n as usize] + &t;
     }
+    // 2*k*zeta(2*k)
+    let even: Vec<Int> = (0..=n_max / 2)
+        .map(|k| &Int::from(2 * k) * &z[2 * k as usize])
+        .collect();
     for n in (5..=n_max).step_by(4) {
         let u = (n - 1) / 4;
         let at = |i: i64| &z[i as usize];
         let mut s = at(4 * u + 2) * &Int::from(2 * u + 1);
-        for k in 1..=2 * u {
-            let c = Int::from(if k & 1 == 1 { -2 * k } else { 2 * k });
-            s = &s + &mulshift(&(&c * at(2 * k)), at(4 * u + 2 - 2 * k), wp);
-        }
+        let terms = (1..=2 * u).map(|k| (&even[k as usize], at(4 * u + 2 - 2 * k), k & 1 == 1));
+        s = &s + &sum_mul_shr(terms, wp as u64);
         let t = fdiv_i(&mulshift(&s, &reciprocal_pi, wp), 2 * u);
         z[n as usize] = &z[n as usize] + &t;
     }
@@ -691,15 +693,9 @@ fn gamma_taylor_coefficients(inprec: i64) -> MpfResult<(Vec<Int>, i64)> {
     a[2] = euler_fixed(wp);
     let zeta = zeta_array(n, wp)?;
     for k in 3..n as usize {
-        let mut t = mulshift(&-&a[2], &a[k - 1], wp);
-        for j in 2..k {
-            let v = if j & 1 == 1 {
-                -&zeta[j]
-            } else {
-                zeta[j].clone()
-            };
-            t = &t + &mulshift(&v, &a[k - j], wp);
-        }
+        let first = (&a[2], &a[k - 1], true);
+        let terms = (2..k).map(|j| (&zeta[j], &a[k - j], j & 1 == 1));
+        let t = sum_mul_shr([first].into_iter().chain(terms), wp as u64);
         a[k] = fdiv_i(&t, 1 - k as i64);
     }
     let coeffs = a[1..].iter().rev().map(|x| rshift(x, 20)).collect();

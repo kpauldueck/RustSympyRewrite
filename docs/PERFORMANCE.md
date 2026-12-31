@@ -17,7 +17,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
-| `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise; `direct` runs it too |
+| `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise, and refuses a release build with other settings; `direct` runs it too |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
@@ -38,6 +38,10 @@ subtree that need not run.
   `a*b + c*d`, which complex products, quotients and lengths are made of.
   Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
   it was most of the time.
+- **Floats that stay on the stack** (`rsympy_num::floats`): a number of 2 to 8
+  words with the rounding of `mpmath`, for loops that stay at one precision.
+  `polyroots`, behind `nroots`, runs on it, and starts again with the general
+  numbers if one does not fit.
 - **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
   up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
   something does not fit.
@@ -77,10 +81,21 @@ subtree that need not run.
   with many zeros go the old way.
 - **Cancelling** (`rsympy-poly/coprime.rs`): a fraction whose parts have
   nothing in common is recognised from values modulo a prime, without a gcd.
+- **Fractions of symbols** (`polys/ratfunc.rs`): `cancel` reads them into
+  polynomials directly instead of rewriting the expression first.
+  `dotprodsimp`, which simplifies every entry of an elimination, does the
+  same for a result too long to have come from fewer than 6 operations.
+  Anything with other parts goes SymPy's way. The pivot search must keep its
+  `equals`: that draws SymPy's shared random numbers.
 - **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
   steps of `_det_bareiss` are done in the ring of the entries, or from the
   minors of the first columns if there are many symbols. The one case where
   SymPy leaves a fraction in an intermediate step is left to the plain way.
+- **Characteristic polynomials** (`rsympy-poly/matrices.rs`): over the integers
+  modulo primes. For a matrix of polynomials the symbols become powers of two
+  that are far enough apart to read the answer from its bits. The terms of
+  such an element are in another order than in SymPy's dict, so only
+  `Matrix.charpoly`, which sorts them, uses it, not `DomainMatrix.charpoly`.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 

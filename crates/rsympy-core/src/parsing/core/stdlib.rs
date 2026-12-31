@@ -417,20 +417,26 @@ fn cwd() -> PathBuf {
 }
 
 thread_local! {
-    /// The directories that `mkdtemp` made: only these are ever deleted.
+    /// The directories and files that `tempfile` made: only these are ever
+    /// deleted.
     static MADE: RefCell<Vec<PathBuf>> = const { RefCell::new(vec![]) };
     /// `TmpFileManager.tmp_folders`.
     static FOLDERS: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
 }
 
-/// `tempfile.mkdtemp(suffix, prefix)`.
-fn mkdtemp(suffix: &str, prefix: &str) -> String {
+/// `tempfile.mkdtemp(suffix, prefix, dir)`, or a new file there.
+fn mkdtemp(suffix: &str, prefix: &str, dir: Option<String>, file: bool) -> String {
     let process = std::process::id();
-    let dir = std::env::temp_dir();
+    let dir = dir.map_or_else(std::env::temp_dir, PathBuf::from);
     let mut n = MADE.with_borrow(Vec::len);
     let path = loop {
         let path = dir.join(format!("{prefix}{process}_{n}{suffix}"));
-        match std::fs::create_dir(&path) {
+        let made = if file {
+            std::fs::File::create_new(&path).map(drop)
+        } else {
+            std::fs::create_dir(&path)
+        };
+        match made {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
             made => {
                 done(made);
@@ -460,7 +466,15 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "realpath" | "split"
+        "abspath"
+            | "basename"
+            | "dirname"
+            | "exists"
+            | "isdir"
+            | "isfile"
+            | "realpath"
+            | "split"
+            | "splitext"
     ) {
         return None;
     }
@@ -478,6 +492,15 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
             }
         }
         "basename" => Obj::str(split(&path).1),
+        "splitext" => {
+            let name = split(&path).1;
+            // (a dot that the name begins with is part of it)
+            let body = name.trim_start_matches('.');
+            let at = body
+                .rfind('.')
+                .map_or(path.len(), |i| path.len() - body.len() + i);
+            Obj::tuple(vec![Obj::str(&path[..at]), Obj::str(&path[at..])])
+        }
         "dirname" => Obj::str(split(&path).0),
         "exists" => Obj::Bool(file.exists()),
         "isdir" => Obj::Bool(file.is_dir()),
@@ -618,10 +641,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .map(|entry| Obj::str(&shown(Path::new(&done(entry).file_name()))));
             Obj::list(names.collect())
         }
-        "tempfile.mkdtemp" => {
-            let [suffix, prefix] = args.bind(["suffix", "prefix"], 0);
+        "tempfile.mkdtemp" | "tempfile._new_file" => {
+            let given = args.bind(["suffix", "prefix", "dir"], 0);
+            let [suffix, prefix, dir] = given.map(|o| o.filter(|o| !matches!(o, Obj::None)));
+            let suffix = suffix.map_or(String::new(), |s| text(Some(s)));
             let prefix = prefix.map_or("tmp".to_string(), |p| text(Some(p)));
-            Obj::str(&mkdtemp(&text(suffix), &prefix))
+            let file = target == "tempfile._new_file";
+            Obj::str(&mkdtemp(&suffix, &prefix, dir.map(|d| text(Some(d))), file))
+        }
+        "os.remove" | "os.unlink" => {
+            let [path] = args.bind(["path"], 1);
+            let full = PathBuf::from(abspath(&text(path)));
+            if !MADE.with_borrow(|made| made.contains(&full)) {
+                not_ported("os.remove of a file that tempfile did not make");
+            }
+            done(std::fs::remove_file(&full));
+            Obj::None
         }
         "shutil.rmtree" => {
             let [path] = args.bind(["path"], 1);

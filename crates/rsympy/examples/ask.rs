@@ -116,6 +116,7 @@ fn ordered(o: &Obj) -> Obj {
 }
 
 fn fresh() {
+    rsympy::core::parsing::matplotlib::install(false);
     rsympy::core::parsing::scipy::install(false);
     rsympy::core::parsing::numpy::install(false);
     ctx::reset();
@@ -164,6 +165,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
             ("orders", "any") => ctx::allow_any_set_order(),
             ("packages", "numpy") => rsympy::core::parsing::numpy::install(true),
             ("packages", "scipy") => rsympy::core::parsing::scipy::install(true),
+            ("packages", "matplotlib") => rsympy::core::parsing::matplotlib::install(true),
             ("missing", name) => session.missing(name, format!("no {name} here")),
             // `["value", name, what codec.py writes for it, [module, name there]]`
             ("value", name)
