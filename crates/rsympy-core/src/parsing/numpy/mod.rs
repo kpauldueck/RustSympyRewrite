@@ -43,6 +43,7 @@ thread_local! {
 }
 
 /// Whether the package can be imported.
+#[inline(always)]
 pub(crate) fn on() -> bool {
     ON.get()
 }
@@ -570,6 +571,9 @@ pub(super) fn names() -> &'static Names {
 
 /// Whether the real module, whose names are all known, has no such name.
 pub(super) fn lacks(module: &str, name: &str) -> bool {
+    if !on() {
+        return false;
+    }
     let known = names().get(module);
     !name.starts_with("__") && known.is_some_and(|k| !k.iter().any(|v| v.contains(&name)))
 }

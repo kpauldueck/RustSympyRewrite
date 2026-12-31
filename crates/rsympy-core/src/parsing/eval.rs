@@ -692,7 +692,12 @@ pub fn sympify_error(o: &Obj) -> ! {
 pub fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
-        Obj::Inst(_) | Obj::Py(_) if let Some(e) = super::numpy::converted(o) => e,
+        Obj::Inst(_) | Obj::Py(_)
+            if super::numpy::on()
+                && let Some(e) = super::numpy::converted(o) =>
+        {
+            e
+        }
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
@@ -792,7 +797,8 @@ pub fn sympify_strict(o: &Obj) -> Expr {
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
 /// Python objects).
 pub fn sympify(o: &Obj) -> Obj {
-    if let Obj::Py(_) | Obj::Inst(_) = o
+    if super::numpy::on()
+        && let Obj::Py(_) | Obj::Inst(_) = o
         && let Some(v) = super::numpy::sympified(o)
     {
         return v;
@@ -1590,7 +1596,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
-    if let Some(v) = super::numpy::compare(op, a, b) {
+    if super::numpy::on()
+        && let Some(v) = super::numpy::compare(op, a, b)
+    {
         return v;
     }
     if matches!(op, Kind::Eq | Kind::NotEq)
@@ -1705,7 +1713,9 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         return v;
     }
     if objects::involved(a) || objects::involved(b) {
-        if let Some(v) = super::numpy::compare(Kind::Eq, a, b) {
+        if super::numpy::on()
+            && let Some(v) = super::numpy::compare(Kind::Eq, a, b)
+        {
             return v.truthy();
         }
         return objects::eq(a, b);

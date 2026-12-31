@@ -1284,7 +1284,9 @@ fn as_mpq(o: &Obj) -> Option<&Rational> {
 }
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
-    if let Some(t) = super::numpy::text(o, repr) {
+    if super::numpy::on()
+        && let Some(t) = super::numpy::text(o, repr)
+    {
         return t;
     }
     if let Some(q) = as_mpq(o) {

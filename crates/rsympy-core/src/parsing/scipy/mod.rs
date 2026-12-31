@@ -30,6 +30,7 @@ thread_local! {
 }
 
 /// Whether the package can be imported.
+#[inline(always)]
 pub(crate) fn on() -> bool {
     ON.get()
 }

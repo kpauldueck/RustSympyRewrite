@@ -331,7 +331,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
         return classes.iter().any(|c| isinstance(o, c));
     }
-    if let Obj::Entry(e) = class
+    if super::numpy::on()
+        && let Obj::Entry(e) = class
         && let Some(v) = super::numpy::isinstance(o, e.target)
     {
         return v;
@@ -421,9 +422,9 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
         }
+        Obj::Inst(i) if let Some(v) = error_derives(i.path(), e.target) => v,
         // (mpmath's numbers are none of SymPy's)
         Obj::Inst(i) if e.target.starts_with("sympy.") && super::core::mpnum::is_number(i) => false,
-        Obj::Inst(i) if let Some(v) = error_derives(i.path(), e.target) => v,
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
             if !(i.is(e.target) || basic) {
