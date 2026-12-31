@@ -1417,7 +1417,7 @@ KINDS = {
     "functions": 5, "matrices": 5,
     "deep": 4,
     "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "printers": 6, "printers_exotic": 6,
-     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
+    "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {
