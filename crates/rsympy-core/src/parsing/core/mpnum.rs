@@ -120,6 +120,10 @@ pub(crate) fn raw_mpf(o: &Obj) -> Mpf {
     let (Some(sign), Some(man), Some(exp), Some(bc)) = (small(0), int(1), int(2), small(3)) else {
         not_ported("an mpf with other parts")
     };
+    if !(0..=1).contains(&sign) {
+        // (mpmath keeps the sign as given, and its arithmetic goes wrong)
+        not_ported("an mpf whose sign is neither 0 nor 1")
+    }
     Mpf {
         sign: u8::from(sign != 0),
         man,

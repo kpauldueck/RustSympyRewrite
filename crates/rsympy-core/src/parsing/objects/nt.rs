@@ -339,6 +339,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             if m < 0 {
                 not_ported("multinomial coefficients of less than no variables");
             }
+            if n < 0 {
+                not_ported("multinomial coefficients of a negative power");
+            }
             coefficients(nt::multinomial_coefficients(m as usize, n))
         }
         "multinomial.multinomial_coefficients_iterator" => {
@@ -349,6 +352,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (m, n) = (size(&need(m)), size(&need(n)));
             if m < 0 {
                 not_ported("multinomial coefficients of less than no variables");
+            }
+            if n < 0 {
+                not_ported("multinomial coefficients of a negative power");
             }
             Obj::list(
                 nt::multinomial_coefficients_iterator(m as usize, n)
@@ -408,9 +414,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let v = match name {
                 "egyptian_fraction.egypt_greedy" => nt::egypt_greedy(&x, &y),
                 "egyptian_fraction.egypt_graham_jewett" => {
-                    nt::egypt_graham_jewett(size(&x) as usize, &y)
+                    nt::egypt_graham_jewett(natural(&x, name), &y)
                 }
-                "egyptian_fraction.egypt_takenouchi" => nt::egypt_takenouchi(size(&x) as usize, &y),
+                "egyptian_fraction.egypt_takenouchi" => nt::egypt_takenouchi(natural(&x, name), &y),
                 _ => ok(nt::egypt_golomb(&x, &y)),
             };
             match sympy {
@@ -485,7 +491,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (n, bound, m) = (whole(n), whole(bound), size(&whole(m)));
             let (error, seed) = (float(error, 25.0), maybe(seed, 1234));
             let f = ok(with_nt(|c| {
-                qs::qs_factor(c, &n, &bound, m as usize, error, &seed)
+                qs::qs_factor(c, &n, &bound, m as usize, error, &seed, &|v| {
+                    let mut set = crate::py::PyIntSet::new();
+                    v.into_iter().for_each(|p| set.add(p));
+                    set.iter().cloned().collect()
+                })
             }));
             if name == "qs.qs" {
                 set(f.keys().cloned().collect())
@@ -1420,6 +1430,13 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
             check_seed(&n, 5, [&retries, &seed]);
             let (s, a) = (maybe(s, 2), maybe(a, 1));
             let (retries, seed) = (maybe(retries, 5), maybe(seed, 1234));
+            if retries < Int::ZERO {
+                // (`for i in range(retries + 1)` does nothing)
+                if n < Int::from(5) {
+                    raise(ErrorKind::ValueError, "pollard_rho should receive n > 4");
+                }
+                return Ok(Obj::None);
+            }
             let steps = given(steps).map(|o| whole(Some(o)));
             if let Some(f) = given(f).filter(Obj::truthy) {
                 let f = |x: &Int| {
@@ -1525,6 +1542,14 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "abundance" => {
             let [n] = args.bind(["n"], 1);
             let of_expr = matches!(n, Some(Obj::Expr(_)));
+            // (as_int refuses a bool)
+            if let Some(Obj::Bool(b)) = n {
+                value_error(if b {
+                    "True is not an integer"
+                } else {
+                    "False is not an integer"
+                });
+            }
             let n = whole(n);
             let a = ok(with_nt(|c| nt::abundance(c, &n)));
             if of_expr {
@@ -1627,7 +1652,7 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_primitive_root_prime_power_iter" | "_primitive_root_prime_power2_iter" => {
             let [p, e] = args.bind(["p", "e"], 2).map(whole);
-            let e = size(&e) as u64;
+            let e = natural(&e, name) as u64;
             lazy(with_nt(|c| {
                 if name.contains("power2") {
                     residue::primitive_root_prime_power2_iter(c, &p, e)
@@ -1676,7 +1701,7 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_sqrt_mod_prime_power" => {
             let [a, p, k] = args.bind(["a", "p", "k"], 3).map(whole);
-            let k = size(&k) as u64;
+            let k = natural(&k, name) as u64;
             ok(with_nt(|c| residue::sqrt_mod_prime_power(c, &a, &p, k))).map_or(Obj::None, int_list)
         }
         "is_quad_residue" => {
@@ -1749,6 +1774,9 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_discrete_log_index_calculus" => {
             let [n, a, b, order, seed] = args.bind(["n", "a", "b", "order", "rseed"], 4);
             let [n, a, b, order] = [n, a, b, order].map(whole);
+            if n < Int::ONE || order < Int::ONE {
+                not_ported("_discrete_log_index_calculus of a modulus or order below 1");
+            }
             let seed = given(seed).map(|o| as_int(&o));
             Obj::Int(ok(with_nt(|c| {
                 residue::discrete_log_index_calculus(c, &n, &a, &b, &order, seed.as_ref())
@@ -1799,11 +1827,14 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_binomial_mod_prime_power" => {
             let [n, m, p, q] = args.bind(["n", "m", "p", "q"], 4).map(whole);
+            if size(&p) < 2 {
+                not_ported("_binomial_mod_prime_power of no prime");
+            }
             Obj::Int(ok(nt::binomial_mod_prime_power(
                 &n,
                 &m,
                 size(&p),
-                size(&q) as u64,
+                natural(&q, name) as u64,
             )))
         }
         _ => return Err(args),
@@ -2277,4 +2308,11 @@ fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Expr {
         ops::mul(&Expr::rational(Int::ONE, den), &sum)
     };
     without_minus(rv)
+}
+
+/// A count or exponent of `name`: a negative one is left out (SymPy gives
+/// something odd or fails in its own way there; these were a panic).
+fn natural(n: &Int, name: &str) -> usize {
+    usize::try_from(size(n))
+        .unwrap_or_else(|_| not_ported(format!("{name} with a negative number")))
 }

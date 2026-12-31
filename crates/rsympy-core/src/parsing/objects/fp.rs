@@ -1172,6 +1172,9 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         }
         "switch" => {
             let (a, b) = pair(args, ["beta", "gamma"]);
+            if a.max(b) >= c.table.len() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
             c.switch(a, b);
             Obj::None
         }
@@ -1917,6 +1920,16 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let [g, v] = a.bind(["group", "omega"], 2);
             let g = groups::group(&required(g));
             let v = usizes(&required(v));
+            if f == "block_homomorphism" && (v.len() < g.degree || v.iter().any(|&b| b >= v.len()))
+            {
+                crate::error::raise(
+                    crate::error::ErrorKind::IndexError,
+                    "list index out of range",
+                )
+            }
+            if f == "block_homomorphism" && v.len() != g.degree {
+                not_ported("blocks for more points than the group has");
+            }
             z.hom_obj(&if f == "orbit_homomorphism" {
                 homs::orbit_homomorphism(&g, &v)
             } else {

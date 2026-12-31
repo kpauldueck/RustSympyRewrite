@@ -177,7 +177,7 @@ pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
             _ => raw(),
         },
         DMP_PYTHON => {
-            let lev = small(&i.get("lev")) as usize;
+            let lev = level(&i.get("lev"));
             match i.get("dom") {
                 Obj::Domain(k) => match nested(&k, &i.get("_rep")) {
                     El::List(rep) => dmp_obj(DMP::new(rep, &k, lev)),
@@ -1410,7 +1410,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
         let (Some(lev), Some(Obj::Domain(k))) = (lev, dom) else {
             not_ported("a DMP over this domain")
         };
-        let lev = small(&lev) as usize;
+        let lev = level(&lev);
         return Ok(dmp_obj(match name {
             "one" => DMP::one(lev, &k),
             _ => DMP::zero(lev, &k),
@@ -1421,7 +1421,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
         let (Some(rep), Some(Obj::Domain(k)), Some(lev)) = (rep, dom, lev) else {
             not_ported("a DMP over this domain")
         };
-        let lev = small(&lev) as usize;
+        let lev = level(&lev);
         return Ok(dmp_obj(DMP::new(nested_list(&k, &rep, lev), &k, lev)));
     }
     if !DMP_CLASS_METHODS.contains(&name) || !matches!(args.pos.get(2), Some(Obj::Domain(_))) {
@@ -1431,7 +1431,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
     let (Some(rep), Some(lev), Some(Obj::Domain(k))) = (rep, lev, dom) else {
         unreachable!("three arguments")
     };
-    let lev = small(&lev) as usize;
+    let lev = level(&lev);
     let coefficients = |f: &dyn Fn(&Obj) -> El| {
         fn walk(o: &Obj, u: usize, f: &dyn Fn(&Obj) -> El) -> Vec<El> {
             let Obj::List(l) = o else {

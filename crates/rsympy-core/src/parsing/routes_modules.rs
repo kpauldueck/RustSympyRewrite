@@ -658,7 +658,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "FreeModule" | "FreeModulePolyRing" | "FreeModuleQuotientRing" => {
             let [ring, rank] = args.bind(["ring", "rank"], 2);
             let (ring, rank) = (ring.expect("required"), rank.expect("required"));
-            let rank = small(&rank) as usize;
+            let rank = usize::try_from(small(&rank))
+                .unwrap_or_else(|_| not_ported("a free module of negative rank"));
             let Some(ring) = ring_of(&ring) else {
                 if matches!(ring, Obj::Domain(_)) && name != "FreeModule" {
                     raise(

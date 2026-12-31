@@ -16,6 +16,12 @@ pub fn finite_diff(expression: &Expr, variable: &Expr, increment: &Expr) -> Expr
 /// `finite_diff_kauers(sum)`: how much a Sum grows when its upper limits
 /// do by 1.
 pub fn finite_diff_kauers(sum: &Expr) -> Expr {
+    if !sum.is_a(crate::generated::Tag::ExprWithLimits) {
+        crate::error::raise(
+            crate::error::ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'function'", sum.class_name()),
+        );
+    }
     let mut function = sum.arg(0).clone();
     for l in crate::concrete::limits(sum) {
         let upper = l.args().last().expect("a limit has a variable");
