@@ -194,6 +194,9 @@ pub(super) const WILD: &str = "sympy.utilities.matchpy_connector.Wild";
 
 /// `str(o)` or `repr(o)`, unless a printer that does so has no other way.
 fn python_text(o: &Obj) -> String {
+    if crate::parsing::ff_class_name(o).is_some() {
+        return crate::parsing::FF_CLASS_TEXT.to_string();
+    }
     thread_local!(static DEPTH: Cell<usize> = const { Cell::new(0) });
     struct Up;
     impl Drop for Up {

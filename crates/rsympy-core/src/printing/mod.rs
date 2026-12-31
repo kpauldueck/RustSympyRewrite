@@ -238,6 +238,9 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
+            Obj::Other(o) if crate::parsing::ff_class_name(o).is_some() => {
+                crate::parsing::FF_CLASS_TEXT.to_string()
+            }
             Obj::Other(crate::parsing::Obj::Elem(e)) => domains::elem_text(&e.0, &e.1, false),
             Obj::Other(o)
                 if handles(o).is_some()

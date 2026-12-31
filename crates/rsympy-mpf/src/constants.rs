@@ -32,8 +32,10 @@ enum Constant {
 
 const NCONST: usize = 9;
 
+type Memo = RefCell<[Option<(i64, Int)>; NCONST]>;
+
 thread_local! {
-    static MEMO: RefCell<[Option<(i64, Int)>; NCONST]> = const { RefCell::new([const { None }; NCONST]) };
+    static MEMO: Memo = const { RefCell::new([const { None }; NCONST]) };
 }
 
 /// `constant_memo(f)(prec)`.
@@ -147,7 +149,7 @@ fn bs_chudnovsky(a: i64, b: i64) -> (Int, Int, Int) {
 
 // mpmath's own truncated log2(10), not `LOG2_10`: it decides the term count.
 #[allow(clippy::approx_constant)]
-fn pi_raw(prec: i64) -> Int {
+pub(crate) fn pi_raw(prec: i64) -> Int {
     let n = (prec as f64 / 3.321_928_094_8 / 14.181_647_462 + 2.0) as i64;
     let (_g, p, q) = bs_chudnovsky(0, n);
     let c = Int::from(CHUD_C);
@@ -160,6 +162,18 @@ fn pi_raw(prec: i64) -> Int {
 /// `pi_fixed(prec)`: floor(pi * 2**prec), memoized.
 pub fn pi_fixed(prec: i64) -> Int {
     memoized(Constant::Pi, prec, pi_raw)
+}
+
+/// Leaves the memo of pi as `pi_fixed(prec)` does.
+pub(crate) fn pi_ready(prec: i64) {
+    let known = |m: &Memo| {
+        m.borrow()[Constant::Pi as usize]
+            .as_ref()
+            .map(|(mp, _)| *mp)
+    };
+    if MEMO.with(known).is_none_or(|mp| prec > mp) {
+        pi_fixed(prec);
+    }
 }
 
 /// `degree_fixed(prec)`: pi/180 (not memoized itself).

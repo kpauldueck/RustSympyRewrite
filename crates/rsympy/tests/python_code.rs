@@ -17,7 +17,7 @@ fn run(script: &str) -> (String, Option<&'static str>) {
 }
 
 fn check() {
-    rsympy::install();
+    rsympy::raw::install();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../oracle/diff/python_code.json"

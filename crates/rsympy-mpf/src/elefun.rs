@@ -22,6 +22,7 @@ use rsympy_num::limbs::Fixed;
 use crate::constants::{ln2_fixed, mpf_e, mpf_phi, mpf_pi, pi_fixed};
 use crate::intmath::{bctable, bitcount, giant_steps, ifib, isqrt_fast, lshift, rshift};
 use crate::mpf::*;
+use crate::trig;
 
 // Tuning parameters (the values for BACKEND == 'python').
 const EXP_COSH_CUTOFF: i64 = 600;
@@ -964,7 +965,28 @@ macro_rules! on_stack {
     };
 }
 
-/// The sums of [`cos_sin_basecase`] for a small `x`.
+/// The sums of [`cos_sin_basecase`] for `x` below 2**-8.
+pub(crate) fn small_sums(x: &Int, prec: i64) -> (Int, Int) {
+    on_stack!(prec, cos_sin_sums(x, prec)).unwrap_or_else(|| {
+        let mut cos = shl(&Int::ONE, prec);
+        let mut sin = x.clone();
+        let mut k = 2i64;
+        let mut a = -mul_sh(x, x, prec);
+        while !a.is_zero() {
+            a = floordiv(&a, &Int::from(k));
+            cos = &cos + &a;
+            k += 1;
+            a = mul_sh(&a, x, prec);
+            a = floordiv(&a, &Int::from(k));
+            sin = &sin + &a;
+            k += 1;
+            a = -mul_sh(&a, x, prec);
+        }
+        (cos, sin)
+    })
+}
+
+/// The same on the stack.
 fn cos_sin_sums<const N: usize>(x: &Int, prec: i64) -> Option<(Int, Int)> {
     let (x, wp) = (Fixed::<N>::of(x)?, u64::try_from(prec).ok()?);
     let (mut cos, mut sin) = (Fixed::of(&shl(&Int::ONE, prec))?, x);
@@ -1203,23 +1225,7 @@ pub fn cos_sin_basecase(x: &Int, prec: i64) -> (Int, Int) {
     let cos_t = sh(&cos_t, offset);
     let sin_t = sh(&sin_t, offset);
     let x = x - &shl(&t, precs);
-    let (cos, sin) = on_stack!(prec, cos_sin_sums(&x, prec)).unwrap_or_else(|| {
-        let mut cos = shl(&Int::ONE, prec);
-        let mut sin = x.clone();
-        let mut k = 2i64;
-        let mut a = -mul_sh(&x, &x, prec);
-        while !a.is_zero() {
-            a = floordiv(&a, &Int::from(k));
-            cos = &cos + &a;
-            k += 1;
-            a = mul_sh(&a, &x, prec);
-            a = floordiv(&a, &Int::from(k));
-            sin = &sin + &a;
-            k += 1;
-            a = -mul_sh(&a, &x, prec);
-        }
-        (cos, sin)
-    });
+    let (cos, sin) = small_sums(&x, prec);
     (
         sh(&(&(&cos * &cos_t) - &(&sin * &sin_t)), prec),
         sh(&(&(&sin * &cos_t) + &(&cos * &sin_t)), prec),
@@ -1445,6 +1451,44 @@ fn select(which: Which, c: Mpf, s: Mpf) -> CosSin {
     }
 }
 
+/// cos and sin of a fixed-point number, with an error of some units of the
+/// last place.
+pub(crate) fn cos_sin_series(x: &Int, prec: i64) -> (Int, Int) {
+    series_pair(x, prec, 2)
+}
+
+#[cfg(test)]
+thread_local! {
+    static SLOWLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Switches [`trig`] off, to compare.
+#[cfg(test)]
+pub(crate) struct Slowly;
+
+#[cfg(test)]
+impl Slowly {
+    pub(crate) fn new() -> Slowly {
+        SLOWLY.set(true);
+        Slowly
+    }
+}
+
+#[cfg(test)]
+impl Drop for Slowly {
+    fn drop(&mut self) {
+        SLOWLY.set(false);
+    }
+}
+
+fn fast_trig() -> bool {
+    #[cfg(test)]
+    if SLOWLY.get() {
+        return false;
+    }
+    true
+}
+
 /// `mpf_cos_sin(x, prec, rnd, which, pi)`.
 fn cos_sin_impl(x: &Mpf, prec: i64, rnd: Rnd, which: Which, pi: bool) -> MpfResult<CosSin> {
     let (sign, exp, bc) = (x.sign, x.near_e(), x.bc);
@@ -1474,6 +1518,17 @@ fn cos_sin_impl(x: &Mpf, prec: i64, rnd: Rnd, which: Which, pi: bool) -> MpfResu
             Which::Sin => CosSin::One(s),
             Which::Tan => CosSin::One(mpf_perturb(&x, sign, prec, rnd)),
         });
+    }
+    if !pi && fast_trig() {
+        let ask = match which {
+            Which::CosSin => trig::Ask::CosSin,
+            Which::Cos => trig::Ask::Cos,
+            Which::Sin => trig::Ask::Sin,
+            Which::Tan => trig::Ask::Tan,
+        };
+        if let Some((c, s)) = trig::cos_sin((&man, exp, sign == 1), mag, wp, (prec, rnd), ask) {
+            return Ok(select(which, c, s));
+        }
     }
     let (t, n) = if pi {
         if exp >= -1 {

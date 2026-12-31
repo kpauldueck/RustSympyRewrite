@@ -180,4 +180,4 @@ pub use expr::Expr;
 pub use facts::Fact;
 pub use generated::{ClassId, Flag, Method, Tag};
 pub use numbers::s;
-pub use stack::limit_stack;
+pub use stack::{limit_stack, set_deadline};

@@ -58,6 +58,7 @@ pub(in crate::parsing) fn forget() {
     drop(properties);
     let functions = FUNCTIONS.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(functions);
+    crate::parsing::routes::forget_patterns();
 }
 
 /// Keeps a function that an expression has as an attribute.
@@ -643,6 +644,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    if let Some(v) = crate::parsing::routes_galois::native_method(o, name, &args) {
+        return Ok(v);
+    }
     check_numbers(o, name);
     match own_of(o, name) {
         Some(f) => Ok(eval::call(&f, args.pos, args.kw)),

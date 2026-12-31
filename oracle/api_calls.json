@@ -39025,7 +39025,7 @@
 "class builtins.list as list\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nlist(prefixes([int_1, int_2, int_3, int_4]))"
 ],
 "sympy.utilities.iterables.random_derangement": [
-"function sympy.utilities.iterables.random_derangement as random_derangement\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nrandom_derangement([int_1, int_2, int_3])",
+"function sympy.utilities.iterables.random_derangement as random_derangement\nfunction random.choice as choice\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nrandom_derangement([int_1, int_2, int_3, int_4], choice)",
 "function sympy.utilities.iterables.random_derangement as random_derangement\nrandom_derangement((x, y))"
 ],
 "sympy.utilities.iterables.reshape": [

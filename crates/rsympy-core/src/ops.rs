@@ -550,6 +550,18 @@ macro_rules! binop {
                 $f(&self, &Expr::integer(rhs))
             }
         }
+        impl std::ops::$trait<&Expr> for i64 {
+            type Output = Expr;
+            fn $method(self, rhs: &Expr) -> Expr {
+                $f(&Expr::integer(self), rhs)
+            }
+        }
+        impl std::ops::$trait<Expr> for i64 {
+            type Output = Expr;
+            fn $method(self, rhs: Expr) -> Expr {
+                $f(&Expr::integer(self), &rhs)
+            }
+        }
     };
 }
 
