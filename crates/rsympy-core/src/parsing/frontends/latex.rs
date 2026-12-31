@@ -31,11 +31,19 @@ pub(crate) fn route(mut args: Args) -> Obj {
             format!("Using the '{b:?}' backend in the LaTeX parser is not supported."),
         ),
     }
-    parse_latex(&s, strict.is_some_and(|s| s.truthy())).0
+    parse_latex(&s, strict.is_some_and(|s| s.truthy()), false).0
+}
+
+/// `parse_latex(s, strict=strict)` for a text with a variable `x`: SymPy takes
+/// the `x` in `4x\sqrt{2}` for a multiplication sign, because it stands between
+/// numbers, and gives `4*sqrt(2)`.
+pub fn read_with_x(text: &str, strict: bool) -> Obj {
+    check_matrix_delimiters(text);
+    parse_latex(text, strict, true).0
 }
 
 /// `_parse_latex_antlr.parse_latex(sympy, strict=False)`
-fn parse_latex(text: &str, strict: bool) -> V {
+fn parse_latex(text: &str, strict: bool, has_x: bool) -> V {
     let text = strip(text);
     let math = match parse_or_first_error(Language::Latex, "math", text) {
         Ok(tree) => tree,
@@ -52,7 +60,10 @@ fn parse_latex(text: &str, strict: bool) -> V {
             parsing_error("Invalid LaTeX");
         }
     }
-    let source = Source(text.chars().collect());
+    let source = Source {
+        text: text.chars().collect(),
+        has_x,
+    };
     source.relation(relation)
 }
 
@@ -133,13 +144,17 @@ fn differential(text: &str) -> &str {
 }
 
 /// The text that is parsed.
-struct Source(Vec<char>);
+struct Source {
+    text: Vec<char>,
+    /// Whether `x` is always a variable.
+    has_x: bool,
+}
 
 impl Source {
     /// `rule2text(ctx)`
     fn text(&self, ctx: &Ctx) -> String {
         let (start, stop) = ends(ctx);
-        self.0[start.start as usize..=stop.stop as usize]
+        self.text[start.start as usize..=stop.stop as usize]
             .iter()
             .collect()
     }
@@ -241,7 +256,7 @@ impl Source {
         if i == arr.len() - 1 {
             return res;
         }
-        if i > 0 {
+        if i > 0 && !self.has_x {
             let left = self.postfix(arr[i - 1]);
             let right = self.postfix(arr[i + 1]);
             // an x between numbers is a multiplication sign
@@ -408,7 +423,7 @@ impl Source {
                 if (kind == "LETTER" && top.starts_with(d))
                     || (kind == "SYMBOL" && top_start.text == d)
                 {
-                    let top = parse_latex(&top[d.len()..], false);
+                    let top = parse_latex(&top[d.len()..], false, self.has_x);
                     if top.truthy() {
                         return f("Derivative", args![top, wrt]);
                     }
