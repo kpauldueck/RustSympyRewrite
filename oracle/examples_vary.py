@@ -10,6 +10,13 @@ another symbol, or one with assumptions; x for x**2 or x + 1; an option
 turned over; two arguments exchanged; the call made on the result of the
 example before it. Modules take turns, so each gets about N / modules.
 
+--mode=sensible keeps every argument sensible: a number keeps its sign and
+stays a whole number (0 and 1 stay), symbols get another name or an
+assumption (the same everywhere), options turn over, and a result is given
+only to another function. What differs there is a real gap.
+--mode=negative makes one number negative and nothing else: it finds where
+a negative count or size is taken for a huge one, or panics.
+
 Prints a table per module: compared, different, not ported. A variation whose
 own example already differs is counted apart ("example differs"). An error of
 the same type is alike (as in `fuzz.compare`).
@@ -53,8 +60,8 @@ def seeds():
 class Vary(ast.NodeTransformer):
     """Makes one to three changes, each at a place chosen at random."""
 
-    def __init__(self, r, heads):
-        self.r, self.heads = r, heads
+    def __init__(self, r, heads, mode="wild"):
+        self.r, self.heads, self.mode = r, heads, mode
         self.symbols = {}
         self.rate = r.choice([.1, .2, .35])
         self.changes = 0
@@ -77,6 +84,22 @@ class Vary(ast.NodeTransformer):
 
     def visit_Name(self, node):
         h = self.heads.get(node.id, "")
+        if h.startswith("int ") and self.mode == "negative":
+            old = int(h.split()[1])
+            if self.changes or old < 0 or self.r.random() > .5:
+                return node
+            return self.changed(self.head("int", -old if old else self.r.choice([-1, -2])))
+        if h.startswith("int ") and self.mode == "sensible" and self.chance(1.5):
+            # the same kind of number: a positive one stays positive, 0 and
+            # 1 stay (they are often an index or a flag), no fractions
+            old = int(h.split()[1])
+            if old in (0, 1):
+                return node
+            sign = 1 if old > 0 else -1
+            new = sign * self.r.choice([n for n in range(2, max(abs(old) + 4, 2 * abs(old) + 1)) if n != abs(old)])
+            return self.changed(self.head("int", new))
+        if self.mode != "wild":
+            return node
         if h.startswith("int ") and self.chance(1.5):
             old = int(h.split()[1])
             how = self.r.random()
@@ -92,6 +115,8 @@ class Vary(ast.NodeTransformer):
         return node
 
     def visit_Constant(self, node):
+        if self.mode == "negative":
+            return node
         if node.value in FLIPPABLE and isinstance(node.value, bool) and self.chance(2):
             return self.changed(ast.Constant(FLIPPABLE[node.value]))
         return node
@@ -108,7 +133,10 @@ class Vary(ast.NodeTransformer):
             key = ast.dump(node)
             if key not in self.symbols:
                 new, how = node, self.r.random()
-                if self.chance(1.5):
+                if self.mode == "sensible":
+                    # another name, or the same with an assumption, the same everywhere
+                    how = how * .55
+                if self.mode != "negative" and self.chance(1.5):
                     if how < .35 and not node.keywords:
                         new = ast.Call(f, node.args, [ast.keyword(self.r.choice(FACTS), ast.Constant(True))])
                     elif how < .55:
@@ -122,20 +150,29 @@ class Vary(ast.NodeTransformer):
                 self.symbols[key] = new
             return self.symbols[key]
         positional = [a for a in node.args if not isinstance(a, ast.Starred)]
-        if len(positional) == len(node.args) >= 2 and self.chance(.4):
+        if self.mode == "wild" and len(positional) == len(node.args) >= 2 and self.chance(.4):
             i, j = self.r.sample(range(len(node.args)), 2)
             node.args[i], node.args[j] = node.args[j], node.args[i]
             return self.changed(node)
         return node
 
 
-def variation(code, before, r):
+def called(tree):
+    f = tree.func if isinstance(tree, ast.Call) else None
+    return ast.dump(f.attr if isinstance(f, ast.Attribute) else f) if f is not None else None
+
+
+def variation(code, before, r, mode="wild"):
     """`code` changed; `before` is the example before it in the same place."""
     *heads, value = code.split("\n")
     known = {h.rsplit(" ", 1)[1]: h for h in heads}
     try:
         tree = ast.parse(value, mode="eval")
-        if before and r.random() < .15:
+        if before and mode == "sensible":
+            # (never a result given to its own function)
+            if called(tree.body) == called(ast.parse(before.split("\n")[-1], mode="eval").body):
+                before = None
+        if before and mode != "negative" and r.random() < .15:
             # the same call on the result of the example before
             *bheads, bvalue = before.split("\n")
             prev = ast.parse(bvalue, mode="eval").body
@@ -152,7 +189,7 @@ def variation(code, before, r):
                 target.value = prev
                 known.update({h.rsplit(" ", 1)[1]: h for h in bheads})
                 return assemble(known, ast.unparse(tree))
-        vary = Vary(r, known)
+        vary = Vary(r, known, mode)
         new = vary.visit(tree)
         if not vary.changes:
             return None
@@ -197,7 +234,7 @@ def rsympy(codes):
     return got
 
 
-def main(seed, count, only):
+def main(seed, count, only, mode="wild"):
     r = random.Random(int(seed))
     start = time.time()
     by_module = collections.defaultdict(list)
@@ -214,7 +251,7 @@ def main(seed, count, only):
         i = r.randrange(len(items))
         name, code = items[i]
         before = items[i - 1][1] if i and items[i - 1][0] == name else None
-        new = variation(code, before, r)
+        new = variation(code, before, r, mode)
         if new and new not in old and new not in jobs and len(new) < 3000:
             jobs[new] = (module, name, code)
     here = os.getcwd()
@@ -256,7 +293,7 @@ def main(seed, count, only):
             t["not ported"] += 1
         else:
             t["differ"] += 1
-    out = HERE.parent / "target" / f"examples_vary_{seed}.jsonl"
+    out = HERE.parent / "target" / f"examples_vary_{mode}_{seed}.jsonl"
     with open(out, "w") as f:
         for c, d in found.items():
             m, n, o, w = made[c]
@@ -275,4 +312,11 @@ def main(seed, count, only):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], set(sys.argv[3:]))
+    args = sys.argv[1:]
+    mode = "wild"
+    for a in list(args):
+        if a.startswith("--mode="):
+            mode = a.split("=", 1)[1]
+            args.remove(a)
+    assert mode in ("wild", "sensible", "negative"), mode
+    main(args[0], args[1], set(args[2:]), mode)

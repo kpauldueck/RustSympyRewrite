@@ -1449,7 +1449,8 @@ fn special(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "interpolating_poly" => {
             let [n, x, xs, ys] = args.bind(["n", "x", "X", "Y"], 2);
-            let n = small(&n.expect("required")) as usize;
+            let n = usize::try_from(small(&n.expect("required")))
+                .unwrap_or_else(|_| not_ported("interpolating_poly of a negative degree"));
             let x = sympify_expr(&x.expect("required"));
             let free = x.free_symbols();
             let mut ok = !free.is_empty();

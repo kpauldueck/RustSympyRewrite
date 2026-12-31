@@ -1172,6 +1172,9 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         }
         "switch" => {
             let (a, b) = pair(args, ["beta", "gamma"]);
+            if a.max(b) >= c.table.len() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
             c.switch(a, b);
             Obj::None
         }

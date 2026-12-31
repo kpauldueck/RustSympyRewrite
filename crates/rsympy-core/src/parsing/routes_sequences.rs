@@ -503,6 +503,9 @@ fn call_formal(name: &str, mut args: Args) -> Result<Obj, Args> {
         "simpleDE" => {
             let [f, x, g, order] = args.bind(["f", "x", "g", "order"], 3);
             let order = formal_options([None, order, None, None]).order;
+            if order < 1 {
+                not_ported("simpleDE of an order below 1");
+            }
             let (f, x, g) = (e(f), e(x), unknown(g));
             let pair = |(de, k)| Obj::tuple(vec![expr(de), Obj::Int(Int::from(k))]);
             let all = compute::simple_de(&f, &x, &g, order).map(pair);

@@ -821,6 +821,16 @@ fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
         Ok(e) => return catch(|| raise_ctx(*e)).unwrap_or_else(|e| e),
         Err(other) => other,
     };
+    // `.expect(..)` on a division by zero of rsympy-num, where Python
+    // raises ZeroDivisionError
+    if let Some(m) = payload.downcast_ref::<String>()
+        && m.ends_with(": ZeroDivision")
+    {
+        return SympyError {
+            kind: ErrorKind::ZeroDivisionError,
+            message: "integer division or modulo by zero".into(),
+        };
+    }
     let message = if payload.is::<rsympy_mpf::ExponentRange>() {
         // mpmath's exponents are unbounded, rsympy-mpf's are not
         "a number of more than 8 GB".to_string()

@@ -270,6 +270,12 @@ impl IndexStructure {
         let mut free = vec![];
         let mut index_types = vec![];
         let mut indices = vec![];
+        if g.len() < rank || g[..rank].iter().any(|&gi| gi >= rank) {
+            crate::error::raise(
+                crate::error::ErrorKind::IndexError,
+                "list index out of range",
+            );
+        }
         for (i, &gi) in g[..rank].iter().enumerate() {
             index_types.push(self.index_types[at[gi]].clone());
             indices.push(self.indices[at[gi]].clone());
