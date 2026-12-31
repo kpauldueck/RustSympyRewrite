@@ -10,6 +10,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::Exponent;
 use crate::generated::{ClassId as C, Method, Tag};
+use crate::memo::Passed;
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
@@ -1052,7 +1053,7 @@ impl Expr {
         crate::stack::check();
         let mut out = Vec::new();
         let mut seen = HashSet::default();
-        collect_free_symbols(self, &mut out, &mut seen);
+        collect_free_symbols(self, &mut out, &mut seen, &mut Passed::default());
         out
     }
 
@@ -1468,7 +1469,12 @@ impl Expr {
     }
 }
 
-fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>) {
+fn collect_free_symbols(
+    e: &Expr,
+    out: &mut Vec<Expr>,
+    seen: &mut HashSet<Expr>,
+    passed: &mut Passed,
+) {
     // (`seen` is only filled if there are many)
     const FEW: usize = 8;
     let mut add = |s: &Expr| {
@@ -1491,8 +1497,11 @@ fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>)
     if let Some(syms) = crate::free_symbols::overridden(e) {
         return syms.iter().for_each(add);
     }
+    if passed.again(e) {
+        return;
+    }
     for a in e.args() {
-        collect_free_symbols(a, out, seen);
+        collect_free_symbols(a, out, seen, passed);
     }
 }
 

@@ -20,7 +20,7 @@ use super::cmath::{self, C};
 use super::generated_numpy::{MATH_NAMES, NUMPY_NAMES};
 use crate::error::{ErrorKind, not_ported, raise, raise_ctx};
 use crate::expr::Expr;
-use crate::parsing::ast::{Const, Kind, N as Ast, V as Field, kind};
+use crate::parsing::ast::{Const, Kind, N as Ast, V as Field, chain, kind};
 use crate::parsing::dispatch;
 use crate::parsing::eval;
 use crate::parsing::instance::Inst;
@@ -1086,6 +1086,8 @@ fn compile(n: &Ast) -> Code {
         Kind::List | Kind::Tuple => {
             Code::Items(node.children("elts").iter().map(compile).collect())
         }
+        // (the code is run by recursion)
+        Kind::BinOp if chain(n).is_some_and(|(_, all)| all.len() > 1000) => unported(),
         Kind::BinOp => Code::Bin(kind(&node.child("op")), child("left"), child("right")),
         Kind::UnaryOp => Code::Unary(kind(&node.child("op")), child("operand")),
         Kind::Compare => match (&node.children("ops")[..], &node.children("comparators")[..]) {

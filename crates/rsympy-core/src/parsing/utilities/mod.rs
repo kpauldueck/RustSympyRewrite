@@ -329,7 +329,7 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
     let mut out = Vec::new();
     for group in grouped(seq, nodes, |a, b| a == b, |a, b| a < b) {
         if group.len() > 1 {
-            let groups = grouped(group, default_sort_key, compare::key_eq, compare::key_lt);
+            let groups = compare::group_by_sort_key(group, default_sort_key);
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);

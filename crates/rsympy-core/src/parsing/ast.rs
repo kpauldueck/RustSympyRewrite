@@ -420,6 +420,51 @@ impl Node {
     }
 }
 
+/// The parts of `a + b - c * ..`, whose tree is as high as it is long: the
+/// first operand, and the nodes (`..  + b`, then `.. - c`) from the innermost
+/// one outwards. `None` for a short one, whose operands can be visited by
+/// recursion.
+pub fn chain(n: &N) -> Option<(N, Vec<N>)> {
+    let left = |n: &N| {
+        let node = n.borrow();
+        (node.kind == Kind::BinOp).then(|| node.node_at(0, "left").clone())
+    };
+    let mut first = left(n)?;
+    let mut nodes = vec![left(&first).map(|_| n.clone())?];
+    while let Some(next) = left(&first) {
+        nodes.push(std::mem::replace(&mut first, next));
+    }
+    if nodes.len() < LONG {
+        return None;
+    }
+    nodes.reverse();
+    Some((first, nodes))
+}
+
+/// How many operations [`chain`] takes for many.
+const LONG: usize = 16;
+
+impl Drop for Node {
+    /// Frees the nodes of a chain one after the other, not each inside of the
+    /// one before.
+    fn drop(&mut self) {
+        if self.kind != Kind::BinOp {
+            return;
+        }
+        let mut next = std::mem::replace(&mut self.fields[0], V::None);
+        while let V::Node(n) = next {
+            let Some(node) = Rc::into_inner(n) else {
+                return;
+            };
+            let mut node = node.into_inner();
+            if node.kind != Kind::BinOp {
+                return;
+            }
+            next = std::mem::replace(&mut node.fields[0], V::None);
+        }
+    }
+}
+
 /// `node.kind` of a node reference.
 pub fn kind(n: &N) -> Kind {
     n.borrow().kind
@@ -457,7 +502,42 @@ pub enum OV {
 /// `ast2obj_mod`: the Python objects of a parsed tree (each C node
 /// becomes its own object).
 pub fn from_owned(o: ONode) -> N {
-    node(o.kind, o.fields.into_iter().map(from_owned_value).collect())
+    // (from the first operand of a chain outwards)
+    let mut chain = vec![];
+    let mut first = o;
+    while first.kind == Kind::BinOp {
+        match std::mem::replace(&mut first.fields[0], OV::None) {
+            OV::Node(left) => chain.push(std::mem::replace(&mut first, *left)),
+            _ => unreachable!("BinOp.left"),
+        }
+    }
+    let shared = |mut o: ONode| {
+        let fields = std::mem::take(&mut o.fields).into_iter();
+        node(o.kind, fields.map(from_owned_value).collect())
+    };
+    let mut done = shared(first);
+    for o in chain.into_iter().rev() {
+        let next = shared(o);
+        next.borrow_mut().fields[0] = V::Node(done);
+        done = next;
+    }
+    done
+}
+
+impl Drop for ONode {
+    /// As that of [`Node`].
+    fn drop(&mut self) {
+        if self.kind != Kind::BinOp || self.fields.is_empty() {
+            return;
+        }
+        let mut next = std::mem::replace(&mut self.fields[0], OV::None);
+        while let OV::Node(mut n) = next {
+            if n.kind != Kind::BinOp || n.fields.is_empty() {
+                return;
+            }
+            next = std::mem::replace(&mut n.fields[0], OV::None);
+        }
+    }
 }
 
 fn from_owned_value(v: OV) -> V {

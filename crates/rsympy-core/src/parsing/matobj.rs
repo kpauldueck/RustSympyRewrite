@@ -3134,7 +3134,13 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "rank" => {
             let [z, simplify] = args.bind(["iszerofunc", "simplify"], 0);
-            int(m.rank(&more::iszero(z), &more::simplify_function(simplify)))
+            let rank = if z.is_none() {
+                m.rank_of_numbers()
+            } else {
+                None
+            };
+            int(rank
+                .unwrap_or_else(|| m.rank(&more::iszero(z), &more::simplify_function(simplify))))
         }
         "columnspace" | "rowspace" => {
             let [simplify] = args.bind(["simplify"], 0);

@@ -151,6 +151,12 @@ impl Names for Namespace {
 
 /// The compiler's own errors: nothing runs until everything compiles.
 fn check(n: &N) {
+    if let Some((first, rest)) = super::ast::chain(n) {
+        check(&first);
+        rest.iter()
+            .for_each(|n| check(n.borrow().node_at(2, "right")));
+        return;
+    }
     let node = n.borrow();
     match node.kind {
         Kind::Await | Kind::Yield | Kind::YieldFrom => raise(
@@ -205,6 +211,13 @@ impl<T: Names> Evaluator<'_, T> {
             },
             Kind::Name => self.names.name(node.at(0, "id").str().expect("Name.id")),
             Kind::BinOp => {
+                if let Some((first, rest)) = super::ast::chain(n) {
+                    return rest.iter().fold(self.eval(&first), |a, n| {
+                        let node = n.borrow();
+                        let b = self.eval(node.node_at(2, "right"));
+                        binop(super::ast::kind(node.node_at(1, "op")), &a, &b)
+                    });
+                }
                 let op = super::ast::kind(node.node_at(1, "op"));
                 let a = self.eval(node.node_at(0, "left"));
                 let b = self.eval(node.node_at(2, "right"));

@@ -244,6 +244,32 @@ over SymPy, no more, since the numbers themselves have to be stored:
 It would touch `El` everywhere in rsympy-poly and the rings and DMP in
 polys/. Not done: few polynomials are large enough for it to matter.
 
+## Large problems
+
+`oracle/bench/large.py` times 74 large problems of the sciences against SymPy
+(symbolic matrices, polynomial systems, equations of motion, code for other
+languages, many digits), with their memory and the answers compared.
+`oracle/bench/growth.py` runs 130 operations at three sizes each, to find what
+grows too fast. What that led to:
+
+- Long sums grow in place (`long_sum.rs`): a loop `total += term` and a text
+  `a + b + c ...` made every partial sum anew. A text of 4,000 terms: 3.8 s and
+  1.2 GB before, 0.02 s and 2 MB now.
+- Every node knows which symbols may be in it (`Expr::lacks`, 32 bits by the
+  symbols' hashes; a node is 80 bytes at most as before). `subs`, `has` and `diff` skip the parts
+  without the symbol. Only what holds nothing but its args has them; for all
+  else every bit is set. A new class with an `_eval_subs` that acts although
+  the symbol is absent must be left out in `OF_ARGS`, as `cot` is.
+- `as_ordered_terms` keeps the exponents of a term without the zeros: a sum of
+  2,000 symbols needed 4 million of them.
+- Ranks, determinants and `rref` of rational matrices are calculated modulo
+  primes.
+- Products of matrices of decimal numbers with 15 digits are done by the
+  processor's own numbers, which round in the same way (`matmul_doubles`).
+- The tree of `a + b + c ...` in Python code is as high as it is long. What
+  walks such trees must use `ast::chain`; recursion ends the program in a small
+  stack.
+
 ## What cannot be fast
 
 `solve` for a letter both inside and outside of a power or logarithm:

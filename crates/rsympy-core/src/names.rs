@@ -5,8 +5,10 @@
 //! large tables hold every text once and `u16` numbers of them
 //! (`oracle/pack.py` writes both).
 
+use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+
 use crate::facts::Fact;
-use crate::generated::{self, ALL_CLASSES, ClassId, ClassInfo, Method};
+use crate::generated::{self, ALL_CLASSES, CLASSES, ClassId, ClassInfo, Method, NUM_CLASSES};
 use crate::generated_codeprinters::{self, MODULES, PRINT_NAMES};
 use crate::generated_compare::{self, CompareInfo};
 use crate::generated_function::{self, FunctionInfo, Hook};
@@ -82,6 +84,28 @@ impl Names {
         match self {
             Names::Packed(pool, ids) => ids.binary_search_by(|&i| pool.name(i).cmp(name)).is_ok(),
             Names::Plain(v) => v.binary_search(&name).is_ok(),
+        }
+    }
+}
+
+/// The answers to a yes-or-no question about classes, each found once.
+pub(crate) struct ClassAnswers([AtomicU8; NUM_CLASSES]);
+
+impl ClassAnswers {
+    pub const fn new() -> ClassAnswers {
+        ClassAnswers([const { AtomicU8::new(0) }; NUM_CLASSES])
+    }
+
+    pub fn get(&self, class: ClassId, find: impl FnOnce(&'static ClassInfo) -> bool) -> bool {
+        // (whoever comes at the same time finds the same)
+        let known = &self.0[class as usize];
+        match known.load(Relaxed) {
+            0 => {
+                let answer = find(&CLASSES[class as usize]);
+                known.store(1 + u8::from(answer), Relaxed);
+                answer
+            }
+            n => n == 2,
         }
     }
 }

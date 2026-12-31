@@ -119,6 +119,7 @@ pub mod liealgebras;
 pub mod limit;
 pub mod linear;
 pub mod logic;
+mod long_sum;
 pub mod matching;
 pub mod matrices;
 mod memo;

@@ -180,6 +180,11 @@ fn has_xfree_patterns(expr: &Expr, s: &[&Pattern]) -> bool {
 
 /// `self._has(iterargs, *patterns)` (`iterfreeargs` when `free`).
 fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
+    if let [Pattern::Expr(p)] = patterns
+        && expr.lacks(p)
+    {
+        return false;
+    }
     let any = |hit: &dyn Fn(&Expr) -> bool| {
         any_part(expr, free, hit).unwrap_or_else(|| iterfreeargs(expr).any(|e| hit(&e)))
     };
@@ -517,6 +522,9 @@ pub fn _subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 /// `subs`) reaches the fallback of every node below, but not the `_subs`
 /// calls an `_eval_subs` makes itself.
 pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    if e.lacks(old) {
+        return e.clone();
+    }
     // `_subs` is cached. That shows only where what it makes has a Dummy of
     // its own: the `xi` of `Derivative._eval_subs`. The same substitution
     // gives the same Dummy again, also in a Subs that is equal but has
@@ -563,22 +571,30 @@ fn subs_uncached(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
 /// `fallback(self, old, new)` in `Basic._subs`: try to replace `old` with
 /// `new` in any of `self`'s arguments.
 fn fallback(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
-    fallback_with(e, &|a| subs_hint(a, old, new, hack2), hack2)
+    let sub = |a: &Expr| (!a.lacks(old)).then(|| subs_hint(a, old, new, hack2));
+    fallback_some(e, &sub, hack2)
 }
 
 /// [`fallback`] with `arg._subs(old, new, **hints)` given as `sub`.
 pub(crate) fn fallback_with(e: &Expr, sub: &dyn Fn(&Expr) -> Expr, hack2: bool) -> Expr {
-    let mut hit = false;
-    let mut args = e.args().to_vec();
-    for a in args.iter_mut() {
+    fallback_some(e, &|a| Some(sub(a)), hack2)
+}
+
+/// [`fallback_with`], where `None` leaves an arg as it is.
+fn fallback_some(e: &Expr, sub: &dyn Fn(&Expr) -> Option<Expr>, hack2: bool) -> Expr {
+    let mut args = Vec::new();
+    for (i, a) in e.args().iter().enumerate() {
         // (every arg is a Basic, which has _eval_subs)
-        let arg = sub(a);
-        if !is_same(&arg, a) {
-            hit = true;
-            *a = arg;
+        if let Some(arg) = sub(a)
+            && !is_same(&arg, a)
+        {
+            if args.is_empty() {
+                args = e.args().to_vec();
+            }
+            args[i] = arg;
         }
     }
-    if hit {
+    if !args.is_empty() {
         let rv = e.func(args.clone());
         if hack2 && e.is_Mul() && !rv.is_Mul() {
             // 2-arg hack

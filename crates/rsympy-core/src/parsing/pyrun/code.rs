@@ -161,6 +161,8 @@ pub(super) enum X {
     Name(Var),
     /// (whether to try it with small numbers first)
     Binary(Kind, Cell<bool>, Box<(X, X, Seen)>),
+    /// `x + a - b ..` with many operations ([`ast::chain`]).
+    Chain(Box<X>, Vec<(Kind, X, Seen)>),
     Unary(Kind, Box<X>),
     /// `and` (true) or `or`.
     Logic(bool, Vec<X>),
@@ -279,6 +281,15 @@ impl X {
             },
             Kind::Name => X::Name(Var::of(&node)),
             Kind::BinOp => {
+                if let Some((first, rest)) = ast::chain(n) {
+                    let step = |n: &N| {
+                        let node = n.borrow();
+                        let op = ast::kind(node.node_at(1, "op"));
+                        (op, X::of(node.node_at(2, "right")), Seen::default())
+                    };
+                    let rest = rest.iter().map(step).collect();
+                    return X::Chain(Box::new(X::of(&first)), rest);
+                }
                 let sides = (at(0, "left"), at(2, "right"), Seen::default());
                 let simple = |x: &X| match x {
                     X::Const(o) => small(o).is_some(),
@@ -823,6 +834,18 @@ impl Code {
                     return v;
                 }
                 binary(*op, &a, &b)
+            }
+            X::Chain(first, rest) => {
+                let first = self.value(first);
+                rest.iter().fold(first, |a, (op, x, seen)| {
+                    let b = self.value(x);
+                    if let (Some(x), Some(y)) = (small(&a), small(&b))
+                        && let Some(v) = whole(*op, x, y)
+                    {
+                        return Obj::Int(Int::from(v));
+                    }
+                    (seen.operator(*op, &a, &b)).unwrap_or_else(|| binary(*op, &a, &b))
+                })
             }
             X::Unary(Kind::Not, x) => match self.value(x) {
                 Obj::Bool(b) => Obj::Bool(!b),

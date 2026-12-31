@@ -413,6 +413,27 @@ pub fn det(a: &[Vec<El>], k: &Dom) -> Option<El> {
     })
 }
 
+/// The rank of a matrix of integers, whose rows have the same length.
+pub fn rank(a: &[Vec<Int>]) -> usize {
+    let cols = a.first().map_or(0, Vec::len);
+    if cols == 0 {
+        return 0;
+    }
+    let a = Matrix::new(a.len(), cols, a.concat());
+    // a minor of that size is not 0: it is not 0 modulo all of these primes
+    let count = ((a.minor_bits() + 1.0) / 30.99).ceil() as usize;
+    let mut rank = 0;
+    for i in 0..count {
+        let p = prime(i);
+        rank = rank.max(eliminate(&mut a.modulo(p), cols, p, false).0.len());
+        rsympy_num::limit::check();
+        if rank == cols.min(a.rows) {
+            break;
+        }
+    }
+    rank
+}
+
 fn echelon(a: &Matrix) -> (Vec<Int>, Vec<usize>) {
     let one = |p: u64| {
         let mut v = a.modulo(p);

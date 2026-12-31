@@ -97,6 +97,7 @@ pub(crate) fn forget() {
     let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
+    crate::long_sum::forget();
     crate::integrals::meijerint::forget();
     rsympy_poly::factor_memo::clear();
 }
@@ -233,6 +234,19 @@ pub(crate) fn of_one(what: Call, e: &Expr, make: impl FnOnce(&Expr) -> Expr) -> 
 pub(crate) fn is_deep(e: &Expr) -> bool {
     let inner = |e: &Expr| e.args().iter().any(|a| !a.args().is_empty());
     e.args().iter().any(inner)
+}
+
+/// The nodes with several holders that a walk through an expression has
+/// passed: what is below them need not be looked at again.
+#[derive(Default)]
+pub(crate) struct Passed(rsympy_num::HashSet<usize>);
+
+impl Passed {
+    /// Whether the walk was at `e` before. (`e` must live as long as the
+    /// walk.) Small nodes are not noted.
+    pub(crate) fn again(&mut self, e: &Expr) -> bool {
+        e.holders() > 1 && is_deep(e) && !self.0.insert(e.address())
+    }
 }
 
 /// The two parts of the value of `make(e)`, kept as the two calls `what`.

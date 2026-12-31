@@ -21,6 +21,7 @@ use super::namespace::{Globals, Namespace, function_class};
 use super::pyobj::Obj;
 use super::pyrepr::strip;
 use crate::expr::Expr;
+use crate::long_sum::Terms;
 use crate::symbol::symbol;
 
 /// How deep brackets and signs may nest.
@@ -79,6 +80,16 @@ trait Make: Sized {
         id: Option<&str>,
         name: &str,
     ) -> Option<Self::T>;
+    /// Puts `right` to the terms that are to be added to `left` later, if
+    /// that gives the same as adding it now. (Without terms, `left` is the
+    /// first.)
+    fn defer(_terms: &mut Terms, _left: &Self::T, _op: Kind, _right: &Self::T) -> bool {
+        false
+    }
+    /// The sum of those terms.
+    fn total(_terms: &mut Terms) -> Self::T {
+        unreachable!("nothing was deferred")
+    }
     /// Whether the tree is too high.
     fn too_high(_x: &Self::T) -> bool {
         false
@@ -237,6 +248,40 @@ impl Make for Values<'_> {
 
     fn binary(&mut self, op: Kind, x: Obj, y: Obj) -> Obj {
         eval::binop(op, &x, &y)
+    }
+
+    fn defer(terms: &mut Terms, left: &Obj, op: Kind, right: &Obj) -> bool {
+        let term = |o: &Obj| match o {
+            Obj::Expr(e) if super::shortcuts::is_plain(o) => Some(e.clone()),
+            _ => None,
+        };
+        if !matches!(op, Kind::Add | Kind::Sub) || !crate::ctx::evaluate() {
+            return false;
+        }
+        let Some(mut right) = term(right) else {
+            return false;
+        };
+        if op == Kind::Sub {
+            // (a sum is no plain term, and what its sign does to it neither)
+            if right.is_Add() {
+                return false;
+            }
+            right = crate::ops::neg(&right);
+        }
+        let first = terms.is_empty();
+        if first && !term(left).is_some_and(|left| terms.take(&left)) {
+            return false;
+        }
+        terms.take(&right) || {
+            if first {
+                *terms = Terms::default();
+            }
+            false
+        }
+    }
+
+    fn total(terms: &mut Terms) -> Obj {
+        Obj::Expr(terms.sum())
     }
 
     fn compare(&mut self, op: Kind, x: Obj, y: Obj) -> Obj {
@@ -498,15 +543,25 @@ impl<'a, M: Make> Reader<'a, M> {
     /// Binary operators that bind at least as tightly as `least`.
     fn operators(&mut self, least: u8) -> Option<M::T> {
         let mut left = self.factor()?;
+        let mut terms = Terms::default();
         while let Some((op, level, len)) = self.operator()
             && level >= least
         {
             self.skip(len);
             let right = self.operators(level + 1)?;
+            if M::defer(&mut terms, &left, op, &right) {
+                continue;
+            }
+            if !terms.is_empty() {
+                left = M::total(&mut terms);
+            }
             left = self.make.binary(op, left, right);
             if M::too_high(&left) {
                 return None;
             }
+        }
+        if !terms.is_empty() {
+            left = M::total(&mut terms);
         }
         Some(left)
     }

@@ -838,6 +838,11 @@ impl Function {
     /// Whether the code reads its parameter number `i`.
     pub(in crate::parsing) fn reads(&self, i: usize) -> bool {
         fn reads(n: &N, id: &str) -> bool {
+            if let Some((first, rest)) = ast::chain(n) {
+                let mut rest = rest.iter();
+                return reads(&first, id)
+                    || rest.any(|n| reads(n.borrow().node_at(2, "right"), id));
+            }
             let b = n.borrow();
             b.kind == Kind::Name && b.get("id").str() == Some(id)
                 || b.fields.iter().any(|f| match f {
@@ -1495,6 +1500,12 @@ struct Open {
 
 impl Open {
     fn node(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.node(&first);
+            rest.iter()
+                .for_each(|n| self.node(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         match node.kind {
             Kind::Name => {
@@ -1554,6 +1565,12 @@ struct Found {
 
 impl Found {
     fn node(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.node(&first);
+            rest.iter()
+                .for_each(|n| self.node(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         let own = |name: &V| name.str().expect("an identifier").to_string();
         match node.kind {
@@ -1607,6 +1624,12 @@ impl Found {
 
     /// The names that `:=` binds inside a comprehension.
     fn walrus(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.walrus(&first);
+            rest.iter()
+                .for_each(|n| self.walrus(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         if node.kind == Kind::NamedExpr {
             let target = node.child("target");

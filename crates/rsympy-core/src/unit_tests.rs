@@ -9,6 +9,7 @@
 pub const ALL: &[(&str, fn())] = &[
     ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
     ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
+    ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),
@@ -51,6 +52,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("places::tests::finds_each_name", crate::places::tests::finds_each_name),
     ("plotting::array_text::tests::like_numpy", crate::plotting::array_text::tests::like_numpy),
     ("polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question", crate::polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question),
+    ("polys::matrices::sdm::tests::products_of_floats", crate::polys::matrices::sdm::tests::products_of_floats),
     ("polys::matrices::sdm::tests::products_of_full_rows", crate::polys::matrices::sdm::tests::products_of_full_rows),
     ("polys::matrices::sdm::tests::rref_den_modulo_primes", crate::polys::matrices::sdm::tests::rref_den_modulo_primes),
     ("polys::polyutils::tests::sums_of_terms", crate::polys::polyutils::tests::sums_of_terms),
@@ -59,6 +61,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("polys::roots::tests::value_at_a_root", crate::polys::roots::tests::value_at_a_root),
     ("polys::solvers::tests::two_ways", crate::polys::solvers::tests::two_ways),
     ("polys::zero_test::tests::as_the_minimal_polynomial_says", crate::polys::zero_test::tests::as_the_minimal_polynomial_says),
+    ("printing::pretty_symbology::tests::widths_of_lines", crate::printing::pretty_symbology::tests::widths_of_lines),
     ("printing::tests::int_max_str_digits", crate::printing::tests::int_max_str_digits),
     ("py::tests::int_set_iterates_like_cpython", crate::py::tests::int_set_iterates_like_cpython),
     ("py::tests::repr_matches_python", crate::py::tests::repr_matches_python),
