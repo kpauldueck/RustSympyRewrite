@@ -123,6 +123,7 @@ mod moving {}
 mod readme {}
 
 mod calc;
+mod compare;
 mod error;
 mod explain;
 mod latex;
@@ -135,6 +136,7 @@ mod warm;
 mod worker;
 
 pub use calc::*;
+pub use compare::{Comparison, compare};
 pub use error::{Error, Result};
 pub use latex::{Inner, Latex};
 pub use matrix::Matrix;

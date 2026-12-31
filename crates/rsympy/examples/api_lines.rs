@@ -156,6 +156,14 @@ impl Steps {
                 expr(rsympy::subs_all(e(0)?, &pairs))
             }
             "equivalent" => rsympy::equivalent(e(0)?, e(1)?).map(|b| Got::Json(json!(b))),
+            "compare" => rsympy::compare(e(0)?, e(1)?).map(|c| {
+                Got::Json(json!(match c {
+                    rsympy::Comparison::Equal => "equal",
+                    rsympy::Comparison::Different(_) => "different",
+                    rsympy::Comparison::SameValues(0) => "unknown",
+                    _ => "same values",
+                }))
+            }),
             "equals" => rsympy::equals(e(0)?, e(1)?).map(|b| Got::Json(json!(b))),
             "diff" => expr(rsympy::diff(e(0)?, e(1)?)),
             "diff_n" => expr(rsympy::diff_n(e(0)?, e(1)?, n(2))),

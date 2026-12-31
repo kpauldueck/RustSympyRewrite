@@ -336,7 +336,7 @@ def reading(seed, count, depth):
 
 
 def marking(seed, count):
-    counts, made = collections.Counter(), []
+    counts, made, times = collections.Counter(), [], collections.defaultdict(list)
     for i in range(seed, seed + count):
         g = V(i)
         key = g.base()
@@ -345,12 +345,29 @@ def marking(seed, count):
             answer = g.slip(answer)
         if t := truth(key, answer):
             made.append((t, g.T(key), g.L(answer)))
-    asked = [[["read", k, TEXT | {"exact": True}], ["read_latex", a, ONLY | {"exact": True, "log10": True}], ["equivalent", {"at": 0}, {"at": 1}]] for _, k, a in made]
+    asked = [[["read", k, TEXT | {"exact": True}], ["read_latex", a, ONLY | {"exact": True, "log10": True}], ["equivalent", {"at": 0}, {"at": 1}], ["compare", {"at": 0}, {"at": 1}]] for _, k, a in made]
     for (t, k, a), steps in zip(made, ask(asked)):
         got = steps[2][0].get("j", "no answer")
         counts[t, got] += 1
+        if steps[3][1] > 100:
+            print(f"slow: {steps[3][1]:.0f} ms, {a} for {k}")
         if t != "right for x>0" and got is not (t == "right"):
             print(f"{'WRONG' if got is True else 'missed'}: {a} for {k} is {t}, marked {got}")
+        # `compare` may leave open what is right, but must not call it different
+        second = steps[3][0].get("j", "no answer")
+        counts["compare", t, second] += 1
+        times["equivalent", t].append(steps[2][1])
+        times["compare", t].append(steps[3][1])
+        if (t, second) in [("right", "different"), ("wrong", "equal"), ("wrong", "same values")]:
+            print(f"WRONG by compare: {a} for {k} is {t}, called {second}")
+            counts["wrong", True] += 1
+        elif t == "wrong" and second != "different" and got is False:
+            print(f"open: {a} for {k}, {second}, is wrong")
+        elif t == "right" and second != "equal":
+            print(f"open: {a} for {k}, {second}")
+    for (what, t), ms in sorted(times.items()):
+        ms.sort()
+        print(f"{what}, {t}: half below {ms[len(ms) // 2]:.1f} ms, 99% {ms[len(ms) * 99 // 100]:.1f}, longest {ms[-1]:.1f}")
     return counts
 
 
@@ -358,5 +375,5 @@ if __name__ == "__main__":
     what, seed, count, *depth = sys.argv[1:]
     counts = marking(int(seed), int(count)) if what == "mark" else reading(int(seed), int(count), int((depth or [3])[0]))
     print(", ".join(f"{' '.join(map(str, k))}: {n}" for k, n in sorted(counts.items(), key=str)))
-    # (a few of 10,000 are no mistakes, see above)
-    sys.exit(any("wrong" in k or k == ("wrong", True) for k in counts if k[0] != "wrong" or k[1] is True))
+    # (in `read` a few of 10,000 are no mistakes, see above)
+    sys.exit(counts["wrong", True] > 0 if what == "mark" else any("wrong" in k for k in counts))
