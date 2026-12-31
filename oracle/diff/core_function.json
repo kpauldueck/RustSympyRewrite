@@ -326250,6 +326250,48 @@
    "out": {
     "error": "TypeError"
    }
+  },
+  {
+   "op": "Mod",
+   "args": [
+    {
+     "expr": "true"
+    },
+    {
+     "expr": "true"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "Mod",
+   "args": [
+    {
+     "expr": "Tuple(Integer(1), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "Mod",
+   "args": [
+    {
+     "expr": "Tuple(Symbol('x'))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
   }
  ]
 }

@@ -339,8 +339,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_nseries(x, n, logx, cdir)`.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
-        let _ = (e, x, n, logx);
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+        let _ = (e, x, n, logx, cdir);
         not_ported(format!(
             "{}._eval_nseries",
             hook_owner(self, Hook::EvalNseries)
@@ -348,8 +348,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_as_leading_term(x, logx, cdir)`.
-    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>) -> Expr {
-        let _ = (e, x, logx);
+    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+        let _ = (e, x, logx, cdir);
         not_ported(format!(
             "{}._eval_as_leading_term",
             hook_owner(self, Hook::EvalAsLeadingTerm)

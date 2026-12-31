@@ -1,10 +1,37 @@
 //! `sympy.parsing.sympy_parser`: tokenizing, the token transformations and
 //! evaluating the resulting code without Python's `eval`.
 //!
-//! SKELETON: signatures are the contract; bodies to be ported.
+//! The pipeline is SymPy's:
+//!
+//! 1. [`tokenize`]: `generate_tokens` (a port of CPython 3.13's C
+//!    tokenizer in `tokenize` mode, [`lexer`]) and `untokenize`;
+//! 2. [`transform`]: the transformations and `stringify_expr`;
+//! 3. for `evaluate=False`, `evaluateFalse`: `ast.parse` ([`parser`], a
+//!    port of CPython's PEG grammar for the statements SymPy's code can
+//!    be), `EvaluateFalseTransformer` ([`evaluate_false`]);
+//! 4. `eval_expr`: Python's `eval` of the code ([`eval`]), which knows
+//!    the default namespace's objects by identity ([`namespace`]) and
+//!    builds rsympy objects where SymPy builds SymPy objects.
 
-use crate::error::not_ported;
+mod generated_namespace;
+mod lexer;
+
+pub mod ast;
+pub mod eval;
+pub mod evaluate_false;
+pub mod namespace;
+pub mod parser;
+pub mod pyobj;
+pub mod pyrepr;
+pub mod tokenize;
+pub mod transform;
+
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::py::PyDict;
+
+pub use namespace::Namespace;
+pub use pyobj::Obj;
 
 /// The transformations of `sympy_parser`, by their SymPy names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,6 +45,10 @@ pub enum Transformation {
     ImplicitMultiplication,
     ImplicitApplication,
     SplitSymbols,
+    /// `split_symbols_custom(predicate)` with the predicate of its
+    /// docstring: split a name unless it is one of these, then as
+    /// `_token_splittable` says.
+    SplitSymbolsCustom(&'static [&'static str]),
     ConvertXor,
     ConvertEqualsSigns,
     Rationalize,
@@ -33,9 +64,96 @@ pub const STANDARD_TRANSFORMATIONS: [Transformation; 5] = [
     Transformation::FactorialNotation,
 ];
 
+/// `_transformation`, in its order: `T[:]`.
+pub const TRANSFORMATIONS: [Transformation; 12] = [
+    Transformation::LambdaNotation,
+    Transformation::AutoSymbol,
+    Transformation::RepeatedDecimals,
+    Transformation::AutoNumber,
+    Transformation::FactorialNotation,
+    Transformation::ImplicitMultiplicationApplication,
+    Transformation::ConvertXor,
+    Transformation::ImplicitApplication,
+    Transformation::ImplicitMultiplication,
+    Transformation::ConvertEqualsSigns,
+    Transformation::FunctionExponentiation,
+    Transformation::Rationalize,
+];
+
+/// `parse_expr`'s `transformations` given as a group name: `'all'` is
+/// `T[:]` and `'implicit'` is `T[:6]`.
+pub fn transformation_group(name: &str) -> &'static [Transformation] {
+    match name {
+        "all" => &TRANSFORMATIONS,
+        "implicit" => &TRANSFORMATIONS[..6],
+        _ => raise(ErrorKind::ValueError, "unknown transformation group name"),
+    }
+}
+
+/// `stringify_expr(s, local_dict, global_dict, transformations)`.
+pub use transform::stringify_expr;
+
+/// `evaluateFalse(s)`, as `ast.dump` of the `Expression` it returns.
+pub use evaluate_false::evaluate_false_dump;
+
+/// `parse_expr(s, local_dict, transformations, global_dict, evaluate)`.
+///
+/// `local_dict` and `global_dict` are `None` for SymPy's defaults (an
+/// empty dict and `from sympy import *` with the builtins). The result is
+/// whatever Python object the code evaluates to.
+pub fn parse_expr_with(
+    s: &str,
+    local_dict: Option<PyDict<String, Obj>>,
+    transformations: &[Transformation],
+    global_dict: Option<PyDict<String, Obj>>,
+    evaluate: bool,
+) -> Obj {
+    let mut ns = Namespace::new();
+    if let Some(local) = local_dict {
+        if local.contains_key("") {
+            raise(ErrorKind::ValueError, "cannot use \"\" in local_dict");
+        }
+        ns.local = local;
+    }
+    if let Some(global) = global_dict {
+        ns.global = namespace::Globals::Custom(global);
+    }
+    parse_expr_ns(s, &mut ns, transformations, evaluate)
+}
+
+/// `parse_expr` with its dicts already set up (and kept by the caller,
+/// who sees `auto_symbol`'s changes to `local_dict`).
+pub fn parse_expr_ns(
+    s: &str,
+    ns: &mut Namespace,
+    transformations: &[Transformation],
+    evaluate: bool,
+) -> Obj {
+    let code = stringify_expr(s, ns, transformations);
+
+    let compiled = if evaluate {
+        eval::compile_eval_str(&code)
+    } else {
+        // code = compile(evaluateFalse(code), '<string>', 'eval')
+        eval::compile_expression(evaluate_false::evaluate_false(&code))
+    };
+    let rv = crate::error::catch(|| eval::eval_expr(&compiled, ns));
+    // restore neutral definitions for names
+    ns.restore_null_names();
+    match rv {
+        Ok(v) => v,
+        Err(e) => crate::error::reraise(e),
+    }
+}
+
 /// `parse_expr(s, transformations=..., evaluate=...)` with SymPy's default
-/// global namespace (`from sympy import *`).
+/// global namespace (`from sympy import *`). A result that is not a SymPy
+/// object (code evaluating to a Python `int`, say) raises `NotPortedYet`.
 pub fn parse_expr(s: &str, transformations: &[Transformation], evaluate: bool) -> Expr {
-    let _ = (s, transformations, evaluate);
-    not_ported("parse_expr")
+    match parse_expr_with(s, None, transformations, None, evaluate) {
+        Obj::Expr(e) => e,
+        other => not_ported(format!(
+            "parse_expr returning a non-Basic object ({other:?})"
+        )),
+    }
 }

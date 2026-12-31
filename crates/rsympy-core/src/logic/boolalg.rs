@@ -1417,7 +1417,69 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
         // expr.xreplace(undo), with nothing to undo
         return expr.clone();
     }
-    not_ported("simplify_logic: _get_truthtable (needs Basic.xreplace)")
+    // group into constants and variable values
+    let (mut c, v): (Vec<Expr>, Vec<Expr>) = ordered(variables)
+        .into_iter()
+        .partition(|x| x.is_cls(C::BooleanTrue) || x.is_cls(C::BooleanFalse));
+    // standardize constants to be 1 or 0 in keeping with truthtable
+    let cbits: Vec<i64> = c
+        .iter()
+        .map(|i| i64::from(i.is_cls(C::BooleanTrue)))
+        .collect();
+    c.extend(v.iter().cloned());
+    let variables = c;
+    let truthtable = get_truthtable(&v, expr, &cbits);
+    // big = len(truthtable) >= 2 ** (len(variables) - 1)
+    let big = 2.0 * (truthtable.len() as f64) >= 2f64.powi(variables.len() as i32);
+    // (undo is empty: there are no Relationals to restore)
+    if form == Some("dnf") || (form.is_none() && big) {
+        return sop_form_bits(&variables, truthtable, Vec::new());
+    }
+    let minterms: Vec<TermSpec> = truthtable.into_iter().map(TermSpec::Bits).collect();
+    pos_form(&variables, &minterms, &[])
+}
+
+/// `_get_truthtable(variables, expr, const)`: every combination of values
+/// of `variables` (after the constant bits `konst`) that makes `expr`
+/// true.
+fn get_truthtable(variables: &[Expr], expr: &Expr, konst: &[i64]) -> Vec<Vec<i64>> {
+    let f = s::false_();
+    let t = s::true_();
+    let mut inputs: Vec<(Expr, Vec<i64>)> = vec![(expr.clone(), Vec::new())];
+    // _variables.pop() takes the last variable first
+    for v in variables.iter().rev() {
+        let live: Vec<&(Expr, Vec<i64>)> = inputs
+            .iter()
+            .filter(|i| !i.0.is_cls(C::BooleanFalse))
+            .collect();
+        let sub = |val: &Expr, bit: i64| -> Vec<(Expr, Vec<i64>)> {
+            live.iter()
+                .map(|i| {
+                    let rule: crate::py::PyDict<Expr, Expr> =
+                        std::iter::once((v.clone(), val.clone())).collect();
+                    let mut bits = vec![bit];
+                    bits.extend(i.1.iter().copied());
+                    (crate::basic::xreplace(&i.0, &rule), bits)
+                })
+                .collect()
+        };
+        let mut tab = sub(&f, 0);
+        tab.extend(sub(&t, 1));
+        inputs = tab;
+    }
+    let res: Vec<Vec<i64>> = inputs
+        .into_iter()
+        .filter(|k| k.0.truthy())
+        .map(|k| {
+            let mut row = konst.to_vec();
+            row.extend(k.1);
+            row
+        })
+        .collect();
+    if res.len() == 1 && res[0].is_empty() {
+        return Vec::new();
+    }
+    res
 }
 
 /// `to_cnf(expr, simplify, force)`.

@@ -1029,14 +1029,66 @@ impl Expr {
             return Some(ops::add(&xa, &t));
         }
 
+        // `x or y` on SymPy objects: `x` unless it is falsy.
+        let or_else = |x: Option<Expr>, y: Expr| x.filter(|x| x.truthy()).unwrap_or(y);
+        let one = s::one();
+
         // handle the args[0].is_Number case separately
         // since we will have trouble looking for the coeff of
         // a number.
-        //     co = self.coeff(c); xa0 = (co.extract_additively(1) or 0)*c
-        // and otherwise
-        //     co, diff = _corem(self, c)  # whole term as a term factor
-        // both start from self.coeff(c), which belongs to the subs unit.
-        not_ported("Expr.extract_additively of a non-Number (needs Expr.coeff)")
+        if c.is_Add() && c.arg(0).is_Number() {
+            // whole term as a term factor
+            let co = self.coeff(c, 1, false);
+            let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
+            if xa0.truthy() {
+                let diff = ops::sub(self, &ops::mul(&co, c));
+                let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+                return rv.truthy().then_some(rv);
+            }
+            // term-wise
+            let (h, t) = c.as_coeff_Add(false);
+            let (sh, st) = self.as_coeff_Add(false);
+            let xa = sh.extract_additively(&h)?;
+            let xa2 = st.extract_additively(&t)?;
+            return Some(ops::add(&xa, &xa2));
+        }
+
+        // whole term as a term factor
+        let (co, diff) = {
+            // _corem(self, c): co, diff from co*c + diff
+            let mut co = Vec::new();
+            let mut non = Vec::new();
+            for i in self.add_args() {
+                let ci = i.coeff(c, 1, false);
+                if !ci.truthy() {
+                    non.push(i);
+                } else {
+                    co.push(ci);
+                }
+            }
+            (crate::add::add(co), crate::add::add(non))
+        };
+        let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
+        if xa0.truthy() {
+            let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+            return rv.truthy().then_some(rv);
+        }
+        // term-wise
+        let mut this = self.clone();
+        let mut coeffs = Vec::new();
+        for a in c.add_args() {
+            let (ac, at) = a.as_coeff_Mul(false);
+            let co = this.coeff(&at, 1, false);
+            if !co.truthy() {
+                return None;
+            }
+            let (coc, cot) = co.as_coeff_Add(false);
+            let xa = coc.extract_additively(&ac)?;
+            this = ops::sub(&this, &ops::mul(&co, &at));
+            coeffs.push(ops::mul(&ops::add(&cot, &xa), &at));
+        }
+        coeffs.push(this);
+        Some(crate::add::add(coeffs))
     }
 
     /// `self.atoms(*types)` for the nodes `is_type` picks: a set in SymPy,

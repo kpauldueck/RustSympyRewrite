@@ -479,6 +479,9 @@ def mod_vectors():
             out.append(vector("op_mod", [a, b], lambda a, b: a % b))
         for args in [(), (x,), (x, y, z)]:
             out.append(vector("Mod", list(args), Mod))
+        # p in (q, -q) evaluates -q first: TypeError for a non-Expr q
+        for a in [S.true, Tuple(1, 2), Tuple(x)]:
+            out.append(vector("Mod", [a, a], Mod))
     return out
 
 

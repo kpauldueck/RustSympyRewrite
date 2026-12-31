@@ -273,13 +273,54 @@ pub fn new_rawargs(e: &Expr, args: Vec<Expr>) -> Expr {
 /// `Add._eval_power(expt)`.
 pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     if base.args().len() == 2 && base.args().iter().any(|a| a.is_infinite() == Some(true)) {
-        if expt.is_zero() == Some(false) {
-            not_ported("Add._eval_power: is_eq(expt, 1) and the a + I*b test (needs Expr.coeff)");
+        if expt.is_zero() == Some(false) && crate::relational::is_eq(expt, &s::one()) == Some(false)
+        {
+            // looking for literal a + I*b
+            let (mut a, mut b) = (base.arg(0).clone(), base.arg(1).clone());
+            let i = s::imaginary_unit();
+            if a.coeff(&i, 1, false).truthy() {
+                std::mem::swap(&mut a, &mut b);
+            }
+            let ico = b.coeff(&i, 1, false);
+            if ico.truthy()
+                && ico.is_extended_real() == Some(true)
+                && a.is_extended_real() == Some(true)
+            {
+                if expt.is_extended_negative() == Some(true) {
+                    return Some(s::zero());
+                }
+                if expt.is_extended_positive() == Some(true) {
+                    return Some(s::complex_infinity());
+                }
+            }
         }
         return None;
     }
     if expt.is_Rational() && base.is_number() {
-        not_ported("Add._eval_power of a number (needs pure_complex)");
+        let (r, i) = crate::evalf::pure_complex(base, false)?;
+        if expt.q() == rsympy_num::Int::small(2) {
+            let r2i2 = ops::add(
+                &ops::pow(&r, &Expr::integer(2)),
+                &ops::pow(&i, &Expr::integer(2)),
+            );
+            let d = ops::pow(&r2i2, &s::half());
+            if d.is_Rational() {
+                // (r, i, D) is a Pythagorean triple
+                not_ported(
+                    "Add._eval_power: a Pythagorean triple (needs sign and expand_multinomial)",
+                );
+            }
+        } else if *expt == s::negative_one() {
+            let im = ops::mul(&i, &s::imaginary_unit());
+            let r2i2 = ops::add(
+                &ops::pow(&r, &Expr::integer(2)),
+                &ops::pow(&i, &Expr::integer(2)),
+            );
+            return Some(crate::mul::unevaluated_mul(vec![
+                ops::sub(&r, &im),
+                ops::div(&s::one(), &r2i2),
+            ]));
+        }
     }
     None
 }
