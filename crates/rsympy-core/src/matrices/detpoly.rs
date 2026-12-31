@@ -168,6 +168,7 @@ fn by_minors(rows: &[Vec<PolyElem>]) -> PolyElem {
 /// The coefficients of `det(x - rows)`, from that of the highest power down,
 /// if [`Sets`] shows that few minors are needed. A minor of `k` columns is a
 /// polynomial in `x` of degree `k` at most.
+/// The terms of a coefficient are in another order than by SymPy's method.
 pub(crate) fn charpoly(rows: &[Vec<El>]) -> Option<Vec<El>> {
     let n = rows.len();
     if !(3..128).contains(&n) {

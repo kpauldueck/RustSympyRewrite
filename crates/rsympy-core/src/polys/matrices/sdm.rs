@@ -572,12 +572,6 @@ impl Sdm {
         {
             return f;
         }
-        if self.shape.0 == self.shape.1
-            && matches!(self.domain, Dom::Poly(_))
-            && let Some(f) = crate::matrices::detpoly::charpoly(&self.to_list())
-        {
-            return f;
-        }
         let n = self.shape.0;
         let mut out = vec![self.domain.zero(); n + 1];
         for (i, e) in berk(&self.map, n, &self.domain).iter() {

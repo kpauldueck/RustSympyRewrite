@@ -435,9 +435,6 @@ impl Ddm {
         if let Some(f) = kernels::charpoly(&self.rows, &self.domain) {
             return f;
         }
-        if let Some(f) = crate::matrices::detpoly::charpoly(&self.rows) {
-            return f;
-        }
         let v = berk(&self.rows, &self.domain);
         v.into_iter().map(|mut r| r.remove(0)).collect()
     }

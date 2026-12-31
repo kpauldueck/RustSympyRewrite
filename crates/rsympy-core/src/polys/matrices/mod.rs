@@ -1032,7 +1032,11 @@ impl DomainMatrix {
     /// be in another order.
     pub fn charpoly_in_any_order(&self) -> Vec<El> {
         self.product_of_blocks(|block| {
-            let quick = || kernels::charpoly_of_polynomials(&block.to_ddm().rows, block.domain());
+            let quick = || {
+                let rows = block.to_ddm().rows;
+                crate::matrices::detpoly::charpoly(&rows)
+                    .or_else(|| kernels::charpoly_of_polynomials(&rows, block.domain()))
+            };
             match block.domain() {
                 Dom::Poly(_) => quick().unwrap_or_else(|| block.charpoly_base()),
                 _ => block.charpoly_base(),
