@@ -2,15 +2,11 @@
 //! (the small parsers of `sympy.parsing`, and what `parse_expr` can be given;
 //! see `oracle/gen_diff_mathematica.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::namespace::default_global_obj;
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::testing;

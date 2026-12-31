@@ -4,10 +4,7 @@
 
 #![allow(clippy::mutable_key_type)]
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::Expr;
 use rsympy_core::functions::application::FunctionClass;
 use rsympy_core::parsing::eval::Args;
@@ -168,5 +165,5 @@ fn run(v: &Vector) -> Value {
 #[test]
 fn pde() {
     rsympy_solvers::install();
-    common::run_partial("pde", 0, run);
+    crate::common::run_partial("pde", 0, run);
 }

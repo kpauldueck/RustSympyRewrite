@@ -2,12 +2,8 @@
 //! (`sympy.physics.mechanics`; see `oracle/gen_diff_mechanics.py`, whose
 //! systems are built here in the same steps).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::{Obj, dispatch};
 
 const MECHANICS: &str = "sympy.physics.mechanics";

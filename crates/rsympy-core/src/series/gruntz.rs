@@ -33,12 +33,13 @@ use crate::series::protocol;
 use crate::symbol::{dummy, wild_with};
 
 /// The results of the three functions SymPy decorates with `@cacheit`, by
-/// their arguments `(e, x)`.
+/// their arguments `(e, x)`, and those of `Order.contains`.
 #[derive(Default)]
 struct Cache {
     sign: HashMap<(Expr, Expr), Sign>,
     limitinf: HashMap<(Expr, Expr), Expr>,
     mrv_leadterm: HashMap<(Expr, Expr), (Expr, Expr)>,
+    contains: HashMap<(Expr, Expr), Option<bool>>,
 }
 
 /// How many results a map keeps (SymPy's `SYMPY_CACHE_SIZE`).
@@ -51,6 +52,15 @@ thread_local! {
 /// Forgets the cached results (`clear_cache()`).
 pub(crate) fn clear_cache() {
     CACHE.with(|c| *c.borrow_mut() = Cache::default());
+}
+
+/// `o.contains(e)`, which `f` works out.
+pub(crate) fn cached_contains(
+    o: &Expr,
+    e: &Expr,
+    f: impl FnOnce() -> Option<bool>,
+) -> Option<bool> {
+    cached(|c| &mut c.contains, o, e, f)
 }
 
 /// `f(e, x)` through one of the maps of [`Cache`]. The results depend on

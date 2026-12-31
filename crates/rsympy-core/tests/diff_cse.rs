@@ -3,11 +3,9 @@
 //! `findpoly`, and the comparisons of `core.random`; see
 //! `oracle/gen_diff_cse.py`).
 
-mod common;
-
 use std::rc::Rc;
 
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::cse::{self, CseOptions, Optimization, Order, Replacement};
 use rsympy_core::derivative::derivative;
 use rsympy_core::error::raise_ctx;

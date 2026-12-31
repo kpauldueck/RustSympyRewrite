@@ -4,11 +4,9 @@
 //! and `Expr.is_constant`; see `oracle/gen_diff_simp.py`). `gammasimp`,
 //! `hyperexpand` and `solve` give the answers recorded there.
 
-mod common;
-
 use std::rc::Rc;
 
-use common::{Value, Vector, load_answers, run_partial};
+use crate::common::{Value, Vector, load_answers, run_partial};
 use rsympy_core::exprtools::factor_nc;
 use rsympy_core::nfloat::nfloat;
 use rsympy_core::polyhooks::with_answers;

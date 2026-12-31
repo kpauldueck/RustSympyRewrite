@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 rsympy-core = { path = "../rsympy-core" }
@@ -16,6 +17,10 @@ rsympy-poly = { path = "../rsympy-poly" }
 
 [dev-dependencies]
 serde_json = "1"
+
+# One program for all tests in tests/, see there.
+[[test]]
+name = "all"
 
 [lints]
 workspace = true

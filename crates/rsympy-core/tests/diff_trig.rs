@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_trig.json`
 //! (`functions.elementary.trigonometric`; see `oracle/gen_diff_trig.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::basic::Pattern;
 use rsympy_core::functions::{self, FunctionClass, HintValue, Hints, head_of, trigonometric};
 use rsympy_core::{ClassId, Expr, Fact, evalf, expand, ops, rewrite, testing};

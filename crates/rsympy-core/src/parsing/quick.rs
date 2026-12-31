@@ -423,15 +423,14 @@ impl<'a> Quick<'a> {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::super::ast::dump;
     use super::super::parser;
 
     /// The same tree as CPython's parser gives, for what is accepted; what
     /// has to be left to it, and all errors, are not accepted.
-    #[test]
-    fn same_trees() {
+    pub(crate) fn same_trees() {
         let good = [
             "x",
             "1",

@@ -70,15 +70,14 @@ macro_rules! places {
 }
 pub(crate) use places;
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::Places;
 
     const NAMES: [&str; 6] = ["", "a", "b", "sympy.core", "a", "sympy.cora"];
     static PLACES: Places<8> = places!(8; i < NAMES.len() => NAMES[i]);
 
-    #[test]
-    fn finds_each_name() {
+    pub(crate) fn finds_each_name() {
         let find = |name| PLACES.find(name, |i| NAMES[i]);
         for (name, place) in [
             ("", 0),

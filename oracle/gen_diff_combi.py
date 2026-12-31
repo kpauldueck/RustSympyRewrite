@@ -9,7 +9,7 @@ state, and the arguments are read back from their texts, as Rust reads them.
 
 By hand, for a throwaway comparison with other arguments:
     ... gen_diff_combi.py --seed 7 --times 10 --out /tmp/x.json
-    RSYMPY_COMBI=/tmp/x.json cargo test -p rsympy-core --test diff_combi
+    RSYMPY_COMBI=/tmp/x.json cargo test -p rsympy-core --test all diff_combi::
 """
 
 import argparse

@@ -184,12 +184,11 @@ pub fn complex_repr(re: f64, im: f64) -> String {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn floats() {
+    pub(crate) fn floats() {
         assert_eq!(float_repr(1.5), "1.5");
         assert_eq!(float_repr(1e16), "1e+16");
         assert_eq!(float_repr(1e15), "1000000000000000.0");
@@ -201,8 +200,7 @@ mod tests {
         assert_eq!(float_repr(123.0), "123.0");
     }
 
-    #[test]
-    fn strs() {
+    pub(crate) fn strs() {
         assert_eq!(str_repr("x"), "'x'");
         assert_eq!(str_repr("it's"), "\"it's\"");
         assert_eq!(str_repr("a'\""), "'a\\'\"'");

@@ -378,16 +378,15 @@ pub(crate) fn no_root_between(p: &Coeffs, a: Option<&Rational>, b: Option<&Ratio
     count == usize::from(b.is_some_and(|b| seq.is_root(b)))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     fn poly(c: &[i64]) -> Coeffs {
         c.iter().map(|&v| Rational::from(v)).collect()
     }
 
-    #[test]
-    fn sturm_counts_roots() {
+    pub(crate) fn sturm_counts_roots() {
         // (x - 1)**2*(x + 2)
         let seq = sturm(&poly(&[2, -3, 0, 1]));
         let at = |v: i64| seq.changes(At::Point(&Rational::from(v)));

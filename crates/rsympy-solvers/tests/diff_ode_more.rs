@@ -9,12 +9,9 @@
 //! `ODE_MORE_ONLY=text` runs the vectors whose problem contains the text, and
 //! `ODE_MORE_SHARD=i/n` every n-th.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
 use std::io::Write;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::testing;
 
@@ -126,7 +123,7 @@ fn ode_more() {
         (None, true) => 0,
         (None, false) => 0,
     };
-    common::run_partial("ode_more", waiting, |v| {
+    crate::common::run_partial("ode_more", waiting, |v| {
         let n = at.replace(at.get() + 1);
         if only
             .as_ref()

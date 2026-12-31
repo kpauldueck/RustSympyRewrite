@@ -282,13 +282,12 @@ fn rademacher(n: i64) -> Int {
     to_int(&mpf_add(&sum, &half, prec, R), None).expect("a finite number")
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::{partition, rademacher, recurrence_up_to};
     use rsympy_num::Int;
 
-    #[test]
-    fn both_ways_agree() {
+    pub(crate) fn both_ways_agree() {
         let all = recurrence_up_to(14_400);
         for n in (300..1000).chain((1000..14_400).step_by(97)) {
             assert_eq!(rademacher(n), all[n as usize], "partition({n})");

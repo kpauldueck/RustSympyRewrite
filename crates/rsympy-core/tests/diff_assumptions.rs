@@ -2,9 +2,7 @@
 //! `oracle/diff/core_assumptions.json` (`ask` and the handlers of
 //! `sympy.assumptions`; see `oracle/gen_diff_assumptions.py`).
 
-mod common;
-
-use common::{Value, run};
+use crate::common::{Value, run};
 use rsympy_core::assumptions::ask;
 use rsympy_core::ctx::with_exp_is_pow;
 use rsympy_core::expr::Expr;

@@ -1503,13 +1503,12 @@ pub(crate) fn eq_rewrite_add(
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::symbol::symbol;
 
-    #[test]
-    fn numbers_compare() {
+    pub(crate) fn numbers_compare() {
         let one = s::one();
         let two = Expr::integer(2);
         assert!(lt(&one, &two).is_cls(C::BooleanTrue));
@@ -1518,8 +1517,7 @@ mod tests {
         assert!(lt(&s::negative_infinity(), &s::infinity()).is_cls(C::BooleanTrue));
     }
 
-    #[test]
-    fn symbols_stay_unevaluated() {
+    pub(crate) fn symbols_stay_unevaluated() {
         let x = symbol("x");
         let r = lt(&x, &s::one());
         assert!(r.is_cls(C::StrictLessThan));

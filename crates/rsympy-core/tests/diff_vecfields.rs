@@ -2,9 +2,7 @@
 //! (gradient, curl, divergence and what is made of them; see
 //! `oracle/gen_diff_vecfields.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::vector::coordsys::{self, Options, base_scalars, base_vectors};
 use rsympy_core::vector::{basisdependent, functions, operators, vector};
 use rsympy_core::{Expr, basic, ops, symbol, testing};

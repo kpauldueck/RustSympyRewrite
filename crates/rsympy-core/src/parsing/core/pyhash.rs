@@ -70,12 +70,11 @@ pub(super) fn of_tuple(items: &[i64]) -> i64 {
     acc as i64
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::{of_str, of_tuple};
 
-    #[test]
-    fn like_cpython() {
+    pub(crate) fn like_cpython() {
         // PYTHONHASHSEED=0 python3.13 -c "print(hash('a'), ...)"
         for (s, h) in STRINGS {
             assert_eq!(of_str(s), *h, "{s}");

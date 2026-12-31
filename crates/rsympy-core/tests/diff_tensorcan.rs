@@ -1,11 +1,9 @@
 //! Replays oracle/diff/core_tensorcan.json: `combinatorics.tensor_can` and
 //! the permutation groups under it.
 
-mod common;
-
 use std::rc::Rc;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::combinatorics::group::{Group, P};
 use rsympy_core::combinatorics::perm::Af;
 use rsympy_core::combinatorics::tensor_can::*;
@@ -85,7 +83,7 @@ fn tensor(v: &Vector) -> (Af, Dummies, Vec<Counted>) {
 
 #[test]
 fn tensorcan() {
-    common::run("tensorcan", |v| {
+    crate::common::run("tensorcan", |v| {
         let a = &v.args;
         match v.op.as_str() {
             "canonicalize" => {

@@ -529,6 +529,17 @@ fn limit_is_nonzero(ratio: &Expr, symbol: &Expr, point: &Expr, all: &[Expr]) -> 
 /// `o.contains(expr)`: whether `expr` is in `O(...)`; `None` when that
 /// cannot be told (for example when they have different symbols).
 pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
+    // two powers are compared faster than looked up
+    if let [_, args] = o.args()
+        && !expr.is_Order()
+        && let Some(rv) = contains_power(o.arg(0), args.arg(0), args.arg(1), expr)
+    {
+        return Some(rv);
+    }
+    crate::series::gruntz::cached_contains(o, expr, || contains_uncached(o, expr))
+}
+
+fn contains_uncached(o: &Expr, expr: &Expr) -> Option<bool> {
     if expr.is_zero() == Some(true) {
         return Some(true);
     }

@@ -2,9 +2,7 @@
 //! `oracle/diff/core_lambdify.json` (`sympy.utilities.lambdify`, its source
 //! texts and what they give; see `oracle/gen_diff_lambdify.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::pyrun::function;
 use rsympy_core::parsing::{Obj, dispatch, namespace};

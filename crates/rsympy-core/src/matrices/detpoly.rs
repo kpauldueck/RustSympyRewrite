@@ -151,14 +151,13 @@ fn is_polynomial(e: &Expr) -> bool {
     e.is_Rational() || (e.is_Symbol() && e.is_commutative() == Some(true))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::{numbers::s, ops, symbol::symbol};
 
     /// The same determinants as with expressions.
-    #[test]
-    fn like_expressions() {
+    pub(crate) fn like_expressions() {
         let gens = ["x", "y", "a", "b", "c", "d", "e"].map(symbol);
         let mut seed = 3_u64;
         let mut next = |n: usize| {

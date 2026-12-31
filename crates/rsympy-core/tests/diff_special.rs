@@ -2,9 +2,7 @@
 //! (the classes of `sympy.functions.special`; see
 //! `oracle/gen_diff_special.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::special::{bessel, bsplines, hyper, taylor};
 use rsympy_core::functions::{self, FunctionClass, HintValue, Hints, head_of};
 use rsympy_core::random::{self, Comparison, Region};

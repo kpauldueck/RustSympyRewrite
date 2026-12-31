@@ -300,12 +300,11 @@ impl Clone for FactCell {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn positive_implies_the_usual() {
+    pub(crate) fn positive_implies_the_usual() {
         let kb = Kb::deduced(&[(Fact::Positive, Some(true))]);
         assert_eq!(kb.get(Fact::Real), Some(true));
         assert_eq!(kb.get(Fact::Nonzero), Some(true));
@@ -313,8 +312,7 @@ mod tests {
         assert_eq!(kb.get(Fact::Integer), None);
     }
 
-    #[test]
-    fn merge_replaces_none_with_a_value() {
+    pub(crate) fn merge_replaces_none_with_a_value() {
         let mut none = Kb::EMPTY;
         none.tell(Fact::Rational, None);
         none.tell(Fact::Real, Some(true));
@@ -332,8 +330,7 @@ mod tests {
         assert_eq!(cell.load().lookup(Fact::Rational), Some(Some(false)));
     }
 
-    #[test]
-    fn beta_rule_integer_not_odd_is_even() {
+    pub(crate) fn beta_rule_integer_not_odd_is_even() {
         let kb = Kb::deduced(&[(Fact::Integer, Some(true)), (Fact::Odd, Some(false))]);
         assert_eq!(kb.get(Fact::Even), Some(true));
     }

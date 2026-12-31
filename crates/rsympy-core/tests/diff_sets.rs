@@ -2,9 +2,7 @@
 //! (`sympy.sets`, `AccumulationBounds`, `Boolean.as_set` and the methods of
 //! `Tuple` and `Dict`; see `oracle/gen_diff_sets.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::accumbounds as ab;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};
 use rsympy_core::containers;

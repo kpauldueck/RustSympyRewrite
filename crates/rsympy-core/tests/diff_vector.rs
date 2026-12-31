@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_vector.json`
 //! (the classes of `sympy.vector`; see `oracle/gen_diff_vector.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::printing::Obj;
 use rsympy_core::printing::latex::latex;
 use rsympy_core::printing::pretty::{PrettySettings, pretty};

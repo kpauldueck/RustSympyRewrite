@@ -3,9 +3,7 @@
 //! integrate, and the rational inverse Laplace transforms; see
 //! `oracle/gen_diff_inttransforms.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::integrals::laplace;
 use rsympy_core::integrals::transforms::{
     Answer, TransformHints, doit, inverse_mellin, none_sentinel,
