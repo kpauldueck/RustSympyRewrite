@@ -47,7 +47,7 @@ pub use sysode::{SysodeMatch, classify_sysode};
 use sysode::{FuncItem, SystemSolution};
 
 /// `allhints`: the hints in the order in which they are preferred.
-pub const ALLHINTS: [&str; 45] = [
+pub static ALLHINTS: [&str; 45] = [
     "factorable",
     "nth_algebraic",
     "separable",

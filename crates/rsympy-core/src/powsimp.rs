@@ -8,6 +8,7 @@
 //! | [`powdenest`] | `powdenest(eq)` |
 //! | `denest_pow` | `_denest_pow` |
 
+use rsympy_num::InOrder;
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
@@ -492,7 +493,7 @@ fn join_radicals(c_powers: Vec<(Expr, Expr)>, measure: Option<Measure<'_>>) -> V
             .collect();
         // handle longest first
         let measure = measure.unwrap_or(&|b, q| count_ops(b) + count_ops(q));
-        bases.sort_by_key(|k| std::cmp::Reverse(measure(&k.0, &k.1)));
+        bases.in_order_by_key(|k| std::cmp::Reverse(measure(&k.0, &k.1)));
     }
     // (`update` can append to the list that is being iterated)
     let mut index = 0;

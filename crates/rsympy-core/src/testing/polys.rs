@@ -2,6 +2,7 @@
 //! expressions, and the domains, rings and elements that are no `Basic`
 //! (`_structured` in `oracle/suite/codec.py`).
 
+use rsympy_num::InOrder;
 use std::fmt::Write;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -637,7 +638,7 @@ fn write_poly_elem(out: &mut String, p: &PolyElem) {
     out.push_str(", (");
     let mut terms: Vec<_> = p.d.iter().collect();
     if DICT_ORDER.get() {
-        terms.sort_by(|a, b| a.0.cmp(b.0));
+        terms.in_order_by(|a, b| a.0.cmp(b.0));
     }
     for (m, c) in terms {
         out.push_str("((");
@@ -809,7 +810,7 @@ fn write_dict<'a, T: 'a>(
 ) {
     let mut items: Vec<_> = items.collect();
     if DICT_ORDER.get() {
-        items.sort_by_key(|(i, _)| **i);
+        items.in_order_by_key(|(i, _)| **i);
     }
     out.push('{');
     for (n, (i, x)) in items.into_iter().enumerate() {
@@ -859,7 +860,7 @@ fn write_option(out: &mut String, v: Value) {
         Value::Extension(Extension::True) => out.push_str("True"),
         Value::Extension(Extension::Of(v)) => {
             let mut v: Vec<String> = v.iter().map(super::encode).collect();
-            v.sort();
+            v.in_order();
             let _ = write!(out, "Set_([{}])", v.join(", "));
         }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),

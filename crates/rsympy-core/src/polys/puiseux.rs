@@ -4,6 +4,7 @@
 //! A [`PuiseuxPoly`] is a polynomial, a monomial that divides it and the
 //! common denominators of the exponents.
 
+use rsympy_num::InOrder;
 use std::sync::Arc;
 
 use rsympy_num::{Int, Rational};
@@ -324,7 +325,7 @@ impl PuiseuxPoly {
             }
         };
         let mut terms = self.terms();
-        terms.sort_by(|a, b| a.0.cmp(&b.0));
+        terms.in_order_by(|a, b| a.0.cmp(&b.0));
         let term = |(m, c): &(Exponents, El)| {
             let powers = symbols.iter().zip(m).filter(|(_, e)| **e != zero);
             let monom = powers.map(power).collect::<Vec<_>>().join("*");

@@ -6,6 +6,7 @@
 //! the port calls those the way SymPy does.
 
 use rsympy_num::HashSet;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -145,7 +146,7 @@ fn sorted_lex(monomials: Vec<Obj>, variables: &[Obj]) -> Vec<Obj> {
     };
     let mut v: Vec<_> = monomials.into_iter().map(|m| (key(&m), m)).collect();
     // (a sort that is reversed keeps the order of equal ones too)
-    v.sort_by(|a, b| b.0.cmp(&a.0));
+    v.in_order_by(|a, b| b.0.cmp(&a.0));
     v.into_iter().map(|(_, m)| m).collect()
 }
 

@@ -98,7 +98,7 @@ pub(super) fn is_module(path: &str) -> bool {
         || matplotlib::is_module(path)
 }
 
-const SOURCE: &str = include_str!("source.py");
+static SOURCE: &str = include_str!("source.py");
 
 /// The little of `numpy.ma` that SymPy uses: arrays without masked items.
 const MASKED: &str = include_str!("masked.py");

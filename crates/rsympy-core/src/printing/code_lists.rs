@@ -8,6 +8,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::{Mat, MatClass};
+use rsympy_num::InOrder;
 
 /// `None.replace`, which `doprint` asks for.
 pub fn no_replace() -> ! {
@@ -147,7 +148,7 @@ impl CodePrinter {
     /// numbers and the entries, column by column.
     pub(super) fn matlab_sparse(&self, m: &Mat, julia: bool) -> String {
         let mut l: Vec<(usize, usize, Expr)> = m.row_list();
-        l.sort_by_key(|(i, j, _)| (*j, *i));
+        l.in_order_by_key(|(i, j, _)| (*j, *i));
         let part = |f: &dyn Fn(&(usize, usize, Expr)) -> Expr| {
             let v: Vec<Expr> = l.iter().map(f).collect();
             // Matrix([[...]]) and Matrix([...])

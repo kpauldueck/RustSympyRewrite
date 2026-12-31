@@ -173,7 +173,7 @@ pub(crate) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 31] = [
+static TAGS: [(&str, Tag); 31] = [
     (
         "sympy.matrices.expressions.matexpr.MatrixExpr",
         Tag::MatrixExpr,

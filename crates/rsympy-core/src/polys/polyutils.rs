@@ -2,6 +2,7 @@
 //! the order of generators.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 
 use rsympy_num::Int;
 use rsympy_poly::Monom;
@@ -62,7 +63,7 @@ pub fn sort_gens(gens: &[Expr], opt: &Options) -> Vec<Expr> {
         (order, name.to_string(), index)
     };
     let mut v: Vec<_> = gens.iter().map(|g| (key(g), g.clone())).collect();
-    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v.in_order_by(|a, b| a.0.cmp(&b.0));
     v.into_iter().map(|(_, g)| g).collect()
 }
 

@@ -4,6 +4,7 @@
 use super::*;
 use crate::combinatorics::perm::{self, Af};
 use crate::compare::{SortKey, default_sort_key, key_lt};
+use rsympy_num::InOrder;
 
 /// `e._canonicalize()`.
 pub(crate) fn canonicalize(e: &Expr) -> Expr {
@@ -20,7 +21,7 @@ pub(crate) fn canonicalize(e: &Expr) -> Expr {
 /// `sorted(range(len(v)), key=...)` for keys that compare with `<`.
 fn order_by<K>(keys: &[K], less: impl Fn(&K, &K) -> bool) -> Vec<usize> {
     let mut order: Vec<usize> = (0..keys.len()).collect();
-    order.sort_by(|a, b| {
+    order.in_order_by(|a, b| {
         use std::cmp::Ordering::{Equal, Greater, Less};
         if less(&keys[*a], &keys[*b]) {
             Less
@@ -665,7 +666,7 @@ fn sort_groups(groups: &[Vec<i64>]) -> Groups {
     if out.iter().any(Vec::is_empty) {
         raise(ErrorKind::ValueError, "min() iterable argument is empty");
     }
-    out.sort_by_key(|g| g[0]);
+    out.in_order_by_key(|g| g[0]);
     out
 }
 

@@ -8,6 +8,7 @@
 //! the equations, but not their solution, and the solution with all free
 //! unknowns set to zero is determined by the order of the unknowns.
 
+use rsympy_num::InOrder;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -276,7 +277,7 @@ fn eliminate(mut rows: Vec<Row>, unknowns: usize) -> Option<Vec<Rational>> {
         row.retain(|(_, c)| !c.is_zero());
         !row.is_empty()
     });
-    rows.sort_by_key(Vec::len);
+    rows.in_order_by_key(Vec::len);
     match modular::hint(&rows, unknowns) {
         Some(Hint::Unsolvable) => return None,
         Some(Hint::Needed(needed, _)) => {

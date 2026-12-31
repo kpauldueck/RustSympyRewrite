@@ -1,5 +1,6 @@
 //! `combinatorics.perm_groups`: `PermutationGroup`.
 
+use rsympy_num::InOrder;
 use rsympy_num::{HashMap, HashSet};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -1688,7 +1689,7 @@ impl Group {
                 out.extend(pows);
             }
         }
-        out.sort();
+        out.in_order();
         out
     }
 
@@ -1706,7 +1707,7 @@ impl Group {
         let degree = self.degree;
         let id = self.identity();
         let mut orbits = other.orbits();
-        orbits.sort_by_key(|o| std::cmp::Reverse(o.len()));
+        orbits.in_order_by_key(|o| std::cmp::Reverse(o.len()));
         let mut long_base: Vec<usize> = Vec::new();
         let mut reps = Vec::new();
         let mut descr = vec![0; degree];
@@ -1818,7 +1819,7 @@ impl Group {
         let mut sorted: Vec<Vec<usize>> = (basic.iter())
             .map(|o| {
                 let mut o = o.to_vec();
-                o.sort_by_key(|&x| ord(x));
+                o.in_order_by_key(|&x| ord(x));
                 o
             })
             .collect();
@@ -1858,7 +1859,7 @@ impl Group {
                 l += 1;
                 let k = l as usize;
                 let mut temp: Vec<usize> = basic[k].iter().map(|&x| words[k - 1][x]).collect();
-                temp.sort_by_key(|&x| ord(x));
+                temp.in_order_by_key(|&x| ord(x));
                 sorted[k] = temp;
                 let mut new_mu = degree + 1;
                 for i in 0..k {
@@ -1935,7 +1936,7 @@ impl Group {
         let tr: Vec<Vec<P>> = (b.transversals.iter().zip(&b.base))
             .map(|(t, &x)| {
                 let mut v: Vec<P> = t.items().map(|(_, p)| p.clone()).collect();
-                v.sort_by_key(|p| ordering[p[x]]);
+                v.in_order_by_key(|p| ordering[p[x]]);
                 v
             })
             .collect();
@@ -2292,13 +2293,13 @@ impl Group {
 /// `factorint` with the primes in order, as `primefactors` has them.
 pub fn sorted_factors(n: &Int) -> Vec<(Int, u64)> {
     let mut f = factors(n);
-    f.sort();
+    f.in_order();
     f
 }
 
 /// `PermutationGroup._distinct_primes_lemma(primes)`.
 pub fn distinct_primes_lemma(mut primes: Vec<Int>) -> bool {
-    primes.sort();
+    primes.in_order();
     (0..primes.len()).all(|i| {
         primes[i + 1..]
             .iter()

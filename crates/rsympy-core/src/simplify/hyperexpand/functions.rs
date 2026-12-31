@@ -67,12 +67,12 @@ pub(super) fn is_at_most_zero(a: &Expr) -> bool {
     ops::le(a, &s::zero()).truthy()
 }
 
-/// `l.sort()`.
+/// `l.in_order()`.
 pub(super) fn sort_by_value(l: &mut [Expr]) {
     py_sort_by(l, is_lt);
 }
 
-/// `l.sort(key=lambda x: default_sort_key(key(x)))`.
+/// `l.in_order(key=lambda x: default_sort_key(key(x)))`.
 pub(super) fn sort_by_default_key(l: &mut Vec<Expr>, key: impl Fn(&Expr) -> Expr) {
     let mut keyed: Vec<_> = l
         .drain(..)

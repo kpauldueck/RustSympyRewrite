@@ -1,6 +1,7 @@
 //! `hasattr(o, name)`: what the classes of SymPy and of Python define
 //! ([`MEMBERS`]), and what an object has of its own.
 
+use rsympy_num::InOrder;
 use std::any::Any;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -543,7 +544,7 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
             let Obj::Dict(facts) = facts else { return None };
             let facts = facts.borrow();
             let mut facts: Vec<_> = facts.iter().collect();
-            facts.sort_by_key(|(k, _)| match k {
+            facts.in_order_by_key(|(k, _)| match k {
                 Obj::Str(s) => s.to_string(),
                 _ => String::new(),
             });

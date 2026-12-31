@@ -7,6 +7,7 @@
 //! `is_polynomial` go through [`via`], which picks the matching form of
 //! the subs unit's methods.
 
+use rsympy_num::InOrder;
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
@@ -2232,7 +2233,7 @@ fn negative_exponent_is_constant(ex: &Expr) -> bool {
                 return is_constant();
             }
         }
-        powers.sort_by(|a, b| crate::compare::compare(&a.0, &b.0));
+        powers.in_order_by(|a, b| crate::compare::compare(&a.0, &b.0));
         if !powers.is_empty() && monomials.contains(&powers) {
             return is_constant();
         }
