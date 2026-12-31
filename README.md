@@ -9,13 +9,15 @@ problems and 25 times on heavy ones ([how that was measured](docs/PERFORMANCE.md
 ```rust
 use rsympy::{Parser, equivalent, latex, parse, solve, symbol};
 
-let key = parse("(x + 1)/2")?;
-let answer = Parser::new().implicit_multiplication().only(["x"]).parse("0.5x + 1/2")?;
-assert!(equivalent(&answer, &key)?);
+fn main() -> Result<(), rsympy::Error> {
+    let key = parse("(x + 1)/2")?;
+    let answer = Parser::new().implicit_multiplication().only(["x"]).parse("0.5x + 1/2")?;
+    assert!(equivalent(&answer, &key)?);
 
-let roots = solve(parse("x**2 - 2")?, symbol("x"))?;
-assert_eq!(latex(&roots[1])?, r"\sqrt{2}");
-# Ok::<(), rsympy::Error>(())
+    let roots = solve(parse("x**2 - 2")?, symbol("x"))?;
+    assert_eq!(latex(&roots[1])?, r"\sqrt{2}");
+    Ok(())
+}
 ```
 
 ## Use it

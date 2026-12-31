@@ -128,7 +128,7 @@ pub use read::{LatexBackend, Parser, SCHOOL_NAMES, evaluate, parse, parse_latex}
 pub use rsympy_core::{ErrorKind, Expr, Fact};
 pub use solve::{
     Solution, dsolve, eq, ge, gt, le, lt, ne, nroots, nsolve, nsolve_system, real_roots, rsolve,
-    solve, solve_system, solveset,
+    solve, solve_system, solve_unsimplified, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
 pub use worker::{run, run_within, set_time_limit, time_limit};
