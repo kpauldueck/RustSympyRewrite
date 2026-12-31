@@ -2138,7 +2138,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
-            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
+            o @ Obj::PyRange(..) => Obj::Int(Int::from(super::eval::py_range_len(&o) as i64)),
+            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_)) => {
                 Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),

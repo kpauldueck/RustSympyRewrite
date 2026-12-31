@@ -1658,14 +1658,20 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, p, domain] = args.bind(["a", "p", "domain"], 2);
             let (a, p) = (need(a), need(p));
             let roots = ok(with_nt(|c| residue::sqrt_mod_iter(c, &a, &p)));
-            let roots = roots.take(4000).map(ok);
+            let mut roots = roots.map(ok);
             match domain {
-                None => int_list(roots),
-                Some(f) => Obj::list(
-                    roots
-                        .map(|r| dispatch::call(&f, vec![Obj::Int(r)], vec![]))
-                        .collect(),
-                ),
+                None => lazy(Box::new(roots)),
+                Some(f) => {
+                    let first: Vec<Int> = roots.by_ref().take(4000).collect();
+                    let ends = first.len() < 4000;
+                    let all = (first.into_iter().chain(roots))
+                        .map(move |r| dispatch::call(&f, vec![Obj::Int(r)], vec![]));
+                    if ends {
+                        Obj::list(all.collect())
+                    } else {
+                        Obj::Iter(Rc::new(crate::parsing::pyobj::PyIter::new(all)))
+                    }
+                }
             }
         }
         "_sqrt_mod_prime_power" => {
