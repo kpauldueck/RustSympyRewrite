@@ -303,6 +303,94 @@ fn rational_roots(t: &Poly) {
     }
 }
 
+/// `approximate_roots_of_poly(T, target)` of a resolvent of `r` terms of
+/// degree `t` and `m` permutations, as SymPy computes it with mpmath: the
+/// precision of its context, and the roots.
+pub fn approximate_roots_mpmath(
+    t: &Poly,
+    r: i64,
+    m: i64,
+    deg: i64,
+    coeffs: bool,
+) -> (i64, Vec<rsympy_mpf::Mpc>) {
+    use rsympy_mpf::{
+        FZERO, Mpf, Rnd, from_int, from_rational, mpc_abs, mpc_mul_mpf, mpc_pos, mpf_abs, mpf_add,
+        mpf_cmp, mpf_mul,
+    };
+    let near = Rnd::Nearest;
+    let fastlog = |x: &Mpf| x.exp.as_i64().expect("an exponent") + x.bc;
+    let (coeff, scaled) = preprocess_roots(t);
+    let q = coeff.as_rational().expect("a number");
+    // ctx.mpf(str(coeff)), at 53 bits
+    let c = from_rational(q.numer(), q.denom(), 53, near).unwrap_or_else(|_| unreachable!("q > 0"));
+    let roots = get_roots(Which::All, &scaled, false);
+    let one = from_int(&Int::ONE, 53, near);
+    // M = max(abs(b) for b in approx0) + 1
+    let mut largest: Option<Mpf> = None;
+    for e in &roots {
+        let q = match crate::evalf::evalf_with_bounded_error(e, None, 0) {
+            crate::evalf::Res::Quad(q) => q,
+            crate::evalf::Res::ComplexInfinity => crate::error::not_ported("a root at infinity"),
+        };
+        let size = match (q.re, q.im) {
+            (re, Some(im)) => {
+                let z = mpc_mul_mpf(&(re.unwrap_or(FZERO), im), &c, 53, near);
+                mpc_abs(&z, 53, near)
+            }
+            (re, None) => mpf_abs(&mpf_mul(&c, &re.unwrap_or(FZERO), 53, near), 53, near),
+        };
+        if largest.as_ref().is_none_or(|l| mpf_cmp(&size, l) > 0) {
+            largest = Some(size);
+        }
+    }
+    let big = mpf_add(&largest.expect("a root"), &one, 53, near);
+    // get_prec(M, target)
+    let (factor, power) = if coeffs {
+        (
+            Int::from(r).pow(m as u64) * Int::from(m * deg + 1),
+            m * deg - 1,
+        )
+    } else {
+        (Int::from(r * (deg + 1)), deg - 1)
+    };
+    let two = from_int(&Int::small(2), 53, near);
+    let value = if power == 0 || mpf_cmp(&big, &two) < 0 {
+        // (an integer, which evalf gives with one bit)
+        let at = if power == 0 {
+            Int::ONE
+        } else {
+            Int::small(2).pow(power as u64)
+        };
+        from_int(&(&(&factor * &at) * &Int::small(2)), 1, near)
+    } else {
+        // Horner's rule in RR
+        let mut v = from_int(&factor, 53, near);
+        for _ in 0..power {
+            v = mpf_mul(&v, &big, 53, near);
+        }
+        mpf_mul(&v, &two, 53, near)
+    };
+    let bits = fastlog(&value) + 1;
+    let p = bits + fastlog(&big) + 1 + 1;
+    let d = rsympy_mpf::prec_to_dps(p);
+    let mut out = vec![];
+    for e in &roots {
+        let Some(root) = RootOf::of(e) else {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'eval_approx'", e.class_name()),
+            )
+        };
+        let z = match root.eval_approx_mpmath(d) {
+            rsympy_mpf::ctx::Value::Mpf(x) => (x, FZERO),
+            rsympy_mpf::ctx::Value::Mpc(z) => z,
+        };
+        // coeff*ctx.mpc(r)
+        out.push(mpc_mul_mpf(&mpc_pos(&z, p, near), &c, p, near));
+    }
+    (p, out)
+}
+
 /// Whether `a` is within `d` of a half integer, where SymPy's rounding of
 /// an approximation (to even, with its own error) may differ from this one.
 fn near_half(a: &Rational, d: &Rational) -> bool {
