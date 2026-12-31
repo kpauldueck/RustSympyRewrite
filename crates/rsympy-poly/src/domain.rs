@@ -631,7 +631,7 @@ impl Dom {
             Dom::FF(_) => El::Ff(Int::ZERO),
             Dom::ZZI => gz(Int::ZERO, Int::ZERO),
             Dom::QQI => gq(Rational::ZERO, Rational::ZERO),
-            Dom::RR(_) => El::Real(mpf::FZERO),
+            Dom::RR(_) => El::real(mpf::FZERO),
             Dom::CC(_) => El::Cplx(Box::new(mpf::MPC_ZERO)),
             Dom::Alg(_) => El::Alg(vec![]),
             Dom::Ext(_) => El::Ext(vec![]),
@@ -653,7 +653,7 @@ impl Dom {
             Dom::FF(f) => El::Ff(n.py_mod(&f.modulus).expect("a positive modulus")),
             Dom::ZZI => gz(n.clone(), Int::ZERO),
             Dom::QQI => gq(Rational::from_int(n.clone()), Rational::ZERO),
-            Dom::RR(p) => El::Real(mpf::from_int(n, *p, N)),
+            Dom::RR(p) => El::real(mpf::from_int(n, *p, N)),
             Dom::CC(p) => El::Cplx(Box::new((mpf::from_int(n, *p, N), mpf::FZERO))),
             Dom::Alg(_) => El::Alg(dup_strip(vec![Dom::QQ.from_int(n)])),
             Dom::Ext(e) => e.reduce(&dup_strip(vec![e.domain.from_int(n)])),
@@ -788,7 +788,7 @@ impl Dom {
             (Dom::FF(_), El::Ff(a), El::Ff(b)) => self.from_int(&(a + b)),
             (_, El::GaussZ(a), El::GaussZ(b)) => gz(&a.0 + &b.0, &a.1 + &b.1),
             (_, El::GaussQ(a), El::GaussQ(b)) => gq(&a.0 + &b.0, &a.1 + &b.1),
-            (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_add(a, b, *p, N)),
+            (Dom::RR(p), El::Real(a), El::Real(b)) => El::real(mpf::mpf_add(a, b, *p, N)),
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_add(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_add(a, b, &Dom::QQ)),
             (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.add(a, b),
@@ -811,7 +811,7 @@ impl Dom {
             (Dom::FF(_), El::Ff(a), El::Ff(b)) => self.from_int(&(a - b)),
             (_, El::GaussZ(a), El::GaussZ(b)) => gz(&a.0 - &b.0, &a.1 - &b.1),
             (_, El::GaussQ(a), El::GaussQ(b)) => gq(&a.0 - &b.0, &a.1 - &b.1),
-            (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_sub(a, b, *p, N)),
+            (Dom::RR(p), El::Real(a), El::Real(b)) => El::real(mpf::mpf_sub(a, b, *p, N)),
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_sub(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_sub(a, b, &Dom::QQ)),
             (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.sub(a, b),
@@ -839,7 +839,7 @@ impl Dom {
                 &(&a.0 * &b.0) - &(&a.1 * &b.1),
                 &(&a.0 * &b.1) + &(&a.1 * &b.0),
             ),
-            (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_mul(a, b, *p, N)),
+            (Dom::RR(p), El::Real(a), El::Real(b)) => El::real(mpf::mpf_mul(a, b, *p, N)),
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_mul(a, b, *p, N))),
             (Dom::Alg(k), El::Alg(a), El::Alg(b)) => {
                 El::Alg(dup_rem(&dup_mul(a, b, &Dom::QQ), &k.modulus, &Dom::QQ))
@@ -864,7 +864,7 @@ impl Dom {
             (_, El::Ff(a)) => self.from_int(&-a),
             (_, El::GaussZ(a)) => gz(-&a.0, -&a.1),
             (_, El::GaussQ(a)) => gq(-&a.0, -&a.1),
-            (Dom::RR(p), El::Real(a)) => El::Real(mpf::mpf_neg(a, *p, N)),
+            (Dom::RR(p), El::Real(a)) => El::real(mpf::mpf_neg(a, *p, N)),
             (Dom::CC(p), El::Cplx(a)) => El::Cplx(Box::new(mpf::mpc_neg(a, *p, N))),
             (_, El::Alg(a)) => El::Alg(dup_neg(a, &Dom::QQ)),
             (Dom::Ext(k), El::Ext(a)) => k.neg(a),
@@ -881,7 +881,7 @@ impl Dom {
         match (self, a) {
             (_, El::Int(a)) => El::Int(a.abs()),
             (_, El::Rat(a)) => El::Rat(a.abs()),
-            (Dom::RR(p), El::Real(a)) => El::Real(mpf::mpf_abs(a, *p, N)),
+            (Dom::RR(p), El::Real(a)) => El::real(mpf::mpf_abs(a, *p, N)),
             (Dom::EX(o), El::Ex(a)) => El::Ex(o.abs(false, a)),
             (Dom::EXRAW(o), El::Ex(a)) => El::Ex(o.abs(true, a)),
             (Dom::CC(_), _) => not_ported("abs of an element of CC (an element of RR)"),
@@ -924,7 +924,7 @@ impl Dom {
                 self.binary_pow(base, n.unsigned_abs())
             }
             (Dom::RR(p), El::Real(a)) => {
-                El::Real(mpf::mpf_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)))
+                El::real(mpf::mpf_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)))
             }
             (Dom::CC(p), El::Cplx(a)) => El::Cplx(Box::new(
                 mpf::mpc_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)),
@@ -977,7 +977,7 @@ impl Dom {
                 )
             }
             (Dom::RR(p), El::Real(a), El::Real(b)) => {
-                El::Real(mpf::mpf_div(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
+                El::real(mpf::mpf_div(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
             }
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(
                 mpf::mpc_div(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)),
@@ -1048,7 +1048,7 @@ impl Dom {
                 El::Ff(a.py_mod(b).unwrap_or_else(|_| zero_div()))
             }
             (Dom::RR(p), El::Real(a), El::Real(b)) => {
-                El::Real(mpf::mpf_mod(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
+                El::real(mpf::mpf_mod(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
             }
             (Dom::EXRAW(_), ..) => not_ported("% in EXRAW"),
             (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.rem(a, b),
@@ -1390,7 +1390,7 @@ impl Dom {
                     .map(|g| self.from_int(&g[1]))
             }
             (Dom::RR(p), El::Real(x)) => mpf::mpf_ge(x, &mpf::FZERO).then(|| {
-                El::Real(mpf::mpf_pow(x, &mpf::FHALF, *p, N).unwrap_or_else(|e| mpf_err(e)))
+                El::real(mpf::mpf_pow(x, &mpf::FHALF, *p, N).unwrap_or_else(|e| mpf_err(e)))
             }),
             (Dom::CC(p), El::Cplx(z)) => Some(El::Cplx(Box::new(
                 mpf::mpc_pow_mpf(z, &mpf::FHALF, *p, N).unwrap_or_else(|e| mpf_err(e)),
@@ -1590,14 +1590,14 @@ impl Dom {
                 };
                 gq(q(&z.0), q(&z.1))
             }
-            (Dom::RR(p), El::Int(n)) => El::Real(mpf::from_int(n, *p, N)),
-            (Dom::RR(p), El::Rat(q)) => El::Real(real_quotient(q, *p)),
-            (Dom::RR(p), El::Real(x)) => El::Real(mpf::mpf_pos(x, *p, N)),
+            (Dom::RR(p), El::Int(n)) => El::real(mpf::from_int(n, *p, N)),
+            (Dom::RR(p), El::Rat(q)) => El::real(real_quotient(q, *p)),
+            (Dom::RR(p), El::Real(x)) => El::real(mpf::mpf_pos(x, *p, N)),
             (Dom::RR(p), El::Cplx(z)) => {
                 if z.1 != mpf::FZERO {
                     return None;
                 }
-                El::Real(mpf::mpf_pos(&z.0, *p, N))
+                El::real(mpf::mpf_pos(&z.0, *p, N))
             }
             (Dom::RR(_), El::GaussZ(_) | El::GaussQ(_)) => missing(),
             (Dom::CC(_), El::Int(n)) => k1.from_int(n),

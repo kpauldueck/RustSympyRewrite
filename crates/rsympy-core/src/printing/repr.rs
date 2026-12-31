@@ -399,7 +399,8 @@ impl ReprPrinter {
             Dom::Frac(r) => format!("FractionField({})", self.print_ring("FracField", r)),
             // _print_MonogenicFiniteExtension
             Dom::Ext(k) => {
-                let modulus = super::str_of(&crate::polys::agca::extensions::modulus(k).expr());
+                let modulus =
+                    super::str_of(&crate::polys::agca::extensions::modulus(k).into_expr());
                 format!("FiniteExtension({modulus})")
             }
             k => domains::name(k),

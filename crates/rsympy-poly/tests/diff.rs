@@ -178,7 +178,7 @@ fn el(k: &Dom, s: &str) -> El {
             let (x, y) = s.split_once('|').expect("two parts");
             El::GaussQ(Box::new((rat(x), rat(y))))
         }
-        Dom::RR(_) => El::Real(mpf(&s.split(' ').collect::<Vec<_>>())),
+        Dom::RR(_) => El::real(mpf(&s.split(' ').collect::<Vec<_>>())),
         Dom::CC(_) => {
             let v: Vec<&str> = s.split(' ').collect();
             El::Cplx(Box::new((mpf(&v[..4]), mpf(&v[4..]))))

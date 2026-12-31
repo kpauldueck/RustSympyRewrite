@@ -234,7 +234,9 @@ pub(crate) fn new_float(o: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
     if let Obj::Elem(e) = o {
         return match (&e.0, &e.1) {
             // its context has the field's precision
-            (Dom::RR(p), El::Real(m)) => numbers::float_new(m.clone(), given.unwrap_or(*p), true),
+            (Dom::RR(p), El::Real(m)) => {
+                numbers::float_new((**m).clone(), given.unwrap_or(*p), true)
+            }
             _ => not_ported(format!("Float of a {}", type_name(o))),
         };
     }

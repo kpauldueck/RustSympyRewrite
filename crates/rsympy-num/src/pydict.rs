@@ -132,6 +132,16 @@ impl<K: Hash + Eq + Clone, V> PyDict<K, V> {
         }
     }
 
+    /// Room for `n` entries without growing.
+    pub fn with_capacity(n: usize) -> Self {
+        let mut d = PyDict::new();
+        d.entries.reserve_exact(n);
+        if n > LINEAR {
+            d.table = vec![EMPTY; (n * 4 / 3 + 1).next_power_of_two()];
+        }
+        d
+    }
+
     pub fn len(&self) -> usize {
         self.live
     }
@@ -364,7 +374,8 @@ impl<K: Hash + Eq + Clone, V> Extend<(K, V)> for PyDict<K, V> {
 impl<K: Hash + Eq + Clone, V> FromIterator<(K, V)> for PyDict<K, V> {
     /// `dict(pairs)`: a later duplicate key overwrites the value in place.
     fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {
-        let mut d = PyDict::new();
+        let iter = iter.into_iter();
+        let mut d = PyDict::with_capacity(iter.size_hint().0);
         for (k, v) in iter {
             d.insert(k, v);
         }

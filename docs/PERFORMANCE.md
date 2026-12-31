@@ -107,6 +107,27 @@ the tables at each start, which takes as long as the rest of the start and
   noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
   address space.
 
+## Memory of polynomials
+
+`bench WORKLOAD once` runs the setup and one run and exits without cleaning up.
+Under massif (`--time-unit=i`), take the peak after the end time of a copy of
+the workload whose code is `0`, minus that copy's final heap. The bench's
+`peak_kb` counts the program's pages, and peak minus peak hides everything
+when the setup's own transient is the larger one. SymPy's side is the
+tracemalloc peak of the code.
+
+A term of a sparse polynomial costs about 130 bytes: a `PyDict` entry (hash,
+`Vec<i64>` monomial, 56-byte `El`), the monomial's heap and the table. SymPy's
+is about the same, so a polynomial that is kept is 1.2 to 1.7 times smaller
+here (#78), not orders of magnitude. A compact layout would gain 4 to 5 times
+over SymPy, no more, since the numbers themselves have to be stored:
+- monomials packed in one `u64`/`u128` while the exponents fit (`packed.rs`
+  has the layout), so the dict keys need no heap;
+- `El` at 32 bytes by boxing `Rat` (QQ then allocates once more per
+  coefficient), or 16 with small integers inline.
+It would touch `El` everywhere in rsympy-poly and the rings and DMP in
+polys/. Not done: few polynomials are large enough for it to matter.
+
 ## What to look out for
 
 - What every call of a function does costs more than any algorithm: a text
