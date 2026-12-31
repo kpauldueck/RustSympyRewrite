@@ -14,7 +14,7 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use rsympy_core::{catch, ctx};
-use rsympy_num::limit::TimeUp;
+use rsympy_num::limit::{TimeUp, Total};
 
 use crate::error::{Error, Result};
 
@@ -33,6 +33,7 @@ thread_local! {
     static IS_WORKER: Cell<bool> = const { Cell::new(false) };
     static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
     static MEMORY_LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
+    static TOTAL_LIMIT: Cell<Option<Total>> = const { Cell::new(None) };
 }
 
 /// From now on, calls from this thread end after `limit` with
@@ -62,10 +63,8 @@ pub fn time_limit() -> Option<Duration> {
 /// Python does it. `None`, as it is at first: 512 MB with a
 /// [time limit](set_time_limit) and 16 GB without one.
 ///
-/// This is not a limit for all blocks together: a text can still fill the
-/// memory with many small ones, as fast as its time limit lets it. Whoever
-/// wants to be safe from that has to calculate in a process of its own, with a
-/// limit of the operating system.
+/// This is not a limit for all blocks together, which a text can use to fill
+/// several gigabytes in a second: see [`set_total_memory_limit`].
 ///
 /// ```
 /// use rsympy::{Error, ErrorKind, evaluate, set_memory_limit};
@@ -76,6 +75,32 @@ pub fn time_limit() -> Option<Duration> {
 /// ```
 pub fn set_memory_limit(limit: Option<usize>) {
     MEMORY_LIMIT.set(limit);
+}
+
+/// From now on, a call from this thread ends with a `MemoryError` when the
+/// whole program uses more than so many bytes. `used` says how many it uses:
+/// only the application can count them, as it chooses the allocator. With the
+/// crate [`cap`](https://docs.rs/cap) that takes one line.
+///
+/// It is looked at as often as the clock, so a little more can be in use for a
+/// moment. What other threads use counts as well.
+///
+/// ```
+/// use std::alloc::System;
+/// use cap::Cap;
+/// use rsympy::{Error, ErrorKind, evaluate, set_total_memory_limit};
+///
+/// #[global_allocator]
+/// static MEMORY: Cap<System> = Cap::new(System, usize::MAX);
+///
+/// fn main() {
+///     set_total_memory_limit(Some(300 << 20), || MEMORY.allocated());
+///     let got = evaluate("str(['a'*10**6]*10**6)");
+///     assert!(matches!(got, Err(Error::Raised { kind: ErrorKind::MemoryError, .. })));
+/// }
+/// ```
+pub fn set_total_memory_limit(limit: Option<usize>, used: fn() -> usize) {
+    TOTAL_LIMIT.set(limit.map(|most| (most, used)));
 }
 
 /// Runs `f` as one call: the time limit of this thread holds for all of it,
@@ -114,13 +139,16 @@ fn run_for<T: Send + 'static>(
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
     let memory = MEMORY_LIMIT.get().map(|n| n as u64);
+    let total = TOTAL_LIMIT.get();
     let (answer, answered) = mpsc::sync_channel(1);
     let job: Job = Box::new(move || {
         fresh();
         rsympy_num::limit::set_memory(memory);
+        rsympy_num::limit::set_total(total);
         rsympy_core::set_deadline(deadline);
         let got = guarded(f);
         rsympy_core::set_deadline(None);
+        rsympy_num::limit::set_total(None);
         // (nobody listens any more if it came too late)
         let _ = answer.send(got);
     });
