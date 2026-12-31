@@ -1,15 +1,15 @@
 {
  "codegen": 32,
  "core": 1158,
- "external": 24,
+ "external": 28,
  "functions": 103,
  "matrices": 454,
- "physics": 84,
- "plotting": 74,
+ "physics": 93,
+ "plotting": 106,
  "printing": 406,
  "simplify": 53,
  "solvers": 14,
  "stats": 181,
- "tensor": 67,
+ "tensor": 68,
  "utilities": 448
 }

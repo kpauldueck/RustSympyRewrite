@@ -10,6 +10,15 @@ Usage (needs matplotlib 3.11.2 and numpy 2.5.5):
 import ast
 import importlib
 import inspect
+import sys
+
+try:
+    import matplotlib
+except ImportError:
+    print("matplotlib is not here: the sources stay as they are")
+    sys.exit(0)
+
+assert matplotlib.__version__ == "3.11.2"
 
 from gen_tables_sources import OUT, Bare, base_method, imported
 

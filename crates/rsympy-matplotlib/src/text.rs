@@ -99,7 +99,7 @@ impl Default for Text {
 /// `cbook.is_math_text`: an even number of dollar signs, not none.
 pub fn is_math(s: &str) -> bool {
     let n = s.matches('$').count() - s.matches(r"\$").count();
-    n > 0 && n % 2 == 0
+    n > 0 && n.is_multiple_of(2)
 }
 
 /// The size in pixels that FreeType makes of one in points.

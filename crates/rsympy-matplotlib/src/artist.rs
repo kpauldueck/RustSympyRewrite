@@ -237,7 +237,7 @@ impl Patch {
         out.push(Op::Path {
             path,
             fill: Some(face).filter(|f| f[3] > 0.0),
-            stroke: Some(edge).filter(|_| edged).map(|color| Stroke {
+            stroke: edged.then_some(edge).map(|color| Stroke {
                 color,
                 width: self.width * px,
                 cap: Cap::Butt,

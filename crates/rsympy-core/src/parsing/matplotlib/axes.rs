@@ -54,7 +54,7 @@ pub(super) fn set(i: &In, name: &str, o: &Obj) -> bool {
         "clip_on" | "label" => {}
         _ => match axis_of(name) {
             Some((k, rest)) if k < a.axis.len() => match rest {
-                "lim" => limits(a, k, &[o.clone()], None),
+                "lim" => limits(a, k, std::slice::from_ref(o), None),
                 "scale" => {
                     let scale = match &*string(o) {
                         "linear" => Scale::Linear,

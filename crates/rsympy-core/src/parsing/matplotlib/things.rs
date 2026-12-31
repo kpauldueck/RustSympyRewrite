@@ -713,8 +713,10 @@ pub(super) fn first<const N: usize>(
     got
 }
 
+type Paths3 = Vec<Vec<[f64; 3]>>;
+
 /// The points of `LineCollection(segments)`: the paths, or the points in 3D.
-fn segments(o: &Obj) -> (Vec<Path>, Option<Vec<Vec<[f64; 3]>>>) {
+fn segments(o: &Obj) -> (Vec<Path>, Option<Paths3>) {
     let (shape, v) = match o {
         Obj::List(_) | Obj::Tuple(_) => {
             // (each has a number of points of its own)
