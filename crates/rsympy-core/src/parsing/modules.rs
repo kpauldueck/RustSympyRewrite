@@ -11,6 +11,8 @@ use crate::generated::ClassId as C;
 use crate::testing;
 
 use super::core::{mpctx, stdlib};
+use super::generated_modules::MODULES;
+use super::namespace::NsKind;
 use super::pyobj::Obj;
 use super::{dispatch, instance, namespace, numpy, objects};
 
@@ -22,38 +24,9 @@ struct Module {
     names: crate::expr::NameMap<&'static str, &'static str>,
 }
 
-/// A module's lines, which are read when it is first asked for.
-struct Lines {
-    text: &'static str,
-    module: OnceLock<Module>,
-}
-
-fn table() -> &'static crate::expr::NameMap<&'static str, Lines> {
-    static TABLE: OnceLock<crate::expr::NameMap<&str, Lines>> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        let text = include_str!("generated_modules.txt");
-        let mut table = crate::expr::NameMap::default();
-        // (the path of the last one and where its lines begin)
-        let mut last: Option<(&str, usize)> = None;
-        let mut at = 0;
-        let mut end = |last: Option<(&'static str, usize)>, at| {
-            if let Some((path, from)) = last {
-                let module = OnceLock::new();
-                let text = &text[from..at];
-                table.insert(path, Lines { text, module });
-            }
-        };
-        for line in text.split_inclusive('\n') {
-            let next = at + line.len();
-            if let Some(path) = line.strip_prefix('[').and_then(|l| l.strip_suffix("]\n")) {
-                end(last, at);
-                last = Some((path, next));
-            }
-            at = next;
-        }
-        end(last, at);
-        table
-    })
+/// The place of a module in [`MODULES`].
+fn place(path: &str) -> Option<usize> {
+    MODULES.binary_search_by(|(p, ..)| (*p).cmp(path)).ok()
 }
 
 /// `dir(module)`, but for the names that every module has, of the modules
@@ -69,10 +42,13 @@ pub(super) fn dir(module: &Obj) -> Option<Vec<String>> {
 }
 
 fn known(path: &str) -> Option<&'static Module> {
-    let lines = table().get(path)?;
-    Some(lines.module.get_or_init(|| {
+    /// Those that were asked for: the lines of a module are read only then.
+    static READ: [OnceLock<Module>; MODULES.len()] = [const { OnceLock::new() }; MODULES.len()];
+    let at = place(path)?;
+    Some(READ[at].get_or_init(|| {
+        let (_, from, to) = MODULES[at];
         let mut module = Module::default();
-        for line in lines.text.lines() {
+        for line in include_str!("generated_modules.txt")[from..to].lines() {
             if let Some(all) = line.strip_prefix("* ") {
                 module.all = Some(all.split(' ').collect());
                 continue;
@@ -117,7 +93,14 @@ pub(super) fn of_class(path: &str) -> &str {
 }
 
 fn is_module(path: &str) -> bool {
-    numpy::is_module(path) || table().contains_key(path)
+    numpy::is_module(path) || place(path).is_some()
+}
+
+/// `sympy.name` for a function or class that `from sympy import *` gives too,
+/// without reading the lines of `sympy`, which are long.
+fn function_of_sympy(name: &str) -> Option<Obj> {
+    let e = namespace::default_global(name)?;
+    matches!(e.kind, NsKind::Type | NsKind::Callable).then(|| Obj::from_entry(e))
 }
 
 /// `module.name`; `None` where the module has no such name.
@@ -133,6 +116,11 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if module == "pytest" {
         let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
         return own.or_else(|| member("sympy.testing.pytest", name));
+    }
+    if module == "sympy"
+        && let Some(o) = function_of_sympy(name)
+    {
+        return Some(o);
     }
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
@@ -492,4 +480,49 @@ pub(super) fn attribute(module: &str, name: &str) -> Obj {
         }
         not_ported(format!("{module}.{name}"))
     })
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub(crate) fn finds_each_module() {
+        let text = include_str!("generated_modules.txt");
+        let heads = text.lines().filter(|l| l.starts_with('[')).count();
+        assert_eq!(heads, MODULES.len());
+        for (at, (path, from, _)) in MODULES.iter().enumerate() {
+            assert!(text[..*from].ends_with(&format!("\n[{path}]\n")), "{path}");
+            assert_eq!(place(path), Some(at));
+        }
+        assert_eq!(place("sympy.no_such_module"), None);
+    }
+
+    /// The short way to a function of `sympy` gives what the table has.
+    pub(crate) fn functions_of_sympy_are_those_of_the_table() {
+        let names = &known("sympy").expect("sympy").names;
+        let mut short = 0;
+        for e in super::super::generated_namespace::DEFAULT_GLOBALS {
+            if function_of_sympy(e.name).is_none() {
+                continue;
+            }
+            short += 1;
+            let entry = names
+                .get(e.name)
+                .unwrap_or_else(|| panic!("{} is not there", e.name));
+            let target = match entry.split_at(usize::from(!entry.is_empty())) {
+                ("$", "") => e.target.to_string(),
+                ("$", other) => namespace::default_global(other)
+                    .expect(other)
+                    .target
+                    .to_string(),
+                ("" | "=" | ".", _) => match entry.trim_start_matches(['.', '=']) {
+                    "" => format!("sympy.{}", e.name),
+                    path => path.to_string(),
+                },
+                _ => panic!("{} is {entry}", e.name),
+            };
+            assert_eq!(target, e.target, "{}", e.name);
+        }
+        assert!(short > 500, "{short}");
+    }
 }

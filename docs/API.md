@@ -177,8 +177,16 @@ square of `\Delta x`.
 
 `examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
 API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state
-as in a new process); the first call of a program takes 16 ms, as it fills the
-tables.
+as in a new process). The first call of a program takes 0.6 ms and the first
+marked answer 2 ms. After a restart of the machine it is 17 and 31 ms, because the
+system has to read the used parts of the program from the disk. `warm_up()` at the
+start of the application does that in the background: 1.3 ms for the first answer.
+
+A server can run for as long as it likes: after 200,000 different submits the
+process holds 4 to 7 MB of memory of its own, no more than after 30,000, and a
+submit takes as long as at first (`python oracle/bench/server.py`). What stays
+for ever are the names of attributes and exception classes in Python code given to
+`evaluate`: some bytes for each new name.
 
 | | Usual profile | `opt-level = "s"` |
 |---|---|---|

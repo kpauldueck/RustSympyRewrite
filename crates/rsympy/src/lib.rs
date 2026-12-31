@@ -31,6 +31,7 @@
 //! Every function gives a [`Result`]; none panics, whatever the input.
 //! Some inputs take for ever, in SymPy as here: set a [time
 //! limit](set_time_limit) before working with texts of strangers.
+//! [`warm_up`] at the start of a program spares its first answers a wait.
 //!
 //! The profile of the application must not have `panic = "abort"`, as errors
 //! unwind inside.
@@ -68,6 +69,7 @@ mod names;
 mod read;
 mod solve;
 mod value;
+mod warm;
 mod worker;
 
 pub use calc::*;
@@ -81,4 +83,5 @@ pub use solve::{
     solve, solve_system, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
+pub use warm::warm_up;
 pub use worker::{run, run_within, set_time_limit, time_limit};

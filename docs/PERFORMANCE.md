@@ -17,6 +17,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
+| `python oracle/bench/server.py` | A server that marks for hours: whether its memory or its time per submit grow; the first call |
 | `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise, and refuses a release build with other settings; `direct` runs it too |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
@@ -161,6 +162,22 @@ largest function is 0.2% of it.
   and so on in the tables of areas (2 MB, as everything can call everything);
   the linker's `--icf=all` (0.5 MB); `codegen-units = 1` (more than 8 GB for
   the compiler).
+
+## The first call, and hours of calls
+
+- The first call of a process is 0.6 ms, most of it a new thread and pages of
+  the program that are used for the first time. A cold disk adds 10 to 30 ms: about
+  100 places of the program are read for `1`, 250 for a marked answer. Hence
+  `rsympy::warm_up()`.
+- A table that is made at its first use is paid for then. The first call by name
+  looked through the 950 KB of `generated_modules.txt` (3 of the 3.9 million
+  instructions of a first marked answer; now 0.9 in all). The generator writes
+  an index now.
+- `ctx::reset` empties the caches of the thread that calculates before each
+  call. Those of the calling thread, which prints and adds, had only their
+  limits: 18 MB. `ctx::trim` empties them between calls when they are large.
+- A new cache needs a limit or a place in `ctx::reset`; `server.py` shows it if
+  it has neither, provided that a submit there reaches it.
 
 ## Time to build
 
