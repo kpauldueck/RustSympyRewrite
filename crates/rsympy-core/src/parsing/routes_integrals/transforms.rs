@@ -234,6 +234,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "laplace_correspondence" => {
             let [f, fdict] = args.bind(["f", "fdict"], 2);
+            // (what is no Expr is given back)
+            if let Some(Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) | Obj::Str(_)) = f {
+                return Ok(f.expect("just seen"));
+            }
             let fdict: Vec<_> = by_function(&fdict.expect("required"))
                 .into_iter()
                 .map(|(y, v)| match v {
