@@ -1961,6 +1961,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::FrozenSet(_)) => {
                 super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
             }
+            Obj::Py(p) if p.class() == super::frontends::lark::TREE => {
+                super::dispatch::object(p.class(), true)
+            }
             Obj::Lambda(_) => super::dispatch::object("builtins.function", true),
             Obj::None => super::dispatch::object("builtins.NoneType", true),
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
@@ -3099,10 +3102,8 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let last = std::cell::Cell::new(true);
             let returned = |r: Obj| {
                 // (an object of Python code can be a node too)
-                let node = |r: &Obj| eval::convert(r).is_some_and(|e| e.python().is_some());
-                last.set(
-                    matches!(r, Obj::Expr(_) | Obj::None) || matches!(r, Obj::Inst(_)) && node(&r),
-                );
+                let node = |r: &Obj| super::pyrun::nodes::node(r).is_some();
+                last.set(matches!(r, Obj::Expr(_) | Obj::None) || node(&r));
                 match r {
                     Obj::None => None,
                     r => Some(sympify_expr(&r)),
