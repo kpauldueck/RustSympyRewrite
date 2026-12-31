@@ -7,6 +7,7 @@
 //! if the expression has only rational numbers and symbols in it, that can be
 //! computed on the way through it.
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use rsympy_num::{HashMap, Int};
@@ -24,9 +25,27 @@ const POWER: i64 = 8;
 /// The most products of two terms in one multiplication, for the same reason.
 const PRODUCTS: usize = 1 << 18;
 
-/// `cancel(f)` as numerator and denominator; `None` if it has to be done
-/// with expressions.
-pub(super) fn cancelled(f: &Expr) -> Option<(Expr, Expr)> {
+/// A fraction in lowest terms.
+struct Lowest {
+    num: PolyElem,
+    den: PolyElem,
+    gens: Vec<Expr>,
+    /// No sum was met in a higher power than this one.
+    power: u32,
+    /// Whether there were denominators other than numbers.
+    fraction: bool,
+}
+
+impl Lowest {
+    fn as_expr(&self) -> Expr {
+        let expr = |p: &PolyElem| poly_as_expr(p, Some(&self.gens));
+        let (p, q) = (expr(&self.num), expr(&self.den));
+        crate::ops::mul(&s::one(), &crate::ops::div(&p, &q))
+    }
+}
+
+/// `cancel(f)`; `None` if it has to be done with expressions.
+fn cancelled(f: &Expr) -> Option<Lowest> {
     if !crate::ctx::evaluate() || !crate::ctx::distribute() {
         return None;
     }
@@ -41,11 +60,17 @@ pub(super) fn cancelled(f: &Expr) -> Option<(Expr, Expr)> {
         return None;
     }
     let places = opt.gens.iter().cloned().zip(0..).collect();
+    let reader = Reader {
+        ring,
+        places,
+        power: Cell::new(1),
+    };
     let Fraction {
         mut num,
         whole,
         den,
-    } = Reader { ring, places }.read(f)?;
+    } = reader.read(f)?;
+    let fraction = !den.is_empty();
     let mut q;
     (num, q) = num.cancel(&num.ring.ground_new(El::Int(whole)));
     for (d, n) in den {
@@ -61,8 +86,13 @@ pub(super) fn cancelled(f: &Expr) -> Option<(Expr, Expr)> {
             }
         }
     }
-    let expr = |p: &PolyElem| poly_as_expr(p, Some(&opt.gens));
-    Some((expr(&num), expr(&q)))
+    Some(Lowest {
+        num,
+        den: q,
+        gens: opt.gens,
+        power: reader.power.get(),
+        fraction,
+    })
 }
 
 /// Adds the symbols of `e`; `None` if there is something else in it.
@@ -106,6 +136,7 @@ struct Fraction {
 struct Reader {
     ring: Arc<PolyRing>,
     places: HashMap<Expr, usize>,
+    power: Cell<u32>,
 }
 
 impl Reader {
@@ -158,6 +189,8 @@ impl Reader {
 
     fn pow(&self, f: Fraction, n: i64) -> Option<Fraction> {
         let times = u32::try_from(n.unsigned_abs()).ok()?;
+        self.power
+            .set(self.power.get().saturating_mul(times.max(1)));
         let single = |p: &PolyElem| p.is_monomial() || p.is_ground();
         if n.abs() > POWER && !(single(&f.num) && f.den.iter().all(|(d, _)| single(d))) {
             return None;
@@ -221,7 +254,10 @@ impl Reader {
             out.whole = &out.whole * &f.whole;
             for (d, k) in f.den {
                 match out.den.iter_mut().find(|(e, _)| *e == d) {
-                    Some((_, n)) => *n += k,
+                    Some((_, n)) => {
+                        *n += k;
+                        self.power.set(self.power.get().max(*n));
+                    }
                     None => out.den.push((d, k)),
                 }
             }
@@ -332,8 +368,33 @@ fn power(a: &PolyElem, n: u32) -> Option<PolyElem> {
 
 /// `cancel(f)`; `None` if it has to be done with expressions.
 pub(super) fn cancel(f: &Expr) -> Option<Expr> {
-    let (p, q) = cancelled(f)?;
-    Some(crate::ops::mul(&s::one(), &crate::ops::div(&p, &q)))
+    cancelled(f).map(|f| f.as_expr())
+}
+
+/// `dotprodsimp(f)` for a large fraction `f`; `None` if it has to be done
+/// step by step.
+///
+/// `dotprodsimp` expands, and then cancels what has 6 operations or more.
+/// An expression with fewer has at most 6 numbers and symbols in it. In
+/// lowest terms the longest of these are `1/(a + b + c + d)**n + e`: 9, 21,
+/// 41 and 71 terms for the powers 1 to 4. So a longer one has been cancelled.
+pub(crate) fn dotprodsimp(f: &Expr) -> Option<Expr> {
+    /// The least number of terms that is surely enough, by the power.
+    const ENOUGH: [usize; 5] = [0, 14, 28, 50, 80];
+    /// Whether `e` has more than `left` symbols and numbers.
+    fn is_large(e: &Expr, left: &mut usize) -> bool {
+        if e.args().is_empty() {
+            *left = left.saturating_sub(1);
+            return *left == 0;
+        }
+        e.args().iter().any(|x| is_large(x, left))
+    }
+    if !is_large(f, &mut 20) {
+        return None;
+    }
+    let f = cancelled(f)?;
+    let enough = *ENOUGH.get(f.power as usize)?;
+    (f.fraction && f.num.d.len() + f.den.d.len() >= enough).then(|| f.as_expr())
 }
 
 #[cfg(test)]
@@ -388,5 +449,41 @@ mod tests {
             }
         }
         assert!(done > 800, "{done}");
+    }
+
+    /// Entries as in an elimination: the same as step by step.
+    #[test]
+    fn large_entries_as_step_by_step() {
+        let gens = ["z", "x", "a", "b", "c"].map(symbol);
+        let mut seed = 11_u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) as usize % n
+        };
+        let mut done = 0;
+        for _ in 0..150 {
+            let mut sum = |terms: usize| {
+                let term = |next: &mut dyn FnMut(usize) -> usize| {
+                    let c = Expr::integer(next(9) as i64 - 4);
+                    (0..1 + next(3)).fold(c, |e, _| ops::mul(&e, &gens[next(5)]))
+                };
+                (0..terms).fold(ops::add(&gens[next(5)], &s::one()), |e, _| {
+                    ops::add(&e, &term(&mut next))
+                })
+            };
+            let (p, q) = (sum(3), sum(2));
+            let mut fraction = |den: &Expr| ops::div(&sum(9), den);
+            let e = ops::sub(
+                &ops::mul(&fraction(&p), &fraction(&q)),
+                &ops::mul(&fraction(&q), &fraction(&p)),
+            );
+            let e = ops::add(&e, &fraction(&p));
+            if let Some(got) = super::dotprodsimp(&e) {
+                let want = crate::simplify::dotprod::dotprodsimp_with_flag(&e).0;
+                assert_eq!(got, want, "{e}");
+                done += 1;
+            }
+        }
+        assert!(done > 50, "{done}");
     }
 }
