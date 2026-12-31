@@ -1541,12 +1541,16 @@ fn numpy_function(f: &Obj) -> Option<&'static str> {
     }
 }
 
+/// Whether `o` is an array or a number of numpy.
+pub(crate) fn is_numpy(o: &Obj) -> bool {
+    NdArray::read(o).is_some() || python_number(o).is_some()
+}
+
 /// Whether [`call`] is for this function on these arguments.
 pub(crate) fn is_numerical(f: &Obj, args: &[Obj]) -> bool {
-    let numpy = |o: &Obj| NdArray::read(o).is_some() || python_number(o).is_some();
     if let Obj::Lambda(l) = f {
         // (what it captured can only be numpy)
-        return (l.has_captured() || args.iter().any(numpy)) && l.numeric().is_some();
+        return (l.has_captured() || args.iter().any(is_numpy)) && l.numeric().is_some();
     }
     matches!(f, Obj::Inst(i) if is_function(i.path())) || numpy_function(f).is_some()
 }

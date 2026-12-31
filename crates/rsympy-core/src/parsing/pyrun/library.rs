@@ -520,7 +520,31 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     let (module, source, name) = source?;
     // (a class knows its module)
     let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    let made = glue::defined_in(home.map_or("", |_| module), source, name);
+    if path == "collections.deque" {
+        super::classes::note_deque(&made);
+    }
+    Some(made)
+}
+
+/// The class or function `name` alone, from a source of nothing but classes
+/// and functions.
+fn definition(source: &'static str, name: &str) -> Option<&'static str> {
+    let starts = || {
+        let lines = source.match_indices('\n').map(|(i, _)| i + 1);
+        lines.filter(|i| {
+            ["class ", "def "]
+                .iter()
+                .any(|d| source[*i..].starts_with(d))
+        })
+    };
+    let start = starts().find(|i| {
+        let (_, rest) = source[*i..].split_once(' ').expect("a name follows");
+        rest.strip_prefix(name)
+            .is_some_and(|r| r.starts_with(['(', ':']))
+    })?;
+    let end = starts().find(|i| *i > start).unwrap_or(source.len());
+    Some(&source[start..end])
 }
 
 /// The module, the source that defines it there, and the name.
@@ -528,7 +552,8 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
-        "collections" => COLLECTIONS,
+        // (none of them needs another, so only this one is read)
+        "collections" => definition(COLLECTIONS, name).unwrap_or(COLLECTIONS),
         "collections.abc" if matches!(name, "SetMethods" | "MappingMethods") => STANDARD,
         "re" => super::regex::SOURCE,
         "functools" | "_functools" if name == "cmp_to_key" => COMPARE,

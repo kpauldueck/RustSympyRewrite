@@ -20,7 +20,8 @@ pub(super) const SMALL: usize = 8;
 
 #[derive(Default)]
 pub(super) struct Index {
-    by_hash: HashMap<u64, Vec<u32>>,
+    /// The place of the first key with this hash, and those of the others.
+    by_hash: HashMap<u64, (u32, Vec<u32>)>,
     /// The places of the keys without a [`hash_of`].
     others: Vec<u32>,
 }
@@ -29,7 +30,11 @@ impl Index {
     pub(super) fn add(&mut self, place: usize, key: &Obj) {
         let place = u32::try_from(place).expect("a dict that fits");
         match hash_of(key) {
-            Some(h) => self.by_hash.entry(h).or_default().push(place),
+            Some(h) => {
+                let same = self.by_hash.entry(h);
+                same.and_modify(|(_, more)| more.push(place))
+                    .or_insert((place, vec![]));
+            }
             None => self.others.push(place),
         }
     }
@@ -44,7 +49,8 @@ impl Index {
 
     /// The places of the keys that may equal one with this hash.
     pub(super) fn candidates(&self, hash: u64) -> impl Iterator<Item = usize> {
-        let same = self.by_hash.get(&hash).into_iter().flatten();
+        let same = self.by_hash.get(&hash).into_iter();
+        let same = same.flat_map(|(first, more)| std::iter::once(first).chain(more));
         same.chain(&self.others).map(|&i| i as usize)
     }
 }
@@ -152,11 +158,14 @@ impl PyDict {
             return one_by_one();
         };
         // (comparing may run Python code, which may read this dict)
-        let candidates: Vec<usize> = (self.index.borrow_mut())
-            .get_or_insert_with(|| Index::of(self.pairs.iter().map(|p| &p.0)))
-            .candidates(hash)
-            .collect();
-        (candidates.into_iter()).find(|&i| py_eq(&self.pairs[i].0, key))
+        let (first, more): (Option<usize>, Vec<usize>) = {
+            let mut index = self.index.borrow_mut();
+            let index = index.get_or_insert_with(|| Index::of(self.pairs.iter().map(|p| &p.0)));
+            let mut all = index.candidates(hash);
+            (all.next(), all.collect())
+        };
+        let mut all = first.into_iter().chain(more);
+        all.find(|&i| py_eq(&self.pairs[i].0, key))
     }
 
     /// The value of the key that equals `key`.

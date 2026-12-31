@@ -13,6 +13,7 @@ use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::dispatch;
 use crate::parsing::pyobj::{Obj, PyIter, Resume};
 
+use super::code::{Running, Simple};
 use super::{Code, Flow, Found, Frame, Function, Scope, error_object, items};
 
 type Items = Box<dyn Iterator<Item = Obj>>;
@@ -69,6 +70,27 @@ const HANDLED: &str = super::HANDLED;
 /// A call of the generator function `f`, whose arguments `scope` has.
 pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
     let returned = Rc::new(RefCell::new(Obj::None));
+    if let Some(simple) = f.steps.get_or_init(|| Simple::of(body)) {
+        let running = Running::new(Code(scope), simple, returned.clone());
+        let running = RefCell::new(running);
+        let resume = move |how| {
+            let Ok(mut running) = running.try_borrow_mut() else {
+                crate::error::raise(ErrorKind::ValueError, "generator already executing");
+            };
+            match how {
+                Resume::Send(_) => running.next(),
+                Resume::Throw(e) => {
+                    running.end();
+                    reraise(e)
+                }
+                Resume::Close => {
+                    running.end();
+                    reraise(super::generator_exit())
+                }
+            }
+        };
+        return Obj::Iter(Rc::new(PyIter::resumed(resume, returned)));
+    }
     let steps = Rc::new(RefCell::new(Steps {
         code: Code(scope),
         stack: vec![At::Block(body.to_vec(), 0)],
