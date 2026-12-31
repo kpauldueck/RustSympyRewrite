@@ -1,6 +1,6 @@
 """Random scripts of plain Python, and what CPython prints for them.
 
-    python oracle/gen_diff_python_code.py
+    python oracle/gen_diff_python_code.py [SEED COUNT]
 
 Writes `oracle/diff/python_code.json`: pairs of a script and what it prints,
 or the class of the exception that ends it. `crates/rsympy/tests/python_code.rs`
@@ -15,6 +15,7 @@ import io
 import json
 import pathlib
 import random
+import resource
 import sys
 
 OUT = pathlib.Path(__file__).resolve().parent / "diff/python_code.json"
@@ -348,11 +349,19 @@ def printed(text):
 
 
 def main():
-    rng = random.Random(1)
+    # (a list can double in every round of a loop)
+    resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+    seed, count = map(int, sys.argv[1:] or (1, COUNT))
+    rng = random.Random(seed)
     cases = []
-    while len(cases) < COUNT:
+    while len(cases) < count:
         text = Script(rng).text()
-        shown = printed(text)
+        try:
+            shown = printed(text)
+        except MemoryError:
+            continue
+        if shown[1] == "MemoryError" or "MemoryError" in shown[0]:
+            continue
         # (most should run to the end; huge numbers only cost time)
         if len(shown[0]) < 3000 and (shown[1] is None or rng.random() < 0.3):
             cases.append([text, *shown])
