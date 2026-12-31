@@ -17,6 +17,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 59 problems that take SymPy from milliseconds to seconds |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
+| `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise; `direct` runs it too |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
 | `python oracle/fuzz.py SEED N` | Random problems; with `RSYMPY_ASK_TIMES=1` the example `ask` writes the nanoseconds of each line to stderr |
 
@@ -91,7 +92,7 @@ subtree that need not run.
 - **Places** (`places.rs`): where a name stands in a generated table, hashed by
   the compiler. No map is built at the first use: a `LazyLock` with a map of the
   8,800 signatures of `generated_signatures.rs` made the first call of every
-  process 4 times slower.
+  process 4 times slower. `./ci.sh first` finds such a map.
 
 ## Start and memory of a program
 
