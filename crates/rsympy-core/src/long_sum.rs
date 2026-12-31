@@ -54,13 +54,18 @@ fn is_plain_factor(e: &Expr) -> bool {
         || e.is_Pow() && e.arg(0).is_Number())
 }
 
-/// The rational number in front of a term, if it is written, and the factors.
+/// `is_Rational or is_Float`.
+fn is_usual_number(e: &Expr) -> bool {
+    e.is_Rational() || e.is_Float()
+}
+
+/// The number in front of a term, if it is written, and the factors.
 fn factors(e: &Expr) -> (Option<&Expr>, &[Expr]) {
     if !e.is_Mul() {
         return (None, std::slice::from_ref(e));
     }
     match e.args() {
-        [c, rest @ ..] if c.is_Rational() => (Some(c), rest),
+        [c, rest @ ..] if is_usual_number(c) => (Some(c), rest),
         all => (None, all),
     }
 }
@@ -78,7 +83,7 @@ fn key(e: &Expr) -> Option<u64> {
     let plain = one_sum || rest.iter().all(is_plain_factor);
     if !plain
         || rest.is_empty()
-        || c.is_some_and(|c| matches!(c.cls(), C::One | C::Zero))
+        || c.is_some_and(|c| matches!(c.cls(), C::One | C::Zero) || is_float_zero(c))
         || e.is_Mul() && (e.args().len() < 2 || e.python().is_some())
     {
         return None;
@@ -87,6 +92,10 @@ fn key(e: &Expr) -> Option<u64> {
         (h.rotate_left(5) ^ a.hash_value()).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95)
     };
     Some(rest.iter().fold(rest.len() as u64, mix))
+}
+
+fn is_float_zero(e: &Expr) -> bool {
+    e.is_Float() && e.is_zero() == Some(true)
 }
 
 impl Open {
@@ -110,10 +119,13 @@ impl Open {
         let old = self.sum.args();
         let first = usize::from(has_number(&self.sum));
         let mut args = Vec::with_capacity(old.len() + 1);
-        if t.is_Rational() {
+        if is_usual_number(t) {
             let mut c = t.clone();
             if first == 1 {
                 c = crate::ops::add(&old[0], t);
+            }
+            if is_float_zero(&c) {
+                return None;
             }
             if !c.is_cls(C::Zero) {
                 args.push(c);
@@ -150,7 +162,7 @@ impl Open {
 }
 
 fn has_number(sum: &Expr) -> bool {
-    sum.args().first().is_some_and(Expr::is_Rational)
+    sum.args().first().is_some_and(is_usual_number)
 }
 
 /// `Add(a, b)` if one is a long sum of plain terms and the other a plain term.
@@ -161,7 +173,7 @@ pub(crate) fn append(a: &Expr, b: &Expr) -> Option<Expr> {
         (false, true) => (b, a),
         _ => return None,
     };
-    if t.is_cls(C::Zero) || !t.is_Rational() && key(t).is_none() {
+    if t.is_cls(C::Zero) || !is_usual_number(t) && key(t).is_none() {
         return None;
     }
     let known = OPEN.with_borrow_mut(|open| {
@@ -198,7 +210,8 @@ impl Terms {
     pub(crate) fn take(&mut self, t: &Expr) -> bool {
         // (`2*(x + y)` is a sum again as soon as its number is 1)
         let has_sum = |t: &Expr| t.args().last().is_some_and(Expr::is_Add);
-        let plain = t.is_Rational() || key(t).is_some() && !(t.is_Mul() && has_sum(t));
+        let plain = is_usual_number(t) && !is_float_zero(t)
+            || key(t).is_some() && !(t.is_Mul() && has_sum(t));
         if plain {
             rsympy_num::limit::tick();
             self.0.push(t.clone());
@@ -217,6 +230,11 @@ impl Terms {
             return steps();
         }
         let sum = crate::add::add(terms.clone());
+        // (`0.5*x - 0.5*x + x` is `x`, all at once it is `1.0*x`)
+        let has_float = |t: &Expr| t.is_Float() || t.is_Mul() && t.arg(0).is_Float();
+        if terms.iter().any(has_float) && (!sum.is_Add() || sum.args().len() < terms.len()) {
+            return steps();
+        }
         // (equal ones keep the order in which they came, which differs)
         let args = &sum.args()[usize::from(has_number(&sum))..];
         if sum.is_Add() && !args.is_sorted_by(|a, b| compare(a, b) == Ordering::Less) {
@@ -250,7 +268,10 @@ pub(crate) mod tests {
                 let x = names[random(5) as usize].clone();
                 let y = names[random(5) as usize].clone();
                 let n = Expr::integer(random(powers) as i64);
-                let c = Expr::rational(random(9) as i64 - 4, 1 + random(3) as i64);
+                let mut c = Expr::rational(random(9) as i64 - 4, 1 + random(3) as i64);
+                if round % 5 == 4 && random(4) == 0 {
+                    c = crate::evalf::evalf(&c, 15);
+                }
                 let power = ops::pow(&x, &n);
                 match random(18) {
                     0 => c,

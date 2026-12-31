@@ -7,6 +7,7 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::names::ClassAnswers;
 use crate::physics::quantum::transforms::{state_mul, state_pow, tensor_product_pow};
 
 /// A package's functions for one of its classes: (the class by its
@@ -47,7 +48,11 @@ fn unported(e: &Expr) -> Option<Expr> {
 /// `cls._exec_constructor_postprocessors(obj)`.
 pub(crate) fn exec(obj: Expr) -> Expr {
     let obj = crate::parsing::pyrun::postprocess(obj);
-    if !obj.args().iter().any(|a| a.info().area) {
+    static MAPPED: ClassAnswers = ClassAnswers::new();
+    let mapped = |a: &Expr| {
+        a.info().area && MAPPED.get(a.cls(), |_| MAPPING.iter().any(|(c, ..)| a.is_instance(c)))
+    };
+    if !obj.args().iter().any(mapped) {
         return obj;
     }
     let name = obj.class_name().to_string();

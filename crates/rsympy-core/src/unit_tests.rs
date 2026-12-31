@@ -52,6 +52,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("places::tests::finds_each_name", crate::places::tests::finds_each_name),
     ("plotting::array_text::tests::like_numpy", crate::plotting::array_text::tests::like_numpy),
     ("polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question", crate::polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question),
+    ("polys::matrices::sdm::tests::products_of_floats", crate::polys::matrices::sdm::tests::products_of_floats),
     ("polys::matrices::sdm::tests::products_of_full_rows", crate::polys::matrices::sdm::tests::products_of_full_rows),
     ("polys::matrices::sdm::tests::rref_den_modulo_primes", crate::polys::matrices::sdm::tests::rref_den_modulo_primes),
     ("polys::polyutils::tests::sums_of_terms", crate::polys::polyutils::tests::sums_of_terms),
