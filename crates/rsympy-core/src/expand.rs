@@ -76,13 +76,49 @@ fn polynomial_hints(hints: &Hints) -> Option<Powers> {
 /// `Expr._expand_hint(expr, '_eval_expand_' + hint, deep=deep, **hints)`:
 /// the (possibly) expanded expression, and whether it changed.
 fn expand_hint(expr: &Expr, hint: &str, deep: bool, hints: &Hints) -> (Expr, bool) {
+    expand_nodes(expr, hint, deep, hints, &mut Shared::default())
+}
+
+/// What a walk through an expression made of the nodes that stand in more
+/// than one place, by their addresses. (The expression holds the nodes.) The
+/// roots of a cubic in the entries of a matrix are written dozens of times.
+type Shared = rsympy_num::HashMap<usize, (Expr, bool)>;
+
+fn expand_nodes(
+    expr: &Expr,
+    hint: &str,
+    deep: bool,
+    hints: &Hints,
+    shared: &mut Shared,
+) -> (Expr, bool) {
+    if !deep || expr.holders() < 2 || !crate::memo::is_deep(expr) || crate::memo::paused() {
+        return expand_node(expr, hint, deep, hints, shared);
+    }
+    if let Some(known) = shared.get(&expr.address()) {
+        return known.clone();
+    }
+    let dummies = crate::ctx::dummy_count();
+    let found = expand_node(expr, hint, deep, hints, shared);
+    if dummies == crate::ctx::dummy_count() {
+        shared.insert(expr.address(), found.clone());
+    }
+    found
+}
+
+fn expand_node(
+    expr: &Expr,
+    hint: &str,
+    deep: bool,
+    hints: &Hints,
+    shared: &mut Shared,
+) -> (Expr, bool) {
     let mut hit = false;
     let mut expr = expr.clone();
     if deep && !expr.args().is_empty() && !expr.is_Atom() {
         // (no list of the args as long as they stay as they are)
         let mut sargs = Vec::new();
         for (i, old) in expr.args().iter().enumerate() {
-            let (arg, arghit) = expand_hint(old, hint, true, hints);
+            let (arg, arghit) = expand_nodes(old, hint, true, hints, shared);
             if arghit && !hit {
                 hit = true;
                 sargs.reserve_exact(expr.args().len());
