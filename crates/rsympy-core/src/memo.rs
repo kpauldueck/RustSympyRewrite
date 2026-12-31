@@ -79,6 +79,8 @@ struct Match {
     pattern: Expr,
     expr: Expr,
     found: Option<Repl>,
+    /// How many Dummies the search made.
+    dummies: u64,
 }
 
 /// How many matches are kept.
@@ -217,14 +219,18 @@ pub(crate) fn matched(
             && (m.old, m.flags) == (old, flags)
             && same(&m.pattern, pattern)
             && same(&m.expr, expr);
-        found.then(|| m.found.clone())
+        found.then(|| (m.found.clone(), m.dummies))
     });
-    if let Some(found) = known {
+    if let Some((found, dummies)) = known {
+        crate::ctx::skip_dummies(dummies);
         return found;
     }
-    let dummies = crate::ctx::dummy_count();
+    let first = crate::ctx::dummy_count();
     let found = make();
-    if !PAUSED.get() && dummies == crate::ctx::dummy_count() && !asks_functions(pattern) {
+    // (Dummies that only the search used count, but any others will do)
+    let dummies = crate::ctx::dummy_count() - first;
+    let plain = dummies == 0 || found.is_none();
+    if !PAUSED.get() && plain && !asks_functions(pattern) {
         let new = Match {
             hash,
             old,
@@ -232,6 +238,7 @@ pub(crate) fn matched(
             pattern: pattern.clone(),
             expr: expr.clone(),
             found: found.clone(),
+            dummies,
         };
         let before = MATCHES.with_borrow_mut(|t| {
             if t.is_empty() {
