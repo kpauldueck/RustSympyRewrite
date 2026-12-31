@@ -1260,7 +1260,7 @@ impl PrettyPrinter {
             }
             let obj = Pict::mul(sym, strargs);
             if negone {
-                return Pict::new(format!("-{}", obj.s), obj.baseline).bind(obj.binding);
+                return Pict::new(format!("-{}", obj.s()), obj.baseline).bind(obj.binding);
             }
             return obj;
         }

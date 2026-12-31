@@ -496,7 +496,7 @@ fn doit_ordered(e: &Expr, hints: &Hints) -> Integrated {
         if let Some(p) = Poly::of(&antideriv) {
             let gens: Vec<Expr> = p.gens.iter().filter(|g| *g != x).cloned().collect();
             let value = eval_interval(&p.as_expr(), x, a.as_ref(), Some(&b));
-            function = Poly::with_gens(&value, &gens).expr();
+            function = Poly::with_gens(&value, &gens).into_expr();
             continue;
         }
         function = match at_limits(&antideriv, x, a.as_ref(), &b) {
@@ -644,7 +644,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
     if let Some(p) = Poly::of(f)
         && !(on(manual) || on(meijerg) || on(risch))
     {
-        return Some(p.integrate(&[(p.level_of(x), 1)], true).expr());
+        return Some(p.integrate(&[(p.level_of(x), 1)], true).into_expr());
     }
 
     if f.is_cls(C::Tuple) {
