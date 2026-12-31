@@ -176,6 +176,21 @@ pub(crate) fn rational_new(p: Int, q: Int, gcd: Option<Int>) -> Expr {
     from_coprime_ints(p, q)
 }
 
+/// The value of a Rational that is no Integer.
+fn ratio(e: &Expr) -> Option<&Rational> {
+    match e.data() {
+        Data::Rat(r) => Some(r),
+        _ => None,
+    }
+}
+
+/// `Rational(p, q)` for one that is computed with the gcds of the parts,
+/// which cost far less than that of the result if one of two is short.
+fn of_ratio(r: Rational) -> Expr {
+    let (p, q) = r.into_parts();
+    from_coprime_ints(p, q)
+}
+
 /// `Rational.from_coprime_ints(p, q)`.
 pub(crate) fn from_coprime_ints(p: Int, q: Int) -> Expr {
     if q.is_one() {
@@ -616,13 +631,12 @@ pub(crate) fn add(a: &Expr, b: &Expr) -> Expr {
 /// `Rational.__add__`.
 fn rational_add(a: &Expr, b: &Expr) -> Expr {
     if evaluate() {
+        if let (Some(a), Some(b)) = (ratio(a), ratio(b)) {
+            return of_ratio(a + b);
+        }
         let (p, q) = (a.p(), a.q());
         if b.is_Integer() {
             return rational_new(&p + &(&q * int(b)), q, Some(Int::ONE));
-        }
-        if is_rational_cls(b) {
-            let (bp, bq) = (b.p(), b.q());
-            return rational_new(&(&p * &bq) + &(&q * &bp), &q * &bq, None);
         }
         if b.is_Float() {
             return add(b, a);
@@ -676,13 +690,12 @@ pub(crate) fn sub(a: &Expr, b: &Expr) -> Expr {
 /// `Rational.__sub__`.
 fn rational_sub(a: &Expr, b: &Expr) -> Expr {
     if evaluate() {
+        if let (Some(a), Some(b)) = (ratio(a), ratio(b)) {
+            return of_ratio(a - b);
+        }
         let (p, q) = (a.p(), a.q());
         if b.is_Integer() {
             return rational_new(&p - &(&q * int(b)), q, Some(Int::ONE));
-        }
-        if is_rational_cls(b) {
-            let (bp, bq) = (b.p(), b.q());
-            return rational_new(&(&p * &bq) - &(&q * &bp), &q * &bq, None);
         }
         if b.is_Float() {
             return add(&neg(b), a);
@@ -743,15 +756,13 @@ pub(crate) fn mul(a: &Expr, b: &Expr) -> Expr {
 /// `Rational.__mul__`.
 fn rational_mul(a: &Expr, b: &Expr) -> Expr {
     if evaluate() {
+        if let (Some(a), Some(b)) = (ratio(a), ratio(b)) {
+            return of_ratio(a * b);
+        }
         let (p, q) = (a.p(), a.q());
         if b.is_Integer() {
             let g = igcd(int(b), &q);
             return rational_new(&p * int(b), q, Some(g));
-        }
-        if is_rational_cls(b) {
-            let (bp, bq) = (b.p(), b.q());
-            let g = &igcd(&p, &bq) * &igcd(&q, &bp);
-            return rational_new(&p * &bp, &q * &bq, Some(g));
         }
         if b.is_Float() {
             return mul(b, a);
