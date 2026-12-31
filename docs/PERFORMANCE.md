@@ -42,6 +42,12 @@ subtree that need not run.
   words with the rounding of `mpmath`, for loops that stay at one precision.
   `polyroots`, behind `nroots`, runs on it, and starts again with the general
   numbers if one does not fit.
+- **cos, sin and tan** (`rsympy-mpf/trig.rs`), three times as fast from the
+  24th call at a precision on. mpmath's last bits depend on each of its steps,
+  its rounded result hardly ever. So this takes a shorter way to the number
+  (tables of angles, short series), adds the most that mpmath can be wrong by,
+  and gives the result only if everything in between rounds to it. If not,
+  mpmath's own way decides. The same trick would do for exp, log and atan.
 - **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
   up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
   something does not fit.
