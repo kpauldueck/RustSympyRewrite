@@ -310,6 +310,8 @@ pub struct Node {
     pub kind: Kind,
     /// The fields, in [`Kind::fields`] order.
     pub fields: Vec<V>,
+    /// What the interpreter made of it, to run it again.
+    pub(super) made: super::pyrun::code::Slot,
 }
 
 /// A node as a Python object reference.
@@ -366,7 +368,11 @@ impl V {
 /// `Kind(*fields)`.
 pub fn node(kind: Kind, fields: Vec<V>) -> N {
     debug_assert_eq!(kind.fields().len(), fields.len(), "{}", kind.name());
-    Rc::new(RefCell::new(Node { kind, fields }))
+    Rc::new(RefCell::new(Node {
+        kind,
+        fields,
+        made: Default::default(),
+    }))
 }
 
 /// A node with no fields (an operator or context).

@@ -23,6 +23,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ASK = HERE.parents[1] / "target/release/examples/ask"
@@ -67,13 +68,13 @@ def instructions(problem):
     return int(re.search(r"refs:\s*([\d,]+)", run([*tool, ASK], problem))[1].replace(",", ""))
 
 
-def pages(problem):
+def pages(problem, program):
     """The page faults that need no disk, the median of 5 runs."""
     counts = []
     for _ in range(5):
         read, write = os.pipe()
         # (a process of its own: `wait4` tells what this one child used)
-        with subprocess.Popen([ASK], stdin=subprocess.PIPE, stdout=write, stderr=write) as p:
+        with subprocess.Popen([program], stdin=subprocess.PIPE, stdout=write, stderr=write) as p:
             os.close(write)
             p.stdin.write(json.dumps(problem).encode() + b"\n")
             p.stdin.close()
@@ -97,7 +98,11 @@ def main():
                  "unset it, build again (cargo build --release -p rsympy --example ask), then compare")
     if not ASK.exists():
         sys.exit("build first: cargo build --release -p rsympy --example ask")
-    now = {"pages": {str(q): pages(q) for q in PROBLEMS}}
+    with tempfile.TemporaryDirectory() as fresh:
+        # How many pages one fault brings in depends on how the linker's writes
+        # left the file in the system's cache: up to 1.26 times, for equal bytes.
+        program = shutil.copy(ASK, fresh)
+        now = {"pages": {str(q): pages(q, program) for q in PROBLEMS}}
     if shutil.which("valgrind"):
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
             now["instructions"] = dict(zip(map(str, PROBLEMS), pool.map(instructions, PROBLEMS)))

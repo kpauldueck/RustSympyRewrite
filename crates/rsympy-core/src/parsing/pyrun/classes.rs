@@ -75,6 +75,8 @@ struct Lookups {
     names: HashMap<String, Found, BuildHasherDefault<FxHasher>>,
     /// The attributes that setting them only puts into the object.
     stored: Vec<String>,
+    /// What [`only_init`] gives.
+    init: Option<Option<Rc<super::Function>>>,
 }
 
 thread_local! {
@@ -83,6 +85,94 @@ thread_local! {
     /// The classes that `S` got from Python code, each with its object once
     /// it is made.
     static SINGLETONS: RefCell<Vec<(Rc<PyClass>, Option<Obj>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// What an attribute was where it was last looked up, for one place in the
+/// code: the class of the object, by address, and the [`CHANGES`] then.
+#[derive(Default)]
+pub(super) struct Seen {
+    class: Cell<usize>,
+    at: Cell<u64>,
+    what: RefCell<Kept>,
+    /// Its place among the attributes of the object.
+    place: Cell<usize>,
+}
+
+#[derive(Default)]
+enum Kept {
+    /// The class has nothing of this name.
+    Free,
+    /// A function of the class.
+    Method(Rc<super::Function>),
+    /// Setting it only puts it into the object.
+    Stored,
+    #[default]
+    Other,
+}
+
+impl Seen {
+    fn knows(&self, c: &Rc<PyClass>) -> bool {
+        self.class.get() == Rc::as_ptr(c) as usize && self.at.get() == CHANGES.get()
+    }
+
+    fn learn(&self, c: &Rc<PyClass>, what: Kept) {
+        self.class.set(Rc::as_ptr(c) as usize);
+        self.at.set(CHANGES.get());
+        self.what.replace(what);
+    }
+
+    /// `o.name`, where an object of Python code's class holds it.
+    pub(super) fn attribute(&self, o: &Obj, name: &str) -> Option<Obj> {
+        let Obj::Inst(i) = o else { return None };
+        let ObjClass::Python(class) = &i.class else {
+            return None;
+        };
+        if !self.knows(class) {
+            let free = !name.starts_with("__") && matches!(find(class, name, None), Found::Nothing);
+            self.learn(class, if free { Kept::Free } else { Kept::Other });
+        }
+        match *self.what.borrow() {
+            Kept::Free => i.find_near(name, &self.place),
+            _ => None,
+        }
+    }
+
+    /// [`own_method`].
+    pub(super) fn method(&self, o: &Obj, name: &str) -> Option<Rc<super::Function>> {
+        let Obj::Inst(i) = o else { return None };
+        let ObjClass::Python(class) = &i.class else {
+            return None;
+        };
+        if !self.knows(class) {
+            let what = match find(class, name, None) {
+                Found::Own(Obj::Lambda(f)) if !name.starts_with("__") => Kept::Method(f),
+                _ => Kept::Other,
+            };
+            self.learn(class, what);
+        }
+        match &*self.what.borrow() {
+            Kept::Method(f) if i.find(name).is_none() => Some(f.clone()),
+            _ => None,
+        }
+    }
+
+    /// `o.name = v`, if that only puts it into the object; or gives `v` back.
+    pub(super) fn set(&self, o: &Obj, name: &str, v: Obj) -> Result<(), Obj> {
+        let Obj::Inst(i) = o else { return Err(v) };
+        let ObjClass::Python(class) = &i.class else {
+            return Err(v);
+        };
+        if !self.knows(class) {
+            let known = class.found.borrow();
+            if known.at != CHANGES.get() || !known.stored.iter().any(|n| n == name) {
+                return Err(v);
+            }
+            drop(known);
+            self.learn(class, Kept::Stored);
+        }
+        i.set(name, v);
+        Ok(())
+    }
 }
 
 /// Forgets the singletons of Python code.
@@ -107,6 +197,8 @@ impl PyClass {
         meta: Option<Rc<PyClass>>,
         abstract_: bool,
     ) -> PyClass {
+        // (it may have the address of one that is gone)
+        CHANGES.set(CHANGES.get() + 1);
         PyClass {
             name: name.to_string(),
             bases,
@@ -397,6 +489,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             *scope.class.borrow_mut() = Some(made.clone())
         });
     }
+    CHANGES.set(CHANGES.get() + 1);
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,
@@ -1135,6 +1228,7 @@ pub(super) fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> 
         if kept.at != now {
             kept.names.clear();
             kept.stored.clear();
+            kept.init = None;
             kept.at = now;
         } else if let Some(found) = kept.names.get(name) {
             return found.clone();
@@ -2181,6 +2275,68 @@ pub(super) fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     made
 }
 
+/// The `__init__` of a class for whose objects nothing else runs.
+pub(super) fn only_init(c: &Rc<PyClass>) -> Option<Rc<super::Function>> {
+    {
+        let kept = c.found.borrow();
+        if kept.at == CHANGES.get()
+            && let Some(init) = &kept.init
+        {
+            return init.clone();
+        }
+    }
+    let known = c.known();
+    let plain = known.only_object
+        && known.printer.is_none()
+        && !known.may_be_abstract
+        && !c.singleton
+        && c.meta.is_none()
+        && !is_enum(c)
+        && !metaclass::is_metaclass(c)
+        && matches!(
+            find(c, "__new__", None),
+            Found::Outside(Obj::Entry(e)) if e.target == "builtins.object"
+        );
+    let init = match find(c, "__init__", None) {
+        Found::Own(Obj::Lambda(f)) if plain => Some(f),
+        _ => None,
+    };
+    c.found.borrow_mut().init = Some(init.clone());
+    init
+}
+
+/// `object.__new__(class)`
+pub(super) fn empty(class: &Obj) -> Obj {
+    Obj::Inst(Instance::of(class.clone(), Obj::None, vec![]))
+}
+
+thread_local! {
+    /// The address of the class `deque`, once it is made.
+    static DEQUE: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Notes the class `collections.deque`.
+pub(super) fn note_deque(class: &Obj) {
+    if let Obj::Run(p) = class
+        && let Some(c) = p.class()
+    {
+        DEQUE.set(Rc::as_ptr(c) as usize);
+    }
+}
+
+/// The items of a `deque` that may have any number of them.
+pub(super) fn plain_deque(o: &Obj) -> Option<Rc<RefCell<Vec<Obj>>>> {
+    let Obj::Inst(i) = o else { return None };
+    match &i.class {
+        ObjClass::Python(c) if Rc::as_ptr(c) as usize == DEQUE.get() => {}
+        _ => return None,
+    }
+    match (i.base(), i.find("maxlen")) {
+        (Obj::List(l), Some(Obj::None)) => Some(l),
+        _ => None,
+    }
+}
+
 fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
     check_abstract(c);
     let class = object(c);
@@ -2456,6 +2612,12 @@ pub(in crate::parsing) fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option
     let c = class_of(o)?;
     let v = match find(&c, name, None) {
         Found::Own(Obj::None) => return None,
+        Found::Own(f @ Obj::Lambda(_)) => {
+            let mut all = Vec::with_capacity(args.len() + 1);
+            all.push(o.clone());
+            all.extend(args);
+            eval::call(&f, all, vec![])
+        }
         Found::Own(f) => {
             let f = bound(f, o, &object(&c));
             eval::call(&f, args, vec![])

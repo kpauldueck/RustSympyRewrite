@@ -30,10 +30,25 @@ pub fn limit_stack(size: usize) {
 /// Raises the error if the stack is nearly full.
 #[inline]
 pub(crate) fn check() {
-    if here() < LOWEST.get() {
-        raise(
-            ErrorKind::RecursionError,
-            "maximum recursion depth exceeded",
-        );
+    if is_full() {
+        too_deep();
     }
+}
+
+/// Whether [`check`] raises it now.
+#[inline]
+pub(crate) fn is_full() -> bool {
+    here() < LOWEST.get()
+}
+
+pub(crate) fn too_deep() -> ! {
+    raise(
+        ErrorKind::RecursionError,
+        "maximum recursion depth exceeded",
+    )
+}
+
+/// Whether [`check`] can raise it in this thread.
+pub(crate) fn is_limited() -> bool {
+    LOWEST.get() != 0
 }
