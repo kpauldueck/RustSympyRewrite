@@ -735,7 +735,11 @@ fn ring_method(r: &Ring, name: &str, mut args: Args) -> Obj {
         }
         "free_module" => {
             let [rank] = args.bind(["rank"], 1);
-            mod_obj(&r.free_module(small(&rank.expect("required")) as usize))
+            let rank = small(&rank.expect("required"));
+            if rank < 0 {
+                not_ported("a free module of negative rank");
+            }
+            mod_obj(&r.free_module(rank as usize))
         }
         _ => {
             let [e] = args.bind(["e"], 1);

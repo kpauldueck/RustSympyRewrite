@@ -521,6 +521,12 @@ fn domain_from_ring(k: &Dom, a: &OldEl, r: &OldRing) -> El {
 // ---------------------------------------------------------------------------
 // calls
 
+/// A level given to `DMP` or `DMF`: SymPy's own take a negative one (and
+/// a DMF then fails in `len`), so those are left out.
+pub(super) fn level(l: &Obj) -> usize {
+    usize::try_from(small(l)).unwrap_or_else(|_| not_ported("a negative level"))
+}
+
 /// `DMF(rep, dom, lev)`; `new` keeps common factors.
 fn dmf_parse(rep: &Obj, k: &Dom, lev: Option<usize>, new: bool) -> Dmf {
     let make = |num, den, lev| match new {
@@ -615,7 +621,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(Obj::Domain(k)) = dom else {
                 not_ported("a DMF over this domain")
             };
-            let lev = given(lev).map(|l| small(&l) as usize);
+            let lev = given(lev).map(|l| level(&l));
             dmf_obj(dmf_parse(&rep.expect("required"), &k, lev, false))
         }
         "sympy.polys.domains.old_polynomialring.PolynomialRing" => {
@@ -1393,7 +1399,7 @@ fn dmf_class_method(name: &str, mut args: Args) -> Obj {
     let Some(Obj::Domain(k)) = dom else {
         not_ported("a DMF over this domain")
     };
-    let lev = lev.map(|l| small(&l) as usize);
+    let lev = lev.map(|l| level(&l));
     dmf_obj(dmf_parse(&rep, &k, lev, true))
 }
 

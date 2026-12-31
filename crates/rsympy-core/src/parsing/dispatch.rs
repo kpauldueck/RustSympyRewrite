@@ -473,6 +473,12 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
+        // (Python iterates over K[0], K[1], ...: K[0] is a polynomial ring)
+        Obj::Domain(_) => raise(
+            ErrorKind::GeneratorsError,
+            "expected a string, Symbol or expression or a non-empty sequence of strings, \
+             Symbols or expressions",
+        ),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", eval::type_name(obj)),

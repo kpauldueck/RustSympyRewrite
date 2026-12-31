@@ -331,7 +331,9 @@ pub fn gf_frobenius_monomial_base(g: &[Int], p: &Int) -> Vec<Gf> {
     }
     let mut b = vec![one()];
     if *p < int(n as i64) {
-        let shift = p.as_usize().expect("p < n");
+        let Some(shift) = p.as_usize() else {
+            crate::error::not_ported("gf_frobenius_monomial_base with a negative p")
+        };
         for i in 1..n {
             b.push(gf_rem(&gf_lshift(&b[i - 1], shift), g, p));
         }

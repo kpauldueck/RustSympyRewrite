@@ -330,6 +330,16 @@ pub fn roots_quartic_euler(p: &Expr, q_: &Expr, r: &Expr, a: &Expr) -> Option<Ve
 pub fn roots_quartic(f: &Poly) -> Vec<Expr> {
     let int = |n: i64| Expr::integer(n);
     let v = f.monic(true).all_coeffs();
+    // `_, a, b, c, d = f.monic().all_coeffs()`
+    if v.len() != 5 {
+        crate::error::raise(
+            crate::error::ErrorKind::ValueError,
+            match v.len() {
+                n if n < 5 => format!("not enough values to unpack (expected 5, got {n})"),
+                _ => "too many values to unpack (expected 5)".to_string(),
+            },
+        );
+    }
     let (a, b, c, d) = (&v[1], &v[2], &v[3], &v[4]);
     if !d.truthy() {
         let mut r = vec![s::zero()];
