@@ -1222,7 +1222,9 @@ pub fn split_gcd(a: &[Expr]) -> (Expr, Vec<Expr>, Vec<Expr>) {
     let mut b1 = vec![g.clone()];
     let mut b2 = Vec::new();
     for x in rest {
-        let g1 = if g.is_Rational() && x.is_Rational() {
+        let zero = g.is_cls(C::Zero) || x.is_cls(C::Zero);
+        // (Rational.gcd says 0 for a 0, the gcd of polytools does not)
+        let g1 = if g.is_Rational() && x.is_Rational() && !zero {
             number_gcd(&g, x)
         } else {
             crate::polyhooks::gcd(&g, x)

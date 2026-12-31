@@ -518,7 +518,11 @@ pub(super) fn core_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
             };
-            let n = small(n, 15);
+            // (dps_to_prec knows no less than one bit, which -1 digits have)
+            let n = match n.as_ref().and_then(index) {
+                Some(v) if !v.is_positive() => v.as_i64().map_or(-1, |v| v.max(-1)),
+                _ => small(n, 15),
+            };
             Obj::Expr(if name == "n" {
                 n_with(e, n, &options)
             } else {

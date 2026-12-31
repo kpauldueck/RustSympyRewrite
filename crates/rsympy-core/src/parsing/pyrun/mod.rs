@@ -1780,7 +1780,7 @@ fn run(f: &Function, scope: &Rc<Scope>) -> Obj {
                 Some(made) => code.all(made),
                 None => code.block(body),
             };
-            match end {
+            match end.settled() {
                 Flow::Return(v) => v,
                 _ => Obj::None,
             }
@@ -1948,11 +1948,33 @@ fn not_unpacked(v: &Obj) -> ! {
 // running code
 
 /// How a statement ends.
+#[must_use]
 enum Flow {
     Next,
     Break,
     Continue,
     Return(Obj),
+    /// The error of a `raise`, on its way to a `try` around it. (To unwind
+    /// for each takes 20 times as long.) It ends as a panic where the
+    /// statements do: [`Flow::settled`].
+    Raised(Box<SympyError>),
+}
+
+impl Flow {
+    fn settled(self) -> Flow {
+        match self {
+            Flow::Raised(e) => reraise(*e),
+            flow => flow,
+        }
+    }
+
+    /// What a part of a `try` led to.
+    fn caught(f: impl FnOnce() -> Flow) -> Result<Flow, SympyError> {
+        match catch(f) {
+            Ok(Flow::Raised(e)) => Err(*e),
+            end => end,
+        }
+    }
 }
 
 /// The value of a lambda, comprehension or f-string in the code that `eval`
@@ -2017,7 +2039,7 @@ fn run_text(source: &str, names: &SharedDict, statements: bool) -> Obj {
         }
         _ if !statements => raise(ErrorKind::SyntaxError, "invalid syntax"),
         body => {
-            code.block(body);
+            let _ = code.block(body).settled();
             Obj::None
         }
     };
@@ -2158,7 +2180,7 @@ impl Session {
                 Some(self.code.eval(&s.borrow().child("value")))
             }
             _ => {
-                self.code.block(&body);
+                let _ = self.code.block(&body).settled();
                 None
             }
         });
@@ -2240,7 +2262,7 @@ impl Names for Code {
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
         if exec {
             let body = super::parser::parse_module(text).borrow().children("body");
-            self.block(&body);
+            let _ = self.block(&body).settled();
             return Some(Obj::None);
         }
         let code = super::parser::parse_eval(text.trim_start_matches([' ', '\t']));
@@ -2674,7 +2696,7 @@ impl Code {
                 while self.eval(&test).truthy() {
                     match self.block(&body) {
                         Flow::Break => return Flow::Next,
-                        end @ Flow::Return(_) => return end,
+                        end @ (Flow::Return(_) | Flow::Raised(_)) => return end,
                         Flow::Next | Flow::Continue => {}
                     }
                 }
@@ -2717,7 +2739,7 @@ impl Code {
                 let c = classes::define(self, n, None);
                 self.decorate(&node, c);
             }
-            Kind::Raise => self.raise(&node),
+            Kind::Raise => return Flow::Raised(Box::new(self.raise(&node))),
             Kind::Try => return self.try_(&node),
             Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
@@ -3026,10 +3048,11 @@ impl Code {
 
     // ------------------------------------------------------------ exceptions
 
-    fn raise(&mut self, node: &ast::Node) {
+    fn raise(&mut self, node: &ast::Node) -> SympyError {
+        let plain = |kind, message| SympyError { kind, message };
         let Some(e) = node.get("exc").node() else {
             match self.name("<the exception being handled>") {
-                Obj::Inst(i) => raise_object(&i),
+                Obj::Inst(i) => return error_of(&i),
                 _ => unreachable!("only try_() sets it"),
             }
         };
@@ -3048,7 +3071,7 @@ impl Code {
                 type_error("exception causes must derive from BaseException");
             }
             i.set("__cause__", cause);
-            raise_object(&i);
+            return error_of(&i);
         }
         // `raise ValueError(...)`: the arguments may be anything
         if ast::kind(e) == Kind::Call {
@@ -3057,22 +3080,29 @@ impl Code {
             if let Some(kind) = exception_class(&f) {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
-                if let [Obj::Str(s)] = args.as_slice() {
+                // (a KeyError's message is the repr of its key)
+                if let [Obj::Str(s)] = args.as_slice()
+                    && kind != ErrorKind::KeyError
+                    && !s.is_empty()
+                {
                     RAISED_TEXT.set(Some(s.to_string()));
-                    raise(kind, s.to_string());
+                    return plain(kind, s.to_string());
                 }
-                match exception(&f, Args::new(args, vec![])) {
-                    Ok(Obj::Inst(i)) => raise_object(&i),
-                    _ => raise(kind, ""),
-                }
+                return match exception(&f, Args::new(args, vec![])) {
+                    Ok(Obj::Inst(i)) => error_of(&i),
+                    _ => plain(kind, String::new()),
+                };
             }
         }
         match self.eval(e) {
-            Obj::Inst(i) => raise_object(&i),
+            Obj::Inst(i) => error_of(&i),
             v => match exception_class(&v) {
-                Some(kind) => raise(kind, ""),
+                Some(kind) => match exception(&v, Args::new(vec![], vec![])) {
+                    Ok(Obj::Inst(i)) => error_of(&i),
+                    _ => plain(kind, String::new()),
+                },
                 None if v.is_type() => match eval::call(&v, vec![], vec![]) {
-                    Obj::Inst(i) => raise_object(&i),
+                    Obj::Inst(i) => error_of(&i),
                     _ => type_error("exceptions must derive from BaseException"),
                 },
                 None => type_error("exceptions must derive from BaseException"),
@@ -3083,7 +3113,7 @@ impl Code {
     /// `with`, for the context managers of SymPy.
     fn with(&mut self, managers: &[N], body: &[N]) -> Flow {
         let [first, rest @ ..] = managers else {
-            return self.block(body);
+            return self.block(body).settled();
         };
         let first = first.borrow();
         let call = first.child("context_expr");
@@ -3213,12 +3243,12 @@ impl Code {
 
     fn try_(&mut self, node: &ast::Node) -> Flow {
         let body = node.children("body");
-        let result = catch(|| self.block(&body));
+        let result = Flow::caught(|| self.block(&body));
         let result = match result {
-            Ok(Flow::Next) => catch(|| self.block(&node.children("orelse"))),
+            Ok(Flow::Next) => Flow::caught(|| self.block(&node.children("orelse"))),
             Ok(flow) => Ok(flow),
             Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
-            Err(e) => catch(|| self.handle(node, e)),
+            Err(e) => Flow::caught(|| self.handle(node, e)),
         };
         if let Err(e) = &result
             && e.kind == ErrorKind::NotPortedYet
@@ -3226,7 +3256,7 @@ impl Code {
             reraise(result.err().expect("an error"));
         }
         match self.block(&node.children("finalbody")) {
-            Flow::Next => result.unwrap_or_else(|e| reraise(e)),
+            Flow::Next => result.unwrap_or_else(|e| Flow::Raised(Box::new(e))),
             flow => flow,
         }
     }
@@ -3260,7 +3290,7 @@ impl Code {
             }
             return flow;
         }
-        reraise(e)
+        Flow::Raised(Box::new(e))
     }
 }
 
@@ -3366,7 +3396,8 @@ fn error_object(e: &SympyError) -> Rc<Instance> {
             ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
             kind => format!("builtins.{}", kind.python_name()),
         };
-        let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+        let message = (!e.message.is_empty()).then(|| Obj::str(&e.message));
+        let object = Instance::new(&path, Obj::tuple(message.into_iter().collect()), vec![]);
         note_raised(&object);
         object
     })
@@ -3492,6 +3523,11 @@ pub(super) fn raise_python(path: &str, message: &str) -> ! {
 }
 
 fn raise_object(i: &Rc<Instance>) -> ! {
+    reraise(error_of(i))
+}
+
+/// The error that raising this object is.
+fn error_of(i: &Rc<Instance>) -> SympyError {
     note_raised(i);
     let message = match i.args().first() {
         Some(Obj::Str(s)) => s.to_string(),
@@ -3512,7 +3548,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
     };
     let error = SympyError { kind, message };
     RAISED.set(Some((error.clone(), i.clone())));
-    reraise(error)
+    error
 }
 
 pub(in crate::parsing) fn is_exception(class: &Obj) -> bool {

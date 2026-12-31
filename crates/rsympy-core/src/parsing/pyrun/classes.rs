@@ -504,7 +504,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         }
     }
     let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), Rc::default());
-    match Code(scope.clone()).block(&node.children("body")) {
+    match Code(scope.clone()).block(&node.children("body")).settled() {
         Flow::Next => {}
         _ => unreachable!("the compiler rejects return outside a function"),
     }

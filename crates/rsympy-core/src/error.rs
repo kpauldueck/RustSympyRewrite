@@ -212,6 +212,8 @@ pub enum ErrorKind {
     MDNotImplementedError,
     /// `next()` of an iterator that is at its end.
     StopIteration,
+    /// `sympy.simplify.sqrtdenest.SqrtdenestStopIteration`.
+    SqrtdenestStopIteration,
     /// `sympy.parsing.latex.errors.LaTeXParsingError`, a plain `Exception`
     /// subclass.
     LaTeXParsingError,
@@ -342,6 +344,7 @@ impl ErrorKind {
         ErrorKind::PoleError,
         ErrorKind::MDNotImplementedError,
         ErrorKind::StopIteration,
+        ErrorKind::SqrtdenestStopIteration,
         ErrorKind::LaTeXParsingError,
         ErrorKind::UnexpectedCharacters,
         ErrorKind::UnexpectedEOF,
@@ -395,6 +398,7 @@ impl ErrorKind {
         ErrorKind::NotHyperSeriesError,
         ErrorKind::PoleError,
         ErrorKind::StopIteration,
+        ErrorKind::SqrtdenestStopIteration,
         ErrorKind::LaTeXParsingError,
         ErrorKind::UnexpectedCharacters,
         ErrorKind::UnexpectedEOF,
@@ -533,6 +537,7 @@ impl ErrorKind {
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
             ErrorKind::StopIteration => "StopIteration",
+            ErrorKind::SqrtdenestStopIteration => "SqrtdenestStopIteration",
             ErrorKind::LaTeXParsingError => "LaTeXParsingError",
             ErrorKind::UnexpectedCharacters => "UnexpectedCharacters",
             ErrorKind::UnexpectedEOF => "UnexpectedEOF",
@@ -581,6 +586,7 @@ impl ErrorKind {
                     | (ErrorKind::VectorTypeError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::SqrtdenestStopIteration, ErrorKind::StopIteration)
                     | (ErrorKind::Undecidable, ErrorKind::ValueError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
