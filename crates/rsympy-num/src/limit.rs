@@ -89,6 +89,8 @@ pub struct Limits {
     deadline: Option<Instant>,
     memory: Option<u64>,
     total: Option<Total>,
+    /// What this thread may still take.
+    held: Option<Held>,
 }
 
 /// The limits of this thread. They hold for a new thread only once that calls
@@ -98,6 +100,7 @@ pub fn here() -> Limits {
         deadline: DEADLINE.get(),
         memory: MEMORY.get(),
         total: TOTAL.get(),
+        held: (HELD.get()).map(|(most, count)| (most.saturating_sub(count()), count)),
     }
 }
 
@@ -106,6 +109,7 @@ impl Limits {
     pub fn hold(self) {
         set_memory(self.memory);
         set_total(self.total);
+        set_held(self.held);
         set_deadline(self.deadline);
     }
 }
