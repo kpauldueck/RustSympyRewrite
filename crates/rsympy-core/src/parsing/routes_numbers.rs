@@ -205,7 +205,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .into_iter()
                 .map(|t| {
                     let (re, im) = t.coeff;
-                    let monom = t.monom.into_iter().map(int).collect();
+                    let monom = t.monom.into_iter().map(Obj::Int).collect();
                     Obj::tuple(vec![
                         expr(t.term),
                         Obj::tuple(vec![

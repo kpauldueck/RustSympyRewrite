@@ -445,6 +445,15 @@ fn places(spec: &str) -> Option<i64> {
 
 /// `format(o, spec)`, where `spec` is not empty.
 pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
+    let unsupported = || {
+        raise(
+            ErrorKind::TypeError,
+            format!(
+                "unsupported format string passed to {}.__format__",
+                type_name(o)
+            ),
+        )
+    };
     match o {
         Obj::Str(s) => {
             let parsed = Spec::parse(spec, '<', Some('s'));
@@ -491,21 +500,22 @@ pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
                     _ => {}
                 }
             }
-            raise(
-                ErrorKind::TypeError,
-                format!(
-                    "unsupported format string passed to {}.__format__",
-                    type_name(o)
-                ),
-            )
+            unsupported()
         }
-        Obj::None | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) | Obj::Set(_) => raise(
-            ErrorKind::TypeError,
-            format!(
-                "unsupported format string passed to {}.__format__",
-                type_name(o)
-            ),
-        ),
+        Obj::None
+        | Obj::Tuple(_)
+        | Obj::List(_)
+        | Obj::Dict(_)
+        | Obj::Set(_)
+        | Obj::FrozenSet(_)
+        | Obj::Bytes(_)
+        | Obj::PyRange(..)
+        | Obj::Slice(_)
+        | Obj::Ellipsis
+        | Obj::Array(_)
+        | Obj::Matrix(_)
+        | Obj::Elem(_) => unsupported(),
+        o if super::classes::plain_format(o) => unsupported(),
         o => not_ported(format!("a format specification for a {}", type_name(o))),
     }
 }

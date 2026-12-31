@@ -742,7 +742,7 @@ impl NDimArray {
             if *i >= d || *i < -d {
                 raise(
                     ErrorKind::ValueError,
-                    format!("Index {index:?} out of border"),
+                    format!("Index {} out of border", tuple_text(index)),
                 );
             }
             if *i < 0 {
@@ -1110,14 +1110,20 @@ impl NDimArray {
         if shape.iter().any(|d| index(d).is_none()) {
             not_ported("reshape to this shape");
         }
-        if product(&dims(&shape)) != self.len {
+        let new = dims(&shape);
+        let size = product(&new);
+        if size != self.len {
             if self.class.sparse {
                 // "Invalid reshape parameters " + newshape
                 type_error("can only concatenate str (not \"tuple\") to str");
             }
             raise(
                 ErrorKind::ValueError,
-                format!("Expecting reshape size to {}", self.len),
+                format!(
+                    "Expecting reshape size to {} but got prod({}) = {size}",
+                    self.len,
+                    tuple_text(&new)
+                ),
             );
         }
         match &self.items {
