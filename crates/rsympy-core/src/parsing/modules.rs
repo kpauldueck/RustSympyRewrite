@@ -168,7 +168,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     }
     // (what our own versions of these modules call)
     let own: &[&str] = match module {
-        "re" => &["_flag", "_names", "_spans", "_expand"],
+        "re" => &["_flag", "_names", "_spans", "_all", "_findall", "_sub"],
         "random" => &["_new", "_own"],
         _ => &[],
     };

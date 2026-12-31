@@ -271,3 +271,41 @@ fn what_sympy_never_ends_is_not_cut_short() {
     // (an empty circuit is the number 1)
     assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
 }
+
+#[test]
+fn the_standard_library_answers_as_pythons() {
+    let text = printed(&[
+        "import re, heapq",
+        "from collections import Counter, namedtuple",
+        "from dataclasses import asdict, dataclass",
+        // an empty match may follow another match, not another empty one
+        "print(re.findall('x*', 'axxb'), re.sub('x*', '-', 'abxd'), re.split('b*', 'abc'))",
+        "print(re.findall('(a)|b', 'abc'), re.sub('(a)(b)?', r'<\\1\\2>', 'abca'))",
+        "P = namedtuple('P', 'x y', defaults=[3])",
+        "class Q(P):\n    pass",
+        "print(P(1), Q(1, 2), Q(1).y, P(2)._replace(x=5), hasattr(P(1), 'z'))",
+        "print(Counter('abca'), Counter(a=2) + Counter('ab'))",
+        "@dataclass(order=True)\nclass D:\n    x: int\n    y: int = 2",
+        "print(D(1), D(1, 5), D(1) < D(2), asdict(D(3, y=4)))",
+        "h = [5, 3, 8, 1, 9, 2]",
+        "heapq.heapify(h)",
+        "heapq.heappush(h, 0)",
+        "print(h, heapq.heappop(h), h, heapq.nlargest(2, h), heapq.heappushpop(h, 4))",
+        "print(list(heapq.merge([1, 4, 6], [2, 3, 9])))",
+        "s = 'h\\u00e9llo' * 20",
+        "print(s[1], s[-1], s[1:3], s[::-20], len(s), 'abc'[-2], 'abc'[5:])",
+        "print(sorted([(1, 'b'), (1, 'a'), (0.5, 'z')]), (1, 2) < (1, 2.5), 'a' < 'B')",
+    ]);
+    let lines = [
+        "['', 'xx', '', ''] -a-b--d- ['', 'a', '', 'c', '']",
+        "['a', ''] <ab>c<a>",
+        "P(x=1, y=3) Q(x=1, y=2) 3 P(x=5, y=3) False",
+        "Counter({'a': 2, 'b': 1, 'c': 1}) Counter({'a': 3, 'b': 1})",
+        "D(x=1, y=2) D(x=1, y=5) True {'x': 3, 'y': 4}",
+        "[2, 3, 4, 5, 9, 8] 0 [2, 3, 4, 5, 9, 8] [9, 8] 1",
+        "[1, 2, 3, 4, 6, 9]",
+        "é o él ooooo 100 b ",
+        "[(0.5, 'z'), (1, 'a'), (1, 'b')] True False",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
