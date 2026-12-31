@@ -39,6 +39,21 @@ pub(crate) fn line_width(line: &str) -> usize {
     if line.is_ascii() {
         return line.len();
     }
+    // Pictures of large matrices are lines of 10,000s of characters, which are
+    // measured again with each column. In loops that the compiler makes into
+    // vector instructions: the first bytes of all characters, and whether a
+    // byte is there that every one of COMBINING has.
+    let mut combining = false;
+    let mut width = 0;
+    for bytes in line.as_bytes().chunks(128) {
+        let is_first = |b: &u8| u8::from(b & 0xc0 != 0x80);
+        width += usize::from(bytes.iter().map(is_first).sum::<u8>());
+        let may_combine = |b: &u8| matches!(b, 0xcc | 0xcd | 0x83);
+        combining |= bytes.iter().fold(false, |c, b| c | may_combine(b));
+    }
+    if !combining {
+        return width;
+    }
     line.chars()
         .filter(|&c| {
             let c = c as u32;
@@ -234,5 +249,22 @@ impl Symbology {
             ANNOTATED_ASCII
         };
         table.iter().find(|x| x.0 == letter).expect("F or G").1
+    }
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// The quick way against the count of characters one by one.
+    pub(crate) fn widths_of_lines() {
+        for (a, b) in COMBINING {
+            for c in (*a..=*b).filter_map(char::from_u32) {
+                assert_eq!(line_width(&format!("\u{2502}x{c}")), 2, "{c:?}");
+            }
+        }
+        let long = "\u{2502} x\u{b2} \u{23a1}\u{1d53d}".repeat(70);
+        assert_eq!(line_width(&long), 7 * 70);
+        assert_eq!(line_width(&format!("{long}\u{307}")), 7 * 70);
     }
 }
