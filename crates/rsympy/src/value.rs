@@ -44,6 +44,16 @@ impl Value {
         }
     }
 
+    /// `True` or `False`, Python's or SymPy's.
+    pub fn into_bool(self) -> Result<bool> {
+        match self {
+            Value::Bool(b) => Ok(b),
+            Value::Expr(e) if e == rsympy_core::s::true_() => Ok(true),
+            Value::Expr(e) if e == rsympy_core::s::false_() => Ok(false),
+            other => Err(other.unexpected()),
+        }
+    }
+
     /// The items of a list, a tuple or a set.
     pub fn into_items(self) -> Result<Vec<Value>> {
         match self {

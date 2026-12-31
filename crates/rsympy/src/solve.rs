@@ -138,6 +138,51 @@ pub fn nsolve(
     call_expr("nsolve", args, vec![])
 }
 
+/// `nsolve(equations, variables, near)`: one solution of a system in numbers,
+/// in the order of the variables.
+///
+/// ```
+/// use rsympy::{nsolve_system, parse, symbols, to_f64};
+///
+/// let [x, y] = symbols(["x", "y"]);
+/// let system = [parse("x**2 + y**2 - 4")?, &x - &y];
+/// let found = nsolve_system(&system, &[x, y], &[1.into(), 1.into()])?;
+/// assert!((to_f64(&found[0])? - 2f64.sqrt()).abs() < 1e-14);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn nsolve_system(equations: &[Expr], variables: &[Expr], near: &[Expr]) -> Result<Vec<Expr>> {
+    let tuple = |v: &[Expr]| Value::Tuple(v.iter().map(Value::from).collect());
+    let args = [tuple(equations), tuple(variables), tuple(near)];
+    let found = call_with("nsolve", args, [])?.into_matrix()?;
+    Ok((0..found.rows()).filter_map(|n| found.get(n, 0)).collect())
+}
+
+/// `rsolve(equation, y(n), init)`: a formula for a sequence, from an equation
+/// between its terms and some of them as `(y(0), value)`.
+///
+/// ```
+/// use rsympy::{apply, parse, rsolve, symbol};
+///
+/// let y = |n| apply("y", [n]);
+/// let n = symbol("n");
+/// let step = y(&n + 1)? - 2 * y(n.clone())?;
+/// let found = rsolve(step, y(n)?, &[(y(0.into())?, 3.into())])?;
+/// assert_eq!(found.to_string(), "3*2**n");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn rsolve(
+    equation: impl Into<Expr>,
+    y: impl Into<Expr>,
+    init: &[(Expr, Expr)],
+) -> Result<Expr> {
+    let mut args = vec![equation.into().into(), y.into().into()];
+    if !init.is_empty() {
+        let pair = |(k, v): &(Expr, Expr)| (Value::from(k), Value::from(v));
+        args.push(Value::Dict(init.iter().map(pair).collect()));
+    }
+    call_expr("rsolve", args, vec![])
+}
+
 /// The real roots of a polynomial, each as often as it counts.
 pub fn real_roots(polynomial: impl Into<Expr>) -> Result<Vec<Expr>> {
     exprs(call_with("real_roots", [polynomial.into().into()], [])?)

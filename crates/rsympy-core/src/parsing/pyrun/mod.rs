@@ -1587,6 +1587,7 @@ struct Frame {
 impl Frame {
     #[inline]
     fn enter(library: bool) -> Frame {
+        rsympy_num::limit::tick();
         let frame = Frame {
             counts: usize::from(!library),
         };
@@ -3632,6 +3633,7 @@ impl Iterator for Comprehension {
 
     fn next(&mut self) -> Option<Code> {
         while let Some(it) = self.running.last_mut() {
+            rsympy_num::limit::tick();
             let Some(x) = it.next() else {
                 self.running.pop();
                 continue;

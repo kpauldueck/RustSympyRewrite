@@ -26,6 +26,16 @@ pub fn infinity() -> Expr {
     s::infinity()
 }
 
+/// `nan`
+pub fn not_a_number() -> Expr {
+    s::nan()
+}
+
+/// `zoo`, what a division by 0 gives
+pub fn complex_infinity() -> Expr {
+    s::complex_infinity()
+}
+
 macro_rules! functions {
     ($($(#[$doc:meta])* $name:ident $class:literal;)*) => {$(
         $(#[$doc])*
@@ -81,6 +91,11 @@ pub fn log(x: impl Into<Expr>, base: impl Into<Expr>) -> Result<Expr> {
 /// The `n`th root.
 pub fn root(x: impl Into<Expr>, n: impl Into<Expr>) -> Result<Expr> {
     call_expr("root", vec![x.into().into(), n.into().into()], vec![])
+}
+
+/// How many ways there are to choose `k` of `n`.
+pub fn binomial(n: impl Into<Expr>, k: impl Into<Expr>) -> Result<Expr> {
+    call_expr("binomial", vec![n.into().into(), k.into().into()], vec![])
 }
 
 pub fn atan2(y: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {

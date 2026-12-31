@@ -166,6 +166,34 @@ impl Matrix {
         all.into_iter().map(one).collect()
     }
 
+    /// `self.applyfunc(f)`: a matrix of `f` of each entry.
+    ///
+    /// ```
+    /// # use rsympy::{Matrix, nsimplify, parse};
+    /// let m = Matrix::new([[parse("0.5")?, 2.into()]])?;
+    /// assert_eq!(m.map(nsimplify)?, Matrix::new([[parse("1/2")?, 2.into()]])?);
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn map(&self, f: impl Fn(Expr) -> Result<Expr>) -> Result<Matrix> {
+        let row = |i| (0..self.columns()).map(|j| f(self.0.get(i, j))).collect();
+        let rows: Vec<Vec<Expr>> = (0..self.rows()).map(row).collect::<Result<_>>()?;
+        if self.0.is_empty() {
+            Ok(self.clone())
+        } else {
+            Matrix::new(rows)
+        }
+    }
+
+    /// `self.dot(other)`, of vectors.
+    pub fn dot(&self, other: &Matrix) -> Result<Expr> {
+        self.call("dot", [other.into()])?.into_expr()
+    }
+
+    /// The length of a vector.
+    pub fn norm(&self) -> Result<Expr> {
+        self.call("norm", [])?.into_expr()
+    }
+
     /// Every entry simplified.
     pub fn simplify(&self) -> Result<Matrix> {
         call("simplify", [self.into()])?.into_matrix()
