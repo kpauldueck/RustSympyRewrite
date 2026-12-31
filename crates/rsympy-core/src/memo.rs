@@ -154,6 +154,8 @@ pub(crate) enum Call {
     /// `e.evalf(15)` in `complex(e)`, which sorting terms asks for each time.
     /// (The coefficient can be an integral.)
     Complex,
+    /// The rules of `_futrig` on an expression.
+    Futrig,
 }
 
 impl Call {
@@ -166,6 +168,7 @@ impl Call {
             Call::Expand => 3 << 16,
             Call::ExpandMul => 4 << 16,
             Call::Complex => 5 << 16,
+            Call::Futrig => 6 << 16,
         };
         what << 5 | flags()
     }

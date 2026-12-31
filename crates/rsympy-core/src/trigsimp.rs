@@ -43,7 +43,7 @@ use crate::ops;
 use crate::polyhooks::factor;
 use crate::py::PyDict;
 use crate::simptools::{coeff_isneg, count_ops};
-use crate::strategies::fixed::{Tree, greedy, identity};
+use crate::strategies::fixed::{Tree, greedy, identity, min_by_key};
 use crate::traversal::bottom_up;
 
 const TRIG: Pattern = Pattern::Tag(Tag::TrigonometricFunction);
@@ -394,10 +394,10 @@ fn futrig_node(e: &Expr) -> Expr {
 }
 
 /// The `tree` of `_futrig`: `[identity, (TR3, TR1, ...)]`.
-static FUTRIG_TREE: LazyLock<Tree> = LazyLock::new(|| {
-    use Tree::{Chain, Choice, Rule};
+static FUTRIG_RULES: LazyLock<Vec<Tree>> = LazyLock::new(|| {
+    use Tree::{Choice, Rule};
     let or_not = |f: fn(&Expr) -> Expr| Choice(vec![Rule(identity), Rule(f)]);
-    let chain = Chain(vec![
+    vec![
         Rule(fu::tr3),  // canonical angles
         Rule(fu::tr1),  // sec-csc -> cos-sin
         Rule(fu::tr12), // expand tan of sum
@@ -439,12 +439,33 @@ static FUTRIG_TREE: LazyLock<Tree> = LazyLock::new(|| {
         Rule(fu::tr2i),
         // expand tan of sum
         or_not(|x| on_trigs(|i| factor_terms(i, false, false, false, true), &fu::tr12(x))),
-    ]);
-    Choice(vec![Rule(identity), chain])
+    ]
 });
+
+/// Whether `e` is `f(n*x)` or a positive power of it: no equal expression has
+/// a smaller `Lops`, so that the identity wins in `_futrig`.
+fn is_least(e: &Expr) -> bool {
+    let f = match e.is_Pow() && e.arg(1).is_Integer() && e.arg(1).is_positive() == Some(true) {
+        true => e.arg(0),
+        false => e,
+    };
+    if !f.is_a(Tag::TrigonometricFunction) {
+        return false;
+    }
+    let x = f.arg(0);
+    let n = x.is_Mul() && x.args().len() == 2 && x.arg(0).is_Integer();
+    if n { x.arg(1) } else { x }.is_Symbol()
+}
 
 /// `greedy(tree, objective=Lops)(e)`.
 fn greedy_futrig(e: &Expr) -> Expr {
+    if is_least(e) {
+        return e.clone();
+    }
+    crate::memo::of_one(crate::memo::Call::Futrig, e, run_futrig)
+}
+
+fn run_futrig(e: &Expr) -> Expr {
     let lops = |x: &Expr| {
         (
             fu::l(x).p(),
@@ -454,7 +475,11 @@ fn greedy_futrig(e: &Expr) -> Expr {
             x.is_Add(),
         )
     };
-    greedy(&FUTRIG_TREE, &lops, e)
+    let mut best = e.clone();
+    for rule in FUTRIG_RULES.iter() {
+        best = greedy(rule, &lops, &best);
+    }
+    min_by_key(vec![e.clone(), best], &lops)
 }
 
 /// `expand_mul(e)`.
