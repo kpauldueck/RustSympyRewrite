@@ -18,6 +18,7 @@ use rsympy_poly::factortools::{dup_factor_list, sort_factors};
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::polys::domains::truthy;
 
 pub mod ddm;
 pub mod eigen;
@@ -237,11 +238,21 @@ impl DomainMatrix {
 
     /// `to_flat_nz()` without the shape.
     pub fn to_flat_nz(&self) -> (Vec<El>, Places) {
-        let items = match &self.rep {
-            Rep::Dense(m) => m.to_sdm().items(),
-            Rep::Sparse(m) => m.items(),
+        let (places, elements) = match &self.rep {
+            Rep::Dense(m) => {
+                let mut out: (Vec<_>, Vec<_>) = (vec![], vec![]);
+                for (i, r) in m.rows.iter().enumerate() {
+                    for (j, e) in r.iter().enumerate() {
+                        if truthy(&m.domain, e) {
+                            out.0.push((i, j));
+                            out.1.push(e.clone());
+                        }
+                    }
+                }
+                out
+            }
+            Rep::Sparse(m) => m.items().into_iter().unzip(),
         };
-        let (places, elements) = items.into_iter().unzip();
         (elements, places)
     }
 
@@ -444,6 +455,26 @@ impl DomainMatrix {
 
     /// `A / DomainScalar(b, k)`.
     pub fn div(&self, b: &El, k: &Dom) -> Self {
+        if let (Dom::ZZ, Dom::ZZ, El::Int(d)) = (self.domain(), k, b)
+            && !d.is_zero()
+            && !d.is_one()
+        {
+            // what the steps below come to, with one gcd an element
+            let over = |e: &El| match e {
+                El::Int(n) => {
+                    El::Rat(rsympy_num::Rational::new(n.clone(), d.clone()).expect("d is nonzero"))
+                }
+                _ => unreachable!("an element of ZZ"),
+            };
+            return match &self.rep {
+                Rep::Dense(m) => {
+                    let mut m = m.map(over);
+                    m.domain = Dom::QQ;
+                    m.into()
+                }
+                Rep::Sparse(m) => Sdm::new(m.map(&Dom::QQ, over), m.shape, &Dom::QQ).into(),
+            };
+        }
         let field = self.to_field();
         let unified = field.domain().unify(k);
         let a = field.convert_to(&unified);
@@ -605,7 +636,11 @@ impl DomainMatrix {
         let mut diagonal = vec![k0.one(); self.shape().0];
         let mut touched = vec![false; self.shape().0];
         let mut items = vec![];
-        for (i, row) in self.to_sdm().map.iter() {
+        let sdm = match &self.rep {
+            Rep::Sparse(m) => Cow::Borrowed(m),
+            Rep::Dense(m) => Cow::Owned(m.to_sdm()),
+        };
+        for (i, row) in sdm.map.iter() {
             let elements: Vec<El> = row.values().cloned().collect();
             let (den, elements) = dmp_clear_denoms(&elements, 0, &k0, Some(&k1), convert);
             diagonal[*i] = den;

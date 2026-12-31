@@ -306,7 +306,7 @@ impl Sdm {
     }
 
     /// `unop_dict`: `f` of every element that is there, in the domain `k`.
-    fn map(&self, k: &Dom, f: impl Fn(&El) -> El) -> Map {
+    pub(super) fn map(&self, k: &Dom, f: impl Fn(&El) -> El) -> Map {
         let mut out = Map::new();
         for (i, row) in self.map.iter() {
             let mut new = Row::new();
