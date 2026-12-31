@@ -382,9 +382,12 @@ namespace of `from sympy import *`; its kind `domains` takes polynomials over
 ZZ, QQ, GF(p), algebraic fields and rings. `oracle/fuzz_objects.py SEED N
 [KIND ...]` makes sessions of several statements with elements of rings and
 fields, domain matrices, number fields, shapes, transfer functions, beams,
-optics and quantities. Both print only what differs, and ask again with other
+optics and quantities. `oracle/homework.py SEED N [KIND ...]` makes the sessions
+of a homework program: it reads what a student typed as text or LaTeX, checks
+it against the expected answer, solves, differentiates, integrates and prints.
+All of them print only what differs, and ask again with other
 hash seeds first. They take the release build of `examples/ask` from
-`RSYMPY_ASK`; both files say how to start them. Take a new seed each time.
+`RSYMPY_ASK`; the files say how to start them. Take a new seed each time.
 
 ## The source of SymPy's own tests
 
