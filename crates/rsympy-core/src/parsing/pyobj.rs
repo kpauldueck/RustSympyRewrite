@@ -302,8 +302,33 @@ pub(crate) fn py_range(start: i64, stop: i64, step: i64) -> impl Iterator<Item =
 }
 
 impl Obj {
+    /// The length of a string of nothing but ASCII characters, each of which
+    /// is one byte. (A loop over the places of a long one asks each time.)
+    pub(super) fn ascii_len(s: &Rc<str>) -> Option<usize> {
+        thread_local! {
+            static LAST: RefCell<Option<(Rc<str>, bool)>> = const { RefCell::new(None) };
+        }
+        let is_ascii = if s.len() < 64 {
+            s.is_ascii()
+        } else {
+            LAST.with_borrow_mut(|last| match last {
+                Some((t, is)) if Rc::ptr_eq(s, t) => *is,
+                _ => last.insert((s.clone(), s.is_ascii())).1,
+            })
+        };
+        is_ascii.then_some(s.len())
+    }
+
     pub fn str(s: &str) -> Obj {
-        Obj::Str(Rc::from(s))
+        thread_local! {
+            /// The strings of one ASCII character.
+            static LETTERS: [Rc<str>; 128] =
+                std::array::from_fn(|i| Rc::from((i as u8 as char).to_string()));
+        }
+        Obj::Str(match s.as_bytes() {
+            [c] => LETTERS.with(|l| l[usize::from(*c)].clone()),
+            _ => Rc::from(s),
+        })
     }
 
     /// A `set` of these items, no two of which are equal.
