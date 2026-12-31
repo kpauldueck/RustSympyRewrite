@@ -1934,23 +1934,43 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
-/// How much of a sort key goes into its hash.
+/// How much of a sort key goes into its first hash.
 const HASHED_ITEMS: usize = 48;
+/// How many different keys with the same first hash are compared one by one.
+/// Beyond that all of each key is hashed: the terms of a long sum can begin
+/// alike.
+const COMPARED: usize = 8;
 
 /// [`group_and_sort`] by sort keys, which finds the group of an item by a
 /// hash of its key, like the dict.
 fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+    let hash = |k: &SortKey, mut items: usize| {
+        let mut h = FxHasher::default();
+        hash_key(k, &mut h, &mut items);
+        h.finish()
+    };
     let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
+    // by the first hash; and by the whole one, for those that are too many
     let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
+    let mut whole: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
-        let mut h = FxHasher::default();
-        hash_key(&k, &mut h, &mut { HASHED_ITEMS });
-        let places = places.entry(h.finish()).or_default();
-        match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
+        let mut near = places.entry(hash(&k, HASHED_ITEMS)).or_default();
+        if near.len() >= COMPARED {
+            if near.len() == COMPARED {
+                for &i in near.iter() {
+                    let all = hash(&groups[i].0, usize::MAX);
+                    whole.entry(all).or_default().push(i);
+                }
+                // (one more than can be there: they are in `whole`)
+                near.push(usize::MAX);
+            }
+            near = whole.entry(hash(&k, usize::MAX)).or_default();
+        }
+        match near.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
             Some(&i) => groups[i].1.push(a),
             None => {
-                places.push(groups.len());
+                near.push(groups.len());
                 groups.push((k, vec![a]));
             }
         }
@@ -2120,4 +2140,30 @@ pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> 
         .flat_map(|group| group_and_sort(group, key, eq, lt))
         .flatten()
         .collect()
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// Keys that begin alike, more of them than are compared one by one, and
+    /// each of them three times.
+    pub(crate) fn groups_of_keys_that_begin_alike() {
+        let x = crate::symbol::symbol("x");
+        let names = ["a", "b", "c", "d", "e", "f", "g"];
+        let start = names
+            .iter()
+            .fold(s::one(), |p, n| p * crate::symbol::symbol(n));
+        let terms: Vec<Expr> = (0..120).map(|i| &start * x.powi(1 + i * 7 % 40)).collect();
+        let key = |e: &Expr| default_sort_key(e, None);
+        let hash = |e: &Expr| {
+            let mut h = FxHasher::default();
+            hash_key(&key(e), &mut h, &mut { HASHED_ITEMS });
+            h.finish()
+        };
+        assert_eq!(hash(&terms[0]), hash(&terms[1]), "they don't begin alike");
+        let groups = group_by_sort_key(terms.clone(), key);
+        assert_eq!(groups.len(), 40);
+        assert_eq!(groups, group_and_sort(terms, key, key_eq, key_lt));
+    }
 }
