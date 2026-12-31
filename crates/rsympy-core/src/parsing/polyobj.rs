@@ -226,7 +226,11 @@ pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
         | Obj::Ring(_)
         | Obj::Field(_) => coercion_failed(k, o),
         o if let Some(e) = super::anp::in_field(k, o) => e,
-        o if super::routes_agca::is_ours(o) => coercion_failed(k, o),
+        // (sympify(element) is converted)
+        o if standard_number(o).is_some() => match eval::convert(o) {
+            Some(e) => convert_expr(k, &e),
+            None => coercion_failed(k, o),
+        },
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
 }

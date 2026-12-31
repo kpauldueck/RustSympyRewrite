@@ -574,10 +574,13 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
         "_thread" | "threading" | "_threading_local" if matches!(name, "_local" | "local") => {
             STANDARD
         }
-        "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
+        "pytest" if matches!(name, "approx" | "importorskip" | "raises") => STANDARD,
         "types" if name == "SimpleNamespace" => STANDARD,
         "tempfile" if matches!(name, "TemporaryDirectory" | "NamedTemporaryFile") => STANDARD,
         "enum" if name == "auto" => STANDARD,
+        "hypothesis" | "hypothesis.strategies" => include_str!("hypothesis.py"),
+        "os" if name == "walk" => STANDARD,
+        "lark" | "lark.lexer" if name == "Token" => STANDARD,
         "functools" if matches!(name, "cached_property" | "total_ordering") => STANDARD,
         "string" if name == "Template" => STANDARD,
         "dataclasses"

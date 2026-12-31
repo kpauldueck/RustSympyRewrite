@@ -16,11 +16,16 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 15] = [
+const MODULES: [&str; 20] = [
     "_thread",
+    "builtins",
     "threading",
     "gc",
+    "hypothesis",
+    "hypothesis.strategies",
     "inspect",
+    "lark",
+    "lark.exceptions",
     "linecache",
     "os",
     "os.path",
@@ -43,6 +48,11 @@ struct Module(&'static str);
 pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
     let name = MODULES.into_iter().find(|m| *m == name)?;
     Some(Obj::Py(Rc::new(Module(name))))
+}
+
+/// Whether this is the module `builtins`.
+pub(in crate::parsing) fn is_builtins(o: &Obj) -> bool {
+    matches!(o, Obj::Py(p) if p.as_any().downcast_ref::<Module>().is_some_and(|m| m.0 == "builtins"))
 }
 
 /// `inspect.ismodule(o)`.
@@ -94,6 +104,19 @@ impl PyObject for Module {
             ("threading", "local") | ("_thread", "_local") => {
                 crate::parsing::pyrun::library::python_object("threading._local")?
             }
+            ("hypothesis", "strategies") => module("hypothesis.strategies")?,
+            ("hypothesis" | "hypothesis.strategies", name) => {
+                crate::parsing::pyrun::library::python_object(&format!("{}.{name}", self.0))
+                    .unwrap_or_else(|| not_ported(format!("{}.{name}", self.0)))
+            }
+            ("lark", "exceptions") => module("lark.exceptions")?,
+            (
+                "lark" | "lark.exceptions",
+                "UnexpectedCharacters" | "UnexpectedEOF" | "VisitError",
+            ) => dispatch::object(&format!("lark.exceptions.{name}"), true),
+            ("lark", "Token") => crate::parsing::pyrun::library::python_object("lark.lexer.Token")?,
+            // (rsympy has only the parser for SymPy's grammar)
+            ("lark" | "lark.exceptions", name) => not_ported(format!("{}.{name}", self.0)),
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
@@ -643,6 +666,17 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let prefix = prefix.map_or("tmp".to_string(), |p| text(Some(p)));
             let file = target == "tempfile._new_file";
             Obj::str(&mkdtemp(&suffix, &prefix, dir.map(|d| text(Some(d))), file))
+        }
+        "tempfile._append" => {
+            use std::io::Write;
+            let [path, data] = args.bind(["path", "data"], 2);
+            let Some(Obj::Bytes(data)) = data else {
+                unreachable!("standard.py gives bytes")
+            };
+            let full = PathBuf::from(abspath(&text(path)));
+            let mut file = done(std::fs::OpenOptions::new().append(true).open(full));
+            done(file.write_all(&data));
+            Obj::None
         }
         "os.remove" | "os.unlink" => {
             let [path] = args.bind(["path"], 1);

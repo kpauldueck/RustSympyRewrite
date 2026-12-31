@@ -382,6 +382,7 @@ pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
         // (an mpf holds its tuple, and has no `__iter__`)
         o if super::core::mpnum::is_ours(o) => false,
+        Obj::Inst(_) if let Some(v) = super::pyrun::iterable(o) => v,
         // a `Force` is a tuple
         Obj::Inst(i) if matches!(i.base(), Obj::Tuple(_) | Obj::List(_)) => true,
         Obj::Inst(i) if super::protocol::handles(o).is_some() => ["__iter__", "__getitem__"]
@@ -414,11 +415,11 @@ pub(crate) fn iterable(o: &Obj) -> bool {
         Obj::Entry(e) if e.kind != super::namespace::NsKind::Type => {
             not_ported(format!("iterable() of {}", e.target))
         }
-        Obj::Inst(i) => super::pyrun::iterable(o).unwrap_or_else(|| {
+        Obj::Inst(i) => {
             // (a dict is excluded)
             let has = |n: &str| i.class.lookup(n).is_some();
             !i.is("collections.defaultdict") && (has("__iter__") || has("__getitem__"))
-        }),
+        }
         _ => false,
     }
 }

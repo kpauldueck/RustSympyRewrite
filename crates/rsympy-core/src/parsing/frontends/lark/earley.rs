@@ -7,8 +7,8 @@
 use rsympy_num::{HashMap, HashSet};
 use std::collections::BTreeMap;
 
-use super::generated_lark::{IGNORE, PREDICTIONS, RULES, TERMINALS};
-use super::regex::match_at;
+use super::generated_lark::{IGNORE, PREDICTIONS, RULES};
+use super::grammar::Changes;
 use super::{Symbol, Token};
 use crate::error::{ErrorKind, raise};
 
@@ -146,6 +146,7 @@ fn predict_and_complete(
     columns: &mut [ItemSet],
     cache: &mut NodeCache,
     forest: &mut Forest,
+    changes: &Changes,
 ) {
     let mut items = columns[i].items.clone();
     let mut add = |new: Item, column: &mut ItemSet, items: &mut Vec<Item>| {
@@ -172,7 +173,10 @@ fn predict_and_complete(
                 }
             }
             Some(Symbol::Rule(origin)) => {
-                for &rule in PREDICTIONS[origin as usize] {
+                for &rule in PREDICTIONS[origin as usize]
+                    .iter()
+                    .filter(|r| changes.has(**r))
+                {
                     let new = Item {
                         rule,
                         ptr: 0,
@@ -188,13 +192,16 @@ fn predict_and_complete(
 }
 
 /// `Parser.parse(text)`, up to the forest.
-pub(super) fn parse(text: &str) -> Forest {
-    let text: Vec<char> = text.chars().collect();
+pub(super) fn parse(all: &str, changes: &Changes) -> Forest {
+    let text: Vec<char> = all.chars().collect();
     let mut forest = Forest::default();
     let mut columns = vec![ItemSet::default()];
     let mut to_scan = ItemSet::default();
     let mut cache = NodeCache::default();
-    for &rule in PREDICTIONS[START as usize] {
+    for &rule in PREDICTIONS[START as usize]
+        .iter()
+        .filter(|r| changes.has(**r))
+    {
         let item = Item {
             rule,
             ptr: 0,
@@ -214,13 +221,20 @@ pub(super) fn parse(text: &str) -> Forest {
     // moves on, or (without a token) that wait until an ignored text is over
     let mut delayed: BTreeMap<usize, Vec<(Item, Option<Token>)>> = BTreeMap::new();
     for i in 0..text.len() {
-        predict_and_complete(i, &mut to_scan, &mut columns, &mut cache, &mut forest);
+        predict_and_complete(
+            i,
+            &mut to_scan,
+            &mut columns,
+            &mut cache,
+            &mut forest,
+            changes,
+        );
 
         let mut found: HashMap<u16, Option<usize>> = HashMap::default();
         let mut ends = |t: u16| {
             *found
                 .entry(t)
-                .or_insert_with(|| match_at(TERMINALS[t as usize].pattern, &text, i))
+                .or_insert_with(|| changes.end(t, &text, all, i))
         };
         for item in &to_scan.items {
             let Some(Symbol::Terminal(terminal)) = item.expect() else {
@@ -263,7 +277,14 @@ pub(super) fn parse(text: &str) -> Forest {
         columns.push(next_set);
     }
     let last = text.len();
-    predict_and_complete(last, &mut to_scan, &mut columns, &mut cache, &mut forest);
+    predict_and_complete(
+        last,
+        &mut to_scan,
+        &mut columns,
+        &mut cache,
+        &mut forest,
+        changes,
+    );
 
     let mut solutions = columns[last]
         .items

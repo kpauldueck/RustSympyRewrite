@@ -386,6 +386,7 @@ impl Obj {
             {
                 b
             }
+            Obj::Inst(i) if let Some(b) = super::core::mpnum::truthy(i) => b,
             Obj::Inst(_) => {
                 super::pyrun::classes::truthy(self).unwrap_or_else(|| super::objects::truthy(self))
             }

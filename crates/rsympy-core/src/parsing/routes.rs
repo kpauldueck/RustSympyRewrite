@@ -341,6 +341,20 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         return v;
     }
     let e = match class {
+        Obj::Entry(e) if e.target == "types.BuiltinFunctionType" => {
+            return match o {
+                Obj::Entry(f) if f.target.starts_with("builtins.") || f.target == "_io.open" => {
+                    f.kind == NsKind::Callable
+                }
+                Obj::Entry(f) if matches!(f.kind, NsKind::Other | NsKind::Type) => false,
+                Obj::Entry(f) if f.target.starts_with("object:") => false,
+                Obj::Int(_) | Obj::Str(_) | Obj::Bool(_) | Obj::None | Obj::Expr(_) => false,
+                Obj::Lambda(_) | Obj::Ellipsis => false,
+                o => not_ported(format!(
+                    "isinstance of {o:?} with types.BuiltinFunctionType"
+                )),
+            };
+        }
         Obj::UndefFunction(f) => {
             return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
         }
@@ -486,6 +500,14 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     "sympy.core.function.BadSignatureError"
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
+                    }
+                    "sympy.tensor.tensor.TensorType" => {
+                        [
+                            "sympy.core.basic.Basic",
+                            "sympy.printing.defaults.Printable",
+                        ]
+                        .contains(&b.target)
+                            || [a.target, "builtins.object"].contains(&b.target)
                     }
                     // (exceptions and warnings)
                     a if let Some(answer) = error_derives(a, b.target) => answer,
@@ -2056,6 +2078,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Elem(e) if let rsympy_poly::El::Ff(n) = e.1.clone() => Obj::Int(n),
             o => match index(&o) {
                 Some(i) => Obj::Int(i),
+                None if let Obj::Inst(i) = &o
+                    && let Some(v) = super::core::mpnum::whole(i) =>
+                {
+                    Obj::Int(v)
+                }
                 None => not_ported(format!("int() of a {}", type_name(&o))),
             },
         },
@@ -2264,6 +2291,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Bool(true)
             }
+            // (what `deprecated` puts on functions)
+            [o, Obj::Str(name)]
+                if &**name == "_sympy_deprecated_func"
+                    && (matches!(o, Obj::Expr(_) | Obj::Kind(_)) || o.is_type()) =>
+            {
+                Obj::Bool(false)
+            }
+            [o, Obj::Str(name)] => not_ported(format!("hasattr({}, {name})", type_name(o))),
             _ => not_ported("hasattr of this object"),
         },
         "dir" if args.pos.len() == 1 => {
