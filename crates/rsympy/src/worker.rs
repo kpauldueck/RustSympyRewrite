@@ -32,6 +32,7 @@ thread_local! {
     /// Whether this is such a thread.
     static IS_WORKER: Cell<bool> = const { Cell::new(false) };
     static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
+    static MEMORY_LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 /// From now on, calls from this thread end after `limit` with
@@ -54,6 +55,27 @@ pub fn set_time_limit(limit: Option<Duration>) {
 /// The time limit for each call from this thread.
 pub fn time_limit() -> Option<Duration> {
     TIME_LIMIT.get()
+}
+
+/// From now on, a call from this thread that asks for a single block of more
+/// than so many bytes ends with [`Error::Raised`] of the kind `MemoryError`, as
+/// Python does it. `None`, as it is at first: 512 MB with a
+/// [time limit](set_time_limit) and 16 GB without one.
+///
+/// This is not a limit for all blocks together: a text can still fill the
+/// memory with many small ones, as fast as its time limit lets it. Whoever
+/// wants to be safe from that has to calculate in a process of its own, with a
+/// limit of the operating system.
+///
+/// ```
+/// use rsympy::{Error, ErrorKind, parse, set_memory_limit};
+///
+/// set_memory_limit(Some(10 << 20));
+/// let got = parse("Integer(len('a'*10**8))");
+/// assert!(matches!(got, Err(Error::Raised { kind: ErrorKind::MemoryError, .. })));
+/// ```
+pub fn set_memory_limit(limit: Option<usize>) {
+    MEMORY_LIMIT.set(limit);
 }
 
 /// Runs `f` as one call: the time limit of this thread holds for all of it,
@@ -91,9 +113,11 @@ fn run_for<T: Send + 'static>(
     }
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
+    let memory = MEMORY_LIMIT.get().map(|n| n as u64);
     let (answer, answered) = mpsc::sync_channel(1);
     let job: Job = Box::new(move || {
         fresh();
+        rsympy_num::limit::set_memory(memory);
         rsympy_core::set_deadline(deadline);
         let got = guarded(f);
         rsympy_core::set_deadline(None);

@@ -69,6 +69,7 @@ fn eval(f: &[i64], x: u64) -> (UBig, bool) {
     let mut v = vec![0u64; bits.div_ceil(64) + 1];
     let mut used = 1;
     for &c in f {
+        rsympy_num::limit::tick();
         let mut carry = 0u128;
         // (the sign's word is part of the product)
         used = (used + 1).min(v.len());

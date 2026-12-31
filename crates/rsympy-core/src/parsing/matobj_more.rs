@@ -410,6 +410,7 @@ fn rand_matrix(mut args: Args) -> Obj {
         }),
     };
     let (min, max) = (min.map_or(0.into(), int), max.map_or(99.into(), int));
+    rsympy_num::limit::room_of::<usize>(rows.saturating_mul(cols));
     let mut places: Vec<usize> = (0..rows * cols).collect();
     let percent = percent.map_or(100.into(), int);
     if percent != Int::from(100) {

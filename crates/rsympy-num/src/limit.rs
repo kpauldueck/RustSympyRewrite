@@ -30,6 +30,8 @@ const MOST_BYTES: [u64; 2] = [1 << 29, 1 << 34];
 
 thread_local! {
     static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
+    /// The most bytes for one block if the application says so.
+    static MEMORY: Cell<Option<u64>> = const { Cell::new(None) };
     /// The ticks up to the next look at the clock (0: there is no deadline).
     static LEFT: Cell<u32> = const { Cell::new(0) };
 }
@@ -38,6 +40,12 @@ thread_local! {
 pub fn set_deadline(deadline: Option<Instant>) {
     DEADLINE.set(deadline);
     LEFT.set(u32::from(deadline.is_some()));
+}
+
+/// The most bytes that this thread may ask for at once; `None` for the usual
+/// limits.
+pub fn set_memory(most: Option<u64>) {
+    MEMORY.set(most);
 }
 
 pub fn deadline() -> Option<Instant> {
@@ -63,6 +71,12 @@ fn count(left: u32) {
     check();
 }
 
+/// A step that looks at `n` things.
+#[inline]
+pub fn steps(n: usize) {
+    if n > 256 { check() } else { tick() }
+}
+
 /// Looks at the clock now.
 pub fn check() {
     if DEADLINE.get().is_some_and(|d| Instant::now() >= d) && !std::thread::panicking() {
@@ -75,12 +89,23 @@ pub fn check() {
 /// Before `n` things of `each` bytes are put into memory at once. `what` gives
 /// the text of the error.
 pub fn before_items(n: usize, each: usize, what: impl FnOnce() -> String) {
-    let most = MOST_BYTES[usize::from(LEFT.get() == 0)];
+    let usual = MOST_BYTES[usize::from(LEFT.get() == 0)];
+    let most = MEMORY.get().unwrap_or(usual);
     if (n as u64).saturating_mul(each as u64) > most && !std::thread::panicking() {
         std::panic::panic_any(TooLarge(what()));
     }
     // (filling so much takes as long as many ticks)
     if n > 1 << 12 { check() } else { tick() }
+}
+
+/// Python's `MemoryError`, which has no text, if `bytes` are too many.
+pub fn room(bytes: usize) {
+    before_items(bytes, 1, String::new);
+}
+
+/// The same for a list of `n` things.
+pub fn room_of<T>(n: usize) {
+    before_items(n, size_of::<T>(), String::new);
 }
 
 /// Before a number of so many bits is worked out in one go.

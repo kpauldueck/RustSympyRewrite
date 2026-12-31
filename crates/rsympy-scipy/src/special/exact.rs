@@ -137,3 +137,22 @@ fn beta_fraction(a: f64, b: f64, x: f64, y: f64) -> f64 {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::betainc;
+
+    /// Where mpmath's series does not converge; the values are scipy's.
+    #[test]
+    fn betainc_of_large_arguments() {
+        for (a, b, x, want) in [
+            (1e4, 1e4, 0.5, 0.4999999999999989),
+            (1e5, 2e5, 0.334, 0.7807618138321535),
+            (3e4, 0.5, 0.9999, 0.014303851262393618),
+            (0.5, 3e6, 1e-7, 0.5614219662880952),
+        ] {
+            let got = betainc(a, b, x);
+            assert!((got / want - 1.0).abs() < 1e-10, "{a} {b} {x}: {got}");
+        }
+    }
+}

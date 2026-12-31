@@ -130,6 +130,7 @@ fn preview(mut args: Args) -> Result<Obj, Args> {
         "dvioptions",
         "extra_preamble",
     ];
+    crate::ctx::need_files();
     let path = std::env::var_os("PATH").unwrap_or_default();
     let program = |name: &str| std::env::split_paths(&path).any(|d| d.join(name).exists());
     let (own, settings): (Vec<_>, Vec<_>) =
@@ -969,6 +970,7 @@ def xthreaded(func):
 /// `copy.copy(o)` or `copy.deepcopy(o)`.
 pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
     let part = |o: &Obj| if deep { copy(o, deep) } else { o.clone() };
+    rsympy_num::limit::tick();
     match o {
         Obj::List(l) => Obj::list(l.borrow().iter().map(part).collect()),
         Obj::Tuple(t) => Obj::tuple(t.iter().map(part).collect()),

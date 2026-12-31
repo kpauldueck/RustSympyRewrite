@@ -342,6 +342,7 @@ impl StrPrinter {
     fn stringify_objs(&self, v: &[Obj]) -> String {
         let parts: Vec<String> = v
             .iter()
+            .inspect(|_| rsympy_num::limit::tick())
             .map(|o| match o {
                 Obj::Expr(e) => self.parenthesize(e, 0, false),
                 o => self.print_obj(o),

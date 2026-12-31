@@ -117,6 +117,7 @@ pub enum Obj {
 pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
     use crate::parsing::Obj as Py;
     let all = |v: &[Py]| v.iter().map(obj_from_py).collect();
+    rsympy_num::limit::tick();
     match o {
         Py::Expr(e) => Obj::Expr(e.clone()),
         Py::Matrix(m) => Obj::Matrix(Arc::new(m.borrow().clone())),
@@ -210,6 +211,7 @@ impl std::fmt::Display for Obj {
 impl Obj {
     /// `str(obj)` for what the printers have no method for.
     pub(crate) fn py_str(&self) -> String {
+        rsympy_num::limit::tick();
         match self {
             Obj::Expr(e) => str_of(e),
             Obj::Matrix(m) => matrices::matrix_repr(m),

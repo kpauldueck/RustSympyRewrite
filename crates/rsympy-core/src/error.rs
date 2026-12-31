@@ -787,37 +787,49 @@ pub fn reraise(err: SympyError) -> ! {
 /// [`SympyError`] instead of unwinding. Other panics (bugs) keep unwinding.
 pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
     install_quiet_hook();
-    match panic::catch_unwind(AssertUnwindSafe(f)) {
-        Ok(v) => Ok(v),
-        Err(payload) => match payload.downcast::<SympyError>() {
-            Ok(err) => Err(*err),
-            // mpmath's exponents are unbounded, rsympy-mpf's are not
-            Err(other) if other.is::<rsympy_mpf::ExponentRange>() => Err(SympyError {
-                kind: ErrorKind::NotPortedYet,
-                message: "a number of more than 8 GB".to_string(),
-            }),
-            Err(other) if other.is::<rsympy_num::limit::TooLarge>() => {
-                let e = other.downcast::<rsympy_num::limit::TooLarge>();
-                Err(SympyError {
-                    kind: ErrorKind::MemoryError,
-                    message: e.expect("it is one").0,
-                })
-            }
-            Err(other) if other.is::<rsympy_scipy::special::exact::NoValue>() => {
-                let e = other.downcast::<rsympy_scipy::special::exact::NoValue>();
-                Err(SympyError {
-                    kind: ErrorKind::NotPortedYet,
-                    message: e.expect("it is one").0,
-                })
-            }
-            Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
-                Ok(e) => Err(SympyError {
-                    kind: ErrorKind::of_poly(e.kind),
-                    message: e.message,
-                }),
-                Err(other) => panic::resume_unwind(other),
-            },
-        },
+    panic::catch_unwind(AssertUnwindSafe(f)).map_err(raised)
+}
+
+/// The Python error a panic stands for; any other goes on.
+fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
+    let payload = match payload.downcast::<SympyError>() {
+        Ok(e) => return *e,
+        Err(other) => other,
+    };
+    let payload = match payload.downcast::<rsympy_poly::error::PolyError>() {
+        Ok(e) => {
+            return SympyError {
+                kind: ErrorKind::of_poly(e.kind),
+                message: e.message,
+            };
+        }
+        Err(other) => other,
+    };
+    let payload = match payload.downcast::<rsympy_num::limit::TooLarge>() {
+        Ok(e) => {
+            return SympyError {
+                kind: ErrorKind::MemoryError,
+                message: e.0,
+            };
+        }
+        Err(other) => other,
+    };
+    let payload = match payload.downcast::<rsympy_mpf::ctx::CtxError>() {
+        Ok(e) => return catch(|| raise_ctx(*e)).unwrap_or_else(|e| e),
+        Err(other) => other,
+    };
+    let message = if payload.is::<rsympy_mpf::ExponentRange>() {
+        // mpmath's exponents are unbounded, rsympy-mpf's are not
+        "a number of more than 8 GB".to_string()
+    } else {
+        match payload.downcast::<rsympy_scipy::special::exact::NoValue>() {
+            Ok(e) => e.0,
+            Err(other) => panic::resume_unwind(other),
+        }
+    };
+    SympyError {
+        kind: ErrorKind::NotPortedYet,
+        message,
     }
 }
 
@@ -851,6 +863,7 @@ fn install_quiet_hook() {
                 || p.is::<rsympy_num::limit::TimeUp>()
                 || p.is::<rsympy_num::limit::TooLarge>()
                 || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_mpf::ctx::CtxError>()
                 || p.is::<rsympy_scipy::special::exact::NoValue>()
                 || p.is::<rsympy_poly::error::PolyError>();
             // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error

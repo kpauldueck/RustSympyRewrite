@@ -12,6 +12,7 @@ pub(crate) fn permutations(v: &[Obj], r: usize) -> Vec<Vec<Obj>> {
     let mut p = Vec::new();
     let mut used = vec![false; v.len()];
     fn go(v: &[Obj], r: usize, used: &mut [bool], p: &mut Vec<Obj>, out: &mut Vec<Vec<Obj>>) {
+        rsympy_num::limit::tick();
         if p.len() == r {
             out.push(p.clone());
             return;
@@ -44,6 +45,7 @@ pub(crate) fn combinations<T: Clone>(v: &[T], r: usize, repeat: bool) -> Vec<Vec
         p: &mut Vec<T>,
         out: &mut Vec<Vec<T>>,
     ) {
+        rsympy_num::limit::tick();
         if p.len() == r {
             out.push(p.clone());
             return;
@@ -96,7 +98,11 @@ fn multiset(seq: &[Obj]) -> Vec<(Obj, i64)> {
     let mut out: Vec<(Obj, i64)> = Vec::new();
     for o in seq {
         eval::check_hashable(o);
-        match out.iter_mut().find(|(k, _)| py_eq(k, o)) {
+        let same = |k: &Obj| {
+            rsympy_num::limit::tick();
+            py_eq(k, o)
+        };
+        match out.iter_mut().find(|(k, _)| same(k)) {
             Some((_, n)) => *n += 1,
             None => out.push((o.clone(), 1)),
         }
@@ -279,7 +285,11 @@ fn random_derangement(t: &Seq, choice: Option<&Obj>, strict: bool) -> Vec<Obj> {
                 Some(f) => eval::call(f, vec![Obj::list(rv[..=i].to_vec())], vec![]),
                 None => rv[system_choice(i + 1)].clone(),
             };
-            let Some(j) = rv.iter().position(|o| py_eq(o, &x)) else {
+            let same = |o: &Obj| {
+                rsympy_num::limit::tick();
+                py_eq(o, &x)
+            };
+            let Some(j) = rv.iter().position(same) else {
                 value_error("the choice is not in list");
             };
             rv.swap(i, j);
@@ -1198,11 +1208,13 @@ fn generate_bell(n: i64) -> Vec<Vec<i64>> {
         return table.iter().map(|p| p.to_vec()).collect();
     }
     let n = n as usize;
+    rsympy_num::limit::room_of::<i64>(n);
     let mut op = vec![-1i64; n];
     op[0] = 0;
     let mut l: Vec<i64> = (0..n as i64).collect();
     let mut out = Vec::new();
     loop {
+        rsympy_num::limit::check();
         out.push(l.clone());
         // the largest item that moves
         let mut big: Option<usize> = None;
@@ -1430,12 +1442,14 @@ fn necklaces(n: i64, k: i64, free: bool) -> Vec<Vec<i64>> {
         return out;
     }
     let n = n.max(0) as usize;
+    rsympy_num::limit::room_of::<i64>(n);
     let mut a = vec![0i64; n];
     out.push(a.clone());
     if n == 0 {
         return out;
     }
     loop {
+        rsympy_num::limit::tick();
         let mut i = n - 1;
         while a[i] == k - 1 {
             if i == 0 {
@@ -1462,9 +1476,14 @@ fn necklaces(n: i64, k: i64, free: bool) -> Vec<Vec<i64>> {
 
 /// `generate_oriented_forest(n)`.
 fn generate_oriented_forest(n: usize) -> Vec<Vec<i64>> {
+    rsympy_num::limit::room_of::<i64>(n);
     let mut p: Vec<i64> = (-1..n as i64).collect();
     let mut out = Vec::new();
     loop {
+        if n > 1 << 12 {
+            rsympy_num::limit::check();
+        }
+        rsympy_num::limit::tick();
         out.push(p[1..].to_vec());
         if p[n] > 0 {
             p[n] = p[p[n] as usize];

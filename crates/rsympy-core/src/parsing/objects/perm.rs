@@ -171,7 +171,11 @@ impl Cycle {
                 }
             }
         };
-        (0..size).map(|i| self.get(i)).collect()
+        rsympy_num::limit::room_of::<usize>(size);
+        (0..size)
+            .inspect(|_| rsympy_num::limit::tick())
+            .map(|i| self.get(i))
+            .collect()
     }
 
     fn text(&self) -> String {

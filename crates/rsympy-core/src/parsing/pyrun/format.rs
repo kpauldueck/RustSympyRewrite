@@ -1,6 +1,7 @@
 //! `format(o, spec)` with Python's format specifications.
 
 use rsympy_num::Int;
+use rsympy_num::limit::room;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
@@ -76,6 +77,7 @@ impl Spec {
                 raise(ErrorKind::ValueError, "Format specifier missing precision")
             }));
         }
+        room(width.max(precision.unwrap_or(0)).saturating_mul(4));
         let kind = c.get(at).copied();
         if at + usize::from(kind.is_some()) != c.len() {
             invalid(spec);
@@ -169,9 +171,20 @@ fn unknown(kind: char, of: &str) -> ! {
 /// `mantissa` and exponent of `x` in scientific form with `p` digits after
 /// the point.
 fn scientific(x: f64, p: usize) -> (String, i32) {
-    let t = format!("{x:.p$e}");
+    let t = format!("{x:.*e}", p.min(LAST_DIGIT));
     let (m, e) = t.split_once('e').expect("this format has an exponent");
-    (m.to_string(), e.parse().expect("a number"))
+    let zeros = "0".repeat(p.saturating_sub(LAST_DIGIT));
+    (m.to_string() + &zeros, e.parse().expect("a number"))
+}
+
+/// Behind so many digits after the point a float has only zeros (`2**-1074`
+/// is the smallest one). Rust writes no more than 65,535.
+const LAST_DIGIT: usize = 1100;
+
+/// `x` with `p` digits after the point.
+fn fixed(x: f64, p: usize) -> String {
+    let t = format!("{x:.*}", p.min(LAST_DIGIT));
+    t + &"0".repeat(p.saturating_sub(LAST_DIGIT))
 }
 
 fn with_exponent(m: &str, e: i32) -> String {
@@ -200,14 +213,14 @@ fn float_body(spec: &Spec, x: f64) -> String {
             };
             if (-4..p as i32 + least).contains(&e) {
                 let after = (p as i32 - 1 - e).max(0) as usize;
-                short(format!("{x:.after$}"))
+                short(fixed(x, after))
             } else {
                 with_exponent(&short(m), e)
             }
         };
         match spec.kind.map(|k| k.to_ascii_lowercase()) {
-            Some('f') => format!("{x:.p$}"),
-            Some('%') => format!("{:.p$}%", x * 100.0),
+            Some('f') => fixed(x, p),
+            Some('%') => fixed(x * 100.0, p) + "%",
             Some('e') => {
                 let (m, e) = scientific(x, p);
                 with_exponent(&m, e)
@@ -395,7 +408,7 @@ fn decimal(number: &str, spec: &str) -> String {
     };
     if exponential && let Some(p) = spec.precision {
         // (`_round` of a number with fewer digits adds zeros)
-        fraction = format!("{fraction:0<p$}");
+        fraction += &"0".repeat(p.saturating_sub(fraction.len()));
     }
     if !fraction.is_empty() {
         fraction.insert(0, '.');
@@ -504,6 +517,7 @@ pub(in crate::parsing) fn percent_int(
         'o' => 8,
         _ => 10,
     };
+    room(width.max(precision));
     let mut digits = match radix {
         10 => i.abs().to_string(),
         _ => i.to_ubig_abs().in_radix(radix).to_string(),
@@ -511,7 +525,8 @@ pub(in crate::parsing) fn percent_int(
     if kind == 'X' {
         digits.make_ascii_uppercase();
     }
-    let digits = format!("{digits:0>precision$}");
+    // (Rust's own formats have no width above 65,535)
+    let digits = "0".repeat(precision.saturating_sub(digits.len())) + &digits;
     let mut sign = match i.is_negative() {
         true => "-",
         false if flags.contains('+') => "+",
@@ -524,14 +539,12 @@ pub(in crate::parsing) fn percent_int(
         sign.push(kind);
     }
     let width = width.saturating_sub(sign.len());
+    let missing = width.saturating_sub(digits.len());
     if flags.contains('-') {
-        format!("{sign}{digits:<width$}")
+        format!("{sign}{digits}{}", " ".repeat(missing))
     } else if flags.contains('0') {
-        format!("{sign}{digits:0>width$}")
+        format!("{sign}{}{digits}", "0".repeat(missing))
     } else {
-        format!(
-            "{}{sign}{digits}",
-            " ".repeat(width.saturating_sub(digits.len()))
-        )
+        format!("{}{sign}{digits}", " ".repeat(missing))
     }
 }

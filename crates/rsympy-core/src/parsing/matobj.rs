@@ -929,6 +929,7 @@ fn diag(cls: MatClass, mut args: Args, strict: bool, unpack: bool) -> Obj {
             ),
         );
     }
+    super::eval::room_for(rows.saturating_mul(cols));
     let mut flat = vec![s::zero(); rows * cols];
     for ((i, j), e) in entries {
         flat[i * cols + j] = e;

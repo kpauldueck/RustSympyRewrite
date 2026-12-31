@@ -24,6 +24,7 @@ A program outside the workspace, written with the functions as they were:
 |---|---|
 | SymPy's exceptions unwound into the caller, so `parse("2 x")` ended the program unless it was wrapped in `catch` | Every function gives `Result<_, rsympy::Error>`, and a panic inside is `Error::Bug` |
 | `9**9**9`, `factorial(10**9)` or `expand((a+b+c+d+e)**200)` ran for minutes, and `10**(10**10)` panicked | `set_time_limit`, `run_within`: `Error::TimeLimit` |
+| `'a'*10**12` or `zeros(10**5)` ended the program, as Rust does when there is no memory | `Error::Raised` with SymPy's `MemoryError`; `set_memory_limit` |
 | `open('/etc/passwd').read()` as a student's answer read the file | No text reaches files; `Parser::only` lets nothing but plain formulas through |
 | Deep expressions overflowed the stack of an ordinary thread, which ends the program | Calculations run on a stack of 256 MB, and what is too deep even for it is an error |
 | `factor`, `solve`, `integrate` had no Rust function; `dispatch::object("sympy.factor")` was "not ported", its full module path worked | Functions with SymPy's names; `call(name, ...)` for the rest |
@@ -58,6 +59,19 @@ calculation does not look at the clock within 50 ms after its end, the caller
 gets `TimeLimit` anyway and the next call another helper thread; the old one
 ends with the step that it is in. The limit belongs to the calling thread and
 holds for each call.
+
+**Memory limits.** Rust ends the whole program when it gets no memory, and
+that cannot be caught. So everything whose size a text can choose asks first
+(`rsympy_num::limit::room`), and too much is Python's `MemoryError`: more than
+512 MB in one block under a time limit, more than 16 GB without one, or what
+`set_memory_limit` says. That is a limit for each block and not for their sum:
+many small ones can still fill the memory, as fast as the time limit lets
+them (about 1 GB in a second at worst, in what was tried). A server that
+calculates for strangers should do it in a process of its own, with a limit of
+the operating system (`ulimit -v`, a container).
+
+NumPy, SciPy and Matplotlib keep both limits when they are switched on, and
+reach no files either. `crates/rsympy/tests/limits.rs` has a text for each kind.
 
 **Same call, same answer.** SymPy keeps state: caches, counters, settings that
 a text can change. Each call starts as a new Python process would, so an

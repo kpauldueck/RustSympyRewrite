@@ -80,4 +80,4 @@ pub use solve::{
     solve, solve_system, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
-pub use worker::{run, run_within, set_time_limit, time_limit};
+pub use worker::{run, run_within, set_memory_limit, set_time_limit, time_limit};

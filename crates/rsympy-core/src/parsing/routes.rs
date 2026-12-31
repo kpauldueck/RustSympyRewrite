@@ -2111,6 +2111,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Iter(Rc::new(super::pyobj::PyIter::builtin(v.into_iter())))
         }
         "len" => match one(&args) {
+            // (the distance is rounded up to whole steps)
+            Obj::PyRange(a, b, c) => {
+                let (a, b, c) = (i128::from(a), i128::from(b), i128::from(c));
+                let n = if c > 0 {
+                    (b - a + c - 1) / c
+                } else {
+                    (a - b - c - 1) / -c
+                };
+                Obj::Int(Int::from(n.max(0) as i64))
+            }
             o if let Some(all) = super::pyrun::enum_members(&o) => {
                 Obj::Int(Int::from(all.len() as i64))
             }
@@ -2138,7 +2148,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
-            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
+            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_)) => {
                 Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
@@ -2194,6 +2204,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_digit()) {
                     not_ported("int() of a str that is no plain decimal number");
                 }
+                super::pyrun::methods::too_many_digits(plain);
                 Obj::Int(digits.parse().expect("digits"))
             }
             o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
@@ -2714,12 +2725,17 @@ fn symbols(mut args: Args) -> Obj {
         // itertools.product: the last list varies fastest
         let mut all = vec![String::new()];
         for list in &lists {
+            // (a symbol takes a few hundred bytes)
+            rsympy_num::limit::room_of::<[Obj; 4]>(all.len().saturating_mul(list.len()));
             all = all
                 .iter()
                 .flat_map(|head| list.iter().map(move |t| format!("{head}{t}")))
                 .collect();
         }
-        result.extend(all.iter().map(|n| make(&literal(n), &args.kw)));
+        for n in &all {
+            rsympy_num::limit::tick();
+            result.push(make(&literal(n), &args.kw));
+        }
     }
     if !seq && result.len() <= 1 {
         return result.pop().unwrap_or_else(|| Obj::tuple(vec![]));

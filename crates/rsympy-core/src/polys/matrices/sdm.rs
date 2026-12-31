@@ -853,6 +853,7 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
     let mut nonreduced: BTreeSet<usize> = BTreeSet::new();
     let mut columns = Columns::new();
     while let Some(ai) = todo.pop() {
+        rsympy_num::limit::tick();
         let mut ai: Row = ai
             .iter()
             .filter(|(j, _)| !reduced.contains(j))

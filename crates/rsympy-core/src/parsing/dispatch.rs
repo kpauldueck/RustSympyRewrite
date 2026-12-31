@@ -425,11 +425,10 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::PyRange(a, b, c) => {
             let n = (i128::from(*b) - i128::from(*a)).unsigned_abs() / u128::from(c.unsigned_abs());
-            if n > 1 << 24 && super::pyobj::py_range(*a, *b, *c).next().is_some() {
-                not_ported("listing the items of a very long range");
+            if super::pyobj::py_range(*a, *b, *c).next().is_some() {
+                eval::room_for(usize::try_from(n).unwrap_or(usize::MAX));
             }
             super::pyobj::py_range(*a, *b, *c)
-                .inspect(|_| rsympy_num::limit::tick())
                 .map(|i| Obj::Int(i.into()))
                 .collect()
         }

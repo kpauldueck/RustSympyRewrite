@@ -653,7 +653,8 @@ pub(crate) fn call_sympify(mut args: Args) -> Obj {
 /// `type(a)([sympify(x) for x in a])` in `sympify`: a `TypeError` in there
 /// means that `a` cannot be sympified.
 pub(crate) fn sympify_items(a: &Obj, items: &[Obj], sympify: &dyn Fn(&Obj) -> Obj) -> Obj {
-    let all = || Obj::list(items.iter().map(sympify).collect());
+    let ticking = items.iter().inspect(|_| rsympy_num::limit::tick());
+    let all = || Obj::list(ticking.clone().map(sympify).collect());
     crate::error::catch_kind(ErrorKind::TypeError, all).unwrap_or_else(|| sympify_error(a))
 }
 
@@ -1063,7 +1064,7 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         }
         // the flags, the width and the precision
         let mut next_number =
-            |chars: &mut std::str::Chars, conversion: &mut Option<char>| -> Option<usize> {
+            |chars: &mut std::str::Chars, conversion: &mut Option<char>, what| -> Option<usize> {
                 if *conversion == Some('*') {
                     *conversion = chars.next();
                     return match values.next() {
@@ -1078,7 +1079,11 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
                 }
                 let mut n = None;
                 while let Some(d) = conversion.and_then(|c| c.to_digit(10)) {
-                    n = Some(n.unwrap_or(0) * 10 + d as usize);
+                    let more = |n: usize| n.checked_mul(10)?.checked_add(d as usize);
+                    let more = more(n.unwrap_or(0)).filter(|n| i64::try_from(*n).is_ok());
+                    n = Some(more.unwrap_or_else(|| {
+                        raise(ErrorKind::ValueError, format!("{what} too big"))
+                    }));
                     *conversion = chars.next();
                 }
                 n
@@ -1088,11 +1093,11 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             flags.push(c);
             conversion = chars.next();
         }
-        let width = next_number(&mut chars, &mut conversion);
+        let width = next_number(&mut chars, &mut conversion, "width");
         let mut precision = None;
         if conversion == Some('.') {
             conversion = chars.next();
-            precision = Some(next_number(&mut chars, &mut conversion).unwrap_or(0));
+            precision = Some(next_number(&mut chars, &mut conversion, "precision").unwrap_or(0));
         }
         while let Some('l' | 'h' | 'L') = conversion {
             conversion = chars.next();

@@ -1201,6 +1201,7 @@ impl<'a> Names<'a> {
     }
 
     fn call(&self, name: &str, args: Vec<Value>) -> Value {
+        rsympy_num::limit::tick();
         match self.module {
             Module::Numpy => function(name, &args),
             Module::Mpmath => mpmath_function(name, &args),
@@ -1219,6 +1220,7 @@ impl<'a> Names<'a> {
     }
 
     fn eval(&mut self, code: &'a Code) -> Value {
+        rsympy_num::limit::tick();
         match code {
             Code::Value(v) => v.clone(),
             Code::Name(name) => self.lookup(name),
@@ -1398,6 +1400,7 @@ pub(crate) struct Function {
 impl Function {
     /// `f(*args)`.
     pub fn call(&self, args: Vec<Value>) -> Value {
+        rsympy_num::limit::tick();
         if args.len() != self.params.len() {
             type_error("the function takes another number of arguments");
         }
