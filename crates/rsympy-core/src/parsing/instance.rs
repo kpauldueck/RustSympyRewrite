@@ -22,6 +22,7 @@
 //! state lasts for one event (until [`reset`]), since a number means the same
 //! object in all of its texts.
 
+use rsympy_num::InOrder;
 use rsympy_num::{HashMap, HashSet};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -846,7 +847,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             let source = f.source.as_deref().expect("it was compiled from it");
             out.push_str(&format!("Lambda_({}, {{", super::pyrepr::str_repr(source)));
             let mut names = f.captured();
-            names.sort_by(|a, b| a.0.cmp(&b.0));
+            names.in_order_by(|a, b| a.0.cmp(&b.0));
             separated(out, &names, |out, (k, v)| {
                 out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
                 match v {
@@ -923,7 +924,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
 
 fn write_set(out: &mut String, name: &str, items: &PySet) {
     let mut items: Vec<(String, &Obj)> = items.iter().map(|x| (anonymous(x), x)).collect();
-    items.sort_by(|a, b| a.0.cmp(&b.0));
+    items.in_order_by(|a, b| a.0.cmp(&b.0));
     out.push_str(name);
     out.push_str("([");
     separated(out, &items, |out, (_, x)| write(out, x));
@@ -1130,7 +1131,7 @@ fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
     }
     out.push_str("), {");
     let mut attrs = c.attributes.borrow().clone();
-    attrs.sort_by(|a, b| a.0.cmp(&b.0));
+    attrs.in_order_by(|a, b| a.0.cmp(&b.0));
     separated(out, &attrs, |out, (k, v)| {
         out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
         write(out, v);

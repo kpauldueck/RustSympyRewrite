@@ -96,7 +96,7 @@ pub(super) fn check_iterable(o: &V, what: &str) {
     }
 }
 
-/// `r = list(symbols); r.sort(key=default_sort_key)`, and the `ValueError`
+/// `r = list(symbols); r.in_order(key=default_sort_key)`, and the `ValueError`
 /// if a symbol's derivative is among them too.
 pub(super) fn forcing_vector(symbols: &V) -> V {
     let mut r: Vec<_> = symbols.members().iter().map(V::expr).collect();

@@ -975,7 +975,7 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
 // attributes
 
 /// The public methods of the entities.
-const METHODS: [&str; 71] = [
+static METHODS: [&str; 71] = [
     "_repr_svg_",
     "_svg",
     "__add__",

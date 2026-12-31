@@ -5,6 +5,7 @@ use super::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
+use rsympy_num::InOrder;
 
 /// How a graph looks: the options of `dotprint`.
 pub struct Look<'a> {
@@ -40,7 +41,7 @@ pub fn styleof(e: &Expr) -> Vec<(String, String)> {
 
 /// `attrprint(d, delimiter)`: prints a dictionary of attributes.
 pub fn attrprint(mut d: Vec<(String, String)>, delimiter: &str) -> String {
-    d.sort();
+    d.in_order();
     let items: Vec<String> = d.iter().map(|(k, v)| format!("\"{k}\"=\"{v}\"")).collect();
     items.join(delimiter)
 }

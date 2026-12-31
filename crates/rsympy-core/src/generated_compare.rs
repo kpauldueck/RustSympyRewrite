@@ -12151,7 +12151,7 @@ pub(crate) static POOL: Pool = Pool {
 };
 
 /// `funcs` in `Function.class_key`: `class_key()[1]` by class name.
-pub(crate) const FUNCTION_CLASS_KEY_FUNCS: &[(&str, i32)] = &[
+pub(crate) static FUNCTION_CLASS_KEY_FUNCS: &[(&str, i32)] = &[
     ("arg", 43),
     ("conjugate", 40),
     ("cos", 21),

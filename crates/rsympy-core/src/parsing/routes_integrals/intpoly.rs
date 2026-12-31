@@ -13,7 +13,7 @@ pub(super) const METHODS: &[Method] = &[];
 const MODULE: &str = "sympy.integrals.intpoly.";
 
 /// The functions, their parameters and how many are required.
-const FUNCTIONS: &[(&str, &[&str], usize)] = &[
+static FUNCTIONS: &[(&str, &[&str], usize)] = &[
     ("strip", &["monom"], 1),
     (
         "main_integrate3d",

@@ -1127,7 +1127,7 @@ const FAIL_TOO_DEEP: &[&str] = &[
 ];
 
 /// The functions that always raise TypeError for one of a lower level.
-const FAIL_TOO_SHALLOW: &[&str] = &[
+static FAIL_TOO_SHALLOW: &[&str] = &[
     "dmp_abs",
     "dmp_add",
     "dmp_cancel",

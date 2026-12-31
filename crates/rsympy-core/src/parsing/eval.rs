@@ -3555,7 +3555,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
 
 /// The functions of SymPy that are generators, of those that are ported as
 /// functions that make a list.
-const GENERATORS: [&str; 40] = [
+static GENERATORS: [&str; 40] = [
     "sympy.combinatorics.generators.alternating",
     "sympy.combinatorics.generators.cyclic",
     "sympy.combinatorics.generators.dihedral",

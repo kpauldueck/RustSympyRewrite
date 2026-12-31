@@ -1,5 +1,6 @@
 //! `sympy.core.symbol`: `Symbol`, `Dummy` and `Wild`.
 
+use rsympy_num::InOrder;
 use std::sync::Arc;
 
 use crate::basic::Pattern;
@@ -42,7 +43,7 @@ fn make_symbol(
             AssumptionKey::Other(name) => other_assumptions.push((name.clone(), *v)),
         }
     }
-    other_assumptions.sort();
+    other_assumptions.in_order();
     if !facts.iter().any(|(f, _)| *f == Fact::Commutative) {
         facts.push((Fact::Commutative, Some(true)));
     }

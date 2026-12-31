@@ -107,13 +107,13 @@ PyMODINIT_FUNC init${module}(void)
 #endif"##;
 
 /// `_ufunc_init_form`.
-const UFUNC_INIT_FORM: &str = r##"ufunc${ind} = PyUFunc_FromFuncAndData(${funcname}_funcs, ${funcname}_data, ${funcname}_types, 1, ${n_in}, ${n_out},
+static UFUNC_INIT_FORM: &str = r##"ufunc${ind} = PyUFunc_FromFuncAndData(${funcname}_funcs, ${funcname}_data, ${funcname}_types, 1, ${n_in}, ${n_out},
             PyUFunc_None, "${module}", ${docstring}, 0);
     PyDict_SetItemString(d, "${funcname}", ufunc${ind});
     Py_DECREF(ufunc${ind});"##;
 
 /// `_ufunc_setup`.
-const UFUNC_SETUP: &str = r##"from setuptools.extension import Extension
+static UFUNC_SETUP: &str = r##"from setuptools.extension import Extension
 from setuptools import setup
 
 from numpy import get_include

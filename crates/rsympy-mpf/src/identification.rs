@@ -554,7 +554,7 @@ fn exp(x: &Value) -> CtxResult<Value> {
 
 /// `identification.transforms`: `y = f(x, c)`, the inverse function
 /// `x = f(y, c)`, and whether the transformation is redundant when `c = 1`.
-const TRANSFORMS: [Transform; 27] = [
+static TRANSFORMS: [Transform; 27] = [
     (|x, c| Ok(ctx::mul(x, c)), "$y/$c", false),
     (|x, c| ctx::div(x, c), "$c*$y", true),
     (|x, c| ctx::div(c, x), "$c/$y", false),

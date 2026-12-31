@@ -1,6 +1,7 @@
 //! `sympy.ntheory`: Python's arguments and answers around the functions of
 //! `rsympy-ntheory`, and the parts of the package that work on SymPy objects.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_ntheory::modular::{self as md, Typed};
@@ -101,7 +102,7 @@ fn listed(mut v: Vec<Int>, generator: Option<Obj>) -> Obj {
     if flag(generator, false) {
         return int_iter(v.into_iter());
     }
-    v.sort();
+    v.in_order();
     int_list(v)
 }
 
@@ -834,7 +835,7 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
             let [n, f] = args.bind(["n", "factors"], 2);
             let mut n = whole(n);
             let mut f = int_items(&required(f));
-            f.sort();
+            f.in_order();
             for p in f.iter().rev() {
                 cache_set(&Obj::Int(n.clone()), &Obj::Int(p.clone()));
                 n = ok(nt::remove(&n, p)).0;
@@ -945,7 +946,7 @@ pub(in crate::parsing) fn visual_factors(mut f: Vec<(Int, i64)>) -> Expr {
     if f.is_empty() {
         return s::one();
     }
-    f.sort();
+    f.in_order();
     let minus = Int::from(-1);
     let mut parts = Vec::new();
     if let Some(i) = f.iter().position(|(p, _)| *p == minus) {
@@ -1047,7 +1048,7 @@ pub(in crate::parsing) fn factor_product(
         }
     }
     if multiple {
-        f.sort();
+        f.in_order();
         return Obj::list(f.iter().flat_map(|(p, e)| repeated(p, *e)).collect());
     }
     let shown = match visual {
@@ -1086,7 +1087,7 @@ fn factorrat(mut args: Args) -> Obj {
                 Rational::new(Int::ONE, p.clone()).expect("a factor")
             }
         };
-        f.sort_by_key(value);
+        f.in_order_by_key(value);
         return Obj::list(f.iter().flat_map(|(p, e)| repeated(p, *e)).collect());
     }
     if visual.is_some_and(|v| v.truthy()) {
@@ -1361,7 +1362,7 @@ fn smoothness_p(mut args: Args) -> Obj {
             })
             .collect();
         let k = if power { 2 } else { 1 };
-        rows.sort_by(|x, y| (&x.1[k], &x.0).cmp(&(&y.1[k], &y.0)));
+        rows.in_order_by(|x, y| (&x.1[k], &x.0).cmp(&(&y.1[k], &y.0)));
         let rows = rows.into_iter().map(|(f, r)| {
             let r = Obj::tuple(r.into_iter().map(Obj::Int).collect());
             Obj::tuple(vec![Obj::Int(f), r])

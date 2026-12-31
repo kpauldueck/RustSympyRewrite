@@ -2,6 +2,7 @@
 //! `polyconfig`, polynomial congruences of `galoistools`, and helpers of
 //! `polyutils` and `solvers` that its tests call.
 
+use rsympy_num::InOrder;
 use std::cmp::Ordering;
 
 use rsympy_ntheory::{NtError, NtResult, isprime, modular, with_nt};
@@ -327,7 +328,7 @@ fn sort_factors(factors: &Obj, multiple: bool) -> Obj {
             }
         })
         .collect();
-    keyed.sort_by(|(l, n, f, _), (m, k, g, _)| (l, n).cmp(&(m, k)).then_with(|| compare(f, g)));
+    keyed.in_order_by(|(l, n, f, _), (m, k, g, _)| (l, n).cmp(&(m, k)).then_with(|| compare(f, g)));
     Obj::list(keyed.into_iter().map(|k| k.3).collect())
 }
 

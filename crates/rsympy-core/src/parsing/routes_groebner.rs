@@ -1,5 +1,6 @@
 //! `sympy.polys.groebnertools`, `fglmtools` and the class `GroebnerBasis`.
 
+use rsympy_num::InOrder;
 use std::sync::Arc;
 
 use rsympy_poly::groebnertools::{self as gt, CriticalPair, Half, Lbp, Sig};
@@ -182,9 +183,9 @@ fn tools(name: &str, args: Args) -> Result<Obj, Args> {
             let Obj::List(list) = g else {
                 raise(ErrorKind::AttributeError, "sort");
             };
-            // G.sort(key=lambda g: order(g.LM))
+            // G.in_order(key=lambda g: order(g.LM))
             let mut v = polys_of(g);
-            v.sort_by(|a, b| ring.order.cmp(&a.lm(), &b.lm()));
+            v.in_order_by(|a, b| ring.order.cmp(&a.lm(), &b.lm()));
             *list.borrow_mut() = v.iter().cloned().map(poly_elem).collect();
             Obj::Bool(gt::is_minimal(&v, &ring, name == "is_reduced"))
         }

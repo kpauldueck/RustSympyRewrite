@@ -274,7 +274,7 @@ pub(crate) fn _get_const_characteristic_eq_sols(
 /// `sol` (an equation) on the terms of the general solution.
 pub(crate) fn _get_simplified_sol(sol: &Expr, func: &Expr, mut collectterms: Vec<Term>) -> Expr {
     let x = arg0(func);
-    // collectterms.sort(key=default_sort_key): of tuples of the same length,
+    // collectterms.in_order(key=default_sort_key): of tuples of the same length,
     // so by the keys of their items
     let key = |(i, re, im): &Term| {
         let item = |e: &Expr| default_sort_key(e, None);

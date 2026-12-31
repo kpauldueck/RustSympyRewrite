@@ -1,6 +1,7 @@
 //! `Poly` and `PurePoly`: the constructors, the attributes and the
 //! methods, and the same for `DMP`.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -402,7 +403,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                         .iter()
                         .map(monom)
                         .collect();
-                    v.sort_by_key(|(m, _)| sorted.iter().position(|s| s == m));
+                    v.in_order_by_key(|(m, _)| sorted.iter().position(|s| s == m));
                     // (so that `LC` below is the first one)
                     (Some(Order::Lex), v)
                 }

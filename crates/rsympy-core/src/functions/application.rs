@@ -4,6 +4,7 @@
 //! `AppliedUndef`, and `WildFunction`.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::fmt;
 use std::sync::Arc;
@@ -489,7 +490,7 @@ pub fn undefined_function_with(
             AssumptionKey::Other(k) => attributes.push((k.clone(), *v)),
         }
     }
-    attributes.sort();
+    attributes.in_order();
     let f = undefined_function(name, &facts, nargs);
     if attributes.is_empty() {
         return f;
@@ -586,7 +587,7 @@ pub fn with_methods(
     mut methods: Vec<(Arc<str>, ClassFunction)>,
 ) -> Arc<UndefData> {
     let mut f = (**f).clone();
-    methods.sort_by(|a, b| a.0.cmp(&b.0));
+    methods.in_order_by(|a, b| a.0.cmp(&b.0));
     f.methods = methods;
     Arc::new(f)
 }
@@ -711,7 +712,7 @@ pub fn undefined_kwargs_repr(f: &UndefData) -> Vec<(String, String)> {
     if let Some(i) = f.imp {
         out.push(("_imp_".to_string(), i.text()));
     }
-    out.sort();
+    out.in_order();
     out
 }
 

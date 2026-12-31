@@ -10,6 +10,7 @@
 use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
+use rsympy_num::InOrder;
 
 use rsympy_core::parsing::eval::sympify_expr;
 use rsympy_core::parsing::{Obj, dispatch};
@@ -397,7 +398,7 @@ pub(crate) fn solve_dicts_for(fs: &[Expr], symbols: Syms) -> Vec<PyDict<Expr, Ex
     // (sorted only to find the recorded answer: a real solve takes them in the
     // order given, which decides what stays free)
     let mut symbols: Vec<&Expr> = symbols.iter().collect();
-    symbols.sort_by_key(|s| s.to_string());
+    symbols.in_order_by_key(|s| s.to_string());
     let args: Vec<&Expr> = fs.iter().chain(symbols).collect();
     recorded::rows("solve of a system", &args, "")
         .iter()
@@ -411,7 +412,7 @@ pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
         return solvers::checksol_dict(f, &mut sol.clone(), &Default::default());
     }
     let mut sol: Vec<(&Expr, &Expr)> = sol.iter().collect();
-    sol.sort_by_key(|(k, _)| k.to_string());
+    sol.in_order_by_key(|(k, _)| k.to_string());
     let mut args = vec![f];
     args.extend(sol.into_iter().flat_map(|(k, v)| [k, v]));
     recorded::rows("checksol", &args, "")

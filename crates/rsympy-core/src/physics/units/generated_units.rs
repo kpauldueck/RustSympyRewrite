@@ -4,7 +4,7 @@ use super::state::{Name, System};
 
 /// Every quantity: (whether it is a `PhysicalConstant`, name, abbrev,
 /// latex_repr, is_prefixed).
-pub(super) const QUANTITIES: &[(bool, &str, &str, Option<&str>, bool)] = &[
+pub(super) static QUANTITIES: &[(bool, &str, &str, Option<&str>, bool)] = &[
     (false, "ampere", "A", None, false),
     (false, "becquerel", "Bq", None, false),
     (false, "coulomb", "C", None, false),
@@ -682,7 +682,7 @@ pub(super) const QUANTITIES: &[(bool, &str, &str, Option<&str>, bool)] = &[
 ];
 
 /// `dir(sympy.physics.units)`.
-pub(super) const NAMES: &[(&str, Name)] = &[
+pub(super) static NAMES: &[(&str, Name)] = &[
     ("A", Name::Quantity(0)),
     ("Bq", Name::Quantity(1)),
     ("C", Name::Quantity(2)),
@@ -1167,7 +1167,7 @@ pub(super) const NAMES: &[(&str, Name)] = &[
 ];
 
 /// `prefixes.PREFIXES`: (key, prefix, latex_repr).
-pub(super) const PREFIXES: &[(&str, &str, Option<&str>)] = &[
+pub(super) static PREFIXES: &[(&str, &str, Option<&str>)] = &[
     (
         "Y",
         "sympy.physics.units.prefixes.Prefix(Symbol('yotta'), Symbol('Y'), Integer(24), Integer(10))",
@@ -1271,7 +1271,7 @@ pub(super) const PREFIXES: &[(&str, &str, Option<&str>)] = &[
 ];
 
 /// `prefixes.BIN_PREFIXES`: (key, prefix, latex_repr).
-pub(super) const BIN_PREFIXES: &[(&str, &str, Option<&str>)] = &[
+pub(super) static BIN_PREFIXES: &[(&str, &str, Option<&str>)] = &[
     (
         "Ki",
         "sympy.physics.units.prefixes.Prefix(Symbol('kibi'), Symbol('Y'), Integer(10), Integer(2))",
@@ -1305,7 +1305,7 @@ pub(super) const BIN_PREFIXES: &[(&str, &str, Option<&str>)] = &[
 ];
 
 /// `_quantity_scale_factors_global`: (quantity, factor, other quantity).
-pub(super) const GLOBAL_SCALES: &[(usize, &str, &str)] = &[
+pub(super) static GLOBAL_SCALES: &[(usize, &str, &str)] = &[
     (90, "Rational(1, 100)", "Integer(1)"),
     (91, "Rational(1, 1000)", "Integer(1)"),
     (
@@ -3996,7 +3996,7 @@ pub(super) const GLOBAL_SCALES: &[(usize, &str, &str)] = &[
 ];
 
 /// `_quantity_dimensional_equivalence_map_global`.
-pub(super) const GLOBAL_EQUIVALENCES: &[(usize, &str)] = &[
+pub(super) static GLOBAL_EQUIVALENCES: &[(usize, &str)] = &[
     (90, "Integer(1)"),
     (91, "Integer(1)"),
     (
@@ -6150,7 +6150,7 @@ pub(super) const GLOBAL_EQUIVALENCES: &[(usize, &str)] = &[
 ];
 
 /// `_quantity_dimension_global`.
-pub(super) const GLOBAL_DIMENSIONS: &[(usize, &str)] = &[
+pub(super) static GLOBAL_DIMENSIONS: &[(usize, &str)] = &[
     (
         118,
         "sympy.physics.units.dimensions.Dimension(Symbol('angle'))",
@@ -6212,7 +6212,7 @@ pub(super) const GLOBAL_DIMENSIONS: &[(usize, &str)] = &[
 /// The dimension systems of the package: (the object, its
 /// `_quantity_dimension_map`, its `_quantity_scale_factors`).
 #[allow(clippy::type_complexity)]
-pub(super) const DIMENSION_SYSTEMS: &[(&str, &[(usize, &str)], &[(usize, &str)])] = &[
+pub(super) static DIMENSION_SYSTEMS: &[(&str, &[(usize, &str)], &[(usize, &str)])] = &[
     (
         "sympy.physics.units.dimensions.DimensionSystem(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length'), Symbol('L')), sympy.physics.units.dimensions.Dimension(Symbol('mass'), Symbol('M')), sympy.physics.units.dimensions.Dimension(Symbol('time'), Symbol('T'))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('acceleration')), sympy.physics.units.dimensions.Dimension(Symbol('action')), sympy.physics.units.dimensions.Dimension(Symbol('area')), sympy.physics.units.dimensions.Dimension(Symbol('energy')), sympy.physics.units.dimensions.Dimension(Symbol('force')), sympy.physics.units.dimensions.Dimension(Symbol('frequency')), sympy.physics.units.dimensions.Dimension(Symbol('momentum')), sympy.physics.units.dimensions.Dimension(Symbol('power')), sympy.physics.units.dimensions.Dimension(Symbol('pressure')), sympy.physics.units.dimensions.Dimension(Symbol('velocity')), sympy.physics.units.dimensions.Dimension(Symbol('volume'))), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('velocity')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('acceleration')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-2)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('momentum')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('force')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-2)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('energy')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(2)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-2)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('power')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(2)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-3)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('pressure')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(-1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-2)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('frequency')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('action')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(2)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass')), Integer(1)), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time')), Integer(-1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('area')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(2)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('volume')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length')), Integer(3)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length'), Symbol('L')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('length'), Symbol('L')), Integer(1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass'), Symbol('M')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('mass'), Symbol('M')), Integer(1)))), Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time'), Symbol('T')), Dict(Tuple(sympy.physics.units.dimensions.Dimension(Symbol('time'), Symbol('T')), Integer(1))))))",
         &[
@@ -6641,7 +6641,7 @@ pub(super) const DIMENSION_SYSTEMS: &[(&str, &[(usize, &str)], &[(usize, &str)])
 ];
 
 /// `UnitSystem._unit_systems`.
-pub(super) const UNIT_SYSTEMS: &[System] = &[
+pub(super) static UNIT_SYSTEMS: &[System] = &[
     System {
         name: "MKS",
         descr: "",
