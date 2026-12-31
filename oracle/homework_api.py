@@ -62,7 +62,11 @@ def read(text, o):
 def read_latex(text, o):
     # (`Parser::only` is strict)
     e = parse_latex(text, backend="lark") if o.get("lark") else parse_latex(text, strict=o.get("only") is not None)
-    return sympy.nsimplify(e, rational=True) if o.get("exact") else e
+    if o.get("exact"):
+        e = sympy.nsimplify(e, rational=True)
+    # (`Parser::only` takes \\pi for the number, not for a variable)
+    pi = {sympy.Symbol("pi"): sympy.pi} if o.get("only") is not None and isinstance(e, sympy.Basic) else {}
+    return e.xreplace(pi) if pi else e
 
 
 def solve_system(eqs, v):

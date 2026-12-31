@@ -143,6 +143,27 @@ it with the API alone and compares with SymPy's answers.
 | `sympy.physics.vector`: components, `magnitude`, `dot` | `Matrix::column([...])` with `norm` and `dot`; a `ReferenceFrame` cannot leave its call |
 | the process pool that kills a submission after 5 s | `set_time_limit(Some(Duration::from_secs(5)))` |
 
+## What SymPy misreads
+
+SymPy's readers of LaTeX take apart what a course writes as one name. That
+stays so by default; the application says what it means instead.
+[`tests/misreadings.rs`](../crates/rsympy/tests/misreadings.rs) has a test for
+each line of the audit's list.
+
+| Typed | SymPy reads | `Parser` can |
+|---|---|---|
+| `\Delta x`, `v_{0x}`, `a_{n-1}` | `Delta*x`, `v_{0*x}`, `a_{n - 1}` | `.name(r"\Delta x", symbol("Delta_x"))`, or `.only([r"\Delta x"])` for a symbol called as it is written |
+| `\overline{AB}`, `AB`, `\frac{dy}{dx}` | a conjugate, `A*B`, a derivative | the same; not declared, `.only` refuses them |
+| `\vec{v}`, `\angle ABC`, `\mathrm{m/s}` | variables `vec`, `angle`, `mathrm` | the same; `.only` refuses the command by its name |
+| `30^{\circ}` | `30**circ` | `.degrees()`, for `\degree` and `°` too |
+| `2\pi`, `e^x` | variables `pi` and `e` | `.only` reads `\pi` as the number; `.name("e", e())` |
+| `x + 1)`, `3 \cdot` | `x + 1`, `3` | `.strict()`, part of `.only` |
+| `3.2×10^4`, `45\%` | an error | an error that names the sign |
+
+`.only` with these goes through before SymPy sees the text, so a name can't
+fall apart into factors. A power is of the whole name: `\Delta x^2` is the
+square of `\Delta x`.
+
 ## Not here
 
 - Policy of an application: which form of an answer counts, how decimals are
