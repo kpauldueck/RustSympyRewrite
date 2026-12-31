@@ -12,6 +12,7 @@ mod generated_lark;
 mod regex;
 mod transformer;
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -70,7 +71,7 @@ pub fn check_matrix_delimiters(latex_str: &str) {
             spans.extend(found.into_iter().map(|at| (at, i, is_end)));
         }
     }
-    spans.sort_by_key(|&(at, ..)| at);
+    spans.in_order_by_key(|&(at, ..)| at);
     for pair in spans.chunks(2) {
         let (at, kind, is_end) = pair[0];
         let wrong = if is_end {

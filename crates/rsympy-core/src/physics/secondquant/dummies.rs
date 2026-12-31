@@ -1,6 +1,7 @@
 //! `substitute_dummies`: a canonical choice of the summation indices, and
 //! `PermutationOperator`.
 
+use rsympy_num::InOrder;
 use rsympy_num::{HashMap, HashSet};
 
 use crate::add::add;
@@ -252,7 +253,7 @@ fn dummy_key(d: &Expr, factors: &[Factor], texts: &HashMap<&Expr, (String, char)
     let dup = has_dups(dumstruct.iter().map(|(_, _, t)| t));
     let kind = texts[d].1;
     // (a stable sort by the masked text, of the factors and the texts)
-    dumstruct.sort_by(|a, b| a.2.cmp(&b.2));
+    dumstruct.in_order_by(|a, b| a.2.cmp(&b.2));
     let all_masked = dumstruct.iter().map(|(_, _, t)| t.clone()).collect();
     // dup of the masked factors: the positions say nothing more
     if dup {

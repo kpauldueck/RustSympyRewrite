@@ -22,7 +22,7 @@ use super::items;
 use super::methods::int;
 
 /// `inspect.signature` of the functions that `print_function` made.
-const SIGNATURE: &str = "
+static SIGNATURE: &str = "
 class _empty:
     pass
 
@@ -173,7 +173,7 @@ fn preview(mut args: Args) -> Result<Obj, Args> {
     raise(ErrorKind::RuntimeError, "latex program is not installed")
 }
 
-const FUNCTOOLS: &str = "
+static FUNCTOOLS: &str = "
 from functools import update_wrapper
 def partial(func, *args, **keywords):
     def newfunc(*fargs, **fkeywords):
@@ -292,7 +292,7 @@ def cacheit(func):
 ";
 
 /// `cmp_to_key`: the object of its own class, as in Python's own version.
-const COMPARE: &str = "
+static COMPARE: &str = "
 def cmp_to_key(mycmp):
     class K:
         def __init__(self, obj):
@@ -316,7 +316,7 @@ def cmp_to_key(mycmp):
 ";
 
 /// The classes of `collections`, as its Python code has them.
-const COLLECTIONS: &str = "
+static COLLECTIONS: &str = "
 class defaultdict(dict):
     def __init__(self, default_factory=None, *args, **kwds):
         self.default_factory = default_factory
@@ -768,9 +768,9 @@ const fn methods<const N: usize>() -> ([(u32, u32); N], usize) {
     (found, count)
 }
 
-const SOURCES: &str = include_str!("generated_sources.py");
-const STANDARD: &str = include_str!("standard.py");
-const OBJECTS: &str = include_str!("sympy_objects.py");
+static SOURCES: &str = include_str!("generated_sources.py");
+static STANDARD: &str = include_str!("standard.py");
+static OBJECTS: &str = include_str!("sympy_objects.py");
 
 /// A number of the classes in [`STANDARD`].
 pub(crate) enum StandardNumber {
@@ -807,7 +807,7 @@ pub(crate) fn standard_number(o: &Obj) -> Option<StandardNumber> {
     })
 }
 
-const CONTEXTLIB: &str = "
+static CONTEXTLIB: &str = "
 class _GeneratorContextManager:
     def __init__(self, func, args, kwds):
         self.gen = func(*args, **kwds)
@@ -893,7 +893,7 @@ class ExactQuotientFailed(BasePolynomialError):
         return self.__class__(f, g, self.dom)
 ";
 
-const SYMPY: &str = "
+static SYMPY: &str = "
 from functools import wraps
 from contextlib import contextmanager
 from sympy.core import sympify

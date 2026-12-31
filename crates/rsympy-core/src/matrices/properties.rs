@@ -10,6 +10,7 @@ use crate::functions::{self, minmax, misc};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use rsympy_num::InOrder;
 
 /// The `ord` of `Matrix.norm`.
 pub enum Ord<'a> {
@@ -300,7 +301,7 @@ impl Mat {
     /// The nonzero entries `(i, j, value)` row by row (`row_list`).
     pub fn row_list(&self) -> Vec<(usize, usize, Expr)> {
         let mut v = self.todok();
-        v.sort_by_key(|(k, _)| *k);
+        v.in_order_by_key(|(k, _)| *k);
         v.into_iter().map(|((i, j), e)| (i, j, e)).collect()
     }
 

@@ -14,6 +14,7 @@ use crate::functions::piecewise::piecewise;
 use crate::generated::{ClassId, Tag};
 use crate::numbers::s;
 use crate::py::PyDict;
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 // ===========================================================================
@@ -193,7 +194,7 @@ pub fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
     // ordered(d.items()): by the number of nodes, which the inner sizes
     // decide, then by symbol
     let mut keys = ordered(d.keys().cloned().collect());
-    keys.sort_by_key(|k| d.get(k).map_or(0, |v| v.1.len()));
+    keys.in_order_by_key(|k| d.get(k).map_or(0, |v| v.1.len()));
     let mut inv: PyDict<Finger, Vec<Expr>> = PyDict::new();
     for k in keys {
         let (counts, inner) = d.get(&k).expect("a key of d");

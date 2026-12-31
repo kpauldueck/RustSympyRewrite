@@ -64,7 +64,7 @@ impl PyObject for Context {
 }
 
 /// `ctx_mp.PrecisionManager` and the functions that make one.
-const MANAGERS: &str = "
+static MANAGERS: &str = "
 class PrecisionManager:
     def __init__(self, ctx, precfun, dpsfun, normalize_output=False):
         self.ctx = ctx

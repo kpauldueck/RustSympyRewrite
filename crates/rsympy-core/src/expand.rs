@@ -8,6 +8,7 @@
 //! [`crate::functions`] (`BUILTIN_EXPANDS`), so the ones of classes that
 //! are not ported raise `NotPortedYet`.
 
+use rsympy_num::InOrder;
 use rsympy_num::{Int, PyDict};
 
 use crate::add::add;
@@ -276,7 +277,7 @@ impl Expr {
 
         // Make multinomial come before mul
         let mut names: Vec<&str> = hints.0.iter().map(|(k, _)| &**k).collect();
-        names.sort_by_key(|h| if *h == "mul" { "mulz" } else { h });
+        names.in_order_by_key(|h| if *h == "mul" { "mulz" } else { h });
         for hint in names {
             if hints.is_set(hint) {
                 expr = expand_hint(&expr, hint, deep, &hints).0;

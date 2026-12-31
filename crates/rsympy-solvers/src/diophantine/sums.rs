@@ -4,6 +4,7 @@
 //! SymPy's generators are functions here that hand each item to `emit`,
 //! which can stop them (`ControlFlow::Break`).
 
+use rsympy_num::InOrder;
 use std::ops::ControlFlow;
 
 use rsympy_core::ctx::with_nt;
@@ -179,7 +180,7 @@ const SPECIAL: [(i64, [i64; 3]); 18] = [
 ];
 
 fn sorted(mut v: Vec<Int>) -> Vec<Int> {
-    v.sort();
+    v.in_order();
     v
 }
 

@@ -113,14 +113,27 @@ tables.
 (One link-time optimized unit, `lto = "fat"` with `codegen-units = 1`, was
 stopped after 25 minutes in `rsympy-core` alone. It does not pay.)
 
-An application where size matters more than a quarter of the speed puts this
-into its `Cargo.toml`; `strip` is worth it in any case:
+An application where size matters more puts this into its `Cargo.toml`; `strip`
+is worth it in any case. It favours size in the packages with much code that
+seldom runs, and leaves the arithmetic and the polynomials at full speed:
 
 ```toml
 [profile.release]
 strip = true
+
+[profile.release.package.rsympy-core]
+opt-level = "s"
+[profile.release.package.rsympy-solvers]
+opt-level = "s"
+[profile.release.package.rsympy]
 opt-level = "s"
 ```
+
+Measured with the example `ask`, once the program no longer held tables and
+sorting code several times ([PERFORMANCE.md](PERFORMANCE.md)): 48.8 MB (19 MB
+with gzip) instead of 60.9 MB (24 MB). The 59 heavy problems are 22.6 times as
+fast as SymPy instead of 24.2 times, five short ones take 10 to 30% longer.
+Our own builds stay at full speed.
 
 ### What fills the program
 

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::concrete::{self, Limit};
+use rsympy_num::InOrder;
 
 /// The name of an axis of what an indexed expression is made of: an index,
 /// or a `frozenset` of those that `KroneckerDelta`s say are equal.
@@ -298,7 +299,7 @@ fn convert_sum(e: &Expr) -> (Expr, Vec<Name>) {
     contracted.extend(axes.into_iter().map(|(_, at)| at));
     indices.retain(|n| !is_summed(n));
     let free = indices.clone();
-    indices.sort_by_key(|n| free.iter().position(|f| f == n));
+    indices.in_order_by_key(|n| free.iter().position(|f| f == n));
     (contraction(&x, &contracted), indices)
 }
 

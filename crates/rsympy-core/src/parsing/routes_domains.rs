@@ -1,6 +1,7 @@
 //! Attributes, methods and constructors of domains, rings, fields and
 //! their elements.
 
+use rsympy_num::InOrder;
 use std::sync::Arc;
 
 use rsympy_num::Int;
@@ -1098,7 +1099,7 @@ fn replacements(pos: &[Obj], dict: bool, at: &dyn Fn(&Obj) -> usize) -> Vec<(usi
         [Obj::Dict(d)] | [Obj::Dict(d), _] if dict => {
             let mut v: Vec<(usize, Obj)> =
                 d.borrow().iter().map(|(x, a)| (at(x), a.clone())).collect();
-            v.sort_by_key(|(i, _)| *i);
+            v.in_order_by_key(|(i, _)| *i);
             v
         }
         [_] | [_, _] => not_ported("this replacement"),

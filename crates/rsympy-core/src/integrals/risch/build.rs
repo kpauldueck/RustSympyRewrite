@@ -1,5 +1,6 @@
 //! `DifferentialExtension(f, x)`: the extension that an integrand needs.
 
+use rsympy_num::InOrder;
 use std::cell::Cell;
 
 use crate::basic::{Pattern, has};
@@ -550,7 +551,7 @@ impl Builder {
         let expargs: Vec<Expr> = self.exps.iter().map(|i| exp_arg(i).clone()).collect();
         for (arg, mut others) in integer_powers_of_set(&expargs) {
             // Minimize potential problems with algebraic substitution
-            others.sort_by(|a, b| a.1.as_int().cmp(&b.1.as_int()));
+            others.in_order_by(|a, b| a.1.as_int().cmp(&b.1.as_int()));
 
             let (arga, argd) = frac_in(&arg, self.de.t());
             if let Some((mut ans, mut _u, mut n, mut constant)) =

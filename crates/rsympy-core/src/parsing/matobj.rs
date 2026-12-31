@@ -6,6 +6,7 @@
 //! is an [`Obj::Expr`]. [`super::eval`] and [`super::dispatch`] hand every
 //! operation on one of them to this module.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -1747,7 +1748,7 @@ fn row_list(m: &Mat) -> Obj {
 
 fn col_list(m: &Mat) -> Obj {
     let mut v = m.row_list();
-    v.sort_by_key(|(i, j, _)| (*j, *i));
+    v.in_order_by_key(|(i, j, _)| (*j, *i));
     triples(v)
 }
 
@@ -1772,7 +1773,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 121] = [
+static METHODS: [&str; 121] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",

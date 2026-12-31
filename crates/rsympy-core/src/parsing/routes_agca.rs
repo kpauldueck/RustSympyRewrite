@@ -742,7 +742,7 @@ const BASE_METHODS: &[&str] = &[
 ];
 
 /// The methods of the old rings and fields.
-const RING_METHODS: &[&str] = &[
+static RING_METHODS: &[&str] = &[
     "abs",
     "add",
     "alg_field_from_poly",

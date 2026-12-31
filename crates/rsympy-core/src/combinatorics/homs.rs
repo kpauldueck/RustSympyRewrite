@@ -1,6 +1,7 @@
 //! `combinatorics.homomorphisms`, and the methods of `PermutationGroup`
 //! that go through homomorphisms: presentations and Sylow subgroups.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -1131,7 +1132,7 @@ pub fn p_elements_group(g: &Group, p: usize) -> Group {
     let order = |g: &P| pm::order(g).as_i64().expect("small");
     let down = |g: &P, order: i64| gr::power(g, &Int::from(order / p as i64));
     let mut gens = g.gens.clone();
-    gens.sort_by_key(|g| std::cmp::Reverse(order(g)));
+    gens.in_order_by_key(|g| std::cmp::Reverse(order(g)));
     let mut gens_p: Vec<P> = gens.iter().map(|g| down(g, order(g))).collect();
     let mut out: Vec<P> = Vec::new();
     for i in 0..gens.len() {
@@ -1259,7 +1260,7 @@ pub fn sylow_subgroup(g: &Group, p: usize) -> Group {
         return sylow_subgroup(&g.stabilizer(last), p);
     }
     if !g.is_transitive() {
-        orbits.sort_by_key(PySet::len);
+        orbits.in_order_by_key(PySet::len);
         let omega1 = orbits.pop().expect("an orbit");
         let mut omega2 = orbits[0].copy();
         for o in &orbits[1..] {

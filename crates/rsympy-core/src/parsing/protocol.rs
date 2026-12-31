@@ -65,7 +65,7 @@ impl ObjectArea {
 }
 
 /// The areas; the first whose `prefix` fits is asked.
-const AREAS: &[&ObjectArea] = &[
+static AREAS: &[&ObjectArea] = &[
     &crate::pyclasses::ELLIPTIC_CURVE,
     &crate::physics::biomechanics::OBJECTS,
     &crate::physics::continuum_mechanics::OBJECTS,

@@ -1,5 +1,6 @@
 //! `GroebnerBasis` and `groebner` of `sympy.polys.polytools`.
 
+use rsympy_num::InOrder;
 use std::sync::Arc;
 
 use rsympy_poly::fglmtools::matrix_fglm;
@@ -93,7 +94,7 @@ impl GroebnerBasis {
     pub fn rebuilds(&self) -> bool {
         let keys = |g: &GroebnerBasis| {
             let mut keys: Vec<String> = g.opt.items().iter().map(|(k, _)| k.to_string()).collect();
-            keys.sort();
+            keys.in_order();
             keys
         };
         if self.opt.order() != rsympy_poly::Order::Lex

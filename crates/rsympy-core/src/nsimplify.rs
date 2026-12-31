@@ -4,6 +4,7 @@
 
 use rsympy_mpf::ctx::{self as mp, Num, Value};
 use rsympy_mpf::identification::{IdentifyOptions, identify, pslq};
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::basic::{Pattern, SubsArgs, atoms, subs};
@@ -167,7 +168,7 @@ pub fn nsimplify(expr: &Expr, options: &NsimplifyOptions) -> Expr {
     }
 
     // identify takes them from a dict in this order
-    constants.sort_by(|a, b| a.0.cmp(&b.0));
+    constants.in_order_by(|a, b| a.0.cmp(&b.0));
 
     let chop = EvalfOptions {
         chop: Chop::Yes,

@@ -2,6 +2,7 @@
 
 use super::super::instance::{self, Instance};
 use super::*;
+use rsympy_num::InOrder;
 
 // ---------------------------------------------------------------------------
 // itertools
@@ -1065,7 +1066,7 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
                 return;
             }
             let mut p = p.clone();
-            p.sort();
+            p.in_order();
             let mut rv = Vec::new();
             for (k, times) in p {
                 for _ in 0..times {
@@ -1154,7 +1155,7 @@ pub(crate) fn kbins(l: &Obj, k: i64, ordered: Option<i64>) -> Vec<Obj> {
                     return;
                 }
                 let mut p = p.clone();
-                p.sort();
+                p.in_order();
                 for li in multiset_permutations(l, None) {
                     let mut rv = Vec::new();
                     let mut i = 0;

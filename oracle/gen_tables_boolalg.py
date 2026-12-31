@@ -34,7 +34,7 @@ def lines():
     for name, get in TABLES:
         out.append("")
         out.append(f"/// `{get.__name__}()`: (pattern, simplified).")
-        out.append(f"pub(crate) const {name}: &[(&str, &str)] = &[")
+        out.append(f"pub(crate) static {name}: &[(&str, &str)] = &[")
         for pattern, simp in get():
             out.append("    (")
             out.append(f'        "{enc(pattern)}",')

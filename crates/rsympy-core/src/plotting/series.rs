@@ -6,6 +6,7 @@
 //! points at random (`np.random`), and the interval arithmetic of implicit
 //! plots, which does the same.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use super::array::{self, Data, NdArray};
@@ -690,7 +691,7 @@ fn init_line(s: &V, kw: &Kwargs) {
         exclude = call(extract, args![exclude], vec![("n", int(100))]);
     }
     let mut exclude: Vec<f64> = several(&exclude).iter().map(to_float).collect();
-    exclude.sort_by(|a, b| {
+    exclude.in_order_by(|a, b| {
         a.partial_cmp(b)
             .unwrap_or_else(|| not_ported("excluding a nan"))
     });
@@ -1400,7 +1401,7 @@ fn sorted_by_name(symbols: Vec<V>) -> V {
         .into_iter()
         .map(|x| (x.attr("name").str(), x))
         .collect();
-    named.sort_by(|a, b| a.0.cmp(&b.0));
+    named.in_order_by(|a, b| a.0.cmp(&b.0));
     if named.windows(2).any(|w| w[0].0 == w[1].0) {
         not_ported("the order of a set: two symbols of the same name");
     }

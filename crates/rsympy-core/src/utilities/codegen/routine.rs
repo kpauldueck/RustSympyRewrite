@@ -1,5 +1,6 @@
 //! `DataType`, `Variable` and its subclasses, `Result` and `Routine`.
 
+use rsympy_num::InOrder;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -55,13 +56,13 @@ fn has_hash(name: &str) -> bool {
     digits.is_some_and(|d| d.len() >= 17 && d.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// `list.sort(key=lambda x: str(x.name))`.
+/// `list.in_order(key=lambda x: str(x.name))`.
 pub(crate) fn sort_by_name(v: &mut [Obj]) {
     let name = |o: &Obj| match o {
         Obj::Inst(i) => text_of(&i.attr("_name")),
         _ => unreachable!("an argument"),
     };
-    v.sort_by(|a, b| {
+    v.in_order_by(|a, b| {
         let (a, b) = (name(a), name(b));
         if a != b && has_hash(&a) && has_hash(&b) {
             not_ported("arguments in the order of Python's hashes");

@@ -2,6 +2,7 @@
 //! `sympy.core.logic`, `intfunc` and `evalf`, and other small functions of
 //! `sympy.core` by name.
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::assume;
@@ -491,11 +492,11 @@ fn disambiguate(new: &Expr) -> Expr {
     // ordered(free_symbols, keys=sorted(assumptions0.items()))
     let key = |x: &Expr| -> Vec<(&'static str, bool)> {
         let mut v: Vec<_> = known(x).iter().map(|(f, b)| (f.name(), *b)).collect();
-        v.sort();
+        v.in_order();
         v
     };
     crate::compare::sorted_default(&mut free);
-    free.sort_by_key(key);
+    free.in_order_by_key(key);
     let mut mapping: Vec<(String, Vec<Expr>)> = Vec::new();
     for x in free {
         let name = x.to_string().trim_start_matches('_').to_string();
