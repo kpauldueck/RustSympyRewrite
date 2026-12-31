@@ -580,6 +580,19 @@ fn poly_method(p: &Poly, name: &str, mut args: Args) -> Result<Obj, Args> {
         "nroots" => {
             let [n, steps, cleanup] = args.bind(["n", "maxsteps", "cleanup"], 0);
             let number = |o: Option<Obj>, d: i64| o.map_or(d, |o| small(&o));
+            // (`nroots(f, x)` gives x as the digits: `mp.dps = n` fails, after
+            // the checks for several generators and a constant)
+            let symbolic = matches!(&n, Some(Obj::Expr(d)) if !d.is_number());
+            if symbolic && !p.is_univariate() {
+                // (raises MultivariatePolynomialError first)
+                return Ok(Obj::list(exprs(p.nroots(15, 50, true))));
+            }
+            if symbolic {
+                if p.degree(0).is_none_or(|d| d <= 0) {
+                    return Ok(Obj::list(vec![]));
+                }
+                raise(ErrorKind::TypeError, "Cannot convert symbols to int");
+            }
             Obj::list(exprs(p.nroots(
                 number(n, 15),
                 number(steps, 50),

@@ -267,10 +267,8 @@ fn integer_log(n: &Expr, b: &Expr) -> (Int, bool) {
     let as_int = |e: &Expr| -> Int {
         match e.as_int() {
             Some(i) => i.clone(),
-            None if e.is_a(Tag::Number) || e.is_Symbol() => {
-                raise(ErrorKind::ValueError, format!("{e} is not an integer"))
-            }
-            None => not_ported(format!("as_int of a {}", e.class_name())),
+            // (operator.index fails for every Basic but an Integer)
+            None => raise(ErrorKind::ValueError, format!("{e} is not an integer")),
         }
     };
     integer_log_int(&as_int(n), &as_int(b))
