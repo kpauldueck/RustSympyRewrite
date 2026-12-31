@@ -97,6 +97,7 @@ pub(crate) fn forget() {
     let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
+    crate::integrals::meijerint::forget();
     rsympy_poly::factor_memo::clear();
 }
 
@@ -169,6 +170,11 @@ pub(crate) enum Call {
     Complex,
     /// The rules of `_futrig` on an expression.
     Futrig,
+    /// `TR8` at one node.
+    Tr8,
+    /// The function `do` in `TR9` and in `TR10i`.
+    Tr9Do,
+    Tr10iDo,
 }
 
 impl Call {
@@ -186,6 +192,9 @@ impl Call {
             Call::Content(flags) => 8 << 16 | u32::from(flags),
             Call::Primitive(flags) => 9 << 16 | u32::from(flags),
             Call::Futrig => 10 << 16,
+            Call::Tr8 => 11 << 16,
+            Call::Tr9Do => 12 << 16,
+            Call::Tr10iDo => 13 << 16,
         };
         what << 5 | flags()
     }
