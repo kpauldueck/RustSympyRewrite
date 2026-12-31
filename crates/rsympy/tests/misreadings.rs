@@ -367,7 +367,7 @@ fn factors_and_digits() {
     // `exp(log(x, 3))` is x for SymPy
     assert_eq!(answer(r"e^{\log_3 x}", &["x"]), "x**(1/log(3))");
     // without a variable x it stays a sign
-    assert_eq!(answer("3 x 10^4", &["t"]), "30000");
+    assert_eq!(answer("3 x 10^4", &["t"]), "3*10**4");
 }
 
 #[test]
@@ -389,7 +389,7 @@ fn refuses_two_meanings() {
         assert!(read.only(["x"]).parse(text).is_err(), "{text}");
     }
     assert_eq!(unclear(r"\sin 2(x + 1)"), "sin(2*(x + 1))");
-    assert_eq!(unclear(r"4\frac{8}{3}"), "32/3");
+    assert_eq!(unclear(r"4\frac{8}{3}"), "4*(8/3)");
     assert_eq!(unclear("1/2 + x"), "x + 1/2");
 }
 

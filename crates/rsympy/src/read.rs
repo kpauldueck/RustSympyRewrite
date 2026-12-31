@@ -238,8 +238,8 @@ impl Parser {
     /// ```
     /// # use rsympy::Parser;
     /// let reader = Parser::new().only(["x"]);
-    /// assert_eq!(reader.parse_latex(r"\log x")?.to_string(), "log(x)");
-    /// assert_eq!(reader.log_base(10).parse_latex(r"\log x")?.to_string(), "log(x)/log(10)");
+    /// assert_eq!(reader.parse_latex(r"\log x")?.to_string(), "log(x, E)");
+    /// assert_eq!(reader.log_base(10).parse_latex(r"\log x")?.to_string(), "log(x, 10)");
     /// # Ok::<(), rsympy::Error>(())
     /// ```
     pub fn log_base(mut self, base: u32) -> Parser {

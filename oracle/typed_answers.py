@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import random
+import signal
 import subprocess
 import sys
 
@@ -291,7 +292,16 @@ def number(text, env):
     return mp.mpmathify(sympy.lambdify(XY, eval(text, NAMES), "mpmath")(env["x"], env["y"]))
 
 
+class TooLong(Exception):
+    pass
+
+
+def late(*_):
+    raise TooLong
+
+
 def reading(seed, count, depth):
+    signal.signal(signal.SIGALRM, late)
     counts, made = collections.Counter(), []
     for i in range(seed, seed + count):
         g = G(i)
@@ -307,12 +317,16 @@ def reading(seed, count, depth):
                 continue
             same = []
             for env in (P[0], M[0]):
+                # (the tangent of a tower of powers takes mpmath for ever)
+                signal.alarm(2)
                 try:
                     want, have = val(t, env, kind.startswith("latex")), number(got["e"], env)
                     if mp.isfinite(want) and mp.isfinite(have):
                         same.append(abs(want - have) <= 1e-12 * (1 + abs(want)))
-                except (ArithmeticError, ValueError, TypeError, NameError, KeyError):
+                except (ArithmeticError, ValueError, TypeError, NameError, KeyError, TooLong):
                     pass
+                finally:
+                    signal.alarm(0)
             # (`x(3)` with a function `x` has no value either)
             result = "wrong" if False in same or "Function(" in got["e"] else "right" if same else "no value"
             counts[kind, result] += 1
