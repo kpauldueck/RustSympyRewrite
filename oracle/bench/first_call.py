@@ -88,6 +88,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--update", action="store_true")
     args = ap.parse_args()
+    # (another optimization is another program, and says nothing about this one)
+    changed = [v for v in os.environ if v.startswith("CARGO_PROFILE_RELEASE_") or v == "RUSTFLAGS"]
+    if changed:
+        sys.exit(f"{', '.join(changed)} changes the release build, which the baseline is not from:\n"
+                 "unset it, build again (cargo build --release -p rsympy --example ask), then compare")
     if not ASK.exists():
         sys.exit("build first: cargo build --release -p rsympy --example ask")
     now = {"pages": {str(q): pages(q) for q in PROBLEMS}}

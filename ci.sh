@@ -136,12 +136,23 @@ direct() {
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py "$@" \
         || fail "the source of SymPy's own tests: fewer pass than before"
-    [[ $# -gt 0 ]] || first
+    if [[ $# -eq 0 && -n "$(other_release)" ]]; then
+        echo "not compared: the first problem of a process ($(other_release)changes the release build)"
+    elif [[ $# -eq 0 ]]; then
+        first
+    fi
+}
+
+# What makes the release build another one than the project's.
+other_release() {
+    env | grep -oE '^(CARGO_PROFILE_RELEASE_[A-Z_]*|RUSTFLAGS)=' | tr '=\n' '  ' || true
 }
 
 # A table that is built at its first use slows down every start of a program.
 first() {
     step "the first problem of a process"
+    [[ -z "$(other_release)" ]] \
+        || fail "$(other_release)changes the release build, which the baseline is not from: unset it"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     "$(python_env)" oracle/bench/first_call.py "$@" \
         || fail "the first problem of a process costs more than before"
