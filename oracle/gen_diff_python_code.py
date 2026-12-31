@@ -7,7 +7,7 @@ or the class of the exception that ends it. `crates/rsympy/tests/python_code.rs`
 runs each through both ways the interpreter has to run code (the evaluator, and
 the trees of `parsing/pyrun/code.rs`): they must agree with each other and with
 CPython. The random ones have no names of SymPy's; those of `bench/scripts.py`
-come after them.
+and of `odd_arguments.py` come after them.
 """
 
 import contextlib
@@ -371,6 +371,9 @@ def main():
     for text in SCRIPTS.values():
         text = "from sympy import *\n" + text
         cases.append([text, *printed(text)])
+    import odd_arguments
+
+    cases += [[text, *printed(text)] for text in odd_arguments.scripts()]
     OUT.write_text(json.dumps(cases, indent=0) + "\n")
     ended = sum(c[2] is None for c in cases)
     print(f"wrote {OUT}: {len(cases)} scripts, {ended} without an error")

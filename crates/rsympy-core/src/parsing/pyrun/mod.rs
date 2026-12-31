@@ -1401,6 +1401,19 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
             .any(|a| a.borrow().get("annotation").node().is_some())
             || node.kind != Kind::Lambda && node.get("returns").node().is_some(),
     };
+    let all = || {
+        (params.names.iter().chain(&params.keyword))
+            .chain(params.vararg.iter().chain(&params.kwarg))
+    };
+    if let Some((_, name)) = all()
+        .enumerate()
+        .find(|(i, p)| all().take(*i).any(|q| q == *p))
+    {
+        raise(
+            ErrorKind::SyntaxError,
+            format!("duplicate argument '{name}' in function definition"),
+        );
+    }
     let parameters = ["posonlyargs", "args"].map(|f| args.children(f)).concat();
     let parameters = parameters.iter().chain(args.get("vararg").node());
     let keyword = args.children("kwonlyargs");
