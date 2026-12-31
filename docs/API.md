@@ -70,8 +70,8 @@ that cannot be caught. So everything whose size a text can choose asks first
 
 That is a limit for each block and not for their sum. In a release build the
 worst text of an audit filled 2 GB within half a second and more than 11 GB
-within 5 seconds. Two things help, and a server that calculates for strangers
-should have both:
+within 5 seconds. Limits for the sum help, and a server that calculates for strangers
+should have one of the first two and the last:
 
 - `set_total_memory_limit(Some(bytes), used)` ends a call with a `MemoryError`
   when the whole program uses more. `used` is a function that counts, because
@@ -89,8 +89,39 @@ should have both:
   It is looked at together with the clock. With 1 GB, no text of the audit got
   above 1.4 GB. Give `cap` itself no limit: it would end the program.
   Counting costs nothing that one can measure in one thread, but the threads
-  share the counter: the server below answers 13% fewer requests with it, and
-  25% fewer while hostile texts fill the memory.
+  share the counter, and that is slow when several calculate.
+- `set_call_memory_limit(Some(bytes), count)` ends a call when it holds more
+  itself, whatever the others use. **For a server this is the better one**: each
+  thread counts for itself, which costs nothing, and a greedy text cannot take
+  the room of an honest one. All together use at most the limit times the
+  number of threads. No step of a homework session needed more than 21 MB. The
+  crate `alloc-metrics` (MIT or Apache) counts:
+
+  ```toml
+  alloc-metrics = { version = "0.1", default-features = false, features = ["thread"] }
+  ```
+
+  ```rust
+  use alloc_metrics::{MetricAlloc, thread_metrics};
+
+  #[global_allocator]
+  static MEMORY: MetricAlloc<std::alloc::System> = MetricAlloc::new(std::alloc::System);
+
+  // in each thread that calls rsympy
+  rsympy::set_call_memory_limit(Some(200 << 20), || thread_metrics().allocated_bytes);
+  ```
+
+  Leave out its other feature, `global`: that is a lock for all threads.
+
+  | The server below, requests per second | Honest texts | 2% hostile |
+  |---|---|---|
+  | No limit | 2,330 | 1,400 to 1,480 |
+  | `set_call_memory_limit`, `alloc-metrics` | 2,280 to 2,480 | 1,260 to 1,330 |
+  | `set_total_memory_limit`, `cap` | 1,700 to 1,790 | 810 to 980 |
+
+  What the system says the process has (`/proc/self/statm`) is no use as a
+  count: it contains what the allocator keeps after a hostile text, and then
+  three of four honest answers were refused.
 - A process of its own with a limit of the operating system (`ulimit -v`, a
   container), for what nobody thought of.
 
@@ -272,6 +303,12 @@ of dummies.
 - After hostile texts the process can hold 1 GB although only 10 MB are in use:
   Linux's allocator keeps what was freed. It stayed there from 120,000 to
   200,000 requests of the server below. Without hostile texts it held 14 MB.
+  **Start the server with `MALLOC_TRIM_THRESHOLD_=1000000`** in its environment
+  (with the underscore at the end): after 12,000 requests, 2% of them hostile,
+  it held 150 MB instead of 300, and answered as many. Without it, the
+  allocator keeps up to 64 MB at the end of each of its regions once a large
+  block was freed. An application that allows itself one line of `unsafe` can
+  also call `libc::malloc_trim(0)` once in a while: with both it was 45 MB.
 - `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
   2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
 

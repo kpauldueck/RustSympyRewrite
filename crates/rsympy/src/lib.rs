@@ -149,5 +149,6 @@ pub use solve::{
 pub use value::{Value, attribute, call, call_method, call_with, operate};
 pub use warm::warm_up;
 pub use worker::{
-    run, run_within, set_memory_limit, set_time_limit, set_total_memory_limit, time_limit,
+    run, run_within, set_call_memory_limit, set_memory_limit, set_time_limit,
+    set_total_memory_limit, time_limit,
 };

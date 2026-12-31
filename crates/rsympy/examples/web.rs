@@ -6,7 +6,11 @@
 //! curl localhost:8080/mark -d 'text=x^2 - 1' -d 'key=(x+1)*(x-1)' -d form=factored
 //! ```
 //!
-//! The only other crate is `cap`, which counts the memory in use.
+//! The only other crate is `cap`, which counts the memory in use, for all
+//! threads together. An application should rather take `alloc-metrics` and
+//! `set_call_memory_limit`, which made this server a third faster
+//! (docs/API.md). It is not used here because it needs a macro crate, and those
+//! do not work with the settings in `.cargo/config.toml`.
 //!
 //! `/read`, `/mark`, `/steps`, `/question` and `/figures` take what a form
 //! sends and answer in JSON. `oracle/web_load.py` puts it under load.
