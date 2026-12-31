@@ -12103,24 +12103,24 @@
 "int 0 as int_0\nint 2 as int_2\nint 1 as int_1\nMatrix.diag(ones(int_0, int_2), int_1, int_2)"
 ],
 "sympy.matrices.common.MatrixSpecial.eye": [
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.eye(int_2, None)",
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.eye(int_2, int_2)"
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.eye(int_2, None)",
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.eye(int_2, int_2)"
 ],
 "sympy.matrices.common.MatrixSpecial.jordan_block": [
 "int 4 as int_4\nMatrix.jordan_block(int_4, Symbol('x'))",
 "int 4 as int_4\nMatrix.jordan_block(int_4, Symbol('x'), band='lower')"
 ],
 "sympy.matrices.common.MatrixSpecial.ones": [
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.ones(int_2, None)",
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.ones(int_2, int_2)"
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.ones(int_2, None)",
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.ones(int_2, int_2)"
 ],
 "sympy.matrices.common.MatrixSpecial.wilkinson": [
 "int 3 as int_3\nint 0 as int_0\nMatrix.wilkinson(int_3)[int_0]",
 "int 3 as int_3\nint 1 as int_1\nMatrix.wilkinson(int_3)[int_1]"
 ],
 "sympy.matrices.common.MatrixSpecial.zeros": [
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.zeros(int_2, None)",
-"class sympy.matrices.tests.test_commonmatrix.SpecialOnlyMatrix as SpecialOnlyMatrix\nint 2 as int_2\nSpecialOnlyMatrix.zeros(int_2, int_2)"
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.zeros(int_2, None)",
+"class sympy.matrices.common._MinimalMatrix as _MinimalMatrix\nclass sympy.matrices.common.MatrixSpecial as MatrixSpecial\nint 2 as int_2\ndo class SpecialOnlyMatrix(_MinimalMatrix, MatrixSpecial): pass\nSpecialOnlyMatrix.zeros(int_2, int_2)"
 ],
 "sympy.matrices.common.a2idx": [
 "function sympy.matrices.common.a2idx as a2idx\nint 2 as int_2\na2idx(int_2)",
@@ -14210,6 +14210,17 @@
 "function sympy.matrices.normalforms.smith_normal_form as smith_normal_form\nsmith_normal_form(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.matrices.repmatrix.MutableRepMatrix": [
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nM([1, 2]) + Matrix([1, 2])",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\ntype(M([1]) + SparseMatrix([1])).__name__",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\ntype(SparseMatrix([1]) + M([1])).__name__",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\ntype(M([[1, 2], [3, 4]])*Matrix([1, 2])).__name__",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nsrepr(M([[1, 2], [3, 4]]).inv())",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nisinstance(M([1]), Matrix)",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nisinstance(Matrix([1]), M)",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nsympify(M([1]))",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nM([[4, 2], [2, 3]]).cholesky()",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nM([x]).as_immutable()",
+"class sympy.matrices.repmatrix.MutableRepMatrix as M\nM([[1, 2], [3, 4]]).det()",
 "class sympy.matrices.repmatrix.MutableRepMatrix as MutableRepMatrix\nMutableRepMatrix()",
 "class sympy.matrices.repmatrix.MutableRepMatrix as MutableRepMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nMutableRepMatrix([int_1, int_2, int_3])"
 ],

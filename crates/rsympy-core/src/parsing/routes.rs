@@ -406,6 +406,22 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             (name, o) => type_name(o) == name,
         };
     }
+    if e.target == "collections.abc.Iterable" {
+        return match o {
+            Obj::Str(_)
+            | Obj::List(_)
+            | Obj::Tuple(_)
+            | Obj::Dict(_)
+            | Obj::Set(_)
+            | Obj::FrozenSet(_)
+            | Obj::PyRange(..) => true,
+            Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) | Obj::Bool(_) | Obj::None => false,
+            // (they have no __iter__)
+            Obj::Matrix(_) => false,
+            o => super::members::hasattr(o, "__iter__")
+                .unwrap_or_else(|| not_ported("isinstance with collections.abc.Iterable")),
+        };
+    }
     match o {
         Obj::Expr(x) if e.target == "sympy.core.relational._Inequality" => {
             super::routes_misc::is_inequality(x)
@@ -1893,7 +1909,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
                     | Obj::Kind(_)
-            ) || matches!(&o, Obj::Entry(e) if basic_class(e).is_some()
+            ) || matches!(&o, Obj::Entry(e) if e.kind == NsKind::Type
+                || super::protocol::is_not_implemented(&o)
                 || e.target.starts_with("math.")
                 || e.target.starts_with("cmath."));
             // `super().__repr__() + ', ' + self.rewrites.__repr__()`
@@ -1962,7 +1979,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)
-            | Obj::FrozenSet(_)) => {
+            | Obj::FrozenSet(_)
+            | Obj::PyRange(..)
+            | Obj::Bytes(_)
+            | Obj::Complex(..)) => {
                 super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
             }
             Obj::Py(p) if p.class() == super::frontends::lark::TREE => {
@@ -1980,10 +2000,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Dmp(_) => super::dispatch::object("sympy.polys.polyclasses.DMP_Python", true),
             Obj::Ring(_) => super::dispatch::object("sympy.polys.rings.PolyRing", true),
             Obj::Field(_) => super::dispatch::object("sympy.polys.fields.FracField", true),
-            Obj::Entry(e) if e.kind == NsKind::Type && !e.target.contains("sympy.") => {
+            Obj::Entry(e)
+                if e.kind == NsKind::Type
+                    && (!e.target.contains("sympy.")
+                        || super::matobj::matrix_class(e.target).is_some()) =>
+            {
                 super::dispatch::object("builtins.type", true)
             }
             o if type_name(&o) == "function" => super::dispatch::object("builtins.function", true),
+            o if super::protocol::is_not_implemented(&o) => {
+                super::dispatch::object("builtins.NotImplementedType", true)
+            }
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
