@@ -1276,7 +1276,6 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 /// The methods of `IPolys` that only call a function of `galoistools` and the
 /// like: SymPy's own source of them.
 fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
     let source = name.starts_with("gf_")
         || name.starts_with("dmp_gf_")
         || name.starts_with("dup_gf_")
@@ -1289,14 +1288,16 @@ fn ipolys(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
                 | "dup_outer_refine_real_root"
                 | "dup_step_refine_real_root"
         );
-    match class {
-        Some(class) if source => {
-            let f = super::dispatch::attribute(&class, name);
-            let pos = [o.clone()].into_iter().chain(args.pos).collect();
-            Ok(super::dispatch::call(&f, pos, args.kw))
-        }
-        _ => Err(args),
+    if !source {
+        return Err(args);
     }
+    let class = super::pyrun::library::python_object("sympy.polys.compatibility.IPolys");
+    let Some(class) = class else {
+        return Err(args);
+    };
+    let f = super::dispatch::attribute(&class, name);
+    let pos = [o.clone()].into_iter().chain(args.pos).collect();
+    Ok(super::dispatch::call(&f, pos, args.kw))
 }
 
 /// `d[k]` for a `_pure_key_dict`; `None` for its `KeyError`.

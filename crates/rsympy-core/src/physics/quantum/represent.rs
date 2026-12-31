@@ -63,7 +63,9 @@ fn count(options: &Options, name: &str) -> i64 {
 pub(crate) fn represent(o: &Obj, options: &Options) -> Obj {
     let format = super::format_of(options);
     if format != "sympy" {
-        not_ported(format!("the format {format}"));
+        let a = args(vec![o.clone()], options);
+        return super::packages("represent", "represent", &a)
+            .unwrap_or_else(|| not_ported(format!("the format {format}")));
     }
     let mut options = options.clone();
     let Obj::Expr(e) = o else {

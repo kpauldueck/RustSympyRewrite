@@ -4,7 +4,8 @@
 use std::any::Any;
 use std::collections::BTreeSet;
 use std::rc::Rc;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
@@ -36,11 +37,25 @@ fn row(path: &str) -> Option<Row> {
 /// it and its mark.
 type Names = NameMap<&'static str, (Row, &'static str)>;
 
-fn names(class: Row) -> &'static Names {
-    static NAMES: LazyLock<Vec<OnceLock<Names>>> =
-        LazyLock::new(|| MEMBERS.iter().map(|_| OnceLock::new()).collect());
+struct Known {
+    names: OnceLock<Names>,
+    /// How often a name was looked for in the text.
+    looks: AtomicU32,
+}
+
+fn known(class: Row) -> &'static Known {
+    static KNOWN: [Known; MEMBERS.len()] = [const {
+        Known {
+            names: OnceLock::new(),
+            looks: AtomicU32::new(0),
+        }
+    }; MEMBERS.len()];
     let place = std::ptr::from_ref(class).addr() - MEMBERS.as_ptr().addr();
-    NAMES[place / size_of_val(class)].get_or_init(|| {
+    &KNOWN[place / size_of_val(class)]
+}
+
+fn names(class: Row) -> &'static Names {
+    known(class).names.get_or_init(|| {
         let mut all = Names::default();
         for r in mro(class) {
             for n in r.3.split(' ') {
@@ -49,6 +64,30 @@ fn names(class: Row) -> &'static Names {
             }
         }
         all
+    })
+}
+
+/// `names(class).get(name)`. The map costs a process more than its first
+/// looks at the text.
+fn find_name(class: Row, name: &str) -> Option<(Row, &'static str)> {
+    const LOOKS: u32 = 12;
+    let known = known(class);
+    let plain = !name.is_empty() && name.bytes().all(|b| b == b'_' || b.is_ascii_alphanumeric());
+    if !plain || known.names.get().is_some() || known.looks.fetch_add(1, Ordering::Relaxed) >= LOOKS
+    {
+        return names(class).get(name).copied();
+    }
+    find_in_text(class, name)
+}
+
+fn find_in_text(class: Row, name: &str) -> Option<(Row, &'static str)> {
+    mro(class).find_map(|r| {
+        r.3.match_indices(name).find_map(|(at, _)| {
+            let rest = &r.3[at + name.len()..];
+            let mark = &rest[..rest.find(' ').unwrap_or(rest.len())];
+            let whole = at == 0 || r.3.as_bytes()[at - 1] == b' ';
+            (whole && mark.trim_end_matches(MARKS).is_empty()).then_some((r, mark))
+        })
     })
 }
 
@@ -76,7 +115,7 @@ enum Found {
 
 /// `name` in the `__dict__` of the class or of one that it inherits from.
 fn lookup(class: Row, name: &str) -> Option<Found> {
-    names(class).get(name).map(|(_, mark)| match *mark {
+    find_name(class, name).map(|(_, mark)| match mark {
         "*" => Found::Code,
         "+" => Found::Slot,
         "=" => Found::Data,
@@ -140,14 +179,14 @@ pub(super) fn mro_length(path: &str) -> Option<usize> {
 
 /// The class in the MRO of `path` that defines `name`.
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
-    names(row(path)?).get(name).map(|(r, _)| r.0)
+    find_name(row(path)?, name).map(|(r, _)| r.0)
 }
 
 /// Whether `name` is a function in the class of this path, or in the first of
 /// its MRO that has the name.
 pub(super) fn is_function(path: &str, name: &str) -> bool {
-    let found = row(path).and_then(|r| names(r).get(name));
-    found.is_some_and(|(_, mark)| matches!(*mark, "" | "("))
+    let found = row(path).and_then(|r| find_name(r, name));
+    found.is_some_and(|(_, mark)| matches!(mark, "" | "("))
 }
 
 /// Whether `name` is a property of the class of this path.
@@ -157,7 +196,7 @@ pub(super) fn is_property(path: &str, name: &str) -> bool {
 
 /// A method that `oracle/gen_tables_sources.py` copies, as a function, and
 /// whether it is a property.
-pub(super) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
+pub(crate) fn embedded(o: &Obj, name: &str) -> Option<(Obj, bool)> {
     if !super::pyrun::library::is_method_name(name) || matches!(o, Obj::Entry(_) | Obj::Run(_)) {
         return None;
     }
@@ -886,4 +925,29 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
         _ => (),
     }
     Some(names.into_iter().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A name is found in the text as it is in the map.
+    #[test]
+    fn names_in_the_text() {
+        let same = |a: Option<(Row, &str)>, b: Option<(Row, &str)>| match (a, b) {
+            (Some((r, m)), Some((s, n))) => std::ptr::eq(r, s) && m == n,
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        for class in MEMBERS.iter().step_by(7) {
+            let all = names(class);
+            let shorter = all.keys().map(|n| n.get(1..).unwrap_or(""));
+            for name in all.keys().copied().chain(shorter).step_by(3) {
+                assert!(
+                    same(find_in_text(class, name), all.get(name).copied()),
+                    "{} {name}",
+                    class.0
+                );
+            }
+        }
+    }
 }

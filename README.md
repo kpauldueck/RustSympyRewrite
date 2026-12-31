@@ -43,4 +43,4 @@ A failing case is either fixed or listed in `oracle/divergences.json` with a cat
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. The notices of the programs whose code it follows (SymPy, mpmath, CPython and others) are in [licenses](licenses/README.md).

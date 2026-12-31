@@ -53,7 +53,18 @@ pub fn replace_cls(expr: &Expr, cls: C, value: &dyn Fn(&[Expr]) -> Expr) -> Expr
 
 /// `x.is_Mul and -(-x) != x`: an unevaluated sign.
 fn hollow_sign(x: &Expr) -> bool {
-    x.is_Mul() && ops::neg(&ops::neg(x)) != *x
+    if !x.is_Mul() {
+        return false;
+    }
+    if let [c, y, more @ ..] = x.args()
+        && !y.is_Number()
+        && (!c.is_Number()
+            || c.is_Rational() && *c != s::one() && (*c != s::negative_one() || !more.is_empty()))
+    {
+        // (a coefficient changes its sign twice)
+        return false;
+    }
+    ops::neg(&ops::neg(x)) != *x
 }
 
 /// `signsimp(expr, evaluate)`: makes all Add subexpressions canonical with

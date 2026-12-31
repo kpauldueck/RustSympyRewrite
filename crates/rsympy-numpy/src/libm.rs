@@ -4,13 +4,13 @@
 //! give what Python and numpy get. `f64::atanh` does not: it differs in the last
 //! digit for more than a quarter of the numbers. `asinh` and `acosh` depend on
 //! the Rust version (1.97 calls the library, older ones had formulas). These are
-//! glibc's algorithms (`sysdeps/ieee754/dbl-64/{s_asinh,e_acosh,e_atanh}.c`,
-//! the first two from Sun's fdlibm), the same as the library's for 100000
-//! numbers each.
+//! the formulas of Sun's fdlibm (`s_asinh.c`, `e_acosh.c`, `e_atanh.c`; freely
+//! usable, see LICENSE-NUMPY), from which the C libraries have theirs: the same
+//! values as the library's for 100000 numbers each.
 
 use std::f64::consts::LN_2;
 
-/// The sign, exponent and first 20 bits, by which glibc tells sizes apart.
+/// The sign, exponent and first 20 bits, by which fdlibm tells sizes apart.
 fn high_word(x: f64) -> u64 {
     x.to_bits() >> 32
 }
@@ -18,7 +18,7 @@ fn high_word(x: f64) -> u64 {
 /// 2**28
 const LARGE: f64 = 268_435_456.0;
 
-pub(super) fn asinh(x: f64) -> f64 {
+pub fn asinh(x: f64) -> f64 {
     let a = x.abs();
     let word = high_word(a);
     if !x.is_finite() || word < high_word(1.0 / LARGE) {
@@ -35,7 +35,7 @@ pub(super) fn asinh(x: f64) -> f64 {
     w.copysign(x)
 }
 
-pub(super) fn acosh(x: f64) -> f64 {
+pub fn acosh(x: f64) -> f64 {
     if x.is_nan() || x < 1.0 {
         f64::NAN
     } else if x == f64::INFINITY {
@@ -52,7 +52,7 @@ pub(super) fn acosh(x: f64) -> f64 {
     }
 }
 
-pub(super) fn atanh(x: f64) -> f64 {
+pub fn atanh(x: f64) -> f64 {
     let a = x.abs();
     let t = if a < 1.0 / LARGE {
         return x;

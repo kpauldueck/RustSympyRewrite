@@ -286,7 +286,10 @@ fn implemented_function(mut args: Args) -> Obj {
 fn module_present(modname: &str, modlist: &[Obj]) -> bool {
     modlist.iter().any(|m| match m {
         Obj::Str(m) => &**m == modname,
-        m => namespace::module(m) == Some(modname),
+        m => {
+            namespace::module(m) == Some(modname)
+                || super::objects::module_name(m).is_some_and(|m| &*m == modname)
+        }
     })
 }
 
@@ -375,9 +378,16 @@ fn lambdify(mut args: Args) -> Obj {
     );
     let (args, expr) = (args.expect("required"), expr.expect("required"));
     let modules = match modules {
-        // (neither SciPy nor NumPy is there)
         None | Some(Obj::None) => {
-            let names = ["math", "mpmath", "sympy"];
+            let names: &[&str] = if super::scipy::on() {
+                // Use either numpy (more functions) or scipy
+                &["numpy", "scipy"]
+            } else if super::numpy::on() {
+                &["numpy"]
+            } else {
+                // (neither SciPy nor NumPy is there)
+                &["math", "mpmath", "sympy"]
+            };
             Obj::list(names.iter().map(|n| Obj::str(n)).collect())
         }
         Some(m) => m,
@@ -540,7 +550,11 @@ fn lambdify(mut args: Args) -> Obj {
 
 /// `from module import name`.
 fn module_member(module: &str, name: &str) -> Obj {
-    let found = if is_module(module) {
+    let found = if super::numpy::is_module(module) {
+        super::numpy::member(module, name)
+    } else if module == "functools" {
+        Some(super::import_from(module, name))
+    } else if is_module(module) {
         namespace::module_attribute(module, name)
     } else {
         let target = format!("{module}.{name}");

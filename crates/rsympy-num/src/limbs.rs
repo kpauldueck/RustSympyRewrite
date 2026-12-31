@@ -196,7 +196,7 @@ impl<const R: usize> Words<R> {
 }
 
 /// The number with these words, of which the last is not zero.
-fn from_words<const R: usize>(words: &[u64]) -> Int {
+pub(crate) fn from_words<const R: usize>(words: &[u64]) -> Int {
     match words {
         [w] => return Int::from(*w),
         [low, high] => {
@@ -475,6 +475,117 @@ impl Int {
     /// The words of the magnitude, the lowest first; none for an `i64`.
     fn words(&self) -> &[Word] {
         self.as_big().map_or(&[], |b: &IBig| b.as_sign_words().1)
+    }
+}
+
+/// The words of `|n|`, the lowest first.
+pub(crate) fn put_words(n: &Int, out: &mut Vec<u64>) {
+    out.clear();
+    if let Some(v) = n.as_i64() {
+        if v != 0 {
+            out.push(v.unsigned_abs());
+        }
+        return;
+    }
+    let per = (64 / Word::BITS) as usize;
+    let word = |w: &[Word]| {
+        let bits = |(i, w): (usize, &Word)| (u128::from(*w) as u64) << (i * Word::BITS as usize);
+        w.iter().enumerate().map(bits).fold(0, |a, b| a | b)
+    };
+    out.extend(n.words().chunks(per).map(word));
+}
+
+/// The sum of `(a*b) >> shift`, or `(-a*b) >> shift` with `true`: each product
+/// is rounded down on its own, as Python does.
+///
+/// Memory is needed for the whole sum once, not for each product, and most of
+/// the words that the shift drops are never worked out.
+pub fn sum_mul_shr<'a>(pairs: impl Iterator<Item = (&'a Int, &'a Int, bool)>, shift: u64) -> Int {
+    let (whole, bits) = ((shift / 64) as usize, shift % 64);
+    let (mut x, mut y, mut product) = (vec![], vec![], vec![]);
+    // (two's complement)
+    let mut sum = vec![0u64; 2];
+    for (a, b, negate) in pairs {
+        if a.is_zero() || b.is_zero() {
+            continue;
+        }
+        let negative = a.is_negative() != b.is_negative();
+        let negative = negative != negate;
+        put_words(a, &mut x);
+        put_words(b, &mut y);
+        // Without the columns below `from` the product is too small by less
+        // than `x.len()` in the word `from + 1`.
+        let mut from = whole.saturating_sub(2);
+        loop {
+            product_from(&x, &y, from, &mut product);
+            let sure = from == 0 || {
+                let guard = product.get(from + 1).copied().unwrap_or(0);
+                guard != 0 && guard < u64::MAX - x.len() as u64
+            };
+            if sure {
+                break;
+            }
+            from = 0;
+        }
+        let lost = product[..whole.min(product.len())].iter().any(|w| *w != 0)
+            || product
+                .get(whole)
+                .is_some_and(|w| w & ((1 << bits) - 1) != 0);
+        let kept = product.get(whole..).unwrap_or(&[]);
+        if sum.len() < kept.len() + 2 {
+            let sign = if sum[sum.len() - 1] >> 63 == 1 {
+                u64::MAX
+            } else {
+                0
+            };
+            sum.resize(kept.len() + 2, sign);
+        }
+        // (`-q` is `!q + 1`, and what was lost takes one more)
+        let flip = if negative { u64::MAX } else { 0 };
+        let mut carry = negative && !lost;
+        for (i, s) in sum.iter_mut().enumerate() {
+            let low = kept.get(i).copied().unwrap_or(0);
+            let high = kept.get(i + 1).copied().unwrap_or(0);
+            let word = (((u128::from(high) << 64 | u128::from(low)) >> bits) as u64) ^ flip;
+            let (v, c) = s.overflowing_add(word);
+            let (v, d) = v.overflowing_add(u64::from(carry));
+            (*s, carry) = (v, c || d);
+        }
+        // (one spare word is enough for 2**63 products of the same length)
+    }
+    let negative = sum[sum.len() - 1] >> 63 == 1;
+    if negative {
+        let mut carry = true;
+        for s in &mut sum {
+            (*s, carry) = (!*s).overflowing_add(u64::from(carry));
+        }
+    }
+    let len = sum.iter().rposition(|w| *w != 0).map_or(0, |i| i + 1);
+    let per = (64 / Word::BITS) as usize;
+    let words = (sum[..len].iter())
+        .flat_map(|w| (0..per).map(move |i| (w >> ((i * Word::BITS as usize) % 64)) as Word))
+        .collect::<Vec<Word>>();
+    let n = Int::from_ubig(UBig::from_words(&words));
+    if negative { -n } else { n }
+}
+
+/// The product of two magnitudes, of which the words below `from` are 0 and
+/// the partial products that belong there are left out.
+fn product_from(x: &[u64], y: &[u64], from: usize, out: &mut Vec<u64>) {
+    out.clear();
+    out.resize(x.len() + y.len(), 0);
+    for (i, a) in x.iter().enumerate() {
+        let start = from.saturating_sub(i);
+        if start >= y.len() {
+            continue;
+        }
+        let mut carry = 0;
+        for (o, b) in out[i + start..].iter_mut().zip(&y[start..]) {
+            let v = u128::from(*a) * u128::from(*b) + u128::from(*o) + carry;
+            *o = v as u64;
+            carry = v >> 64;
+        }
+        out[i + y.len()] = carry as u64;
     }
 }
 
@@ -831,6 +942,38 @@ mod tests {
                     assert_eq!(own, expected, "{a} / {b} to {prec} {cut:?}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn sums_of_shifted_products() {
+        let mut state = 11;
+        for i in 0..4_000u64 {
+            let (most, shift) = ([90, 700, 2500][i as usize % 3], (i * 37) % 1500);
+            let mut number = |k: u64| {
+                let n = random(&mut state, (i * 131 + k * 53) % most + 1);
+                // (also products that end in many zeros)
+                let n = if (i + k).is_multiple_of(7) {
+                    n << (shift / 2 + 3)
+                } else {
+                    n
+                };
+                if (i ^ k).is_multiple_of(3) { -n } else { n }
+            };
+            let numbers: Vec<_> = (0..i % 9).map(|k| (number(k), number(k + 20))).collect();
+            let sign = |k: usize| k % 2 == 1;
+            let expected = numbers
+                .iter()
+                .enumerate()
+                .fold(Int::ZERO, |s, (k, (a, b))| {
+                    let p = if sign(k) { -&(a * b) } else { a * b };
+                    s + &(&p >> shift)
+                });
+            let pairs = numbers
+                .iter()
+                .enumerate()
+                .map(|(k, (a, b))| (a, b, sign(k)));
+            assert_eq!(sum_mul_shr(pairs, shift), expected, "{numbers:?} {shift}");
         }
     }
 
