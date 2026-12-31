@@ -181,6 +181,11 @@ nobody writes expected values by hand.
   prints the new count with `--nocapture`), never raise it to hide a
   regression.
 
+- A unit test inside rsympy-core is a `pub(crate) fn` in a
+  `#[cfg(debug_assertions)] pub(crate) mod tests`, with a line in
+  `src/unit_tests.rs`. A `#[test]` there would make cargo build the whole crate
+  twice, so `tests/all.rs` refuses it. The other crates have usual tests.
+
 ## SymPy's own tests
 
 `./ci.sh suite` replays SymPy 1.14's own test files (`test_*.py`, all of

@@ -157,8 +157,11 @@ fn endless_code_sees_the_time_limit() {
                 Err(e) => Err(e.into()),
             }
         });
+        // (a fast computer lists as many items as are allowed before that)
+        let listed = code.starts_with("list(")
+            && matches!(&got, Err(rsympy::Error::NotPorted(why)) if why.contains("long generator"));
         assert!(
-            matches!(got, Err(rsympy::Error::TimeLimit)),
+            listed || matches!(got, Err(rsympy::Error::TimeLimit)),
             "{code}: {got:?}"
         );
         // (after 50 ms more the caller would give up on the thread)

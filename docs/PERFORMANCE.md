@@ -162,6 +162,21 @@ largest function is 0.2% of it.
   the linker's `--icf=all` (0.5 MB); `codegen-units = 1` (more than 8 GB for
   the compiler).
 
+## Time to build
+
+All but ten seconds of a build are rsympy-core. Of its 350 seconds in a release
+build on 4 CPUs, 100 are the front end on one of them, and 130 are ThinLTO: each
+part of the crate is optimized once more, knowing the others.
+
+- `lto = "off"` saves 100 seconds, for programs that are 10% slower. So tests
+  are built that way (`[profile.dev]`), and nothing that is measured.
+- Crates of their own for parts of the core would let the front end use more
+  CPUs, but 202 of the 212 modules depend on each other in a circle: an
+  expression can hold any object, and every class is known to the printers and
+  to the comparison.
+- What a test program costs is mostly the linking of the whole library: one
+  program per crate, not per file.
+
 ## Memory of polynomials
 
 `bench WORKLOAD once` runs the setup and one run and exits without cleaning up.
