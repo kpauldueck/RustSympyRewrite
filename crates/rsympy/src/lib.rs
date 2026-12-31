@@ -59,6 +59,11 @@ pub mod sets;
 pub mod stats;
 pub mod units;
 
+/// The examples of the guide run as tests.
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/MOVING.md")]
+mod moving {}
+
 mod calc;
 mod error;
 mod explain;

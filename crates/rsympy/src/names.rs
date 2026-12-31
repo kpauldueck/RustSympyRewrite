@@ -195,6 +195,8 @@ pub(crate) fn called(name: &str) -> &str {
 pub(crate) struct Prepared {
     pub(crate) text: String,
     pub(crate) letters: Vec<(Expr, Expr)>,
+    /// How many characters before the text went away.
+    pub(crate) start: usize,
 }
 
 impl Prepared {
@@ -202,7 +204,63 @@ impl Prepared {
         Prepared {
             text: text.into(),
             letters: vec![],
+            start: 0,
         }
+    }
+
+    /// Takes out `\left` and `\right`, which SymPy's strict reader refuses at
+    /// the start of a text, and writes `\left|x\right|`, which it doesn't
+    /// know, as `(|x|)`. What stays keeps its place. Gives how many characters
+    /// went away at the start.
+    pub(crate) fn brackets(&mut self) -> usize {
+        let whole = |rest: &str| !rest.starts_with(|c: char| c.is_ascii_alphabetic());
+        let open = |rest: &str| {
+            let bar = rest.trim_start().starts_with('|');
+            (bar, if bar { "(|" } else { "" })
+        };
+        let (mut bars, mut parts) = (0usize, vec![]);
+        for (i, _) in self.text.match_indices('\\') {
+            let rest = &self.text[i..];
+            let (word, shown, bar) = if let Some(after) = rest.strip_prefix(r"\left")
+                && whole(after)
+            {
+                let (bar, shown) = open(after);
+                (r"\left", shown, i32::from(bar))
+            } else if let Some(after) = rest.strip_prefix(r"\right")
+                && whole(after)
+            {
+                let bar = open(after).0;
+                (r"\right", if bar { "|)" } else { "" }, -i32::from(bar))
+            } else if rest.strip_prefix(r"\lvert").is_some_and(whole) {
+                (r"\lvert", "(|", 1)
+            } else if rest.strip_prefix(r"\rvert").is_some_and(whole) {
+                (r"\rvert", "|)", -1)
+            } else {
+                continue;
+            };
+            match (bar, bars) {
+                // (`\left. x \right|_{0}` is no absolute value)
+                (-1, 0) => continue,
+                (-1, _) => bars -= 1,
+                (1, _) => bars += 1,
+                _ => {}
+            }
+            let bar_after = bar != 0 && !word.ends_with("vert");
+            let gap = rest[word.len()..].find('|').filter(|_| bar_after);
+            let end = i + word.len() + gap.map_or(0, |n| n + 1);
+            parts.push((i, end, shown));
+        }
+        if bars != 0 {
+            parts.retain(|(.., shown)| shown.is_empty());
+        }
+        for (i, end, shown) in parts.into_iter().rev() {
+            let shown = format!("{shown:0$}", end - i);
+            self.text.replace_range(i..end, &shown);
+        }
+        // (blanks at the end are refused too, but SymPy strips them)
+        let all = self.text.chars().count();
+        self.text = self.text.trim_start().to_string();
+        all - self.text.chars().count()
     }
 
     /// A letter that the text doesn't have.
