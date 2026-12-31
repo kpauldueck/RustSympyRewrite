@@ -275,6 +275,7 @@ pub fn reset() {
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     set_mp_prec(None);
+    crate::parsing::mpcontext::reset();
     seterr(false);
     crate::memo::clear();
     crate::assume::clear_shared_nodes();
