@@ -602,7 +602,7 @@ pub fn rref(a: &[Vec<El>], k: &Dom) -> Option<(Rows, Vec<usize>)> {
 /// Solves `A*X = B` over QQ for `[A | B]` with an invertible `A`: X, and
 /// whether no leading minor of `A` is 0. Nothing if `A` is not invertible,
 /// or if the primes take longer than `other` steps with fractions (each as
-/// long as a hundred of theirs).
+/// long as a thousand of theirs).
 pub fn solve(a: &[Vec<El>], other: f64) -> Option<(Rows, bool)> {
     let n = a.len();
     if n == 0 || a[0].len() <= n {
@@ -611,7 +611,7 @@ pub fn solve(a: &[Vec<El>], other: f64) -> Option<(Rows, bool)> {
     let (a, _) = Matrix::of(a, &Dom::QQ)?;
     let bits = a.minor_bits();
     let steps = (n * n) as f64 * a.cols as f64;
-    if steps * (bits / 30.99 + 1.0) > 100.0 * other {
+    if steps * (bits / 30.99 + 1.0) > 1000.0 * other {
         return None;
     }
     let right = |v: &[u64]| -> Vec<u64> {
