@@ -84,13 +84,12 @@ struct Sets {
     /// The rows that are not 0 in each column.
     columns: Vec<Vec<usize>>,
     /// The rows that are 0 after each column.
-    done: Vec<u64>,
+    done: Vec<u128>,
 }
 
 impl Sets {
-    fn new(rows: &[Vec<PolyElem>]) -> Sets {
-        let n = rows.len();
-        let used = |i: usize, k: usize| !rows[i][k].is_zero();
+    /// For a matrix of `n` rows that is not 0 where `used(row, column)`.
+    fn new(n: usize, used: impl Fn(usize, usize) -> bool) -> Sets {
         Sets {
             columns: (0..n)
                 .map(|k| (0..n).filter(|&i| used(i, k)).collect())
@@ -105,34 +104,39 @@ impl Sets {
     }
 
     /// The row and the next set for each way to go on from `set`.
-    fn next(&self, k: usize, set: u64) -> impl Iterator<Item = (usize, u64)> {
+    fn next(&self, k: usize, set: u128) -> impl Iterator<Item = (usize, u128)> {
         let rows = self.columns[k].iter();
         rows.filter(move |&i| set >> i & 1 == 0)
             .map(move |&i| (i, set | 1 << i))
             .filter(move |(_, s)| self.done[k] & !s == 0)
     }
+
+    /// Whether there are no more than `most`.
+    fn at_most(&self, most: usize) -> bool {
+        let (mut now, mut all) = (vec![0_u128], 0);
+        for k in 0..self.columns.len() {
+            let mut later: Vec<u128> = (now.iter())
+                .flat_map(|&s| self.next(k, s).map(|(_, s)| s))
+                .collect();
+            later.sort_unstable();
+            later.dedup();
+            all += later.len();
+            if all > most {
+                return false;
+            }
+            now = later;
+        }
+        true
+    }
+}
+
+fn sets(rows: &[Vec<PolyElem>]) -> Sets {
+    Sets::new(rows.len(), |i, k| !rows[i][k].is_zero())
 }
 
 /// Whether [`by_minors`] looks at no more than `most` minors.
 fn few_minors(rows: &[Vec<PolyElem>], most: usize) -> bool {
-    if rows.len() > 63 {
-        return false;
-    }
-    let sets = Sets::new(rows);
-    let (mut now, mut all) = (vec![0_u64], 0);
-    for k in 0..rows.len() {
-        let mut later: Vec<u64> = (now.iter())
-            .flat_map(|&s| sets.next(k, s).map(|(_, s)| s))
-            .collect();
-        later.sort_unstable();
-        later.dedup();
-        all += later.len();
-        if all > most {
-            return false;
-        }
-        now = later;
-    }
-    true
+    rows.len() < 128 && sets(rows).at_most(most)
 }
 
 /// The same from the minors of the first 1, 2, ... columns, each expanded
@@ -140,12 +144,12 @@ fn few_minors(rows: &[Vec<PolyElem>], most: usize) -> bool {
 /// work, as nothing is computed that later has to be divided out.
 fn by_minors(rows: &[Vec<PolyElem>]) -> PolyElem {
     let zero = rows[0][0].ring.zero();
-    let sets = Sets::new(rows);
+    let sets = sets(rows);
     let n = rows.len();
-    let mut minors = BTreeMap::from([(0_u64, zero.ring.one())]);
+    let mut minors = BTreeMap::from([(0_u128, zero.ring.one())]);
     let columns = (0..n).map(|k| rows.iter().map(|r| &r[k]).collect::<Vec<_>>());
     for (k, column) in columns.enumerate() {
-        let mut parts: BTreeMap<u64, [Vec<PolyElem>; 2]> = BTreeMap::new();
+        let mut parts: BTreeMap<u128, [Vec<PolyElem>; 2]> = BTreeMap::new();
         for (&set, m) in &minors {
             for (i, s) in sets.next(k, set) {
                 let odd = (set >> i).count_ones() as usize % 2;
@@ -159,6 +163,58 @@ fn by_minors(rows: &[Vec<PolyElem>]) -> PolyElem {
             .collect();
     }
     minors.pop_last().map_or(zero, |(_, m)| m)
+}
+
+/// The coefficients of `det(x - rows)`, from that of the highest power down,
+/// if [`Sets`] shows that few minors are needed. A minor of `k` columns is a
+/// polynomial in `x` of degree `k` at most.
+pub(crate) fn charpoly(rows: &[Vec<El>]) -> Option<Vec<El>> {
+    let n = rows.len();
+    if !(3..128).contains(&n) {
+        return None;
+    }
+    let poly = |e: &'_ El| match e {
+        El::Poly(p) if p.ring.domain.is_zz() || p.ring.domain.is_qq() => Some((**p).clone()),
+        _ => None,
+    };
+    let sets = Sets::new(n, |i, k| i == k || rows[i][k].truthy());
+    if !sets.at_most(n * n) {
+        return None;
+    }
+    let columns: Vec<Vec<PolyElem>> = (0..n)
+        .map(|k| rows.iter().map(|r| poly(&r[k])).collect())
+        .collect::<Option<_>>()?;
+    let zero = columns[0][0].ring.zero();
+    let mut minors = BTreeMap::from([(0_u128, vec![zero.ring.one()])]);
+    for (k, column) in columns.iter().enumerate() {
+        // (what is added and what is subtracted, for each power of x)
+        let mut parts: BTreeMap<u128, Vec<[Vec<PolyElem>; 2]>> = BTreeMap::new();
+        for (&set, m) in &minors {
+            for (i, s) in sets.next(k, set) {
+                rsympy_num::limit::steps(m.len());
+                let odd = (set >> i).count_ones() as usize % 2;
+                let part = parts
+                    .entry(s)
+                    .or_insert_with(|| vec![Default::default(); k + 2]);
+                for (power, c) in m.iter().enumerate().filter(|(_, c)| !c.is_zero()) {
+                    if !column[i].is_zero() {
+                        part[power][1 - odd].push(column[i].mul(c));
+                    }
+                    if i == k {
+                        part[power + 1][odd].push(c.clone());
+                    }
+                }
+            }
+        }
+        let all = |[plus, minus]: [Vec<PolyElem>; 2]| sum(plus, &zero).sub(&sum(minus, &zero));
+        minors = parts
+            .into_iter()
+            .map(|(s, part)| (s, part.into_iter().map(all).collect()))
+            .collect();
+    }
+    let (_, all) = minors.pop_last()?;
+    let boxed = |p: PolyElem| El::Poly(Box::new(p));
+    Some(all.into_iter().rev().map(boxed).collect())
 }
 
 /// Whether [`bareiss`] might meet an entry that [`stays_a_fraction`]: one
@@ -356,5 +412,44 @@ pub(crate) mod tests {
             }
         }
         assert!(done > 200 && minors > 150, "{done} {minors}");
+    }
+
+    /// The characteristic polynomials of Berkowitz' algorithm.
+    pub(crate) fn charpolys() {
+        let gens = ["a", "b", "c"].map(symbol);
+        let mut seed = 5_u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) as usize % n
+        };
+        let mut done = 0;
+        for round in 0..200 {
+            let n = 3 + round % 6;
+            let mut entry = |at: usize| {
+                if (at / n).abs_diff(at % n) > 1 + round % 2 || next(5) == 0 {
+                    return s::zero();
+                }
+                let x = &gens[next(3)];
+                let c = Expr::integer(next(5) as i64 - 2);
+                [c.clone(), x.clone(), ops::add(x, &c), ops::mul(x, &c)][next(4)].clone()
+            };
+            let entries: Vec<Expr> = (0..n * n).map(&mut entry).collect();
+            let (ring, polys, _) = polytools::sring(&entries, &Default::default());
+            if ring.symbols.is_empty() {
+                continue;
+            }
+            let el = |p: &PolyElem| El::Poly(Box::new(p.clone()));
+            let rows: Vec<Vec<El>> = polys
+                .chunks(n)
+                .map(|r| r.iter().map(el).collect())
+                .collect();
+            if let Some(got) = charpoly(&rows) {
+                let k = rsympy_poly::domain::Dom::Poly(ring.clone());
+                let want = crate::polys::matrices::ddm::berk(&rows, &k);
+                assert_eq!(got, want.concat(), "{entries:?}");
+                done += 1;
+            }
+        }
+        assert!(done > 100, "{done}");
     }
 }
