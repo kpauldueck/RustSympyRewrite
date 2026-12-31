@@ -78,10 +78,12 @@ fn pole(what: &str) -> MpfError {
 /// `list_primes(n)`: the primes up to `n`.
 fn list_primes(n: i64) -> Vec<i64> {
     let n = n.max(1) as usize;
+    rsympy_num::limit::room(n);
     let mut sieve = vec![true; n + 1];
     let mut out = Vec::new();
     for p in 2..=n {
         if sieve[p] {
+            rsympy_num::limit::steps(n / p);
             out.push(p as i64);
             for k in (p * p..=n).step_by(p) {
                 sieve[k] = false;

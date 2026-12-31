@@ -120,7 +120,7 @@ impl CodePrinter {
             let r: Vec<String> = r
                 .iter()
                 .zip(&widths)
-                .map(|(c, w)| format!("{c:>w$}"))
+                .map(|(c, w)| rsympy_num::rjust(c, *w, ' '))
                 .collect();
             format!("{}{}{}", t.row_start, r.join(t.col_sep), t.row_end)
         };

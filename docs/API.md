@@ -26,6 +26,7 @@ A program outside the workspace, written with the functions as they were:
 |---|---|
 | SymPy's exceptions unwound into the caller, so `parse("2 x")` ended the program unless it was wrapped in `catch` | Every function gives `Result<_, rsympy::Error>`, and a panic inside is `Error::Bug` |
 | `9**9**9`, `factorial(10**9)` or `expand((a+b+c+d+e)**200)` ran for minutes, and `10**(10**10)` panicked | `set_time_limit`, `run_within`: `Error::TimeLimit` |
+| `'a'*10**12` or `zeros(10**5)` ended the program, as Rust does when there is no memory | `Error::Raised` with SymPy's `MemoryError`; `set_memory_limit` |
 | `open('/etc/passwd').read()` as a student's answer read the file | No text reaches files; `Parser::only` lets nothing but plain formulas through |
 | Deep expressions overflowed the stack of an ordinary thread, which ends the program | Calculations run on a stack of 256 MB, and what is too deep even for it is an error |
 | `factor`, `solve`, `integrate` had no Rust function; `dispatch::object("sympy.factor")` was "not ported", its full module path worked | Functions with SymPy's names; `call(name, ...)` for the rest |
@@ -54,12 +55,25 @@ within a call (`run`) changes no thread.
 (`rsympy_num::limit::tick`) in the recursion check that nearly every function
 of the core has, in products of large numbers and in products of polynomials.
 Without a limit this costs one comparison: 80
-short problems take as long as before (less than 1% apart). A number of more than 2^28 bits is
+short problems take as long as before (less than 1% apart). A number of more than 2^26 bits is
 refused under a limit, as one product of it cannot be stopped. If a
 calculation does not look at the clock within 50 ms after its end, the caller
 gets `TimeLimit` anyway and the next call another helper thread; the old one
 ends with the step that it is in. The limit belongs to the calling thread and
 holds for each call.
+
+**Memory limits.** Rust ends the whole program when it gets no memory, and
+that cannot be caught. So everything whose size a text can choose asks first
+(`rsympy_num::limit::room`), and too much is Python's `MemoryError`: more than
+512 MB in one block under a time limit, more than 16 GB without one, or what
+`set_memory_limit` says. That is a limit for each block and not for their sum:
+many small ones can still fill the memory, as fast as the time limit lets
+them (about 1 GB in a second at worst, in what was tried). A server that
+calculates for strangers should do it in a process of its own, with a limit of
+the operating system (`ulimit -v`, a container).
+
+NumPy, SciPy and Matplotlib keep both limits when they are switched on, and
+reach no files either. `crates/rsympy/tests/limits.rs` has a text for each kind.
 
 **Same call, same answer.** SymPy keeps state: caches, counters, settings that
 a text can change. Each call starts as a new Python process would, so an
@@ -106,12 +120,13 @@ tests of this repository and for speed.
 ## From SymPy to rsympy
 
 What the homework application calls in SymPy today or plans to, by its audit
-of October 2026. [`tests/app.rs`](../crates/rsympy/tests/app.rs) does all of
+of October 2026. [MOVING.md](MOVING.md) goes through its files call by call,
+with both lines as code. [`tests/app.rs`](../crates/rsympy/tests/app.rs) does all of
 it with the API alone and compares with SymPy's answers.
 
 | In Python | In Rust |
 |---|---|
-| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
+| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. It keeps what was typed (`\sqrt{50}`), so take `doit(e)?` before a check like `factor(e) == e`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
 | `parse_latex(t)`; `strict=True` | `parse_latex(t)`; `.strict()`, which `.only` includes: without it SymPy reads `x + 1)` as `x + 1` |
 | `parse_expr(t, ... implicit_multiplication_application)` | `Parser::new().implicit_multiplication().parse(t)` |
 | `parse_expr(t, evaluate=False)` | `.as_written()` |
@@ -158,11 +173,54 @@ each line of the audit's list.
 | `30^{\circ}` | `30**circ` | `.degrees()`, for `\degree` and `°` too |
 | `2\pi`, `e^x` | variables `pi` and `e` | `.only` reads `\pi` as the number; `.name("e", e())` |
 | `x + 1)`, `3 \cdot` | `x + 1`, `3` | `.strict()`, part of `.only` |
+| `\left(x + 1\right)^2`, `\left\|x\right\|` | an error: the first only with `strict=True`, the second always (Lark reads both) | `.strict()` and `.only` read them as `(x + 1)^2` and `(\|x\|)` |
 | `3.2×10^4`, `45\%` | an error | an error that names the sign |
 
 `.only` with these goes through before SymPy sees the text, so a name can't
 fall apart into factors. A power is of the whole name: `\Delta x^2` is the
 square of `\Delta x`.
+
+## What one submit costs
+
+[`oracle/submit_time.py`](../oracle/submit_time.py) marks answers as the
+homework application does: read the typed LaTeX and the key, `equivalent`,
+`expand` both, `factor`, `nsimplify`, `numer`, `denom`, `gcd`, a value at a
+place, `latex`; an equation by one side and by the quotient. One thread, release
+build. Each number is a whole submit of 10 to 15 calls, not one call.
+
+| Answers | Half below | 99% below | 99.9% below | Longest |
+|---|---|---|---|---|
+| 20,000 of a course, a fifth mistyped | 2.4 ms | 9.5 ms | 20.9 ms | 69 ms |
+| 20,000 of three functions each, and identities of trigonometry | 4.7 ms | 10.7 ms | 19.0 ms | 54 ms |
+
+The longest single calls: `equivalent` 64 ms, `simplify` 38 ms, reading 24 ms.
+The very longest submits are simple answers that take 2 to 5 ms when repeated:
+the machine was busy with something else for a moment.
+
+**The limit for a submit is 500 ms, around all of its calls:**
+
+```rust
+use std::time::Duration;
+use rsympy::{Parser, doit, equivalent, factor, latex, run_within};
+
+let (typed, key) = (r"x^2 + 2x + 1".to_string(), "(x + 1)**2".to_string());
+let marked = run_within(Duration::from_millis(500), move || {
+    let answer = Parser::new().only(["x"]).parse_latex(&typed)?;
+    let right = equivalent(&answer, rsympy::parse(&key)?)?;
+    let worked = doit(&answer)?;
+    Ok((right, factor(&worked)? == worked, latex(&answer)?))
+})?;
+```
+
+That is 7 times the longest of 40,000 honest submits and nearly 50 times what 99
+of 100 need, so there is room for a slow and busy server, and it is short enough
+that a request can wait for it.
+`set_time_limit` alone is not enough here: it holds for each call, and a hostile
+answer like `(x + y + a + b + 1)^{60}` uses it up in `equivalent`, in `expand`
+and again in `gcd`. With `Error::TimeLimit` the application says "too long to
+check" and does not count the attempt; it is no wrong answer. What the
+application does when it makes its questions (figures, statistics, `eigenvects`,
+`integrate`) may have the 5 s of today.
 
 ## Not here
 

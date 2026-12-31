@@ -52,7 +52,14 @@ pub(crate) fn plain(text: &str, implicit: bool) -> Option<Problem> {
 /// The same for LaTeX.
 pub(crate) fn latex(text: &str) -> Option<Problem> {
     let tokens = latex_tokens(text);
-    brackets(&tokens).or_else(|| order(&tokens, true, true))
+    let bars = || {
+        let bars: Vec<usize> = (text.chars().enumerate())
+            .filter(|(_, c)| *c == '|')
+            .map(|(i, _)| i)
+            .collect();
+        (bars.len() % 2 == 1).then(|| ("a bar | is missing".into(), bars.last().copied()))
+    };
+    (brackets(&tokens).or_else(|| order(&tokens, true, true))).or_else(bars)
 }
 
 /// The two sides of an equation.
@@ -453,7 +460,7 @@ mod tests {
         for (text, says) in [
             (r"x^", "something is missing after ^ (character 2)"),
             (r"x + 1)", "the bracket ) was never opened (character 6)"),
-            (r"\left|x\right|", r"\right cannot stand here (character 8)"),
+            (r"2\left|x", "a bar | is missing (character 7)"),
             (r"5\%", r"\% cannot stand here (character 2)"),
             (r"\frac{x}{2", "the bracket { is not closed (character 9)"),
             (r"\left(x + 1", "the bracket ( is not closed (character 6)"),

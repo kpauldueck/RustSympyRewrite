@@ -25,6 +25,7 @@ pub mod libm;
 pub mod linalg;
 pub mod random;
 mod reduce;
+mod room;
 mod scalar;
 mod svd;
 mod ufunc;
@@ -36,6 +37,7 @@ pub use dtype::{COMPLEX128, DType, FLOAT64, INT64};
 pub use format::float_text;
 pub use index::{Got, Index};
 pub use reduce::*;
+pub use room::total;
 pub use scalar::{NoObject, Object, Scalar};
 pub use ufunc::{
     Operand, apply, apply_scalars, is_ufunc, number_of_arguments, outer, reduce_items,

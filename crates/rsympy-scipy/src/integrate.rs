@@ -393,6 +393,8 @@ pub fn quad(
     if out.ier != 0 || out.error <= errbnd && out.error != first.resasc || out.error == 0.0 {
         return out;
     }
+    // (each of the five has as many places)
+    rsympy_num::limit::before_items(limit, 40, String::new);
     let mut alist = vec![0.0; limit];
     let mut blist = vec![0.0; limit];
     let mut rlist = vec![0.0; limit];
@@ -422,6 +424,7 @@ pub fn quad(
     let mut summed = false;
     let mut last = 1;
     'pieces: for l in 1..limit {
+        rsympy_num::limit::tick();
         last = l + 1;
         let (a1, b2) = (alist[maxerr], blist[maxerr]);
         let b1 = 0.5 * (a1 + b2);

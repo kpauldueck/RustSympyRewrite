@@ -133,6 +133,7 @@ pub fn outline(line: &str, size: f64, bold: bool) -> Path {
     let f = face(bold);
     let mut out = Path::default();
     for p in font::layout(f, line, size) {
+        rsympy_num::limit::tick();
         out.extend(
             &f.outline(p.c, size)
                 .transformed(Affine::translate(p.x, 0.0)),
@@ -167,6 +168,7 @@ impl Text {
         let mut lines = vec![];
         let mut baseline = 0.0;
         for t in &texts {
+            rsympy_num::limit::tick();
             let (w, h, d) = if t.is_empty() {
                 (0.0, 0.0, 0.0)
             } else {

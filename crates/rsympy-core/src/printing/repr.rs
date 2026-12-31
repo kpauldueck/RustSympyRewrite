@@ -254,7 +254,11 @@ impl ReprPrinter {
     /// The `ReprPrinter` method for a Python object.
     pub(super) fn print_builtin(&self, o: &Obj) -> String {
         let all = |v: &[Obj]| -> String {
-            let l: Vec<String> = v.iter().map(|x| self.print_obj(x)).collect();
+            let l: Vec<String> = v
+                .iter()
+                .inspect(|_| rsympy_num::limit::tick())
+                .map(|x| self.print_obj(x))
+                .collect();
             l.join(", ")
         };
         if !matches!(o, Obj::Expr(_))

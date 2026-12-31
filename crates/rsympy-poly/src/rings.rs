@@ -432,6 +432,7 @@ impl PolyElem {
     }
 
     fn put_products(&mut self, m: Monom, c: El) {
+        rsympy_num::limit::tick();
         let k = &self.ring.domain;
         match self.d.get_mut(&m) {
             Some(old) => *old = k.add(old, &c),

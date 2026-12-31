@@ -1941,7 +1941,7 @@ impl PrettyPrinter {
         } else if infinite(stop) {
             let [a, b] = two();
             vec![a, b, dots()]
-        } else if range::len(e) > Int::from(4) {
+        } else if index_sized(range::len(e)) > Int::from(4) {
             let [a, b] = two();
             vec![a, b, dots(), p(&range::last(e))]
         } else {
@@ -2070,4 +2070,15 @@ const SET: Seq<'static> = Seq {
 /// `pretty(expr, **settings)`.
 pub fn pretty(o: &Obj, settings: PrettySettings) -> String {
     PrettyPrinter::new(settings).doprint(o)
+}
+
+/// `len()` of what has `n` items.
+fn index_sized(n: Int) -> Int {
+    if n.as_i64().is_none() {
+        raise(
+            ErrorKind::OverflowError,
+            "cannot fit 'int' into an index-sized integer",
+        );
+    }
+    n
 }

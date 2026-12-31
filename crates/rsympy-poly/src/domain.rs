@@ -650,7 +650,10 @@ impl Dom {
         match self {
             Dom::ZZ => El::Int(n.clone()),
             Dom::QQ => El::Rat(Rational::from_int(n.clone())),
-            Dom::FF(f) => El::Ff(n.py_mod(&f.modulus).expect("a positive modulus")),
+            Dom::FF(f) => {
+                rsympy_num::limit::tick();
+                El::Ff(n.py_mod(&f.modulus).expect("a positive modulus"))
+            }
             Dom::ZZI => gz(n.clone(), Int::ZERO),
             Dom::QQI => gq(Rational::from_int(n.clone()), Rational::ZERO),
             Dom::RR(p) => El::real(mpf::from_int(n, *p, N)),

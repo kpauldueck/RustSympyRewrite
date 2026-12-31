@@ -501,7 +501,8 @@ pub fn tr8_with(rv: &Expr, first: bool) -> Expr {
                         "cannot fit 'int' into an index-sized integer",
                     )
                 });
-                list.extend((0..count).map(|_| base.arg(0).clone()));
+                let count = usize::try_from(count).expect("positive");
+                list.extend(rsympy_num::limit::repeated(base.arg(0), count).cloned());
             } else {
                 args.push(a);
             }
@@ -511,6 +512,7 @@ pub fn tr8_with(rv: &Expr, first: bool) -> Expr {
         }
 
         for _ in 0..c.len().min(s.len()) {
+            rsympy_num::limit::tick();
             let a1 = s.pop().expect("counted above");
             let a2 = c.pop().expect("counted above");
             args.push((sin(&(&a1 + &a2)) + sin(&(a1 - a2))) / 2);
@@ -531,6 +533,7 @@ pub fn tr8_with(rv: &Expr, first: bool) -> Expr {
 
 /// `(v.pop(), v.pop())`.
 fn pop_pair(v: &mut Vec<Expr>) -> (Expr, Expr) {
+    rsympy_num::limit::tick();
     let last = v.pop().expect("two items");
     (last, v.pop().expect("two items"))
 }

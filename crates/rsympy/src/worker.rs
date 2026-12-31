@@ -4,34 +4,28 @@
 //! So each thread that calls this crate gets a thread of its own with a large
 //! stack, started by the first call, on which its calls run one after the
 //! other. The caller waits, at most as long as its time limit says.
+//!
+//! WebAssembly has no threads that can be counted on. There the calls run on
+//! the caller's thread, with the same limits, and the stack is what the
+//! engine has: a browser gives about a megabyte.
 
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Once;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use rsympy_core::{catch, ctx};
+use rsympy_num::clock::Instant;
 use rsympy_num::limit::TimeUp;
 
 use crate::error::{Error, Result};
 
-/// Only what is used of it takes memory.
-const STACK: usize = 256 << 20;
-
-/// What a calculation gets to stop by itself after its time.
-const GRACE: Duration = Duration::from_millis(50);
-
-type Job = Box<dyn FnOnce() + Send>;
-
 thread_local! {
-    /// The thread that calculates for this one.
-    static WORKER: RefCell<Option<Sender<Job>>> = const { RefCell::new(None) };
-    /// Whether this is such a thread.
+    /// Whether this is a thread that calculates, or a call is running in it.
     static IS_WORKER: Cell<bool> = const { Cell::new(false) };
     static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
+    static MEMORY_LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 /// From now on, calls from this thread end after `limit` with
@@ -54,6 +48,27 @@ pub fn set_time_limit(limit: Option<Duration>) {
 /// The time limit for each call from this thread.
 pub fn time_limit() -> Option<Duration> {
     TIME_LIMIT.get()
+}
+
+/// From now on, a call from this thread that asks for a single block of more
+/// than so many bytes ends with [`Error::Raised`] of the kind `MemoryError`, as
+/// Python does it. `None`, as it is at first: 512 MB with a
+/// [time limit](set_time_limit) and 16 GB without one.
+///
+/// This is not a limit for all blocks together: a text can still fill the
+/// memory with many small ones, as fast as its time limit lets it. Whoever
+/// wants to be safe from that has to calculate in a process of its own, with a
+/// limit of the operating system.
+///
+/// ```
+/// use rsympy::{Error, ErrorKind, evaluate, set_memory_limit};
+///
+/// set_memory_limit(Some(10 << 20));
+/// let got = evaluate("len('a'*10**8)");
+/// assert!(matches!(got, Err(Error::Raised { kind: ErrorKind::MemoryError, .. })));
+/// ```
+pub fn set_memory_limit(limit: Option<usize>) {
+    MEMORY_LIMIT.set(limit);
 }
 
 /// Runs `f` as one call: the time limit of this thread holds for all of it,
@@ -92,39 +107,15 @@ fn run_for<T: Send + 'static>(
     ctx::trim();
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
-    let (answer, answered) = mpsc::sync_channel(1);
-    let job: Job = Box::new(move || {
+    let memory = MEMORY_LIMIT.get().map(|n| n as u64);
+    place::run(deadline, move || {
         fresh();
+        rsympy_num::limit::set_memory(memory);
         rsympy_core::set_deadline(deadline);
         let got = guarded(f);
         rsympy_core::set_deadline(None);
-        // (nobody listens any more if it came too late)
-        let _ = answer.send(got);
-    });
-    send(job)?;
-    let got = match deadline {
-        None => answered.recv().map_err(|_| RecvTimeoutError::Disconnected),
-        Some(d) => answered.recv_timeout(d.saturating_duration_since(Instant::now()) + GRACE),
-    };
-    match got {
-        Ok(got) => {
-            // (whatever state a mistake left behind goes with its thread)
-            if matches!(got, Err(Error::Bug(_))) {
-                WORKER.take();
-            }
-            got
-        }
-        // It is in a step that does not look at the clock. It ends with that
-        // step; the next call gets another thread.
-        Err(RecvTimeoutError::Timeout) => {
-            WORKER.take();
-            Err(Error::TimeLimit)
-        }
-        Err(RecvTimeoutError::Disconnected) => {
-            WORKER.take();
-            Err(Error::Bug("the calculation ended without an answer".into()))
-        }
-    }
+        got
+    })
 }
 
 /// A call within a call: no thread changes, and it can only have less time.
@@ -156,42 +147,118 @@ fn message(payload: &(dyn Any + Send)) -> String {
         .unwrap_or_else(|| "a panic without a message".into())
 }
 
-fn send(job: Job) -> Result<()> {
-    WORKER.with_borrow_mut(|worker| {
-        let job = match worker {
-            None => job,
-            Some(jobs) => match jobs.send(job) {
-                Ok(()) => return Ok(()),
-                Err(unsent) => unsent.0,
-            },
-        };
-        let jobs = start()?;
-        let sent = jobs.send(job);
-        *worker = Some(jobs);
-        sent.map_err(|_| Error::Bug("the thread for calculations ended".into()))
-    })
-}
-
-fn start() -> Result<Sender<Job>> {
+fn install() {
     static INSTALL: Once = Once::new();
     INSTALL.call_once(rsympy_solvers::install);
-    static STARTED: AtomicU64 = AtomicU64::new(0);
-    // (each numbers its own `Dummy`s: those of two threads must not be equal)
-    let first_dummy = STARTED.fetch_add(1, Ordering::Relaxed) << 40;
-    let (jobs, queue) = mpsc::channel::<Job>();
-    let thread = std::thread::Builder::new()
-        .name("rsympy".into())
-        .stack_size(STACK);
-    // (it ends when the caller's thread does)
-    let work = move || {
+}
+
+/// A thread for each caller.
+#[cfg(not(target_family = "wasm"))]
+mod place {
+    use std::cell::RefCell;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+
+    use super::*;
+
+    /// Only what is used of it takes memory.
+    const STACK: usize = 256 << 20;
+
+    /// What a calculation gets to stop by itself after its time.
+    const GRACE: Duration = Duration::from_millis(50);
+
+    type Job = Box<dyn FnOnce() + Send>;
+
+    thread_local! {
+        /// The thread that calculates for this one.
+        static WORKER: RefCell<Option<Sender<Job>>> = const { RefCell::new(None) };
+    }
+
+    pub fn run<T: Send + 'static>(
+        deadline: Option<Instant>,
+        call: impl FnOnce() -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        let (answer, answered) = mpsc::sync_channel(1);
+        send(Box::new(move || {
+            // (nobody listens any more if it came too late)
+            let _ = answer.send(call());
+        }))?;
+        let got = match deadline {
+            None => answered.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            Some(d) => answered.recv_timeout(d.saturating_duration_since(Instant::now()) + GRACE),
+        };
+        match got {
+            Ok(got) => {
+                // (whatever state a mistake left behind goes with its thread)
+                if matches!(got, Err(Error::Bug(_))) {
+                    WORKER.take();
+                }
+                got
+            }
+            // It is in a step that does not look at the clock. It ends with that
+            // step; the next call gets another thread.
+            Err(RecvTimeoutError::Timeout) => {
+                WORKER.take();
+                Err(Error::TimeLimit)
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                WORKER.take();
+                Err(Error::Bug("the calculation ended without an answer".into()))
+            }
+        }
+    }
+
+    fn send(job: Job) -> Result<()> {
+        WORKER.with_borrow_mut(|worker| {
+            let job = match worker {
+                None => job,
+                Some(jobs) => match jobs.send(job) {
+                    Ok(()) => return Ok(()),
+                    Err(unsent) => unsent.0,
+                },
+            };
+            let jobs = start()?;
+            let sent = jobs.send(job);
+            *worker = Some(jobs);
+            sent.map_err(|_| Error::Bug("the thread for calculations ended".into()))
+        })
+    }
+
+    fn start() -> Result<Sender<Job>> {
+        install();
+        static STARTED: AtomicU64 = AtomicU64::new(0);
+        // (each numbers its own `Dummy`s: those of two threads must not be equal)
+        let first_dummy = STARTED.fetch_add(1, Ordering::Relaxed) << 40;
+        let (jobs, queue) = mpsc::channel::<Job>();
+        let thread = std::thread::Builder::new()
+            .name("rsympy".into())
+            .stack_size(STACK);
+        // (it ends when the caller's thread does)
+        let work = move || {
+            IS_WORKER.set(true);
+            rsympy_core::limit_stack(STACK);
+            ctx::set_dummy_count(first_dummy);
+            queue.into_iter().for_each(|job| job());
+        };
+        match thread.spawn(work) {
+            Ok(_) => Ok(jobs),
+            Err(e) => Err(Error::Bug(format!("no thread for calculations: {e}"))),
+        }
+    }
+}
+
+/// The caller's thread.
+#[cfg(target_family = "wasm")]
+mod place {
+    use super::*;
+
+    pub fn run<T>(_: Option<Instant>, call: impl FnOnce() -> Result<T>) -> Result<T> {
+        install();
+        rsympy_core::limit_stack(rsympy_core::stack_left());
         IS_WORKER.set(true);
-        rsympy_core::limit_stack(STACK);
-        ctx::set_dummy_count(first_dummy);
-        queue.into_iter().for_each(|job| job());
-    };
-    match thread.spawn(work) {
-        Ok(_) => Ok(jobs),
-        Err(e) => Err(Error::Bug(format!("no thread for calculations: {e}"))),
+        let got = call();
+        IS_WORKER.set(false);
+        got
     }
 }
 

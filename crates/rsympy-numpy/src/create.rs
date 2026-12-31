@@ -13,12 +13,13 @@ pub fn result_type<O: Object>(arrays: &[NdArray<O>]) -> Option<DType> {
 
 /// `numpy.zeros(shape, dtype)`.
 pub fn zeros<O: Object>(shape: &[usize], dtype: DType) -> NdArray<O> {
-    let n = shape.iter().product();
+    let n = crate::total(shape, dtype);
     NdArray::new(shape.to_vec(), dtype, Buf::zeros(dtype, n))
 }
 
 /// `numpy.full(shape, x)`: `x` broadcast to the shape.
 pub fn full<O: Object>(shape: &[usize], x: &NdArray<O>, dtype: DType) -> Result<NdArray<O>> {
+    crate::total(shape, dtype);
     x.broadcast_to(shape)?.astype(dtype)
 }
 
@@ -53,8 +54,9 @@ pub fn diag<O: Object>(v: &NdArray<O>, k: isize) -> Result<NdArray<O>> {
 }
 
 fn number_of_samples(num: i64) -> Result<usize> {
-    usize::try_from(num)
-        .map_err(|_| Error::value(format!("Number of samples, {num}, must be non-negative.")))
+    let n = usize::try_from(num)
+        .map_err(|_| Error::value(format!("Number of samples, {num}, must be non-negative.")))?;
+    Ok(crate::total(&[n], crate::FLOAT64))
 }
 
 /// `numpy.linspace(start, stop, num, endpoint)` of reals.
@@ -110,6 +112,7 @@ pub fn linspace_complex(start: C, stop: C, num: i64) -> Result<Vec<C>> {
 /// `numpy.arange(start, stop, step)` of floats.
 pub fn arange(start: f64, stop: f64, step: f64) -> Vec<f64> {
     let n = ((stop - start) / step).ceil();
+    crate::total(&[n.max(0.0) as usize], crate::FLOAT64);
     // (numpy adds the difference of the first two, not the step)
     let delta = (start + step) - start;
     (0..n.max(0.0) as usize)
@@ -126,6 +129,10 @@ pub fn arange_int(start: i64, stop: i64, step: i64) -> Result<Vec<i64>> {
         return Err(Error::value("Maximum allowed size exceeded"));
     }
     let up = step > 0;
+    if up == (start < stop) {
+        let n = start.abs_diff(stop).div_ceil(step.unsigned_abs());
+        crate::total(&[usize::try_from(n).unwrap_or(usize::MAX)], crate::INT64);
+    }
     Ok(std::iter::successors(Some(start), |i| i.checked_add(step))
         .take_while(|i| if up { *i < stop } else { *i > stop })
         .collect())
@@ -207,6 +214,11 @@ pub fn kron<O: Object>(a: &NdArray<O>, b: &NdArray<O>) -> Result<NdArray<O>> {
         right.extend([1, *n as isize]);
         shape.push((m * n) as isize);
     }
+    let (m, n) = (a.size(), b.size());
+    crate::total(
+        &[m.saturating_mul(n)],
+        result_type(&[a.clone(), b.clone()]).expect("two"),
+    );
     let r = apply(
         "multiply",
         &[
@@ -319,7 +331,12 @@ pub fn tile<O: Object>(a: &NdArray<O>, times: &[usize]) -> Result<NdArray<O>> {
         out = match n {
             0 => return Err(Error::not_ported("numpy.tile of nothing")),
             1 => out,
-            n => concatenate(&vec![out; *n], (first + i) as isize)?,
+            n => {
+                // (each of them has a head of its own, too)
+                crate::total(&[*n, out.size()], out.dtype());
+                rsympy_num::limit::before_items(*n, 160, String::new);
+                concatenate(&vec![out; *n], (first + i) as isize)?
+            }
         };
     }
     Ok(out.copy())

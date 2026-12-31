@@ -78,12 +78,14 @@ fn sieved(known: &[i64], interval: i64, mut a: i64, mut b: i64) -> Vec<i64> {
         let top = ((a + 2 * size + 1) as f64).sqrt();
         let end = known.partition_point(|p| *p as f64 <= top);
         for p in known.iter().take(end).skip(1) {
+            rsympy_num::limit::tick();
             let start = (-(a + 1 + p)).div_euclid(2).rem_euclid(*p);
             for t in (start..size).step_by(*p as usize) {
                 block[t as usize] = false;
             }
         }
         let primes = block.iter().enumerate().filter(|(_, p)| **p);
+        rsympy_num::limit::tick();
         out.extend(primes.map(|(i, _)| a + 2 * i as i64 + 1));
         a += 2 * size;
     }

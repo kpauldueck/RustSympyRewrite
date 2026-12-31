@@ -29,6 +29,7 @@ pub fn hurwitz(x: f64, q: f64) -> f64 {
     let mut s = q.powf(-x);
     let (mut a, mut i, mut b) = (q, 0, 0.0);
     while i < 9 || a <= 9.0 {
+        rsympy_num::limit::tick();
         i += 1;
         a += 1.0;
         b = f64::powf(a, -x);
@@ -84,6 +85,7 @@ fn zetac_positive(x: f64) -> f64 {
     }
     let (mut s, mut a) = (0.0, 1.0);
     loop {
+        rsympy_num::limit::tick();
         a += 2.0;
         let b = f64::powf(a, -x);
         s += b;
@@ -175,6 +177,7 @@ pub fn psi(x: f64) -> f64 {
         x += 1.0;
     } else if x < 10.0 {
         while x > 2.0 {
+            rsympy_num::limit::tick();
             x -= 1.0;
             y += 1.0 / x;
         }
