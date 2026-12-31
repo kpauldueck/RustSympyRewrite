@@ -980,6 +980,21 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         ("perm_groups", "PermutationGroup") => {
             let dups = flag(a.take("dups"), true);
             let degree = given(a.take("degree")).map(|d| point(&d));
+            // (`degree` is taken only when the sizes vary; else
+            // Basic.__new__ refuses it)
+            if degree.is_some() {
+                let gens = match &a.pos[..] {
+                    [one @ (Obj::List(_) | Obj::Tuple(_))] => items(one),
+                    v => v.to_vec(),
+                };
+                let sizes: Option<Vec<usize>> = gens
+                    .iter()
+                    .map(|g| array_form(g).map(|f| f.len()))
+                    .collect();
+                if sizes.is_some_and(|s| s.windows(2).all(|w| w[0] == w[1])) {
+                    type_error("Basic.__new__() got an unexpected keyword argument 'degree'");
+                }
+            }
             a.no_more_keywords();
             obj(&new(std::mem::take(&mut a.pos), dups, degree))
         }
