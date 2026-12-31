@@ -32,11 +32,10 @@ rsympy = { path = "../RustSympyRewrite/crates/rsympy" }
 debug = false       # 0.8 GB on the disk instead of 4.7 GB
 ```
 
-or by git, which downloads 440 MB, mostly data of our tests. For now the branch
-has to be named, as `main` does not have the library yet:
+or by git, which downloads 440 MB, mostly data of our tests:
 
 ```toml
-rsympy = { git = "https://github.com/kpauldueck/RustSympyRewrite", branch = "claude/project-thread-3gn1sa" }
+rsympy = { git = "https://github.com/kpauldueck/RustSympyRewrite" }
 ```
 
 It needs Rust 1.97.
