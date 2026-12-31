@@ -58,6 +58,7 @@ pub(in crate::parsing) fn forget() {
     drop(properties);
     let functions = FUNCTIONS.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(functions);
+    crate::parsing::routes::forget_patterns();
 }
 
 /// Keeps a function that an expression has as an attribute.

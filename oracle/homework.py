@@ -1,0 +1,265 @@
+"""Compares rsympy with SymPy on whole sessions of a homework program.
+
+    cargo build --release -p rsympy --example ask
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/homework.py SEED N [KIND ...]
+
+`oracle/fuzz.py` compares single questions. Here one question leads to the
+next, as in a program that reads what a student typed (as text or LaTeX, with
+the mistakes students make), compares it with the expected answer, solves,
+differentiates, integrates step by step, and prints it. Sessions, seeds and
+the report are those of `oracle/fuzz_objects.py`.
+"""
+
+import re
+
+import fuzz_objects
+from fuzz import Problems
+from lark import Token
+
+# (SymPy keeps lark's tokens as the names of symbols, and `srepr` shows them)
+Token.__repr__ = str.__repr__
+
+READ = "TR = standard_transformations + (implicit_multiplication_application, convert_xor)"
+PARSER = "from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, convert_xor, convert_equals_signs"
+LATEX = "from sympy.parsing.latex import parse_latex"
+EQUIVALENT = '''def equivalent(a, b):
+    first = simplify(a - b)
+    if first == 0:
+        return True
+    if simplify(first) == 0:
+        return True
+    return expand(a) == expand(b)'''
+ONE_SIDE = '''def one_side(r):
+    if isinstance(r, Equality):
+        return "==", r.lhs - r.rhs
+    if r.rel_op in (">", ">="):
+        return r.rel_op, r.lhs - r.rhs
+    return {"<": ">", "<=": ">=", "!=": "!="}[r.rel_op], r.rhs - r.lhs'''
+LOGS = '''class LogBase(Function):
+    nargs = 2
+    def _latex(self, printer, exp=None):
+        text = r"\\log_{%s}\\left(%s\\right)" % (printer._print(self.args[1]), printer._print(self.args[0]))
+        return text if exp is None else r"%s^{%s}" % (text, exp)'''
+PRINTER = '''class KeyPrinter(LatexPrinter):
+    def _print_log(self, e, exp=None):
+        text = r"\\ln\\left(%s\\right)" % self._print(e.args[0])
+        return text if exp is None else r"%s^{%s}" % (text, exp)'''
+
+
+class Homework(Problems):
+    # -- what is typed: pairs of text and LaTeX
+
+    def k(self):
+        return self.p("2", "3", "4", "5", "6", "7", "8", "9", "10", "12")
+
+    def number(self):
+        a, b = self.k(), self.k()
+        return self.p((a, a), (a, a), (f"{a}/{b}", rf"\frac{{{a}}}{{{b}}}"), (f"0.{b}", f"0.{b}"), (f"{a}.5", f"{a}.5"), (f"sqrt({a})", rf"\sqrt{{{a}}}"), ("pi", r"\pi"), (f"-{a}", f"-{a}"), (f"{a}pi/{b}", rf"\frac{{{a}\pi}}{{{b}}}"))
+
+    def line_(self, x="x"):
+        a, b, s = self.k(), self.k(), self.p("+", "-")
+        return self.p((f"{a}{x} {s} {b}", f"{a}{x} {s} {b}"), (f"{x} {s} {b}", f"{x} {s} {b}"), (f"{b} {s} {a}{x}", f"{b} {s} {a}{x}"), (f"-{x} {s} {b}", f"-{x} {s} {b}"))
+
+    def quadratic(self, x="x"):
+        a, b, s, t = self.k(), self.k(), self.p("+", "-"), self.p("+", "-")
+        return self.p((f"{x}^2 {s} {a}{x} {t} {b}", f"{x}^{{2}} {s} {a}{x} {t} {b}"), (f"{a}{x}^2 {s} {b}{x}", f"{a}{x}^2 {s} {b}{x}"), (f"{x}^2 - {a}", f"{x}^{{2}} - {a}"), (f"{a}({x} {s} {b})^2 {t} {b}", f"{a}({x} {s} {b})^{{2}} {t} {b}"), (f"({x} {s} {a})({x} {t} {b})", f"({x} {s} {a})({x} {t} {b})"))
+
+    def shape(self, x="x"):
+        """A function of a course before calculus or in it."""
+        a, b, n, s = self.k(), self.k(), self.p("2", "3", "4"), self.p("+", "-")
+        (l, L), (m, M), (q, Q) = self.line_(x), self.line_(x), self.quadratic(x)
+        f = self.p("sin", "cos", "tan", "sec", "csc", "cot")
+        return self.p(
+            (l, L), (q, Q), (q, Q), (f"({l})/({m})", rf"\frac{{{L}}}{{{M}}}"), (f"({q})/({m})", rf"\frac{{{Q}}}{{{M}}}"), (f"{a}/({m})", rf"\frac{{{a}}}{{{M}}}"),
+            (f"sqrt({l})", rf"\sqrt{{{L}}}"), (f"({l})^{n}", f"({L})^{{{n}}}"), (f"{x}^{n} {s} {a}{x}", f"{x}^{{{n}}} {s} {a}{x}"), (f"{x}^(1/{n})", f"{x}^{{\\frac{{1}}{{{n}}}}}"),
+            (f"{f}({x})", rf"\{f}({x})"), (f"{a}{f}({b}{x})", rf"{a}\{f}({b}{x})"), (f"{f}({l})", rf"\{f}\left({L}\right)"), (f"{f}^2({x})", rf"\{f}^{{2}}({x})"), (f"{f}({x})^2", rf"\{f}({x})^{{2}}"), (f"{a}sin({b}{x}) {s} {b}", rf"{a}\sin({b}{x}) {s} {b}"),
+            (f"e^({a}{x})", f"e^{{{a}{x}}}"), (f"{a}*{b}^{x}", rf"{a} \cdot {b}^{{{x}}}"), (f"{a}e^(-{x})", f"{a}e^{{-{x}}}"), (f"{a}(1.0{b})^{x}", f"{a}(1.0{b})^{{{x}}}"),
+            (f"ln({l})", rf"\ln({L})"), (f"ln({x})", rf"\ln {x}"), (f"log({x}, {a})", rf"\log_{{{a}}}({x})"), (f"ln({x}^{n})", rf"\ln({x}^{{{n}}})"), (f"{a}ln({x}) {s} ln({x} + {b})", rf"{a}\ln({x}) {s} \ln({x} + {b})"), (f"abs({l})", rf"\left|{L}\right|"))
+
+    def rewritten(self, t):
+        """The same answer in another form, or nearly the same."""
+        k = self.k()
+        return self.p(
+            f"expand({t})", f"factor({t})", f"simplify({t})", f"together({t})", f"apart({t}, x)", f"({t}).rewrite(cos)", f"({t}).rewrite(exp)", f"trigsimp({t})", f"expand_trig({t})", f"expand_log({t}, force=True)", f"logcombine({t}, force=True)",
+            f"radsimp({t})", f"powsimp({t})", f"cancel({t})", f"collect(expand({t}), x)", f"{t} + {k}", f"{k}*({t})/{k}", f"-({t})", f"({t}).evalf(4)", f"nsimplify({t})", f"({t}).subs(x, x + {k})", f"sqrt(({t})**2)", f"exp(log({t}))", f"{t}")
+
+    def typo(self, t):
+        if self.chance(.8):
+            return t
+        i = self.r.randrange(len(t) + 1)
+        return self.p(
+            t.replace(")", "", 1), t.replace("(", "", 1), t + ")", t + "+", t.replace("+", "++", 1), t.replace(" ", ""), t.replace("^", "**"), t.replace("sin(x)", "sinx"), t.replace("(x)", " x"), t.replace("sin", "Sin"), t.replace("x", "X"),
+            t[:i] + t[i + 1:], t[:i] + self.p(*"x2.,=^*/()") + t[i:], t.replace("*", "×"), t.replace("sqrt(", "√("), f"y = {t}", f"f(x) = {t}", t.replace("^2", "²"), "", t.replace("-", "−"), t.replace("x", "x_1"), t + " + C", t.replace("ln", "log"), t.replace("sqrt", "sqr"))
+
+    def read(self, pair, name, exact=False):
+        """Lines that read a typed answer into `name`."""
+        text, latex = pair
+        if not exact:
+            text, latex = self.typo(text), self.typo(latex)
+        known = "{'e': E, 'ln': log, 'abs': Abs}"
+        if not exact and self.chance(.35):
+            return [LATEX, f"{name} = parse_latex({latex!r}, backend='lark')", name]
+        more = self.p("", "", "", ", evaluate=False") if not exact else ""
+        return [PARSER, READ, f"{name} = parse_expr({text!r}, local_dict={known}, transformations=TR{more})", name]
+
+    def shown(self, name):
+        return self.r.sample([
+            f"latex({name})", f"latex({name}, ln_notation=True)", f"latex({name}, fold_short_frac=True)", f"latex({name}, mul_symbol='dot')", f"latex({name}, order='grlex')", f"str({name})", f"pretty({name})", f"srepr({name})", f"mathml({name})",
+            f"{name}.free_symbols", f"{name}.has(Float)", f"count_ops({name})", f"list(preorder_traversal({name}))", f"{name}.is_polynomial()", f"{name}.is_rational_function(x)", f"{name}.args", f"N({name})", f"{name}.subs(x, 2)", f"{name}.atoms(Function)", f"{name}.func"], 3)
+
+    # -- sessions
+
+    def check(self):
+        """A typed expression against the key."""
+        key = self.shape()
+        lines = self.read(key, "key", exact=True)
+        if self.chance(.5):
+            lines += self.read(key if self.chance(.7) else self.shape(), "typed")
+        else:
+            lines += [f"typed = {self.rewritten('key')}", "typed"]
+        return [*lines, EQUIVALENT, "equivalent(typed, key)", *self.r.sample([
+            "typed.equals(key)", "simplify(typed - key)", "simplify(typed/key)", "expand(typed - key)", "typed == key", "factor(typed) == typed", "expand(typed) == typed", "numer(together(typed))", "denom(together(typed))", "gcd(numer(typed), denom(typed))",
+            "nsimplify(typed)", "nsimplify(typed, [pi, E])", "typed.xreplace({f: Rational(str(f)) for f in typed.atoms(Float)})", "[abs(N((typed - key).subs(x, v))) < 1e-9 for v in (Rational(1, 3), 2, 5)]", "checksol(typed - key, x, 1)", "trigsimp(typed - key)",
+            "typed.as_numer_denom()", "typed.is_Add, typed.is_Mul, typed.is_Pow", "typed.as_coeff_Mul()", "factor_list(typed)", "Poly(typed, x).all_coeffs()", "degree(typed, x)", "continuous_domain(typed, x, S.Reals)", "singularities(typed, x)", "limit(typed, x, oo) == limit(key, x, oo)",
+            "typed.is_real", "typed.as_ordered_terms()", "typed.as_ordered_factors()", "ratsimp(typed)", "typed.expand(force=True)", "typed.replace(lambda e: e.is_Float, lambda e: nsimplify(e))"], 5), *self.shown("typed")]
+
+    def relation(self):
+        """Equations and inequalities."""
+        (a, A), (b, B) = self.p(self.line_, self.quadratic, self.shape)(), self.p(self.line_, self.number)()
+        op = self.p("=", "=", "<", "<=", ">", ">=")
+        if op == "=":
+            lines = [PARSER, f"r = parse_expr({f'{a} = {b}'!r}, local_dict={{'e': E, 'ln': log, 'abs': Abs}}, transformations=standard_transformations + (implicit_multiplication_application, convert_xor, convert_equals_signs))"]
+            if self.chance(.3):
+                lines = [LATEX, f"r = parse_latex({f'{A} = {B}'!r}, backend='lark')"]
+        else:
+            tex = {"<=": r"\leq", ">=": r"\geq"}.get(op, op)
+            lines = self.read((f"{a} {op} {b}", f"{A} {tex} {B}"), "r", exact=self.chance(.7))[:-1]
+        solving = ["solve(r, x)", "solve(r)", "solveset(r, x, S.Reals)", "solveset(r, x)", "solveset(r, x, Interval(0, 10))", "solveset(r, x, Interval.Ropen(0, 2*pi))", "solve(r, x, dict=True)", "r.lhs - r.rhs", "r.subs(x, 2)", "r.reversed", "simplify(r)", "latex(r)", "r.canonical", "r.free_symbols", "Poly(r.lhs - r.rhs, x)", "roots(r.lhs - r.rhs, x)", "real_roots(r.lhs - r.rhs)", "nroots(r.lhs - r.rhs)", "nsolve(r, x, 1)", "[N(s) for s in solve(r, x)]", "[checksol(r, x, s) for s in solve(r, x)]"]
+        if op != "=":
+            solving += ["solve_univariate_inequality(r, x)", "solve_univariate_inequality(r, x, relational=False)", "reduce_inequalities(r, x)", "r.as_set()", "r.negated", "solveset(r, x, S.Reals).as_relational(x)", "And(r, x > 0).as_set()", "Or(r, x < -1)", "solveset(r, x, S.Reals).contains(3)", "solveset(r, x, S.Reals).complement(S.Reals)", "solveset(r, x, S.Reals).boundary"] * 2
+        return [*lines, "r", ONE_SIDE, "one_side(r)", *self.r.sample(solving, 6)]
+
+    def intervals(self):
+        """An interval that was typed, against the exact one."""
+        def end():
+            return self.p("0", "1", "-2", "3", "pi/6", "5*pi/6", "pi/2", "2*pi", "sqrt(2)", "-sqrt(3)/2", "Rational(7, 3)", "asin(Rational(1, 3))", "acos(-Rational(1, 4))", "pi - asin(Rational(1, 3))", "atan(2)", "log(5)", "0.5", "E", "oo", "-oo")
+        def one():
+            a, b = end(), end()
+            return f"Interval{self.p('', '', '.open', '.Lopen', '.Ropen')}({a}, {b})"
+        lines = [f"A = {self.p(one(), f'Union({one()}, {one()})', f'Union({one()}, FiniteSet({end()}))')}", "A", f"B = {self.p(one(), f'Union({one()}, {one()})', f'Complement(S.Reals, FiniteSet({end()}))', 'S.Reals')}", "B"]
+        return [*lines, *self.r.sample(["A == B", "A.is_subset(B)", "A.intersect(B)", "A.union(B)", "A - B", "A.symmetric_difference(B)", "A.measure", "A.as_relational(x)", "latex(A)", "A.contains(1)", "pi/4 in A", "A.boundary", "A.closure", "A.interior", "[N(e) for e in A.boundary]", "A.complement(S.Reals)", "A.inf, A.sup", "simplify(A)", "A.is_open, A.is_closed", "A.evalf()", "imageset(Lambda(x, 2*x + 1), A)", "A.args", "N(A.inf)", "A.start, A.end, A.left_open, A.right_open"], 7)]
+
+    def graph(self):
+        """What a program needs to draw a function and check a drawing."""
+        lines = [*self.read(self.shape(), "f", exact=True)]
+        k = self.k()
+        return [*lines, *self.r.sample([
+            "singularities(f, x)", "continuous_domain(f, x, S.Reals)", "function_range(f, x, S.Reals)", "function_range(f, x, Interval(1, 3))", "periodicity(f, x)", "limit(f, x, oo)", "limit(f, x, -oo)", "[limit(f, x, s, '+') for s in singularities(f, x)]" if self.chance(.3) else "limit(f, x, 0, '+')",
+            "f.subs(x, 0)", "solve(f, x)", "solveset(f, x, S.Reals)", "real_roots(numer(together(f)))", "[f.subs(x, Integer(n)) for n in range(-3, 4)]", "[N(f.subs(x, Rational(n, 2)), 6) for n in range(1, 6)]", f"solve(Eq(y, f), x)", "simplify(f.subs(x, -x) - f)", "simplify(f.subs(x, -x) + f)",
+            "stationary_points(f, x)", "maximum(f, x, Interval(1, 2))", "minimum(f, x, Interval(1, 2))", "is_increasing(f, Interval(1, 2), x)", "is_monotonic(f, Interval(1, 2), x)", "is_convex(f, x, domain=Interval(1, 2))", f"f.subs(x, x + {k}) - f", f"simplify((f.subs(x, x + h) - f)/h)", "apart(f, x)", "div(numer(together(f)), denom(together(f)), x)", "lambdify(x, f)(2.5)", "Poly(f, x).nroots()", "f.as_poly(x)", "[f.subs(x, v).evalf() for v in (0.1, 0.25, 1.5)]", "interpolate([(0, 1), (1, 3), (2, 7)], x)"], 7)]
+
+    def derivative(self):
+        lines = [*self.read(self.shape(), "f", exact=True), "d = diff(f, x)", "d"]
+        a = self.p("0", "1", "2", "pi/4", "a")
+        return [*lines, *self.r.sample([
+            "simplify(d)", "factor(d)", "together(d)", "expand(d)", "diff(f, x, 2)", "simplify(diff(f, x, 2))", "solve(d, x)", "solveset(d, x, S.Reals)", f"d.subs(x, {a})", f"f.subs(x, {a}) + d.subs(x, {a})*(x - {a})", f"limit((f.subs(x, {a} + h) - f.subs(x, {a}))/h, h, 0)", "limit((f.subs(x, x + h) - f)/h, h, 0)",
+            "Derivative(f, x)", "latex(Derivative(f, x))", "Derivative(f, x).doit()", "solve_univariate_inequality(d > 0, x, relational=False)", "solveset(d > 0, x, S.Reals)", "idiff(x**2 + y**2 + f - 9, y, x)", "idiff(x*y + f, y, x)", "series(f, x, 1, 3)", "f.diff(x).equals(d)", "d.as_numer_denom()", "nsolve(d, x, 0.5)", "[(c, f.subs(x, c), diff(f, x, 2).subs(x, c)) for c in solve(d, x)]", "f.as_leading_term(x)", "sqrt(1 + d**2)", "simplify(d/f)", "diff(f*exp(x), x)", "diff(f.subs(x, t**2), t)", "N(d.subs(x, 1.5))"], 7), *self.shown("d")[:1]]
+
+    def integral(self):
+        lines = [*self.read(self.shape(), "f", exact=True)]
+        a, b = self.p("0", "1", "-1", "pi/6"), self.p("2", "3", "pi", "oo", "E")
+        steps = "from sympy.integrals.manualintegrate import integral_steps, manualintegrate"
+        return [*lines, steps, "F = integrate(f, x)", "F", EQUIVALENT, "equivalent(diff(F, x), f)", *self.r.sample([
+            "integral_steps(f, x)", "integral_steps(f, x)", "integral_steps(f, x).eval()", "manualintegrate(f, x)", "Integral(f, x)", "latex(Integral(f, x))", f"Integral(f, (x, {a}, {b}))", f"integrate(f, (x, {a}, {b}))", f"N(Integral(f, (x, {a}, 2)))", f"F.subs(x, {b}) - F.subs(x, {a})", f"simplify(F.subs(x, 2) - F.subs(x, {a}))", f"Integral(f, (x, 0, 2)).as_sum(4, '{self.p('left', 'right', 'midpoint', 'trapezoid')}')", "simplify(F)", "expand(F)", "Integral(f, x).doit()", "integrate(f**2*pi, (x, 0, 1))", "integrate(f - x, (x, 0, 1))", "integrate(x*f, x)", "Integral(f, (x, 0, 1)).evalf(8)", "manualintegrate(f, x) - F", "F + Symbol('C')", "diff(F, x)", "simplify(diff(F, x) - f)", "dsolve(Eq(Function('y')(x).diff(x), f))", "Integral(f, x).transform(2*x, u)" if self.chance(.2) else "integrate(f, (x, 1, t))"], 6), *self.shown("F")[:1]]
+
+    def identity(self):
+        """The steps of the proof of a trigonometric identity."""
+        lhs, rhs = self.p(
+            ("sin(x)**2 + cos(x)**2", "1"), ("tan(x)*cos(x)", "sin(x)"), ("(1 - cos(x)**2)/sin(x)", "sin(x)"), ("sec(x) - cos(x)", "sin(x)*tan(x)"), ("sin(2*x)/(1 + cos(2*x))", "tan(x)"), ("(sin(x) + cos(x))**2", "1 + sin(2*x)"), ("cos(x)**4 - sin(x)**4", "cos(2*x)"), ("csc(x)**2 - cot(x)**2", "1"), ("1/(1 - sin(x)) + 1/(1 + sin(x))", "2*sec(x)**2"),
+            ("sin(x + y)*sin(x - y)", "sin(x)**2 - sin(y)**2"), ("(1 + tan(x)**2)*cos(x)**2", "1"), ("sin(3*x)", "3*sin(x) - 4*sin(x)**3"), ("tan(x) + cot(x)", "sec(x)*csc(x)"), ("cos(x)/(1 - sin(x))", "sec(x) + tan(x)"), ("(1 - cos(2*x))/2", "sin(x)**2"), ("tan(x/2)", "(1 - cos(x))/sin(x)"), ("cos(x - pi/2)", "sin(x)"), ("sin(x)/csc(x)", "1 - cos(x)**2"))
+        if self.chance(.3):
+            rhs = f"{rhs} + {self.p('1', 'sin(x)', '-cos(x)', '1/2')}"
+        rules = "from sympy.simplify.fu import TR0, TR1, TR2, TR2i, TR3, TR5, TR6, TR7, TR8, TR9, TR10, TR10i, TR11, TR12, TR13, TR14, TR15, TR16, TR22, fu"
+        return [f"L = {lhs}", f"R = {rhs}", rules, EQUIVALENT, "equivalent(L, R)", *self.r.sample([
+            "simplify(L)", "trigsimp(L)", "trigsimp(L - R)", "fu(L)", "expand_trig(L)", "expand(L)", "L.rewrite(cos)", "L.rewrite(sin)", "L.rewrite(exp)", "L.rewrite(tan)", "simplify(L - R)", "L.equals(R)", "together(L)", "cancel(L)", "trigsimp(L, method='fu')", "trigsimp(L, method='groebner')", "factor(L - R)", "[N((L - R).subs({x: v, y: Rational(1, 3)})) for v in (Rational(1, 2), 2)]",
+            *(f"{t}(L)" for t in "TR0 TR1 TR2 TR2i TR3 TR5 TR6 TR7 TR8 TR9 TR10 TR10i TR11 TR12 TR14 TR15 TR16 TR22".split()), "solveset(Eq(L, 1), x, Interval(0, 2*pi))", "solve(Eq(L, R), x)", "solveset(L - Rational(1, 2), x, Interval.Ropen(0, 2*pi))", "solve(L - 1, x)", "latex(Eq(L, R))"], 9)]
+
+    def matrix(self):
+        n = self.p(2, 2, 2, 3)
+        e = lambda: self.p(*map(str, range(-6, 10)), "1/2", "-3/4", "0", "1", "x", "sqrt(2)", "0.5")
+        rows = lambda m, f: "[" + ", ".join("[" + ", ".join(f"S({f()!r})" for _ in range(m)) + "]" for _ in range(n)) + "]"
+        whole = lambda: str(self.r.randint(-5, 9))
+        cell = self.p(whole, whole, e)
+        lines = [f"M = Matrix({rows(n, cell)})", f"A = Matrix({rows(n, whole)})", f"v = Matrix([{', '.join(whole() for _ in range(n))}])"]
+        return [*lines, "M", *self.r.sample([
+            "M.det()", "M.det() != 0", "M.inv()", "M*A", "A*M - M*A", "M.T", "M*v", "M**2", "M**3*v", "M.rref()", "M.rank()", "M.eigenvals()", "M.eigenvects()", "A.eigenvals()", "M.charpoly(x)", "M.charpoly(x).as_expr()", "M.nullspace()", "M.columnspace()", "M.trace()", "M.adjugate()", "M.cofactor_matrix()", "M.LUsolve(v)", "M.solve(v)", "M.applyfunc(nsimplify)", "M.diagonalize()", "M.is_diagonalizable()", "M.inv()*M", "simplify(M.inv()*M)", "latex(M)", "latex(M.inv())", "M == M.T", "M.row_join(v).rref()", "linsolve((M, v), x, y, z)" if n == 3 else "linsolve((M, v), x, y)", "M.norm()", "v.dot(v)", "v.norm()", "M.is_symmetric()", "M.evalf(4)", "(M - x*eye(%d)).det()" % n, "solve(M*Matrix(symbols('p:%d')) - v)" % n, "M.minor(0, 0)", "M.tolist()", "M.is_invertible()" if self.chance(.1) else "M.echelon_form()", "A.inv_mod(7)", "M.QRdecomposition()" if self.chance(.3) else "A.LUdecomposition()", "M.exp()" if self.chance(.1) else "M.copy()", "M.shape", "v.cross(v)" if n == 3 else "v.T*v"], 8)]
+
+    def quantity(self):
+        """An answer with a unit against the key."""
+        unit = lambda: self.p("meter/second", "kilometer/hour", "meter/second**2", "newton", "kilogram*meter/second**2", "joule", "newton*meter", "watt", "joule/second", "hertz", "1/second", "kilometer", "centimeter", "gram", "hour", "minute", "mile/hour", "foot", "pascal", "coulomb", "volt", "ohm", "ampere*second", "kilo*watt*hour", "degree", "liter", "kelvin")
+        val = lambda: self.p(self.k(), f"{self.k()}.{self.k()}", f"Rational({self.k()}, {self.k()})", "Float('9.8')", f"{self.k()}*10**{self.p(-3, 2, 4)}")
+        head = "from sympy.physics.units import *"
+        dims = "from sympy.physics.units.systems import SI"
+        return [head, dims, f"a = {val()}*{unit()}", f"b = {val()}*{unit()}", *self.r.sample([
+            f"convert_to(a, {unit()})", f"convert_to(a, {unit()})", "convert_to(a, [meter, kilogram, second])", "convert_to(a, [kilogram, meter, second, ampere])", "convert_to(a/b, 1)", "convert_to(a - b, meter)", "simplify(a/b)", "a*b", "a + b", "SI.get_dimensional_expr(a)", "SI._collect_factor_and_dimension(a)", "SI.get_dimension_system().equivalent_dims(SI._collect_factor_and_dimension(a)[1], SI._collect_factor_and_dimension(b)[1])", "SI.get_dimension_system().get_dimensional_dependencies(SI._collect_factor_and_dimension(a)[1])",
+            "latex(a)", "a.as_coeff_Mul()", "a.atoms(Quantity)", "a.subs({meter: 1, second: 1, kilogram: 1})", "N(convert_to(a, [meter, kilogram, second]))", "quantity_simplify(a)", "quantity_simplify(a*b)", "a == b", "a.free_symbols", "str(a)", "pretty(b)", "[q.scale_factor for q in ordered(a.atoms(Quantity))]", "[q.abbrev for q in ordered(a.atoms(Quantity))]", "convert_to(a, b.as_coeff_Mul()[1])", "convert_to(b, joule).n(3)"], 7), "v0, a0 = symbols('v_0 a_0')", self.p("solve(Eq(v0*t + a0*t**2/2, 10), t)", "solve([Eq(x, v0 + a0*t), Eq(y, v0*t + a0*t**2/2)], [v0, a0], dict=True)", "nsolve(4.9*t**2 - 12*t - 3, t, 3)", "sqrt((3*meter)**2 + (4*meter)**2)", "atan2(4, 3)*180/pi", "N(atan2(4, 3)*180/pi, 3)", "N(deg(atan(Rational(3, 4))), 4)", "rad(30)", "round(Float('3.14159'), 2)")]
+
+    def sequence(self):
+        a, b, r = self.k(), self.k(), self.p("Rational(1, 2)", "2", "3", "-Rational(2, 3)", "1.05")
+        t = self.p(f"{a} + {b}*(n - 1)", f"{a}*({r})**(n - 1)", f"{a}*({r})**n", "1/n", "(-1)**n/n**2", f"n**2 + {a}", "n/(n + 1)", "1/(n*(n + 1))", "factorial(n)", f"({a}*n + 1)/({b}*n - 1)", "2**n/factorial(n)", "binomial(5, n)*x**n")
+        return [f"s = {t}", *self.r.sample([
+            "[s.subs(n, i) for i in range(1, 6)]", "summation(s, (n, 1, 10))", "summation(s, (n, 1, k))", "simplify(summation(s, (n, 1, k)))", "summation(s, (n, 1, oo))", "Sum(s, (n, 1, oo))", "Sum(s, (n, 1, oo)).is_convergent()", "latex(Sum(s, (n, 1, oo)))", "limit(s, n, oo)", "simplify(s.subs(n, n + 1)/s)", "simplify(s.subs(n, n + 1) - s)", "Sum(s, (n, 1, 5)).doit()", "N(Sum(s, (n, 1, 20)).doit())", "product(s, (n, 1, 4))", "solve(Eq(s, 20), n)", "Sum(s, (n, 1, 4)).expand()", "limit(abs(simplify(s.subs(n, n + 1)/s)), n, oo)", "sequence(s, (n, 1, 5))[:]", "combsimp(s.subs(n, n + 1)/s)", "s.subs(n, 3)", "nsimplify(s)"], 6),
+            f"rsolve(Function('y')(n + 1) - {self.p('2', '3', 'Rational(1, 2)')}*Function('y')(n) - {self.k()}, Function('y')(n), {{Function('y')(0): {self.k()}}})" if self.chance(.5) else f"rsolve(Function('y')(n + 2) - {self.p('5', '3')}*Function('y')(n + 1) + {self.p('6', '2')}*Function('y')(n), Function('y')(n))"]
+
+    def figure(self):
+        i = lambda: self.p(*map(str, range(-6, 9)), "Rational(1, 2)", "sqrt(3)")
+        pt = lambda: f"Point({i()}, {i()})"
+        lines = [f"P = {pt()}", f"Q = {pt()}", f"K = {pt()}", "T = Triangle(P, Q, K)", "T", f"C = Circle(P, {self.k()})", "l = Line(P, Q)"]
+        return [*lines, *self.r.sample([
+            "P.distance(Q)", "P.midpoint(Q)", "l.slope", "l.equation()", "l.perpendicular_line(K)", "l.parallel_line(K).equation()", "l.perpendicular_segment(K)", "l.intersection(C)", "C.intersection(Segment(P, Q))", "T.area", "T.perimeter", "T.angles", "[N(deg(T.angles[p]), 4) for p in T.vertices]", "T.circumcenter", "T.incenter", "T.orthocenter", "T.centroid", "T.medians", "T.altitudes", "T.is_right()", "T.is_isosceles()", "T.is_similar(Triangle(Point(0, 0), Point(3, 0), Point(0, 4)))",
+            "P.rotate(pi/2)", "P.rotate(pi/3, Q)", "P.reflect(Line(Point(0, 0), Point(1, 1)))", "T.reflect(l)", "T.scale(2, 2)", "T.translate(1, -2)", "P.translate(2, 3) == Q", "C.tangent_lines(K)", "C.equation()", "Line(P, Q).angle_between(Line(P, K))", "l.is_parallel(Line(K, P))", "l.is_perpendicular(Line(K, P))", "Point.is_collinear(P, Q, K)", "Segment(P, Q).perpendicular_bisector()", "T.sides", "[s.length for s in T.sides]", "Polygon(P, Q, K) == Polygon(Q, K, P)", "T.circumcircle", "T.encloses_point(Point(1, 1))", "Segment(P, Q).length", "l.distance(K)", "T.bisectors()", "Ray(P, Q).contains(K)"], 7)]
+
+    def chance_(self):
+        """Counting and probability."""
+        d = self.p("Die('D', 6)", "Coin('D')", "Binomial('D', 5, Rational(1, 3))", "FiniteRV('D', {1: Rational(1, 6), 2: Rational(1, 3), 5: Rational(1, 2)})", "Die('D', 20)", "Hypergeometric('D', 10, 4, 3)", "Bernoulli('D', Rational(2, 5))", "Normal('D', 0, 1)", "Normal('D', 70, 5)", "Uniform('D', 0, 4)", "Exponential('D', 2)", "Poisson('D', 3)", "Geometric('D', Rational(1, 4))")
+        names = "from sympy.stats import *"
+        return [names, f"D = {d}", *self.r.sample(["P(D > 2)", "P(Eq(D, 3))", "E(D)", "variance(D)", "std(D)", "density(D)", "P(D > 2, D > 1)", "E(D**2)", "P((D > 1) & (D < 4))", "N(P(D > 1))", "E(2*D + 1)", "cdf(D)", "median(D)", "P(D < 3) + P(D >= 3)", "where(D > 2)", "density(D)(3)"], 5), *self.r.sample(["binomial(10, 3)", "factorial(6)", "ff(8, 3)", "binomial(5, 2)*binomial(4, 1)/binomial(9, 3)", "N(binomial(52, 5))", "Rational(3, 4)*Rational(2, 5)", "nC(5, 2)", "nP(5, 2)", "binomial(n, 2).expand(func=True)"], 2)]
+
+    def printed(self):
+        """A program's own printer and its own function."""
+        lines = [*self.read(self.shape(), "f", exact=True)]
+        return ["from sympy.printing.latex import LatexPrinter", LOGS, PRINTER, *lines, "KeyPrinter().doprint(f)", "g = f.replace(log, lambda a: LogBase(a, 10))", "g", "latex(g)", "KeyPrinter({'fold_short_frac': True}).doprint(diff(f, x))",
+                *self.r.sample(["KeyPrinter().doprint(LogBase(x, 2)**2)", "LogBase(x, 2) + f", "LogBase(8, 2).args", "LogBase(x, 3).subs(x, 9)", "g.has(LogBase)", "g.replace(LogBase, lambda a, b: log(a)/log(b)) - f", "latex(Mul(3, f, evaluate=False))", "latex(Add(x, x, evaluate=False))", "latex(UnevaluatedExpr(f)*2)", "latex(Rational(3, 4)*f)", "latex(-f)", "latex(1/f)", "latex(sqrt(f))", "latex(f**2)", "latex(Eq(y, f))", "latex(f, inv_trig_style='power')", "latex(asin(x), inv_trig_style='power')", "latex([f, x])", "latex({x: f})", "latex(f, mode='inline')", "latex(3.50*f)", "latex(f, symbol_names={x: 'X'})", "latex(f, imaginary_unit='j')", "latex(f, decimal_separator='comma')", "latex(1.5*f, min=-3, max=3)", "latex(f, long_frac_ratio=2)", "latex(f, root_notation=False)", "latex(f, parenthesize_super=False)", "latex(f, full_prec=True)"], 6)]
+
+    def unevaluated(self):
+        """The form of what was typed, before SymPy changes it."""
+        a, b, k = self.k(), self.k(), self.r.choice([8, 12, 18, 20, 45, 50, 72, 98])
+        t = self.p(f"sqrt({k})", f"{a}*sqrt({b})", f"{a}/{b}", f"{a}/sqrt({b})", f"sqrt({k})/{a}", f"({a} + {b})*x", f"x*x", f"{a}*x + {b}*x", f"x**2*x**{a}", f"(x + {a})*(x + {a})", f"{a}*{b}", f"2*sin(x)*cos(x)", f"{a}*pi/{b}", f"-({a} - x)", f"{a}*x/{a}", f"sqrt({a})*sqrt({b})", f"1/(1 + sqrt({b}))", f"{a}**2*x", f"log({k})", f"x/{a} + x/{b}")
+        return [PARSER, f"u = {self.p(f'sympify({t!r}, evaluate=False)', f'parse_expr({t!r}, evaluate=False)')}", "u", *self.r.sample(["srepr(u)", "latex(u)", "str(u)", "u.args", "u.doit()", "u.is_Mul, u.is_Add, u.is_Pow", "u == u.doit()", "simplify(u)", "radsimp(u)", "list(preorder_traversal(u))", "u.as_ordered_factors()", "u.as_ordered_terms()", "N(u)", "u.func(*u.args)", "sqrtdenest(u)", "u.count_ops()", "[a for a in u.atoms(Pow)]", "u.has(Pow)", "u.subs(x, 2)", "expand(u)", "u.as_numer_denom()", "pretty(u)", "nsimplify(u)", "hash(u) == hash(u.doit())", "u.replace(lambda e: e.is_Pow, lambda e: e.doit())"], 7)]
+
+
+KINDS = ["check", "check", "check", "relation", "relation", "intervals", "graph", "derivative", "integral", "integral", "identity", "matrix", "quantity", "sequence", "figure", "chance_", "printed", "unevaluated"]
+SYMBOLS = "x y z t n k a h u p".split()
+
+
+def problem(seed, kinds):
+    s = Homework(seed)
+    kind = s.p(*kinds)
+    lines = getattr(s, kind)()
+    made = set(re.findall(r"(?m)^(\w+) = ", "\n".join(lines)))
+    symbols = [w for w in SYMBOLS if w not in made]
+    first = [f"{', '.join(symbols)} = symbols('{' '.join(symbols)}')"]
+    return kind, [["import", "*"], *(["run", line] for line in first + lines)]
+
+
+def make(job):
+    """Without the statements that SymPy did not reach in time."""
+    kind, steps, want = whole(job)
+    return kind, steps[:1 + len(want)], want
+
+
+whole = fuzz_objects.make
+fuzz_objects.problem, fuzz_objects.make, fuzz_objects.KINDS = problem, make, KINDS
+
+if __name__ == "__main__":
+    fuzz_objects.main()
