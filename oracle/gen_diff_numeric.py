@@ -21,6 +21,8 @@ import sys
 import warnings
 
 os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V3 X86_V4 AVX512_ICL AVX512_SPR"
+# (where scipy is installed, `lambdify` would take its functions)
+sys.modules["scipy"] = None
 try:
     import numpy as np
 except ImportError:
