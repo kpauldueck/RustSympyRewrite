@@ -64,7 +64,7 @@ pub(super) fn first(nd: &Nd) -> Obj {
 }
 
 /// The items in order, as numpy's numbers or (`python`) as `tolist` has them.
-pub(super) fn flat(nd: &Nd, python: bool) -> Vec<Obj> {
+pub(in crate::parsing) fn flat(nd: &Nd, python: bool) -> Vec<Obj> {
     let t = nd.dtype();
     let items = nd.items();
     (0..nd.size())

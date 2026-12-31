@@ -136,6 +136,7 @@ dependencies = [
 name = "rsympy-core"
 version = "0.0.0"
 dependencies = [
+ "rsympy-matplotlib",
  "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",

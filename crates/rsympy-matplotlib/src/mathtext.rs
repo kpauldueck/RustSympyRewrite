@@ -4,6 +4,7 @@
 use crate::font::{self, Font, Metrics};
 use crate::generated::{ARROWS, BINARY, DELIMITERS, FUNCTIONS, RELATIONS, STIX, TEX};
 use crate::geom::{Affine, Path};
+use crate::text::pixels;
 
 const SHRINK: f64 = 0.7;
 const LEVELS: u32 = 6;
@@ -106,6 +107,7 @@ struct State {
     font: String,
     class: String,
     size: f64,
+    dpi: f64,
 }
 
 impl State {
@@ -117,11 +119,11 @@ impl State {
     }
 
     fn thickness(&self) -> f64 {
-        0.75 / 12.0 * self.size
+        0.75 / 12.0 * self.size * self.dpi / 72.0
     }
 
     fn x_height(&self) -> f64 {
-        X_HEIGHT * self.size
+        X_HEIGHT * self.size * self.dpi / 72.0
     }
 }
 
@@ -131,6 +133,7 @@ struct CharNode {
     font: String,
     class: String,
     size: f64,
+    dpi: f64,
     accent: bool,
     metrics: Metrics,
     slanted: bool,
@@ -146,6 +149,7 @@ impl CharNode {
             font: state.font.clone(),
             class: state.class.clone(),
             size: state.size,
+            dpi: state.dpi,
             accent,
             metrics: Metrics {
                 advance: 0.0,
@@ -171,7 +175,7 @@ impl CharNode {
     /// `_update_metrics`.
     fn update(&mut self) -> Res<()> {
         let (font, c, slanted) = self.glyph()?;
-        let m = font.metrics(c, self.size);
+        let m = font.metrics(c, pixels(self.size, self.dpi));
         self.metrics = m;
         self.slanted = slanted;
         self.width = m.xmax - m.xmin;
@@ -201,7 +205,7 @@ impl CharNode {
             // (glyphs of two fonts have no kerning; matplotlib asks the
             // first font about them)
             if std::ptr::eq(f, g) {
-                kern = f.fitted_kerning(a, b, self.size);
+                kern = f.fitted_kerning(a, b, pixels(self.size, self.dpi));
             }
         }
         self.metrics.advance - self.width + kern
@@ -621,7 +625,9 @@ impl Ship {
             x -= c.metrics.xmin;
             y += c.metrics.ymin;
         }
-        self.out.glyphs.push((&font.name, c.size, code, x, y));
+        self.out
+            .glyphs
+            .push((&font.name, pixels(c.size, c.dpi), code, x, y));
     }
 
     fn rect(&mut self, rule: bool, width: f64, height: f64) {
@@ -887,7 +893,11 @@ impl<'a> Parser<'a> {
     fn space(&self, share: f64) -> Node {
         // get_quad("normal"): the advance of an m
         let (f, c, _) = glyph("normal", "normal", "m").expect("a letter");
-        kern(f.metrics(c, self.state().size).advance * share)
+        kern(
+            f.metrics(c, pixels(self.state().size, self.state().dpi))
+                .advance
+                * share,
+        )
     }
 
     fn rest(&self) -> &'a str {
@@ -1320,7 +1330,7 @@ impl<'a> Parser<'a> {
     ) -> Res<Node> {
         let state = self.state().clone();
         let thickness = state.thickness();
-        let axis = AXIS_HEIGHT * state.size;
+        let axis = AXIS_HEIGHT * state.size * state.dpi / 72.0;
         let mut x_height = state.x_height();
         for _ in 0..style {
             x_height *= SHRINK;
@@ -1395,7 +1405,7 @@ impl<'a> Parser<'a> {
 
     /// `(height + size / (100 * 12))`, what a line above needs.
     fn line_room(&self) -> f64 {
-        self.state().size * 72.0 / (100.0 * 12.0)
+        self.state().size * self.state().dpi / (100.0 * 12.0)
     }
 
     fn root(&mut self) -> Res<Node> {
@@ -1653,7 +1663,7 @@ impl<'a> Parser<'a> {
         }
         let (mut up, mut down) = (0.0, 0.0);
         if !nucleus.is_char_node() {
-            let small = X_HEIGHT * (state.size * SHRINK);
+            let small = X_HEIGHT * (state.size * SHRINK) * state.dpi / 72.0;
             up = nucleus.height() - SUPDROP * small;
             down = nucleus.depth() + SUBDROP * small;
         }
@@ -1768,12 +1778,13 @@ fn split(s: &str) -> Res<Vec<String>> {
     Ok(out)
 }
 
-/// `MathTextParser("path").parse(s, 72, size)`.
-pub fn parse(s: &str, size: f64) -> Res<Formula> {
+/// `MathTextParser("path").parse(s, dpi, size)`, the size in points.
+pub fn parse(s: &str, size: f64, dpi: f64) -> Res<Formula> {
     let base = State {
         font: "default".into(),
         class: "rm".into(),
         size,
+        dpi,
     };
     let mut row = vec![];
     for (i, piece) in split(s)?.into_iter().enumerate() {

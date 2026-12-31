@@ -77,7 +77,7 @@ pub(crate) fn with_alpha(c: Rgba, alpha: Option<f64>) -> Rgba {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Colormap {
     Viridis,
     Jet,

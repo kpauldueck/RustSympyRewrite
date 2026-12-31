@@ -2,11 +2,19 @@
 //!
 //! Follows the source of Matplotlib (see `LICENSE-MATPLOTLIB`).
 
+pub mod artist;
+pub mod axes;
 pub mod color;
+pub mod draw;
+pub mod figure;
 pub(crate) mod font;
 mod generated;
 pub mod geom;
+pub mod legend;
+pub mod marker;
 pub mod mathtext;
+pub mod text;
+pub mod three;
 pub mod ticker;
 
 #[cfg(test)]

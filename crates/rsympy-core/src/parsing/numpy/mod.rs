@@ -25,12 +25,12 @@ use super::areas::Area;
 use super::ast::Kind;
 use super::eval::{Args, type_name};
 use super::pyobj::Obj;
-use super::{dispatch, eval, objects, pyrun, scipy};
+use super::{dispatch, eval, matplotlib, objects, pyrun, scipy};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use array::Array;
 pub(crate) use array::given;
-pub(super) use array::{asarray, object, to_obj};
+pub(super) use array::{asarray, flat, object, to_obj};
 pub(crate) use item::Item;
 
 type Nd = np::NdArray<Item>;
@@ -90,6 +90,7 @@ pub(super) fn is_module(path: &str) -> bool {
         path,
         "numpy" | "numpy.linalg" | "numpy.random" | "numpy.testing" | "importlib.metadata"
     ) || scipy::is_module(path)
+        || matplotlib::is_module(path)
 }
 
 const SOURCE: &str = include_str!("source.py");
@@ -98,6 +99,9 @@ const SOURCE: &str = include_str!("source.py");
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if module.starts_with("scipy") {
         return scipy::member(module, name);
+    }
+    if module.starts_with("matplotlib") || module.starts_with("mpl_toolkits") {
+        return matplotlib::member(module, name);
     }
     let path = format!("{module}.{name}");
     if is_module(&path) {
@@ -204,7 +208,9 @@ pub(super) fn class_of(o: &Obj) -> Option<&'static str> {
         return None;
     }
     match o {
-        Obj::Py(p) if p.class().starts_with("numpy.") => Some(p.class()),
+        Obj::Py(p) if p.class().starts_with("numpy.") || matplotlib::owns(p.class()) => {
+            Some(p.class())
+        }
         Obj::Inst(i) if i.path().starts_with("numpy.") => Some(i.path()),
         _ => None,
     }
@@ -213,8 +219,9 @@ pub(super) fn class_of(o: &Obj) -> Option<&'static str> {
 /// `isinstance(o, class)` where one of them is numpy's.
 pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
     match class_of(o) {
+        Some(path) if matplotlib::owns(path) => Some(matplotlib::derives(path, class)),
         Some(path) => Some(dtype::derives(path, class)),
-        None if on() && class.starts_with("numpy.") => Some(false),
+        None if on() && (class.starts_with("numpy.") || matplotlib::owns(class)) => Some(false),
         None => None,
     }
 }

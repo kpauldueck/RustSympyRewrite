@@ -60,7 +60,7 @@ fn answer(kind: &str, a: &[Value]) -> Value {
             let c = s(0).chars().next().expect("a character");
             path(&font::font("rm").outline(c as u32, f(1)))
         }
-        "formula" => match mathtext::parse(s(0), f(1)) {
+        "formula" => match mathtext::parse(s(0), f(1), 72.0) {
             Err(_) => Value::Null,
             Ok(m) => {
                 let glyphs: Vec<Value> = (m.glyphs().iter())
@@ -127,7 +127,10 @@ fn alike(a: &Value, b: &Value, least: f64) -> bool {
 
 #[test]
 fn parts_as_in_matplotlib() {
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../oracle/diff/matplotlib_parts.json");
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../oracle/diff/matplotlib_parts.json"
+    );
     let text = std::fs::read_to_string(file).expect("the vectors");
     let rows: Vec<Value> = serde_json::from_str(&text).expect("JSON");
     let mut wrong = vec![];
@@ -136,11 +139,23 @@ fn parts_as_in_matplotlib() {
         let got = answer(kind, row["args"].as_array().expect("arguments"));
         // (the parts of a composite glyph are rounded one by one there, 1/64
         // pixel)
-        let least = if matches!(kind, "formula" | "outline") { 0.016 } else { 0.0 };
+        let least = if matches!(kind, "formula" | "outline") {
+            0.016
+        } else {
+            0.0
+        };
         if !alike(&got, &row["answer"], least) {
-            wrong.push(format!("{kind} {}\n  {got}\n  {}", row["args"], row["answer"]));
+            wrong.push(format!(
+                "{kind} {}\n  {got}\n  {}",
+                row["args"], row["answer"]
+            ));
         }
     }
     let shown: Vec<&String> = wrong.iter().take(40).collect();
-    assert!(wrong.is_empty(), "{} of {}: {shown:#?}", wrong.len(), rows.len());
+    assert!(
+        wrong.is_empty(),
+        "{} of {}: {shown:#?}",
+        wrong.len(),
+        rows.len()
+    );
 }
