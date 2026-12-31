@@ -1089,7 +1089,7 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
     };
     let rep = rep.expect("required");
     if let (Obj::List(_), Some(lev)) = (&rep, &lev) {
-        let lev = small(lev) as usize;
+        let lev = super::routes_agca::level(lev);
         let rep = super::routes_agca::nested_list(&k, &rep, lev);
         return dmp_obj(DMP::new(rep, &k, lev));
     }

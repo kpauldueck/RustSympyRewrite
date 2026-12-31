@@ -4,7 +4,7 @@ use rsympy_core::Expr;
 
 use crate::calc::exprs;
 use crate::error::Result;
-use crate::value::{Value, call_expr, call_with};
+use crate::value::{Value, call_expr, call_with, values};
 
 macro_rules! relations {
     ($($(#[$doc:meta])* $name:ident $class:literal;)*) => {$(
@@ -100,12 +100,18 @@ impl Solution {
 /// use rsympy::{parse, solve_system, symbols};
 ///
 /// let [x, y] = symbols(["x", "y"]);
-/// let found = solve_system(&[parse("x + y - 3")?, parse("x - y - 1")?], &[x.clone(), y])?;
+/// let found = solve_system([parse("x + y - 3")?, parse("x - y - 1")?], [&x, &y])?;
 /// assert_eq!(found[0].get(&x), Some(&2.into()));
 /// # Ok::<(), rsympy::Error>(())
 /// ```
-pub fn solve_system(equations: &[Expr], variables: &[Expr]) -> Result<Vec<Solution>> {
-    let args = [equations.into(), variables.into()];
+pub fn solve_system(
+    equations: impl IntoIterator<Item = impl Into<Expr>>,
+    variables: impl IntoIterator<Item = impl Into<Expr>>,
+) -> Result<Vec<Solution>> {
+    let args = [
+        Value::List(values(equations)),
+        Value::List(values(variables)),
+    ];
     let found = call_with("solve", args, [("dict", true.into())])?;
     let solution = |v: Value| match v {
         Value::Dict(pairs) => {
@@ -168,13 +174,16 @@ pub fn nsolve(
 ///
 /// let [x, y] = symbols(["x", "y"]);
 /// let system = [parse("x**2 + y**2 - 4")?, &x - &y];
-/// let found = nsolve_system(&system, &[x, y], &[1.into(), 1.into()])?;
+/// let found = nsolve_system(system, [x, y], [1, 1])?;
 /// assert!((to_f64(&found[0])? - 2f64.sqrt()).abs() < 1e-14);
 /// # Ok::<(), rsympy::Error>(())
 /// ```
-pub fn nsolve_system(equations: &[Expr], variables: &[Expr], near: &[Expr]) -> Result<Vec<Expr>> {
-    let tuple = |v: &[Expr]| Value::Tuple(v.iter().map(Value::from).collect());
-    let args = [tuple(equations), tuple(variables), tuple(near)];
+pub fn nsolve_system(
+    equations: impl IntoIterator<Item = impl Into<Expr>>,
+    variables: impl IntoIterator<Item = impl Into<Expr>>,
+    near: impl IntoIterator<Item = impl Into<Expr>>,
+) -> Result<Vec<Expr>> {
+    let args = [values(equations), values(variables), values(near)].map(Value::Tuple);
     let found = call_with("nsolve", args, [])?.into_matrix()?;
     Ok((0..found.rows()).filter_map(|n| found.get(n, 0)).collect())
 }

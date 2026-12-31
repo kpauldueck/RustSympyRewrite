@@ -1695,7 +1695,7 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
                 }
                 _ => return Err(args),
             };
-            let mut top = 0;
+            let mut top = i64::MIN;
             let d: Vec<(i64, Int)> = d
                 .borrow()
                 .iter()
@@ -1708,9 +1708,15 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
                     )
                 })
                 .collect();
-            let mut v = vec![Int::from(0); top as usize + 1];
+            if top == i64::MIN {
+                raise(ErrorKind::ValueError, "max() iterable argument is empty");
+            }
+            // (SymPy reads the degrees from max(f) down to 0)
+            let mut v = vec![Int::from(0); (top + 1).max(0) as usize];
             for (m, c) in d {
-                v[(top - m) as usize] = c;
+                if m >= 0 {
+                    v[(top - m) as usize] = c;
+                }
             }
             one(gf::gf_trunc(&v, &int(1)))
         }
