@@ -1,10 +1,12 @@
-//! A whole homework server without other crates: what an application puts
+//! A whole homework server without a framework: what an application puts
 //! around rsympy when strangers type the texts.
 //!
 //! ```sh
 //! cargo run --release -p rsympy --example web [PORT]
 //! curl localhost:8080/mark -d 'text=x^2 - 1' -d 'key=(x+1)*(x-1)' -d form=factored
 //! ```
+//!
+//! The only other crate is `cap`, which counts the memory in use.
 //!
 //! `/read`, `/mark`, `/steps`, `/question` and `/figures` take what a form
 //! sends and answer in JSON. `oracle/web_load.py` puts it under load.
@@ -29,6 +31,12 @@ use rsympy::{
     solveset, stats, symbol, to_f64,
 };
 
+#[global_allocator]
+static MEMORY: cap::Cap<std::alloc::System> = cap::Cap::new(std::alloc::System, usize::MAX);
+
+/// What the whole server may use. A hostile text can fill 1 GB in half a second.
+const MOST_MEMORY: usize = 1 << 30;
+
 // ---------------------------------------------------------------- the threads
 
 /// Threads that calculate, with a queue in front of them.
@@ -47,8 +55,7 @@ impl Lane {
         for _ in 0..threads {
             let jobs = jobs.clone();
             std::thread::spawn(move || {
-                // (here `rsympy::set_total_memory_limit`, once the application
-                // has an allocator that counts: docs/API.md)
+                rsympy::set_total_memory_limit(Some(MOST_MEMORY), || MEMORY.allocated());
                 loop {
                     let job = jobs.lock().expect("the queue").recv();
                     let Ok(job) = job else { return };
@@ -104,7 +111,7 @@ impl Desk {
         let f = Arc::new(f);
         let again = f.clone();
         match self.front.calculate(move || f()) {
-            Err(Error::TimeLimit) => self.back.calculate(move || again()),
+            Err(e) if e.is_too_much() => self.back.calculate(move || again()),
             done => done,
         }
     }
@@ -276,6 +283,7 @@ fn answer(desk: &Desk, path: &str, fields: HashMap<String, String>) -> (u16, Str
             "/mark" => mark(field("text"), field("key"), symbols, field("form")),
             "/steps" => steps(field("problem"), field("lines")),
             "/question" => question(field("kind"), number("a"), number("b"), number("c")),
+            "/memory" => Ok(Json::new().raw("in_use", MEMORY.allocated())),
             "/figures" => figures(field("seen"), field("curve")),
             _ => Ok(Json::new().text("error", "no such page")),
         }

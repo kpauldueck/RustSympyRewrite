@@ -276,8 +276,8 @@ of dummies.
 
 ## A server
 
-[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without
-other crates: read an answer, mark it, check worked steps, make a question,
+[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without a
+framework: read an answer, mark it, check worked steps, make a question,
 figures for statistics. `Lane` and `Desk` in it are the part to copy. The same
 server was written with axum too, and got 200,000 mixed requests from 64
 clients that never paused, 2% of them the hostile texts of

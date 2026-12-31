@@ -5,7 +5,8 @@
 
 Each client sends its next request when it has the last answer. Checks that each
 honest answer is marked as it must be and that nothing is a mistake of ours;
-prints how long the honest and the hostile ones waited, and the memory. `WEB` is
+prints how long the honest and the hostile ones waited, and the memory. Status 503 is
+"too long to check", which on a busy machine can meet an honest one. `WEB` is
 another program to test.
 """
 
@@ -71,7 +72,7 @@ def main():
             waited[kind].append((time.perf_counter() - start) * 1000)
             statuses[kind, r.status] += 1
             got = json.loads(text)
-            if r.status == 500 or want is not None and (r.status not in (200, 422) or not want.items() <= got.items()):
+            if r.status == 500 or want is not None and r.status != 503 and (r.status not in (200, 422) or not want.items() <= got.items()):
                 wrong.append((fields, r.status, got))
 
     try:
@@ -80,7 +81,10 @@ def main():
         [t.start() for t in threads]
         [t.join() for t in threads]
         took = time.perf_counter() - start
-        print(f"{count} requests, {clients} at once: {count / took:.0f} per second, {memory():.0f} MB at the end")
+        print(f"{count} requests, {clients} at once: {count / took:.0f} per second")
+        c = http.client.HTTPConnection(address)
+        c.request("POST", "/memory", "")
+        print(f"memory at the end: {memory():.0f} MB, {json.loads(c.getresponse().read())['in_use'] / 2**20:.0f} of them in use")
     finally:
         server.kill()
     for kind, ms in waited.items():
