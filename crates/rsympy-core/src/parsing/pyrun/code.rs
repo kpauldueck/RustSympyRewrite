@@ -144,6 +144,9 @@ pub(super) struct Var {
     own: Cell<u32>,
     /// The same for an outer scope.
     outer: Cell<u32>,
+    /// How many scopes further out that was, if only functions and
+    /// comprehensions lie between: which names those have never changes.
+    out: Cell<u32>,
     /// The variables of a function, by address, that it is not among.
     foreign: Cell<usize>,
     /// The function or class of SymPy or Python it names where no variable
@@ -256,6 +259,7 @@ impl Var {
             id: id(node.at(0, "id").str().expect("Name.id")),
             own: Cell::new(0),
             outer: Cell::new(0),
+            out: Cell::new(0),
             foreign: Cell::new(0),
             known: Default::default(),
         }
@@ -536,6 +540,20 @@ impl Scope {
     /// outermost one. `None` if something is special about it.
     fn outer_place(&self, v: &Var) -> Option<(&Scope, Option<usize>)> {
         let mut s = self;
+        if v.out.get() > 0 {
+            for _ in 0..v.out.get() {
+                s = s.outer.as_deref().unwrap_or(s);
+            }
+            let at = v.outer.get() as usize;
+            if let Some((n, _)) = s.names.borrow().list.get(at)
+                && std::ptr::eq(*n, v.id)
+            {
+                return Some((s, Some(at)));
+            }
+            s = self;
+        }
+        let mut out = 0;
+        let mut fixed = true;
         let mut inlined = self.kind == ScopeKind::Comprehension;
         loop {
             // (an error, or names that are kept elsewhere)
@@ -552,12 +570,18 @@ impl Scope {
             let Some(outer) = s.outer.as_deref() else {
                 return Some((s, None));
             };
+            out += 1;
+            fixed &= matches!(
+                s.kind,
+                ScopeKind::Function | ScopeKind::Comprehension | ScopeKind::Generator
+            );
             s = outer;
             // (a class body's names are not seen from its functions)
             if s.kind != ScopeKind::Class
                 && (inlined || s.kind != ScopeKind::Eval)
                 && let Some(i) = s.place(v.id, &v.outer)
             {
+                v.out.set(if fixed { out } else { 0 });
                 return Some((s, Some(i)));
             }
             inlined &= s.kind == ScopeKind::Comprehension;
@@ -698,11 +722,9 @@ impl Code {
                 {
                     return small(o);
                 }
-                if self.0.is_foreign(v) {
-                    return None;
-                }
-                let i = self.0.place(v.id, &v.own)?;
-                small(&self.0.names.borrow().list[i].1)
+                let mut found = None;
+                self.0.look(v, &mut |o| found = small(o));
+                found
             }
             X::Binary(op, simple, sides) if simple.get() => {
                 let v = self.small_binary(*op, sides);
