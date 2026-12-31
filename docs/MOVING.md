@@ -139,6 +139,17 @@ assert_eq!(course.latex(apply("KeyLogBase", [2.into(), parse("x")?])?)?, r"\log_
 `rewrite` finds each `log(a)/log(b)` and puts `KeyLogBase(b, a)` in its place;
 the documentation of `Latex` has the whole of it.
 
+`equivalent` misses a few right answers, as `simplify` does in Python. Before you
+call an answer wrong, ask `compare`, which has no counterpart in SymPy:
+
+```rust
+use rsympy::{Comparison, compare, parse};
+
+let found = compare(parse("tan(x + 1)**2")?, parse("sec(x + 1)**2 - 1")?)?;
+assert_eq!(found, Comparison::Equal);
+# Ok::<(), rsympy::Error>(())
+```
+
 ## `graders/expression.py`
 
 ```rust

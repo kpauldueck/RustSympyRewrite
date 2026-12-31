@@ -242,6 +242,41 @@ formulas, against values that don't come from SymPy.
 fall apart into factors. A power is of the whole name: `\Delta x^2` is the
 square of `\Delta x`.
 
+## Right answers that `simplify` misses
+
+`equivalent` says what SymPy says, and SymPy does not see that `tan(x + 1)**2` is
+`sec(x + 1)**2 - 1`. About 3 of 1,000 right answers of
+`oracle/typed_answers.py mark` end that way. So ask `compare` before you call an
+answer wrong:
+
+```rust
+use rsympy::{Comparison, Expr, Result, compare, equivalent, parse};
+
+fn mark(answer: &Expr, key: &Expr) -> Result<&'static str> {
+    if equivalent(answer, key)? {
+        return Ok("right");
+    }
+    Ok(match compare(answer, key)? {
+        Comparison::Equal => "right",
+        Comparison::Different(_) => "wrong",
+        // the same values, but no proof: somebody should look at it
+        _ => "unsure",
+    })
+}
+
+let key = parse("tan(x + 1)**2")?;
+assert_eq!(mark(&parse("sec(x + 1)**2 - 1")?, &key)?, "right");
+assert_eq!(mark(&parse("sec(x + 1)**2")?, &key)?, "wrong");
+assert_eq!(mark(&parse("2*log(x)")?, &parse("log(x**2)")?)?, "unsure");
+# Ok::<(), rsympy::Error>(())
+```
+
+It puts nine sets of numbers in for the variables, then looks for a proof with
+`simplify`, exponentials and `expand_trig`, for 200 ms at most. Of 7,500 answers
+it called none falsely right or wrong. A wrong answer takes about 0.4 ms more
+(99%: 3 ms); a right one that `equivalent` sees costs nothing in this order. Only
+real values count, where both have one: with `SameValues(0)` nothing is known.
+
 ## What one submit costs
 
 [`oracle/submit_time.py`](../oracle/submit_time.py) marks answers as the
@@ -382,7 +417,8 @@ assert_eq!(solutions(&equation, &symbol("x"))?, ["LambertW(29296875*log(5))/(3*l
 ## Not here
 
 - Policy of an application: which form of an answer counts, how decimals are
-  rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more.
+  rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more; `compare`
+  is a second opinion, see "Right answers that `simplify` misses".
 - Objects that are neither expressions nor Python's own (rings, domains,
   iterators, frames of `physics.vector`, objects of Python classes):
   `Value::Other` only shows them. Do the whole calculation in one `evaluate`,

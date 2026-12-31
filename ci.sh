@@ -48,8 +48,15 @@ rust_checks() {
     step "crates of others against docs/DEPENDENCIES.md"
     cargo test -q -p rsympy-num --test dependencies || fail "a crate that is not in docs/DEPENDENCIES.md"
 
+    # Each new clippy has new rules, so only the one of the Rust version in
+    # Cargo.toml decides; a newer one just shows what it would like better.
     step "cargo clippy"
-    cargo clippy --workspace --all-targets -- -D warnings || fail "clippy warnings"
+    local wanted; wanted=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+    if [[ "$(cargo clippy --version)" == *" 0.1.${wanted#1.}"* ]]; then
+        cargo clippy --workspace --all-targets -- -D warnings || fail "clippy warnings"
+    else
+        cargo clippy --workspace --all-targets || fail "clippy"
+    fi
 
     step "cargo test"
     cargo test --workspace || fail "tests"

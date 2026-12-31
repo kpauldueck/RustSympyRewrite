@@ -405,3 +405,44 @@ fn errors_say_whose_fault_it_is() {
     assert!(huge.is_too_much() && !huge.is_unreadable(), "{huge:?}");
     assert_eq!(huge.position(), None);
 }
+
+#[test]
+fn compares_in_three_grades() -> rsympy::Result<()> {
+    use rsympy::{Comparison, compare};
+    let grade = |a: &str, b: &str| compare(parse(a)?, parse(b)?);
+    for (a, b) in [
+        ("tan(x + 1)**2", "sec(x + 1)**2 - 1"),
+        ("sin(8 - 8*x)**2", "(1 - cos(16 - 16*x))/2"),
+        ("0.1 + 0.2", "0.3"),
+        ("(x**2 - 1)/(x - 1)", "x + 1"),
+        ("sin(pi)", "0"),
+        ("tan(7*x - 8)**2", "sec(7*x - 8)**2 - 1"),
+    ] {
+        assert_eq!(grade(a, b)?, Comparison::Equal, "{a}, {b}");
+    }
+    for (a, b) in [
+        ("sqrt(x**2)", "x"),
+        ("0.33", "1/3"),
+        ("x", "y"),
+        ("log(x)", "log(-x)"),
+        ("6.6e-34*x", "7e-34*x"),
+        ("exp(exp(exp(x)))", "x"),
+        ("(x + y + 1)**60", "x"),
+    ] {
+        assert!(matches!(grade(a, b)?, Comparison::Different(_)), "{a}, {b}");
+    }
+    assert!(matches!(
+        grade("log(x**2)", "2*log(x)")?,
+        Comparison::SameValues(1..)
+    ));
+    // nothing is known where neither has a real value
+    let nowhere = grade("sqrt(-1 - x**2)", "sqrt(-2 - x**2)")?;
+    assert_eq!(nowhere, Comparison::SameValues(0));
+    // whole and positive variables get such numbers
+    let n = rsympy::symbol_with("n", &[(rsympy::Fact::Integer, true)])?;
+    let powers = compare(rsympy::subs(parse("(-1)**n")?, rsympy::symbol("n"), &n)?, 1)?;
+    assert!(matches!(powers, Comparison::Different(_)));
+    // an equation is an error, as in `equivalent`
+    assert!(compare(parse("x < 2")?, 2).is_err());
+    Ok(())
+}
