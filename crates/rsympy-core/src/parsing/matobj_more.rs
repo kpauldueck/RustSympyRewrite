@@ -120,7 +120,7 @@ pub(super) fn attribute(m: &Mat, name: &str) -> Option<Obj> {
     })
 }
 
-const METHODS: [&str; 17] = [
+const METHODS: [&str; 21] = [
     "__getitem__",
     "__matmul__",
     "__rmatmul__",
@@ -132,6 +132,10 @@ const METHODS: [&str; 17] = [
     "_eval_det_laplace",
     "_eval_det_lu",
     "_eval_determinant",
+    "_eval_matrix_mul",
+    "_eval_matrix_rmul",
+    "_eval_scalar_mul",
+    "_eval_scalar_rmul",
     "bidiagonal_decomposition",
     "bidiagonalize",
     "companion",
@@ -245,6 +249,21 @@ pub(super) fn method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "_eval_Abs" => {
             args.bind::<0>([], 0);
             wrap(m.abs())
+        }
+        "_eval_matrix_mul" | "_eval_scalar_mul" | "_eval_scalar_rmul" => {
+            let [other] = args.bind(["other"], 1);
+            let other = other.expect("required");
+            let (a, b) = match name {
+                "_eval_scalar_rmul" => (&other, o),
+                _ => (o, &other),
+            };
+            matobj::binop(super::ast::Kind::Mult, a, b)
+        }
+        // self._new(other.rows, self.cols, entry)
+        "_eval_matrix_rmul" => {
+            let [other] = args.bind(["other"], 1);
+            let made = matobj::binop(super::ast::Kind::Mult, &other.expect("required"), o);
+            wrap(matobj::matrix(&made).expect("a matrix").convert(m.cls))
         }
         "_eval_det_bareiss" => {
             let [z] = args.bind(["iszerofunc"], 0);

@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::matrices::MatClass;
 use crate::names::print_names;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
@@ -1164,6 +1165,9 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
             "RepMatrix",
             "MatrixBase",
         ]),
+        P::Matrix(m) if m.cls == MatClass::Rep => {
+            list(&["MutableRepMatrix", "RepMatrix", "MatrixBase"])
+        }
         P::Matrix(m) => list(&[
             m.cls.name(),
             "DenseMatrix",
