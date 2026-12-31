@@ -31,11 +31,23 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
 `build.sh` builds it. What is special there:
 
 - **Errors have to unwind.** rsympy passes SymPy's exceptions on by unwinding,
-  and Rust's standard library for WebAssembly comes without it. It has to be
-  built again, which so far takes a nightly Rust with the component `rust-src`:
+  and Rust's standard library for browsers comes without it. So it is built
+  again, from the component `rust-src`:
 
-      RUSTFLAGS="-Cpanic=unwind" cargo +nightly build --release \
+      RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Cpanic=unwind" cargo build --release \
           --target wasm32-unknown-unknown -Zbuild-std=std,panic_unwind
+
+  `-Zbuild-std` is not a stable option of Cargo. A nightly Rust takes it, and
+  with `RUSTC_BOOTSTRAP=1` so does the stable one, though nobody promises that.
+  This ends when Rust ships that library with unwinding, or makes `build-std`
+  stable; the [page of the target][wasm] says that neither is planned soon.
+  With nothing but stable options it goes through Emscripten
+  (`wasm32-unknown-emscripten`, which unwinds as it comes): `homework.rs` and
+  240 problems had the same answers there, size and speed are the same too. But
+  Emscripten must be the version that Rust's own library was built with (6.0.2
+  for Rust 1.97), and calls from JavaScript have to be written by hand.
+
+[wasm]: https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-unknown-unknown.html
 
 - **The browser must not be too old.** V8 12.4 (Chrome 124 and Node.js 22, from
   2024) crashes while it collects garbage during such an error. V8 13.6 (Chrome
@@ -52,8 +64,7 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
   has stopped in the middle, so its memory must not be used again. The example
   starts a new worker then. Long before that, text nested in more than about 50
   brackets is a `RecursionError`.
-- **Size.** The page loads 48 MB, 13 MB if the server compresses (gzip). With
-  `opt-level = 3` instead of `"s"` it is 62 MB and 18 MB.
+- **Size.** @SIZE@
 - **Speed.** Loading takes 0.3 seconds from the same machine. Each part of the
   program is slow the first time, because the browser still compiles it: 20
   different school problems took 0.6 seconds in all, where the Linux program

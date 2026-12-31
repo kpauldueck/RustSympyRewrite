@@ -120,6 +120,7 @@ name = "rsympy-matplotlib"
 version = "0.0.0"
 dependencies = [
  "miniz_oxide",
+ "rsympy-num",
 ]
 
 [[package]]
@@ -165,6 +166,7 @@ name = "rsympy-scipy"
 version = "0.0.0"
 dependencies = [
  "rsympy-mpf",
+ "rsympy-num",
  "rsympy-numpy",
 ]
 
