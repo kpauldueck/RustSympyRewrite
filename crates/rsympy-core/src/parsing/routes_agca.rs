@@ -638,6 +638,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(Obj::Domain(k)) = args.pos.first() else {
                 return Err(args);
             };
+            if args.pos.iter().skip(1).any(|g| matches!(g, Obj::Str(_))) {
+                not_ported("an old polynomial ring with a str for a generator");
+            }
             let class = match target {
                 GLOBAL => Class::Global,
                 _ => Class::Local,
@@ -664,6 +667,10 @@ pub(super) fn order_arg(o: &Obj) -> Order {
 fn old_poly_ring(k: &Dom, mut args: Args) -> Obj {
     let order = args.take("order");
     args.no_more_keywords();
+    // (the old rings keep a str generator as a str)
+    if args.pos.iter().any(|g| matches!(g, Obj::Str(_))) {
+        not_ported("an old polynomial ring with a str for a generator");
+    }
     let gens: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
     let order = order.map(|o| match &o {
         // (a Symbol or a string is not iterable; an order neither)

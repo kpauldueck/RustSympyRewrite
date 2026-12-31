@@ -187,6 +187,10 @@ pub(super) fn class_method(pure: bool, name: &str, args: Args) -> Obj {
         let Obj::Dmp(d) = rep else {
             polynomial_error(format!("invalid polynomial representation: {rep:?}"))
         };
+        // (Poly.new keeps a str generator as a str, a generator of its own)
+        if gens.iter().any(|g| matches!(g, Obj::Str(_))) {
+            not_ported("Poly.new with a str for a generator");
+        }
         let gens: Vec<Expr> = gens.iter().map(sympify_expr).collect();
         return node(Poly {
             pure,
@@ -643,6 +647,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "replace" => {
             if args.pos.len() == 2 && args.kw.is_empty() {
+                // (a str is not in f.gens: SymPy returns f)
+                if matches!(args.pos[0], Obj::Str(_)) {
+                    return Obj::Expr(e.clone());
+                }
                 let v = exprs(&args.pos);
                 return node(p.replace(&v[0], &v[1]));
             }

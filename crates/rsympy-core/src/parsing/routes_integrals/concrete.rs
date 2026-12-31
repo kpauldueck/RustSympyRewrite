@@ -71,7 +71,11 @@ fn triple(o: Option<Obj>) -> Expr {
 
 /// Whether both bounds of a limit are Python ints.
 fn python_ints(o: &Option<Obj>) -> bool {
-    let Some(Obj::Tuple(t)) = o else { return false };
+    let t = match o {
+        Some(Obj::Tuple(t)) => t.to_vec(),
+        Some(Obj::List(l)) => l.borrow().clone(),
+        _ => return false,
+    };
     t.len() == 3 && t[1..].iter().all(|o| matches!(o, Obj::Int(_)))
 }
 

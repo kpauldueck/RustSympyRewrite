@@ -3165,10 +3165,55 @@ impl Args {
     }
 }
 
+/// Functions whose argument at this place (or of this name) is a symbol
+/// that SymPy does not sympify: a str there gives another answer than a
+/// Symbol, so it stays not ported.
+const SYMBOL_NOT_STR: &[(&str, usize, &str)] = &[
+    ("sympy.series.series.series", 1, "x"),
+    ("sympy.integrals.meijerint._exponents", 1, "x"),
+    ("sympy.integrals.laplace._simplifyconds", 1, "s"),
+    ("sympy.series.formal.rational_independent", 1, "x"),
+    ("sympy.series.formal.simpleDE", 1, "x"),
+    ("sympy.series.fourier.finite_check", 1, "x"),
+    (
+        "sympy.solvers.solveset._is_function_class_equation",
+        2,
+        "symbol",
+    ),
+    ("sympy.solvers.solveset._is_lambert", 1, "symbol"),
+    ("sympy.solvers.solveset._is_exponential", 1, "symbol"),
+    ("sympy.solvers.solveset._is_logarithmic", 1, "symbol"),
+    ("sympy.solvers.decompogen.decompogen", 1, "symbol"),
+    ("sympy.solvers.bivariate._linab", 1, "symbol"),
+    ("sympy.solvers.bivariate._filtered_gens", 1, "symbol"),
+    ("sympy.solvers.inequalities._solve_inequality", 1, "s"),
+    ("sympy.solvers.solveset._solve_logarithm", 2, "symbol"),
+    ("sympy.concrete.delta._extract_delta", 1, "index"),
+    ("sympy.integrals.meijerint._find_splitting_points", 1, "x"),
+];
+
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let Obj::Entry(e) = func else {
         return call_native(func, pos, kw);
     };
+    if let Some((_, at, name)) = SYMBOL_NOT_STR.iter().find(|(t, ..)| *t == e.target)
+        && (matches!(pos.get(*at), Some(Obj::Str(_)))
+            || kw
+                .iter()
+                .any(|(k, v)| k == name && matches!(v, Obj::Str(_))))
+    {
+        crate::error::not_ported(format!("{} with a str for its symbol", e.target));
+    }
+    if matches!(
+        e.target,
+        "sympy.solvers.solveset.linsolve"
+            | "sympy.solvers.solveset.linear_coeffs"
+            | "sympy.simplify.radsimp.rcollect"
+            | "sympy.solvers.solvers.denoms"
+    ) && pos.iter().skip(1).any(|o| matches!(o, Obj::Str(_)))
+    {
+        crate::error::not_ported(format!("{} with a str for a symbol", e.target));
+    }
     // (an iterator would be read twice)
     let once = |o: &Obj| matches!(o, Obj::Iter(_));
     if !super::pyrun::library::may_have_rest(e.target) || pos.iter().any(once) {
@@ -4241,6 +4286,8 @@ fn function_keywords(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
 pub(super) fn nargs_of(n: &Obj) -> functions::application::NargsArg {
     use functions::application::NargsArg;
     let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
+        // (a bool becomes true or false in the FiniteSet of nargs)
+        _ if matches!(o, Obj::Bool(_)) => not_ported("Function with a bool in nargs"),
         Some(i) => i,
         None => not_ported("Function with these nargs"),
     };
