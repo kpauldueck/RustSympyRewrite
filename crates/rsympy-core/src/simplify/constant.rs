@@ -416,8 +416,10 @@ pub fn equals_or_expression(e: &Expr, other: &Expr) -> Equality {
     // diff has not simplified to zero; constant is either None, True
     // or the number with significance (is_comparable) that was randomly
     // calculated twice as the same value.
+    // (`constant not in (True, None)`: SymPy's One equals True there.)
     if let Constancy::Number(n) = &constant
         && *n != s::zero()
+        && *n != s::one()
     {
         return known(false);
     }
