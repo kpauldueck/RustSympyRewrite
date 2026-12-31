@@ -393,6 +393,17 @@ pub fn equals_or_expression(e: &Expr, other: &Expr) -> Equality {
     // we can just consider the cases where the approximation appears
     // to be zero -- we try to prove it via minimal_polynomial.
     if diff.is_number() {
+        // (The next two steps take SymPy minutes for a number as long as the
+        // entries of a matrix less one of its eigenvalues, and hours for
+        // longer ones. So the proof that needs no solving and factoring
+        // comes first there. Not for a short one: SymPy sometimes takes a
+        // zero for another number when it solves for a surd, as in
+        // `cbrt(expand((cbrt(3) - sqrt(3)*I)**3)) - cbrt(3) + sqrt(3)*I`.)
+        if is_long(&diff)
+            && let Some(zero) = crate::polys::zero_test::is_zero(&diff)
+        {
+            return known(zero);
+        }
         if let Some(b) = zero_by_surds(&diff) {
             return known(b);
         }
@@ -411,6 +422,13 @@ pub fn equals_or_expression(e: &Expr, other: &Expr) -> Equality {
         return known(false);
     }
     Equality::Failing(diff)
+}
+
+/// Whether e is made of 60 parts or more.
+fn is_long(e: &Expr) -> bool {
+    crate::traversal::preorder_traversal(e, crate::traversal::Keys::None)
+        .nth(59)
+        .is_some()
 }
 
 /// The part of `Expr.equals` that solves a numeric `diff` for each of its
