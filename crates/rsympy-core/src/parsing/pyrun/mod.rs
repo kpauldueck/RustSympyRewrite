@@ -2760,8 +2760,16 @@ impl Code {
                         "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
                             self.0.star.set(true);
                             // (it replaces what already has one of the names)
-                            let names = self.0.names.borrow().owned();
-                            for name in modules::star(module) {
+                            // (the list of them is a table to read, for a first
+                            // line that has nothing to replace)
+                            let mut names = self.0.names.borrow().owned();
+                            names.retain(|(n, _)| !n.starts_with('_') || *n == *"__version__");
+                            let all = if names.is_empty() {
+                                vec![]
+                            } else {
+                                modules::star(module)
+                            };
+                            for name in all {
                                 if names.iter().any(|(n, _)| n == name) {
                                     let v = namespace::default_global_obj(name);
                                     let import = || modules::import_from(module, name);
