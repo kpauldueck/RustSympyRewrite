@@ -25,6 +25,7 @@ pub(super) fn z0() -> Expr {
 }
 
 /// What an operator is applied to: an expression or a row of coefficients.
+#[doc(hidden)]
 pub trait Operand: Clone {
     /// `c*self`.
     fn scaled(&self, c: &Expr) -> Self;

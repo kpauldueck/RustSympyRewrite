@@ -1,0 +1,25 @@
+Packages from crates.io that are part of a program with rsympy
+==============================================================
+
+dashu-int, dashu-base     by Jacob Zhong and Tomek Czajka
+                          https://github.com/cmpute/dashu
+                          MIT or Apache License 2.0
+num-modular               Copyright 2022 Jacob Zhong
+                          https://github.com/cmpute/num-modular
+                          Apache License 2.0
+num-order                 Copyright 2022 Jacob Zhong
+                          https://github.com/cmpute/num-order
+                          Apache License 2.0
+static_assertions         Copyright (c) 2017 Nikolai Vazquez
+                          MIT or Apache License 2.0
+cfg-if                    Copyright (c) 2014 Alex Crichton
+                          MIT or Apache License 2.0
+miniz_oxide               Copyright 2013-2014 RAD Game Tools and Valve Software
+                          Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+                          Copyright (c) 2017 Frommi
+                          Copyright (c) 2017-2024 oyvindln
+                          MIT or Zlib or Apache License 2.0
+adler2                    by Jonas Schievink, oyvindln
+                          0BSD or MIT or Apache License 2.0
+
+All of them may be used under the Apache License 2.0, whose text follows below.

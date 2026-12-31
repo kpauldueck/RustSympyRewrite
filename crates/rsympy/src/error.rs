@@ -27,7 +27,12 @@ pub enum Error {
     NotAllowed(String),
     /// SymPy raises this exception for this call: `NotImplementedError` where
     /// it knows no way to solve an equation, `NonInvertibleMatrixError`, ...
-    Raised { kind: ErrorKind, message: String },
+    Raised {
+        /// Which exception it is.
+        kind: ErrorKind,
+        /// Its text; empty for some.
+        message: String,
+    },
     /// The [time limit](crate::set_time_limit) was over first.
     TimeLimit,
     /// SymPy can do this, rsympy cannot yet.
@@ -42,6 +47,7 @@ pub enum Error {
     Bug(String),
 }
 
+/// What the functions here give.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 impl Error {

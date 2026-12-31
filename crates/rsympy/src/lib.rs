@@ -42,27 +42,72 @@
 //! That is fine for what is not huge; [`run`] puts any code of yours on the
 //! helper thread, and [`text`] is the safe `to_string()`.
 
+#![warn(missing_docs)]
+
 #[cfg(all(panic = "abort", not(doc)))]
 compile_error!(
     "rsympy turns SymPy's exceptions into errors by unwinding: remove `panic = \"abort\"` from the profile"
 );
 
+#[doc(hidden)]
 pub use rsympy_core as core;
+#[doc(hidden)]
 pub use rsympy_ntheory as ntheory;
+#[doc(hidden)]
 pub use rsympy_num as num;
+#[doc(hidden)]
 pub use rsympy_solvers as solvers;
 
 pub mod functions;
 pub mod geometry;
+#[doc(hidden)]
 pub mod raw;
 pub mod sets;
 pub mod stats;
 pub mod units;
 
+/// The licence of rsympy and the notices of all programs whose code it follows
+/// or contains: SymPy, mpmath, CPython, NumPy, SciPy, Matplotlib with its fonts
+/// and others. Who gets a program that uses rsympy has to get this text too, in
+/// a file or on a page of the program.
+///
+/// ```
+/// assert!(rsympy::NOTICES.contains("SymPy Development Team"));
+/// ```
+pub const NOTICES: &str = concat!(
+    "rsympy\n======\n\n",
+    include_str!("../../../LICENSE-MIT"),
+    "\n\nSymPy\n=====\n\n",
+    include_str!("../../../licenses/SYMPY"),
+    "\n\nmpmath\n======\n\n",
+    include_str!("../../../licenses/MPMATH"),
+    "\n\nCPython\n=======\n\n",
+    include_str!("../../../licenses/CPYTHON"),
+    "\n\nANTLR\n=====\n\n",
+    include_str!("../../../licenses/ANTLR"),
+    "\n\nLark\n====\n\n",
+    include_str!("../../../licenses/LARK"),
+    "\n\nNumPy\n=====\n\n",
+    include_str!("../../rsympy-numpy/LICENSE-NUMPY"),
+    "\n\nSciPy\n=====\n\n",
+    include_str!("../../rsympy-scipy/LICENSE-SCIPY"),
+    "\n\nMatplotlib\n==========\n\n",
+    include_str!("../../rsympy-matplotlib/LICENSE-MATPLOTLIB"),
+    "\n\n",
+    include_str!("../../../licenses/CRATES"),
+    "\n",
+    include_str!("../../../LICENSE-APACHE"),
+);
+
 /// The examples of the guide run as tests.
 #[cfg(doctest)]
 #[doc = include_str!("../../../docs/MOVING.md")]
 mod moving {}
+
+/// So does that of the first page.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+mod readme {}
 
 mod calc;
 mod error;

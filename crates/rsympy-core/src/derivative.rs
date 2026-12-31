@@ -178,6 +178,7 @@ pub fn diff_function(f: &Expr, symbols: &[Expr], options: Options) -> Expr {
     dispatch(f, symbols, options)
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.diff(x)`.
     pub fn diff(&self, x: &Expr) -> Expr {

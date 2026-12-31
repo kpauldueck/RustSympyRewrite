@@ -203,6 +203,7 @@ fn is_expanded_function(e: &Expr) -> bool {
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.expand(deep, **hints)`. The hints `power_base`, `power_exp`,
     /// `mul`, `log`, `multinomial` and `basic` are on unless `hints` turns

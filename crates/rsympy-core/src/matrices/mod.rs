@@ -395,6 +395,7 @@ impl Mat {
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// The matrix, when this is an `ImmutableDenseMatrix` or
     /// `ImmutableSparseMatrix` (`isinstance(self, MatrixBase)`).
