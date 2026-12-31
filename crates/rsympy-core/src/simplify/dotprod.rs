@@ -176,5 +176,5 @@ pub fn dotprodsimp_with_flag(expr: &Expr) -> (Expr, bool) {
 
 /// `dotprodsimp(expr)`.
 pub fn dotprodsimp(expr: &Expr) -> Expr {
-    dotprodsimp_with_flag(expr).0
+    crate::polys::ratfunc::dotprodsimp(expr).unwrap_or_else(|| dotprodsimp_with_flag(expr).0)
 }

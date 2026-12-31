@@ -381,7 +381,12 @@ fn choose_one_to_keep(a: Expr, b: Expr, ind: &[Expr]) -> Expr {
         get_indices(e, ind, &mut found);
         SortKey::tuple(vec![
             SortKey::Int(found.len() as i64),
-            SortKey::tuple(found.iter().map(|i| default_sort_key(i, None)).collect()),
+            SortKey::tuple(
+                found
+                    .iter()
+                    .map(|i| default_sort_key(i, None))
+                    .collect::<Vec<_>>(),
+            ),
         ])
     };
     if key_lt(&key(&b), &key(&a)) { b } else { a }

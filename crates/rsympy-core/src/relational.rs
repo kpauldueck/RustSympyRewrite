@@ -17,7 +17,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::Hints;
-use crate::generated::{ClassId as C, Method, Tag};
+use crate::generated::{ALL_CLASSES, ClassId as C, Method, Tag};
 use crate::generated_relational::{
     EVAL_IS_EQ, EVAL_IS_EQ_IMPLS, EVAL_IS_GE, EVAL_IS_GE_IMPLS, PROPER_SUBCLASSES,
 };
@@ -127,8 +127,27 @@ pub fn ge(lhs: &Expr, rhs: &Expr) -> Expr {
 /// `type(sub)` is a proper subclass of `type(base)`.
 pub(crate) fn is_proper_subclass(sub: &Expr, base: &Expr) -> bool {
     let (a, b) = (sub.cls(), base.cls());
-    a != b && PROPER_SUBCLASSES.iter().any(|&(x, y)| x == a && y == b)
+    let (start, end) = BASES[a as usize];
+    let bases = &PROPER_SUBCLASSES[start as usize..end as usize];
+    a != b && bases.iter().any(|&(_, base)| base == b)
 }
+
+/// Where the rows of each class are in [`PROPER_SUBCLASSES`].
+static BASES: [(u16, u16); ALL_CLASSES.len()] = {
+    let mut bases = [(0, 0); ALL_CLASSES.len()];
+    let mut i = 0;
+    while i < PROPER_SUBCLASSES.len() {
+        let (start, end) = &mut bases[PROPER_SUBCLASSES[i].0 as usize];
+        if *end == 0 {
+            *start = i as u16;
+        } else {
+            assert!(*end as usize == i, "the rows of a class are together");
+        }
+        i += 1;
+        *end = i as u16;
+    }
+    bases
+};
 
 /// `PyObject_RichCompare(v, w, op)` (CPython's `do_richcompare`): the right
 /// operand's reflected method runs first when its type is a proper subclass

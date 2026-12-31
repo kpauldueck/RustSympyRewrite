@@ -13,6 +13,7 @@ use rsympy_num::{Int, Rational};
 
 use crate::domain::Dom;
 use crate::el::El;
+use crate::rings::PolyElem;
 
 type Rows = Vec<Vec<El>>;
 
@@ -646,8 +647,8 @@ pub fn charpoly(a: &[Vec<El>], k: &Dom) -> Option<Vec<El>> {
         return None;
     }
     let (a, _) = Matrix::of(a, k)?;
-    let n = a.rows;
     // the coefficient of x**(n - i) is a sum of `n over i` minors
+    let n = a.rows;
     let mut sizes = a.row_sizes();
     sizes.sort_by(|a, b| b.total_cmp(a));
     let (mut most, mut minor, mut binomial) = (0f64, 0f64, 0f64);
@@ -656,12 +657,106 @@ pub fn charpoly(a: &[Vec<El>], k: &Dom) -> Option<Vec<El>> {
         binomial += ((n - i) as f64 / (i + 1) as f64).log2();
         most = most.max(minor + binomial);
     }
+    let f = charpoly_of(&a, most + 1.0);
+    Some(f.into_iter().map(El::Int).collect())
+}
+
+/// The characteristic polynomial, whose coefficients have so many bits.
+fn charpoly_of(a: &Matrix, bits: f64) -> Vec<Int> {
     let one = |p: u64| {
-        let v = charpoly_mod(&mut a.modulo(p), n, p);
+        let v = charpoly_mod(&mut a.modulo(p), a.rows, p);
         (Steps::new(), v)
     };
-    let (_, f) = lifted(most + 1.0, one);
-    Some(f.into_iter().map(El::Int).collect())
+    lifted(bits, one).1
+}
+
+/// The characteristic polynomial of a square matrix over a polynomial ring
+/// with integer coefficients.
+///
+/// Its generators become powers of two (Kronecker's substitution) that are
+/// so far apart that the coefficients can be read from the bits of the
+/// answer. So the terms of its elements are not in the order that sums and
+/// products of SymPy's dicts would have.
+pub fn charpoly_of_polynomials(a: &[Vec<El>], k: &Dom) -> Option<Vec<El>> {
+    let Dom::Poly(ring) = k else { return None };
+    let n = a.len();
+    if !ring.domain.is_zz() || n < 4 {
+        return None;
+    }
+    // No degree of the answer is above the sum over the rows, no coefficient
+    // above the product of 1 + the sum of all coefficients in a row.
+    let mut degrees = vec![0i64; ring.symbols.len()];
+    let mut bits = 2.0;
+    for row in a {
+        let mut most = vec![0i64; degrees.len()];
+        let mut sum = 1.0;
+        for e in row {
+            let El::Poly(e) = e else { return None };
+            for (m, c) in e.d.iter() {
+                let El::Int(c) = c else { return None };
+                sum += c.as_i64()?.unsigned_abs() as f64;
+                if m.iter().any(|&d| d < 0) {
+                    return None;
+                }
+                for (most, &d) in most.iter_mut().zip(m) {
+                    *most = d.max(*most);
+                }
+            }
+        }
+        bits += f64::log2(sum);
+        for (all, d) in degrees.iter_mut().zip(most) {
+            *all = all.checked_add(d)?;
+        }
+    }
+    let bits = bits.ceil() as u64 + 1;
+    let mut places = 1u64;
+    let mut strides = vec![0; degrees.len()];
+    for (stride, &d) in strides.iter_mut().zip(&degrees).rev() {
+        *stride = places;
+        places = places.checked_mul(d as u64 + 1)?;
+    }
+    if places.checked_mul(bits)? > 6000 {
+        return None;
+    }
+    let at = |m: &[i64]| -> u64 { m.iter().zip(&strides).map(|(&d, s)| d as u64 * s).sum() };
+    let mut all = Vec::with_capacity(n * n);
+    for e in a.iter().flatten() {
+        let El::Poly(e) = e else { return None };
+        let term = |(m, c): (&Vec<i64>, &El)| match c {
+            El::Int(c) => c << (at(m) * bits),
+            _ => Int::ZERO, // (not there: see above)
+        };
+        all.push(e.d.iter().map(term).sum());
+    }
+    let f = charpoly_of(&Matrix::new(n, n, all), (places * bits) as f64);
+    let one = Int::ONE;
+    let (all, half, mask) = (&one << bits, &one << (bits - 1), (&one << bits) - &one);
+    let read = |mut c: Int| {
+        let mut terms = vec![];
+        let mut place = 0;
+        while !c.is_zero() {
+            let mut digit = &c & &mask;
+            if digit >= half {
+                digit = digit - &all;
+            }
+            c = (c - &digit) >> bits;
+            if !digit.is_zero() {
+                let mut rest = place;
+                let mut monom = Vec::with_capacity(strides.len());
+                for s in &strides {
+                    monom.push((rest / s) as i64);
+                    rest %= s;
+                }
+                terms.push((monom, El::Int(digit)));
+            }
+            place += 1;
+        }
+        El::Poly(Box::new(PolyElem {
+            ring: ring.clone(),
+            d: terms.into_iter().rev().collect(),
+        }))
+    };
+    Some(f.into_iter().map(read).collect())
 }
 
 /// The entries as integers over one denominator, if that is small, and the
@@ -733,7 +828,10 @@ pub fn mul(a: &[Vec<El>], b: &[Vec<El>], k: &Dom) -> Option<Rows> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::el::{Name, Obj};
     use crate::kernels::tests::Dice;
+    use crate::orderings::Order;
+    use crate::rings::PolyRing;
 
     fn matrix(d: &mut Dice, k: &Dom, m: usize, n: usize, size: u64) -> Rows {
         let mut rows: Rows = (0..m)
@@ -821,6 +919,57 @@ mod tests {
                 assert_eq!(got, product(&a, &c, k));
             }
         }
+    }
+
+    /// The values at integers against the matrix of the values.
+    #[test]
+    fn polynomials_as_integers() {
+        let mut dice = Dice(0x0fed_cba9_8765_4321);
+        let mut done = 0;
+        for round in 0..200 {
+            let gens = 1 + dice.below(3);
+            let symbols = (0..gens).map(|i| Obj::new(Name(format!("x{i}"))));
+            let ring = PolyRing::new(symbols.collect(), Dom::ZZ, Order::Lex);
+            let k = Dom::Poly(ring.clone());
+            let n = 4 + dice.below(3);
+            let mut element = || {
+                let mut d = crate::densebasic::Terms::new();
+                for _ in 0..dice.below(4) {
+                    let monom = (0..gens).map(|_| dice.below(3) as i64).collect();
+                    let c = dice.below(1 << (1 + round % 12)) as i64 - 1;
+                    if c != 0 {
+                        d.insert(monom, El::Int(Int::from(c)));
+                    }
+                }
+                El::Poly(Box::new(PolyElem {
+                    ring: ring.clone(),
+                    d,
+                }))
+            };
+            let a: Rows = (0..n)
+                .map(|_| (0..n).map(|_| element()).collect())
+                .collect();
+            let Some(f) = charpoly_of_polynomials(&a, &k) else {
+                continue;
+            };
+            done += 1;
+            for at in [[2i64, 3, -5], [-7, 1, 4], [100, 91, 83]] {
+                let value = |e: &El| {
+                    let El::Poly(e) = e else { panic!("{e:?}") };
+                    let term = |(m, c): (&Vec<i64>, &El)| {
+                        let El::Int(c) = c else { panic!("{c:?}") };
+                        let power = |(&d, x): (&i64, i64)| Int::from(x).pow(d as u64);
+                        m.iter().zip(at).map(power).fold(c.clone(), |a, b| a * b)
+                    };
+                    El::Int(e.d.iter().map(term).sum())
+                };
+                let row = |r: &Vec<El>| r.iter().map(value).collect();
+                let b: Rows = a.iter().map(row).collect();
+                let want = charpoly(&b, &Dom::ZZ).expect("integers");
+                assert_eq!(f.iter().map(value).collect::<Vec<_>>(), want, "{a:?}");
+            }
+        }
+        assert!(done > 100, "{done}");
     }
 
     fn product(a: &Rows, b: &Rows, k: &Dom) -> Rows {
