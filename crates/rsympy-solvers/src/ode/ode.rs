@@ -613,7 +613,9 @@ pub fn classify(
     hint: &str,
     options: &DesolveOptions,
 ) -> Hints {
+    // if func and len(func.args) != 1
     if let Some(func) = func
+        && (!func.is_a(Tag::Relational) || func.truthy())
         && func.args().len() != 1
     {
         raise(

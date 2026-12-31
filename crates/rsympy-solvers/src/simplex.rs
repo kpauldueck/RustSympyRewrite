@@ -1094,7 +1094,8 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 MinMax::Max
             };
-            optimum(lp(how, &sympify_expr(&f), &constraints(&constr)))
+            let constr = constraints(&constr);
+            optimum(lp(how, &sympify_expr(&f), &constr))
         }
         "linprog" | "show_linprog" => {
             let [c, a, b, a_eq, b_eq, bounds] =
