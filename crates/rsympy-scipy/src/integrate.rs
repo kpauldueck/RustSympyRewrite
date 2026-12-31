@@ -573,7 +573,9 @@ pub fn quad(
         // (LINE110: a test on divergence)
         let tiny = !same_sign && out.value.abs().max(area.abs()) <= defabs * 0.01;
         let ratio = out.value / area;
-        if !tiny && (0.01 > ratio || ratio > 100.0 || errsum > area.abs()) {
+        // (not `contains`: with no number, neither holds)
+        let (low, high) = (ratio < 0.01, ratio > 100.0);
+        if !tiny && (low || high || errsum > area.abs()) {
             out.ier = 6;
         }
     }
