@@ -47,12 +47,13 @@ variables! {
 /// A variable with these values and their probabilities.
 ///
 /// ```
-/// # use rsympy::stats::{expectation, finite, standard_deviation};
+/// # use rsympy::stats::{distribution, expectation, finite, standard_deviation};
 /// use rsympy::rational;
 ///
 /// let x = finite("X", &[(1.into(), rational(1, 4)), (2.into(), rational(3, 4))])?;
 /// assert_eq!(expectation(&x)?.to_string(), "7/4");
-/// assert_eq!(standard_deviation(x)?.to_string(), "sqrt(3)/4");
+/// assert_eq!(standard_deviation(&x)?.to_string(), "sqrt(3)/4");
+/// assert_eq!(distribution(x)?.len(), 2);
 /// # Ok::<(), rsympy::Error>(())
 /// ```
 pub fn finite(name: &str, probabilities: &[(Expr, Expr)]) -> Result<Expr> {
@@ -62,6 +63,14 @@ pub fn finite(name: &str, probabilities: &[(Expr, Expr)]) -> Result<Expr> {
 }
 
 /// The values of a variable that has finitely many, with their probabilities.
+///
+/// ```
+/// # use rsympy::stats::{die, distribution};
+/// let sum = distribution(die("A", 6)? + die("B", 6)?)?;
+/// let seven = sum.iter().find(|(value, _)| *value == 7.into());
+/// assert_eq!(seven.map(|(_, p)| p.to_string()), Some("1/6".into()));
+/// # Ok::<(), rsympy::Error>(())
+/// ```
 pub fn distribution(x: impl Into<Expr>) -> Result<Vec<(Expr, Expr)>> {
     let density = call("stats.density", [x.into().into()])?;
     match density {

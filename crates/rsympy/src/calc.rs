@@ -561,8 +561,14 @@ pub(crate) fn exprs(v: Value) -> Result<Vec<Expr>> {
 
 /// The entries of a dict of expressions.
 pub(crate) fn pairs(v: Value) -> Result<Vec<(Expr, Expr)>> {
-    let Value::Dict(entries) = v else {
-        return Err(v.unexpected());
+    let entries = match v {
+        Value::Dict(entries) => entries,
+        // (a `Dict` of SymPy holds each pair as a `Tuple`)
+        Value::Expr(e) if e.class_name() == "Dict" => {
+            let pair = |p: &Expr| (p.args()[0].clone(), p.args()[1].clone());
+            return Ok(e.args().iter().map(pair).collect());
+        }
+        other => return Err(other.unexpected()),
     };
     let pair = |(k, v): (Value, Value)| Ok((k.into_expr()?, v.into_expr()?));
     entries.into_iter().map(pair).collect()
