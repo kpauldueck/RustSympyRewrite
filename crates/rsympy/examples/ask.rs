@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use rsympy::core::error::SympyError;
-use rsympy::core::parsing::pyrun::Session;
+use rsympy::core::parsing::pyrun::{Ready, Session, make_ready};
 use rsympy::core::parsing::{Obj, import_from, instance, namespace, object_at};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
@@ -249,6 +249,12 @@ fn main() {
         .stack_size(512 << 20)
         .spawn(move || {
             rsympy::core::limit_stack(512 << 20);
+            // (to compare the two ways that the interpreter runs code)
+            match std::env::var("RSYMPY_CODE_READY").as_deref() {
+                Ok("never") => make_ready(Ready::Never),
+                Ok("always") => make_ready(Ready::Always),
+                _ => {}
+            }
             for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();

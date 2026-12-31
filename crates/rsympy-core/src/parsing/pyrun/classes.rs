@@ -2306,8 +2306,8 @@ pub(super) fn only_init(c: &Rc<PyClass>) -> Option<Rc<super::Function>> {
 }
 
 /// `object.__new__(class)`
-pub(super) fn empty(class: &Obj) -> Obj {
-    Obj::Inst(Instance::of(class.clone(), Obj::None, vec![]))
+pub(super) fn empty(class: &Rc<PyClass>) -> Obj {
+    Obj::Inst(Instance::empty(class))
 }
 
 thread_local! {

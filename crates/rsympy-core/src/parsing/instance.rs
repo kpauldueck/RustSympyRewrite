@@ -231,6 +231,20 @@ impl Instance {
         Instance::raw(class, base, attributes, false)
     }
 
+    /// `object.__new__(c)` for a class of Python code that derives from
+    /// nothing else. (No expression can hold its number, for
+    /// [`Self::by_id`].)
+    pub(super) fn empty(c: &Rc<pyrun::classes::PyClass>) -> Rc<Instance> {
+        Rc::new(Instance {
+            id: next_id(),
+            class: ObjClass::Python(c.clone()),
+            base: RefCell::new(Obj::None),
+            attributes: RefCell::default(),
+            plain: false,
+            cache: OnceCell::new(),
+        })
+    }
+
     fn raw(
         class: ObjClass,
         base: Obj,
