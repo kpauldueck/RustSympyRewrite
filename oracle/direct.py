@@ -16,8 +16,8 @@ says (`--update` raises its numbers). `--show` prints for all tests that do not
 pass the first statement that does not go through; `--explain` does so for the
 tests that are named.
 
-With `--packages`, rsympy has its numpy and scipy (`rsympy-numpy`,
-`rsympy-scipy`), which are absent otherwise, and only the files that could use
+With `--packages`, rsympy has its numpy, scipy and matplotlib
+(`rsympy-numpy`, `rsympy-scipy`, `rsympy-matplotlib`), which are absent otherwise, and only the files that could use
 them run; their baseline is `direct_packages_baseline.json`. (`--numpy`: only
 numpy, without a baseline.)
 """
@@ -34,7 +34,7 @@ import os
 import pathlib
 import sys
 
-PACKAGES = ["numpy"] if "--numpy" in sys.argv else ["numpy", "scipy"] if "--packages" in sys.argv else []
+PACKAGES = ["numpy"] if "--numpy" in sys.argv else ["numpy", "scipy", "matplotlib"] if "--packages" in sys.argv else []
 for package in PACKAGES:  # (before SymPy looks for it; `ci.sh` installs it there)
     sys.path.append(str(pathlib.Path(__file__).with_name(f".{package}")))
 
@@ -107,7 +107,7 @@ def runs(path):
 
 def sessions(path):
     """`(name, statements, how many come before the test)` for each test of this file."""
-    if PACKAGES and not any(word in path.read_text() for word in ("numpy", "scipy", "lambdify")):
+    if PACKAGES and not any(word in path.read_text() for word in ("numpy", "scipy", "lambdify", "matplotlib")):
         return []
     if not runs(path):
         return []

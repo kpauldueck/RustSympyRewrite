@@ -105,6 +105,12 @@ impl Value {
             Value::I(n) => scalar(2, Obj::Int(Int::from(n))),
             Value::B(b) => scalar(3, Obj::Bool(b)),
             Value::Arr(a) => a.obj(),
+            Value::Items(items) if crate::parsing::numpy::on() => {
+                Obj::tuple(items.into_iter().map(Value::into_obj).collect())
+            }
+            Value::Mp(x) if crate::parsing::numpy::on() => {
+                crate::parsing::core::mpnum::from_value(&x)
+            }
             Value::Mp(_) | Value::Items(_) => not_ported("a function that gives mpmath's numbers"),
         }
     }
@@ -889,7 +895,14 @@ pub(crate) fn function(name: &str, args: &[Value]) -> Value {
         ("logical_or", [_, _]) => Value::B(truthy(&args[0]) || truthy(&args[1])),
         ("minimum" | "maximum", [x, y]) => match (x, y) {
             (Np::C(_), _) | (_, Np::C(_)) => {
-                not_ported("the smallest or largest of numpy's complex numbers")
+                // (by the real parts, then by the imaginary ones)
+                let (x, y) = (x.complex(), y.complex());
+                let nan = |z: C| z.0.is_nan() || z.1.is_nan();
+                let first = |a: f64, b: f64| if name == "minimum" { a < b } else { a > b };
+                let stays = nan(x)
+                    || first(x.0, y.0) && !y.1.is_nan()
+                    || x.0 == y.0 && (first(x.1, y.1) || x.1 == y.1);
+                Value::C(if stays { x } else { y })
             }
             (Np::I(x), Np::I(y)) => Value::I(if name == "minimum" {
                 *x.min(y)
@@ -1196,6 +1209,7 @@ impl<'a> Names<'a> {
                     .into_iter()
                     .map(|a| match a {
                         Value::Py(o) => o,
+                        a if crate::parsing::numpy::on() => a.into_obj(),
                         _ => not_ported("numpy's numbers in a function of SymPy's"),
                     })
                     .collect();

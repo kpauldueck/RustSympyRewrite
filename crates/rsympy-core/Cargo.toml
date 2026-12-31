@@ -11,6 +11,7 @@ publish.workspace = true
 rsympy-num = { path = "../rsympy-num" }
 rsympy-numpy = { path = "../rsympy-numpy" }
 rsympy-scipy = { path = "../rsympy-scipy" }
+rsympy-matplotlib = { path = "../rsympy-matplotlib" }
 rsympy-ntheory = { path = "../rsympy-ntheory" }
 rsympy-poly = { path = "../rsympy-poly" }
 rsympy-mpf = { path = "../rsympy-mpf" }
