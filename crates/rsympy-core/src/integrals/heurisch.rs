@@ -791,6 +791,41 @@ fn monomials(variables: &[Expr], max_degree: i64) -> Vec<Expr> {
     out.into_iter().map(|(m, _)| m).collect()
 }
 
+/// Variables, a degree, and their monomials in order.
+type Monomials = (Vec<Expr>, i64, Vec<Expr>);
+
+/// How many lists of monomials are kept, and how long they may be.
+const MAX_LISTS: usize = 16;
+const MAX_LISTED: usize = 2_000;
+
+thread_local! {
+    /// The last lists: the variables are always the same symbols, in the
+    /// order that is tried, which makes no difference here.
+    static MONOMIALS: RefCell<Vec<Monomials>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `ordered(itermonomials(variables, max_degree))`.
+fn ordered_monomials(variables: &[Expr], max_degree: i64) -> Vec<Expr> {
+    let known = MONOMIALS.with_borrow(|lists| {
+        let same =
+            |v: &[Expr]| v.len() == variables.len() && v.iter().all(|x| variables.contains(x));
+        let list = lists.iter().find(|(v, d, _)| *d == max_degree && same(v));
+        list.map(|(_, _, monoms)| monoms.clone())
+    });
+    known.unwrap_or_else(|| {
+        let monoms = ordered(monomials(variables, max_degree));
+        if monoms.len() <= MAX_LISTED {
+            MONOMIALS.with_borrow_mut(|lists| {
+                if lists.len() >= MAX_LISTS {
+                    lists.remove(0);
+                }
+                lists.push((variables.to_vec(), max_degree, monoms.clone()));
+            });
+        }
+        monoms
+    })
+}
+
 /// The rational part of the antiderivative that is tried.
 struct Head {
     monoms: Vec<Expr>,
@@ -906,7 +941,7 @@ impl Problem {
 
         let (a, b) = (exponent(f), a + b.max(c));
         let degree = if a > 1 && b > 1 { a + b - 1 } else { a + b };
-        let monoms = ordered(monomials(v, degree + degree_offset));
+        let monoms = ordered_monomials(v, degree + degree_offset);
         let mut poly_coeffs = module_symbols("A", monoms.len());
         let head = Head {
             monoms,

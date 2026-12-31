@@ -250,7 +250,7 @@ fn = lambdify([x], x*pi + E, 'mpmath'); return (fn(2), fn(0.1), fn(mpmath.mpf('0
 """.strip().split("\n")
 
 # --- the functions of the modules -------------------------------------------
-MATH1 = ("acos acosh asin asinh atan atanh cbrt ceil cos cosh degrees erf erfc exp exp2 expm1 fabs factorial floor "
+MATH1 = ("acos acosh asin asinh atan atanh ceil cos cosh degrees erf erfc exp exp2 expm1 fabs factorial floor "
          "frexp gamma isfinite isinf isnan lgamma log log10 log1p log2 modf radians sin sinh sqrt tan tanh trunc").split()
 MATH2 = "atan2 copysign fmod gcd hypot lcm log pow comb perm".split()
 CMATH1 = "acos acosh asin asinh atan atanh cos cosh exp log log10 phase polar sin sinh sqrt tan tanh isnan isfinite isinf".split()
@@ -276,7 +276,25 @@ MP_OPERANDS = [("mpmath.mpf('0.1')", "3"), ("7", "mpmath.mpf('0.7')"), ("mpmath.
                ("mpmath.mpf(5)", "Rational(1, 3)"), ("mpmath.mpf(-2)", "mpmath.mpf('0.5')")]
 
 
+def near_cbrt(a):
+    """glibc's cube root (before 2.41) is up to 3 units in the last place off, and
+    differs from other C libraries'. That is not SymPy's behaviour, and rsympy
+    gives the nearest double: so ask whether both are close to the true value."""
+    v = eval(a, {"float": float, "Rational": sp.Rational, "x": sp.Symbol("x")})
+    try:
+        true = float(mpmath.cbrt(abs(float(v)))) * math.copysign(1, v)
+    except (TypeError, ValueError, OverflowError):
+        return f"at(math.cbrt, {a})"
+    if not true or not math.isfinite(true):
+        return f"at(math.cbrt, {a})"
+    return f"abs(math.cbrt({a}) - {true!r}) <= {ULPS*math.ulp(true)!r}"
+
+
+ULPS = 2
+
+
 def functions():
+    yield "return [%s]" % ", ".join(near_cbrt(a) for a in REALS)
     for f in MATH1:
         yield "return [%s]" % ", ".join(f"at(math.{f}, {a})" for a in REALS if not (f == "factorial" and "*" in a))
     for f in MATH2:

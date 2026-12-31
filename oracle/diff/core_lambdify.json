@@ -39272,6 +39272,91 @@
    "op": "run",
    "args": [
     {
+     "str": "return [at(math.cbrt, 0.0), at(math.cbrt, -0.0), abs(math.cbrt(0.1) - 0.4641588833612779) <= 1.1102230246251565e-16, abs(math.cbrt(0.3) - 0.6694329500821695) <= 2.220446049250313e-16, abs(math.cbrt(-0.7) - -0.8879040017426006) <= 2.220446049250313e-16, abs(math.cbrt(1) - 1.0) <= 4.440892098500626e-16, abs(math.cbrt(1.0) - 1.0) <= 4.440892098500626e-16, abs(math.cbrt(2.5) - 1.3572088082974534) <= 4.440892098500626e-16, abs(math.cbrt(-2.0) - -1.2599210498948732) <= 4.440892098500626e-16, abs(math.cbrt(5) - 1.709975946676697) <= 4.440892098500626e-16, abs(math.cbrt(-3) - -1.4422495703074083) <= 4.440892098500626e-16, abs(math.cbrt(1e-9) - 0.001) <= 4.336808689942018e-19, abs(math.cbrt(30.25) - 3.115839842184876) <= 8.881784197001252e-16, abs(math.cbrt(1000.5) - 10.001666388966024) <= 3.552713678800501e-15, abs(math.cbrt(1e300) - 1e+100) <= 3.885337784451458e+84, at(math.cbrt, float('inf')), at(math.cbrt, float('-inf')), at(math.cbrt, float('nan')), abs(math.cbrt(Rational(1, 3)) - 0.6933612743506347) <= 2.220446049250313e-16, at(math.cbrt, x), at(math.cbrt, 'a'), at(math.cbrt, 2 + 3j), at(math.cbrt, 10**400), abs(math.cbrt(True) - 1.0) <= 4.440892098500626e-16]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "float": "0.0"
+     },
+     {
+      "float": "-0.0"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "float": "inf"
+     },
+     {
+      "float": "-inf"
+     },
+     {
+      "float": "nan"
+     },
+     {
+      "bool": true
+     },
+     {
+      "str": "TypeError"
+     },
+     {
+      "str": "TypeError"
+     },
+     {
+      "str": "TypeError"
+     },
+     {
+      "str": "OverflowError"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return [at(math.acos, 0.0), at(math.acos, -0.0), at(math.acos, 0.1), at(math.acos, 0.3), at(math.acos, -0.7), at(math.acos, 1), at(math.acos, 1.0), at(math.acos, 2.5), at(math.acos, -2.0), at(math.acos, 5), at(math.acos, -3), at(math.acos, 1e-9), at(math.acos, 30.25), at(math.acos, 1000.5), at(math.acos, 1e300), at(math.acos, float('inf')), at(math.acos, float('-inf')), at(math.acos, float('nan')), at(math.acos, Rational(1, 3)), at(math.acos, x), at(math.acos, 'a'), at(math.acos, 2 + 3j), at(math.acos, 10**400), at(math.acos, True)]"
     }
    ],
@@ -39774,91 +39859,6 @@
      },
      {
       "str": "ValueError"
-     }
-    ]
-   }
-  },
-  {
-   "op": "run",
-   "args": [
-    {
-     "str": "return [at(math.cbrt, 0.0), at(math.cbrt, -0.0), at(math.cbrt, 0.1), at(math.cbrt, 0.3), at(math.cbrt, -0.7), at(math.cbrt, 1), at(math.cbrt, 1.0), at(math.cbrt, 2.5), at(math.cbrt, -2.0), at(math.cbrt, 5), at(math.cbrt, -3), at(math.cbrt, 1e-9), at(math.cbrt, 30.25), at(math.cbrt, 1000.5), at(math.cbrt, 1e300), at(math.cbrt, float('inf')), at(math.cbrt, float('-inf')), at(math.cbrt, float('nan')), at(math.cbrt, Rational(1, 3)), at(math.cbrt, x), at(math.cbrt, 'a'), at(math.cbrt, 2 + 3j), at(math.cbrt, 10**400), at(math.cbrt, True)]"
-    }
-   ],
-   "params": {},
-   "out": {
-    "list": [
-     {
-      "float": "0.0"
-     },
-     {
-      "float": "-0.0"
-     },
-     {
-      "float": "0.46415888336127786"
-     },
-     {
-      "float": "0.6694329500821694"
-     },
-     {
-      "float": "-0.8879040017426008"
-     },
-     {
-      "float": "1.0"
-     },
-     {
-      "float": "1.0"
-     },
-     {
-      "float": "1.3572088082974532"
-     },
-     {
-      "float": "-1.2599210498948734"
-     },
-     {
-      "float": "1.7099759466766968"
-     },
-     {
-      "float": "-1.4422495703074083"
-     },
-     {
-      "float": "0.0009999999999999998"
-     },
-     {
-      "float": "3.1158398421848763"
-     },
-     {
-      "float": "10.001666388966024"
-     },
-     {
-      "float": "1e+100"
-     },
-     {
-      "float": "inf"
-     },
-     {
-      "float": "-inf"
-     },
-     {
-      "float": "nan"
-     },
-     {
-      "float": "0.6933612743506347"
-     },
-     {
-      "str": "TypeError"
-     },
-     {
-      "str": "TypeError"
-     },
-     {
-      "str": "TypeError"
-     },
-     {
-      "str": "OverflowError"
-     },
-     {
-      "float": "1.0"
      }
     ]
    }

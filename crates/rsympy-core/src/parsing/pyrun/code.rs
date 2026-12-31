@@ -814,7 +814,8 @@ impl Code {
             let v = self.value(x);
             list.push((name(), v));
         }
-        let numbers = f.has_captured() || list.iter().any(|(_, v)| numeric::is_numpy(v));
+        let numbers = !crate::parsing::numpy::on()
+            && (f.has_captured() || list.iter().any(|(_, v)| numeric::is_numpy(v)));
         if numbers && f.numeric().is_some() {
             let all = list.into_iter().map(|(_, v)| v).collect();
             return eval::call(&Obj::Lambda(f.clone()), all, vec![]);

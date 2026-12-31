@@ -128,6 +128,13 @@ fn represented(o: &Obj) -> Obj {
 
 /// `entropy(density)`.
 fn entropy(density: &Obj) -> Obj {
+    if let Some(o) = super::packages(
+        "density",
+        "entropy",
+        &super::args(vec![density.clone()], &vec![]),
+    ) {
+        return o;
+    }
     let m = represented(density);
     if super::is_matrix(&m) {
         // expand(-sum(e*log(e) for e in eigvals)), in the order of the dict

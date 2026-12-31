@@ -157,7 +157,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             match &method {
                 None => {}
                 Some(Obj::Str(m)) if &**m == "sympy" => {}
-                Some(Obj::Str(m)) if &**m == "scipy" => not_ported("jn_zeros with scipy"),
+                Some(Obj::Str(m)) if &**m == "scipy" => {
+                    return Ok(
+                        super::scipy::jn_zeros(n.expect("required"), k.expect("required"))
+                            .unwrap_or_else(|| not_ported("jn_zeros with scipy")),
+                    );
+                }
                 Some(_) => raise(ErrorKind::NotImplementedError, "Unknown method."),
             }
             let dps = if dps.is_some() { int(dps, "dps") } else { 15 };

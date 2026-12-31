@@ -137,6 +137,8 @@ impl Value {
 pub(crate) fn python_number(o: &Obj) -> Option<Obj> {
     match o {
         Obj::Inst(i) if SCALARS.contains(&i.path()) => i.args().first().cloned(),
+        // (the other types, which only numpy itself makes)
+        Obj::Inst(i) if crate::parsing::numpy::is_number(i.path()) => i.args().first().cloned(),
         _ => None,
     }
 }
@@ -1548,6 +1550,9 @@ pub(crate) fn is_numpy(o: &Obj) -> bool {
 
 /// Whether [`call`] is for this function on these arguments.
 pub(crate) fn is_numerical(f: &Obj, args: &[Obj]) -> bool {
+    if crate::parsing::numpy::on() && !matches!(f, Obj::Inst(_)) {
+        return false;
+    }
     if let Obj::Lambda(l) = f {
         // (what it captured can only be numpy)
         return (l.has_captured() || args.iter().any(is_numpy)) && l.numeric().is_some();
@@ -1557,6 +1562,10 @@ pub(crate) fn is_numerical(f: &Obj, args: &[Obj]) -> bool {
 
 /// `f(*args)` for a function from `lambdify`, a lambda or one of numpy's.
 pub(crate) fn call(f: &Obj, args: &[Obj]) -> Obj {
+    // (with numpy there, only what `lambdify` made here is not Python's)
+    if crate::parsing::numpy::on() && !matches!(f, Obj::Inst(i) if is_function(i.path())) {
+        return eval::call(f, args.to_vec(), vec![]);
+    }
     if let Some(name) = numpy_function(f) {
         let args: Vec<Value> = args.iter().cloned().map(Value::from).collect();
         return function(name, &args).into_obj();

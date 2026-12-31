@@ -3,7 +3,7 @@
 
 mod interval;
 mod lib_interval;
-mod libm;
+use rsympy_numpy::libm;
 mod membership;
 
 use crate::parsing::protocol::ObjectArea;

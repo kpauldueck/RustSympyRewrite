@@ -80,6 +80,7 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             o if classes::plain_format(o) || crate::parsing::core::views::is_view(o) => {
                 text(o, "str")
             }
+            o if crate::parsing::numpy::class_of(o).is_some() => text(o, "str"),
             // (where a function is in memory is not the same twice)
             Obj::Lambda(f) => format!("<function {} at 0x7f0000000000>", f.name),
             o => not_ported(format!("format() of a {}", type_name(o))),
@@ -1208,6 +1209,10 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
             number_method(o, name, args)
         }
         Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
+        Obj::Iter(_) if name == "__iter__" && args.pos.is_empty() => Ok(o.clone()),
+        Obj::Iter(it) if name == "__next__" && args.pos.is_empty() => Ok(it
+            .next()
+            .unwrap_or_else(|| raise(ErrorKind::StopIteration, ""))),
         Obj::Iter(it) if name == "close" && args.pos.is_empty() && !it.builtin => {
             match crate::error::catch(|| it.resume(Resume::Close)) {
                 Ok(Some(Some(_))) => {
