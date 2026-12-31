@@ -268,8 +268,45 @@ of dummies.
 - One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
   keeps much of that for the process. With a limit of 2 s the same questions
   stayed at 60 MB: the time limit is also what holds the memory.
+- After hostile texts the process can hold 300 MB although only 10 MB are in
+  use: Linux's allocator keeps what was freed. It does not grow with the number
+  of requests.
 - `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
   2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
+
+## A server
+
+[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without
+other crates: read an answer, mark it, check worked steps, make a question,
+figures for statistics. `Lane` and `Desk` in it are the part to copy. The same
+server was written with axum too, and got 200,000 mixed requests from 64
+clients that never paused, 2% of them the hostile texts of
+`oracle/submit_time.py`: no wrong mark, no crash. How long an honest request
+waited, in ms, on 4 processors that also ran the clients (30,000 requests):
+
+| Where calculations run | Half | 99% | Longest | Honest ones refused |
+|---|---|---|---|---|
+| In 4 threads, limit 500 ms, no hostile texts | 30 | 37 | 42 | 0 |
+| The same with hostile texts | 61 | 390 | 550 | 0 |
+| In a thread for each request (`spawn_blocking`) | 36 | 119 | 922 | 15 |
+| **Two lanes**: 4 threads with 30 ms, 1 behind with 500 ms | 45 | 81 | 114 | 0 |
+
+- **As many threads as processors.** With a thread for each request, 64
+  calculations share 4 processors, and as the limit counts the clock, honest
+  answers reach it too. And the process held 950 MB.
+- **Two lanes.** Honest answers take some milliseconds. What is not finished
+  after 30 starts again in a second lane, so a hostile text holds up others for
+  30 ms and not for 500. Only 4 may be in that lane; whoever comes then gets
+  "too long to check" at once.
+- Threads of an async framework must not calculate. Give the closure to a lane
+  and wait for the answer in a channel (`tokio::sync::oneshot`).
+- One `run_within` around the whole request, with operators and
+  `to_string()` inside: what panics there is an `Error`.
+- `e.is_unreadable()` is the student's mistake (`e.position()` says where),
+  `e.is_too_much()` a limit of time or memory: no wrong answer. `Raised` and
+  `NotPorted` are questions without an answer. Only `Bug` is worth an alarm.
+
+`python oracle/web_load.py` repeats this with the example.
 
 ## Equations that never end
 

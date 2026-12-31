@@ -19,7 +19,7 @@ use rsympy_core::Expr;
 
 use crate::calc::{exprs, pairs};
 use crate::error::Result;
-use crate::value::{Value, attribute, call, call_expr, call_method};
+use crate::value::{attribute, call, call_expr, call_method, values};
 
 macro_rules! figures {
     ($($(#[$doc:meta])* $name:ident $class:literal ($($arg:ident),*);)*) => {$(
@@ -45,8 +45,8 @@ figures! {
 }
 
 /// `Polygon(*corners)`.
-pub fn polygon(corners: &[Expr]) -> Result<Expr> {
-    call("Polygon", corners.iter().map(Value::from))?.into_expr()
+pub fn polygon(corners: impl IntoIterator<Item = impl Into<Expr>>) -> Result<Expr> {
+    call("Polygon", values(corners))?.into_expr()
 }
 
 macro_rules! measures {
