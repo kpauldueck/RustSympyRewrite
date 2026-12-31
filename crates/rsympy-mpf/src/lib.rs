@@ -51,6 +51,7 @@ pub mod polynomials;
 mod pyfloat;
 pub mod pynum;
 pub mod special;
+mod trig;
 
 pub use constants::*;
 pub use elefun::*;
