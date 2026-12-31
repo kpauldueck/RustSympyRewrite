@@ -34,11 +34,13 @@ fn psi_spec(x: f64) -> f64 {
         return HUGE;
     } else if whole(xa) {
         for k in 1..xa as i32 {
+            rsympy_num::limit::tick();
             s += 1.0 / f64::from(k);
         }
         ps = -EL + s;
     } else if whole(xa + 0.5) {
         for k in 1..=(xa - 0.5) as i32 {
+            rsympy_num::limit::tick();
             s += 1.0 / (2.0 * f64::from(k) - 1.0);
         }
         ps = -EL + 2.0 * s - 1.386294361119891;
@@ -46,6 +48,7 @@ fn psi_spec(x: f64) -> f64 {
         if xa < 10.0 {
             let n = 10 - xa as i32;
             for k in 0..n {
+                rsympy_num::limit::tick();
                 s += 1.0 / (xa + f64::from(k));
             }
             xa += f64::from(n);
@@ -102,6 +105,7 @@ fn gamma2(x: f64) -> f64 {
         z = x.abs();
         let m = z as i32;
         for k in 1..=m {
+            rsympy_num::limit::tick();
             r *= z - f64::from(k);
         }
         z -= f64::from(m);
@@ -129,12 +133,14 @@ fn lpmv0(v: f64, m: i32, x: f64) -> f64 {
     if m != 0 {
         let mut rg = v * (v + fm);
         for j in 1..m {
+            rsympy_num::limit::tick();
             // (`j * j` is an int there)
-            rg *= v * v - f64::from(j * j);
+            rg *= v * v - f64::from(j.wrapping_mul(j));
         }
         let xq = (1.0 - x * x).sqrt();
         let mut r0 = 1.0;
         for j in 1..=m {
+            rsympy_num::limit::tick();
             r0 = 0.5 * r0 * xq / f64::from(j);
         }
         c0 = r0 * rg;
@@ -142,6 +148,7 @@ fn lpmv0(v: f64, m: i32, x: f64) -> f64 {
     let (mut pmv, mut r) = (1.0, 1.0);
     if v0 == 0.0 {
         for k in 1..=nv - m {
+            rsympy_num::limit::tick();
             r = 0.5 * r * (f64::from(-nv + m + k) - 1.0) * f64::from(nv + m + k)
                 / f64::from(k * (k + m))
                 * (1.0 + x);
@@ -151,6 +158,7 @@ fn lpmv0(v: f64, m: i32, x: f64) -> f64 {
     }
     if x >= -0.35 {
         for k in 1..=100 {
+            rsympy_num::limit::tick();
             let fk = f64::from(k);
             r = 0.5 * r * (-v + fm + fk - 1.0) * (v + fm + fk) / f64::from(k * (m + k)) * (1.0 - x);
             pmv += r;
@@ -167,6 +175,7 @@ fn lpmv0(v: f64, m: i32, x: f64) -> f64 {
         let r2 = (1..=m).fold(1.0, |r2, j| r2 * (qr * f64::from(j)));
         let (mut s0, mut r1) = (1.0, 1.0);
         for k in 1..m {
+            rsympy_num::limit::tick();
             let fk = f64::from(k);
             r1 = 0.5 * r1 * (-v + fk - 1.0) * (v + fk) / f64::from(k * (k - m)) * (1.0 + x);
             s0 += r1;
@@ -177,21 +186,25 @@ fn lpmv0(v: f64, m: i32, x: f64) -> f64 {
     let pa = 2.0 * (psi_spec(v) + EL) + PI / (PI * v).tan() + 1.0 / v;
     let mut s1 = 0.0;
     for j in 1..=m {
-        let (j, jj) = (f64::from(j), f64::from(j * j));
+        rsympy_num::limit::tick();
+        let (j, jj) = (f64::from(j), f64::from(j.wrapping_mul(j)));
         s1 += (jj + v * v) / (j * (jj - v * v));
     }
     pmv = pa + s1 - 1.0 / (fm - v) + ends;
     for k in 1..=100 {
+        rsympy_num::limit::tick();
         let fk = f64::from(k);
         r = 0.5 * r * (-v + fm + fk - 1.0) * (v + fm + fk) / f64::from(k * (k + m)) * (1.0 + x);
         let mut s = 0.0;
         for j in 1..=m {
+            rsympy_num::limit::tick();
             let kj = f64::from((k + j) * (k + j));
             s += (kj + v * v) / (f64::from(k + j) * (kj - v * v));
         }
         let mut s2 = 0.0;
         for j in 1..=k {
-            s2 += 1.0 / (f64::from(j) * (f64::from(j * j) - v * v));
+            rsympy_num::limit::tick();
+            s2 += 1.0 / (f64::from(j) * (f64::from(j.wrapping_mul(j)) - v * v));
         }
         let pss = pa + s + 2.0 * v * v * s2 - 1.0 / (fm + fk - v) + ends;
         let r2 = pss * r;
@@ -229,6 +242,7 @@ fn associated(x: f64, m: i32, v: f64) -> f64 {
         let mut p1 = lpmv0(v0 + fm + 1.0, mx, x);
         pmv = p1;
         for j in mx + 2..=nv {
+            rsympy_num::limit::tick();
             let j = f64::from(j);
             pmv = ((2.0 * (v0 + j) - 1.0) * x * p1 - (v0 + j - 1.0 + fm) * p0) / (v0 + j - fm);
             p0 = p1;

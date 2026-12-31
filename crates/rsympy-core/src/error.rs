@@ -796,6 +796,20 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
                 kind: ErrorKind::NotPortedYet,
                 message: "a number of more than 8 GB".to_string(),
             }),
+            Err(other) if other.is::<rsympy_num::limit::TooLarge>() => {
+                let e = other.downcast::<rsympy_num::limit::TooLarge>();
+                Err(SympyError {
+                    kind: ErrorKind::MemoryError,
+                    message: e.expect("it is one").0,
+                })
+            }
+            Err(other) if other.is::<rsympy_scipy::special::exact::NoValue>() => {
+                let e = other.downcast::<rsympy_scipy::special::exact::NoValue>();
+                Err(SympyError {
+                    kind: ErrorKind::NotPortedYet,
+                    message: e.expect("it is one").0,
+                })
+            }
             Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
                 Ok(e) => Err(SympyError {
                     kind: ErrorKind::of_poly(e.kind),
@@ -835,7 +849,9 @@ fn install_quiet_hook() {
             let p = info.payload();
             let quiet = p.is::<SympyError>()
                 || p.is::<rsympy_num::limit::TimeUp>()
+                || p.is::<rsympy_num::limit::TooLarge>()
                 || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_scipy::special::exact::NoValue>()
                 || p.is::<rsympy_poly::error::PolyError>();
             // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error
             // is raised.

@@ -14,7 +14,7 @@ use crate::parsing::eval::{self, Args};
 use crate::parsing::pyobj::Obj;
 
 /// An integer of Python's or numpy's (`operator.index`).
-pub(super) fn integer(o: &Obj) -> Option<Int> {
+pub(in crate::parsing) fn integer(o: &Obj) -> Option<Int> {
     match item::numpy_number(o) {
         Some((t, Scalar::Int(n))) if t.is_integer() => Some(Int::from(n)),
         Some(_) => None,
@@ -109,7 +109,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 ("ones", _) => got(np::ones(&s, t)),
                 // (an empty array of objects holds None)
                 ("empty" | "ndarray", DType::Object) => {
-                    let n = s.iter().product();
+                    let n = np::total(&s, t);
                     NdArray::objects(s, vec![Item(Obj::None); n])
                 }
                 _ => np::zeros(&s, t),
@@ -356,7 +356,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, s] = required(args.bind(["a", "new_shape"], 2));
             // (as often as it takes; ndarray.resize fills up with 0)
             let (a, s) = (asarray(&a, None).ravel(), sizes(&s));
-            let n: usize = s.iter().product();
+            let n = np::total(&s, a.dtype());
             if a.size() == 0 {
                 return Ok(object(np::zeros(&s, a.dtype())));
             }
@@ -448,6 +448,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 asarray(&other, None)
             } else {
                 let n = small(&other);
+                np::total(&[a.size(), n.max(0) as usize], a.dtype());
                 let places = (0..a.size() as i64).flat_map(|i| (0..n).map(move |_| i));
                 let places: Vec<i64> = places.collect();
                 NdArray::ints(vec![places.len()], places)

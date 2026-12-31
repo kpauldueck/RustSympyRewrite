@@ -191,9 +191,10 @@ fn call(target: &str, args: Args) -> Obj {
         Obj::Float(x) => *x,
         o => not_ported(format!("{target} with {o:?}")),
     };
-    let count = |i: usize| match &args.pos[i] {
-        Obj::Int(n) => n.as_i64().and_then(|n| usize::try_from(n).ok()),
-        _ => None,
+    let count = |i: usize| {
+        let n = numpy::functions::integer(&args.pos[i]);
+        n.and_then(|n| n.as_i64())
+            .and_then(|n| usize::try_from(n).ok())
     };
     match target {
         // (func, a, b, args, epsabs, epsrel, limit)

@@ -120,6 +120,7 @@ fn reflector(x: &mut [f64]) -> (f64, f64) {
 
 /// The rows `i` and `j` turned (`drot`).
 fn rotate(rows: &mut [Vec<f64>], i: usize, j: usize, (c, s): (f64, f64)) {
+    rsympy_num::limit::tick();
     for k in 0..rows[i].len() {
         let (x, y) = (rows[i][k], rows[j][k]);
         rows[i][k] = c * x + s * y;
@@ -144,6 +145,7 @@ pub(crate) fn right(a: &[f64], n: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
         let (beta, tau) = reflector(&mut v);
         d[i] = beta;
         for c in i + 1..n {
+            rsympy_num::limit::tick();
             let dot: f64 = v.iter().zip(&a[i..]).map(|(v, r)| v * r[c]).sum();
             for (v, r) in v.iter().zip(&mut a[i..]) {
                 r[c] -= tau * dot * v;
@@ -154,6 +156,7 @@ pub(crate) fn right(a: &[f64], n: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
             let (beta, tau) = reflector(&mut v);
             e[i] = beta;
             for r in &mut a[i + 1..] {
+                rsympy_num::limit::tick();
                 let dot: f64 = v.iter().zip(&r[i + 1..]).map(|(v, x)| v * x).sum();
                 for (v, x) in v.iter().zip(&mut r[i + 1..]) {
                     *x -= tau * dot * v;
@@ -165,6 +168,7 @@ pub(crate) fn right(a: &[f64], n: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
     diagonalize(&mut d, &mut e, &mut vt);
     for (i, (v, tau)) in kept.iter().enumerate().rev() {
         for r in &mut vt {
+            rsympy_num::limit::tick();
             let dot: f64 = v.iter().zip(&r[i + 1..]).map(|(v, x)| v * x).sum();
             for (v, x) in v.iter().zip(&mut r[i + 1..]) {
                 *x -= tau * dot * v;

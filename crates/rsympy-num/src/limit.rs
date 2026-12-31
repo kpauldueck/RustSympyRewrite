@@ -12,12 +12,21 @@ use std::time::Instant;
 #[derive(Debug)]
 pub struct TimeUp;
 
+/// What asking for too much memory unwinds with: the text of Python's
+/// `MemoryError`. An allocation that fails would end the program.
+#[derive(Debug)]
+pub struct TooLarge(pub String);
+
 /// Ticks for one look at the clock.
 const TICKS: u32 = 64;
 
 /// More bits than this are not worked out under a deadline: a single product
 /// of such numbers cannot be stopped.
 const MOST_BITS: u64 = 1 << 28;
+
+/// The most bytes for one block of memory: with a deadline, what is filled in
+/// less than a second, and without one what a large computer has.
+const MOST_BYTES: [u64; 2] = [1 << 29, 1 << 34];
 
 thread_local! {
     static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -61,6 +70,17 @@ pub fn check() {
         LEFT.set(1);
         std::panic::panic_any(TimeUp);
     }
+}
+
+/// Before `n` things of `each` bytes are put into memory at once. `what` gives
+/// the text of the error.
+pub fn before_items(n: usize, each: usize, what: impl FnOnce() -> String) {
+    let most = MOST_BYTES[usize::from(LEFT.get() == 0)];
+    if (n as u64).saturating_mul(each as u64) > most && !std::thread::panicking() {
+        std::panic::panic_any(TooLarge(what()));
+    }
+    // (filling so much takes as long as many ticks)
+    if n > 1 << 12 { check() } else { tick() }
 }
 
 /// Before a number of so many bits is worked out in one go.

@@ -423,10 +423,16 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
         o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
-        Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c)
-            .take(ENDLESS)
-            .map(|i| Obj::Int(i.into()))
-            .collect(),
+        Obj::PyRange(a, b, c) => {
+            let n = (i128::from(*b) - i128::from(*a)).unsigned_abs() / u128::from(c.unsigned_abs());
+            if n > 1 << 24 && super::pyobj::py_range(*a, *b, *c).next().is_some() {
+                not_ported("listing the items of a very long range");
+            }
+            super::pyobj::py_range(*a, *b, *c)
+                .inspect(|_| rsympy_num::limit::tick())
+                .map(|i| Obj::Int(i.into()))
+                .collect()
+        }
         Obj::Set(v) | Obj::FrozenSet(v) => set_order(&v.to_vec()),
         Obj::Iter(_) => match iterate_some(obj, ENDLESS) {
             (v, true) => v,
@@ -475,7 +481,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 }
 
 /// So many items that Python would hardly get to the end either.
-const ENDLESS: usize = 500_000;
+const ENDLESS: usize = 1 << 22;
 
 /// `hash(o)`, if it is the same in every process.
 fn fixed_hash(o: &Obj) -> Option<u64> {

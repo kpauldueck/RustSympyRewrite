@@ -25,6 +25,7 @@ impl Order {
 /// `d -> d'`, `p += d'` for `k = 1, ..., n - 1`.
 fn recurrence(n: i64, mut d: f64, mut p: f64, step: impl Fn(f64, f64, f64) -> f64) -> f64 {
     for k in 1..n {
+        rsympy_num::limit::tick();
         d = step(k as f64, d, p);
         p += d;
     }
@@ -122,6 +123,7 @@ pub fn gegenbauer(n: Order, alpha: f64, x: f64) -> f64 {
 fn near_zero(a: i64, mut d: f64, factor: impl Fn(i64) -> f64) -> f64 {
     let mut p = 0.0;
     for k in 0..=a {
+        rsympy_num::limit::tick();
         p += d;
         d *= factor(k);
         if d.abs() < 1e-20 * f64::abs(p) {
@@ -136,6 +138,7 @@ fn chebyshev(k: i64, x: f64) -> (f64, f64) {
     let (mut b2, mut b1, mut b0) = (0.0, -1.0, 0.0);
     let x = 2.0 * x;
     for _ in 0..=k {
+        rsympy_num::limit::tick();
         b2 = b1;
         b1 = b0;
         b0 = x * b1 - b2;
@@ -239,6 +242,7 @@ pub fn hermitenorm(n: i64, x: f64) -> f64 {
     }
     let (mut y3, mut y2) = (0.0, 1.0);
     for k in (2..=n).rev() {
+        rsympy_num::limit::tick();
         let y1 = x * y2 - k as f64 * y3;
         y3 = y2;
         y2 = y1;

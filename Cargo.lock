@@ -203,6 +203,7 @@ name = "rsympy-scipy"
 version = "0.0.0"
 dependencies = [
  "rsympy-mpf",
+ "rsympy-num",
  "rsympy-numpy",
  "serde_json",
 ]

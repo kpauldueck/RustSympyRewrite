@@ -193,7 +193,7 @@ impl<O: Object> NdArray<O> {
                 all.join(" ")
             ))
         })?;
-        let mut steps = vec![0isize; common.iter().product()];
+        let mut steps = vec![0isize; crate::total(&common, crate::INT64)];
         for (axis, (a, n, stride)) in arrays.iter().enumerate() {
             if !a.dtype().is_integer() && a.size() > 0 {
                 return Err(Error::index(
@@ -231,7 +231,8 @@ impl<O: Object> NdArray<O> {
         };
         let outer = walk(before, &view.strides[..at]);
         let inner = walk(after, &view.strides[at..]);
-        let mut places = Vec::with_capacity(first * steps.len() * inner.len());
+        let all = crate::total(&[first, steps.len(), inner.len()], crate::INT64);
+        let mut places = Vec::with_capacity(all);
         for o in &outer {
             for s in &steps {
                 for i in &inner {
