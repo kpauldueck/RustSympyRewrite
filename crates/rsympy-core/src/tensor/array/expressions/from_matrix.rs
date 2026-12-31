@@ -9,7 +9,7 @@ fn holds(e: Expr) -> bool {
 /// `range(n)` for the exponent `n`.
 fn times(n: &Expr) -> usize {
     match n.as_int() {
-        Some(n) => crate::py::repeats(&n),
+        Some(n) => crate::py::repeats(n),
         None => raise(
             ErrorKind::TypeError,
             format!(

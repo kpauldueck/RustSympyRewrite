@@ -220,8 +220,8 @@ fn an_answer_is_whole_or_an_error() {
         "from sympy.functions.combinatorial.numbers import nC, nT",
         "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
         "print(pi.is_number, gamma(5), I**2)",
-        "A = Symbol('A', commutative=False)",
-        "print(kind(lambda: factor_nc(A**(2**64)*A)) == 'OverflowError', factor_nc(x*A**2 + y*A**2))",
+        "A, B, C = symbols('A B C', commutative=False)",
+        "print(factor_nc(x*A**(2**64)*B + y*A**(2**64)*C))",
         "print(kind(lambda: Permutation(size=2**64)), Permutation(size=3).size)",
         "print(kind(lambda: (5).to_bytes(-1, 'big')), kind(lambda: (5).to_bytes(3, 'big')))",
         "print([kind(lambda: Float(t)) for t in ('1e9223372036854775809', '1e-9223372036854775811', '0e99999999999')])",
@@ -235,7 +235,7 @@ fn an_answer_is_whole_or_an_error() {
     ]);
     let lines = [
         "True 24 -1",
-        "False (x + y)*A**2",
+        "A**18446744073709551616*(x*B + y*C)",
         "OverflowError 3",
         "ValueError b'\\x00\\x00\\x05'",
         "[1.00000000000000e+9223372036854775809, 1.00000000000000e-9223372036854775811, 0.0]",
