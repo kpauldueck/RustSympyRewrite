@@ -1616,27 +1616,46 @@ fn monomial_key(order: Option<&str>) -> MonomialOrder {
     }
 }
 
-fn checked(v: Option<i64>) -> i64 {
-    v.unwrap_or_else(|| not_ported("monomial key: an exponent beyond i64"))
+/// How the exponents of all terms of a sum stand in their keys.
+#[derive(Clone, Copy)]
+enum Exponents {
+    /// All are far from the ends of `i64`, their sums too.
+    Small,
+    Any,
 }
 
-fn ints(m: impl IntoIterator<Item = i64>) -> SortKey {
-    tup(m.into_iter().map(SortKey::Int).collect::<Rc<[_]>>())
+impl Exponents {
+    fn of(terms: &[TermData]) -> Exponents {
+        let large = |x: &Int| x.bit_length() > 40;
+        if terms.iter().any(|t| t.monom.iter().any(large)) {
+            Exponents::Any
+        } else {
+            Exponents::Small
+        }
+    }
+
+    fn key(self, i: &Int) -> SortKey {
+        match self {
+            Exponents::Small => SortKey::Int(py_int(i)),
+            Exponents::Any => SortKey::Num(Expr::integer(i.clone())),
+        }
+    }
 }
 
 impl MonomialOrder {
     /// `order(monomial)`.
-    fn call(&self, m: &[i64]) -> SortKey {
+    fn call(&self, m: &[Int], how: Exponents) -> SortKey {
         use MonomialOrder as M;
-        let sum = || checked(m.iter().try_fold(0i64, |a, &b| a.checked_add(b)));
+        let sum = || how.key(&m.iter().cloned().sum());
+        let all = || tup(m.iter().map(|i| how.key(i)).collect::<Rc<[_]>>());
         match self {
-            M::Lex => ints(m.iter().copied()),
-            M::GradedLex => tup([SortKey::Int(sum()), ints(m.iter().copied())]),
+            M::Lex => all(),
+            M::GradedLex => tup([sum(), all()]),
             M::ReversedGradedLex => tup([
-                SortKey::Int(sum()),
-                ints(m.iter().rev().map(|x| checked(x.checked_neg()))),
+                sum(),
+                tup(m.iter().rev().map(|i| how.key(&-i)).collect::<Rc<[_]>>()),
             ]),
-            M::Inverse(o) => negate(&o.call(m)),
+            M::Inverse(o) => negate(&o.call(m, how)),
         }
     }
 }
@@ -1647,7 +1666,8 @@ fn negate(k: &SortKey) -> SortKey {
     rsympy_num::limit::tick();
     match k {
         SortKey::Tuple(v) => tup(v.iter().map(negate).collect::<Rc<[_]>>()),
-        SortKey::Int(i) => SortKey::Int(checked(i.checked_neg())),
+        SortKey::Int(i) => SortKey::Int(-i),
+        SortKey::Num(i) => SortKey::Num(-i),
         _ => unreachable!("monomial keys hold ints"),
     }
 }
@@ -1656,14 +1676,19 @@ fn negate(k: &SortKey) -> SortKey {
 pub(crate) struct TermData {
     pub(crate) term: Expr,
     pub(crate) coeff: (f64, f64),
-    pub(crate) monom: Vec<i64>,
+    pub(crate) monom: Vec<Int>,
     pub(crate) ncpart: Vec<Expr>,
 }
 
 /// `Expr._parse_order(order)`'s key applied to a term.
-fn term_key(monom_key: &MonomialOrder, order: Option<&str>, t: &TermData) -> SortKey {
+fn term_key(
+    monom_key: &MonomialOrder,
+    how: Exponents,
+    order: Option<&str>,
+    t: &TermData,
+) -> SortKey {
     let (re, im) = t.coeff;
-    let monom = negate(&monom_key.call(&t.monom));
+    let monom = negate(&monom_key.call(&t.monom, how));
     let ncpart = tup(t
         .ncpart
         .iter()
@@ -1786,8 +1811,12 @@ pub(crate) fn ordered_term_data(
     };
     let monom_key = monomial_key(order);
     let (terms, gens) = as_terms(e);
+    let how = Exponents::of(&terms);
     let sort = |mut ts: Vec<TermData>, reverse: bool| {
-        let keys = ts.iter().map(|t| term_key(&monom_key, order, t)).collect();
+        let keys = ts
+            .iter()
+            .map(|t| term_key(&monom_key, how, order, t))
+            .collect();
         sort_with_keys(&mut ts, keys, key_lt, reverse);
         ts
     };
@@ -1813,12 +1842,12 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // PLAN's sense; here ties keep first-seen order (sorted_default is
     // stable). Vectors whose result depends on it are not generated.
     let mut gens: Vec<Expr> = Vec::new();
-    type Term = (Expr, (f64, f64), PyDict<Expr, i64>, Vec<Expr>);
+    type Term = (Expr, (f64, f64), PyDict<Expr, Int>, Vec<Expr>);
     let mut terms: Vec<Term> = Vec::new();
     for term in e.add_args() {
         let (coeff, term_) = term.as_coeff_Mul(false);
         let mut coeff = py_complex(&coeff);
-        let mut cpart: PyDict<Expr, i64> = PyDict::new();
+        let mut cpart: PyDict<Expr, Int> = PyDict::new();
         let mut ncpart = Vec::new();
         if !term_.is_cls(C::One) {
             for factor in term_.mul_args() {
@@ -1835,7 +1864,7 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
                     }
                 }
                 if factor.is_commutative() == Some(true) {
-                    let (base, exp) = crate::exprtools::decompose_power(&factor);
+                    let (base, exp) = crate::exprtools::decompose_power_int(&factor);
                     cpart.insert(base.clone(), exp);
                     if !gens.contains(&base) {
                         gens.push(base);
@@ -1855,9 +1884,9 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     let result = terms
         .into_iter()
         .map(|(term, coeff, cpart, ncpart)| {
-            let mut monom = vec![0i64; gens.len()];
+            let mut monom = vec![Int::ZERO; gens.len()];
             for (base, exp) in cpart.iter() {
-                monom[*indices.get(base).expect("a generator")] = *exp;
+                monom[*indices.get(base).expect("a generator")] = exp.clone();
             }
             TermData {
                 term,

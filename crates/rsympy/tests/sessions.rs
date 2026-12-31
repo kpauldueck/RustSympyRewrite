@@ -311,3 +311,35 @@ fn what_sympy_never_ends_is_not_cut_short() {
     // (an empty circuit is the number 1)
     assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
 }
+
+/// What the examples of SymPy's documentation found when they were changed a
+/// little: exponents without a limit, and what an array or a coordinate system
+/// cannot be.
+#[test]
+fn huge_exponents_and_impossible_shapes() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.diffgeom import CoordSystem, Manifold, Patch",
+        "from sympy.tensor.array import permutedims",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return f'{type(e).__name__}: {e}'",
+        "x = Symbol('x')\nn = 10**30",
+        "print(expand(x**n*(x + 1)), together(1/x**n + 1), factor(3*x**n))",
+        "patch = Patch('P', Manifold('M', 2))\nc = CoordSystem('c', patch, [x, x])",
+        "print(kind(lambda: c.transformation(c)))",
+        "A = Array(range(8), (2, 2, 2))",
+        "print(Matrix(A).tolist(), kind(lambda: SparseMatrix(A)))",
+        "print(Matrix(MutableDenseNDimArray([[1, 2], [3, 4]])).tolist())",
+        "print(kind(lambda: permutedims(MatrixSymbol('M', 3, 3), [-1, 0])))",
+        "print(kind(lambda: A[7, 0, 0]), kind(lambda: A.reshape(3)))",
+    ]);
+    let lines = [
+        "x**1000000000000000000000000000001 + x**1000000000000000000000000000000 (x**1000000000000000000000000000000 + 1)/x**1000000000000000000000000000000 3*x**1000000000000000000000000000000",
+        "BadSignatureError: Duplicate symbol x",
+        "[[[0, 1], [2, 3], [4, 5], [6, 7]], [0, 0, 0, 0]] IndexError: list index out of range",
+        "[[1, 2], [3, 4]]",
+        "ValueError: Integers 0 through 0 must be present.",
+        "ValueError: Index (7, 0, 0) out of border ValueError: Expecting reshape size to 8 but got prod((3,)) = 3",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}

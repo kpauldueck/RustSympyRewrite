@@ -1128,8 +1128,8 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.exprtools.decompose_power" => {
             let [e] = args.bind(["expr"], 1);
-            let (b, x) = exprtools::decompose_power(&basic(e, "decompose_power"));
-            Obj::tuple(vec![expr(b), Obj::Int(Int::from(x))])
+            let (b, x) = exprtools::decompose_power_int(&basic(e, "decompose_power"));
+            Obj::tuple(vec![expr(b), Obj::Int(x)])
         }
         "sympy.core.exprtools.gcd_terms" => {
             let [t, prim, clear, fraction] =
