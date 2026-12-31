@@ -719,22 +719,47 @@ pub fn dmp_terms_gcd(f: &[El], u: usize, k: &Dom) -> (Monom, Dmp) {
 
 /// `dmp_list_terms(f, u, K, order)`: from the leading term down.
 pub fn dmp_list_terms(f: &[El], u: usize, k: &Dom, order: Option<&Order>) -> Vec<(Monom, El)> {
-    fn walk(g: &[El], v: usize, head: &mut Monom, out: &mut Vec<(Monom, El)>) {
+    let terms = dmp_list_terms_with(f, u, order, El::clone);
+    if terms.is_empty() {
+        return vec![(vec![0; u + 1], k.zero())];
+    }
+    terms
+}
+
+/// The nonzero terms of `f`, each coefficient as `conv` makes it, with no
+/// copy of the coefficients in between; empty if `f` is zero.
+pub fn dmp_list_terms_with<T>(
+    f: &[El],
+    u: usize,
+    order: Option<&Order>,
+    conv: impl Fn(&El) -> T,
+) -> Vec<(Monom, T)> {
+    fn count(g: &[El], v: usize) -> usize {
+        if v == 0 {
+            g.iter().filter(|c| c.truthy()).count()
+        } else {
+            g.iter().map(|c| count(c.list(), v - 1)).sum()
+        }
+    }
+    fn walk<T>(
+        g: &[El],
+        v: usize,
+        head: &mut Monom,
+        out: &mut Vec<(Monom, T)>,
+        conv: &impl Fn(&El) -> T,
+    ) {
         for (i, c) in g.iter().enumerate() {
             head.push((g.len() - 1 - i) as i64);
             if v > 0 {
-                walk(c.list(), v - 1, head, out);
+                walk(c.list(), v - 1, head, out, conv);
             } else if c.truthy() {
-                out.push((head.clone(), c.clone()));
+                out.push((head.clone(), conv(c)));
             }
             head.pop();
         }
     }
-    let mut terms = Vec::new();
-    walk(f, u, &mut vec![], &mut terms);
-    if terms.is_empty() {
-        return vec![(vec![0; u + 1], k.zero())];
-    }
+    let mut terms = Vec::with_capacity(count(f, u));
+    walk(f, u, &mut Vec::with_capacity(u + 1), &mut terms, &conv);
     if let Some(o) = order {
         terms.sort_by(|a, b| o.cmp(&b.0, &a.0));
     }

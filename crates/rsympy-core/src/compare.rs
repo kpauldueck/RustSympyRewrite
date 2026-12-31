@@ -56,17 +56,16 @@ const MAX_MINRUN: usize = 64;
 /// `MIN_GALLOP`.
 const MIN_GALLOP: isize = 7;
 
+/// The comparison by index. Not generic, as the sort is much machine code.
+type Less<'a> = &'a mut dyn FnMut(usize, usize) -> bool;
+
 /// `ISLT(X, Y)`: `X < Y`, with an exception as `Err`.
-fn islt<F: FnMut(usize, usize) -> bool>(lt: &mut F, x: usize, y: usize) -> SortResult<bool> {
+fn islt(lt: Less, x: usize, y: usize) -> SortResult<bool> {
     panic::catch_unwind(AssertUnwindSafe(|| lt(x, y)))
 }
 
 /// `binarysort(ms, ss, n, ok)` on `a = keys[..n]`, with `a[:ok]` sorted.
-fn binarysort<F: FnMut(usize, usize) -> bool>(
-    lt: &mut F,
-    a: &mut [usize],
-    mut ok: usize,
-) -> SortResult<()> {
+fn binarysort(lt: Less, a: &mut [usize], mut ok: usize) -> SortResult<()> {
     let n = a.len();
     if ok == 0 {
         ok += 1;
@@ -96,7 +95,7 @@ fn binarysort<F: FnMut(usize, usize) -> bool>(
 
 /// `count_run(ms, slo, nremaining)` on `lo = keys[..nremaining]`: the
 /// length of the run at the start, made ascending in place.
-fn count_run<F: FnMut(usize, usize) -> bool>(lt: &mut F, lo: &mut [usize]) -> SortResult<usize> {
+fn count_run(lt: Less, lo: &mut [usize]) -> SortResult<usize> {
     let nremaining = lo.len();
     // REVERSE_LAST_NEQ
     fn reverse_last_neq(lo: &mut [usize], n: usize, neq: &mut usize) {
@@ -153,12 +152,7 @@ fn count_run<F: FnMut(usize, usize) -> bool>(lt: &mut F, lo: &mut [usize]) -> So
 }
 
 /// `gallop_left(ms, key, a, n, hint)` with `n = a.len()`.
-fn gallop_left<F: FnMut(usize, usize) -> bool>(
-    lt: &mut F,
-    key: usize,
-    a: &[usize],
-    hint: usize,
-) -> SortResult<usize> {
+fn gallop_left(lt: Less, key: usize, a: &[usize], hint: usize) -> SortResult<usize> {
     let n = a.len() as isize;
     let hint = hint as isize;
     let at = |i: isize| a[i as usize];
@@ -210,12 +204,7 @@ fn gallop_left<F: FnMut(usize, usize) -> bool>(
 }
 
 /// `gallop_right(ms, key, a, n, hint)` with `n = a.len()`.
-fn gallop_right<F: FnMut(usize, usize) -> bool>(
-    lt: &mut F,
-    key: usize,
-    a: &[usize],
-    hint: usize,
-) -> SortResult<usize> {
+fn gallop_right(lt: Less, key: usize, a: &[usize], hint: usize) -> SortResult<usize> {
     let n = a.len() as isize;
     let hint = hint as isize;
     let at = |i: isize| a[i as usize];
@@ -295,9 +284,9 @@ fn ix(i: isize) -> usize {
 impl MergeState {
     /// `merge_lo(ms, ssa, na, ssb, nb)`: `keys[ssa..ssa+na]` and
     /// `keys[ssb..ssb+nb]`, `ssb == ssa + na`, `na <= nb`.
-    fn merge_lo<F: FnMut(usize, usize) -> bool>(
+    fn merge_lo(
         &mut self,
-        lt: &mut F,
+        lt: Less,
         keys: &mut [usize],
         ssa: usize,
         mut na: usize,
@@ -437,9 +426,9 @@ impl MergeState {
     }
 
     /// `merge_hi(ms, ssa, na, ssb, nb)`: like `merge_lo`, `na >= nb`.
-    fn merge_hi<F: FnMut(usize, usize) -> bool>(
+    fn merge_hi(
         &mut self,
-        lt: &mut F,
+        lt: Less,
         keys: &mut [usize],
         ssa: usize,
         mut na: usize,
@@ -584,12 +573,7 @@ impl MergeState {
     }
 
     /// `merge_at(ms, i)`: merges pending runs `i` and `i + 1`.
-    fn merge_at<F: FnMut(usize, usize) -> bool>(
-        &mut self,
-        lt: &mut F,
-        keys: &mut [usize],
-        i: usize,
-    ) -> SortResult<()> {
+    fn merge_at(&mut self, lt: Less, keys: &mut [usize], i: usize) -> SortResult<()> {
         let mut ssa = self.pending[i].base;
         let mut na = self.pending[i].len;
         let ssb = self.pending[i + 1].base;
@@ -618,12 +602,7 @@ impl MergeState {
     }
 
     /// `found_new_run(ms, n2)`: the powersort merge strategy.
-    fn found_new_run<F: FnMut(usize, usize) -> bool>(
-        &mut self,
-        lt: &mut F,
-        keys: &mut [usize],
-        n2: usize,
-    ) -> SortResult<()> {
+    fn found_new_run(&mut self, lt: Less, keys: &mut [usize], n2: usize) -> SortResult<()> {
         if let Some(top) = self.pending.last() {
             let power = powerloop(top.base, top.len, n2, self.listlen);
             while self.pending.len() > 1 && self.pending[self.pending.len() - 2].power > power {
@@ -636,11 +615,7 @@ impl MergeState {
     }
 
     /// `merge_force_collapse(ms)`.
-    fn merge_force_collapse<F: FnMut(usize, usize) -> bool>(
-        &mut self,
-        lt: &mut F,
-        keys: &mut [usize],
-    ) -> SortResult<()> {
+    fn merge_force_collapse(&mut self, lt: Less, keys: &mut [usize]) -> SortResult<()> {
         while self.pending.len() > 1 {
             let mut n = self.pending.len() - 2;
             if n > 0 && self.pending[n - 1].len < self.pending[n + 1].len {
@@ -684,7 +659,7 @@ fn merge_compute_minrun(mut n: usize) -> usize {
 }
 
 /// The body of `list_sort_impl` from the reversal to `merge_force_collapse`.
-fn sort_runs<F: FnMut(usize, usize) -> bool>(lt: &mut F, keys: &mut [usize]) -> SortResult<()> {
+fn sort_runs(lt: Less, keys: &mut [usize]) -> SortResult<()> {
     let n = keys.len();
     let mut ms = MergeState {
         min_gallop: MIN_GALLOP,
@@ -722,11 +697,7 @@ fn sort_runs<F: FnMut(usize, usize) -> bool>(lt: &mut F, keys: &mut [usize]) -> 
 }
 
 /// `list.sort(reverse=reverse)` on `n` items compared by index.
-fn list_sort_perm<F: FnMut(usize, usize) -> bool>(
-    n: usize,
-    mut lt: F,
-    reverse: bool,
-) -> (Vec<usize>, Option<Panic>) {
+fn list_sort_perm(n: usize, lt: Less, reverse: bool) -> (Vec<usize>, Option<Panic>) {
     let mut keys: Vec<usize> = (0..n).collect();
     if n < 2 {
         return (keys, None);
@@ -736,7 +707,7 @@ fn list_sort_perm<F: FnMut(usize, usize) -> bool>(
     if reverse {
         keys.reverse();
     }
-    let result = sort_runs(&mut lt, &mut keys);
+    let result = sort_runs(lt, &mut keys);
     if reverse {
         keys.reverse();
     }
@@ -765,7 +736,7 @@ fn apply_permutation<T>(v: &mut [T], mut perm: Vec<usize>) {
 fn list_sort<T>(v: &mut [T], mut lt: impl FnMut(&T, &T) -> bool, reverse: bool) {
     let (perm, err) = {
         let items: &[T] = v;
-        list_sort_perm(items.len(), |i, j| lt(&items[i], &items[j]), reverse)
+        list_sort_perm(items.len(), &mut |i, j| lt(&items[i], &items[j]), reverse)
     };
     apply_permutation(v, perm);
     if let Some(p) = err {

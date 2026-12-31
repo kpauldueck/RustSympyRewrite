@@ -452,8 +452,16 @@ fn extreme_root(cls: C, p: &Expr, k: &Expr) -> Expr {
     }
 }
 
-/// `Rational(a, b)`.
+/// `Rational(a, b)`; a float counts as the fraction that it is.
 fn rational(a: &Expr, b: &Expr) -> Expr {
+    let exact = |e: &Expr| {
+        if e.is_Float() {
+            crate::numbers::float_to_rational(e)
+        } else {
+            e.clone()
+        }
+    };
+    let (a, b) = (&exact(a), &exact(b));
     if !a.is_Rational() || !b.is_Rational() {
         raise(ErrorKind::TypeError, "invalid input");
     }

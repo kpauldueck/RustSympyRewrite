@@ -5,7 +5,6 @@
 //! taken apart here: where the generator stands is a stack of the blocks,
 //! loops, `try`s and `with`s around that `yield`.
 
-use rsympy_num::HashMap;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -61,11 +60,8 @@ enum At {
 struct Steps {
     code: Code,
     stack: Vec<At>,
-    /// Whether a statement has a `yield`, by its address.
-    known: HashMap<usize, bool>,
     returned: Rc<RefCell<Obj>>,
-    /// The function, whose body the addresses belong to.
-    _function: Rc<Function>,
+    function: Rc<Function>,
 }
 
 const HANDLED: &str = super::HANDLED;
@@ -76,9 +72,8 @@ pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
     let steps = Rc::new(RefCell::new(Steps {
         code: Code(scope),
         stack: vec![At::Block(body.to_vec(), 0)],
-        known: HashMap::default(),
         returned: returned.clone(),
-        _function: f.clone(),
+        function: f.clone(),
     }));
     let resume = move |how| {
         let Ok(mut steps) = steps.try_borrow_mut() else {
@@ -288,7 +283,8 @@ impl Steps {
     }
 
     fn yields(&mut self, s: &N) -> bool {
-        *self.known.entry(Rc::as_ptr(s) as usize).or_insert_with(|| {
+        let mut known = self.function.yielding.borrow_mut();
+        *known.entry(Rc::as_ptr(s) as usize).or_insert_with(|| {
             let mut found = Found::default();
             found.node(s);
             found.yields

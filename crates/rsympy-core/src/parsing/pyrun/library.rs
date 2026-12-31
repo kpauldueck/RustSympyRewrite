@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::LazyLock;
 
 use rsympy_num::{HashMap, HashSet};
 
@@ -15,6 +14,7 @@ use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::StringIO;
 use crate::parsing::utilities::textwrap;
+use crate::places::{Places, places};
 
 use super::glue;
 use super::items;
@@ -506,6 +506,25 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
 /// The class or function `path` of these modules, if it is written in
 /// Python.
 pub(crate) fn python_object(path: &str) -> Option<Obj> {
+    thread_local! {
+        /// The paths that are not. (Every call by name asks.)
+        static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
+    }
+    if OTHERS.with_borrow(|o| o.contains_key(path)) {
+        return None;
+    }
+    let source = source_of(path);
+    if source.is_none() {
+        OTHERS.with_borrow_mut(|o| o.insert(path.to_string(), ()));
+    }
+    let (module, source, name) = source?;
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+}
+
+/// The module, the source that defines it there, and the name.
+fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
@@ -568,7 +587,6 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         "sympy.polys.polyutils" if name == "PicklableWithSlots" => OBJECTS,
         "sympy.polys.monomials" if name.starts_with("MonomialOps__") => OBJECTS,
-        "sympy.polys.numberfields.galois_resolvents" if name == "Resolvent" => OBJECTS,
         "sympy.polys.matrices.dense" if name == "_irref_of_numbers" => OBJECTS,
         "sympy.utilities.decorator"
             if matches!(name, "deprecated" | "no_attrs_in_subclass" | "public") =>
@@ -577,12 +595,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         _ => helpers(module)?,
     };
-    if !names(source).contains(name) {
-        return None;
-    }
-    // (a class knows its module)
-    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    (names(source).contains(name)).then_some((module, source, name))
 }
 
 /// The names that a source defines at its top level: `class x(`, `def x(`,
@@ -658,13 +671,67 @@ const fn module_starts<const N: usize>() -> ([usize; N], usize) {
 
 /// Whether [`SOURCES`] has a method of this name (`GeometryEntity__is_similar`).
 pub(crate) fn is_method_name(name: &str) -> bool {
-    static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-        let all = [SOURCES, OBJECTS].into_iter();
-        let functions = all.flat_map(|s| s.split("\ndef ").skip(1));
-        let method = |f: &'static str| f.split('(').next()?.split_once("__").map(|(_, n)| n);
-        functions.filter_map(method).collect()
+    let hit = METHOD_NAMES.find(name, |i| {
+        let (at, len) = METHODS[i];
+        match (at as usize).checked_sub(SOURCES.len()) {
+            None => &SOURCES[at as usize..][..len as usize],
+            Some(at) => &OBJECTS[at..][..len as usize],
+        }
     });
-    NAMES.contains(name)
+    hit.is_some()
+}
+
+/// Where the names of the methods are in [`SOURCES`] and, behind them, in
+/// [`OBJECTS`], and how long they are; and how many there are.
+const FOUND: ([(u32, u32); 256], usize) = methods();
+static METHODS: [(u32, u32); 256] = FOUND.0;
+
+static METHOD_NAMES: Places<512> = {
+    let (methods, count) = FOUND;
+    places!(512; i < count => {
+        let (at, len) = methods[i];
+        let (text, at) = if (at as usize) < SOURCES.len() {
+            (SOURCES, at as usize)
+        } else {
+            (OBJECTS, at as usize - SOURCES.len())
+        };
+        text.split_at(at).1.split_at(len as usize).0
+    })
+};
+
+/// The names of methods (`b` of a line `def a__b(`), and how many there are:
+/// at most `N`.
+#[allow(long_running_const_eval)]
+const fn methods<const N: usize>() -> ([(u32, u32); N], usize) {
+    let (mut found, mut count, mut before) = ([(0, 0); N], 0, 0);
+    let mut texts: &[&str] = &[SOURCES, OBJECTS];
+    while let [text, more @ ..] = texts {
+        let text = text.as_bytes();
+        let mut i = 0;
+        while i + 5 < text.len() {
+            let word = text[i] == b'\n' && text[i + 1] == b'd' && text[i + 2] == b'e';
+            if word && text[i + 3] == b'f' && text[i + 4] == b' ' {
+                i += 5;
+                let mut start = 0;
+                while text[i] != b'(' {
+                    if start == 0 && text[i] == b'_' && text[i + 1] == b'_' {
+                        start = i + 2;
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                if start != 0 {
+                    found[count] = ((before + start) as u32, (i - start) as u32);
+                    count += 1;
+                }
+            } else {
+                i += 1;
+            }
+        }
+        before += text.len();
+        texts = more;
+    }
+    (found, count)
 }
 
 const SOURCES: &str = include_str!("generated_sources.py");
@@ -744,6 +811,54 @@ def contextmanager(func):
 ";
 
 /// Functions of SymPy that have only Python's own in them.
+/// Classes whose objects Rust has or raises itself: only a call of the class
+/// by its name runs the source.
+const REGISTRY: &str = "
+from sympy.core.sympify import sympify
+
+
+class SingletonRegistry:
+    __call__ = staticmethod(sympify)
+
+    def __init__(self):
+        self._classes_to_install = {}
+
+    def register(self, cls):
+        self._classes_to_install[cls.__name__] = cls
+
+    def __getattr__(self, name):
+        if name not in self._classes_to_install:
+            raise AttributeError(
+                \"Attribute '%s' was not installed on SymPy registry %s\" % (
+                name, self))
+        class_to_install = self._classes_to_install[name]
+        value_to_install = class_to_install()
+        self.__setattr__(name, value_to_install)
+        del self._classes_to_install[name]
+        return value_to_install
+
+    def __repr__(self):
+        return \"S\"
+";
+const NOT_EXACT: &str = "
+from sympy.polys.polyerrors import BasePolynomialError
+from sympy.printing.str import sstr
+
+
+class ExactQuotientFailed(BasePolynomialError):
+    def __init__(self, f, g, dom=None):
+        self.f, self.g, self.dom = f, g, dom
+
+    def __str__(self):
+        if self.dom is None:
+            return \"%s does not divide %s\" % (sstr(self.g), sstr(self.f))
+        else:
+            return \"%s does not divide %s in %s\" % (sstr(self.g), sstr(self.f), sstr(self.dom))
+
+    def new(self, f, g):
+        return self.__class__(f, g, self.dom)
+";
+
 const SYMPY: &str = "
 from functools import wraps
 from contextlib import contextmanager
@@ -957,6 +1072,15 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let f = glue::defined_in(module, SYMPY, name);
             eval::call(&f, args.pos, args.kw)
         }
+        "sympy.core.singleton.SingletonRegistry" | "sympy.polys.polyerrors.ExactQuotientFailed" => {
+            let (module, name) = target.rsplit_once('.').expect("one of them");
+            let source = match name {
+                "SingletonRegistry" => REGISTRY,
+                _ => NOT_EXACT,
+            };
+            let class = glue::defined_in(module, source, name);
+            eval::call(&class, args.pos, args.kw)
+        }
         "sympy.utilities._compilation.availability.has_c"
         | "sympy.utilities._compilation.availability.has_cxx"
         | "sympy.utilities._compilation.availability.has_fortran" => Obj::Bool(false),
@@ -1010,7 +1134,18 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MODULES, SOURCES, helpers};
+    use super::{FOUND, MODULES, OBJECTS, SOURCES, helpers, is_method_name};
+
+    #[test]
+    fn names_of_methods() {
+        let functions = [SOURCES, OBJECTS].map(|s| s.split("\ndef ").skip(1));
+        let before = |f: &'static str| f.split('(').next().unwrap();
+        let functions = functions.into_iter().flatten().map(before);
+        let names: Vec<_> = functions.filter_map(|f| f.split_once("__")).collect();
+        assert_eq!(names.len(), FOUND.1);
+        assert!(names.iter().all(|(_, name)| is_method_name(name)));
+        assert!(!is_method_name("") && !is_method_name("subs_"));
+    }
 
     #[test]
     fn helpers_of_every_module() {
