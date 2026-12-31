@@ -372,9 +372,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ("any", [o]) if plain => Obj::Bool(items(o).any(|x| x.truthy())),
         ("all", [o]) if plain => Obj::Bool(items(o).all(|x| x.truthy())),
         ("iter", [Obj::Iter(_)]) if plain => args.pos.remove(0),
-        ("iter", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {
-            iterator(items(o))
+        ("iter", [Obj::PyRange(a, b, c)]) if plain => {
+            iterator(crate::parsing::pyobj::py_range(*a, *b, *c).map(|i| Obj::Int(i.into())))
         }
+        ("iter", [o @ (Obj::List(_) | Obj::Tuple(_))]) if plain => iterator(items(o)),
         // (`next` fails)
         ("iter", [Obj::Expr(e)])
             if plain

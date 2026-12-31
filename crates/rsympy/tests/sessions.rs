@@ -122,6 +122,26 @@ fn names_made_outside_do_not_reach_a_session() {
     assert_eq!(text, "Symbol\nz\n");
 }
 
+/// Nothing long is cut off without a word.
+#[test]
+fn long_ranges_and_iterators_are_whole() {
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.ntheory.residue_ntheory import sqrt_mod_iter",
+        "print(sum(range(3000000)), len(list(range(600000))), max(range(700000)))",
+        "print(len(range(10**12)), next(iter(range(5, 10**12))))",
+        "print(sum(i for i in range(600000)))",
+        "print(len(list(sqrt_mod_iter(0, 10**10))))",
+        "print(len(list(Range(3000).__iter__())))",
+        "it = S.Naturals.__iter__()",
+        "print([next(it) for i in range(1100)][-1])",
+    ]);
+    assert_eq!(
+        text,
+        "4499998500000 600000 699999\n1000000000000 5\n179999700000\n100000\n3000\n1100\n"
+    );
+}
+
 /// Python code without any expression of SymPy ends in time too.
 #[test]
 fn endless_code_sees_the_time_limit() {
@@ -158,7 +178,9 @@ fn endless_code_sees_the_time_limit() {
             }
         });
         assert!(
-            matches!(got, Err(rsympy::Error::TimeLimit)),
+            // (a fast computer may first come to where a list is too long)
+            matches!(got, Err(rsympy::Error::TimeLimit))
+                || code.starts_with("list(") && matches!(got, Err(rsympy::Error::NotPorted(_))),
             "{code}: {got:?}"
         );
         // (after 50 ms more the caller would give up on the thread)
