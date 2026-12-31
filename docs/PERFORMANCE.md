@@ -116,8 +116,9 @@ subtree that need not run.
   (`NtCtx::seeded`).
 - **Is this sum of roots zero?** (`polys/zero_test.rs`): a root separation
   bound says how many digits decide it. SymPy looks for the minimal
-  polynomial, which can take hours. `equals` asks it only for sums of 60 parts
-  or more: for short ones SymPy's guess is sometimes wrong, and is copied.
+  polynomial, which can take hours. In `equals` only "not zero" comes before
+  SymPy's step of solving for a surd: for some zeros that step says "not
+  zero", which is copied.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 

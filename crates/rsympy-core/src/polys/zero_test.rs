@@ -23,7 +23,7 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 
 /// More bits than this are not tried.
-const MOST_BITS: f64 = 200_000.0;
+const MOST_BITS: i64 = 200_000;
 /// Bits that every operation may lose, all together with the rounding of
 /// both parts and the constant factors of the error estimates.
 const SLACK: i64 = 6;
@@ -37,23 +37,34 @@ pub fn is_zero(e: &Expr) -> Option<bool> {
     }
     let mut size = Size::default();
     let (u, l) = size.bounds(e)?;
-    let degree: f64 = size.roots.iter().map(|(_, q)| *q as f64).product();
+    let degree = size.degree();
     // the number is 0 or at least 2^-bits
-    let bits = (degree - 1.0) * u + l + 2.0;
-    if bits.is_nan() || bits > MOST_BITS {
-        return None;
-    }
-    let bits = bits.ceil() as i64;
-    for prec in [128, bits + 128, 2 * bits + 1024] {
-        let v = Values::new(prec).value(e)?;
-        if v.least().is_some() {
-            return Some(false);
+    let bits = |(u, l): (f64, f64)| {
+        let bits = (degree - 1.0) * u + l + 2.0;
+        // (nor a number)
+        (bits < 1e9).then(|| bits.ceil() as i64)
+    };
+    let own = bits((u, l));
+    // roots and inverses need parts that are told apart from 0
+    let parts = size.known.iter().map(|(_, b)| bits(*b));
+    let most = parts.max_by_key(|b| b.unwrap_or(i64::MAX)).flatten();
+    let last = most.map_or(MOST_BITS, |b| MOST_BITS.min(2 * b + 1024));
+    // (what is not 0 mostly shows it at once)
+    let mut prec = 128;
+    loop {
+        if let Some(v) = Values::new(prec).value(e) {
+            if v.least().is_some() {
+                return Some(false);
+            }
+            if own.is_some_and(|bits| v.most() < -bits) {
+                return Some(true);
+            }
         }
-        if v.most() < -bits {
-            return Some(true);
+        if prec >= last {
+            return None;
         }
+        prec = last.min(4 * prec);
     }
-    None
 }
 
 /// The exponent n/d of a power, d < 1000.
@@ -71,6 +82,50 @@ struct Size {
 }
 
 impl Size {
+    /// The degree of a field with all the roots in it, or more.
+    ///
+    /// `sqrt(6)`, `sqrt(3)` and `sqrt(2)` need only two of them: integers are
+    /// taken apart into some without common divisors.
+    fn degree(&self) -> f64 {
+        let mut degree = 1.0;
+        let mut roots: Vec<(Int, i64)> = vec![];
+        // (of -1)
+        let mut turns = 1i64;
+        let lcm = |a: i64, b: i64| Int::from(a).lcm(&Int::from(b)).as_i64();
+        for (e, q) in self.roots.iter() {
+            if e.is_cls(C::ImaginaryUnit) && *q == 2 {
+                turns = lcm(turns, 2).unwrap_or(i64::MAX);
+            } else if let Some(n) = e.as_int() {
+                if n.is_negative() {
+                    turns = lcm(turns, *q).unwrap_or(i64::MAX);
+                }
+                roots.push((n.abs(), *q));
+            } else {
+                degree *= *q as f64;
+            }
+        }
+        let mut coprime: Vec<(Int, i64)> = vec![];
+        while let Some((n, q)) = roots.pop() {
+            if n == Int::ONE {
+                continue;
+            }
+            let shares = |(m, _): &(Int, i64)| n.gcd(m) != Int::ONE;
+            let Some(at) = coprime.iter().position(shares) else {
+                coprime.push((n, q));
+                continue;
+            };
+            let (m, r) = coprime.swap_remove(at);
+            let g = n.gcd(&m);
+            let both = lcm(q, r).unwrap_or(i64::MAX);
+            roots.push((n.div_exact(&g), q));
+            roots.push((m.div_exact(&g), r));
+            roots.push((g, both));
+        }
+        coprime
+            .iter()
+            .fold(degree * turns as f64, |d, (_, q)| d * *q as f64)
+    }
+
     /// The binary logarithms of u and l.
     fn bounds(&mut self, e: &Expr) -> Option<(f64, f64)> {
         if let Some(q) = e.as_rational() {

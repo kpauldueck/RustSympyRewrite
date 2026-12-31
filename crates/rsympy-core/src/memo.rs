@@ -91,6 +91,7 @@ pub(crate) fn clear() {
     let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
+    crate::integrals::meijerint::forget();
     rsympy_poly::factor_memo::clear();
     PAUSED.set(false);
 }

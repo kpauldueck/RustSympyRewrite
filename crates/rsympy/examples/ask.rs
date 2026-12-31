@@ -16,7 +16,9 @@
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
 //!
-//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line.
+//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line; with
+//! `RSYMPY_ASK_TIMES=steps`, those of each step of a session as it ends, and
+//! `end`.
 
 use std::cell::RefCell;
 use std::panic::AssertUnwindSafe;
@@ -151,6 +153,16 @@ fn texts(o: &Obj) -> Json {
     })
 }
 
+/// `f()`, a step of a session.
+fn timed<T>(f: impl FnOnce() -> T) -> T {
+    let start = std::time::Instant::now();
+    let v = f();
+    if std::env::var("RSYMPY_ASK_TIMES").is_ok_and(|s| s == "steps") {
+        eprintln!("{}", start.elapsed().as_nanos());
+    }
+    v
+}
+
 fn session(steps: &[Json]) -> Vec<Json> {
     fresh();
     let mut out = vec![];
@@ -186,7 +198,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
                 let (name, object) = import(line);
                 session.bind(name, object);
             }
-            _ => out.push(match attempt(|| session.run(code)) {
+            _ => out.push(timed(|| match attempt(|| session.run(code)) {
                 Err(e) => e,
                 Ok(Err(e)) => failure(&e),
                 Ok(Ok((None | Some(Obj::None), printed))) if printed.is_empty() => Json::Null,
@@ -200,7 +212,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
                     }
                     a
                 }
-            }),
+            })),
         }
     }
     out
@@ -231,7 +243,7 @@ fn answer(code: &str) -> Json {
 fn main() {
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
-    let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
+    let times = std::env::var("RSYMPY_ASK_TIMES").ok();
     rsympy::raw::install();
     std::thread::spawn(move || {
         // (the ticks that the line has had)
@@ -271,8 +283,10 @@ fn main() {
                     })
                 });
                 LINE.store(0, Ordering::Relaxed);
-                if times {
-                    eprintln!("{}", start.elapsed().as_nanos());
+                match times.as_deref() {
+                    None => {}
+                    Some("steps") => eprintln!("end"),
+                    Some(_) => eprintln!("{}", start.elapsed().as_nanos()),
                 }
                 println!("{a}");
             }
