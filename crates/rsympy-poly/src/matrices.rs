@@ -599,6 +599,43 @@ pub fn rref(a: &[Vec<El>], k: &Dom) -> Option<(Rows, Vec<usize>)> {
     Some((rows.collect(), pivots))
 }
 
+/// Solves `A*X = B` over QQ for `[A | B]` with an invertible `A`: X, and
+/// whether no leading minor of `A` is 0. Nothing if `A` is not invertible,
+/// or if the primes take longer than `other` steps with fractions (each as
+/// long as a hundred of theirs).
+pub fn solve(a: &[Vec<El>], other: f64) -> Option<(Rows, bool)> {
+    let n = a.len();
+    if n == 0 || a[0].len() <= n {
+        return None;
+    }
+    let (a, _) = Matrix::of(a, &Dom::QQ)?;
+    let bits = a.minor_bits();
+    let steps = (n * n) as f64 * a.cols as f64;
+    if steps * (bits / 30.99 + 1.0) > 100.0 * other {
+        return None;
+    }
+    let right = |v: &[u64]| -> Vec<u64> {
+        let rows = v.chunks(a.cols);
+        rows.flat_map(|r| &r[n..]).copied().collect()
+    };
+    let one = |p: u64| {
+        let mut v = a.modulo(p);
+        let (steps, den) = eliminate(&mut v, a.cols, p, true);
+        let mut out = right(&v);
+        out.push(den);
+        (steps, out)
+    };
+    let (steps, mut x) = lifted(bits, one);
+    if steps.len() < n || steps[n - 1].0 >= n {
+        return None;
+    }
+    let den = x.pop()?;
+    let number = |c: &Int| El::Rat(Rational::new(c.clone(), den.clone()).expect("not 0"));
+    let rows = x.chunks(a.cols - n).map(|r| r.iter().map(number).collect());
+    let leading = steps.iter().enumerate().all(|(i, s)| s.1 == i);
+    Some((rows.collect(), leading))
+}
+
 /// The characteristic polynomial modulo p, by a Hessenberg matrix: the
 /// coefficients from the leading one down.
 fn charpoly_mod(a: &mut [u64], n: usize, p: u64) -> Vec<u64> {

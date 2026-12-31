@@ -5,14 +5,17 @@
 
 use std::cell::RefCell;
 
+use rsympy_poly::{Dom as K, El};
+
 use super::determinant::IsZero;
 use super::reductions::{ISZERO, SIMPLIFY};
-use super::{Mat, MatClass, non_invertible, py_sum, sdm, simp, special};
+use super::{Dom, Mat, MatClass, non_invertible, py_sum, sdm, simp, special};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::domains::to_sympy;
 
 fn size_mismatch(what: &str) -> ! {
     raise(ErrorKind::ShapeError, what)
@@ -140,9 +143,48 @@ impl Mat {
         l.upper_of(hermitian).triangular_solve(&y, false)
     }
 
+    /// The solution of a system of rational numbers with exactly one, which
+    /// is the same however it is found: modulo primes, if that is less work.
+    /// Also whether no leading minor is 0. `steps` counts what the way with
+    /// fractions has to do for a row whose first entry is so far before the
+    /// diagonal.
+    fn solve_by_primes(&self, rhs: &Mat, steps: impl Fn(f64) -> f64) -> Option<(Mat, bool)> {
+        let n = self.rows();
+        let plain = |m: &Mat| !matches!(m.rep.dom(), Dom::EXRAW);
+        if n < 8 || !self.is_square() || rhs.rows() != n || !plain(self) || !plain(rhs) {
+            return None;
+        }
+        let mut rows = self.tolist();
+        let widths = rows.iter().enumerate().map(|(i, r)| {
+            let first = r.iter().position(|e| e.is_zero() != Some(true));
+            i.saturating_sub(first.unwrap_or(i)) as f64
+        });
+        let other = widths.map(steps).sum();
+        for (row, right) in rows.iter_mut().zip(rhs.tolist()) {
+            row.extend(right);
+        }
+        let number = |e: &Expr| e.as_rational().map(El::Rat);
+        let rows: Option<Vec<Vec<El>>> = rows
+            .iter()
+            .map(|r| r.iter().map(number).collect())
+            .collect();
+        let (x, leading) = rsympy_poly::matrices::solve(&rows?, other)?;
+        let x = x.iter().flatten().map(|e| to_sympy(&K::QQ, e)).collect();
+        Some((Mat::new(rhs.cls, n, rhs.cols(), x), leading))
+    }
+
     /// `self.LDLsolve(rhs)`.
     pub fn ldl_solve(&self, rhs: &Mat) -> Mat {
         let (m, rhs, hermitian) = self.positive_system(rhs);
+        let cols = rhs.cols() as f64;
+        // (else a pivot is 0, by which SymPy divides: also one that a sparse
+        // matrix starts without)
+        let whole = |i: usize| !m.cls.is_sparse() || m.get(i, i).is_zero() != Some(true);
+        if (0..m.rows()).all(whole)
+            && let Some((x, true)) = m.solve_by_primes(&rhs, |w| 2.0 * cols * w)
+        {
+            return x.convert(m.cls);
+        }
         let (l, d) = m.ldl(hermitian);
         let y = l.triangular_solve(&rhs, true);
         l.upper_of(hermitian)
@@ -165,6 +207,10 @@ impl Mat {
                 ErrorKind::NotImplementedError,
                 "Underdetermined systems not supported.",
             );
+        }
+        let cols = rhs.cols() as f64;
+        if let Some((x, _)) = self.solve_by_primes(rhs, |w| w * w + cols * w) {
+            return x;
         }
         let Some((a, perm)) =
             catch_kind(ErrorKind::ValueError, || self.lu_simple(iszero, None, true))
@@ -431,5 +477,54 @@ impl Mat {
             out.push(poly.flat());
         }
         out
+    }
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// The solutions modulo primes are those with fractions.
+    pub(crate) fn by_primes_as_with_fractions() {
+        let mut seed = 11_u64;
+        let mut next = |n: i64| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 33) as i64 % n
+        };
+        let mut done = [0; 2];
+        for round in 0..60_usize {
+            let n = 8 + round % 5;
+            let cls = [MatClass::Dense, MatClass::Sparse][round % 2];
+            let mut m = vec![vec![s::zero(); n]; n];
+            for i in 0..n {
+                for j in 0..=i {
+                    if i - j < 1 + round % 6 {
+                        let e = ops::div(&Expr::integer(next(9) - 4), &Expr::integer(1 + next(3)));
+                        (m[i][j], m[j][i]) = (e.clone(), e);
+                    }
+                }
+                if round % 3 == 0 {
+                    m[i][n - 1 - i] = Expr::integer(next(5));
+                }
+            }
+            let m = Mat::new(cls, n, n, m.into_iter().flatten().collect());
+            let b: Vec<Expr> = (0..2 * n).map(|_| Expr::integer(next(7))).collect();
+            let b = Mat::new(cls, n, 2, b);
+            let same = |x: &Mat, a: &Mat| a.matmul(x).flat() == b.flat();
+            // (each way is asked for more work than it would cost)
+            if let Some((x, leading)) = m.solve_by_primes(&b, |_| 1e9) {
+                assert!(same(&x, &m), "{:?}", m.flat());
+                assert_eq!(m.lu_solve(&b).flat(), x.flat());
+                done[0] += 1;
+                if leading && m.is_symmetric(true) && (0..n).all(|i| m.get(i, i) != s::zero()) {
+                    let (l, d) = m.ldl(false);
+                    let y = l.triangular_solve(&b, true);
+                    let y = l.transpose().triangular_solve(&d.diagonal_solve(&y), false);
+                    assert_eq!(y.flat(), x.flat(), "{:?}", m.flat());
+                    done[1] += 1;
+                }
+            }
+        }
+        assert!(done[0] > 30 && done[1] > 10, "{done:?}");
     }
 }

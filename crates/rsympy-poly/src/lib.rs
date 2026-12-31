@@ -50,6 +50,7 @@ pub mod sturm;
 mod wide;
 pub(crate) mod zp;
 
+pub use divide::invert;
 pub use domain::{Dom, ExBin, ExOps, Sign};
 pub use el::{Dmp, Dup, El, Obj, Outer};
 pub use extension::ExtField;

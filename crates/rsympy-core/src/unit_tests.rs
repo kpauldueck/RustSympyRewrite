@@ -25,6 +25,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("logic::boolalg::tests::lattice_basics", crate::logic::boolalg::tests::lattice_basics),
     ("matching::tests::hash_seed_dependent_matches_are_refused", crate::matching::tests::hash_seed_dependent_matches_are_refused),
     ("matrices::detpoly::tests::like_expressions", crate::matrices::detpoly::tests::like_expressions),
+    ("matrices::solvers::tests::by_primes_as_with_fractions", crate::matrices::solvers::tests::by_primes_as_with_fractions),
     ("matrices::reductions::tests::rref_of_rationals", crate::matrices::reductions::tests::rref_of_rationals),
     ("parsing::areas::tests::callable_names_every_area", crate::parsing::areas::tests::callable_names_every_area),
     ("parsing::ast::tests::dumps_like_python", crate::parsing::ast::tests::dumps_like_python),
