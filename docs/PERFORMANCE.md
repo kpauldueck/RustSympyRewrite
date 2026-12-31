@@ -249,8 +249,8 @@ polys/. Not done: few polynomials are large enough for it to matter.
 `oracle/bench/large.py` times 74 large problems of the sciences against SymPy
 (symbolic matrices, polynomial systems, equations of motion, code for other
 languages, many digits), with their memory and the answers compared.
-`oracle/bench/growth.py` runs 130 operations at three sizes each, to find what
-grows too fast. What that led to:
+`oracle/bench/growth.py` runs 233 operations at three sizes each, to find what
+grows too fast, or with `--compare` where rsympy wins least. What that led to:
 
 - Long sums grow in place (`long_sum.rs`): a loop `total += term` and a text
   `a + b + c ...` made every partial sum anew. A text of 4,000 terms: 3.8 s and
@@ -262,8 +262,20 @@ grows too fast. What that led to:
   the symbol is absent must be left out in `OF_ARGS`, as `cot` is.
 - `as_ordered_terms` keeps the exponents of a term without the zeros: a sum of
   2,000 symbols needed 4 million of them.
-- Ranks, determinants and `rref` of rational matrices are calculated modulo
-  primes.
+- Ranks, determinants, `rref`, `inv`, `LUsolve` and `LDLsolve` of rational
+  matrices are calculated modulo primes, where that is less work: a grid of 64
+  unknowns 0.15 s before, 0.01 s now. The answer is the only one there is; a
+  matrix without one goes the way SymPy goes, for its error.
+- Products of matrices of integers and fractions add up in machine words
+  (`words_product`), with the columns in the order of SymPy's dicts.
+- Polynomials in dozens of variables: a term costs one list per variable, so
+  products and exact quotients use one key per term (`wide.rs`). That nothing
+  has a square, and that coefficients have no common divisor, is seen from one
+  point modulo a prime (`coprime.rs`). `simplify` of 80 pairs
+  `sin(v)**2 + cos(v)**2`: 24 s before, 0.07 s now.
+- Determinants with letters are put together from minors where these are few,
+  because most entries are 0 or because there are many letters
+  (`detpoly.rs`): 9 x 9 with letters on the diagonal takes 0.8 ms, SymPy 5.7 s.
 - Products of matrices of decimal numbers with 15 digits are done by the
   processor's own numbers, which round in the same way (`matmul_doubles`).
 - The tree of `a + b + c ...` in Python code is as high as it is long. What

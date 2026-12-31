@@ -1,18 +1,21 @@
 """How the time of an operation grows with the size of the problem.
 
-    ASK=target/release/examples/ask python oracle/bench/growth.py [PATTERN] [--sympy]
+    ASK=target/release/examples/ask python oracle/bench/growth.py [PATTERN] [--sympy | --compare]
 
 Each operation runs with sizes N, 2N and 4N. A step that doubles the size and
 takes 8 times as long, or a memory that explodes, is worth a look: that is how
 the ranks, the long sums and the nested functions were found. `--sympy` adds
 SymPy's time for the largest size (40 s at most). An answer that is an error is
-shown at the end of the line. PATTERN is a regular expression for the names.
+shown at the end of the line. `--compare` runs only the largest size on both
+sides, each timing itself, compares the answers and lists them with those at
+the top where rsympy wins least. PATTERN is a regular expression for the names.
 """
 # ruff: noqa: E501, E702
 import json
 import math
 import os
 import re
+import resource
 import subprocess
 import sys
 import threading
@@ -162,6 +165,99 @@ OPERATIONS = {
     "tensor": (2, "","tensorproduct(Array(range(N)),Array(range(N)),Array(range(N))).shape"),
     "derive array": (4, "v=symbols('v0:%d'%N)","derive_by_array(derive_by_array(sin(Add(*v)),v),v).shape"),
     "christoffel": (1, "from sympy.diffgeom import *\nfrom sympy.diffgeom.rn import R2_p,R2\nTP=TensorProduct","metric_to_Riemann_components(R2.r**2*TP(R2.dtheta,R2.dtheta)+TP(R2.dr,R2.dr)).shape"),
+    "likelihood": (50, "mu,s=symbols('mu s',positive=True); d=[Rational(k*7%13,3) for k in range(N)]; L=S(1)\nfor k in d:\n    L=L*exp(-(k-mu)**2/(2*s**2))/sqrt(2*pi*s**2)", "solve(diff(expand_log(log(L),force=True),mu),mu)"),
+    "likelihood prod": (50, "mu,s=symbols('mu s',positive=True); d=[Rational(k*7%13,3) for k in range(N)]", "prod([exp(-(k-mu)**2/(2*s**2))/sqrt(2*pi*s**2) for k in d])"),
+    "least squares": (50, "a,b,c=symbols('a b c')", "solve([diff(sum((a*k**2+b*k+c-Rational(k**3%11,2))**2 for k in range(N)),v) for v in (a,b,c)],[a,b,c])"),
+    "lsq float": (50, "a,b,c=symbols('a b c')", "solve([diff(sum((a*k**2+b*k+c-0.1*(k**3%11))**2 for k in range(N)),v) for v in (a,b,c)],[a,b,c])"),
+    "finite diff matrix": (10, "h=symbols('h');u=symbols('u0:%d'%N)", "Matrix(N,N,lambda i,j:(-2 if i==j else 1 if abs(i-j)==1 else 0)/h**2)*Matrix(u)"),
+    "fem assembly": (10, "L,E=symbols('L E');K=zeros(N+1,N+1)\nfor e in range(N):\n    K[e:e+2,e:e+2]+=E/L*Matrix([[1,-1],[-1,1]])", "K[1:,1:].LUsolve(Matrix([0]*(N-1)+[1]))"),
+    "markov chain": (5, "p,q=symbols('p q');P=Matrix(N,N,lambda i,j:p if j==(i+1)%N else q if j==(i-1)%N else 1-p-q if i==j else 0)", "(P**4)[0,0].expand()"),
+    "stationary": (3, "P=Matrix(N,N,lambda i,j:Rational(1+(i*j)%3,sum(1+(i*k)%3 for k in range(N))))", "(P.T-eye(N)).nullspace()"),
+    "transfer fn": (3, "s=symbols('s');A=Matrix(N,N,lambda i,j:1 if j==i+1 else -(j+1) if i==N-1 else 0)", "simplify(((s*eye(N)-A).inv()[0,N-1]))"),
+    "char ode sys": (1, "x_=[Function('x%d'%i)(t) for i in range(N)]", "dsolve([x_[i].diff(t)+x_[i]*(i+1)-(x_[i-1] if i else 0) for i in range(N)])"),
+    "taylor multi": (3, "", "expand(series(exp(sin(x)),x,0,N*2).removeO()**2)"),
+    "perturbation": (3, "e=symbols('e');c=symbols('c0:%d'%(N+1))", "[Poly(expand((sum(c[i]*e**i for i in range(N+1)))**3+sum(c[i]*e**i for i in range(N+1))-1),e).coeff_monomial(e**k) for k in range(N)]"),
+    "gauss integral": (1, "a=symbols('a',positive=True)", "integrate(x**(2*N)*exp(-a*x**2),(x,-oo,oo))"),
+    "fourier coeffs": (5, "n=symbols('n')", "[integrate(x*sin(k*x),(x,-pi,pi)) for k in range(1,N)]"),
+    "moments": (2, "from sympy.stats import *\nX=Normal('X',0,1)", "E(X**(2*N))"),
+    "chem balance": (5, "A=Matrix(N,N+1,lambda i,j:(i*i+3*j+i*j)%5)", "A.nullspace()"),
+    "jacobi quant": (3, "q=symbols('q0:%d'%N);r=sqrt(sum(a**2 for a in q))", "[[simplify(diff(1/r,a,b)) for a in q] for b in q]"),
+    "laplacian r": (3, "q=symbols('q0:%d'%N);r=sqrt(sum(a**2 for a in q))", "simplify(sum(diff(r**(2-N),a,2) for a in q))"),
+    "subs system": (10, "v=symbols('v0:%d'%N)\ne=v[0]\nfor i in range(1,N):\n    e=e.subs(v[i-1],sin(v[i])+i)", "e"),
+    "nested frac": (10, "e=x\nfor i in range(N):\n    e=1/(i+1+e)", "cancel(e)"),
+    "count graph": (10, "from sympy.combinatorics import *", "PermutationGroup([Permutation(list(range(1,N))+[0]),Permutation([1,0]+list(range(2,N)))]).order()"),
+    "piecewise int": (3, "e=Piecewise(*[(x**k,x<k) for k in range(1,N+1)],(0,True))", "integrate(e,(x,0,N))"),
+    "interpolating spline": (3, "", "interpolating_spline(3,x,list(range(N+1)),[k**3%7 for k in range(N+1)])"),
+    "bspline": (5, "", "bspline_basis_set(3,list(range(N+4)),x)[0]"),
+    "sum hyper": (1, "n,k=symbols('n k')", "summation(binomial(n,k)*x**k,(k,0,n))"),
+    "simplify big trig": (3, "", "simplify(expand((sin(x)+cos(x))**N))"),
+    "trig exp": (3, "", "expand(cos(x*N),trig=True)"),
+    "radsimp": (2, "", "radsimp(1/Add(*[sqrt(p) for p in list(primerange(30))[:N]]))"),
+    "nsolve big": (5, "v=symbols('v0:%d'%N);F=[4*v[i]-v[i-1]+v[i]**3/10-1 for i in range(N)]", "nsolve(F,v,[0]*N)"),
+    "factor many vars": (10, "v=symbols('v0:%d'%N)", "factor(sum(a**2 for a in v))"),
+    "factor many vars2": (5, "v=symbols('v0:%d'%N)", "factor(expand((v[0]+v[-1])*(sum(a**2 for a in v)+1)))"),
+    "simplify quad form": (5, "v=symbols('v0:%d'%N)", "simplify(sum(a*b for a in v for b in v)/sum(a for a in v))"),
+    "cancel many": (5, "v=symbols('v0:%d'%N)", "cancel(expand((v[0]+1)*sum(a**2 for a in v))/expand((v[0]+1)*(v[1]-2)))"),
+    "together many": (5, "v=symbols('v0:%d'%N)", "together(sum(1/a for a in v))"),
+    "factor frac many": (4, "v=symbols('v0:%d'%N)", "factor(sum(1/a for a in v))"),
+    "simplify kin energy": (4, "m=symbols('m0:%d'%N);q=[Function('q%d'%i)(t) for i in range(N)]", "simplify(sum(m[i]*(q[i].diff(t)**2)*(sin(q[i])**2+cos(q[i])**2)/2 for i in range(N)))"),
+    "solve lin letters": (3, "v=symbols('v0:%d'%N);c=symbols('c0:%d'%N)", "solve([v[i]+c[i]*v[(i+1)%N]-1 for i in range(N)],v)"),
+    "solve lin sparse": (10, "v=symbols('v0:%d'%N)", "solve([2*v[i]-(v[i-1] if i else 0)-(v[i+1] if i<N-1 else 0)-1 for i in range(N)],v)"),
+    "linsolve letters": (3, "v=symbols('v0:%d'%N);c=symbols('c0:%d'%N)", "linsolve([v[i]+c[i]*v[(i+1)%N]-1 for i in range(N)],v)"),
+    "sqf many": (5, "v=symbols('v0:%d'%N)", "sqf_list(sum(a**2 for a in v)**2)"),
+    "poly many mul": (10, "v=symbols('v0:%d'%N)", "Poly(sum(v),*v)**2"),
+    "poly many eval": (10, "v=symbols('v0:%d'%N);p=Poly(sum(v)**2,*v)", "p.eval({a:1 for a in v})"),
+    "poly many diff": (10, "v=symbols('v0:%d'%N);p=Poly(sum(a**2 for a in v),*v)", "[p.diff(a) for a in v]"),
+    "poly many create": (20, "v=symbols('v0:%d'%N)", "Poly(sum(a*b for a,b in zip(v,v[1:])))"),
+    "ring many": (20, "", "ring(symbols('v0:%d'%N),QQ)[0]"),
+    "gcd many": (5, "v=symbols('v0:%d'%N)", "gcd(expand(sum(v)*(v[0]-1)),expand(sum(v)*(v[1]+1)))"),
+    "minpoly": (1, "", "minimal_polynomial(sum(sqrt(p) for p in [2,3,5,7][:N]),x)"),
+    "apart big": (4, "", "apart(1/prod(x-k for k in range(N)),x)"),
+    "symmetrize": (2, "v=symbols('v0:%d'%N)", "symmetrize(sum(a**3 for a in v),*v)"),
+    "lagrangian": (1, "q=[Function('q%d'%i)(t) for i in range(N)];X=[sum(sin(a) for a in q[:i+1]) for i in range(N)];Y=[sum(cos(a) for a in q[:i+1]) for i in range(N)]", "[simplify(expand(sum(a.diff(t)**2+b.diff(t)**2 for a,b in zip(X,Y))).diff(k.diff(t)).diff(t)) for k in q]"),
+    "three link energy": (1, "q=[Function('q%d'%i)(t) for i in range(N)];X=[sum(sin(a) for a in q[:i+1]) for i in range(N)];Y=[sum(cos(a) for a in q[:i+1]) for i in range(N)]", "[simplify(expand(sum(a.diff(t)**2+b.diff(t)**2 for a,b in zip(X,Y))).diff(k.diff(t)).diff(t)) for k in q]"),
+    "mass matrix solve": (1, "q=[Function('q%d'%i)(t) for i in range(N)];M=Matrix(N,N,lambda i,j:(N-max(i,j))*cos(q[i]-q[j]))", "M.LUsolve(Matrix(q))"),
+    "mass matrix simp": (1, "q=symbols('q0:%d'%N);M=Matrix(N,N,lambda i,j:(N-max(i,j))*cos(q[i]-q[j]))", "M.det().simplify()"),
+    "cse jac": (4, "v=symbols('v0:%d'%N);F=Matrix([sin(a*b)*exp(a-b) for a,b in zip(v,v[1:]+v[:1])])", "cse(F.jacobian(v))"),
+    "codegen C": (20, "v=symbols('v0:%d'%N);e=sum(sin(a)*cos(b)**2 for a,b in zip(v,v[1:]))", "ccode(e)"),
+    "pycode": (20, "v=symbols('v0:%d'%N);e=sum(sin(a)*cos(b)**2 for a,b in zip(v,v[1:]))", "pycode(e)"),
+    "latex big": (20, "v=symbols('v0:%d'%N);e=sum(sin(a)*cos(b)**2/a for a,b in zip(v,v[1:]))", "latex(e)"),
+    "srepr big": (20, "v=symbols('v0:%d'%N);e=sum(sin(a)*cos(b)**2/a for a,b in zip(v,v[1:]))", "srepr(e)"),
+    "evalf big": (20, "v=symbols('v0:%d'%N);e=sum(sin(a)*cos(b)**2 for a,b in zip(v,v[1:])).subs({a:Rational(1,i+2) for i,a in enumerate(v)})", "e.evalf(30)"),
+    "series big": (2, "", "series(exp(sin(x))*log(1+x)/cos(x),x,0,4*N)"),
+    "series 2": (2, "", "series(tan(x)*sqrt(1+x),x,0,5*N)"),
+    "gate sim": (2, "from sympy.physics.quantum import *\nfrom sympy.physics.quantum.qubit import *\nfrom sympy.physics.quantum.gate import *\nfrom sympy.physics.quantum.qft import QFT", "qapply(QFT(0,N).decompose()*Qubit('1'*N))"),
+    "gaunt": (3, "from sympy.physics.wigner import *", "gaunt(N,N,2,1,-1,0)"),
+    "tensor canon": (2, "from sympy.tensor.tensor import *\nL=TensorIndexType('L');ix=tensor_indices('i0:%d'%(2*N),L);A=TensorHead('A',[L]*2,TensorSymmetry.fully_symmetric(-2))", "prod([A(ix[2*i],-ix[(2*i+3)%(2*N)]) for i in range(N)]).canon_bp()"),
+    "logic sat": (5, "v=symbols('v0:%d'%N)", "satisfiable(And(*[Or(a,~b,c) for a,b,c in zip(v,v[1:],v[2:])]))"),
+    "simplify_logic": (2, "v=symbols('v0:%d'%N)", "simplify_logic(Xor(*v))"),
+    "tridiag inv": (4, "a,b=symbols('a b');A=Matrix(N,N,lambda i,j:a if i==j else b if abs(i-j)==1 else 0)", "A.inv()"),
+    "tridiag det letters": (5, "v=symbols('v0:%d'%N);A=Matrix(N,N,lambda i,j:v[i] if i==j else 1 if abs(i-j)==1 else 0)", "A.det()"),
+    "tridiag charpoly": (5, "a,b=symbols('a b');A=Matrix(N,N,lambda i,j:a if i==j else b if abs(i-j)==1 else 0)", "A.charpoly()"),
+    "circuit solve": (5, "v=symbols('v0:%d'%N);r=symbols('r0:%d'%(N+1))", "solve([(v[i]-(v[i-1] if i else 1))/r[i]+(v[i]-(v[i+1] if i<N-1 else 0))/r[i+1] for i in range(N)],v)"),
+    "circuit LUsolve": (4, "r=symbols('r0:%d'%(N+1));A=Matrix(N,N,lambda i,j:1/r[i]+1/r[i+1] if i==j else -1/r[max(i,j)] if abs(i-j)==1 else 0)", "A.LUsolve(Matrix([1/r[0]]+[0]*(N-1)))"),
+    "eigenvals sym": (2, "a,b=symbols('a b');A=Matrix(N,N,lambda i,j:a if i==j else b)", "A.eigenvals()"),
+    "eigenvects rat": (3, "A=Matrix(N,N,lambda i,j:min(i,j)+1 if i>=j else 0)", "A.eigenvects()"),
+    "jordan": (3, "A=Matrix(N,N,lambda i,j:2 if i==j else 1 if j==i+1 else 0);P=Matrix(N,N,lambda i,j:1 if i>=j else 0);B=P*A*P.inv()", "B.jordan_form()"),
+    "exp mat": (2, "A=Matrix(N,N,lambda i,j:t if j==i+1 else 0)", "A.exp()"),
+    "exp mat2": (1, "A=Matrix(N+1,N+1,lambda i,j:(i+1)*t if j==i else t if j==i+1 else 0)", "A.exp()"),
+    "mat pow sym": (3, "A=Matrix(N,N,lambda i,j:x if i==j else y if j==i+1 else 0)", "A**10"),
+    "mat pow int": (5, "A=Matrix(N,N,lambda i,j:(i*j+1)%7)", "A**100"),
+    "kronecker": (2, "A=Matrix(2,2,[x,1,y,2])", "kronecker_product(*[A]*N)"),
+    "sparse solve": (20, "A=SparseMatrix(N,N,lambda i,j:4 if i==j else -1 if abs(i-j)==1 else 0)", "A.LUsolve(Matrix([1]*N))"),
+    "sparse chol": (20, "A=SparseMatrix(N,N,lambda i,j:4 if i==j else -1 if abs(i-j)==1 else 0)", "A.LDLdecomposition()"),
+    "poisson2d": (3, "n=N;A=SparseMatrix(n*n,n*n,lambda i,j:4 if i==j else -1 if (abs(i-j)==1 and i//n==j//n) or abs(i-j)==n else 0)", "A.solve(Matrix([1]*(n*n)))"),
+    "gram-schmidt": (3, "L=[Matrix([(i*j+j*j)%7+(i==j) for j in range(N)]) for i in range(N)]", "GramSchmidt(L)"),
+    "svd sym": (1, "A=Matrix(N+1,N,lambda i,j:i+j)", "A.singular_values()"),
+    "pinv": (2, "A=Matrix(N+2,N,lambda i,j:(i*j+i)%5+1)", "A.pinv()"),
+    "wronskian": (2, "", "wronskian([exp(k*x) for k in range(1,N+1)],x)"),
+    "vandermonde det": (2, "v=symbols('v0:%d'%N)", "factor(Matrix(N,N,lambda i,j:v[i]**j).det())"),
+    "ode linear n": (1, "f=Function('f')", "dsolve(f(x).diff(x,N)-f(x),f(x))"),
+    "ode sys const": (1, "F=[Function('f%d'%i)(t) for i in range(N)]", "dsolve([Eq(F[i].diff(t),(i+1)*F[i]+(F[i+1] if i<N-1 else 0)) for i in range(N)],F)"),
+    "nonlinear poly sys": (1, "v=symbols('v0:%d'%(N+1))", "solve([v[i]**2-v[(i+1)%len(v)]-i for i in range(len(v))][:2],v[:2])"),
+    "rational cancel": (5, "", "cancel(sum(k/(x+k) for k in range(1,N+1)))"),
+    "cancel letters": (2, "v=symbols('v0:%d'%N)", "cancel(sum(1/(x-a) for a in v))"),
+    "ratsimp": (3, "v=symbols('v0:%d'%N)", "ratsimp(sum(1/(x-a) for a in v))"),
 }
 
 
@@ -205,8 +301,49 @@ def sympys(setup, code):
     return run.stdout.strip()[:7] or run.stderr.strip()[-60:]
 
 
+def compared(name, limit=30):
+    """The seconds of SymPy and of rsympy, and whether the answers are alike."""
+    n, setup, code = OPERATIONS[name]
+    program = "\n".join([
+        SETUP + f"N = {4 * n}\n{setup}", "import time", "_q = time.time()", f"_a = ({code})",
+        "_q = time.time() - _q", "print(_q)", "print(_a)",
+    ])  # fmt: skip
+
+    def little_memory():
+        resource.setrlimit(resource.RLIMIT_AS, (3 << 30, 3 << 30))
+
+    def seconds(*command, **more):
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, timeout=limit, preexec_fn=little_memory, **more)
+        except subprocess.TimeoutExpired:
+            return math.inf, ""
+        text = run.stdout or run.stderr[-200:]
+        if "input" in more:
+            text = json.loads(text)[-1]
+            text = text.get("printed") or str(text)
+        first, _, rest = text.partition("\n")
+        try:
+            return float(first), rest
+        except ValueError:
+            return math.nan, text
+    (a, theirs) = seconds(sys.executable, "-W", "ignore", "-c", program)
+    (b, mine) = seconds(ASK, input=json.dumps([["packages", "numpy"], ["run", program]]) + "\n")
+    alike = "?" if math.inf in (a, b) else "same" if theirs == mine else f"DIFFERENT {theirs[-60:]!r} {mine[-60:]!r}"
+    return a, b, alike
+
+
+def compare(names):
+    rows = [(name, *compared(name)) for name in names]
+    rows.sort(key=lambda r: r[1] / r[2] if r[1] == r[1] and r[2] else 0)
+    for name, a, b, alike in rows:
+        print(f"{name:22} SymPy {a:9.4f} s, rsympy {b:9.4f} s, {a / b if b else 0:8.1f}x  {alike}")
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--compare" in sys.argv:
+        compare([name for name in OPERATIONS if not args or re.search(args[0], name)])
+        return
     for name, (n, setup, code) in OPERATIONS.items():
         if args and not re.search(args[0], name):
             continue
