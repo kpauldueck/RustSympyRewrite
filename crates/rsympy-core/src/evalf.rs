@@ -1776,9 +1776,87 @@ fn evaluate(x: &Expr, prec: i64, options: &mut Options) -> Res {
     r
 }
 
+/// What [`fallback`] gives for `cot`, `sec` and `csc` of something like
+/// `2*x + 1` at a point of a numerical integral, where it is asked thousands
+/// of times: the same numbers, rounded as often, without an expression for
+/// each step.
+fn at_point(x: &Expr, prec: i64, options: &Options) -> Option<Mpf> {
+    let point = options.point.as_ref()?;
+    let name = match x.cls() {
+        C::Cot => "cot",
+        C::Sec => "sec",
+        C::Csc => "csc",
+        _ => return None,
+    };
+    if x.python().is_some() || !crate::ctx::evaluate() {
+        return None;
+    }
+    let arg = float_at(x.arg(0), point, prec)?;
+    let (value, known) = arg.as_float()?;
+    if value.is_special() || value.man.is_zero() {
+        return None;
+    }
+    // `cot(Float)` is evaluated to the digits of the Float; a sign goes to
+    // the front before
+    let round = |v: &Mpf, prec: i64| numbers::mpf_norm(v, prec);
+    let own = mlib::dps_to_prec(mlib::prec_to_dps(known));
+    let (negative, mut value) = (value.sign == 1, value.clone());
+    value.sign = 0;
+    let value = mlib::pynum::N::V(mlib::ctx::Value::Mpf(round(&value, own + 9)));
+    let v = mlib::ctx::workprec(own + 4, || {
+        functions::application::mpmath_call(name, &[value])
+    });
+    let mlib::ctx::Value::Mpf(mut v) = v else {
+        return None;
+    };
+    if v.is_special() || v.man.is_zero() {
+        return None;
+    }
+    if negative && name != "sec" {
+        v.sign ^= 1;
+    }
+    Some(round(&round(&round(&v, own + 4), own), prec))
+}
+
+/// `x` with the point put in, if that takes sums and products of numbers
+/// alone and gives a Float at each step.
+fn float_at(x: &Expr, point: &Point, prec: i64) -> Option<Expr> {
+    if x.python().is_some() {
+        return None;
+    }
+    let all = |start: Expr, op: fn(&Expr, &Expr) -> Expr| {
+        let mut sum = start;
+        for a in x.args() {
+            let a = if a.is_Rational() {
+                a.clone()
+            } else {
+                float_at(a, point, prec)?
+            };
+            sum = op(&sum, &a);
+        }
+        Some(sum)
+    };
+    let v = match x.cls() {
+        C::Symbol | C::Dummy if *x == point.symbol => {
+            float_new(numbers::mpf_norm(&point.value, prec), prec, true)
+        }
+        C::Add => all(s::zero(), |a, b| ops::add(a, b))?,
+        C::Mul => all(s::one(), |a, b| ops::mul(a, b))?,
+        _ => return None,
+    };
+    v.is_cls(C::Float).then_some(v)
+}
+
 /// The `except KeyError` branch of `evalf`: fall back to ordinary evalf if
 /// possible.
 fn fallback(x: &Expr, prec: i64, options: &Options) -> Res {
+    match at_point(x, prec, options) {
+        Some(v) => real(v, prec),
+        None => by_substitution(x, prec, options),
+    }
+}
+
+fn by_substitution(x: &Expr, prec: i64, options: &Options) -> Res {
     let mut x = x.clone();
     if let Some(subs) = &options.subs {
         x = crate::basic::subs(&x, evalf_subs(prec, subs), false);
@@ -2198,4 +2276,74 @@ fn pow_eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
 /// `Add(x, y, evaluate=False)`.
 fn add_unevaluated_pair(x: Expr, y: Expr) -> Expr {
     crate::add::add_with(vec![x, y], false)
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// The short way for a point of an integral and SymPy's own way.
+    pub(crate) fn at_point_as_by_substitution() {
+        let x = crate::symbol::symbol("x");
+        let q = |p: i64, q: i64| Expr::rational(p, q);
+        let mut seed = 7u64;
+        let mut random = move |below: u64| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) % below
+        };
+        let mut seen = 0;
+        for i in 0..3000 {
+            let by = q(random(41) as i64 - 20, 1 + random(3) as i64);
+            let plus = q(random(41) as i64 - 20, 1 + random(4) as i64);
+            let arg = match i % 4 {
+                0 => ops::mul(&by, &x),
+                1 => ops::add(&x, &plus),
+                2 => ops::add(&ops::mul(&by, &x), &plus),
+                _ => ops::sub(&plus, &x),
+            };
+            if arg.is_number() {
+                continue;
+            }
+            let f = [C::Cot, C::Sec, C::Csc][random(3) as usize];
+            let f = functions::call(f, vec![arg]);
+            // (few bits, as at the ends of an interval, and many)
+            let size = 1 + random(29);
+            let man = Int::from(1 + 2 * random(1 << size) as i64);
+            let man = if random(2) == 0 { man } else { -man };
+            let man = if random(3) == 0 {
+                man
+            } else {
+                &(&man << 170) + &Int::from(random(1 << 30) as i64)
+            };
+            let bits = mlib::bitcount(&man);
+            let value = mlib::from_man_exp(&man, -bits - random(20) as i64 + 6, 400, RND);
+            let known = 53 + random(300) as i64;
+            let at = float_new(value, known, true);
+            let options = Options {
+                subs: Some([(x.clone(), at.clone())].into_iter().collect()),
+                mpf_subs: true,
+                point: at.as_float().map(|(value, _)| Point {
+                    symbol: x.clone(),
+                    value: value.clone(),
+                    prec: None,
+                }),
+                ..Options::default()
+            };
+            let prec = 20 + random(400) as i64;
+            let Some(short) = at_point(&f, prec, &options) else {
+                continue;
+            };
+            seen += 1;
+            let long = by_substitution(&f, prec, &options).unpack();
+            assert_eq!(
+                (Some(&short), None),
+                (long.re.as_ref(), long.im.as_ref()),
+                "{f:?} at {at:?}, {prec} bits"
+            );
+            assert_eq!(long.re_acc, Some(prec.into()));
+        }
+        assert!(seen > 1500, "{seen}");
+    }
 }

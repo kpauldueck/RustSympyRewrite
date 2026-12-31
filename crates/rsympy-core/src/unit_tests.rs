@@ -7,6 +7,7 @@
 /// Every unit test with its name.
 #[rustfmt::skip]
 pub const ALL: &[(&str, fn())] = &[
+    ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),

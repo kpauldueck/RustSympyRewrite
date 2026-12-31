@@ -405,18 +405,30 @@ pub fn log_agm(x: &Int, prec: i64) -> Int {
     floordiv(&shl(&pi_fixed(prec), prec), &p)
 }
 
-/// `log_taylor(x, prec, r)`: fixed-point `log(x)` for `x` near 1, after
-/// `r` square roots.
-pub fn log_taylor(x: &Int, prec: i64, r: i64) -> Int {
-    let mut x = x.clone();
-    for _ in 0..r {
-        x = isqrt_fast(&shl(&x, prec));
-    }
-    let one = shl(&Int::ONE, prec);
-    let mut v = floordiv(&shl(&(&x - &one), prec), &(&x + &one));
-    let sign = v.is_negative();
-    if sign {
-        v = -v;
+/// `$f::<N>(..)`, a sum with numbers of `N` words, which have room for
+/// `$prec` bits behind the point and some before it; `None` for more bits.
+macro_rules! on_stack {
+    ($prec:expr, $f:ident($($arg:expr),*)) => {
+        match $prec {
+            // (two words are what `Int` multiplies without the heap)
+            ..=120 => None,
+            ..=184 => $f::<3>($($arg),*),
+            ..=248 => $f::<4>($($arg),*),
+            ..=312 => $f::<5>($($arg),*),
+            ..=376 => $f::<6>($($arg),*),
+            ..=504 => $f::<8>($($arg),*),
+            ..=632 => $f::<10>($($arg),*),
+            ..=760 => $f::<12>($($arg),*),
+            _ => None,
+        }
+    };
+}
+
+/// The series `v + v**3/3 + v**5/5 + ...` of [`log_taylor`] and
+/// [`log_taylor_cached`], in their order: `s0 + s1`.
+fn atanh_series(mut v: Int, prec: i64) -> Int {
+    if let Some(s) = on_stack!(prec, atanh_sum(&v, prec)) {
+        return s;
     }
     let v2 = mul_sh(&v, &v, prec);
     let v4 = mul_sh(&v2, &v2, prec);
@@ -432,7 +444,40 @@ pub fn log_taylor(x: &Int, prec: i64, r: i64) -> Int {
         k += 2;
     }
     s1 = mul_sh(&s1, &v2, prec);
-    let s = shl(&(&s0 + &s1), 1 + r);
+    &s0 + &s1
+}
+
+/// [`atanh_series`] without memory from the heap.
+fn atanh_sum<const N: usize>(v: &Int, prec: i64) -> Option<Int> {
+    let (mut v, wp) = (Fixed::<N>::of(v)?, u64::try_from(prec).ok()?);
+    let v2 = v.mul_shr(&v, wp)?;
+    let v4 = v2.mul_shr(&v2, wp)?;
+    let (mut s0, mut s1) = (v, v.div_floor(3)?);
+    v = v.mul_shr(&v4, wp)?;
+    let mut k = 5;
+    while !v.is_zero() {
+        s0 = s0.add(&v.div_floor(k)?)?;
+        s1 = s1.add(&v.div_floor(k + 2)?)?;
+        v = v.mul_shr(&v4, wp)?;
+        k += 4;
+    }
+    Some(s0.add(&s1.mul_shr(&v2, wp)?)?.int())
+}
+
+/// `log_taylor(x, prec, r)`: fixed-point `log(x)` for `x` near 1, after
+/// `r` square roots.
+pub fn log_taylor(x: &Int, prec: i64, r: i64) -> Int {
+    let mut x = x.clone();
+    for _ in 0..r {
+        x = isqrt_fast(&shl(&x, prec));
+    }
+    let one = shl(&Int::ONE, prec);
+    let mut v = floordiv(&shl(&(&x - &one), prec), &(&x + &one));
+    let sign = v.is_negative();
+    if sign {
+        v = -v;
+    }
+    let s = shl(&atanh_series(v, prec), 1 + r);
     if sign { -s } else { s }
 }
 
@@ -455,22 +500,8 @@ pub fn log_taylor_cached(x: &Int, prec: i64) -> Int {
     let a = sh(&a, dprec);
     let log_a = sh(&log_a, dprec);
     let u = floordiv(&shl(&(x - &a), prec), &a);
-    let mut v = floordiv(&shl(&u, prec), &(&shl(&Int::from(2), prec) + &u));
-    let v2 = mul_sh(&v, &v, prec);
-    let v4 = mul_sh(&v2, &v2, prec);
-    let mut s0 = v.clone();
-    let mut s1 = floordiv(&v, &Int::from(3));
-    v = mul_sh(&v, &v4, prec);
-    let mut k = 5i64;
-    while !v.is_zero() {
-        s0 = &s0 + &floordiv(&v, &Int::from(k));
-        k += 2;
-        s1 = &s1 + &floordiv(&v, &Int::from(k));
-        v = mul_sh(&v, &v4, prec);
-        k += 2;
-    }
-    s1 = mul_sh(&s1, &v2, prec);
-    let s = &(&s0 + &s1) << 1;
+    let v = floordiv(&shl(&u, prec), &(&shl(&Int::from(2), prec) + &u));
+    let s = &atanh_series(v, prec) << 1;
     &log_a + &s
 }
 
@@ -944,25 +975,6 @@ pub enum ExpSeries {
     Exp(Int),
     /// `type = 1` (cosh, sinh) or `type = 2` (cos, sin).
     Pair(Int, Int),
-}
-
-/// `$f::<N>(..)`, a sum with numbers of `N` words, which have room for
-/// `$prec` bits behind the point and some before it; `None` for more bits.
-macro_rules! on_stack {
-    ($prec:expr, $f:ident($($arg:expr),*)) => {
-        match $prec {
-            // (two words are what `Int` multiplies without the heap)
-            ..=120 => None,
-            ..=184 => $f::<3>($($arg),*),
-            ..=248 => $f::<4>($($arg),*),
-            ..=312 => $f::<5>($($arg),*),
-            ..=376 => $f::<6>($($arg),*),
-            ..=504 => $f::<8>($($arg),*),
-            ..=632 => $f::<10>($($arg),*),
-            ..=760 => $f::<12>($($arg),*),
-            _ => None,
-        }
-    };
 }
 
 /// The sums of [`cos_sin_basecase`] for `x` below 2**-8.
