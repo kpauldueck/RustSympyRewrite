@@ -135,6 +135,7 @@ pub use modules::{import_from, object_at};
 pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
 pub(crate) use pyrun::print;
+pub use routes::latex_printer;
 pub(crate) use routes_polyoptions::options_items;
 pub use routes_printing::doprint;
 pub(crate) use routes_printing::printer_object;

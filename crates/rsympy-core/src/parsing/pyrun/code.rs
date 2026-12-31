@@ -1281,6 +1281,7 @@ impl Code {
     }
 
     pub(super) fn step(&mut self, s: &S) -> Flow {
+        rsympy_num::limit::tick();
         match s {
             S::Value(x) => drop(self.value(x)),
             S::Let(name, x) => {
@@ -1544,6 +1545,7 @@ impl Running {
                     continue;
                 }
                 At::While(block, i) => {
+                    rsympy_num::limit::tick();
                     let S::While(test, body, after) = &block[*i] else {
                         unreachable!("it is a while");
                     };

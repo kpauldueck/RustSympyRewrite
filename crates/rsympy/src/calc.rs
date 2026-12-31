@@ -2,11 +2,13 @@
 //! same name, called as `name(e, ...)`; its other options are reached with
 //! [`call_with`](crate::call_with).
 
+use rsympy_core::functions::{call_undefined, undefined_function};
+use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::symbol::{symbol as raw_symbol, symbol_with as raw_symbol_with};
 use rsympy_core::{Expr, Fact};
 
 use crate::error::{Error, Result};
-use crate::value::{Value, call_expr, call_method, call_with};
+use crate::value::{Value, call_expr, call_method, call_objects, call_with};
 use crate::worker::run;
 
 /// `Symbol(name)`: equal to the `name` that [`parse`](crate::parse) reads.
@@ -48,11 +50,72 @@ pub fn rational(p: i64, q: i64) -> Expr {
     Expr::integer(p) / Expr::integer(q)
 }
 
+/// `Function(name)(*args)`: a function without a meaning of its own, `f(x)` in
+/// a differential equation, or a mark for [`Latex::print`](crate::Latex::print).
+///
+/// ```
+/// use rsympy::{apply, diff, symbol};
+///
+/// let x = symbol("x");
+/// assert_eq!(diff(apply("f", [&x])?, &x)?.to_string(), "Derivative(f(x), x)");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn apply<E: Into<Expr>>(name: &str, args: impl IntoIterator<Item = E>) -> Result<Expr> {
+    let name = name.to_string();
+    let args: Vec<Expr> = args.into_iter().map(Into::into).collect();
+    run(move || Ok(call_undefined(&undefined_function(&name, &[]), args)))
+}
+
+/// Changes parts of an expression: `change` sees every part, the smallest
+/// first, and gives another one for it or `None`. What it is a part of is made
+/// again, as if it was written that way.
+///
+/// ```
+/// use rsympy::{parse, rewrite, symbol};
+///
+/// let got = rewrite(parse("sin(x) + x**2")?, |part| {
+///     let is_sin = part.class_name() == "sin";
+///     Ok(is_sin.then(|| symbol("s")))
+/// })?;
+/// assert_eq!(got.to_string(), "s + x**2");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn rewrite(
+    e: impl Into<Expr>,
+    change: impl Fn(&Expr) -> Result<Option<Expr>> + Send + 'static,
+) -> Result<Expr> {
+    fn parts(e: &Expr, change: &dyn Fn(&Expr) -> Result<Option<Expr>>) -> Result<Expr> {
+        let mut again = e.clone();
+        if !e.args().is_empty() {
+            let args: Vec<Expr> = e
+                .args()
+                .iter()
+                .map(|a| parts(a, change))
+                .collect::<Result<_>>()?;
+            if args != e.args() {
+                again = e.func(args);
+            }
+        }
+        Ok(change(&again)?.unwrap_or(again))
+    }
+    let e = e.into();
+    run(move || parts(&e, &change))
+}
+
+macro_rules! path {
+    ($name:ident) => {
+        stringify!($name)
+    };
+    ($name:ident $path:literal) => {
+        $path
+    };
+}
+
 macro_rules! of_one {
-    ($($(#[$doc:meta])* $name:ident;)*) => {$(
+    ($($(#[$doc:meta])* $name:ident $($path:literal)?;)*) => {$(
         $(#[$doc])*
         pub fn $name(e: impl Into<Expr>) -> Result<Expr> {
-            call_expr(stringify!($name), vec![Value::Expr(e.into())], vec![])
+            call_expr(path!($name $($path)?), vec![Value::Expr(e.into())], vec![])
         }
     )*};
 }
@@ -104,6 +167,8 @@ of_one! {
     radsimp;
     /// Closed forms for floats, such as `1/3` for `0.333333333333333`.
     nsimplify;
+    /// Fu's rules for shorter trigonometric forms.
+    fu "simplify.fu.fu";
     expand_trig;
     expand_log;
     logcombine;
@@ -111,6 +176,46 @@ of_one! {
     numer;
     /// The denominator, as the expression is written.
     denom;
+}
+
+/// Every float in it as the fraction that its digits say: `0.1` is `1/10`.
+///
+/// ```
+/// use rsympy::{exact, parse};
+///
+/// assert_eq!(exact(parse("0.25*x")?)?.to_string(), "x/4");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn exact(e: impl Into<Expr>) -> Result<Expr> {
+    call_expr(
+        "nsimplify",
+        vec![e.into().into()],
+        vec![("rational", true.into())],
+    )
+}
+
+/// `count_ops(e)`: how many operations it is written with.
+pub fn count_ops(e: impl Into<Expr>) -> Result<Expr> {
+    call_expr("count_ops", vec![e.into().into()], vec![])
+}
+
+/// `Poly(e, x).all_coeffs()`: the coefficients of a polynomial, that of the
+/// highest power first. Raises `PolynomialError` if it is none.
+///
+/// ```
+/// use rsympy::{coefficients, parse, symbol};
+///
+/// let found = coefficients(parse("(x + 1)*(x - 3)")?, symbol("x"))?;
+/// assert_eq!(found, [1.into(), (-2).into(), (-3).into()]);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn coefficients(e: impl Into<Expr>, x: impl Into<Expr>) -> Result<Vec<Expr>> {
+    let (e, x) = (e.into(), x.into());
+    run(move || {
+        let poly = call_objects("Poly", vec![Obj::Expr(e), Obj::Expr(x)], vec![]);
+        let all = dispatch::method(&poly, "all_coeffs", vec![], vec![]);
+        exprs(Value::from_obj(&all))
+    })
 }
 
 /// Collects the powers of `x`.
@@ -169,10 +274,7 @@ pub fn equivalent(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<bool> {
 pub fn equals(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Option<bool>> {
     match call_method(a.into(), "equals", [b.into().into()])? {
         Value::None => Ok(None),
-        Value::Bool(b) => Ok(Some(b)),
-        Value::Expr(e) if e == rsympy_core::s::true_() => Ok(Some(true)),
-        Value::Expr(e) if e == rsympy_core::s::false_() => Ok(Some(false)),
-        other => Err(other.unexpected()),
+        other => other.into_bool().map(Some),
     }
 }
 
@@ -367,7 +469,8 @@ pub fn latex(e: impl Into<Value>) -> Result<String> {
     latex_with(e, [])
 }
 
-/// `latex(e, **settings)`.
+/// `latex(e, **settings)`. [`Latex`](crate::Latex) also changes how parts are
+/// printed.
 ///
 /// ```
 /// use rsympy::{latex_with, parse};
@@ -410,4 +513,13 @@ pub(crate) fn exprs(v: Value) -> Result<Vec<Expr>> {
         .into_iter()
         .map(Value::into_expr)
         .collect::<Result<_, Error>>()
+}
+
+/// The entries of a dict of expressions.
+pub(crate) fn pairs(v: Value) -> Result<Vec<(Expr, Expr)>> {
+    let Value::Dict(entries) = v else {
+        return Err(v.unexpected());
+    };
+    let pair = |(k, v): (Value, Value)| Ok((k.into_expr()?, v.into_expr()?));
+    entries.into_iter().map(pair).collect()
 }

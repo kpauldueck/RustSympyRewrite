@@ -127,7 +127,7 @@ fn nonsense_is_an_error() {
         assert!(
             matches!(
                 got,
-                Err(Error::Unreadable(_) | Error::OtherKind(_) | Error::NotPorted(_))
+                Err(Error::Unreadable { .. } | Error::OtherKind(_) | Error::NotPorted(_))
             ),
             "{text:?} gave {got:?}"
         );
