@@ -185,19 +185,18 @@ def lru_cache(maxsize=128, typed=False):
     def decorating_function(user_function):
         known = {}
         hits = misses = 0
+        mark = object()
         most = 128 if callable(maxsize) else maxsize
         if most is not None and most < 0:
             most = 0
 
-        def key_of(args, kwds):
-            key = (args, tuple(kwds.items()))
-            if typed:
-                key += (tuple([type(a) for a in args]), tuple([type(a) for a in kwds.values()]))
-            return key
-
         def wrapper(*args, **kwds):
             nonlocal hits, misses
-            key = key_of(args, kwds)
+            key = args
+            if kwds:
+                key = (mark, args, tuple(kwds.items()))
+            if typed:
+                key = (mark, key, tuple([type(a) for a in args]), tuple([type(a) for a in kwds.values()]))
             if key in known:
                 hits += 1
                 if most is not None:
@@ -374,8 +373,15 @@ class Counter(dict):
                 for elem, count in iterable.items():
                     self[elem] = count + self.get(elem, 0)
             else:
-                for elem in iterable:
-                    self[elem] = self.get(elem, 0) + 1
+                if self or type(self) is not Counter:
+                    for elem in iterable:
+                        self[elem] = self.get(elem, 0) + 1
+                else:
+                    # (a plain dict is faster)
+                    counts = {}
+                    for elem in iterable:
+                        counts[elem] = counts.get(elem, 0) + 1
+                    dict.update(self, counts)
         if kwds:
             self.update(kwds)
 
@@ -469,6 +475,8 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
         _field_defaults = given
 
         def __new__(cls, *args, **kwds):
+            if len(args) == len(names) and not kwds:
+                return tuple.__new__(cls, args)
             values = list(args)
             if len(values) > len(names):
                 raise TypeError('too many arguments')
@@ -483,14 +491,9 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
                 raise TypeError('unexpected keyword argument')
             return tuple.__new__(cls, values)
 
-        def __getattr__(self, name):
-            if name in names:
-                return self[names.index(name)]
-            raise AttributeError(name)
-
         def __repr__(self):
             text = ', '.join('%s=%r' % (n, x) for n, x in zip(names, self))
-            return typename + '(' + text + ')'
+            return self.__class__.__name__ + '(' + text + ')'
 
         def _asdict(self):
             return dict(zip(names, self))
@@ -502,6 +505,8 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
         def _make(cls, iterable):
             return cls(*iterable)
     Named.__name__ = typename
+    for i, name in enumerate(names):
+        setattr(Named, name, property(lambda self, i=i: self[i]))
     return Named
 ";
 
@@ -533,6 +538,32 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         super::classes::note_deque(&made);
     }
     Some(made)
+}
+
+/// Whether [`rest`] may have something for this function.
+pub(in crate::parsing) fn may_have_rest(target: &str) -> bool {
+    const OF: [&str; 11] = [
+        "codegen.ast.aug_assign",
+        "crypto.crypto.",
+        "logic.algorithms.dpll.",
+        "logic.boolalg.",
+        "logic.inference.pl_true",
+        "plotting.plot.check_arguments",
+        "plotting.utils._check_arguments",
+        "utilities.iterables._partition",
+        "utilities.iterables.reshape",
+        "utilities.iterables.take",
+        "utilities.misc.",
+    ];
+    let path = target.strip_prefix("sympy.");
+    path.is_some_and(|path| OF.iter().any(|of| path.starts_with(of)))
+}
+
+/// SymPy's source of a function that is written in Rust, for arguments that
+/// the Rust version cannot take.
+pub(in crate::parsing) fn rest(target: &str) -> Option<Obj> {
+    let (module, name) = target.rsplit_once('.')?;
+    python_object(&format!("{module}#rest.{name}"))
 }
 
 /// The class or function `name` alone, from a source of nothing but classes
@@ -570,7 +601,7 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
         "random" if name == "Random" => STANDARD,
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
-        "bisect" | "_bisect" => STANDARD,
+        "bisect" | "_bisect" | "heapq" | "_heapq" => STANDARD,
         "mpmath.libmp" | "mpmath.libmp.libmpf" if name == "to_rational" => STANDARD,
         "_thread" | "threading" | "_threading_local" if matches!(name, "_local" | "local") => {
             STANDARD
@@ -1032,6 +1063,12 @@ pub(in crate::parsing) fn cacheit(f: &Obj) -> Obj {
 
 /// Calls of these functions.
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if args.kw.is_empty()
+        && let Some(name) = target.strip_prefix("re.")
+        && let Some(v) = super::regex::direct(name, &args.pos)
+    {
+        return Ok(v);
+    }
     if let Some(f) = python_object(target) {
         return Ok(eval::call(&f, args.pos, args.kw));
     }
@@ -1155,7 +1192,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let f = glue::defined(include_str!("special_polys.py"), name);
             eval::call(&f, args.pos, args.kw)
         }
-        "re._flag" | "re._names" | "re._spans" | "re._expand" => {
+        "re._flag" | "re._names" | "re._spans" | "re._all" | "re._findall" | "re._sub" => {
             match super::regex::call(&target[3..], &args.pos) {
                 Some(v) => v,
                 None => type_error("expected string or bytes-like object"),

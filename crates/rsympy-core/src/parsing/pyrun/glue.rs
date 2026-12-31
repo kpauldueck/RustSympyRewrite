@@ -383,7 +383,7 @@ pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> 
     scope.library.set(true);
     let body = crate::parsing::parser::parse_module(source);
     let body = body.borrow().children("body");
-    match Code(scope.clone()).block(&body) {
+    match Code(scope.clone()).block(&body).settled() {
         Flow::Next => {}
         _ => unreachable!("definitions only"),
     }

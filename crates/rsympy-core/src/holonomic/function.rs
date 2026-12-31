@@ -97,7 +97,15 @@ impl Function {
 
     pub fn annihilator(&self) -> Operator {
         let a = self.0.get("annihilator");
-        Operator::of(&a).unwrap_or_else(|| not_ported(format!("the annihilator {a:?}")))
+        Operator::of(&a).unwrap_or_else(|| match a {
+            Obj::Expr(_) | Obj::Int(_) | Obj::List(_) | Obj::Dict(_) => {
+                raise(ErrorKind::AttributeError, "no attribute 'parent'")
+            }
+            a if Function::of(&a).is_some() => {
+                raise(ErrorKind::AttributeError, "no attribute 'parent'")
+            }
+            a => not_ported(format!("the annihilator {a:?}")),
+        })
     }
 
     pub fn parent(&self) -> Algebra {
@@ -125,7 +133,9 @@ impl Function {
     }
 
     pub fn str(&self) -> String {
-        let (ann, x) = (self.annihilator().str(), sstr(&self.0.get("x")));
+        let ann = self.0.get("annihilator");
+        let ann = Operator::of(&ann).map_or_else(|| sstr(&ann), |a| a.str());
+        let x = sstr(&self.0.get("x"));
         if self.have_init_cond() {
             let (x0, y0) = (sstr(&self.x0()), sstr(&self.y0()));
             format!("HolonomicFunction({ann}, {x}, {x0}, {y0})")

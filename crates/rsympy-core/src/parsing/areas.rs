@@ -225,10 +225,13 @@ pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     let known = callable(target).filter(|_| simple());
     // (the functions of Python, for its own values)
     if target.starts_with("builtins.") && simple() {
-        args = match (super::pyrun::AREA.call)(target, args) {
-            Ok(v) => return Ok(v),
-            Err(args) => args,
-        };
+        for a in [&super::pyrun::AREA, &super::core::AREA] {
+            args = match (a.call)(target, args) {
+                Ok(v) => return Ok(v),
+                Err(args) => args,
+            };
+        }
+        return Err(args);
     }
     (known.unwrap_or(AREAS).iter())
         .try_fold(args, |args, a| match (a.call)(target, args) {

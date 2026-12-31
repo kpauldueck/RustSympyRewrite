@@ -16,7 +16,7 @@ fn count(o: Option<Obj>) -> i64 {
     o.as_ref()
         .and_then(index)
         .and_then(|i| i.as_i64())
-        .filter(|n| (1..1 << 20).contains(n))
+        .filter(|n| n.abs() < 1 << 20)
         .unwrap_or_else(|| not_ported("a Gauss rule with this many points or digits"))
 }
 

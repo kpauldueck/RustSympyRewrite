@@ -44,7 +44,7 @@ fn exprs(v: Vec<Expr>) -> Vec<Obj> {
 }
 
 /// Whether `o` is an array, without copying it.
-fn is_array(o: &Obj) -> bool {
+pub(crate) fn is_array(o: &Obj) -> bool {
     match o {
         Obj::Array(_) => true,
         Obj::Expr(e) => e.is_a(Tag::NDimArray),
@@ -52,7 +52,7 @@ fn is_array(o: &Obj) -> bool {
     }
 }
 
-fn array(o: &Obj) -> NDimArray {
+pub(crate) fn array(o: &Obj) -> NDimArray {
     NDimArray::of(o).expect("an array")
 }
 
@@ -254,20 +254,15 @@ pub(super) fn array_form(p: &Obj) -> Vec<usize> {
         not_ported(format!("a permutation that is a {}", type_name(p)));
     }
     let items = iterate(p);
-    if items.iter().any(is_iterable) {
+    let place = |i: &Obj| index(i).and_then(|i| i.as_usize());
+    if items.iter().any(|i| place(i).is_none()) {
         let p = &Obj::list(items);
         let path = "sympy.combinatorics.permutations.Permutation";
         let class = crate::parsing::dispatch::object(path, true);
         let p = crate::parsing::dispatch::call(&class, vec![p.clone()], vec![]);
         return array_form(&p);
     }
-    let v: Vec<usize> = items
-        .iter()
-        .map(|i| match index(i).and_then(|i| i.as_usize()) {
-            Some(i) => i,
-            None => not_ported("a permutation that is not a list of numbers"),
-        })
-        .collect();
+    let v: Vec<usize> = items.iter().filter_map(place).collect();
     expressions::check_permutation(&v);
     v
 }

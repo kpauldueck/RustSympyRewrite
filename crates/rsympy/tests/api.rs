@@ -393,3 +393,15 @@ fn homework() {
     let written = reader.as_written().parse("2x + 3x").unwrap();
     assert_eq!(text(&written).unwrap(), "2*x + 3*x");
 }
+
+#[test]
+fn errors_say_whose_fault_it_is() {
+    let typed = |t: &str| Parser::new().only(["x"]).parse(t).unwrap_err();
+    let open = typed("2*(x + 1");
+    assert!(open.is_unreadable() && !open.is_too_much());
+    assert_eq!(open.position(), Some(2));
+    // (`(9!)!` is about 10**1859933; its factorial fits nowhere)
+    let huge = typed("factorial(10**30)");
+    assert!(huge.is_too_much() && !huge.is_unreadable(), "{huge:?}");
+    assert_eq!(huge.position(), None);
+}

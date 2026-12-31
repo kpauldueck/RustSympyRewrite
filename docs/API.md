@@ -70,8 +70,8 @@ that cannot be caught. So everything whose size a text can choose asks first
 
 That is a limit for each block and not for their sum. In a release build the
 worst text of an audit filled 2 GB within half a second and more than 11 GB
-within 5 seconds. Two things help, and a server that calculates for strangers
-should have both:
+within 5 seconds. Limits for the sum help, and a server that calculates for strangers
+should have one of the first two and the last:
 
 - `set_total_memory_limit(Some(bytes), used)` ends a call with a `MemoryError`
   when the whole program uses more. `used` is a function that counts, because
@@ -88,8 +88,40 @@ should have both:
 
   It is looked at together with the clock. With 1 GB, no text of the audit got
   above 1.4 GB. Give `cap` itself no limit: it would end the program.
-  Counting costs less than the 5% that two runs differ anyway (eight short
-  problems, one thread).
+  Counting costs nothing that one can measure in one thread, but the threads
+  share the counter, and that is slow when several calculate.
+- `set_call_memory_limit(Some(bytes), count)` ends a call when it holds more
+  itself, whatever the others use. **For a server this is the better one**: each
+  thread counts for itself, which costs nothing, and a greedy text cannot take
+  the room of an honest one. All together use at most the limit times the
+  number of threads. No step of a homework session needed more than 21 MB. The
+  crate `alloc-metrics` (MIT or Apache) counts:
+
+  ```toml
+  alloc-metrics = { version = "0.1", default-features = false, features = ["thread"] }
+  ```
+
+  ```rust
+  use alloc_metrics::{MetricAlloc, thread_metrics};
+
+  #[global_allocator]
+  static MEMORY: MetricAlloc<std::alloc::System> = MetricAlloc::new(std::alloc::System);
+
+  // in each thread that calls rsympy
+  rsympy::set_call_memory_limit(Some(200 << 20), || thread_metrics().allocated_bytes);
+  ```
+
+  Leave out its other feature, `global`: that is a lock for all threads.
+
+  | The server below, requests per second | Honest texts | 2% hostile |
+  |---|---|---|
+  | No limit | 2,330 | 1,400 to 1,480 |
+  | `set_call_memory_limit`, `alloc-metrics` | 2,280 to 2,480 | 1,260 to 1,330 |
+  | `set_total_memory_limit`, `cap` | 1,700 to 1,790 | 810 to 980 |
+
+  What the system says the process has (`/proc/self/statm`) is no use as a
+  count: it contains what the allocator keeps after a hostile text, and then
+  three of four honest answers were refused.
 - A process of its own with a limit of the operating system (`ulimit -v`, a
   container), for what nobody thought of.
 
@@ -268,8 +300,53 @@ of dummies.
 - One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
   keeps much of that for the process. With a limit of 2 s the same questions
   stayed at 60 MB: the time limit is also what holds the memory.
+- After hostile texts the process can hold 1 GB although only 10 MB are in use:
+  Linux's allocator keeps what was freed. It stayed there from 120,000 to
+  200,000 requests of the server below. Without hostile texts it held 14 MB.
+  **Start the server with `MALLOC_TRIM_THRESHOLD_=1000000`** in its environment
+  (with the underscore at the end): after 12,000 requests, 2% of them hostile,
+  it held 150 MB instead of 300, and answered as many. Without it, the
+  allocator keeps up to 64 MB at the end of each of its regions once a large
+  block was freed. An application that allows itself one line of `unsafe` can
+  also call `libc::malloc_trim(0)` once in a while: with both it was 45 MB.
 - `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
   2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
+
+## A server
+
+[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without a
+framework: read an answer, mark it, check worked steps, make a question,
+figures for statistics. `Lane` and `Desk` in it are the part to copy. The same
+server was written with axum too, and got 200,000 mixed requests from 64
+clients that never paused, 2% of them the hostile texts of
+`oracle/submit_time.py`: no wrong mark, no crash. How long an honest request
+waited, in ms, on 4 processors that also ran the clients (30,000 requests):
+
+| Where calculations run | Half | 99% | Longest | Honest ones refused |
+|---|---|---|---|---|
+| In 4 threads, limit 500 ms, no hostile texts | 30 | 37 | 42 | 0 |
+| The same with hostile texts | 61 | 390 | 550 | 0 |
+| In a thread for each request (`spawn_blocking`) | 36 | 119 | 922 | 15 |
+| **Two lanes**: 4 threads with 30 ms, 1 behind with 500 ms | 45 | 81 | 114 | 0 |
+
+- **As many threads as processors.** With a thread for each request, 64
+  calculations share 4 processors, and as the limit counts the clock, honest
+  answers reach it too. And the process held 950 MB.
+- **Two lanes.** Honest answers take some milliseconds. What is not finished
+  after 30 starts again in a second lane, so a hostile text holds up others for
+  30 ms and not for 500. Only 4 may be in that lane; whoever comes then gets
+  "too long to check" at once.
+- Threads of an async framework must not calculate. Give the closure to a lane
+  and wait for the answer in a channel (`tokio::sync::oneshot`).
+- One `run_within` around the whole request, with operators and
+  `to_string()` inside: what panics there is an `Error`.
+- `e.is_unreadable()` is the student's mistake (`e.position()` says where),
+  `e.is_too_much()` a limit of time or memory: no wrong answer. `Raised` and
+  `NotPorted` are questions without an answer. Only `Bug` is worth an alarm.
+
+`python oracle/web_load.py` tests the example. 200,000 requests, 2% of them
+hostile: no wrong mark; 99% of the honest ones waited less than 103 ms, a few
+that had to go to the second lane up to 1.3 s, and 6 were refused.
 
 ## Equations that never end
 

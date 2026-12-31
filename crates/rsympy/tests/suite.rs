@@ -32,7 +32,7 @@
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -86,22 +86,40 @@ struct Shard {
     tests: Vec<Json>,
 }
 
-fn open(path: &Path) -> flate2::read::GzDecoder<std::fs::File> {
-    let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    flate2::read::GzDecoder::new(file)
+/// The first `most` bytes of a `.gz` file (RFC 1952), as Python's
+/// `gzip.open` writes them.
+fn unzip(path: &Path, most: usize) -> Vec<u8> {
+    use miniz_oxide::inflate::{TINFLStatus, decompress_to_vec_with_limit};
+    let file = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let wrong = || -> ! { panic!("{} is no gzip file as expected", path.display()) };
+    let (Some(head), Some((_, size))) = (file.get(..10), file.split_last_chunk::<4>()) else {
+        wrong()
+    };
+    // (deflate, and no more in the header than perhaps a file name)
+    if head[..3] != [0x1f, 0x8b, 8] || head[3] & !8 != 0 {
+        wrong();
+    }
+    let mut data = &file[10..file.len() - 8];
+    if head[3] & 8 != 0 {
+        let end = data.iter().position(|b| *b == 0);
+        data = &data[end.unwrap_or_else(|| wrong()) + 1..];
+    }
+    match decompress_to_vec_with_limit(data, most) {
+        Ok(out) if out.len() as u32 == u32::from_le_bytes(*size) => out,
+        Err(e) if e.status == TINFLStatus::HasMoreOutput => e.output,
+        _ => wrong(),
+    }
 }
 
 /// Whether the recording is finished (`verify.py` ran on it).
 fn verified(path: &Path) -> bool {
-    let mut head = String::new();
-    BufReader::new(open(path)).read_line(&mut head).is_ok()
-        && serde_json::from_str::<Json>(&head).is_ok_and(|h| h["verified"] == json!(true))
+    let start = unzip(path, 1 << 14);
+    let head = start.split(|b| *b == b'\n').next().unwrap_or_default();
+    serde_json::from_slice::<Json>(head).is_ok_and(|h| h["verified"] == json!(true))
 }
 
 fn load(path: &Path) -> Shard {
-    let mut text = String::new();
-    open(path)
-        .read_to_string(&mut text)
+    let text = String::from_utf8(unzip(path, usize::MAX))
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let mut lines = text.lines().map(str::to_string);
     let head: Json = serde_json::from_str(&lines.next().expect("a header")).expect("JSON");

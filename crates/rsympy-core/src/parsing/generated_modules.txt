@@ -22,6 +22,14 @@ AbstractAsyncContextManager. AbstractContextManager. AsyncContextDecorator. Asyn
 [copy]
 * Error copy deepcopy replace
 Error. _copy_dispatch? _copy_immutable _deepcopy_atomic _deepcopy_dict _deepcopy_dispatch? _deepcopy_list _deepcopy_method _deepcopy_tuple _keep_alive _reconstruct copy deepcopy dispatch_table? error.=copy.Error replace
+[dataclasses]
+* dataclass field Field FrozenInstanceError InitVar KW_ONLY MISSING fields asdict astuple make_dataclass replace is_dataclass
+Field. FrozenInstanceError. InitVar. KW_ONLY? MISSING? _ATOMIC_TYPES? _DataclassParams. _EMPTY_METADATA? _FIELD? _FIELD_BASE. _FIELD_CLASSVAR? _FIELD_INITVAR? _FuncBuilder. _HAS_DEFAULT_FACTORY? _HAS_DEFAULT_FACTORY_CLASS. _KW_ONLY_TYPE. _MISSING_TYPE. _add_slots _asdict_inner _astuple_inner _dataclass_getstate _dataclass_setstate _field_assign _field_init _fields_in_init_order _frozen_set_del_attr _get_field _get_slots _hash_add _hash_exception _hash_set_none _init_fn _init_param _is_classvar _is_dataclass_instance _is_initvar _is_kw_only _is_type _process_class _replace _set_new_attribute _tuple_str _update_func_cell_for__class__ abc@abc asdict astuple copy@copy dataclass field fields inspect@inspect is_dataclass itertools@itertools keyword@keyword make_dataclass re@re recursive_repr=reprlib.recursive_repr replace sys@sys types@types
+_FIELDS:'__dataclass_fields__'
+_MODULE_IDENTIFIER_RE~Pattern_('^(?:\\s*(\\w+)\\s*\\.)?\\s*(\\w+)', 32)
+_PARAMS:'__dataclass_params__'
+_POST_INIT_NAME:'__post_init__'
+_hash_action:{(False, False, False, False): None, (False, False, False, True): None, (False, False, True, False): None, (False, False, True, True): None, (False, True, False, False): dataclasses._hash_set_none, (False, True, False, True): None, (False, True, True, False): dataclasses._hash_add, (False, True, True, True): None, (True, False, False, False): dataclasses._hash_add, (True, False, False, True): dataclasses._hash_exception, (True, False, True, False): dataclasses._hash_add, (True, False, True, True): dataclasses._hash_exception, (True, True, False, False): dataclasses._hash_add, (True, True, False, True): dataclasses._hash_exception, (True, True, True, False): dataclasses._hash_add, (True, True, True, True): dataclasses._hash_exception}
 [decimal]
 BasicContext? Clamped. Context. ConversionSyntax. Decimal. DecimalException. DecimalTuple. DefaultContext? DivisionByZero. DivisionImpossible. DivisionUndefined. ExtendedContext? FloatOperation. Inexact. InvalidContext. InvalidOperation. Overflow. Rounded. Subnormal. Underflow. getcontext=_decimal.getcontext localcontext=_decimal.localcontext setcontext=_decimal.setcontext
 HAVE_CONTEXTVAR:True
@@ -59,6 +67,9 @@ WRAPPER_UPDATES:('__dict__', )
 _NOT_FOUND~New_(1, 'builtins.object', None, {})
 _convert:{'__lt__': [('__gt__', functools._gt_from_lt), ('__le__', functools._le_from_lt), ('__ge__', functools._ge_from_lt)], '__le__': [('__ge__', functools._ge_from_le), ('__lt__', functools._lt_from_le), ('__gt__', functools._gt_from_le)], '__gt__': [('__lt__', functools._lt_from_gt), ('__ge__', functools._ge_from_gt), ('__le__', functools._le_from_gt)], '__ge__': [('__le__', functools._le_from_ge), ('__gt__', functools._gt_from_ge), ('__lt__', functools._lt_from_ge)]}
 _initial_missing~New_(1, 'builtins.object', None, {})
+[heapq]
+* heappush heappop heapify heapreplace merge nlargest nsmallest heappushpop
+_heapify_max=_heapq._heapify_max _heappop_max=_heapq._heappop_max _heapreplace_max=_heapq._heapreplace_max _siftdown _siftdown_max _siftup _siftup_max heapify=_heapq.heapify heappop=_heapq.heappop heappush=_heapq.heappush heappushpop=_heapq.heappushpop heapreplace=_heapq.heapreplace merge nlargest nsmallest
 [io]
 * BlockingIOError open open_code IOBase RawIOBase FileIO BytesIO StringIO BufferedIOBase BufferedReader BufferedWriter BufferedRWPair BufferedRandom TextIOBase TextIOWrapper UnsupportedOperation SEEK_SET SEEK_CUR SEEK_END DEFAULT_BUFFER_SIZE text_encoding IncrementalNewlineDecoder
 BlockingIOError.=builtins.BlockingIOError BufferedIOBase. BufferedRWPair.=_io.BufferedRWPair BufferedRandom.=_io.BufferedRandom BufferedReader.=_io.BufferedReader BufferedWriter.=_io.BufferedWriter BytesIO.=_io.BytesIO FileIO.=_io.FileIO IOBase. IncrementalNewlineDecoder.=_io.IncrementalNewlineDecoder RawIOBase. StringIO.=_io.StringIO TextIOBase. TextIOWrapper.=_io.TextIOWrapper UnsupportedOperation. _io@_io abc@abc open=_io.open open_code=_io.open_code text_encoding=_io.text_encoding

@@ -377,8 +377,20 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
         // (hasattr(i, '__getitem__') and iterable(i))
         Obj::Inst(_) if pyrun::classes::is_sequence(o) => super::dispatch::iterate(o),
         Obj::Py(_) if super::numpy::entries(o).is_some() => super::dispatch::iterate(o),
+        Obj::Array(_) => super::dispatch::iterate(o),
         _ => return None,
     })
+}
+
+/// `len(o)` of a sequence with these items: an array counts its entries, not
+/// its rows.
+fn length(o: &Obj, items: &[Obj]) -> usize {
+    use crate::tensor::array::routes::{array, is_array};
+    if is_array(o) {
+        array(o).len() as usize
+    } else {
+        items.len()
+    }
 }
 
 /// An argument that has to be a matrix.
@@ -521,7 +533,7 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
             let Some(flat) = sequence(entries) else {
                 not_understood();
             };
-            if flat.len() != rows * cols {
+            if length(entries, &flat) != rows * cols {
                 raise(
                     ErrorKind::ValueError,
                     "List length should be equal to rows*columns",
@@ -566,7 +578,7 @@ fn sequence_inputs(dat: Vec<Obj>, evaluate: bool) -> (usize, usize, Vec<Expr>) {
     if dat.is_empty() {
         return (0, 0, vec![]);
     }
-    let len = |o: &Obj| sequence(o).map_or(0, |v| v.len());
+    let len = |o: &Obj| sequence(o).map_or(0, |v| length(o, &v));
     if dat.iter().all(raw) && len(&dat[0]) == 0 {
         if !dat.iter().all(|i| len(i) == 0) {
             mismatched();
@@ -610,7 +622,7 @@ fn sequence_inputs(dat: Vec<Obj>, evaluate: bool) -> (usize, usize, Vec<Expr>) {
             } else if raw(i) {
                 let row = sequence(i).expect("a sequence");
                 if !row.is_empty() {
-                    widen(row.len());
+                    widen(length(i, &row));
                     flat.extend(row.iter().map(sympify_expr));
                 }
             } else {
@@ -655,7 +667,7 @@ fn sequence_inputs(dat: Vec<Obj>, evaluate: bool) -> (usize, usize, Vec<Expr>) {
             (1, 1, vec![sympify_expr(row)])
         } else {
             let part: Vec<Expr> = items.iter().map(sympify_expr).collect();
-            (1, part.len(), part)
+            (1, length(row, &items), part)
         };
         widen(c);
         flat.extend(part);
@@ -686,6 +698,9 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
         p => p.to_vec(),
     };
     let from_flat = |(rows, cols, flat): (usize, usize, Vec<Expr>)| {
+        if flat.len() < rows * cols {
+            raise(ErrorKind::IndexError, "list index out of range");
+        }
         let smat = flat
             .into_iter()
             .enumerate()
@@ -853,7 +868,9 @@ fn new_from(cls: MatClass, pos: &[Obj], evaluate: bool) -> Mat {
         let (rows, cols, smat) = sparse_inputs(pos, evaluate);
         Mat::from_dok(cls, rows, cols, smat)
     } else {
-        let (rows, cols, flat) = dense_inputs(pos, evaluate);
+        let (rows, cols, mut flat) = dense_inputs(pos, evaluate);
+        // (arrays of a higher rank have fewer items than their length)
+        flat.resize(rows * cols, s::zero());
         Mat::new(cls, rows, cols, flat)
     }
 }

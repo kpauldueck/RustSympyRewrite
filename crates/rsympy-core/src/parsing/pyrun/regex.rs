@@ -96,37 +96,21 @@ class Pattern:
         return self._at(string, pos, 2)
 
     def finditer(self, string):
-        found, pos = [], 0
-        while pos <= len(string):
-            m = self._at(string, pos, 0)
-            if m is None:
-                break
-            if found and m.end() == m.start() == found[-1].end():
-                pos += 1
-                if m.start() < pos:
-                    m = self._at(string, pos, 0) if pos <= len(string) else None
-                    if m is None:
-                        break
-            found.append(m)
-            pos = m.end()
-            if m.end() == m.start():
-                pos += 1
-        return iter(found)
+        found = re._all(self.pattern, self.flags, string)
+        return iter([Match(self, string, spans, self.groupindex) for spans in found])
 
     def findall(self, string):
-        def item(m):
-            if self.groups == 0:
-                return m.group()
-            return m._text(1, '') if self.groups == 1 else m.groups('')
-        return [item(m) for m in self.finditer(string)]
+        return re._findall(self.pattern, self.flags, string)
 
     def sub(self, repl, string, count=0):
+        if isinstance(repl, str):
+            return re._sub(self.pattern, self.flags, repl, string, count)
         out, last, done = '', 0, 0
         for m in self.finditer(string):
             if count and done == count:
                 break
             out += string[last:m.start()]
-            out += re._expand(repl, m.groups(''), m.group()) if isinstance(repl, str) else repl(m)
+            out += repl(m)
             last, done = m.end(), done + 1
         return out + string[last:]
 
@@ -697,6 +681,11 @@ impl Regex {
     }
 
     fn spans_of(&self, text: &[char], from: usize, mode: i64) -> Option<Spans> {
+        self.next(text, from, mode, false)
+    }
+
+    /// `not_empty`: an empty match at `from` does not count.
+    fn next(&self, text: &[char], from: usize, mode: i64, not_empty: bool) -> Option<Spans> {
         let m = Matcher {
             text,
             flags: self.flags,
@@ -708,7 +697,7 @@ impl Regex {
             let found = start <= text.len()
                 && m.go(&self.root, start, &mut spans, &mut |j, _| {
                     end = j;
-                    mode != 2 || j == text.len()
+                    (mode != 2 || j == text.len()) && !(not_empty && start == from && j == from)
                 });
             spans[0] = Some((start, end));
             found.then_some(spans)
@@ -716,37 +705,138 @@ impl Regex {
     }
 }
 
-/// The pattern and the text of the last search: `findall` asks for one match
-/// after the other in the same text.
+/// The patterns and the text of the last searches: a loop asks for the same
+/// ones again and again.
 #[derive(Default)]
 struct Last {
-    regex: Option<(Rc<str>, i64, Regex)>,
-    text: Option<(Rc<str>, Vec<char>)>,
+    /// The last one used is the last.
+    regexes: Vec<(Rc<str>, i64, Rc<Regex>)>,
+    text: Option<(Rc<str>, Rc<[char]>)>,
 }
+
+/// How many patterns are kept.
+const KEPT: usize = 16;
 
 thread_local! {
     static LAST: RefCell<Last> = RefCell::default();
 }
 
+/// Forgets the last search, whose text can be large.
+pub(super) fn forget() {
+    LAST.take();
+}
+
 impl Last {
-    fn spans(
-        &mut self,
-        pattern: &Rc<str>,
-        flags: i64,
-        text: &Rc<str>,
-        from: usize,
-        mode: i64,
-    ) -> Option<Spans> {
-        let known = |(p, f, _): &(Rc<str>, i64, Regex)| p == pattern && *f == flags;
-        if !self.regex.as_ref().is_some_and(known) {
-            self.regex = Some((pattern.clone(), flags, Regex::new(pattern, flags)));
-        }
-        if !(self.text.as_ref()).is_some_and(|(t, _)| Rc::ptr_eq(t, text)) {
-            self.text = Some((text.clone(), text.chars().collect()));
-        }
-        let ((_, _, regex), (_, text)) = (self.regex.as_ref()?, self.text.as_ref()?);
-        regex.spans_of(text, from, mode)
+    fn regex(&mut self, pattern: &Rc<str>, flags: i64) -> Rc<Regex> {
+        let known = |(p, f, _): &(Rc<str>, i64, Rc<Regex>)| *f == flags && p == pattern;
+        let found = match self.regexes.iter().position(known) {
+            Some(i) => self.regexes.remove(i),
+            None => {
+                if self.regexes.len() == KEPT {
+                    self.regexes.remove(0);
+                }
+                (pattern.clone(), flags, Rc::new(Regex::new(pattern, flags)))
+            }
+        };
+        let regex = found.2.clone();
+        self.regexes.push(found);
+        regex
     }
+
+    fn text(&mut self, text: &Rc<str>) -> Rc<[char]> {
+        match &self.text {
+            Some((t, chars)) if Rc::ptr_eq(t, text) => chars.clone(),
+            _ => {
+                let chars: Rc<[char]> = text.chars().collect();
+                self.text = Some((text.clone(), chars.clone()));
+                chars
+            }
+        }
+    }
+}
+
+/// The compiled pattern and the characters of the text.
+fn ready(pattern: &Rc<str>, flags: i64, text: &Rc<str>) -> (Rc<Regex>, Rc<[char]>) {
+    LAST.with_borrow_mut(|last| (last.regex(pattern, flags), last.text(text)))
+}
+
+/// All matches one after the other, at most `most`, as `finditer` gives them:
+/// after an empty one the next is not an empty one at the same place.
+fn all(regex: &Regex, text: &[char], most: usize) -> Vec<Spans> {
+    let mut found: Vec<Spans> = Vec::new();
+    let (mut pos, mut was_empty) = (0, false);
+    while found.len() < most {
+        let Some(m) = regex.next(text, pos, 0, was_empty) else {
+            break;
+        };
+        let (start, end) = m[0].expect("a match has a place");
+        (pos, was_empty) = (end, start == end);
+        found.push(m);
+    }
+    found
+}
+
+/// The text of a group; empty if it took no part.
+fn part(text: &[char], span: Option<(usize, usize)>) -> String {
+    span.map_or(String::new(), |(a, b)| text[a..b].iter().collect())
+}
+
+/// `re.findall(pattern, text, flags)`.
+fn findall(pattern: &Rc<str>, flags: i64, text: &Rc<str>) -> Obj {
+    let (regex, text) = ready(pattern, flags, text);
+    let item = |m: Spans| match &m[..] {
+        [one] | [_, one] => Obj::str(&part(&text, *one)),
+        m => Obj::tuple(m[1..].iter().map(|s| Obj::str(&part(&text, *s))).collect()),
+    };
+    Obj::list(
+        all(&regex, &text, usize::MAX)
+            .into_iter()
+            .map(item)
+            .collect(),
+    )
+}
+
+/// `re.sub(pattern, repl, text, count, flags)` of a `str` to put in.
+fn sub(pattern: &Rc<str>, flags: i64, repl: &str, text: &Rc<str>, count: i64) -> Obj {
+    let (regex, chars) = ready(pattern, flags, text);
+    let most = usize::try_from(count).ok().filter(|n| *n > 0);
+    let found = all(&regex, &chars, most.unwrap_or(usize::MAX));
+    if found.is_empty() {
+        return Obj::Str(text.clone());
+    }
+    let (mut out, mut last) = (String::new(), 0);
+    for m in found {
+        let (start, end) = m[0].expect("a match has a place");
+        out.extend(&chars[last..start]);
+        if repl.contains('\\') {
+            let groups: Vec<String> = m[1..].iter().map(|s| part(&chars, *s)).collect();
+            out.push_str(&expand(repl, &part(&chars, m[0]), &groups));
+        } else {
+            out.push_str(repl);
+        }
+        last = end;
+    }
+    out.extend(&chars[last..]);
+    Obj::str(&out)
+}
+
+/// `re.<name>(*args)` for the calls that need no object of a class.
+pub(super) fn direct(name: &str, args: &[Obj]) -> Option<Obj> {
+    match (name, args) {
+        ("findall", [Obj::Str(p), Obj::Str(t)]) => Some(findall(p, 0, t)),
+        ("sub", [Obj::Str(p), Obj::Str(r), Obj::Str(t)]) => Some(sub(p, 0, r, t, 0)),
+        _ => None,
+    }
+}
+
+/// The places of a match as Python's `Match.span` gives them.
+fn places(spans: Spans) -> Obj {
+    let int = |n: usize| Obj::Int(Int::from(n as i64));
+    let pair = |s: Option<(usize, usize)>| match s {
+        Some((a, b)) => Obj::tuple(vec![int(a), int(b)]),
+        None => Obj::tuple(vec![Obj::Int(Int::from(-1)), Obj::Int(Int::from(-1))]),
+    };
+    Obj::list(spans.into_iter().map(pair).collect())
 }
 
 /// `re._flag(flags)` and the others that [`SOURCE`] calls.
@@ -775,21 +865,17 @@ pub(super) fn call(name: &str, args: &[Obj]) -> Option<Obj> {
         ("_spans", [Obj::Str(p), f, Obj::Str(t), at, mode]) => {
             let from = usize::try_from(number(at)?).unwrap_or(0);
             let (f, mode) = (number(f)?, number(mode)?);
-            let found = LAST.with_borrow_mut(|last| last.spans(p, f, t, from, mode));
-            let pair = |s: Option<(usize, usize)>| match s {
-                Some((a, b)) => Obj::tuple(vec![int(a), int(b)]),
-                None => Obj::tuple(vec![Obj::Int(Int::from(-1)), Obj::Int(Int::from(-1))]),
-            };
-            found.map_or(Obj::None, |s| Obj::list(s.into_iter().map(pair).collect()))
+            let (regex, text) = ready(p, f, t);
+            (regex.spans_of(&text, from, mode)).map_or(Obj::None, places)
         }
-        ("_expand", [Obj::Str(t), groups, Obj::Str(whole)]) => {
-            let text = |o: Obj| match o {
-                Obj::Str(s) => s.to_string(),
-                _ => String::new(),
-            };
-            let groups = crate::parsing::dispatch::iterate(groups);
-            let groups: Vec<String> = groups.into_iter().map(text).collect();
-            Obj::str(&expand(t, whole, &groups))
+        ("_all", [Obj::Str(p), f, Obj::Str(t)]) => {
+            let (regex, text) = ready(p, number(f)?, t);
+            let found = all(&regex, &text, usize::MAX);
+            Obj::list(found.into_iter().map(places).collect())
+        }
+        ("_findall", [Obj::Str(p), f, Obj::Str(t)]) => findall(p, number(f)?, t),
+        ("_sub", [Obj::Str(p), f, Obj::Str(r), Obj::Str(t), n]) => {
+            sub(p, number(f)?, r, t, number(n)?)
         }
         _ => return None,
     })

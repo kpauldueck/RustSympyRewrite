@@ -65,6 +65,21 @@ impl Error {
         matches!(self, Error::Unreadable { .. } | Error::NotAllowed(_))
     }
 
+    /// At which character of the text the mistake is, counted from 0.
+    pub fn position(&self) -> Option<usize> {
+        match self {
+            Error::Unreadable { at, .. } => *at,
+            _ => None,
+        }
+    }
+
+    /// Whether the calculation reached a limit, of time or of memory: the
+    /// question may be fine, but nobody will wait for the answer.
+    pub fn is_too_much(&self) -> bool {
+        let memory = ErrorKind::MemoryError;
+        *self == Error::TimeLimit || matches!(self, Error::Raised { kind, .. } if *kind == memory)
+    }
+
     /// The same for a text of which `before` characters were not read.
     pub(crate) fn moved(mut self, before: usize) -> Error {
         if let Error::Unreadable { at: Some(at), .. } = &mut self {

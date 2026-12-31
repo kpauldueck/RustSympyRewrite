@@ -506,7 +506,8 @@ pub(super) fn core_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let small = |o: Option<Obj>, default: i64| match o {
                 None | Some(Obj::None) => default,
                 Some(o) => match index(&o).and_then(|i| i.as_i64()) {
-                    Some(v) if (1..=1 << 20).contains(&v) => v,
+                    // (0 and negative numbers stand for a bit or three)
+                    Some(v) if v.abs() <= 1 << 20 => v,
                     _ => not_ported("evalf with this many digits"),
                 },
             };
@@ -518,7 +519,11 @@ pub(super) fn core_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
             };
-            let n = small(n, 15);
+            // (dps_to_prec knows no less than one bit, which -1 digits have)
+            let n = match n.as_ref().and_then(index) {
+                Some(v) if !v.is_positive() => v.as_i64().map_or(-1, |v| v.max(-1)),
+                _ => small(n, 15),
+            };
             Obj::Expr(if name == "n" {
                 n_with(e, n, &options)
             } else {

@@ -116,7 +116,7 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
         Obj::Inst(i) if is_basic(i.path()) => {
             not_ported(format!("the sort key of a {}", i.class_name()))
         }
-        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => {
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Set(_) | Obj::Dict(_) => {
             let v = match o {
                 Obj::Dict(d) => (d.borrow().iter())
                     .map(|(k, v)| Obj::tuple(vec![k.clone(), v.clone()]))

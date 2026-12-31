@@ -152,6 +152,8 @@ pub(crate) enum Call {
     New(ClassId),
     /// `cancel(e)`.
     Cancel,
+    /// `signsimp(e)`.
+    Signsimp,
     /// `factor(e)`.
     Factor,
     /// `factor_terms(e, ...)`, with the four flags as bits.
@@ -195,6 +197,7 @@ impl Call {
             Call::Tr8 => 11 << 16,
             Call::Tr9Do => 12 << 16,
             Call::Tr10iDo => 13 << 16,
+            Call::Signsimp => 14 << 16,
         };
         what << 5 | flags()
     }

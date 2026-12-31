@@ -270,13 +270,15 @@ impl IndexStructure {
         let mut free = vec![];
         let mut index_types = vec![];
         let mut indices = vec![];
-        if g.len() < rank || g[..rank].iter().any(|&gi| gi >= rank) {
-            crate::error::raise(
-                crate::error::ErrorKind::IndexError,
-                "list index out of range",
-            );
-        }
-        for (i, &gi) in g[..rank].iter().enumerate() {
+        let too_far = || raise(ErrorKind::IndexError, "list index out of range");
+        for i in 0..rank {
+            let Some(&gi) = g.get(i) else { too_far() };
+            if gi > isize::MAX as usize {
+                not_ported("perm2tensor with a place counted from the end");
+            }
+            if gi >= rank {
+                too_far();
+            }
             index_types.push(self.index_types[at[gi]].clone());
             indices.push(self.indices[at[gi]].clone());
             if gi < nfree {
@@ -1362,7 +1364,10 @@ pub fn perm2tensor(t: &Expr, g: &[usize], is_canon_bp: bool) -> Expr {
     }
     let nim = structure(t).perm2tensor(g);
     let res = set_indices(t, &nim.indices, is_canon_bp);
-    if g[g.len() - 1] != g.len() - 1 {
+    let Some(last) = g.last() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    if *last != g.len() - 1 {
         ops::neg(&res)
     } else {
         res

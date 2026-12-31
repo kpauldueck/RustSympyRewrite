@@ -1509,6 +1509,9 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
 fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
     use SortKey as K;
     if let (K::Tuple(x), K::Tuple(y)) = (a, b) {
+        if Rc::ptr_eq(x, y) {
+            return None;
+        }
         // If no item differs, the shorter tuple is smaller.
         let first = x
             .iter()
@@ -1616,27 +1619,46 @@ fn monomial_key(order: Option<&str>) -> MonomialOrder {
     }
 }
 
-fn checked(v: Option<i64>) -> i64 {
-    v.unwrap_or_else(|| not_ported("monomial key: an exponent beyond i64"))
+/// How the exponents of all terms of a sum stand in their keys.
+#[derive(Clone, Copy)]
+enum Exponents {
+    /// All are far from the ends of `i64`, their sums too.
+    Small,
+    Any,
 }
 
-fn ints(m: impl IntoIterator<Item = i64>) -> SortKey {
-    tup(m.into_iter().map(SortKey::Int).collect::<Rc<[_]>>())
+impl Exponents {
+    fn of(terms: &[TermData]) -> Exponents {
+        let large = |x: &Int| x.bit_length() > 40;
+        if terms.iter().any(|t| t.monom.iter().any(large)) {
+            Exponents::Any
+        } else {
+            Exponents::Small
+        }
+    }
+
+    fn key(self, i: &Int) -> SortKey {
+        match self {
+            Exponents::Small => SortKey::Int(py_int(i)),
+            Exponents::Any => SortKey::Num(Expr::integer(i.clone())),
+        }
+    }
 }
 
 impl MonomialOrder {
     /// `order(monomial)`.
-    fn call(&self, m: &[i64]) -> SortKey {
+    fn call(&self, m: &[Int], how: Exponents) -> SortKey {
         use MonomialOrder as M;
-        let sum = || checked(m.iter().try_fold(0i64, |a, &b| a.checked_add(b)));
+        let sum = || how.key(&m.iter().cloned().sum());
+        let all = || tup(m.iter().map(|i| how.key(i)).collect::<Rc<[_]>>());
         match self {
-            M::Lex => ints(m.iter().copied()),
-            M::GradedLex => tup([SortKey::Int(sum()), ints(m.iter().copied())]),
+            M::Lex => all(),
+            M::GradedLex => tup([sum(), all()]),
             M::ReversedGradedLex => tup([
-                SortKey::Int(sum()),
-                ints(m.iter().rev().map(|x| checked(x.checked_neg()))),
+                sum(),
+                tup(m.iter().rev().map(|i| how.key(&-i)).collect::<Rc<[_]>>()),
             ]),
-            M::Inverse(o) => negate(&o.call(m)),
+            M::Inverse(o) => negate(&o.call(m, how)),
         }
     }
 }
@@ -1647,7 +1669,8 @@ fn negate(k: &SortKey) -> SortKey {
     rsympy_num::limit::tick();
     match k {
         SortKey::Tuple(v) => tup(v.iter().map(negate).collect::<Rc<[_]>>()),
-        SortKey::Int(i) => SortKey::Int(checked(i.checked_neg())),
+        SortKey::Int(i) => SortKey::Int(-i),
+        SortKey::Num(i) => SortKey::Num(-i),
         _ => unreachable!("monomial keys hold ints"),
     }
 }
@@ -1656,14 +1679,19 @@ fn negate(k: &SortKey) -> SortKey {
 pub(crate) struct TermData {
     pub(crate) term: Expr,
     pub(crate) coeff: (f64, f64),
-    pub(crate) monom: Vec<i64>,
+    pub(crate) monom: Vec<Int>,
     pub(crate) ncpart: Vec<Expr>,
 }
 
 /// `Expr._parse_order(order)`'s key applied to a term.
-fn term_key(monom_key: &MonomialOrder, order: Option<&str>, t: &TermData) -> SortKey {
+fn term_key(
+    monom_key: &MonomialOrder,
+    how: Exponents,
+    order: Option<&str>,
+    t: &TermData,
+) -> SortKey {
     let (re, im) = t.coeff;
-    let monom = negate(&monom_key.call(&t.monom));
+    let monom = negate(&monom_key.call(&t.monom, how));
     let ncpart = tup(t
         .ncpart
         .iter()
@@ -1786,8 +1814,12 @@ pub(crate) fn ordered_term_data(
     };
     let monom_key = monomial_key(order);
     let (terms, gens) = as_terms(e);
+    let how = Exponents::of(&terms);
     let sort = |mut ts: Vec<TermData>, reverse: bool| {
-        let keys = ts.iter().map(|t| term_key(&monom_key, order, t)).collect();
+        let keys = ts
+            .iter()
+            .map(|t| term_key(&monom_key, how, order, t))
+            .collect();
         sort_with_keys(&mut ts, keys, key_lt, reverse);
         ts
     };
@@ -1813,12 +1845,12 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // PLAN's sense; here ties keep first-seen order (sorted_default is
     // stable). Vectors whose result depends on it are not generated.
     let mut gens: Vec<Expr> = Vec::new();
-    type Term = (Expr, (f64, f64), PyDict<Expr, i64>, Vec<Expr>);
+    type Term = (Expr, (f64, f64), PyDict<Expr, Int>, Vec<Expr>);
     let mut terms: Vec<Term> = Vec::new();
     for term in e.add_args() {
         let (coeff, term_) = term.as_coeff_Mul(false);
         let mut coeff = py_complex(&coeff);
-        let mut cpart: PyDict<Expr, i64> = PyDict::new();
+        let mut cpart: PyDict<Expr, Int> = PyDict::new();
         let mut ncpart = Vec::new();
         if !term_.is_cls(C::One) {
             for factor in term_.mul_args() {
@@ -1835,7 +1867,7 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
                     }
                 }
                 if factor.is_commutative() == Some(true) {
-                    let (base, exp) = crate::exprtools::decompose_power(&factor);
+                    let (base, exp) = crate::exprtools::decompose_power_int(&factor);
                     cpart.insert(base.clone(), exp);
                     if !gens.contains(&base) {
                         gens.push(base);
@@ -1855,9 +1887,9 @@ pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     let result = terms
         .into_iter()
         .map(|(term, coeff, cpart, ncpart)| {
-            let mut monom = vec![0i64; gens.len()];
+            let mut monom = vec![Int::ZERO; gens.len()];
             for (base, exp) in cpart.iter() {
-                monom[*indices.get(base).expect("a generator")] = *exp;
+                monom[*indices.get(base).expect("a generator")] = exp.clone();
             }
             TermData {
                 term,
@@ -1931,20 +1963,43 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
+/// How much of a sort key goes into its first hash.
+const HASHED_ITEMS: usize = 48;
+/// How many different keys with the same first hash are compared one by one.
+/// Beyond that all of each key is hashed: the terms of a long sum can begin
+/// alike.
+const COMPARED: usize = 8;
+
 /// [`group_and_sort`] by sort keys, which finds the group of an item by a
 /// hash of its key, like the dict.
 fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+    let hash = |k: &SortKey, mut items: usize| {
+        let mut h = FxHasher::default();
+        hash_key(k, &mut h, &mut items);
+        h.finish()
+    };
     let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
+    // by the first hash; and by the whole one, for those that are too many
     let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
+    let mut whole: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
-        let mut h = FxHasher::default();
-        hash_key(&k, &mut h);
-        let places = places.entry(h.finish()).or_default();
-        match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
+        let mut near = places.entry(hash(&k, HASHED_ITEMS)).or_default();
+        if near.len() >= COMPARED {
+            if near.len() == COMPARED {
+                for &i in near.iter() {
+                    let all = hash(&groups[i].0, usize::MAX);
+                    whole.entry(all).or_default().push(i);
+                }
+                // (one more than can be there: they are in `whole`)
+                near.push(usize::MAX);
+            }
+            near = whole.entry(hash(&k, usize::MAX)).or_default();
+        }
+        match near.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
             Some(&i) => groups[i].1.push(a),
             None => {
-                places.push(groups.len());
+                near.push(groups.len());
                 groups.push((k, vec![a]));
             }
         }
@@ -1953,14 +2008,22 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
-/// A hash that is the same for keys that are [`key_eq`].
-fn hash_key(k: &SortKey, h: &mut FxHasher) {
+/// A hash that is the same for keys that are [`key_eq`], of the first `left`
+/// items: keys that begin alike are compared, which costs less than to read
+/// all of every key.
+fn hash_key(k: &SortKey, h: &mut FxHasher, left: &mut usize) {
     // (0.0 and -0.0 are equal)
     let float = |x: f64| (x + 0.0).to_bits();
+    *left = left.saturating_sub(1);
     match k {
         SortKey::Tuple(v) => {
             v.len().hash(h);
-            v.iter().for_each(|k| hash_key(k, h));
+            for k in v.iter() {
+                if *left == 0 {
+                    return;
+                }
+                hash_key(k, h, left);
+            }
         }
         SortKey::Str(t) => t.hash(h),
         SortKey::Num(e) if e.is_Rational() || e.is_Float() => {
@@ -2106,4 +2169,30 @@ pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> 
         .flat_map(|group| group_and_sort(group, key, eq, lt))
         .flatten()
         .collect()
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// Keys that begin alike, more of them than are compared one by one, and
+    /// each of them three times.
+    pub(crate) fn groups_of_keys_that_begin_alike() {
+        let x = crate::symbol::symbol("x");
+        let names = ["a", "b", "c", "d", "e", "f", "g"];
+        let start = names
+            .iter()
+            .fold(s::one(), |p, n| p * crate::symbol::symbol(n));
+        let terms: Vec<Expr> = (0..120).map(|i| &start * x.powi(1 + i * 7 % 40)).collect();
+        let key = |e: &Expr| default_sort_key(e, None);
+        let hash = |e: &Expr| {
+            let mut h = FxHasher::default();
+            hash_key(&key(e), &mut h, &mut { HASHED_ITEMS });
+            h.finish()
+        };
+        assert_eq!(hash(&terms[0]), hash(&terms[1]), "they don't begin alike");
+        let groups = group_by_sort_key(terms.clone(), key);
+        assert_eq!(groups.len(), 40);
+        assert_eq!(groups, group_and_sort(terms, key, key_eq, key_lt));
+    }
 }

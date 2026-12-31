@@ -134,6 +134,26 @@ impl Walk<'_> {
                     err: a.err * (a.v * slope / v).abs() + 1.0,
                 }
             }
+            C::Cot | C::Sec | C::Csc => {
+                // (`subs` puts the value in, `options` stay as they are)
+                let (symbol, added) = (self.symbol.take(), self.added);
+                let a = is_linear(x.arg(0)).then(|| self.value(x.arg(0), prec));
+                (self.symbol, self.added) = (symbol, added);
+                let a = a.flatten()?;
+                let (sin, cos) = a.v.sin_cos();
+                if a.v.abs() > 500.0 || sin.abs() < 0.01 || cos.abs() < 0.01 {
+                    return None;
+                }
+                let (v, slope) = match x.cls() {
+                    C::Cot => (cos / sin, 1.0 / (sin * sin)),
+                    C::Sec => (1.0 / cos, sin / (cos * cos)),
+                    _ => (1.0 / sin, cos / (sin * sin)),
+                };
+                Rough {
+                    v,
+                    err: a.err * (a.v * slope / v).abs() + 1.0,
+                }
+            }
             C::Log if x.args().len() == 1 => {
                 let a = self.value(x.arg(0), prec + 10)?;
                 let v = a.v.ln();
@@ -210,5 +230,14 @@ impl Walk<'_> {
             v: b.v.powf(e.v),
             err: e.v.abs() * (b.err + e.err * b.v.ln().abs()) + 1.0,
         })
+    }
+}
+
+/// Whether `x` with a Float for its symbol is a Float.
+fn is_linear(x: &Expr) -> bool {
+    match x.cls() {
+        C::Symbol | C::Dummy => true,
+        C::Add | C::Mul => (x.args().iter()).all(|a| a.is_Rational() || is_linear(a)),
+        _ => false,
     }
 }

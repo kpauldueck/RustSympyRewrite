@@ -245,12 +245,14 @@ impl PyClass {
     ) -> PyClass {
         // (it may have the address of one that is gone)
         CHANGES.set(CHANGES.get() + 1);
+        let outer = outer.unwrap_or_else(|| Scope::module(vec![]));
+        outer.catch();
         PyClass {
             name: name.to_string(),
             bases,
             attributes: RefCell::new(attributes),
             source: None,
-            outer: outer.unwrap_or_else(|| Scope::module(vec![])),
+            outer,
             singleton: false,
             meta,
             abstract_,
@@ -502,7 +504,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         }
     }
     let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), Rc::default());
-    match Code(scope.clone()).block(&node.children("body")) {
+    match Code(scope.clone()).block(&node.children("body")).settled() {
         Flow::Next => {}
         _ => unreachable!("the compiler rejects return outside a function"),
     }
@@ -536,6 +538,8 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         });
     }
     CHANGES.set(CHANGES.get() + 1);
+    code.0.catch();
+    scope.catch();
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,
@@ -1585,6 +1589,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 ("__class__", Found::Outside(_)) => metaclass::class_of_class(c),
                 // (every class has its own, which is None without a docstring)
                 ("__doc__", _) => c.own(name).unwrap_or(Obj::None),
+                ("__name__" | "__qualname__", _) if c.own(name).is_none() => Obj::str(&c.name),
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__module__", _) if let Some(name) = c.outer.module_name() => Obj::Str(name),
                 // `cls.__dict__.items()` without what Python adds, for the
@@ -1594,7 +1599,6 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                     let pair = |(k, v): &(String, Obj)| Obj::tuple(vec![Obj::str(k), v.clone()]);
                     Obj::list(own.iter().map(pair).collect())
                 }
-                ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
                 ("__bases__" | "__base__", _) if c.bases.len() < 2 || name == "__bases__" => {
                     let bases = match c.bases.is_empty() {

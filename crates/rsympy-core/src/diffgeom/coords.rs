@@ -185,7 +185,23 @@ pub fn transformation(from: &Expr, to: &Expr) -> (Vec<Expr>, Vec<Expr>) {
     } else {
         indirect_transformation(from, to)
     };
+    check_signature(&signature);
     (signature, expr)
+}
+
+/// `Lambda._check_signature(sig)`.
+fn check_signature(signature: &[Expr]) {
+    for (i, a) in signature.iter().enumerate() {
+        let fault = if !a.is_symbol() {
+            "Lambda signature should be only tuples and symbols, not"
+        } else if signature[..i].contains(a) {
+            "Duplicate symbol"
+        } else {
+            continue;
+        };
+        let a = crate::printing::str::sstr(a);
+        raise(ErrorKind::BadSignatureError, format!("{fault} {a}"));
+    }
 }
 
 /// `CoordSystem._solve_inverse(sym1, sym2, exprs, sys1_name, sys2_name)`:

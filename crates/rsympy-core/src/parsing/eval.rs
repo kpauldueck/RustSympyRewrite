@@ -539,6 +539,16 @@ pub(super) fn add_keyword(kwargs: &mut Vec<(String, Obj)>, name: Option<&str>, v
 
 /// `obj.name`.
 pub(super) fn attribute(obj: &Obj, name: &str) -> Obj {
+    if let Obj::PyRange(a, b, c) = obj
+        && let Some(v) = match name {
+            "start" => Some(a),
+            "stop" => Some(b),
+            "step" => Some(c),
+            _ => None,
+        }
+    {
+        return Obj::Int(Int::from(*v));
+    }
     let v = super::members::attribute(obj, name);
     if name != "__dict__" && super::members::is_held(&v) {
         not_ported(format!("the attribute {name} of a {}", type_name(obj)));
@@ -1845,7 +1855,8 @@ fn simple_eq(a: &Obj, b: &Obj) -> bool {
                 }
                 numbers::py_eq(e, &sympify_strict(o))
             }
-            Obj::PyRange(..) => !e.is_cls(C::Tuple) && numbers::py_eq(e, &sympify_strict(o)),
+            // (`Basic.__eq__` converts only what others registered)
+            Obj::PyRange(..) => false,
             // Equal to nothing that sympify makes no expression of.
             Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Ellipsis | Obj::UndefFunction(_)
                 if is_plain(e) || e.is_a(Tag::SeqBase) =>
@@ -1975,6 +1986,18 @@ fn simple_eq(a: &Obj, b: &Obj) -> bool {
                     Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::None,
                     Obj::Dict(_) | Obj::PyRange(..),
                 ) => false,
+                (x @ Obj::PyRange(first, _, by), y @ Obj::PyRange(other, _, step)) => {
+                    let n = py_range_len(x);
+                    n == py_range_len(y) && (n == 0 || first == other && (n == 1 || by == step))
+                }
+                (
+                    Obj::PyRange(..),
+                    Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Dict(_),
+                )
+                | (
+                    Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Dict(_),
+                    Obj::PyRange(..),
+                ) => false,
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
@@ -2093,6 +2116,19 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     }
 }
 
+/// Whether `range(a, b, c)` has this number.
+fn in_range((a, b, c): (i64, i64, i64), i: &Int) -> bool {
+    let (from, to) = if c > 0 { (a, b) } else { (b, a) };
+    i.as_i64().is_some_and(|i| {
+        let inside = if c > 0 {
+            from <= i && i < to
+        } else {
+            from < i && i <= to
+        };
+        inside && (i128::from(i) - i128::from(a)) % i128::from(c) == 0
+    })
+}
+
 /// `item in container`.
 pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     let builtin = matches!(
@@ -2180,7 +2216,13 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 .iter()
                 .any(|x| py_eq(x, item))
         }
-        Obj::PyRange(..) => not_ported(format!("membership in a {}", type_name(container))),
+        &Obj::PyRange(a, b, c) => match item {
+            Obj::Expr(e) if e.is_cls(C::Integer) || e.is_Integer() => in_range((a, b, c), &e.p()),
+            Obj::Int(i) => in_range((a, b, c), i),
+            Obj::Bool(i) => in_range((a, b, c), &Int::from(i64::from(*i))),
+            // (Python compares it with each number)
+            item => super::pyobj::py_range(a, b, c).any(|i| py_eq(&Obj::Int(Int::from(i)), item)),
+        },
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
             type_name(container)
@@ -2209,6 +2251,21 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    let known = match (a, b) {
+        (Obj::Int(a), Obj::Int(b)) => a.partial_cmp(b),
+        (Obj::Float(a), Obj::Float(b)) => a.partial_cmp(b),
+        (Obj::Str(a), Obj::Str(b)) => a.partial_cmp(b),
+        (Obj::Tuple(a), Obj::Tuple(b)) => return order_seq(op, a, b),
+        _ => None,
+    };
+    if let Some(o) = known {
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     if let Some(v) = super::core::order(op, a, b) {
         return v;
     }
@@ -2812,6 +2869,14 @@ pub(super) fn slice_start(s: &(Obj, Obj, Obj), len: usize) -> usize {
 }
 
 pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+    let (start, stop, step) = slice_indices(s, len);
+    std::iter::successors(Some(start), move |i| i.checked_add(step))
+        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
+        .map(|i| usize::try_from(i).expect("in range"))
+}
+
+/// `s.indices(len)`.
+fn slice_indices(s: &(Obj, Obj, Obj), len: usize) -> (i64, i64, i64) {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
         (!matches!(o, Obj::None)).then(|| {
@@ -2841,9 +2906,7 @@ pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Ite
     } else {
         (bound(&s.0, high), bound(&s.1, low))
     };
-    std::iter::successors(Some(start), move |i| i.checked_add(step))
-        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
-        .map(|i| usize::try_from(i).expect("in range"))
+    (start, stop, step)
 }
 
 /// `len(o)` of a range.
@@ -2877,10 +2940,30 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         let found = match obj {
             Obj::List(v) => item(&v.borrow()),
             Obj::Tuple(v) => item(v),
+            Obj::Str(s) => Obj::ascii_len(s).and_then(|n| {
+                let i = usize::try_from(if i < 0 { i + n as i64 } else { i });
+                i.ok().filter(|i| *i < n).map(|i| Obj::str(&s[i..=i]))
+            }),
             _ => None,
         };
         if let Some(v) = found {
             return v;
+        }
+    }
+    if let Obj::Slice(s) = idx {
+        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
+        match obj {
+            Obj::Tuple(t) => return Obj::tuple(some(t)),
+            Obj::List(l) => return Obj::list(some(&l.borrow())),
+            Obj::Str(t) => {
+                if let Some(n) = Obj::ascii_len(t) {
+                    let (t, places) = (t.as_bytes(), slice_places(s, n));
+                    return Obj::str(&places.map(|i| t[i] as char).collect::<String>());
+                }
+                let t: Vec<char> = t.chars().collect();
+                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            _ => {}
         }
     }
     if let Some(v) = areas::subscript(obj, idx) {
@@ -2919,30 +3002,16 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
     };
     if let Obj::Slice(s) = idx {
-        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
         match obj {
-            Obj::Tuple(t) => return Obj::tuple(some(t)),
-            Obj::List(l) => return Obj::list(some(&l.borrow())),
-            Obj::Str(t) => {
-                let t: Vec<char> = t.chars().collect();
-                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
-            }
             Obj::Bytes(b) => return Obj::Bytes(slice_places(s, b.len()).map(|i| b[i]).collect()),
             Obj::PyRange(a, _, step) => {
-                let len = py_range_len(obj);
-                if len > 10_000_000 {
-                    not_ported("a slice of a long range");
-                }
-                let places: Vec<usize> = slice_places(s, len).collect();
-                // (the end of other slices shows in their repr)
-                let (Some(&first), Some(&last)) = (places.first(), places.last()) else {
-                    not_ported("an empty slice of a range");
+                let (first, end, by) = slice_indices(s, py_range_len(obj));
+                let number = |i: i128| {
+                    i64::try_from(i).unwrap_or_else(|_| not_ported("range() of large numbers"))
                 };
-                if last - first + 1 != places.len() {
-                    not_ported("a slice of a range with a step");
-                }
-                let at = |i: usize| a + i as i64 * step;
-                return Obj::PyRange(at(first), at(last + 1), *step);
+                let [a, step] = [*a, *step].map(i128::from);
+                let at = |i: i64| number(a + i128::from(i) * step);
+                return Obj::PyRange(at(first), at(end), number(step * i128::from(by)));
             }
             _ => {}
         }
@@ -2957,10 +3026,6 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::List(l) => {
             let l = l.borrow();
             l[pick(l.len())].clone()
-        }
-        Obj::Str(s) if s.is_ascii() => {
-            let i = pick(s.len());
-            Obj::str(&s[i..=i])
         }
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
@@ -3101,6 +3166,32 @@ impl Args {
 }
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    let Obj::Entry(e) = func else {
+        return call_native(func, pos, kw);
+    };
+    // (an iterator would be read twice)
+    let once = |o: &Obj| matches!(o, Obj::Iter(_));
+    if !super::pyrun::library::may_have_rest(e.target) || pos.iter().any(once) {
+        return call_native(func, pos, kw);
+    }
+    let again = (pos.clone(), kw.clone());
+    let error = match crate::error::catch(|| call_native(func, pos, kw)) {
+        Ok(v) => return v,
+        Err(error) => error,
+    };
+    // (what depends on the order of a set stays without an answer)
+    if error.kind == ErrorKind::NotPortedYet
+        && !["order of", "set order", "on hashes"]
+            .iter()
+            .any(|w| error.message.contains(w))
+        && let Some(f) = super::pyrun::library::rest(e.target)
+    {
+        return call(&f, again.0, again.1);
+    }
+    crate::error::reraise(error)
+}
+
+fn call_native(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     // (with numpy there, its own functions work on its numbers)
     let numerical = |pos: &[Obj]| !super::numpy::on() && numeric::is_numerical(func, pos);
     if let Obj::Lambda(f) = func

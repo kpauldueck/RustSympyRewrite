@@ -1128,8 +1128,8 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.exprtools.decompose_power" => {
             let [e] = args.bind(["expr"], 1);
-            let (b, x) = exprtools::decompose_power(&basic(e, "decompose_power"));
-            Obj::tuple(vec![expr(b), Obj::Int(Int::from(x))])
+            let (b, x) = exprtools::decompose_power_int(&basic(e, "decompose_power"));
+            Obj::tuple(vec![expr(b), Obj::Int(x)])
         }
         "sympy.core.exprtools.gcd_terms" => {
             let [t, prim, clear, fraction] =
@@ -1293,7 +1293,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.ntheory.generate.nextprime" => {
             let [n, ith] = args.bind(["n", "ith"], 1);
             // n = int(n); i = as_int(ith)
-            let n = as_int_plain(&n);
+            let n = match n {
+                Some(n @ (Obj::Float(_) | Obj::Expr(_))) => {
+                    as_int_plain(&Some(eval::call_global("int", vec![n], vec![])))
+                }
+                n => as_int_plain(&n),
+            };
             match given(ith) {
                 None => Obj::Int(rsympy_ntheory::nextprime(&n)),
                 Some(i) => match as_int(&i).as_u64() {
@@ -3120,6 +3125,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 type_error("fdiff() missing 1 required positional argument: 'argindex'");
             }
             let i = i.map_or(default as i64, |i| small(&i, "fdiff with an argindex"));
+            // (no argument has such a number, as none has 0)
+            let i = if i < 0 && !e.is_cls(C::Hyper) && !e.is_cls(C::Meijerg) {
+                0
+            } else {
+                i
+            };
             if !e.is_a(Tag::Application) || i < 0 {
                 not_ported("fdiff with these arguments");
             }
