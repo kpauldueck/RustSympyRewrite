@@ -1196,14 +1196,13 @@ pub fn check_elements(m: &Map, k: &Dom) {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// The products of `matmul`, and the order of their columns, against sums
     /// of the products of elements.
-    #[test]
-    fn products_of_full_rows() {
+    pub(crate) fn products_of_full_rows() {
         let mut seed = 5u64;
         let mut next = |n: u64| {
             seed = seed
@@ -1262,8 +1261,7 @@ mod tests {
 
     /// The modular echelon form has the rows, the denominator and the order
     /// of the entries of SymPy's loop.
-    #[test]
-    fn rref_den_modulo_primes() {
+    pub(crate) fn rref_den_modulo_primes() {
         let mut s = 0x1234_5678_9abc_def1u64;
         let mut dice = |n: u64| {
             s ^= s << 13;

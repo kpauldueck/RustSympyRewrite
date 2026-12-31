@@ -16,7 +16,7 @@ pub mod basics;
 pub mod decompositions;
 pub mod definite;
 pub mod determinant;
-mod detpoly;
+pub(crate) mod detpoly;
 pub mod domains;
 pub mod eigen;
 pub mod expressions;

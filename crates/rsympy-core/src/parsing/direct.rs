@@ -743,8 +743,8 @@ impl<'a, M: Make> Reader<'a, M> {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::super::dispatch;
     use super::*;
     use crate::error::{SympyError, catch};
@@ -766,8 +766,7 @@ mod tests {
 
     /// What comes out of the rewritten code, or the kind of error, is what
     /// comes out at once.
-    #[test]
-    fn same_values() {
+    pub(crate) fn same_values() {
         let texts = [
             "x",
             "3",
@@ -861,8 +860,7 @@ mod tests {
     }
 
     /// Everything else is left to the long way.
-    #[test]
-    fn left() {
+    pub(crate) fn left() {
         let texts = [
             "",
             "z + 1",

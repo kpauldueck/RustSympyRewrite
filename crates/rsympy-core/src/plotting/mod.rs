@@ -1,7 +1,7 @@
 //! `sympy.plotting`: what plots are computed from, without the drawing.
 
 pub(crate) mod array;
-mod array_text;
+pub(crate) mod array_text;
 use rsympy_numpy::cmath;
 pub(crate) mod experimental_lambdify;
 mod generated_lambdify;

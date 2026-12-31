@@ -21,6 +21,10 @@ rsympy-mpf = { path = "../rsympy-mpf" }
 rsympy-solvers = { path = "../rsympy-solvers" }
 serde_json = "1"
 
+# (src/unit_tests.rs says why)
+[lib]
+test = false
+
 # One program for all tests in tests/, see there.
 [[test]]
 name = "all"

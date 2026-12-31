@@ -28,7 +28,7 @@ pub(in crate::parsing) mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
-mod regex;
+pub(crate) mod regex;
 pub(in crate::parsing) use regex::Regex;
 mod steps;
 pub(crate) mod values;

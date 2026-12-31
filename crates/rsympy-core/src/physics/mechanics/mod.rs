@@ -99,8 +99,8 @@ fn module(path: &str) -> &str {
     path.split('.').nth(3).unwrap_or_default()
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use crate::error::{ErrorKind, catch};
     use crate::parsing::dispatch;
     use crate::parsing::pyobj::Obj;
@@ -118,8 +118,7 @@ mod tests {
     }
 
     /// Errors that SymPy's tests do not reach; the classes are SymPy's.
-    #[test]
-    fn errors() {
+    pub(crate) fn errors() {
         use ErrorKind as E;
         let (a, b) = (new("body.Body", args!["A"]), new("body.Body", args!["B"]));
         fails(E::VectorTypeError, || a.m("kinetic_energy", args![b]));
@@ -170,8 +169,7 @@ mod tests {
         new("models.multi_mass_spring_damper", args![1]);
     }
 
-    #[test]
-    fn symbolic_system_builds_the_combined_matrix() {
+    pub(crate) fn symbolic_system_builds_the_combined_matrix() {
         let one = |x: V| f("Matrix", args![vec![x]]).0;
         let kwargs = vec![
             ("speeds", one(f("Symbol", args!["x"]))),

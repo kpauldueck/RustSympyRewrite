@@ -343,8 +343,8 @@ fn product(a: &Terms, b: &Terms) -> Terms {
     sum.done()
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::functions::Hints;
 
@@ -357,8 +357,7 @@ mod tests {
         e.expand(true, &Hints::flags(&[("force", false)]))
     }
 
-    #[test]
-    fn same_as_by_hints() {
+    pub(crate) fn same_as_by_hints() {
         let mut state = 17u64;
         let mut random = |n: u64| {
             state = state
@@ -401,8 +400,7 @@ mod tests {
         assert!(done > 300, "{done}");
     }
 
-    #[test]
-    fn leaves_what_is_not_evaluated() {
+    pub(crate) fn leaves_what_is_not_evaluated() {
         for s in [
             "Add(x, x, evaluate=False)",
             "Mul(y, x, evaluate=False)",

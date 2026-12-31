@@ -245,8 +245,8 @@ impl<'a> IntoIterator for &'a PySet {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use rsympy_num::Int;
 
@@ -262,8 +262,7 @@ mod tests {
         s.iter().map(number).collect()
     }
 
-    #[test]
-    fn changes_are_seen_by_every_name() {
+    pub(crate) fn changes_are_seen_by_every_name() {
         let s = PySet::new(vec![int(3), int(5)]);
         let other = s.clone();
         let copy = s.copy();
@@ -291,8 +290,7 @@ mod tests {
         assert_eq!(numbers(&other), [49]);
     }
 
-    #[test]
-    fn blocks_have_no_holes() {
+    pub(crate) fn blocks_have_no_holes() {
         let places: Vec<_> = (0..1000).map(block).collect();
         for w in places.windows(2) {
             let ((a, i), (b, j)) = (w[0], w[1]);

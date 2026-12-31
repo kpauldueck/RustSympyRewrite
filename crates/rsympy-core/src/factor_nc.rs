@@ -244,14 +244,13 @@ pub(crate) fn factor_nc_add(e: &Expr) -> Expr {
     keep_coeff(&c, &ops::mul(&ops::mul(&outside, &mid), &r), true, false)
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::exprtools::factor_nc;
     use crate::testing::parse;
 
-    #[test]
-    fn a_common_power_is_taken_out() {
+    pub(crate) fn a_common_power_is_taken_out() {
         let n = "Symbol('n', commutative=False)";
         let m = "Symbol('m', commutative=False)";
         let e = parse(&format!(

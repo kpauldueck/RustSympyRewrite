@@ -334,15 +334,14 @@ pub fn real_roots(f: &Expr) -> Vec<Expr> {
     p.real_roots(true)
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::polys::rootoftools::{RootOfOptions, rootof};
     use crate::symbol::symbol;
 
     /// The value at a root, computed at once and step by step.
-    #[test]
-    fn value_at_a_root() {
+    pub(crate) fn value_at_a_root() {
         let x = symbol("x");
         let e = |s: &str| crate::parsing::sympify_text(s);
         let mut seed = 5_u64;

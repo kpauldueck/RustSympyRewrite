@@ -328,8 +328,8 @@ pub(super) fn has_float(m: &Mat) -> bool {
     m.rep.items().any(|(_, e)| e.is_cls(C::Float))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// Gauss and Jordan's way with fractions, for comparison.
@@ -357,8 +357,7 @@ mod tests {
         pivots
     }
 
-    #[test]
-    fn rref_of_rationals() {
+    pub(crate) fn rref_of_rationals() {
         let mut seed = 1u64;
         let mut next = |n: u64| {
             seed = seed
