@@ -18,7 +18,7 @@ use rsympy::core::py::PyDict;
 use rsympy::core::symbol::{symbol, symbol_with, wild_with};
 use rsympy::core::testing::class_by_name;
 use rsympy::core::{add, ctx, functions, mul, ops};
-use rsympy::{
+use rsympy::raw::{
     ErrorKind, Expr, Fact, StrSettings, SympifyOptions, Transformation, catch, evalf, expand,
     latex, parse_expr_with, srepr, sstr, sympify_str_with,
 };
@@ -416,7 +416,7 @@ fn main() {
         .iter()
         .find(|w| w["name"] == name.as_str())
         .unwrap_or_else(|| panic!("no workload {name:?}"));
-    rsympy::install();
+    rsympy::raw::install();
     if mode == "once" {
         // For heap profilers: the setup, one run, and no clean-up, so that
         // what the run allocates is what the profile ends with.
