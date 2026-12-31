@@ -42,9 +42,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
         return new_pow(b, e, false);
     }
     if !b.is_cls(C::ComplexRootOf) {
-        let args = vec![b.clone(), e.clone()];
-        return crate::memo::call(crate::memo::Call::New(C::Pow), args, |args| {
-            new_pow(&args[0], &args[1], true)
+        let args = [b.clone(), e.clone()];
+        return crate::memo::of_these(crate::memo::Call::New(C::Pow), &args, || {
+            new_pow(b, e, true)
         });
     }
     let key = (b.clone(), e.clone());

@@ -191,7 +191,7 @@ pub(crate) fn of_one(what: Call, e: &Expr, make: impl FnOnce(&Expr) -> Expr) -> 
     if e.args().is_empty() {
         return make(e);
     }
-    call(what, vec![e.clone()], |v| make(&v[0]))
+    of_these(what, std::slice::from_ref(e), || make(e))
 }
 
 /// `expr.match(pattern, old=old)`. The rules of integration and of equations
@@ -253,12 +253,42 @@ fn asks_functions(pattern: &Expr) -> bool {
 
 /// The value of `make(args)`, which is that of this call.
 pub(crate) fn call(what: Call, args: Vec<Expr>, make: impl FnOnce(Vec<Expr>) -> Expr) -> Expr {
+    match find(what, &args) {
+        Found::Value(value) => value,
+        Found::Uncached => make(args),
+        Found::Missing(entry) => keep(entry, || make(args)),
+    }
+}
+
+/// [`call`], where `make` needs no list of the args.
+pub(crate) fn of_these(what: Call, args: &[Expr], make: impl FnOnce() -> Expr) -> Expr {
+    match find(what, args) {
+        Found::Value(value) => value,
+        Found::Uncached => make(),
+        Found::Missing(entry) => keep(entry, make),
+    }
+}
+
+enum Found {
+    Value(Expr),
+    /// This call is never kept.
+    Uncached,
+    Missing(Key),
+}
+
+struct Key {
+    hash: u64,
+    call: u32,
+    args: Args,
+}
+
+fn find(what: Call, args: &[Expr]) -> Found {
     if PAUSED.get()
         || args.is_empty()
         || args.len() > MOST_ARGS
         || !args.iter().all(|a| a.is_a(Tag::Expr) && !a.info().area)
     {
-        return make(args);
+        return Found::Uncached;
     }
     let code = what.code();
     let hash = args.iter().fold(u64::from(code), |h, a| {
@@ -275,24 +305,31 @@ pub(crate) fn call(what: Call, args: Vec<Expr>, make: impl FnOnce(Vec<Expr>) -> 
             let found = e.hash == hash
                 && e.call == code
                 && e.args.get().len() == args.len()
-                && e.args.get().iter().zip(&args).all(|(a, b)| same(a, b));
+                && e.args.get().iter().zip(args).all(|(a, b)| same(a, b));
             found.then(|| e.value.clone())
         })
     });
-    if let Some(value) = known {
-        return value;
+    match known {
+        Some(value) => Found::Value(value),
+        None => Found::Missing(Key {
+            hash,
+            call: code,
+            args: Args::new(args),
+        }),
     }
-    let kept = Args::new(&args);
+}
+
+fn keep(Key { hash, call, args }: Key, make: impl FnOnce() -> Expr) -> Expr {
     let dummies = crate::ctx::dummy_count();
-    let value = make(args);
+    let value = make();
     // (one that has Dummies of its own gets new ones each time)
     if dummies != crate::ctx::dummy_count() || PAUSED.get() {
         return value;
     }
     let entry = Entry {
         hash,
-        call: code,
-        args: kept,
+        call,
+        args,
         value: value.clone(),
     };
     let old = TABLE.with_borrow_mut(|t| t.put(entry));

@@ -14,11 +14,11 @@
 //! is read from `generated_compare.rs`, which records the method Python's
 //! attribute lookup finds for each class.
 
-use rsympy_num::HashMap;
+use rsympy_num::{FxHasher, HashMap};
 use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -1886,7 +1886,7 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
-        let mut h = DefaultHasher::new();
+        let mut h = FxHasher::default();
         hash_key(&k, &mut h);
         let places = places.entry(h.finish()).or_default();
         match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
@@ -1902,7 +1902,7 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
 }
 
 /// A hash that is the same for keys that are [`key_eq`].
-fn hash_key(k: &SortKey, h: &mut DefaultHasher) {
+fn hash_key(k: &SortKey, h: &mut FxHasher) {
     // (0.0 and -0.0 are equal)
     let float = |x: f64| (x + 0.0).to_bits();
     match k {

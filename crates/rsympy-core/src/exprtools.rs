@@ -2087,14 +2087,14 @@ pub(crate) fn polys_gcd(a: &Expr, b: &Expr) -> Expr {
 
 /// `fraction(expr, exact)`: `(numerator, denominator)`.
 pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
-    let mut numer = Vec::new();
-    let mut denom = Vec::new();
     let terms = if e.is_Mul() {
-        e.args().to_vec()
+        e.args()
     } else {
-        vec![e.clone()]
+        std::slice::from_ref(e)
     };
-    for term in terms {
+    let mut numer = Vec::with_capacity(terms.len());
+    let mut denom = Vec::new();
+    for term in terms.iter().cloned() {
         if term.is_commutative() == Some(true) && (term.is_Pow() || term.is_cls(C::Exp)) {
             let (b, ex) = term.as_base_exp();
             if ex.is_negative() == Some(true) {
