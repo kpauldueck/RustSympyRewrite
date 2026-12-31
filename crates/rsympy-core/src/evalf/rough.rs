@@ -48,6 +48,10 @@ pub(super) fn look(x: &Expr, prec: i64, options: &mut Options) -> bool {
         return false;
     }
     if options.value.is_none()
+        && let Some(point) = &options.point
+    {
+        options.value = to_float(&point.value, true, ROUND_FAST);
+    } else if options.value.is_none()
         && let Some(subs) = &options.subs
     {
         let value = subs.iter().next().and_then(|(_, v)| v.as_float());
