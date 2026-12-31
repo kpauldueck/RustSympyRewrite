@@ -758,12 +758,15 @@ fn double(e: &El) -> Option<(f64, bool)> {
         _ => return None,
     };
     // (2**400; a sum of products is a multiple of 2**-904 then)
-    let fits = (1e-120..1e120).contains(&x.abs());
+    let fits = x == 0.0 || (1e-120..1e120).contains(&x.abs());
     fits.then_some((x, is_float))
 }
 
+/// The columns and numbers of a row.
+type Doubles = Vec<(usize, f64)>;
+
 /// The rows of a matrix of [`double`]s, and whether all are `Float`s.
-fn doubles(a: &Map) -> Option<(Vec<Vec<(usize, f64)>>, bool)> {
+fn doubles(a: &Map) -> Option<(Vec<Doubles>, bool)> {
     let mut all = true;
     let mut rows = vec![];
     for row in a.values() {
@@ -1400,7 +1403,8 @@ pub(crate) mod tests {
             let mut entry = |floats: bool| {
                 let n = random(2001) as i64 - 1000;
                 match random(8) {
-                    0 | 1 => None,
+                    0 => None,
+                    1 => Some(crate::numbers::float_new(rsympy_mpf::FZERO, 53, false)),
                     2 if !floats => Some(crate::expr::Expr::integer(n | 1)),
                     // (halves, whose sums are often 0 or 1)
                     3 | 4 => Some(crate::evalf::evalf(
