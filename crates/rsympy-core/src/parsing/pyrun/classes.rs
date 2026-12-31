@@ -245,12 +245,14 @@ impl PyClass {
     ) -> PyClass {
         // (it may have the address of one that is gone)
         CHANGES.set(CHANGES.get() + 1);
+        let outer = outer.unwrap_or_else(|| Scope::module(vec![]));
+        outer.catch();
         PyClass {
             name: name.to_string(),
             bases,
             attributes: RefCell::new(attributes),
             source: None,
-            outer: outer.unwrap_or_else(|| Scope::module(vec![])),
+            outer,
             singleton: false,
             meta,
             abstract_,
@@ -536,6 +538,8 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         });
     }
     CHANGES.set(CHANGES.get() + 1);
+    code.0.catch();
+    scope.catch();
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,

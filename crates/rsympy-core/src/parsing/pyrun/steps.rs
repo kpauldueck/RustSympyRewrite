@@ -69,6 +69,7 @@ const HANDLED: &str = super::HANDLED;
 
 /// A call of the generator function `f`, whose arguments `scope` has.
 pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
+    scope.catch();
     let returned = Rc::new(RefCell::new(Obj::None));
     if let Some(simple) = f.steps.get_or_init(|| Simple::of(body)) {
         let running = Running::new(Code(scope), simple, returned.clone());

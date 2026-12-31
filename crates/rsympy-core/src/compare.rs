@@ -1509,6 +1509,9 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
 fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
     use SortKey as K;
     if let (K::Tuple(x), K::Tuple(y)) = (a, b) {
+        if Rc::ptr_eq(x, y) {
+            return None;
+        }
         // If no item differs, the shorter tuple is smaller.
         let first = x
             .iter()
@@ -1931,6 +1934,9 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
+/// How much of a sort key goes into its hash.
+const HASHED_ITEMS: usize = 48;
+
 /// [`group_and_sort`] by sort keys, which finds the group of an item by a
 /// hash of its key, like the dict.
 fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
@@ -1939,7 +1945,7 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     for a in seq {
         let k = f(&a);
         let mut h = FxHasher::default();
-        hash_key(&k, &mut h);
+        hash_key(&k, &mut h, &mut { HASHED_ITEMS });
         let places = places.entry(h.finish()).or_default();
         match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
             Some(&i) => groups[i].1.push(a),
@@ -1953,14 +1959,22 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
-/// A hash that is the same for keys that are [`key_eq`].
-fn hash_key(k: &SortKey, h: &mut FxHasher) {
+/// A hash that is the same for keys that are [`key_eq`], of the first `left`
+/// items: keys that begin alike are compared, which costs less than to read
+/// all of every key.
+fn hash_key(k: &SortKey, h: &mut FxHasher, left: &mut usize) {
     // (0.0 and -0.0 are equal)
     let float = |x: f64| (x + 0.0).to_bits();
+    *left = left.saturating_sub(1);
     match k {
         SortKey::Tuple(v) => {
             v.len().hash(h);
-            v.iter().for_each(|k| hash_key(k, h));
+            for k in v.iter() {
+                if *left == 0 {
+                    return;
+                }
+                hash_key(k, h, left);
+            }
         }
         SortKey::Str(t) => t.hash(h),
         SortKey::Num(e) if e.is_Rational() || e.is_Float() => {

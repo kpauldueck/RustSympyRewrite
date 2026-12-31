@@ -728,6 +728,11 @@ thread_local! {
     static LAST: RefCell<Last> = RefCell::default();
 }
 
+/// Forgets the last search, whose text can be large.
+pub(super) fn forget() {
+    LAST.take();
+}
+
 impl Last {
     fn spans(
         &mut self,
