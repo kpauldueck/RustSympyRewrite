@@ -274,7 +274,7 @@ pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
     let a = match args {
         [] => {
             let n = size.unwrap_or(Int::ZERO);
-            return pm::identity(n.as_usize().unwrap_or(0));
+            return pm::identity(crate::py::repeats(&n));
         }
         [a] => a,
         _ => return Cycle::new(args).list(size.as_ref()),
@@ -301,7 +301,7 @@ pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
         if size.as_ref().is_some_and(|s| n > *s) {
             value_error(format!("size is too small when max is {i}"));
         }
-        return pm::identity(n.as_usize().unwrap_or(0));
+        return pm::identity(crate::py::repeats(&n));
     }
     let args = items(a);
     let nested = args.iter().filter(|x| is_sequence(x)).count();

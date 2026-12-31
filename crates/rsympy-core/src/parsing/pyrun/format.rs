@@ -64,7 +64,14 @@ impl Spec {
                 *at += 1;
             }
             let t: String = c[start..*at].iter().collect();
-            t.parse::<usize>().ok()
+            let n = t.parse::<i64>().map(|n| n as usize);
+            if n.is_err() && !t.is_empty() {
+                raise(
+                    ErrorKind::ValueError,
+                    "Too many decimal digits in format string",
+                );
+            }
+            n.ok()
         };
         let width = digits(&mut at).unwrap_or(0);
         let grouping = c.get(at).copied().filter(|c| ",_".contains(*c));

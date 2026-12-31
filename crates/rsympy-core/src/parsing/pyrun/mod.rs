@@ -2695,6 +2695,15 @@ impl Code {
                         _ if module == "__future__" => {}
                         "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
                             self.0.star.set(true);
+                            // (it replaces what already has one of the names)
+                            let names = self.0.names.borrow().owned();
+                            for name in modules::star(module) {
+                                if names.iter().any(|(n, _)| n == name) {
+                                    let v = namespace::default_global_obj(name);
+                                    let import = || modules::import_from(module, name);
+                                    self.0.set(name, v.unwrap_or_else(import));
+                                }
+                            }
                         }
                         "*" => {
                             for name in modules::star(module) {

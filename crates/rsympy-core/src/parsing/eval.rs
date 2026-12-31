@@ -1370,6 +1370,12 @@ fn repeat_sequence(a: &Obj, b: &Obj) -> Option<Obj> {
         return None;
     }
     let n = index(n)?;
+    if n.as_i64().is_none() {
+        raise(
+            ErrorKind::OverflowError,
+            "cannot fit 'int' into an index-sized integer",
+        );
+    }
     let n = if n.is_negative() {
         0
     } else {
@@ -2944,6 +2950,10 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::List(l) => {
             let l = l.borrow();
             l[pick(l.len())].clone()
+        }
+        Obj::Str(s) if s.is_ascii() => {
+            let i = pick(s.len());
+            Obj::str(&s[i..=i])
         }
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
