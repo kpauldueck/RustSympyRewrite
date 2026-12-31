@@ -506,6 +506,25 @@ def namedtuple(typename, field_names, *, rename=False, defaults=None, module=Non
 /// The class or function `path` of these modules, if it is written in
 /// Python.
 pub(crate) fn python_object(path: &str) -> Option<Obj> {
+    thread_local! {
+        /// The paths that are not. (Every call by name asks.)
+        static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
+    }
+    if OTHERS.with_borrow(|o| o.contains_key(path)) {
+        return None;
+    }
+    let source = source_of(path);
+    if source.is_none() {
+        OTHERS.with_borrow_mut(|o| o.insert(path.to_string(), ()));
+    }
+    let (module, source, name) = source?;
+    // (a class knows its module)
+    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
+    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+}
+
+/// The module, the source that defines it there, and the name.
+fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
@@ -568,7 +587,6 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         "sympy.polys.polyutils" if name == "PicklableWithSlots" => OBJECTS,
         "sympy.polys.monomials" if name.starts_with("MonomialOps__") => OBJECTS,
-        "sympy.polys.numberfields.galois_resolvents" if name == "Resolvent" => OBJECTS,
         "sympy.polys.matrices.dense" if name == "_irref_of_numbers" => OBJECTS,
         "sympy.utilities.decorator"
             if matches!(name, "deprecated" | "no_attrs_in_subclass" | "public") =>
@@ -577,12 +595,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         }
         _ => helpers(module)?,
     };
-    if !names(source).contains(name) {
-        return None;
-    }
-    // (a class knows its module)
-    let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    (names(source).contains(name)).then_some((module, source, name))
 }
 
 /// The names that a source defines at its top level: `class x(`, `def x(`,
@@ -798,6 +811,54 @@ def contextmanager(func):
 ";
 
 /// Functions of SymPy that have only Python's own in them.
+/// Classes whose objects Rust has or raises itself: only a call of the class
+/// by its name runs the source.
+const REGISTRY: &str = "
+from sympy.core.sympify import sympify
+
+
+class SingletonRegistry:
+    __call__ = staticmethod(sympify)
+
+    def __init__(self):
+        self._classes_to_install = {}
+
+    def register(self, cls):
+        self._classes_to_install[cls.__name__] = cls
+
+    def __getattr__(self, name):
+        if name not in self._classes_to_install:
+            raise AttributeError(
+                \"Attribute '%s' was not installed on SymPy registry %s\" % (
+                name, self))
+        class_to_install = self._classes_to_install[name]
+        value_to_install = class_to_install()
+        self.__setattr__(name, value_to_install)
+        del self._classes_to_install[name]
+        return value_to_install
+
+    def __repr__(self):
+        return \"S\"
+";
+const NOT_EXACT: &str = "
+from sympy.polys.polyerrors import BasePolynomialError
+from sympy.printing.str import sstr
+
+
+class ExactQuotientFailed(BasePolynomialError):
+    def __init__(self, f, g, dom=None):
+        self.f, self.g, self.dom = f, g, dom
+
+    def __str__(self):
+        if self.dom is None:
+            return \"%s does not divide %s\" % (sstr(self.g), sstr(self.f))
+        else:
+            return \"%s does not divide %s in %s\" % (sstr(self.g), sstr(self.f), sstr(self.dom))
+
+    def new(self, f, g):
+        return self.__class__(f, g, self.dom)
+";
+
 const SYMPY: &str = "
 from functools import wraps
 from contextlib import contextmanager
@@ -1010,6 +1071,15 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (module, name) = target.rsplit_once('.').expect("one of them");
             let f = glue::defined_in(module, SYMPY, name);
             eval::call(&f, args.pos, args.kw)
+        }
+        "sympy.core.singleton.SingletonRegistry" | "sympy.polys.polyerrors.ExactQuotientFailed" => {
+            let (module, name) = target.rsplit_once('.').expect("one of them");
+            let source = match name {
+                "SingletonRegistry" => REGISTRY,
+                _ => NOT_EXACT,
+            };
+            let class = glue::defined_in(module, source, name);
+            eval::call(&class, args.pos, args.kw)
         }
         "sympy.utilities._compilation.availability.has_c"
         | "sympy.utilities._compilation.availability.has_cxx"

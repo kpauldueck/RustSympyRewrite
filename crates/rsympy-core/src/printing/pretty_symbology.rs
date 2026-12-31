@@ -36,6 +36,9 @@ pub(crate) fn greek_unicode(name: &str) -> &'static str {
 
 /// `line_width(line)`: the characters, without the combining ones.
 pub(crate) fn line_width(line: &str) -> usize {
+    if line.is_ascii() {
+        return line.len();
+    }
     line.chars()
         .filter(|&c| {
             let c = c as u32;
@@ -56,7 +59,11 @@ pub(crate) fn center_pad(wstring: usize, wtarget: usize) -> (usize, usize) {
 /// `center(string, width)`.
 pub(crate) fn center(string: &str, width: usize) -> String {
     let (left, right) = center_pad(line_width(string), width);
-    format!("{}{string}{}", " ".repeat(left), " ".repeat(right))
+    let mut out = String::with_capacity(left + string.len() + right);
+    out.extend(std::iter::repeat_n(' ', left));
+    out.push_str(string);
+    out.extend(std::iter::repeat_n(' ', right));
+    out
 }
 
 /// `center_accent(string, accent)`: the accent behind the middle character.

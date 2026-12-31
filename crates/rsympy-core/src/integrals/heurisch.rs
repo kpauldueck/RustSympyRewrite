@@ -46,6 +46,8 @@ use crate::traversal::iterfreeargs;
 use super::rationaltools::collect_i;
 
 mod linear;
+mod modular;
+mod sparse;
 
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;
@@ -831,7 +833,7 @@ impl Problem {
             }
             if !self.derivation(p).is_cls(C::Zero) {
                 let (c, q) = poly_of(p, y).primitive();
-                let g = polytools::gcd_expr(&q.expr(), &q.diff(&[]).expr());
+                let g = polytools::gcd_expr(&q.expr(), &q.diff(&[]).into_expr());
                 return ops::mul(&self.deflation(&c), &g);
             }
         }
@@ -1022,6 +1024,16 @@ impl Problem {
             ops::add(&head, &add(atans.collect()))
         };
 
+        // (a function of a variable in a derivative stays in the numerator,
+        // where `find_non_syms` refuses it below)
+        let syms: HashSet<Expr> = self.v.iter().cloned().collect();
+        let lost = self.v.iter().zip(&self.numers).any(|(v, n)| {
+            !find_non_syms(n, &syms, &mut Vec::new()) && head.monoms.iter().any(|m| m.has(v))
+        });
+        if lost {
+            return None;
+        }
+
         let tangents: Vec<Expr> = angles.iter().map(|a| a.arg(0).clone()).collect();
         if angles.iter().all(|a| a.is_cls(C::Atan))
             && let Some(d) = linear::Derivation::new(&self.v, &self.numers, &self.denom)
@@ -1037,6 +1049,20 @@ impl Problem {
             )
         {
             return Some(candidate(&found?));
+        }
+        if angles.iter().all(|a| a.is_cls(C::Atan))
+            && modular::unsolvable(&modular::System {
+                v: &self.v,
+                f: &self.f,
+                numers: &self.numers,
+                denom: &self.denom,
+                monoms: &head.monoms,
+                head: &head.denom,
+                logs: &logs,
+                atans: &tangents,
+            })
+        {
+            return None;
         }
 
         let candidate = candidate(poly_coeffs);
@@ -1182,11 +1208,38 @@ impl Linear<'_> {
             return Some(sum);
         }
         if e.is_Mul() {
-            let mut args = e.args().iter();
-            let mut product = self.of(args.next()?)?;
-            for a in args {
-                let factor = self.of(a)?;
-                product = self.product(&product, &factor)?;
+            // one term of what is no sum
+            let (mut unknown, mut by) = (self.n, None);
+            let mut sums = Vec::new();
+            for a in e.args() {
+                if let Some(i) = self.variables.iter().position(|v| v == a) {
+                    m[i] += 1;
+                    continue;
+                }
+                let (b, x) = a.as_base_exp();
+                let variable = self.variables.iter().position(|v| *v == b);
+                if let (Some(i), true) = (variable, x.is_Integer() && x.p() > Int::ZERO) {
+                    m[i] += x.p().as_i64()?;
+                } else if let Some(i) = self.unknowns.get(a) {
+                    if unknown != self.n {
+                        return None;
+                    }
+                    unknown = *i;
+                } else if b.is_Add() && x.is_Integer() && x.p() > Int::ZERO {
+                    sums.push(a);
+                } else {
+                    let c = self.constant(a)?;
+                    by = Some(match by {
+                        None => c,
+                        Some(by) => self.ground.mul(&by, &c),
+                    });
+                }
+            }
+            let c = by.unwrap_or_else(|| self.ground.one());
+            let mut product = one(m, unknown, c)?;
+            for a in sums {
+                let sum = self.of(a)?;
+                product = self.product(&sum, &product)?;
             }
             return Some(product);
         }
@@ -1199,18 +1252,20 @@ impl Linear<'_> {
             }
             return Some(power);
         }
-        let c = match self.constants.get(e) {
-            Some(c) => c.clone(),
-            None => {
-                let c = catch_any(&[ErrorKind::CoercionFailed], || {
-                    convert_expr(self.ground, e)
-                });
-                let c = c.ok()?;
-                self.constants.insert(e.clone(), c.clone());
-                c
-            }
-        };
+        let c = self.constant(e)?;
         one(m, self.n, c)
+    }
+
+    fn constant(&mut self, e: &Expr) -> Option<El> {
+        if let Some(c) = self.constants.get(e) {
+            return Some(c.clone());
+        }
+        let c = catch_any(&[ErrorKind::CoercionFailed], || {
+            convert_expr(self.ground, e)
+        });
+        let c = c.ok()?;
+        self.constants.insert(e.clone(), c.clone());
+        Some(c)
     }
 
     fn product(&self, a: &LinearPoly, b: &LinearPoly) -> Option<LinearPoly> {
@@ -1237,6 +1292,7 @@ impl Linear<'_> {
             sum.insert(m.clone(), Row::new());
         }
         let own = sum.get_mut(m).expect("the row put there");
+        let by = by.filter(|by| !self.ground.is_one(by));
         for (i, c) in row {
             let c = by.map_or_else(|| c.clone(), |by| self.ground.mul(by, c));
             match own.get_mut(i) {

@@ -380,7 +380,7 @@ fn is_none(o: &Obj) -> bool {
     matches!(o, Obj::None)
 }
 
-fn attribute_error(o: &Obj, name: &str) -> ! {
+pub(in crate::parsing) fn attribute_error(o: &Obj, name: &str) -> ! {
     raise(
         ErrorKind::AttributeError,
         format!("'{}' object has no attribute '{name}'", type_name(o)),

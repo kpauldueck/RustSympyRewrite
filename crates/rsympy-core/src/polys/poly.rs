@@ -4,6 +4,7 @@
 //! node of its own ([`Poly::expr`] and [`Poly::of`] go between the two),
 //! whose `args` are `(as_expr(), *gens)`.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use rsympy_num::Int;
@@ -65,15 +66,15 @@ fn is_ring_only(d: &Dom) -> bool {
 }
 
 /// Two polynomials over one domain in the same generators.
-pub struct Unified {
+pub struct Unified<'a> {
     pub dom: Dom,
-    pub f: DMP,
-    pub g: DMP,
+    pub f: Cow<'a, DMP>,
+    pub g: Cow<'a, DMP>,
     pub gens: Vec<Expr>,
     pure: bool,
 }
 
-impl Unified {
+impl Unified<'_> {
     pub fn per(&self, rep: DMP) -> Poly {
         Poly {
             rep,
@@ -99,8 +100,8 @@ impl Unified {
     fn use_field(&mut self, auto: bool) -> bool {
         let up = auto && is_ring_only(&self.dom);
         if up {
-            self.f = self.f.to_field();
-            self.g = self.g.to_field();
+            self.f = Cow::Owned(self.f.to_field());
+            self.g = Cow::Owned(self.g.to_field());
         }
         up
     }
@@ -141,12 +142,13 @@ impl Poly {
 
     /// The object as a `Basic` node.
     pub fn expr(&self) -> Expr {
+        self.clone().into_expr()
+    }
+
+    /// [`Poly::expr`] without a copy of the terms.
+    pub fn into_expr(self) -> Expr {
         let cls = if self.pure { C::PurePoly } else { C::Poly };
-        Expr::make(
-            cls,
-            Data::Poly(Arc::new(PolyNode::new(self.clone()))),
-            vec![],
-        )
+        Expr::make(cls, Data::Poly(Arc::new(PolyNode::new(self))), vec![])
     }
 
     /// The polynomial a node is.
@@ -344,8 +346,7 @@ impl Poly {
     }
 
     pub fn terms(&self, order: Option<&Order>) -> Vec<(Monom, Expr)> {
-        let terms = self.rep.terms(order).into_iter();
-        terms.map(|(m, c)| (m, self.sym(&c))).collect()
+        self.rep.terms_with(order, |c| self.sym(c))
     }
 
     pub fn all_terms(&self) -> Vec<(Monom, Expr)> {
@@ -555,7 +556,7 @@ impl Poly {
     // ----- two polynomials -----
 
     /// `f._unify(g)`.
-    pub fn unify_rep(&self, g: &Poly) -> Unified {
+    pub fn unify_rep<'a>(&'a self, g: &'a Poly) -> Unified<'a> {
         let fail = || -> ! {
             raise(
                 ErrorKind::UnificationFailed,
@@ -570,8 +571,8 @@ impl Poly {
                 .dom()
                 .unify_with_symbols(g.dom(), &domains::wrap_all(&self.gens));
             return Unified {
-                f: self.rep.convert(&dom),
-                g: g.rep.convert(&dom),
+                f: self.rep.convert_cow(&dom),
+                g: g.rep.convert_cow(&dom),
                 dom,
                 gens: self.gens.clone(),
                 pure: true,
@@ -581,9 +582,9 @@ impl Poly {
         let dom = self
             .dom()
             .unify_with_symbols(g.dom(), &domains::wrap_all(&gens));
-        let into = |p: &Poly| {
+        let into = |p: &'a Poly| {
             if p.gens == gens {
-                return p.rep.convert(&dom);
+                return p.rep.convert_cow(&dom);
             }
             let d = p.rep.to_dict(false);
             let monoms: Vec<&Monom> = d.keys().collect();
@@ -595,7 +596,11 @@ impl Poly {
                     dom.convert(c, p.dom())
                 }
             });
-            DMP::from_dict(&new.into_iter().zip(coeffs).collect(), gens.len() - 1, &dom)
+            Cow::Owned(DMP::from_dict(
+                &new.into_iter().zip(coeffs).collect(),
+                gens.len() - 1,
+                &dom,
+            ))
         };
         Unified {
             f: into(self),
@@ -607,15 +612,15 @@ impl Poly {
     }
 
     /// `f._unify(g)` for any expression.
-    pub fn unify_expr(&self, g: &Expr) -> Unified {
+    pub fn unify_expr<'a>(&'a self, g: &'a Expr) -> Unified<'a> {
         if let Some(g) = Poly::of(g) {
             return self.unify_rep(g);
         }
         match catch_any(&[ErrorKind::CoercionFailed], || from_sympy(self.dom(), g)) {
             Ok(c) => Unified {
                 dom: self.dom().clone(),
-                f: self.rep.clone(),
-                g: self.rep.ground_new(c),
+                f: Cow::Borrowed(&self.rep),
+                g: Cow::Owned(self.rep.ground_new(c)),
                 gens: self.gens.clone(),
                 pure: self.pure,
             },
@@ -629,7 +634,10 @@ impl Poly {
     /// `f.unify(g)`.
     pub fn unify(&self, g: &Poly) -> (Poly, Poly) {
         let u = self.unify_rep(g);
-        (u.per(u.f.clone()), u.per(u.g.clone()))
+        (
+            u.per(u.f.clone().into_owned()),
+            u.per(u.g.clone().into_owned()),
+        )
     }
 
     fn with(&self, g: &Poly, op: fn(&DMP, &DMP) -> DMP) -> Poly {
@@ -836,7 +844,10 @@ impl Poly {
     /// `f.rat_clear_denoms(g)`.
     pub fn rat_clear_denoms(&self, g: &Poly) -> (Poly, Poly) {
         let u = self.unify_rep(g);
-        let (f, g) = (u.per(u.f.clone()), u.per(u.g.clone()));
+        let (f, g) = (
+            u.per(u.f.clone().into_owned()),
+            u.per(u.g.clone().into_owned()),
+        );
         if !(u.dom.is_field() && u.dom.has_assoc_ring()) {
             return (f, g);
         }
@@ -983,7 +994,10 @@ impl Poly {
         let (c, _) = fm.clear_denoms(false);
         let gen_poly = Poly::with_gens(&fm.gens[0], &[]);
         let u = gen_poly.unify_expr(&c);
-        let t = fm.transform(&u.per(u.f.clone()), &u.per(u.g.clone()));
+        let t = fm.transform(
+            &u.per(u.f.clone().into_owned()),
+            &u.per(u.g.clone().into_owned()),
+        );
         (t.to_ring(), c)
     }
 
@@ -1111,7 +1125,7 @@ pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
             _ => ops::rem(a, b),
         };
     };
-    let (a, b) = if reflected { (&g, f) } else { (f, &g) };
+    let (a, b): (&Poly, &Poly) = if reflected { (&g, f) } else { (f, &g) };
     match op {
         '+' => a.add(b),
         '-' => a.sub(b),
@@ -1120,7 +1134,7 @@ pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
         '%' => a.rem(b, true),
         _ => unreachable!("one of the operators above"),
     }
-    .expr()
+    .into_expr()
 }
 
 fn not_number(g: &Expr) -> ! {
@@ -1140,15 +1154,15 @@ pub fn divmod(f: &Poly, g: &Expr, reflected: bool) -> (Expr, Expr) {
     } else {
         f.div(&g, true)
     };
-    (q.expr(), r.expr())
+    (q.into_expr(), r.into_expr())
 }
 
 /// `_polifyit`: `g` as a polynomial, `None` where it is none in `f`'s
 /// generators.
-fn polify(op: char, f: &Poly, g: &Expr) -> Option<Poly> {
-    let own = |p: Poly| Poly { pure: f.pure, ..p };
+fn polify<'a>(op: char, f: &Poly, g: &'a Expr) -> Option<Cow<'a, Poly>> {
+    let own = |p: Poly| Cow::Owned(Poly { pure: f.pure, ..p });
     Some(match Poly::of(g) {
-        Some(g) => g.clone(),
+        Some(g) => Cow::Borrowed(g),
         None if g.is_Integer() => own(Poly::with_domain(g, &f.gens, f.dom())),
         None if g.is_a(Tag::Expr) => catch_any(&[ErrorKind::PolynomialError], || {
             own(Poly::with_gens(g, &f.gens))

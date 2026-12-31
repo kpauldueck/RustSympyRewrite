@@ -1855,7 +1855,10 @@
 "sympy.combinatorics.coset_table.CosetTable.merge": [
 "function sympy.combinatorics.free_groups.free_group as free_group\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.coset_table.CosetTable as CosetTable\ndo F, u, v = free_group('x, y')\ndo G = FpGroup(F, [u ** 3, v ** 3, u ** (-1) * v ** (-1) * u * v])\ndo C = CosetTable(G, [u])\ndo C.define(0, u)\ndo C.define(0, v)\ndo q = []\ndo C.merge(1, 2, q)\n(C.p, q)"
 ],
-"sympy.combinatorics.coset_table.CosetTable.modified_coincidence": [],
+"sympy.combinatorics.coset_table.CosetTable.modified_coincidence": [
+"class sympy.combinatorics.coset_table.CosetTable as CosetTable\nfunction sympy.combinatorics.free_groups.free_group as free_group\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\ndo F, x, y = free_group('x, y')\ndo f = FpGroup(F, [x**3, y**5, (x*y)**2])\ndo C = CosetTable(f, [x*y, x**-1*y**-1*x*y*x])\ndo C.p_p[0] = C._grp.identity\ndo C.modified_define(0, x)\ndo C.modified_define(1, x)\ndo C.modified_coincidence(0, 2, C._grp.generators[0])\nstr((C.p, C.p_p, C.table, C.P))",
+"class sympy.combinatorics.coset_table.CosetTable as CosetTable\nfunction sympy.combinatorics.free_groups.free_group as free_group\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\ndo F, x, y = free_group('x, y')\ndo f = FpGroup(F, [x**3, y**5, (x*y)**2])\ndo C = CosetTable(f, [x*y, x**-1*y**-1*x*y*x])\ndo C.p_p[0] = C._grp.identity\ndo C.modified_define(0, x)\ndo C.modified_define(1, x)\ndo C.modified_coincidence(2, 1, C._grp.generators[1]**-1)\nstr((C.p, C.p_p, C.table, C.P))"
+],
 "sympy.combinatorics.coset_table.CosetTable.modified_define": [
 "class sympy.combinatorics.coset_table.CosetTable as CosetTable\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\nint 0 as int_0\nfunction sympy.combinatorics.free_groups.free_group as free_group\n(CosetTable(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(3), (FreeGroup('x, y')).generators[1]**(5), (FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]]), [(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1], (FreeGroup('x, y')).generators[0]**(-1)*(FreeGroup('x, y')).generators[1]**(-1)*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]], None)).modified_define(int_0, (free_group('x, y'))[1])",
 "class sympy.combinatorics.coset_table.CosetTable as CosetTable\nclass sympy.combinatorics.fp_groups.FpGroup as FpGroup\nclass sympy.combinatorics.free_groups.FreeGroup as FreeGroup\nint 1 as int_1\nfunction sympy.combinatorics.free_groups.free_group as free_group\n(CosetTable(FpGroup(FreeGroup('x, y'), [(FreeGroup('x, y')).generators[0]**(3), (FreeGroup('x, y')).generators[1]**(5), (FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]]), [(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1], (FreeGroup('x, y')).generators[0]**(-1)*(FreeGroup('x, y')).generators[1]**(-1)*(FreeGroup('x, y')).generators[0]*(FreeGroup('x, y')).generators[1]*(FreeGroup('x, y')).generators[0]], None)).modified_define(int_1, (free_group('x, y'))[1])"
@@ -3694,7 +3697,7 @@
 "int 6 as int_6\nfailing_assumptions(int_6 * Symbol('x', positive=True) + Symbol('y'), positive=True)"
 ],
 "sympy.core.assumptions.make_property": [
-"function sympy.core.assumptions.make_property as make_property\nint 2 as int_2\nmake_property('even').fget(Integer(int_2))"
+"function sympy.core.assumptions.make_property as make_property\ndo class D: _assumptions = {'even': True}\nmake_property('even').fget(D())"
 ],
 "sympy.core.basic.Atom": [
 "class sympy.core.basic.Atom as Atom\nAtom()"
@@ -6704,7 +6707,9 @@
 "sympy.functions.elementary._trigonometric_special.cos_17": [
 "function sympy.functions.elementary._trigonometric_special.cos_17 as cos_17\ncos_17()"
 ],
-"sympy.functions.elementary._trigonometric_special.cos_257": [],
+"sympy.functions.elementary._trigonometric_special.cos_257": [
+"function sympy.functions.elementary._trigonometric_special.cos_257 as cos_257\ndo e = cos_257()\n(e.count_ops(), str(e)[:2000])"
+],
 "sympy.functions.elementary._trigonometric_special.cos_3": [
 "function sympy.functions.elementary._trigonometric_special.cos_3 as cos_3\ncos_3()"
 ],
@@ -15984,7 +15989,10 @@
 "sympy.physics.continuum_mechanics.cable.Cable.change_support": [
 "class sympy.physics.continuum_mechanics.cable.Cable as Cable\nint 0 as int_0\nint 10 as int_10\nint 12 as int_12\nint 3 as int_3\n(Cable(('A', int_0, int_10), ('B', int_10, int_10))).change_support('A', ('C', int_12, int_3))"
 ],
-"sympy.physics.continuum_mechanics.cable.Cable.draw": [],
+"sympy.physics.continuum_mechanics.cable.Cable.draw": [
+"class sympy.physics.continuum_mechanics.cable.Cable as Cable\ndo c = Cable(('A', 0, 10), ('B', 10, 10))\ndo c.apply_load(-1, ('Z', 2, 7.26, 3, 270))\ndo c.apply_load(-1, ('X', 4, 6, 8, 270))\ndo c.solve()\n[str(s) for s in c.draw()._series if s.is_2Dline]",
+"class sympy.physics.continuum_mechanics.cable.Cable as Cable\ndo c = Cable(('A', 0, 40), ('B', 100, 20))\ndo c.apply_load(0, ('X', 850))\ndo c.solve(58.58)\n[str(s) for s in c.draw()._series if s.is_2Dline]"
+],
 "sympy.physics.continuum_mechanics.cable.Cable.left_support": [
 "class sympy.physics.continuum_mechanics.cable.Cable as Cable\nint 0 as int_0\nint 10 as int_10\n(Cable(('A', int_0, int_10), ('B', int_10, int_10))).left_support",
 "class sympy.physics.continuum_mechanics.cable.Cable as Cable\nint 0 as int_0\nint 100 as int_100\nint 20 as int_20\nint 40 as int_40\n(Cable(('A', int_0, int_40), ('B', int_100, int_20))).left_support"
@@ -26691,11 +26699,16 @@
 "class sympy.polys.numberfields.galois_resolvents.Resolvent as Resolvent\nint 0 as int_0\nResolvent.round_mpf(int_0)",
 "class sympy.polys.numberfields.galois_resolvents.Resolvent as Resolvent\nint 1 as int_1\nResolvent.round_mpf(int_1)"
 ],
-"sympy.polys.numberfields.galois_resolvents.Resolvent.round_roots_to_integers_for_poly": [],
+"sympy.polys.numberfields.galois_resolvents.Resolvent.round_roots_to_integers_for_poly": [
+"class sympy.polys.numberfields.galois_resolvents.Resolvent as Resolvent\nclass sympy.combinatorics.permutations.Permutation as Permutation\nsympy symbols as symbols\nsympy Poly as Poly\ndo X = symbols('X0 X1 X2 X3')\ndo x = symbols('x')\ndo R = Resolvent(X[0]*X[2] + X[1]*X[3], X, [Permutation(3), Permutation(3)(0, 1), Permutation(3)(0, 3)])\nR.round_roots_to_integers_for_poly(Poly(x**4 + 1, x))",
+"class sympy.polys.numberfields.galois_resolvents.Resolvent as Resolvent\nclass sympy.combinatorics.permutations.Permutation as Permutation\nsympy symbols as symbols\nsympy Poly as Poly\ndo X = symbols('X0 X1 X2 X3')\ndo x = symbols('x')\ndo R = Resolvent(X[0]*X[2] + X[1]*X[3], X, [Permutation(3), Permutation(3)(0, 1), Permutation(3)(0, 3)])\nR.round_roots_to_integers_for_poly(Poly(x**4 - 5*x**2 + 6, x))"
+],
 "sympy.polys.numberfields.galois_resolvents.define_resolvents": [
 "function builtins.sorted as sorted\nfunction sympy.polys.numberfields.galois_resolvents.define_resolvents as define_resolvents\nsorted(define_resolvents())"
 ],
-"sympy.polys.numberfields.galois_resolvents.generate_lambda_lookup": [],
+"sympy.polys.numberfields.galois_resolvents.generate_lambda_lookup": [
+"function sympy.polys.numberfields.galois_resolvents.generate_lambda_lookup as generate_lambda_lookup\ndo t = generate_lambda_lookup(False, True)\nt[t.index('{'):]"
+],
 "sympy.polys.numberfields.galois_resolvents.get_resolvent_by_lookup": [
 "function sympy.polys.numberfields.galois_resolvents.get_resolvent_by_lookup as get_resolvent_by_lookup\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nget_resolvent_by_lookup(Poly.new(DMP([int_1, int_1, int_1, int_1, int_1], ZZ, int_0), Symbol('x')), int_0)",
 "function sympy.polys.numberfields.galois_resolvents.get_resolvent_by_lookup as get_resolvent_by_lookup\nclass sympy.polys.polytools.Poly as Poly\nclass sympy.polys.polyclasses.DMP as DMP\nint 1 as int_1\nint 0 as int_0\nget_resolvent_by_lookup(Poly.new(DMP([int_1, int_0, int_0, int_0, int_1], ZZ, int_0), Symbol('x')), int_0)"
@@ -29594,8 +29607,8 @@
 "sympy ring as ring\nsympy QQ as QQ\nfunction sympy.polys.ring_series.rs_puiseux2 as rs_puiseux2\nfunction sympy.polys.ring_series.rs_pow as rs_pow\ndo R, u, v = ring('x, y', QQ)\nrs_puiseux2(rs_pow, 1 + u, 3, u, 3)"
 ],
 "sympy.polys.ring_series.rs_series": [
-"function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(Symbol('a'), Symbol('a'), int_5)",
-"function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(sin(Symbol('a')), Symbol('a'), int_5)"
+"function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(Symbol('a'), Symbol('a'), int_5).as_expr()",
+"function sympy.polys.ring_series.rs_series as rs_series\nint 5 as int_5\nrs_series(sin(Symbol('a')), Symbol('a'), int_5).as_expr()"
 ],
 "sympy.polys.ring_series.rs_series_from_list": [
 "function sympy.polys.ring_series.rs_series_from_list as rs_series_from_list\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nrs_series_from_list(ring('x', QQ)[int_1] ** int_2 + ring('x', QQ)[int_1] + int_1, [int_1, int_2, int_3], ring('x', QQ)[int_1], int_4)"
@@ -33489,7 +33502,7 @@
 "function sympy.solvers.ode.hypergeometric.get_sol_2F1_hypergeometric as get_sol_2F1_hypergeometric\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nget_sol_2F1_hypergeometric(Symbol('x') * (Symbol('x') - int_1) * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + (int_3 * Symbol('x') - Rational(int_1, int_2)) * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')), {'a': Integer(int_1), 'b': Integer(int_1), 'c': Rational(int_1, int_2), 'k': Integer(int_1), 'mobius': Symbol('x'), 'type': '2F1', 'A': (int_3 * Symbol('x') - Rational(int_1, int_2)) / (Symbol('x') * (Symbol('x') - int_1)), 'B': int_1 / (Symbol('x') * (Symbol('x') - int_1))})"
 ],
 "sympy.solvers.ode.hypergeometric.match_2nd_2F1_hypergeometric": [
-"function sympy.solvers.ode.hypergeometric.match_2nd_2F1_hypergeometric as match_2nd_2F1_hypergeometric\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nmatch_2nd_2F1_hypergeometric(x**2 + 2*x, int_2, [int_1, int_2, int_3], x > 1)"
+"function sympy.solvers.ode.hypergeometric.match_2nd_2F1_hypergeometric as match_2nd_2F1_hypergeometric\nsympy Symbol as Symbol\nsympy Integer as Integer\nsympy Function as Function\ndo x = Symbol('x')\nmatch_2nd_2F1_hypergeometric(-(16*x - 21)/(16*x**2*(x - 1)**2), Integer(1), [Integer(0), Integer(1)], Function('f')(x))"
 ],
 "sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric": [
 "function sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric as match_2nd_hypergeometric\nmatch_2nd_hypergeometric(Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')))",
@@ -33605,7 +33618,10 @@
 "sympy.solvers.ode.ode.sysode_nonlinear_2eq_order1": [
 "sympy symbols as symbols\nsympy Function as Function\nsympy Symbol as Symbol\nsympy Eq as Eq\nsympy Derivative as Derivative\nfunction sympy.solvers.ode.ode.sysode_nonlinear_2eq_order1 as sysode_nonlinear_2eq_order1\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\ndo f, g = symbols('f, g', cls=Function)\ndo t = Symbol('t')\ndo eq = (Eq(Derivative(f(t), t), f(t) * g(t) ** 3), Eq(Derivative(g(t), t), g(t) ** 5))\nsysode_nonlinear_2eq_order1(classify_sysode(eq))"
 ],
-"sympy.solvers.ode.ode.sysode_nonlinear_3eq_order1": [],
+"sympy.solvers.ode.ode.sysode_nonlinear_3eq_order1": [
+"function sympy.solvers.ode.ode.sysode_nonlinear_3eq_order1 as sysode_nonlinear_3eq_order1\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nsympy symbols as symbols\nsympy Function as Function\nsympy Eq as Eq\nsympy sin as sin\ndo t = symbols('t')\ndo x, y, z = symbols('x y z', cls=Function)\ndo eqs = (5*x(t).diff(t) + 3*y(t)*z(t), 7*y(t).diff(t) - 2*z(t)*x(t), 11*z(t).diff(t) - 4*x(t)*y(t))\nsysode_nonlinear_3eq_order1(classify_sysode(eqs))",
+"function sympy.solvers.ode.ode.sysode_nonlinear_3eq_order1 as sysode_nonlinear_3eq_order1\nfunction sympy.solvers.ode.ode.classify_sysode as classify_sysode\nsympy symbols as symbols\nsympy Function as Function\nsympy Eq as Eq\nsympy sin as sin\ndo t = symbols('t')\ndo x, y, z = symbols('x y z', cls=Function)\ndo eqs = [Eq(2*x(t).diff(t), y(t)*z(t)), Eq(3*y(t).diff(t), -z(t)*x(t)), Eq(z(t).diff(t), 5*x(t)*y(t))]\nsysode_nonlinear_3eq_order1(classify_sysode(eqs))"
+],
 "sympy.solvers.ode.riccati.check_necessary_conds": [
 "function sympy.solvers.ode.riccati.check_necessary_conds as check_necessary_conds\nint 2 as int_2\ncheck_necessary_conds(int_2, [int_2])",
 "function sympy.solvers.ode.riccati.check_necessary_conds as check_necessary_conds\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\ncheck_necessary_conds(int_3, [int_1, int_2])"
@@ -35846,7 +35862,8 @@
 "class sympy.stats.joint_rv.JointDistribution as JointDistribution\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nJointDistribution([int_3, int_1, int_2], (x, y), [x, y])"
 ],
 "sympy.stats.joint_rv.JointDistribution.cdf": [
-"function sympy.stats.joint_rv_types.JointRV as JointRV\nsympy Piecewise as Piecewise\nsympy exp as exp\nsympy Symbol as Symbol\nclass sympy.core.logic.And as And\nsympy Interval as Interval\nsympy oo as oo\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo J = JointRV('J', Piecewise((exp(-x - y), And(x > 0, y > 0)), (0, True)), Interval(0, oo) * Interval(0, oo))\nJ.pspace.distribution.cdf({x: 1, y: 2})"
+"function sympy.stats.joint_rv_types.JointRV as JointRV\nsympy Piecewise as Piecewise\nsympy exp as exp\nsympy Symbol as Symbol\nsympy And as And\nsympy Interval as Interval\nsympy oo as oo\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo J = JointRV('J', Piecewise((exp(-x - y), And(x > 0, y > 0)), (0, True)), Interval(0, oo) * Interval(0, oo))\nJ.pspace.distribution.cdf([1, 2])",
+"function sympy.stats.joint_rv_types.JointRV as JointRV\nsympy Piecewise as Piecewise\nsympy exp as exp\nsympy Symbol as Symbol\nsympy And as And\nsympy Interval as Interval\nsympy oo as oo\ndo x = Symbol('x')\ndo y = Symbol('y')\ndo J = JointRV('J', Piecewise((exp(-x - y), And(x > 0, y > 0)), (0, True)), Interval(0, oo) * Interval(0, oo))\nJ.pspace.distribution.cdf({x: 1, y: 2})"
 ],
 "sympy.stats.joint_rv.JointDistribution.domain": [
 "function sympy.stats.joint_rv_types.MultivariateNormal as MultivariateNormal\ndo X = MultivariateNormal('X', [3, 4], [[2, 1], [1, 2]])\nX.pspace.distribution.domain"
@@ -37437,7 +37454,7 @@
 "sympy Symbol as Symbol\nclass sympy.tensor.array.array_comprehension.ArrayComprehensionMap as ArrayComprehensionMap\ndo i = Symbol('i')\nArrayComprehensionMap(lambda i: i ** 2, (i, 1, 3)).doit()"
 ],
 "sympy.tensor.array.array_comprehension.ArrayComprehensionMap.func": [
-"class sympy.tensor.array.array_comprehension.ArrayComprehensionMap as ArrayComprehensionMap\nint 1 as int_1\nint 4 as int_4\n(ArrayComprehensionMap(lambda: int_1, (Symbol('i'), int_1, int_4))).func"
+"class sympy.tensor.array.array_comprehension.ArrayComprehensionMap as ArrayComprehensionMap\nsympy Symbol as Symbol\ndo a = ArrayComprehensionMap(lambda: 1, (Symbol('i'), 1, 4))\na.func(*a.args)"
 ],
 "sympy.tensor.array.array_comprehension.isLambda": [
 "function sympy.tensor.array.array_comprehension.isLambda as isLambda\nint 1 as int_1\nisLambda(int_1)",
@@ -38343,7 +38360,7 @@
 "class sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(((TensorIndexType('Lorentz', dummy_name='L').metric).index_types)[1]).name"
 ],
 "sympy.tensor.tensor.TensorIndexType.set_metric": [
-"class sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensMul as TensMul\n(((TensorIndexType('Lorentz', dummy_name='L').metric).index_types)[0]).set_metric(TensMul(x**2 + 2*x, x**2 + 2*x))"
+"class sympy.tensor.tensor.TensorIndexType as TensorIndexType\ndo L = TensorIndexType('Lorentz', dummy_name='L')\ndo L.set_metric(L.metric)\nL.metric"
 ],
 "sympy.tensor.tensor.TensorSymmetry": [
 "class sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nfunction sympy.combinatorics.tensor_can.get_symmetric_group_sgs as get_symmetric_group_sgs\nint 2 as int_2\nTensorSymmetry(get_symmetric_group_sgs(int_2)) == TensorSymmetry.fully_symmetric(int_2)"

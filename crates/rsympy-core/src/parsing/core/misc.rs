@@ -267,6 +267,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => return Err(args),
         },
+        // (every number carries the precision of its context)
+        "sympy.core.numbers.sympify_mpmath" => match args.pos.as_slice() {
+            [o] if args.kw.is_empty() && matches!(&*type_name(o), "mpf" | "mpc") => {
+                expr(sympify_expr(o))
+            }
+            _ => return Err(args),
+        },
         "sympy.core.numbers.mpf_norm" => {
             let [mpf, prec] = args.bind(["mpf", "prec"], 2);
             mpnum::mpf_tuple(&mpf_norm(&mpf.expect("required"), prec))
