@@ -1085,7 +1085,7 @@ class Problems:
             f"integrate({self.poly('xy', 2)}, (y, 0, x), (x, 0, 1))", f"Sum({term}, (n, 1, oo)).is_convergent()", f"dsolve(f(x).diff(x) - {p('f(x)', 'x*f(x)', 'x', 'f(x) + x', 'f(x)**2')}, f(x))",
             f"stationary_points({self.poly('x', 3)}, x)", f"idiff(x**2 + y**2 - {k()}, y, x)", f"apart(({self.poly('x', 1)})/({p('x**2 - 1', 'x**2 + 3*x + 2', 'x**3 - x')}), x)", f"({f}).evalf(subs={{x: {k()}}})")
 
-    def awkward_polys(self):
+    def parameters(self):
         """Homework polynomials that are awkward rather than big: parameters with
         assumptions, extensions and moduli, partial fractions with symbols,
         cubics and quartics with symbolic coefficients, inequalities, systems
@@ -1616,7 +1616,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "awkward": 6, "awkward_polys": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "awkward": 6, "parameters": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
