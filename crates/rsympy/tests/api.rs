@@ -184,6 +184,14 @@ fn texts_reach_no_files() {
         format!("open('{path}', 'w').write('x')"),
         format!("codegen(('f', x), 'C', '{path}', to_files=True)"),
         "__import__('os').system('true')".to_string(),
+        format!("__import__('os').mkdir('{path}')"),
+        "__import__('os').listdir('/')".to_string(),
+        "list(__import__('os').walk('/etc'))".to_string(),
+        "__import__('tempfile').NamedTemporaryFile(delete=False).name".to_string(),
+        "__import__('tempfile').mkdtemp()".to_string(),
+        "__import__('pathlib').Path('/etc/passwd').read_text()".to_string(),
+        format!("vars(__import__('builtins'))['open']('{path}', 'w')"),
+        format!("__import__('builtins').open('{path}', 'w')"),
     ] {
         let got = evaluate(&text);
         assert!(got.is_err(), "{text} gave {got:?}");
