@@ -286,6 +286,7 @@ impl Parser {
 
     /// `if (p->level++ == MAXSTACK) _Pypegen_stack_overflow(p);`
     pub(super) fn add_level(&mut self) {
+        rsympy_num::limit::tick();
         if self.level == self.max_level {
             self.overflowed = true;
             self.error_indicator = true;
@@ -336,6 +337,7 @@ impl Parser {
                 typ = *k;
             }
         }
+        rsympy_num::limit::tick();
         self.toks.push(Tok {
             typ,
             span: t.span,
@@ -1588,11 +1590,13 @@ fn parse(text: &str, start: Start) -> N {
 
 /// Parses on a thread with room for [`MAXSTACK`] nested rule calls.
 fn parse_on_thread(text: &str, start: Start) -> std::thread::Result<Result<ONode, Fail>> {
+    let limits = rsympy_num::limit::here();
     std::thread::scope(|scope| {
         std::thread::Builder::new()
             .name("python-parser".into())
             .stack_size(STACK_SIZE)
             .spawn_scoped(scope, || {
+                limits.hold();
                 let mut p = Parser::new(text, start, MAXSTACK);
                 p.run(start).and_then(|v| to_owned_node(&v, 0))
             })

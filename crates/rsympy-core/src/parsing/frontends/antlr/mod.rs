@@ -193,7 +193,9 @@ impl Language {
     fn run(self, rule: usize, input: &str, raise: bool) -> Outcome {
         self.run_here(rule, input, raise, false).unwrap_or_else(|| {
             let thread = std::thread::Builder::new().stack_size(STACK_SIZE);
+            let limits = rsympy_num::limit::here();
             let run = || {
+                limits.hold();
                 self.run_here(rule, input, raise, true)
                     .expect("room enough")
             };

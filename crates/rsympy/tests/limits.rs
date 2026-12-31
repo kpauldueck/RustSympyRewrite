@@ -109,6 +109,16 @@ fn work_without_end_stops_in_time() {
     let sums = "x + ".repeat(20_000) + "x";
     let got = run_within(LIMIT, move || parse_latex(&sums));
     assert_eq!(got, Err(Error::TimeLimit));
+    // (nests so deeply that it is read on a thread of its own)
+    let nested = r"\int ".repeat(55) + "x" + &" dx".repeat(55);
+    let (got, took) = run(move || {
+        let start = Instant::now();
+        let got = run_within(LIMIT, move || parse_latex(&nested));
+        Ok((got, start.elapsed()))
+    })
+    .unwrap();
+    assert_eq!(got, Err(Error::TimeLimit));
+    assert!(took < LIMIT * 4, "nested integrals took {took:?}");
 }
 
 /// What a student may write down, and what marking it does.
