@@ -96,6 +96,12 @@ impl Steps {
                 if on("lark") {
                     reader = reader.latex_backend(LatexBackend::Lark);
                 }
+                if on("log10") {
+                    reader = reader.log_base(10);
+                }
+                if on("degrees") {
+                    reader = reader.degrees();
+                }
                 if on("e") {
                     reader = reader.name("e", functions::e());
                 }

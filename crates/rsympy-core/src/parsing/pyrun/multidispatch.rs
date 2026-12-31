@@ -303,6 +303,10 @@ fn utils(name: &str, mut args: Args) -> Option<Obj> {
             while let Some(n) = s.pop() {
                 for m in at(&edges, &n).map_or(&[][..], |i| &edges[i].1) {
                     let i = at(&incoming, m).expect("an edge leads there");
+                    // `assert n in incoming_edges[m]`: an edge given twice
+                    if !incoming[i].1.iter().any(|x| eval::py_eq(x, &n)) {
+                        raise(ErrorKind::AssertionError, "");
+                    }
                     incoming[i].1.retain(|x| !eval::py_eq(x, &n));
                     if incoming[i].1.is_empty() {
                         s.push(m.clone());

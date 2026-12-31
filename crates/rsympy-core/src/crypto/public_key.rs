@@ -225,20 +225,20 @@ pub fn rsa(i: &Int, (n, d): (&Int, &Int), factors: &[Int]) -> Int {
     rsa_crt(i, d, n, factors)
 }
 
-/// `_decipher_rsa_crt(i, d, factors)`; `n`: their product.
-pub fn rsa_crt(i: &Int, d: &Int, n: &Int, factors: &[Int]) -> Int {
+/// `_decipher_rsa_crt(i, d, factors)`: `crt(factors, [pow(i, d, p) for p
+/// in factors])[0]`, which also takes factors that are not coprime; `n`:
+/// their product.
+pub fn rsa_crt(i: &Int, d: &Int, _n: &Int, factors: &[Int]) -> Int {
     if factors.iter().any(|p| !p.is_positive()) {
         not_ported("deciphering RSA with a factor that is not positive");
     }
-    let sum = factors
-        .iter()
-        .map(|p| {
-            let e = quo(n, p);
-            let inverse = check(rsympy_ntheory::invert(&e, p));
-            &e * &rem(&(&pow(i, d, p) * &inverse), p)
-        })
-        .sum::<Int>();
-    rem(&sum, n)
+    let moduluses: Vec<Int> = factors.iter().map(|p| pow(i, d, p)).collect();
+    match check(rsympy_ntheory::modular::crt(
+        factors, &moduluses, false, true,
+    )) {
+        Some((r, _)) => r,
+        None => raise(ErrorKind::ValueError, "CRT failed"),
+    }
 }
 
 /// `kid_rsa_public_key(a, b, A, B)`, or `kid_rsa_private_key`.

@@ -905,7 +905,7 @@ pub fn perfect_power_with(
                 return Ok(None);
             };
             let e = e.as_u64().expect("an exponent");
-            let e2 = e & e.wrapping_neg();
+            let e2 = 1 << e.trailing_zeros();
             let (b, e) = (b.pow(e2), e / e2);
             if e <= 1 {
                 return Ok(None);
