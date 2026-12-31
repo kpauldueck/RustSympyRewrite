@@ -45,34 +45,61 @@ macro_rules! functions {
     )*};
 }
 functions! {
+    /// The square root.
     sqrt "sqrt";
+    /// The third root.
     cbrt "cbrt";
+    /// `e` to the power of `x`.
     exp "exp";
     /// The natural logarithm.
     ln "log";
+    /// The absolute value `|x|`.
     abs "Abs";
+    /// -1, 0 or 1; `x/|x|` of a complex number.
     sign "sign";
+    /// The next integer below or at `x`.
     floor "floor";
+    /// The next integer above or at `x`.
     ceiling "ceiling";
+    /// `x!`
     factorial "factorial";
+    /// The sine, of radians.
     sin "sin";
+    /// The cosine, of radians.
     cos "cos";
+    /// The tangent, of radians.
     tan "tan";
+    /// The cotangent, `cos(x)/sin(x)`.
     cot "cot";
+    /// The secant, `1/cos(x)`.
     sec "sec";
+    /// The cosecant, `1/sin(x)`.
     csc "csc";
+    /// The angle whose sine is `x`, from -π/2 to π/2.
     asin "asin";
+    /// The angle whose cosine is `x`, from 0 to π.
     acos "acos";
+    /// The angle whose tangent is `x`, between -π/2 and π/2.
     atan "atan";
+    /// The angle whose cotangent is `x`, from -π/2 to π/2.
     acot "acot";
+    /// The hyperbolic sine.
     sinh "sinh";
+    /// The hyperbolic cosine.
     cosh "cosh";
+    /// The hyperbolic tangent.
     tanh "tanh";
+    /// The inverse of `sinh`.
     asinh "asinh";
+    /// The inverse of `cosh`.
     acosh "acosh";
+    /// The inverse of `tanh`.
     atanh "atanh";
+    /// The real part.
     re "re";
+    /// The imaginary part.
     im "im";
+    /// The complex conjugate.
     conjugate "conjugate";
 }
 
@@ -98,6 +125,7 @@ pub fn binomial(n: impl Into<Expr>, k: impl Into<Expr>) -> Result<Expr> {
     call_expr("binomial", vec![n.into().into(), k.into().into()], vec![])
 }
 
+/// The angle of the point (x, y), from -π to π.
 pub fn atan2(y: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {
     call_expr("atan2", vec![y.into().into(), x.into().into()], vec![])
 }

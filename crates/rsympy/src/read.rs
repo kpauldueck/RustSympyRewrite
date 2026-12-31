@@ -151,6 +151,7 @@ pub struct Parser {
 }
 
 impl Parser {
+    /// Reads as SymPy does until told otherwise.
     pub fn new() -> Parser {
         Parser::default()
     }
@@ -207,6 +208,7 @@ impl Parser {
         self
     }
 
+    /// Which of SymPy's two readers of LaTeX to take.
     pub fn latex_backend(mut self, backend: LatexBackend) -> Parser {
         self.latex = backend;
         self

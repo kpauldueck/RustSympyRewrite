@@ -45,8 +45,10 @@
 //!
 //! In a browser (`wasm32-unknown-unknown`) calculations run in the calling
 //! thread, which should be a web worker's, and time limits need a clock from
-//! the application: [`set_clock`](num::clock). Rust has to build its standard
+//! the application: `rsympy::set_clock`. Rust has to build its standard
 //! library again for errors to unwind there; `docs/PLATFORMS.md` tells how.
+
+#![warn(missing_docs)]
 
 #[cfg(all(panic = "abort", target_family = "wasm", not(doc)))]
 compile_error!(
@@ -60,22 +62,65 @@ compile_error!(
     "rsympy turns SymPy's exceptions into errors by unwinding: remove `panic = \"abort\"` from the profile"
 );
 
+#[doc(hidden)]
 pub use rsympy_core as core;
+#[doc(hidden)]
 pub use rsympy_ntheory as ntheory;
+#[doc(hidden)]
 pub use rsympy_num as num;
+#[doc(hidden)]
 pub use rsympy_solvers as solvers;
 
 pub mod functions;
 pub mod geometry;
+#[doc(hidden)]
 pub mod raw;
 pub mod sets;
 pub mod stats;
 pub mod units;
 
+/// The licence of rsympy and the notices of all programs whose code it follows
+/// or contains: SymPy, mpmath, CPython, NumPy, SciPy, Matplotlib with its fonts
+/// and others. Who gets a program that uses rsympy has to get this text too, in
+/// a file or on a page of the program.
+///
+/// ```
+/// assert!(rsympy::NOTICES.contains("SymPy Development Team"));
+/// ```
+pub const NOTICES: &str = concat!(
+    "rsympy\n======\n\n",
+    include_str!("../../../LICENSE-MIT"),
+    "\n\nSymPy\n=====\n\n",
+    include_str!("../../../licenses/SYMPY"),
+    "\n\nmpmath\n======\n\n",
+    include_str!("../../../licenses/MPMATH"),
+    "\n\nCPython\n=======\n\n",
+    include_str!("../../../licenses/CPYTHON"),
+    "\n\nANTLR\n=====\n\n",
+    include_str!("../../../licenses/ANTLR"),
+    "\n\nLark\n====\n\n",
+    include_str!("../../../licenses/LARK"),
+    "\n\nNumPy\n=====\n\n",
+    include_str!("../../rsympy-numpy/LICENSE-NUMPY"),
+    "\n\nSciPy\n=====\n\n",
+    include_str!("../../rsympy-scipy/LICENSE-SCIPY"),
+    "\n\nMatplotlib\n==========\n\n",
+    include_str!("../../rsympy-matplotlib/LICENSE-MATPLOTLIB"),
+    "\n\n",
+    include_str!("../../../licenses/CRATES"),
+    "\n",
+    include_str!("../../../LICENSE-APACHE"),
+);
+
 /// The examples of the guide run as tests.
 #[cfg(doctest)]
 #[doc = include_str!("../../../docs/MOVING.md")]
 mod moving {}
+
+/// So does that of the first page.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+mod readme {}
 
 mod calc;
 mod error;
@@ -95,9 +140,11 @@ pub use latex::{Inner, Latex};
 pub use matrix::Matrix;
 pub use read::{LatexBackend, Parser, SCHOOL_NAMES, evaluate, parse, parse_latex};
 pub use rsympy_core::{ErrorKind, Expr, Fact};
+#[cfg(all(target_family = "wasm", target_os = "unknown"))]
+pub use rsympy_num::clock::set_clock;
 pub use solve::{
     Solution, dsolve, eq, ge, gt, le, lt, ne, nroots, nsolve, nsolve_system, real_roots, rsolve,
-    solve, solve_system, solveset,
+    solve, solve_system, solve_unsimplified, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
 pub use warm::warm_up;

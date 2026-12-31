@@ -5,8 +5,14 @@
 //! A step is `[name, argument, ...]`. An argument is an earlier result
 //! (`{"at": 2}`), a list, a number, a flag or a text; a text where an
 //! expression is needed is read by `parse`.
+//!
+//! The first argument is the time limit in ms. With a second one, so many
+//! threads work at once, and what they need goes to stderr; `oracle/threads.py`
+//! compares their answers with those of one thread.
 
 use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Barrier, OnceLock};
 use std::time::{Duration, Instant};
 
 use rsympy::{
@@ -359,28 +365,83 @@ fn error(e: Error) -> Json {
     }
 }
 
+/// The answers to one line.
+fn answer(line: &str) -> String {
+    let steps: Vec<Vec<Json>> = serde_json::from_str(line).expect("steps");
+    let (mut got, mut shown) = (Steps(vec![]), vec![]);
+    for step in &steps {
+        let start = Instant::now();
+        let r = got.call(step[0].as_str().expect("a name"), &step[1..]);
+        let took = start.elapsed().as_micros() as f64 / 1000.0;
+        let (r, j) = match r {
+            Ok(r) => match Steps::shown(&r) {
+                Ok(j) => (r, j),
+                Err(e) => (Got::Nothing, error(e)),
+            },
+            Err(e) => (Got::Nothing, error(e)),
+        };
+        got.0.push(r);
+        shown.push(json!([j, took]));
+    }
+    json!(shown).to_string()
+}
+
+/// The memory of this process without its file, in MB.
+fn memory() -> f64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let line = status.lines().find_map(|l| l.strip_prefix("RssAnon:"));
+    let kb = line.and_then(|l| l.split_whitespace().next()?.parse::<f64>().ok());
+    kb.unwrap_or(0.0) / 1024.0
+}
+
+/// All lines by several threads, each taking the next one that is left.
+fn by_threads(threads: usize, limit: Duration) {
+    let lines: Vec<String> = std::io::stdin()
+        .lock()
+        .lines()
+        .map_while(|l| l.ok())
+        .collect();
+    let (next, before) = (AtomicUsize::new(0), memory());
+    let answers: Vec<OnceLock<String>> = lines.iter().map(|_| OnceLock::new()).collect();
+    let (start, everybody) = (Instant::now(), Barrier::new(threads + 1));
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                rsympy::set_time_limit(Some(limit));
+                while let Some(i) = Some(next.fetch_add(1, Relaxed)).filter(|i| *i < lines.len()) {
+                    answers[i].set(answer(&lines[i])).expect("each line once");
+                }
+                everybody.wait();
+                everybody.wait();
+            });
+        }
+        everybody.wait();
+        let held: usize = answers.iter().map(|a| a.get().map_or(0, String::len)).sum();
+        let (took, held) = (start.elapsed(), held as f64 / 1e6);
+        let (with, each) = (memory() - before, 1000.0 / lines.len().max(1) as f64);
+        eprintln!(
+            "{threads} threads: {:.1} s, {:.2} ms for a line; {with:.1} MB more, {held:.1} MB of it answers",
+            took.as_secs_f64(),
+            took.as_secs_f64() * each,
+        );
+        everybody.wait();
+    });
+    eprintln!("after their end: {:.1} MB more", memory() - before);
+    for a in answers {
+        println!("{}", a.into_inner().expect("an answer"));
+    }
+}
+
 fn main() {
-    let limit = std::env::args().nth(1).and_then(|s| s.parse().ok());
-    rsympy::set_time_limit(Some(Duration::from_millis(limit.unwrap_or(2000))));
+    let number = |i: usize| std::env::args().nth(i).and_then(|s| s.parse::<u64>().ok());
+    let limit = Duration::from_millis(number(1).unwrap_or(2000));
+    if let Some(threads) = number(2) {
+        return by_threads(threads as usize, limit);
+    }
+    rsympy::set_time_limit(Some(limit));
     let mut out = std::io::stdout().lock();
     for line in std::io::stdin().lock().lines() {
-        let steps: Vec<Vec<Json>> = serde_json::from_str(&line.expect("a line")).expect("steps");
-        let (mut got, mut shown) = (Steps(vec![]), vec![]);
-        for step in &steps {
-            let start = Instant::now();
-            let r = got.call(step[0].as_str().expect("a name"), &step[1..]);
-            let took = start.elapsed().as_micros() as f64 / 1000.0;
-            let (r, j) = match r {
-                Ok(r) => match Steps::shown(&r) {
-                    Ok(j) => (r, j),
-                    Err(e) => (Got::Nothing, error(e)),
-                },
-                Err(e) => (Got::Nothing, error(e)),
-            };
-            got.0.push(r);
-            shown.push(json!([j, took]));
-        }
-        writeln!(out, "{}", json!(shown)).expect("the output");
+        writeln!(out, "{}", answer(&line.expect("a line"))).expect("the output");
         out.flush().expect("the output");
     }
 }
