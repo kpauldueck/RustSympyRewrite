@@ -364,7 +364,7 @@ impl Parser {
             } else if c.is_ascii_whitespace() || "+-*/^(),!<>=".contains(c) {
                 1
             } else {
-                return refuse(&c.to_string());
+                return refuse(&format!("{c}{}", explain::instead(c)));
             };
             rest = &rest[length..];
         }

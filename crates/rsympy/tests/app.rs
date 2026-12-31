@@ -106,6 +106,9 @@ fn checks_the_course() {
 #[test]
 fn refuses_what_would_be_misread() {
     cases! {
+        "sign of a text program": "not allowed here: ×; write * for a product" => {
+            Ok(Parser::new().only(["x"]).parse("3 × x").unwrap_err().to_string())
+        };
         "Delta refused": "true" => refused(r"\Delta x", &["x"]);
         "dy/dx refused": "true" => refused(r"\frac{dy}{dx}", &["x", "y"]);
         "overline refused": "true" => refused(r"\overline{AB}", &["A", "B"]);

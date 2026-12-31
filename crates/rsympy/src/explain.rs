@@ -149,21 +149,8 @@ fn plain_tokens(text: &str) -> Result<Vec<Token>, Problem> {
             '^' | '%' | '|' | '&' => Kind::Between,
             '~' | '.' | ':' | ';' | '@' | '#' | '\\' => Kind::Python,
             _ => {
-                let instead = match c {
-                    '×' | '·' | '⋅' | '∙' | '•' => "; write * for a product",
-                    '÷' => "; write / for a quotient",
-                    '−' | '–' | '—' => "; write the minus sign of the keyboard, -",
-                    '√' => "; write sqrt(...) for a root",
-                    '²' => "; write ^2",
-                    '³' => "; write ^3",
-                    '≤' => "; write <=",
-                    '≥' => "; write >=",
-                    '∞' => "; write oo",
-                    '°' => "; write *pi/180 for degrees",
-                    _ => "",
-                };
                 return Err((
-                    format!("the character {c} cannot be read{instead}"),
+                    format!("the character {c} cannot be read{}", instead(c)),
                     Some(at),
                 ));
             }
@@ -172,6 +159,23 @@ fn plain_tokens(text: &str) -> Result<Vec<Token>, Problem> {
         tokens.push(Token { kind, text, at });
     }
     Ok(tokens)
+}
+
+/// What to type for a sign that keyboards for texts make.
+pub(crate) fn instead(c: char) -> &'static str {
+    match c {
+        '×' | '·' | '⋅' | '∙' | '•' => "; write * for a product",
+        '÷' => "; write / for a quotient",
+        '−' | '–' | '—' => "; write the minus sign of the keyboard, -",
+        '√' => "; write sqrt(...) for a root",
+        '²' => "; write ^2",
+        '³' => "; write ^3",
+        '≤' => "; write <=",
+        '≥' => "; write >=",
+        '∞' => "; write oo",
+        '°' => "; write *pi/180 for degrees",
+        _ => "",
+    }
 }
 
 /// Where the number that begins at `from` ends.
