@@ -1117,6 +1117,93 @@ class Problems:
         sums = p(f"summation({t}, (n, {p('1', '1', '0', '2')}, oo))", f"summation({t}, (n, 1, {p('10', '20', 'k', 'k - 1')}))", f"Sum({t}, (n, 2, oo)).is_convergent()", f"Sum({t}, (n, 2, oo)).is_absolutely_convergent()", f"limit({t}, n, oo)", f"limit_seq({t}, n)", f"Sum({t}, (n, 1, oo)).evalf()", f"simplify({t}.subs(n, n + 1)/{t})", f"limit(Abs(simplify({t}.subs(n, n + 1)/{t})), n, oo)", f"product({t}, (n, 1, {p('5', 'k')}))")
         return sums if self.chance(.2) else top(g)
 
+    def marking(self):
+        """An answer that a student typed (right, right in another form, or
+        nearly right) and how a program marks it against the expected one."""
+        p, r = self.p, self.r
+        i = lambda lo=2, hi=12: r.randint(lo, hi)
+        a, b, c, d, n = i(), i(), i(), i(), i(2, 5)
+        s, x = p("+", "-"), p("x", "x", "x", "x", "y", "t", "a", "theta")
+        k = p("", "", str(a))
+        ax, sx, cx, tx = f"{k}{x}", f"sin({k}{x})", f"cos({k}{x})", f"tan({k}{x})"
+        q = p(2, 3, 5, 6, 7, 10)
+        deg = p(15, 18, 30, 36, 45, 60, 72, 75, 90, 105, 120, 135, 150, 210, 225, 240, 300, 315, 330, 390)
+        fn = p("sin", "cos", "tan")
+        # ways to write one and the same thing
+        same = p(
+            # fractions and polynomials
+            (f"({a}{x} + {b})/{c}", f"{a}{x}/{c} + {b}/{c}", f"{a}/{c} {x} + {b}/{c}"),
+            (f"{a}/{b} + {c}/{d}", f"{a * d + b * c}/{b * d}", f"({a}*{d} + {b}*{c})/({b}*{d})", f"{(a * d + b * c) / (b * d):.3f}"),
+            (f"({x} + {a})({x} - {b})", f"{x}^2 + {a - b}{x} - {a * b}".replace("+ -", "- "), f"{x}({x} - {b}) + {a}({x} - {b})"),
+            (f"({a}{x} {s} {b})^2", f"{a * a}{x}^2 {s} {2 * a * b}{x} + {b * b}", f"{a * a}({x} {s} {b}/{a})^2"),
+            (f"{a}/({x} + {b}) + {c}/({x} - {d})", f"({a}({x} - {d}) + {c}({x} + {b}))/(({x} + {b})({x} - {d}))"),
+            (f"({x}^2 - {a * a})/({x} - {a})", f"{x} + {a}", f"({x} + {a})({x} - {a})/({x} - {a})"),
+            (f"({x}^3 - {a ** 3})/({x} - {a})", f"{x}^2 + {a}{x} + {a * a}"),
+            (f"1/(1/{x} + 1/{a})", f"{a}{x}/({x} + {a})", f"{x}/(1 + {x}/{a})"),
+            (f"({x} + y)^{n} - ({x} - y)^{n}", f"expand(({x} + y)^{n} - ({x} - y)^{n})"),
+            (f"-{b}/(2*{a}) + sqrt({b * b} + 4*{a}*{c})/(2*{a})", f"(-{b} + sqrt({b * b + 4 * a * c}))/{2 * a}", f"{2 * c}/({b} + sqrt({b * b + 4 * a * c}))"),
+            # roots and powers
+            (f"sqrt({a * a * q})", f"{a}sqrt({q})", f"{a * q}/sqrt({q})", f"({a * a * q})^(1/2)"),
+            (f"{a}/sqrt({q})", f"{a}sqrt({q})/{q}", f"sqrt({a * a}/{q})"),
+            (f"1/(sqrt({q}) {s} {a})", f"(sqrt({q}) {'-' if s == '+' else '+'} {a})/({q} - {a * a})"),
+            (f"sqrt({q + b} + 2sqrt({q * b}))", f"sqrt({q}) + sqrt({b})"),
+            (f"sqrt({x}^2)", f"abs({x})", x), (f"sqrt({a * a}{x}^{2 * n})", f"{a}{x}^{n}", f"{a}abs({x}^{n})"),
+            (f"{x}^({a}/{b}) {x}^({c}/{d})", f"{x}^({a * d + b * c}/{b * d})"), (f"({x}^{a})^(1/{b})", f"{x}^({a}/{b})"),
+            (f"cbrt({q ** 3 * 2}{x}^3)", f"{q}{x}cbrt(2)"), (f"({x}^{n} y^-2)^-3", f"y^6/{x}^{3 * n}", f"{x}^(-{3 * n})y^6"),
+            (f"{a}^({x} + {n})", f"{a ** n} {a}^{x}", f"{a}^{x} {a}^{n}"), (f"{q * q}^{x}", f"{q}^(2{x})", f"({q}^{x})^2"),
+            # logarithms and exponentials
+            (f"ln({a}{x})", f"ln({a}) + ln({x})"), (f"ln({x}^{n})", f"{n}ln({x})"), (f"ln({x} + {a}) - ln({x})", f"ln(1 + {a}/{x})", f"ln(({x} + {a})/{x})"),
+            (f"log({a}, {b})", f"ln({a})/ln({b})"), (f"e^({n}ln({x}))", f"{x}^{n}"), (f"ln({a ** n})", f"{n}ln({a})"), (f"e^({x} + {a})", f"e^{x} e^{a}"),
+            (f"(e^{x} + e^(-{x}))^2 - (e^{x} - e^(-{x}))^2", "4"), (f"cosh({ax})^2 - sinh({ax})^2", "1"), (f"tanh({x})", f"(e^{x} - e^(-{x}))/(e^{x} + e^(-{x}))", f"1 - 2/(e^(2{x}) + 1)"),
+            # trigonometry
+            (f"{sx}^2", f"1 - {cx}^2", f"(1 - cos(2*{ax}))/2", f"{tx}^2 {cx}^2"), (f"sin(2{x})", f"2sin({x})cos({x})", f"2tan({x})/(1 + tan({x})^2)"),
+            (f"cos(2{x})", f"cos({x})^2 - sin({x})^2", f"1 - 2sin({x})^2", f"2cos({x})^2 - 1", f"(1 - tan({x})^2)/(1 + tan({x})^2)"),
+            (f"{tx}", f"{sx}/{cx}", f"1/cot({ax})", f"sec({ax})/csc({ax})"), (f"sec({ax})^2 - 1", f"{tx}^2", f"{sx}^2/{cx}^2"),
+            (f"({a}{sx} + {a}{cx})^2", f"{a * a} + {2 * a * a}{sx}{cx}", f"{a * a}(1 + sin(2*{ax}))"), (f"(1 - {cx})/{sx}", f"{sx}/(1 + {cx})", f"tan({ax}/2)", f"csc({ax}) - cot({ax})"),
+            (f"sin({x} + pi/{n})", f"sin({x})cos(pi/{n}) + cos({x})sin(pi/{n})"), (f"sin({x} + y)", f"sin({x})cos(y) + cos({x})sin(y)"), (f"cos({x} - pi/2)", f"sin({x})", f"-cos({x} + pi/2)"),
+            (f"sin({a}{x})cos({b}{x})", f"(sin({a + b}{x}) + sin({a - b}{x}))/2"), (f"sin(3{x})", f"3sin({x}) - 4sin({x})^3"), (f"{sx}^4 - {cx}^4", f"-cos(2*{ax})", f"1 - 2{cx}^2"),
+            (f"{a}sin({x}) + {b}cos({x})", f"sqrt({a * a + b * b})sin({x} + atan({b}/{a}))"), (f"1/(1 + {sx}) + 1/(1 - {sx})", f"2sec({ax})^2", f"2/{cx}^2"),
+            (f"{fn}({deg}*pi/180)", f"{fn}({deg}deg)", f"{fn}(pi*{deg}/180)", f"{getattr(__import__('math'), fn)(deg * 0.017453292519943295):.4f}"),
+            (f"{fn}({deg}*pi/180)", p("1/2", "sqrt(3)/2", "sqrt(2)/2", "1/sqrt(2)", "-1/2", "1", "sqrt(3)", "1/sqrt(3)", "-sqrt(3)/3", "(sqrt(6) - sqrt(2))/4", "(sqrt(6) + sqrt(2))/4", "2 - sqrt(3)", "(sqrt(5) - 1)/4", "0")),
+            (f"arcsin({p('1/2', 'sqrt(2)/2', '-1', 'sqrt(3)/2')})", p("pi/6", "pi/4", "-pi/2", "30deg", "pi/3")), (f"arctan({x}) + arctan(1/{x})", "pi/2"), (f"cos(arcsin({x}))", f"sqrt(1 - {x}^2)"),
+            # derivatives and integrals that were worked out
+            (f"diff({x}^{n}*exp({a}*{x}), {x})", f"{x}^{n - 1} e^({a}{x})({n} + {a}{x})"), (f"diff(sin({a}*{x})/{x}, {x})", f"({a}{x} cos({a}{x}) - sin({a}{x}))/{x}^2"),
+            (f"diff(({x}**2 + {a})/({x} + {b}), {x})", f"({x}^2 + {2 * b}{x} - {a})/({x} + {b})^2"), (f"diff(sqrt({a}*{x}**2 + {b}), {x})", f"{a}{x}/sqrt({a}{x}^2 + {b})"),
+            (f"diff(log(sin({a}*{x})), {x})", f"{a}cot({a}{x})"), (f"diff({x}**{x}, {x})", f"{x}^{x}(ln({x}) + 1)"), (f"diff(tan({x})**{n}, {x})", f"{n}tan({x})^{n - 1} sec({x})^2"))
+        same = list(same)
+        r.shuffle(same)
+        one, two = same[0], same[-1]
+
+        def nearly(t):
+            """`t` with one slip in it."""
+            places = [m for m in re.finditer(r"\d+|[+-]|sin|cos|sqrt", t)]
+            if not places:
+                return t + " + 1"
+            m = p(*places)
+            w = m[0]
+            new = {"+": "-", "-": "+", "sin": "cos", "cos": "sin", "sqrt": "2"}.get(w) or p(str(int(w) + 1), str(int(w) * 2), str(max(int(w) - 1, 0)))
+            return t[:m.start()] + new + t[m.end():]
+        if self.chance(.35):
+            two = nearly(two)
+        about = p("", "", "", "", "positive=True", "real=True")
+
+        def read(t):
+            names = {"arctan": "atan", "arcsin": "asin", "abs": "Abs", "e": "E", "deg": "pi/180"}
+            known = [f"'{w}': {v}" for w, v in names.items() if re.search(rf"(?<![a-z]){w}(?![a-z])", t)]
+            if about:
+                known.append(f"'{x}': Symbol('{x}', {about})")
+            return f"parse_expr('{t}', {{{', '.join(known)}}}, transformations='all')"
+        one, two = read(one), read(two)
+        z = f"Symbol('{x}'{', ' + about if about else ''})"
+        return p(
+            *[f"simplify({one} - {two})"] * 3, *[f"simplify({one} - {two}) == 0"] * 2, *[f"({one}).equals({two})"] * 4, f"simplify({two})", f"trigsimp({one} - {two})", f"trigsimp({two})",
+            f"radsimp({two})", f"factor({two})", f"factor({one} - {two})", f"expand({one} - {two})", f"expand({two}, trig=True)", f"together({one} - {two})", f"cancel({one} - {two})",
+            f"ratsimp({two})", f"nsimplify({two})", f"powsimp({two})", f"logcombine({two}, force=True)", f"simplify({one}/{two})", f"simplify(Eq({one}, {two}))", f"Eq({one}, {two})", f"({one} - {two}).is_zero",
+            f"abs(N({one} - {two})) < 1e-6" if x not in one else f"({one} - {two}).subs({z}, {p('2', '1/3', '0.7', 'pi/5')}).evalf()", f"solve({one} - {two}, {z})", f"solve({two} - {i()}, {z})",
+            f"solveset({one} - {two}, {z}, S.Reals)", f"collect(expand({two}), {z})", f"FiniteSet({one}, {two})", f"FiniteSet(*solve({z}**2 - {a + b}*{z} + {a * b}, {z})) == FiniteSet({a}, {p(b, b, b + 1)})",
+            f"Interval({min(a, b)}, {max(a, b)}) == ({z} >= {min(a, b)}).as_set().intersect(({z} <= {p(max(a, b), max(a, b) + 1)}).as_set())" if about != "positive=True" else f"simplify({one})",
+            f"Equivalent({p('x >> y', '~(x & y)', 'x & (y | z)')}, {p('~x | y', '~y >> ~x', '~x | ~y', '(x & y) | (x & z)', 'x | (y & z)')}).simplify()", f"reduce_inequalities([{two} {p('<', '>=')} {i()}], {z})" if self.chance(.3) else f"simplify({two} - {one})")
+
     def typed(self):
         """A problem of calculus whose symbols have assumptions."""
         line = getattr(self, self.p("integrals", "integral", "limits", "limit", "series", "sums", "summing", "transforms"))()
@@ -1416,7 +1503,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
@@ -1478,7 +1565,7 @@ def problem(seed, kinds):
     code = getattr(g, kind)()
     # (Python reads `f` and `g` as symbols in the arguments of calls)
     code = re.sub(r"(?<![\w'.])([fg])(?=\()", r"Function('\1')", code)
-    if kind not in ("parse", "student"):
+    if kind not in ("parse", "student", "marking"):
         # a number with a name of its own, so that `1/2` is no float
         for name in "xyank":
             if g.chance(.15):
