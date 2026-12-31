@@ -678,7 +678,9 @@ impl Parser<'_> {
                             let step = v.get(2).copied().unwrap_or(1);
                             return Val::Obj(Obj::PyRange(v[0], v[1], step));
                         }
-                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix")
+                        name @ ("MutableDenseMatrix"
+                        | "MutableSparseMatrix"
+                        | "MutableRepMatrix")
                             if self.peek() == Some(b'(') =>
                         {
                             let args = self.args();

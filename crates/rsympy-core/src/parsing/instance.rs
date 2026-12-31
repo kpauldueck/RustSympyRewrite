@@ -232,6 +232,20 @@ impl Instance {
         Instance::raw(class, base, attributes, false)
     }
 
+    /// `object.__new__(c)` for a class of Python code that derives from
+    /// nothing else. (No expression can hold its number, for
+    /// [`Self::by_id`].)
+    pub(super) fn empty(c: &Rc<pyrun::classes::PyClass>) -> Rc<Instance> {
+        Rc::new(Instance {
+            id: next_id(),
+            class: ObjClass::Python(c.clone()),
+            base: RefCell::new(Obj::None),
+            attributes: RefCell::default(),
+            plain: false,
+            cache: OnceCell::new(),
+        })
+    }
+
     fn raw(
         class: ObjClass,
         base: Obj,
@@ -325,6 +339,46 @@ impl Instance {
         let at = attributes.iter().position(|(k, _)| *k == name)?;
         place.set(at);
         Some(attributes[at].1.clone())
+    }
+
+    /// Shows `f` the attribute, if it is at this place.
+    #[inline]
+    pub(super) fn look(&self, name: &'static str, place: usize, f: &mut dyn FnMut(&Obj)) -> bool {
+        match self.attributes.borrow().get(place) {
+            Some((k, v)) if std::ptr::eq(*k, name) => {
+                f(v);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// [`Self::set`] for a name from [`pyrun::code::id`] and an attribute that
+    /// was at this place the last time.
+    pub(super) fn set_near(&self, name: &'static str, value: Obj, place: &Cell<usize>) {
+        let mut attributes = self.attributes.borrow_mut();
+        let at = place.get();
+        let near = attributes
+            .get(at)
+            .is_some_and(|(k, _)| std::ptr::eq(*k, name));
+        let at = match near {
+            true => Some(at),
+            false => attributes.iter().position(|(k, _)| std::ptr::eq(*k, name)),
+        };
+        let old = match at {
+            Some(at) => {
+                place.set(at);
+                std::mem::replace(&mut attributes[at].1, value)
+            }
+            None => {
+                place.set(attributes.len());
+                attributes.push((name, value));
+                return;
+            }
+        };
+        // (what it was may look at the object when it goes)
+        drop(attributes);
+        drop(old);
     }
 
     /// `self.name` for an attribute the object itself holds; an

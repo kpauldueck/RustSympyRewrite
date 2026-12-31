@@ -51,14 +51,17 @@ pub enum MatClass {
     Sparse,
     /// `ImmutableSparseMatrix`.
     ImmutableSparse,
+    /// `MutableRepMatrix`, the base of the two mutable ones.
+    Rep,
 }
 
 impl MatClass {
-    pub const ALL: [MatClass; 4] = [
+    pub const ALL: [MatClass; 5] = [
         MatClass::Dense,
         MatClass::ImmutableDense,
         MatClass::Sparse,
         MatClass::ImmutableSparse,
+        MatClass::Rep,
     ];
 
     pub fn name(self) -> &'static str {
@@ -67,6 +70,7 @@ impl MatClass {
             MatClass::ImmutableDense => "ImmutableDenseMatrix",
             MatClass::Sparse => "MutableSparseMatrix",
             MatClass::ImmutableSparse => "ImmutableSparseMatrix",
+            MatClass::Rep => "MutableRepMatrix",
         }
     }
 
@@ -79,13 +83,13 @@ impl MatClass {
     }
 
     pub fn is_mutable(self) -> bool {
-        matches!(self, MatClass::Dense | MatClass::Sparse)
+        matches!(self, MatClass::Dense | MatClass::Sparse | MatClass::Rep)
     }
 
     /// `_class_priority`.
-    fn priority(self) -> i32 {
+    pub fn priority(self) -> i32 {
         match self {
-            MatClass::Sparse => 3,
+            MatClass::Sparse | MatClass::Rep => 3,
             MatClass::Dense => 4,
             MatClass::ImmutableDense => 8,
             MatClass::ImmutableSparse => 9,
@@ -120,10 +124,10 @@ impl MatClass {
 
     /// The class of `m.as_mutable()`.
     pub fn mutable(self) -> MatClass {
-        if self.is_sparse() {
-            MatClass::Sparse
-        } else {
-            MatClass::Dense
+        match self {
+            MatClass::Rep => MatClass::Rep,
+            _ if self.is_sparse() => MatClass::Sparse,
+            _ => MatClass::Dense,
         }
     }
 }
@@ -300,14 +304,15 @@ impl Mat {
                 rep: self.rep.clone(),
                 integer_size: self.integer_size,
             },
-            MatClass::Sparse => self.convert(MatClass::ImmutableSparse),
+            // (a `Rep` has none in SymPy: this is for our own trees)
+            MatClass::Sparse | MatClass::Rep => self.convert(self.cls.immutable()),
             _ => self.clone(),
         }
     }
 
     /// `self.as_mutable()`.
     pub fn as_mutable(&self) -> Mat {
-        if self.cls == MatClass::Sparse {
+        if matches!(self.cls, MatClass::Sparse | MatClass::Rep) {
             return self.clone(); // MutableRepMatrix.as_mutable
         }
         self.convert(self.cls.mutable())
