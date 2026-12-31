@@ -75,11 +75,18 @@ fn expand_hint(expr: &Expr, hint: &str, deep: bool, hints: &Hints) -> (Expr, boo
     let mut hit = false;
     let mut expr = expr.clone();
     if deep && !expr.args().is_empty() && !expr.is_Atom() {
-        let mut sargs = Vec::with_capacity(expr.args().len());
-        for arg in expr.args() {
-            let (arg, arghit) = expand_hint(arg, hint, true, hints);
-            hit |= arghit;
-            sargs.push(arg);
+        // (no list of the args as long as they stay as they are)
+        let mut sargs = Vec::new();
+        for (i, old) in expr.args().iter().enumerate() {
+            let (arg, arghit) = expand_hint(old, hint, true, hints);
+            if arghit && !hit {
+                hit = true;
+                sargs.reserve_exact(expr.args().len());
+                sargs.extend_from_slice(&expr.args()[..i]);
+            }
+            if hit {
+                sargs.push(arg);
+            }
         }
         if hit {
             expr = expr.func(sargs);
@@ -268,15 +275,9 @@ impl Expr {
         }
 
         // Make multinomial come before mul
-        let mut names: Vec<String> = hints.0.iter().map(|(k, _)| k.clone()).collect();
-        names.sort_by_key(|h| {
-            if h == "mul" {
-                "mulz".to_string()
-            } else {
-                h.clone()
-            }
-        });
-        for hint in &names {
+        let mut names: Vec<&str> = hints.0.iter().map(|(k, _)| &**k).collect();
+        names.sort_by_key(|h| if *h == "mul" { "mulz" } else { h });
+        for hint in names {
             if hints.is_set(hint) {
                 expr = expand_hint(&expr, hint, deep, &hints).0;
             }

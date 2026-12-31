@@ -165,8 +165,12 @@ impl Iterator for PreorderTraversal<'_> {
             } else {
                 // (LatticeOp's `_argset` is walked as `args`: see the
                 // module docs.)
-                let args = self.keys.order(node.args());
-                self.stack.extend(args.into_iter().rev());
+                match self.keys {
+                    Keys::None => self.stack.extend(node.args().iter().rev().cloned()),
+                    _ => self
+                        .stack
+                        .extend(self.keys.order(node.args()).into_iter().rev()),
+                }
             }
         }
         let node = self.stack.pop()?;
@@ -184,8 +188,12 @@ pub fn postorder_traversal(node: &Expr, keys: Keys<'_>) -> Vec<Expr> {
 }
 
 fn postorder(node: &Expr, keys: &Keys<'_>, out: &mut Vec<Expr>) {
-    for arg in keys.order(node.args()) {
-        postorder(&arg, keys, out);
+    if matches!(keys, Keys::None) {
+        node.args().iter().for_each(|a| postorder(a, keys, out));
+    } else {
+        for arg in keys.order(node.args()) {
+            postorder(&arg, keys, out);
+        }
     }
     out.push(node.clone());
 }
