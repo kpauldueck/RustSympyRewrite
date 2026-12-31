@@ -146,9 +146,9 @@ impl Figure {
                 row[c0] += cell.x0 - t.x0 / page.width;
                 row[c1] += t.x1 / page.width - cell.x1;
             }
-            for c in c0..c1 {
-                down[r0][c] += t.y1 / page.height - cell.y1;
-                down[r1][c] += cell.y0 - t.y0 / page.height;
+            let (above, below) = (t.y1 / page.height - cell.y1, cell.y0 - t.y0 / page.height);
+            for (r, more) in [(r0, above), (r1, below)] {
+                down[r][c0..c1].iter_mut().for_each(|x| *x += more);
             }
         }
         let pad = 1.08 * 10.0 / 72.0;
