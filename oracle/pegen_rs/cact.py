@@ -331,13 +331,18 @@ class Emit:
             kind = KIND_NAMES.get(name, name)
             vals = [a for a in args
                     if a != ("id", "EXTRA") and a != ("->", ("id", "p"), "arena")]
-            return f"self.ast(Kind::{kind}, vec![{', '.join(self.val(a) for a in vals)}])"
+            fields = [self.val(a) for a in vals]
+            if any("self." in a for a in fields):
+                lets = " ".join(f"let _f{i} = {a};" for i, a in enumerate(fields))
+                names = ", ".join(f"_f{i}" for i in range(len(fields)))
+                return f"{{ {lets} self.ast(Kind::{kind}, vec![{names}]) }}"
+            return f"self.ast(Kind::{kind}, vec![{', '.join(fields)}])"
         if f == "CHECK":
-            return f"self.check({self.val(args[1])})"
+            return self_call("check", [self.val(args[1])])
         if f == "CHECK_NULL_ALLOWED":
-            return f"self.check_null_allowed({self.val(args[1])})"
+            return self_call("check_null_allowed", [self.val(args[1])])
         if f == "CHECK_VERSION":
-            return f"self.check_version({args[1][1]}, {self.val(args[3])})"
+            return self_call("check_version", [str(args[1][1]), self.val(args[3])])
         if f == "NEW_TYPE_COMMENT":
             return f"self.new_type_comment({self.val(args[1])})"
         if f in RAISE_SIMPLE:
@@ -351,7 +356,8 @@ class Emit:
             return (f"self.raise_error_known_location(ErrorKind::SyntaxError, "
                     f"{self.msg(args[6])})")
         if f == "RAISE_SYNTAX_ERROR_INVALID_TARGET":
-            return f"self.raise_invalid_target({TARGETS[args[0][1]]}, {self.val(args[1])})"
+            return self_call("raise_invalid_target",
+                             [TARGETS[args[0][1]], self.val(args[1])])
         if f == "asdl_seq_GET":
             return f"{self.val(args[0])}.seq_get({self.intval(args[1])})"
         if f in ("PyPegen_last_item", "PyPegen_first_item"):
@@ -364,8 +370,18 @@ class Emit:
                 rest = rest[1:]
             rest = [a for a in rest
                     if a != ("id", "EXTRA") and a != ("->", ("id", "p"), "arena")]
-            return f"self.{name}({', '.join(self.val(a) for a in rest)})"
+            return self_call(name, [self.val(a) for a in rest])
         raise SyntaxError(f"unknown function {f}")
+
+
+def self_call(method, args):
+    """`self.method(args)`. Arguments that call `self` themselves are
+    bound first: Rust does not nest the two mutable borrows."""
+    if not any("self." in a for a in args):
+        return f"self.{method}({', '.join(args)})"
+    lets = " ".join(f"let _a{i} = {a};" for i, a in enumerate(args))
+    names = ", ".join(f"_a{i}" for i in range(len(args)))
+    return f"{{ {lets} self.{method}({names}) }}"
 
 
 def translate(action, variables):

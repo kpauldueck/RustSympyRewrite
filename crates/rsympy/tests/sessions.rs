@@ -1,0 +1,313 @@
+//! Python code run statement by statement, as `./ci.sh direct` does it: what
+//! the replayed calls of SymPy's tests cannot show.
+
+use std::time::{Duration, Instant};
+
+use rsympy::core::parsing::pyrun::Session;
+use rsympy::run_within;
+
+/// What the statements print; each is one that must not fail.
+fn printed(code: &[&str]) -> String {
+    rsympy::raw::install();
+    let mut session = Session::default();
+    let mut out = String::new();
+    for statement in code {
+        match session.run(statement) {
+            Ok((_, text)) => out.push_str(&text),
+            Err(e) => panic!("{statement}\n{e:?}"),
+        }
+    }
+    out
+}
+
+#[test]
+fn generators_pause_at_each_yield() {
+    let text = printed(&[
+        "def g(seen):\n    for i in range(3):\n        got = yield i\n        seen.append(got)\n    \
+         print('end')",
+        "seen = []",
+        "it = g(seen)",
+        "print(next(it), seen)",
+        "print(it.send('a'), seen)",
+        "print(list(it), seen)",
+    ]);
+    assert_eq!(text, "0 []\n1 ['a']\nend\n[2] ['a', None, None]\n");
+}
+
+#[test]
+fn context_managers_see_what_the_block_did() {
+    let text = printed(&[
+        "import contextlib",
+        "@contextlib.contextmanager\ndef collect():\n    found = []\n    try:\n        \
+         yield found.append\n    except ValueError:\n        found.append('caught')\n    \
+         finally:\n        print(found)",
+        "with collect() as add:\n    add(1)",
+        "with collect() as add:\n    add(2)\n    raise ValueError",
+    ]);
+    assert_eq!(text, "[1]\n[2, 'caught']\n");
+}
+
+#[test]
+fn enum_members_and_decorated_functions_keep_their_names() {
+    let text = printed(&[
+        "from enum import Enum",
+        "from sympy.core.cache import cacheit",
+        "class Color(Enum):\n    RED = 1\n    BLUE = 2",
+        "print(Color.RED, Color.BLUE.value, Color.RED == Color.BLUE, [Color.RED])",
+        "@cacheit\ndef f(x):\n    'What f does.'\n    return x",
+        "print(f.__name__, f.__doc__, f([1]))",
+    ]);
+    assert_eq!(
+        text,
+        "Color.RED 2 False [<Color.RED: 1>]\nf What f does. [1]\n"
+    );
+}
+
+#[test]
+fn the_order_of_a_set_can_be_left_open() {
+    let code = "S = {Symbol('a'), Symbol('b')}\nprint(S.pop() in (Symbol('a'), Symbol('b')))";
+    rsympy::raw::install();
+    let run = || {
+        let mut session = Session::default();
+        session.import_all();
+        session.run(code)
+    };
+    assert!(run().is_err());
+    rsympy::core::ctx::allow_any_set_order();
+    assert_eq!(run().expect("it runs").1, "True\n");
+}
+
+/// Equal roots can show different generators: the order of the solutions must
+/// not depend on which of them was sorted first.
+#[test]
+fn roots_of_a_system_are_listed_as_sympy_does() {
+    let text = printed(&[
+        "from sympy import *",
+        "x, y = symbols('x y')",
+        "s = nonlinsolve([2*x*y**2 + 2*x - 3*x**2 + 4, -3*x*y + 2*x**2 - 3*y - 30], [x, y])",
+        "print([list(t[0].atoms(CRootOf))[0].args[1] for t in s])",
+        "s = nonlinsolve([4*x**2*y + 2*x*y**2 - x**3 + 64, y**2 - y - x + 3], [x, y])",
+        "print([t[1].args[1] for t in s])",
+    ]);
+    assert_eq!(text, "[3, 4, 0, 1, 2]\n[2, 3, 4, 5, 0, 1]\n");
+}
+
+/// `vring` puts its letters into the names of its caller; a text has none.
+#[test]
+fn letters_of_a_ring_do_not_outlive_a_reset() {
+    rsympy::raw::install();
+    rsympy::raw::sympify_str_with("vring('x,y', ZZ, lex)", Default::default());
+    rsympy::core::ctx::reset();
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x))",
+    ]);
+    assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
+}
+
+#[test]
+fn names_made_outside_do_not_reach_a_session() {
+    rsympy::raw::install();
+    // (`vring` binds x where it's called, which is no session)
+    rsympy::raw::sympify_str_with("vring('x', ZZ, lex)", Default::default());
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x).__name__)",
+        "from sympy import var",
+        "y = var('z')",
+        "print(z)",
+    ]);
+    assert_eq!(text, "Symbol\nz\n");
+}
+
+/// Nothing long is cut off without a word.
+#[test]
+fn long_ranges_and_iterators_are_whole() {
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.ntheory.residue_ntheory import sqrt_mod_iter",
+        "print(sum(range(3000000)), len(list(range(600000))), max(range(700000)))",
+        "print(len(range(10**12)), next(iter(range(5, 10**12))))",
+        "print(len(range(7, 0, -2)), len(range(0, 7, 3)), len(range(3, 3)), range(10**12)[-1])",
+        "print(sum(i for i in range(600000)))",
+        "print(len(list(sqrt_mod_iter(0, 10**10))))",
+        "print(len(list(Range(3000).__iter__())), len(list(PowerSet(FiniteSet(*range(11))).__iter__())))",
+        "it = S.Naturals.__iter__()",
+        "print([next(it) for i in range(1100)][-1])",
+    ]);
+    assert_eq!(
+        text,
+        "4499998500000 600000 699999\n1000000000000 5\n4 3 0 999999999999\n179999700000\n100000\n3000 2048\n1100\n"
+    );
+}
+
+/// Python code without any expression of SymPy ends in time too.
+#[test]
+fn endless_code_sees_the_time_limit() {
+    rsympy::raw::install();
+    for code in [
+        "while True: pass",
+        "for i in count(): pass",
+        "list(zip(count(), count()))",
+        "while f(1): x = 1",
+        "[0 for i in range(10**12) if i < 0]",
+        "sum(i for i in range(10**12))",
+        "any(g())",
+        "h(40)",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(Duration::from_millis(200), move || {
+            let mut session = Session::default();
+            // (an error, not the end of the program)
+            session
+                .run("def e(n): return e(n + 1)")
+                .expect("a definition");
+            assert!(session.run("e(0)").is_err());
+            for made in [
+                "from itertools import count",
+                "def f(x):\n    return x",
+                "def g():\n    while True:\n        yield 0",
+                "def h(n):\n    return n if n < 2 else h(n - 1) + h(n - 2)",
+            ] {
+                session.run(made).expect("a definition");
+            }
+            match session.run(code) {
+                Ok(_) => panic!("it has no end"),
+                Err(e) => Err(e.into()),
+            }
+        });
+        // (a fast computer lists as many items as are allowed before that)
+        let listed = code.starts_with("list(")
+            && matches!(&got, Err(rsympy::Error::NotPorted(why)) if why.contains("long generator"));
+        assert!(
+            listed || matches!(got, Err(rsympy::Error::TimeLimit)),
+            "{code}: {got:?}"
+        );
+        // (after 50 ms more the caller would give up on the thread)
+        println!("{code}: {:?}", start.elapsed());
+    }
+}
+
+/// Both are 0, but SymPy concludes from two powers of one number in them that
+/// they are not. A proof that they are must not come before that
+/// (`equals_or_expression` in `simplify/constant.rs`).
+#[test]
+fn sums_of_roots_where_sympy_is_wrong() {
+    let power = "expand((cbrt(3) - sqrt(3)*I)**3)**Rational(1, 3) - cbrt(3) + sqrt(3)*I";
+    let long = "(expand((sqrt(5)*I + 2*cbrt(5))**3)**Rational(1, 3) - sqrt(5)*I - 2*cbrt(5))*(2*cbrt(5) + 3)";
+    let text = printed(&[
+        "from sympy import *",
+        // (`equals` looks at values at random points)
+        "from sympy.core.random import seed",
+        "seed(1)",
+        &format!("print(({power}).equals(0))"),
+        &format!("print(({long}).equals(0))"),
+    ]);
+    assert_eq!(text, "False\nFalse\n");
+}
+
+/// These never end in SymPy either: there are infinitely many poles.
+#[test]
+fn a_walk_through_all_poles_is_stopped() {
+    let limit = Duration::from_millis(500);
+    for code in [
+        "is_convex(cot(x), x, domain=Interval(1, 2))",
+        "is_convex(10*tan(2*x), x, domain=Interval(1, 2))",
+        "[limit(cot(x), x, s) for s in singularities(cot(x), x)]",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(limit, move || {
+            let mut session = Session::default();
+            for made in ["from sympy import *", "x = symbols('x')"] {
+                session.run(made).expect("a definition");
+            }
+            session.run(code).map(|_| ()).map_err(Into::into)
+        });
+        assert_eq!(got, Err(rsympy::Error::TimeLimit), "{code}");
+        assert!(start.elapsed() < 3 * limit, "{code}: {:?}", start.elapsed());
+    }
+}
+
+/// What sessions of a homework program found (`oracle/homework.py`).
+#[test]
+fn own_printers_functions_of_functions_and_infinities() {
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.printing.latex import LatexPrinter",
+        "x = Symbol('x')",
+        "class P(LatexPrinter):\n    def _print_Mul(self, e):\n        return '<' + super()._print_Mul(e) + '>'\n    def _print_NumberSymbol(self, e):\n        return 'N'",
+        "print(P().doprint(2*x + pi*x/3 + sin(3*x)**2))",
+        "for f in (sin, log, Abs):\n    try:\n        print(cos(f))\n    except TypeError:\n        print('TypeError')",
+        "print(nsimplify(Mul(2, Mul(oo, E, evaluate=False), evaluate=False), rational=True))",
+        "print(nsimplify(Eq(x, 1/Mul(2, oo, evaluate=False), evaluate=False), rational=True))",
+        "print(nsolve(Eq(log(x, E, evaluate=False), 2.5), x, 1))",
+    ]);
+    assert_eq!(
+        text,
+        "<\\frac{\\pi x}{3}> + <2 x> + \\sin^{2}{\\left(<3 x> \\right)}\nTypeError\nTypeError\nTypeError\noo\nEq(x, 0)\n12.1824939607035\n"
+    );
+}
+
+#[test]
+fn an_answer_is_whole_or_an_error() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy.abc import *",
+        "from sympy import *",
+        "from sympy.combinatorics import Permutation",
+        "from sympy.functions.combinatorial.numbers import nC, nT",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
+        "print(pi.is_number, gamma(5), I**2)",
+        "A, B, C = symbols('A B C', commutative=False)",
+        "print(factor_nc(x*A**(2**64)*B + y*A**(2**64)*C))",
+        "print(kind(lambda: Permutation(size=2**64)), Permutation(size=3).size)",
+        "print(kind(lambda: (5).to_bytes(-1, 'big')), kind(lambda: (5).to_bytes(3, 'big')))",
+        "print([kind(lambda: Float(t)) for t in ('1e9223372036854775809', '1e-9223372036854775811', '0e99999999999')])",
+        "print(kind(lambda: Float('1e9223372036854775809', '')))",
+        "print(kind(lambda: pretty(Range(-5, 2**63))), pretty(Range(-5, 2**62), use_unicode=False))",
+        "print(kind(lambda: '{:99999999999999999999999}'.format(1)), kind(lambda: [0]*2**64), kind(lambda: 'a' * -2**64))",
+        "print(kind(lambda: int('9'*4301)), int('9'*4300) % 1009, kind(lambda: int('z'*4301, 36)), int('f'*5000, 16) % 1009)",
+        "print(kind(lambda: list(Range(2**64, 10**30))), sorted(set(range(2000000)))[-1])",
+        "print(kind(lambda: nC(Integer(5), 2)), nC(5, Integer(2)), kind(lambda: nT(Integer(10))), nT(10, 3))",
+        "print(Poly(range(1, 4), x))",
+    ]);
+    let lines = [
+        "True 24 -1",
+        "A**18446744073709551616*(x*B + y*C)",
+        "OverflowError 3",
+        "ValueError b'\\x00\\x00\\x05'",
+        "[1.00000000000000e+9223372036854775809, 1.00000000000000e-9223372036854775811, 0.0]",
+        "ValueError",
+        "OverflowError {-5, -4, ..., 4611686018427387903}",
+        "ValueError OverflowError OverflowError",
+        "ValueError 783 ValueError 897",
+        "OverflowError 1999999",
+        "TypeError 10 TypeError 8",
+        "Poly(x**2 + 2*x + 3, x, domain='ZZ')",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+#[test]
+fn what_sympy_never_ends_is_not_cut_short() {
+    rsympy::raw::install();
+    let mut session = Session::default();
+    for statement in [
+        "from sympy import *",
+        "from sympy.physics.quantum.gate import random_circuit",
+        "from sympy.tensor.array.expressions import convert_matrix_to_array",
+        "M = MatrixSymbol('M', 2, 2)",
+    ] {
+        assert!(session.run(statement).is_ok(), "{statement}");
+    }
+    for n in ["2**40", "2**64"] {
+        for call in ["random_circuit(N, 2)", "convert_matrix_to_array(M**(N))"] {
+            let got = session.run(&call.replace('N', n));
+            assert!(got.is_err(), "{call} with {n}: {got:?}");
+        }
+    }
+    // (an empty circuit is the number 1)
+    assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
+}

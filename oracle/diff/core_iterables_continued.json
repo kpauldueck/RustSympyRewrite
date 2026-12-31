@@ -1,0 +1,1238 @@
+{
+ "doc": "continued_fraction_reduce where it needs solve (tests of rsympy-solvers)",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([s, 1, [s, s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 16), Pow(Symbol('s', integer=True, positive=True), Integer(-1)), Add(Integer(-16), Mul(Integer(8), Symbol('s', integer=True, positive=True)), Mul(Integer(8), Pow(Add(Integer(4), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2))), Mul(Integer(16), Pow(Symbol('s', integer=True, positive=True), Integer(2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[x]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Pow(Integer(2), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([0, -1, 0, [-1, 3]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([5, [2, 1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(9), Pow(Integer(3), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([-1])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(-1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), sqrt(2), [sqrt(2), Rational(1, 2)]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 46), Add(Integer(39), Mul(Integer(-8), Pow(Add(Integer(1), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2))), Mul(Integer(29), Pow(Integer(2), Rational(1, 2))), Mul(Integer(-3), Pow(Integer(2), Rational(1, 2)), Pow(Add(Integer(1), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([3, [0]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(4)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), Rational(1, 2), 2])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Rational(3, 2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([sqrt(2), sqrt(2)])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Integer(2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([x, 1, [1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(-1), Pow(Integer(5), Rational(1, 2)), Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2*s, 2, [2*s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-3), Mul(Integer(4), Symbol('s', integer=True, positive=True))), Integer(-1)), Add(Integer(-2), Pow(Add(Integer(1), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2)), Mul(Integer(-5), Symbol('s', integer=True, positive=True)), Mul(Integer(8), Pow(Symbol('s', integer=True, positive=True), Integer(2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 5, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 14), Add(Integer(18), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 2, 5])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Rational(27, 11)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[2*s, 2*s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Add(Symbol('s', integer=True, positive=True), Pow(Add(Integer(1), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, [5]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(-1), Pow(Integer(29), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, Rational(1, 2), [sqrt(2), 2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(4), Mul(Pow(Integer(2), Rational(1, 2)), Add(Integer(1), Pow(Add(Integer(1), Pow(Integer(2), Rational(1, 2))), Rational(1, 2))))), Integer(-1)), Add(Integer(8), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)), Add(Integer(1), Pow(Add(Integer(1), Pow(Integer(2), Rational(1, 2))), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[Rational(1, 2)]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 4), Add(Integer(1), Pow(Integer(17), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, -1, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(-1, 2), Pow(Integer(2), Rational(1, 2)), Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Symbol('s', integer=True, positive=True), Pow(Add(Integer(4), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), Rational(1, 2), [Rational(1, 2), sqrt(2)]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 398), Add(Integer(275), Mul(Integer(-36), Pow(Integer(2), Rational(1, 2))), Mul(Integer(80), Pow(Add(Integer(1), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2))), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)), Pow(Add(Integer(1), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), sqrt(2), Rational(1, 2)])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)))), Integer(-1)), Add(Integer(1), Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([x, x, s, [1, 1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(2), Mul(Integer(-2), Symbol('x')), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('s', integer=True, positive=True), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Mul(Integer(4), Symbol('x'), Symbol('s', integer=True, positive=True))), Integer(-1)), Add(Integer(-1), Pow(Integer(5), Rational(1, 2)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Symbol('s', integer=True, positive=True)), Mul(Integer(-2), Symbol('x'), Symbol('s', integer=True, positive=True)), Mul(Integer(-2), Symbol('s', integer=True, positive=True), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Symbol('x'), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(3)), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Mul(Integer(4), Symbol('s', integer=True, positive=True), Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2*s, s, s, [1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(2), Mul(Integer(-2), Symbol('s', integer=True, positive=True)), Mul(Integer(-2), Pow(Symbol('s', integer=True, positive=True), Integer(3))), Mul(Integer(2), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Mul(Integer(2), Pow(Symbol('s', integer=True, positive=True), Integer(4)))), Integer(-1)), Add(Integer(-1), Pow(Integer(5), Rational(1, 2)), Mul(Integer(-6), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Mul(Integer(-4), Pow(Symbol('s', integer=True, positive=True), Integer(4))), Mul(Integer(4), Symbol('s', integer=True, positive=True)), Mul(Integer(4), Pow(Symbol('s', integer=True, positive=True), Integer(5))), Mul(Integer(6), Pow(Symbol('s', integer=True, positive=True), Integer(3)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([-1, [3, 0]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, -1, 0, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Add(Integer(1), Mul(Integer(2), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([-1, 3, 3, [2, 3]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 7), Add(Integer(-1), Mul(Integer(-1), Pow(Integer(15), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 2])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Rational(5, 2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([5, 1, 5, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 23), Add(Integer(133), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(Integer(2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([x, 1, [s, s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 16), Pow(Symbol('s', integer=True, positive=True), Integer(-1)), Add(Integer(-16), Mul(Integer(8), Symbol('s', integer=True, positive=True)), Mul(Integer(8), Pow(Add(Integer(4), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2))), Mul(Integer(16), Symbol('x'), Symbol('s', integer=True, positive=True))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 5, [5, 2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 73), Add(Integer(166), Mul(Integer(-1), Pow(Integer(35), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 1, [2*s, s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Mul(Integer(2), Symbol('s', integer=True, positive=True))), Integer(-1)), Add(Integer(-3), Pow(Add(Integer(2), Pow(Symbol('s', integer=True, positive=True), Integer(2))), Rational(1, 2)), Mul(Integer(3), Symbol('s', integer=True, positive=True))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 1, [1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(1), Pow(Integer(5), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 1, [1, s]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-2), Mul(Integer(4), Symbol('s', integer=True, positive=True))), Integer(-1)), Add(Integer(-4), Mul(Integer(5), Symbol('s', integer=True, positive=True)), Mul(Pow(Symbol('s', integer=True, positive=True), Rational(1, 2)), Pow(Add(Integer(4), Symbol('s', integer=True, positive=True)), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2*s, 2, [1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(3), Mul(Integer(-1), Pow(Integer(5), Rational(1, 2))), Mul(Integer(4), Symbol('s', integer=True, positive=True))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([s])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Symbol('s', integer=True, positive=True)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([3, 2, [0, 3]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 2, 0])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([-1, -1, -1, [0, 3]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(-2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([0])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 2])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Rational(3, 2)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([[1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(1), Pow(Integer(5), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([sqrt(2), sqrt(2), Rational(1, 2), [Rational(1, 2), Rational(1, 2)]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 4), Add(Integer(6), Mul(Integer(-1), Pow(Integer(34), Rational(1, 2))), Mul(Integer(-2), Pow(Integer(17), Rational(1, 2))), Mul(Integer(11), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), sqrt(2), sqrt(2), [Rational(1, 2)]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 356), Add(Integer(156), Mul(Integer(3), Pow(Integer(34), Rational(1, 2))), Mul(Integer(14), Pow(Integer(17), Rational(1, 2))), Mul(Integer(97), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([x, 1, [s, 1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Mul(Integer(-1), Symbol('s', integer=True, positive=True)), Mul(Integer(2), Symbol('x')), Mul(Pow(Symbol('s', integer=True, positive=True), Rational(1, 2)), Pow(Add(Integer(4), Symbol('s', integer=True, positive=True)), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, x, [1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(2), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(3), Pow(Integer(5), Rational(1, 2)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, x])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([s, 1, x])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Add(Symbol('s', integer=True, positive=True), Mul(Symbol('x'), Add(Integer(1), Symbol('s', integer=True, positive=True)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([1, 2, 5, [5, 1]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 982), Add(Integer(1423), Mul(Integer(3), Pow(Integer(5), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 2, Rational(1, 2), [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 8), Add(Integer(20), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([2, 2*s, 1, [1, 2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Mul(Integer(12), Pow(Symbol('s', integer=True, positive=True), Integer(2)))), Integer(-1)), Add(Integer(-2), Mul(Integer(-1), Pow(Integer(3), Rational(1, 2))), Mul(Integer(6), Symbol('s', integer=True, positive=True)), Mul(Integer(24), Pow(Symbol('s', integer=True, positive=True), Integer(2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([Rational(1, 2), 2, 2, [2]])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(-1), Mul(Integer(2), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "continued_fraction_reduce([0, 0, 3])"
+    }
+   ],
+   "params": {
+    "use": {
+     "continued_fraction_reduce": "sympy.ntheory.continued_fraction.continued_fraction_reduce"
+    },
+    "let": [
+     [
+      "s",
+      "Symbol('s', integer=True, positive=True)"
+     ]
+    ]
+   },
+   "out": {
+    "expr": "Integer(3)"
+   }
+  }
+ ]
+}

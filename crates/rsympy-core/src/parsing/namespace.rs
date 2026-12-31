@@ -99,6 +99,11 @@ fn find(table: &'static [NsEntry], name: &str) -> Option<&'static NsEntry> {
 }
 
 /// An entry of the default `global_dict`.
+pub(crate) fn default_globals() -> &'static [NsEntry] {
+    DEFAULT_GLOBALS
+}
+
+/// The entry for a name of `from sympy import *`.
 pub fn default_global(name: &str) -> Option<&'static NsEntry> {
     find(DEFAULT_GLOBALS, name)
 }
@@ -106,6 +111,11 @@ pub fn default_global(name: &str) -> Option<&'static NsEntry> {
 /// An entry of the `builtins` module.
 pub fn builtin(name: &str) -> Option<&'static NsEntry> {
     find(BUILTINS, name)
+}
+
+/// `vars(builtins)`.
+pub(crate) fn builtins() -> &'static [NsEntry] {
+    BUILTINS
 }
 
 /// The default namespace's object called `name`, as an [`Obj`].

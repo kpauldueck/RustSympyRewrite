@@ -1,0 +1,4398 @@
+{
+ "doc": "combsimp, hypersimp and hypersimilar of sympy.simplify",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Symbol('x')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Integer(3)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Symbol('n', integer=True))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "factorial(Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(factorial(Add(Integer(-3), Symbol('n', integer=True))), Integer(-1)), factorial(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)), Add(Integer(-2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(binomial(Symbol('n', integer=True), Symbol('k', integer=True)), Integer(-1)), binomial(Add(Integer(1), Symbol('n', integer=True)), Add(Integer(1), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(factorial(Symbol('k', integer=True)), binomial(Symbol('n', integer=True), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), factorial(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(gamma(Add(Integer(-2), Symbol('n', integer=True))), Integer(-1)), gamma(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Symbol('n', integer=True)), Add(Integer(-2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(gamma(Add(Integer(-3), Symbol('x'))), Integer(-1)), gamma(Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Symbol('x')), Add(Integer(-3), Symbol('x')), Add(Integer(-2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(gamma(Symbol('p', positive=True)), Integer(-1)), gamma(Add(Integer(1), Symbol('p', positive=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Symbol('p', positive=True)"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), factorial(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), factorial(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Add(Integer(1), Symbol('n', integer=True)), factorial(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "factorial(Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')), factorial(Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Pow(factorial(Symbol('n', integer=True)), Integer(2)), Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "factorial(Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Integer(6)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(6)"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)), Add(Integer(-2), Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)), Add(Integer(-2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(binomial(Symbol('k', integer=True), Symbol('m')), binomial(Symbol('n', integer=True), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('k', integer=True), Mul(Integer(-1), Symbol('m')))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Pow(factorial(Symbol('n', integer=True)), Rational(1, 2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), Pow(factorial(Symbol('n', integer=True)), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "exp(Mul(Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(-1)), factorial(Symbol('n', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "exp(Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('n', integer=True), Symbol('a')), Pow(factorial(Symbol('n', integer=True)), Symbol('a')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Symbol('a')), Pow(factorial(Symbol('n', integer=True)), Symbol('a')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Mul(Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Add(Integer(1), Symbol('n', integer=True)))), Mul(Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-1)), factorial(Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Symbol('k', integer=True), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Piecewise(ExprCondPair(Mul(Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(-1)), factorial(Symbol('n', integer=True))), StrictGreaterThan(Symbol('n', integer=True), Integer(1))), ExprCondPair(Integer(1), true))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Symbol('n', integer=True), StrictGreaterThan(Symbol('n', integer=True), Integer(1))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "sin(Mul(Symbol('k', integer=True), Pow(Symbol('n', integer=True), Integer(-1)), binomial(Symbol('n', integer=True), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "sin(binomial(Add(Integer(-1), Symbol('n', integer=True)), Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(gamma(Add(Rational(-1, 2), Symbol('n', integer=True))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('n', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(-1, 2), Symbol('n', integer=True))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-2), Symbol('x')))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(pi, Pow(sin(Mul(Integer(2), pi, Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Integer(6), Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Mul(Integer(3), Symbol('n', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(6), Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Mul(Integer(3), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('k', integer=True))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)), Pow(binomial(Add(Integer(-2), Symbol('n', integer=True)), Integer(3)), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(17), Mul(Rational(-104, 3), Symbol('n', integer=True)), Mul(Rational(-43, 3), Pow(Symbol('n', integer=True), Integer(3))), Mul(Rational(-1, 2), Pow(Symbol('n', integer=True), Integer(5))), Mul(Rational(1, 36), Pow(Symbol('n', integer=True), Integer(6))), Mul(Rational(133, 36), Pow(Symbol('n', integer=True), Integer(4))), Mul(Rational(286, 9), Pow(Symbol('n', integer=True), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(RisingFactorial(Symbol('a'), Symbol('x')), Integer(2)), binomial(Mul(Integer(2), Symbol('x')), Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), Pow(gamma(Symbol('a')), Integer(-2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('a'), Symbol('x'))), Integer(2)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Mul(Integer(2), Symbol('x'))), Pow(Integer(5), Add(Integer(-2), Mul(Integer(-2), Symbol('x')))), RisingFactorial(Symbol('a'), Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(-1), Mul(Integer(2), Symbol('x'))), Pow(Integer(5), Add(Integer(-2), Mul(Integer(-2), Symbol('x')))), Pow(gamma(Symbol('a')), Integer(-1)), gamma(Add(Symbol('a'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(2), Add(Integer(1), Symbol('x'))), Pow(binomial(Symbol('x'), Symbol('k', integer=True)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Add(Integer(1), Symbol('x'))), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('k', integer=True))), gamma(Add(Integer(1), Symbol('x'), Mul(Integer(-1), Symbol('k', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('a'), Symbol('k', integer=True)), Pow(RisingFactorial(Symbol('a'), Symbol('k', integer=True)), Integer(2)), binomial(Symbol('k', integer=True), Add(Integer(3), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('k', integer=True), Integer(-1)), Pow(catalan(Symbol('k', integer=True)), Integer(-1)), binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Mul(Integer(-1), Symbol('k', integer=True))), Pow(pi, Rational(1, 2)), Pow(Symbol('k', integer=True), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('k', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), Add(Integer(1), Symbol('k', integer=True)), gamma(Add(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Mul(Symbol('x'), Pow(Integer(4), Mul(Integer(2), Symbol('x'))), Add(Integer(-1), Symbol('x')), factorial(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), catalan(Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Symbol('x')), Pow(pi, Rational(-1, 2)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Add(Mul(Pow(Integer(4), Symbol('x')), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Integer(-1), Symbol('x'), Pow(Integer(4), Symbol('x')), Pow(pi, Rational(1, 2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Integer(-2), Pow(Integer(4), Symbol('x')), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Integer(2), Pow(Integer(4), Symbol('x')), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(4)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), gamma(Add(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(FallingFactorial(Symbol('a'), Symbol('n', integer=True)), Integer(-1))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(-1)), gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Integer(-1), Symbol('n', integer=True)), Mul(binomial(Symbol('n', integer=True), Add(Integer(3), Symbol('k', integer=True))), binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('n', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-1)), Pow(factorial(Add(Integer(3), Symbol('k', integer=True))), Integer(-1)), Pow(factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), Add(Mul(Integer(-2), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Pow(Symbol('n', integer=True), Integer(4)), factorial(Symbol('n', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True)))), Mul(Integer(-1), Pow(Symbol('k', integer=True), Integer(2)), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(-1), Pow(Symbol('n', integer=True), Integer(2)), factorial(Symbol('n', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True)))), Mul(Integer(-3), Symbol('k', integer=True), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(-3), Pow(Symbol('n', integer=True), Integer(3)), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(-2), Pow(Symbol('n', integer=True), Integer(3)), factorial(Symbol('n', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True)))), Mul(Integer(2), Symbol('n', integer=True), factorial(Symbol('n', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True)))), Mul(Integer(3), Pow(Symbol('n', integer=True), Integer(2)), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(4), Symbol('n', integer=True), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('k', integer=True), Integer(2)), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(3), Symbol('k', integer=True), Pow(Symbol('n', integer=True), Integer(2)), factorial(Symbol('k', integer=True)), factorial(Symbol('n', integer=True))), Mul(Integer(6), Pow(Integer(-1), Symbol('n', integer=True)), factorial(Symbol('k', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Pow(Integer(-1), Symbol('n', integer=True)), Pow(Symbol('k', integer=True), Integer(3)), factorial(Symbol('k', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Integer(6), Pow(Integer(-1), Symbol('n', integer=True)), Pow(Symbol('k', integer=True), Integer(2)), factorial(Symbol('k', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Integer(11), Symbol('k', integer=True), Pow(Integer(-1), Symbol('n', integer=True)), factorial(Symbol('k', integer=True)), factorial(Add(Integer(-1), Symbol('k', integer=True))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(FallingFactorial(Symbol('a'), Symbol('k', integer=True)), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('k', integer=True))), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('k', integer=True))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('a'), Symbol('k', integer=True)), Add(Integer(4), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Symbol('k', integer=True)), Add(Integer(4), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('k', integer=True), Add(Integer(-1), Symbol('k', integer=True)), binomial(Symbol('k', integer=True), Add(Integer(3), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(-2), Symbol('n', integer=True))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(-2), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1)), Pow(Add(Integer(5), Symbol('n', integer=True)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1)), Pow(Add(Integer(5), Symbol('n', integer=True)), Integer(-1)), Add(Integer(6), Symbol('n', integer=True), Pow(Symbol('n', integer=True), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Mul(Integer(3), Symbol('x'))), binomial(Symbol('x'), Add(Integer(1), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(-1), Mul(Integer(3), Symbol('x'))), Pow(gamma(Add(Integer(2), Symbol('k', integer=True))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('n', integer=True)), Pow(binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True)), Integer(2)), catalan(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Integer(-4), Symbol('n', integer=True)), Pow(Integer(2), Add(Integer(2), Mul(Integer(4), Symbol('n', integer=True)))), Pow(pi, Rational(-3, 2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-2)), Pow(gamma(Add(Rational(1, 2), Symbol('n', integer=True))), Integer(3)), Pow(gamma(Add(Integer(2), Symbol('n', integer=True))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(3), Mul(Integer(2), Symbol('k', integer=True))), Pow(binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(3), Mul(Integer(2), Symbol('k', integer=True))), Pow(binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Add(Rational(1, 2), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Rational(1, 2), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(factorial(Add(Integer(-2), Symbol('x'))), Integer(2)), Pow(binomial(Symbol('x'), Integer(3)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(6), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), gamma(Add(Integer(-1), Symbol('x'))), gamma(Add(Integer(-2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('x'), Integer(-1))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Pow(Add(Integer(2), Symbol('x')), Integer(2)), factorial(Add(Integer(3), Symbol('x'))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Pow(Add(Integer(2), Symbol('x')), Integer(2)), gamma(Add(Integer(4), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Integer(-1), Symbol('k', integer=True)), Mul(Pow(Integer(-1), Symbol('k', integer=True)), Pow(Add(Integer(7), Symbol('k', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(-2), Symbol('k', integer=True))), Integer(-1))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(-1), Symbol('k', integer=True)), Pow(Add(Integer(7), Symbol('k', integer=True)), Integer(-1)), Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-1)), Add(Integer(2), Pow(Symbol('k', integer=True), Integer(2)), Mul(Integer(-3), Symbol('k', integer=True)), Mul(Integer(7), factorial(Add(Integer(-1), Symbol('k', integer=True)))), Mul(Symbol('k', integer=True), factorial(Add(Integer(-1), Symbol('k', integer=True))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(2), Symbol('x')), Integer(2))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Add(Integer(2), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Symbol('k', integer=True), Integer(2)), Pow(binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('k', integer=True))), Pow(factorial(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-2)), Pow(factorial(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(3), Symbol('k', integer=True), Pow(Symbol('k', integer=True), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(3), Symbol('k', integer=True), Pow(Symbol('k', integer=True), Integer(2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-1))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(-1))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Integer(-1), Symbol('n', integer=True)), Mul(Pow(Symbol('n', integer=True), Integer(2)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(2))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(Integer(-1), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(2)), Pow(Symbol('n', integer=True), Integer(4)), Mul(Integer(-2), Pow(Symbol('n', integer=True), Integer(3))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Symbol('a'), Symbol('n', integer=True)), Mul(Pow(Integer(3), Mul(Integer(2), Symbol('n', integer=True))), Pow(Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True)))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True))), Add(Pow(Integer(3), Mul(Integer(2), Symbol('n', integer=True))), Pow(Symbol('a'), Mul(Integer(2), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(4), Symbol('k', integer=True)), Integer(-2))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Add(Integer(4), Symbol('k', integer=True)), Integer(-2))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Mul(binomial(Add(Integer(3), Symbol('n', integer=True)), Integer(2)), catalan(Symbol('n', integer=True))), gamma(Add(Integer(-2), Symbol('n', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(-1, 2)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(-2), Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('n', integer=True))), Integer(-1)), Add(Mul(Integer(12), Pow(Integer(4), Symbol('n', integer=True)), gamma(Add(Rational(1, 2), Symbol('n', integer=True)))), Mul(Pow(Integer(4), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(4)), gamma(Add(Rational(1, 2), Symbol('n', integer=True)))), Mul(Integer(-8), Symbol('n', integer=True), Pow(Integer(4), Symbol('n', integer=True)), gamma(Add(Rational(1, 2), Symbol('n', integer=True)))), Mul(Integer(-7), Pow(Integer(4), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(2)), gamma(Add(Rational(1, 2), Symbol('n', integer=True)))), Mul(Integer(2), Pow(Integer(4), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(3)), gamma(Add(Rational(1, 2), Symbol('n', integer=True)))), Mul(Integer(2), Pow(pi, Rational(1, 2)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(2), Symbol('n', integer=True), Pow(pi, Rational(1, 2)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Symbol('n', integer=True))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(4), Symbol('x')), Integer(-1)), binomial(Mul(Integer(2), Symbol('x')), Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), Pow(Add(Integer(4), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Symbol('a'), Symbol('k', integer=True)), Mul(Pow(binomial(Mul(Integer(2), Symbol('k', integer=True)), Symbol('k', integer=True)), Integer(-1)), Pow(binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)), Integer(-1))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(factorial(Mul(Integer(2), Symbol('k', integer=True))), Integer(-1)), Pow(factorial(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Pow(factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True)))), Integer(-1)), Add(Mul(Integer(-1), Pow(factorial(Symbol('k', integer=True)), Integer(3)), factorial(Mul(Integer(2), Symbol('k', integer=True))), factorial(Add(Integer(-1), Symbol('n', integer=True))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Integer(2), Pow(factorial(Symbol('k', integer=True)), Integer(3)), factorial(Symbol('n', integer=True)), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True)))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Integer(2), Pow(factorial(Symbol('k', integer=True)), Integer(3)), factorial(Add(Integer(-1), Symbol('n', integer=True))), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True)))), factorial(Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))), Mul(Integer(2), Pow(Symbol('a'), Symbol('k', integer=True)), factorial(Symbol('n', integer=True)), factorial(Mul(Integer(2), Symbol('k', integer=True))), factorial(Add(Integer(-1), Symbol('n', integer=True))), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True))))), Mul(Integer(2), Symbol('n', integer=True), Pow(Symbol('a'), Symbol('k', integer=True)), factorial(Symbol('n', integer=True)), factorial(Mul(Integer(2), Symbol('k', integer=True))), factorial(Add(Integer(-1), Symbol('n', integer=True))), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True)))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(-1), Symbol('x')), Integer(2)), Pow(FallingFactorial(Symbol('a'), Symbol('x')), Integer(2))), FallingFactorial(Symbol('a'), Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('x')))), Integer(-2)), Add(Mul(Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('a')))), Mul(Pow(Symbol('x'), Integer(4)), gamma(Add(Integer(1), Symbol('a')))), Mul(Integer(-2), Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Symbol('a')))), gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('x'))))), gamma(Add(Integer(1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(factorial(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('n', integer=True))), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(2), Mul(Integer(2), Symbol('n', integer=True)))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Rational(1, 5), Add(Integer(1), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Rational(1, 5), Add(Integer(1), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(4), Symbol('n', integer=True)), Pow(Symbol('a'), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Symbol('n', integer=True)), Pow(Symbol('a'), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(-1), Symbol('x')), Integer(2)), Add(Integer(1), Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(-1), Symbol('x')), Integer(2)), Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(4), Mul(Integer(-1), Symbol('n', integer=True))), Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Mul(Integer(-1), Symbol('n', integer=True))), Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Pow(binomial(Symbol('n', integer=True), Integer(2)), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(-2), Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "factorial(Add(Integer(-2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Integer(-1), Symbol('x')), Mul(factorial(Add(Integer(3), Symbol('x'))), binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('x'))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(2), Symbol('n', integer=True), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Add(Mul(Integer(6), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Pow(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('x'))))), Mul(Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(6), Symbol('n', integer=True), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(6), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(11), Symbol('x'), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Symbol('n', integer=True), Pow(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('x'))))), Mul(Symbol('n', integer=True), Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(-1), Symbol('x'), Pow(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('x'))))), Mul(Integer(6), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(11), Symbol('x'), Symbol('n', integer=True), gamma(Add(Integer(1), Symbol('n', integer=True))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('x')), Pow(factorial(Add(Integer(1), Symbol('x'))), Integer(-1)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(-1), Symbol('x')), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(3), Symbol('k', integer=True), Mul(Pow(Integer(3), Add(Integer(-1), Mul(Integer(-1), Symbol('k', integer=True)))), factorial(Add(Integer(-2), Mul(Integer(2), Symbol('k', integer=True))))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 6), Pow(Integer(3), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Symbol('k', integer=True), Integer(-1)), Pow(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True))), Integer(-1)), Add(Mul(Integer(-18), Symbol('k', integer=True), Pow(Integer(3), Symbol('k', integer=True))), Mul(Integer(12), Pow(Integer(3), Symbol('k', integer=True)), Pow(Symbol('k', integer=True), Integer(3))), Mul(Integer(30), Pow(Integer(3), Symbol('k', integer=True)), Pow(Symbol('k', integer=True), Integer(2))), factorial(Mul(Integer(2), Symbol('k', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(FallingFactorial(Symbol('a'), Symbol('k', integer=True)), Integer(2)), RisingFactorial(Symbol('a'), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Symbol('a'), Symbol('k', integer=True)), Integer(-1)), Pow(gamma(Symbol('a')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-2)), Add(Mul(Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(2)), gamma(Add(Integer(1), Symbol('a'), Symbol('k', integer=True)))), Mul(Symbol('a'), Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(2)), gamma(Symbol('a'))), Mul(Symbol('k', integer=True), Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(2)), gamma(Symbol('a')))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(catalan(Symbol('n', integer=True)), Integer(2))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Mul(Integer(2), Symbol('n', integer=True))), Pow(pi, Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('n', integer=True))), Integer(2)), Pow(gamma(Add(Integer(2), Symbol('n', integer=True))), Integer(-2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(binomial(Symbol('n', integer=True), Add(Integer(-2), Symbol('k', integer=True))), Integer(2)), factorial(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(binomial(Symbol('n', integer=True), Add(Integer(-2), Symbol('k', integer=True))), Integer(2)), factorial(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(FallingFactorial(Symbol('a'), Symbol('x')), Integer(-1)), gamma(Add(Integer(3), Symbol('x'))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(-1)), gamma(Add(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Add(Integer(7), Symbol('k', integer=True)), Integer(-1)), Mul(Pow(FallingFactorial(Symbol('a'), Symbol('k', integer=True)), Integer(2)), Pow(factorial(Add(Integer(-1), Symbol('k', integer=True))), Integer(2))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('k', integer=True), Integer(-2)), Pow(Add(Integer(7), Symbol('k', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-2)), Add(Mul(Pow(Symbol('k', integer=True), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(2))), Mul(Integer(7), Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('k', integer=True))), Integer(2))), Mul(Symbol('k', integer=True), Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('k', integer=True))), Integer(2)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(FallingFactorial(Symbol('a'), Symbol('n', integer=True)), Integer(-1))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('a'))), Integer(-1)), gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Integer(4), Symbol('x')), catalan(Symbol('x')))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(4), Symbol('x')), Pow(pi, Rational(-1, 2)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Add(Mul(Pow(pi, Rational(1, 2)), gamma(Add(Integer(1), Symbol('x')))), Mul(Symbol('x'), Pow(pi, Rational(1, 2)), gamma(Add(Integer(1), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(RisingFactorial(Symbol('a'), Symbol('k', integer=True)), FallingFactorial(Symbol('a'), Symbol('k', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Pow(gamma(Add(Integer(1), Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True)))), Integer(-1)), gamma(Add(Symbol('a'), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Pow(Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True))), gamma(Add(Integer(1), Symbol('k', integer=True))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True))), Add(Integer(1), Mul(Pow(Symbol('a'), Symbol('k', integer=True)), factorial(Symbol('k', integer=True)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(2)), Pow(RisingFactorial(Symbol('a'), Symbol('n', integer=True)), Integer(-1))), gamma(Symbol('n', integer=True)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('a'), Symbol('n', integer=True))), Integer(-1)), Add(Mul(Pow(Symbol('n', integer=True), Integer(2)), gamma(Add(Integer(1), Symbol('a')))), Mul(Pow(Symbol('n', integer=True), Integer(4)), gamma(Add(Integer(1), Symbol('a')))), Mul(Integer(2), Pow(Symbol('n', integer=True), Integer(3)), gamma(Add(Integer(1), Symbol('a')))), Mul(Symbol('a'), Symbol('n', integer=True), gamma(Add(Integer(1), Symbol('a')))), Mul(Symbol('a'), Pow(Symbol('n', integer=True), Integer(3)), gamma(Add(Integer(1), Symbol('a')))), Mul(Symbol('a'), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Symbol('a'), Symbol('n', integer=True)))), Mul(Integer(2), Symbol('a'), Pow(Symbol('n', integer=True), Integer(2)), gamma(Add(Integer(1), Symbol('a'))))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2)))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.combsimp.combsimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(-2), Symbol('k', integer=True), Mul(Pow(factorial(Add(Integer(-2), Mul(Integer(2), Symbol('k', integer=True)))), Integer(-1)), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('k', integer=True))))))"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(-3), Mul(Integer(3), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Symbol('n', integer=True)"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Integer(1)"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Integer(0)"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "sin(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('n', integer=True), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(2), Pow(Symbol('n', integer=True), Integer(2)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "exp(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "E"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('x'), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('i'), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('i'), Pow(Add(Integer(1), Symbol('i')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('n', integer=True), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('n', integer=True), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(3), Mul(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "catalan(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Integer(2), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Mul(Rational(1, 2), Symbol('x')))"
+      },
+      {
+       "expr": "Symbol('x')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "log(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('n', integer=True), Rational(1, 2))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "oo"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Piecewise(ExprCondPair(Symbol('n', integer=True), StrictGreaterThan(Symbol('n', integer=True), Integer(0))), ExprCondPair(Pow(Symbol('n', integer=True), Integer(2)), true))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-2)), Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "harmonic(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('x'), Symbol('i')), Pow(RisingFactorial(Symbol('c'), Symbol('i')), Integer(-1)), Pow(factorial(Symbol('i')), Integer(-1)), RisingFactorial(Symbol('a'), Symbol('i')), RisingFactorial(Symbol('b'), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Symbol('i')), Integer(-1)), Pow(Add(Symbol('c'), Symbol('i')), Integer(-1)), Add(Symbol('a'), Symbol('i')), Add(Symbol('b'), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('k', integer=True), Pow(binomial(Mul(Integer(2), Symbol('k', integer=True)), Symbol('k', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('k', integer=True)), factorial(Add(Integer(-2), Symbol('k', integer=True))))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(2)), Pow(Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(3), Mul(Integer(-1), Symbol('k', integer=True))), binomial(Symbol('k', integer=True), Add(Integer(2), Symbol('k', integer=True))), gamma(Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(FallingFactorial(Symbol('a'), Symbol('i')), Integer(-1)), factorial(Add(Integer(1), Mul(Integer(2), Symbol('i')))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Symbol('a'), Mul(Integer(-1), Symbol('i'))), Integer(-1)), Add(Integer(1), Symbol('i')), Add(Integer(3), Mul(Integer(2), Symbol('i'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(2), Symbol('n', integer=True)), Integer(-1)), binomial(Symbol('n', integer=True), Add(Integer(3), Symbol('k', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(3), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(2), Symbol('k', integer=True), Mul(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(2))), Integer(-1)), Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(binomial(Symbol('k', integer=True), Add(Integer(2), Symbol('k', integer=True))), Integer(-1)), Pow(catalan(Symbol('k', integer=True)), Integer(-1)), gamma(Add(Integer(-1), Symbol('k', integer=True))))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "catalan(Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Integer(2), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(3), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('k', integer=True)), Pow(Add(Integer(3), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2))))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2))), Integer(-1)), Pow(Add(Integer(4), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(2))), Add(Integer(3), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('k', integer=True))), Add(Integer(1), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Add(Integer(-2), Mul(Integer(-1), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(RisingFactorial(Symbol('a'), Symbol('k', integer=True)), binomial(Symbol('k', integer=True), Add(Integer(3), Symbol('k', integer=True))), binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('i'))), Integer(-1)), gamma(Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('i'), Pow(Add(Integer(1), Symbol('i')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('k', integer=True), Add(Integer(3), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(3), Symbol('n', integer=True)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(6), Symbol('n', integer=True)), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(3), Symbol('n', integer=True), Pow(Add(Integer(2), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(7), Symbol('n', integer=True)), Integer(-1)), Add(Integer(6), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(RisingFactorial(Symbol('a'), Symbol('n', integer=True)), Integer(-1)), factorial(Mul(Integer(2), Symbol('n', integer=True))), gamma(Add(Rational(1, 2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))), Integer(2)), Pow(Add(Symbol('a'), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2))), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('k', integer=True), Integer(2))), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('i')), Integer(-1)), Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('i'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Pow(catalan(Symbol('n', integer=True)), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Symbol('n', integer=True), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('n', integer=True), Add(Integer(-2), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(3), Symbol('n', integer=True), Mul(Integer(-1), Symbol('k', integer=True))), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(-1), Mul(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(-1)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(3), Symbol('i')), binomial(Symbol('i'), Add(Integer(3), Symbol('k', integer=True))), binomial(Add(Integer(3), Symbol('i')), Integer(3)))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(3), Pow(Add(Integer(-2), Symbol('i'), Mul(Integer(-1), Symbol('k', integer=True))), Integer(-1)), Add(Integer(4), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(RisingFactorial(Symbol('a'), Symbol('n', integer=True)), Integer(-1)), factorial(Add(Integer(-1), Mul(Integer(2), Symbol('n', integer=True)))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('n', integer=True), Pow(Add(Symbol('a'), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Add(Integer(2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(2), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(4), Mul(Integer(-1), Symbol('i'))), factorial(Add(Integer(3), Symbol('i'))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Rational(1, 4), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('i'), Integer(2)))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('i'), Integer(2))), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('i')), Integer(2))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('a'), Mul(Integer(-1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Integer(1)"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(4), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(4)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "RisingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('a'), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(-2), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-2), Symbol('n', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(2), Symbol('n', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('n', integer=True)), Add(Integer(3), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(2), Add(Integer(1), Symbol('k', integer=True))), Add(Integer(-1), Symbol('k', integer=True)), FallingFactorial(Symbol('a'), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('k', integer=True), Pow(Add(Integer(-1), Symbol('k', integer=True)), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('n', integer=True)), Pow(Symbol('a'), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Symbol('a'))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Pow(Add(Integer(-2), Symbol('n', integer=True)), Integer(-2)), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-3)), Pow(Add(Integer(-2), Symbol('n', integer=True)), Integer(2)), Add(Integer(1), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(FallingFactorial(Symbol('a'), Symbol('i')), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Add(Symbol('a'), Mul(Integer(-1), Symbol('i'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('k', integer=True), Pow(RisingFactorial(Symbol('a'), Symbol('k', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('k', integer=True)), binomial(Symbol('k', integer=True), Add(Integer(-1), Symbol('k', integer=True))))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('k', integer=True), Integer(-1)), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(2)), Pow(Add(Integer(-1), Symbol('k', integer=True)), Integer(-1)), Pow(Add(Symbol('a'), Symbol('k', integer=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(catalan(Symbol('i')), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Add(Integer(1), Mul(Integer(2), Symbol('i'))), Integer(-1)), Add(Integer(2), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(binomial(Symbol('k', integer=True), Add(Integer(-1), Symbol('k', integer=True))), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('k', integer=True), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(7), Symbol('n', integer=True)), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(8), Symbol('n', integer=True)), Integer(-1)), Add(Integer(7), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(5), Symbol('n', integer=True)), Integer(-1)), Pow(factorial(Add(Integer(-1), Symbol('n', integer=True))), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(6), Symbol('n', integer=True)), Integer(-1)), Add(Integer(5), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(binomial(Symbol('n', integer=True), Add(Integer(3), Symbol('k', integer=True))), Integer(-1)), binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-2), Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-2)), Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))), Add(Integer(2), Symbol('k', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Pow(Add(Integer(7), Symbol('n', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(8), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(7), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(5), Add(Integer(-1), Mul(Integer(-1), Symbol('k', integer=True)))), Pow(binomial(Symbol('k', integer=True), Add(Integer(-2), Symbol('k', integer=True))), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 5), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Add(Integer(-1), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('i')), Pow(Add(Integer(2), Symbol('i')), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(3), Symbol('i')), Integer(-1)), Add(Integer(-2), Mul(Integer(-1), Symbol('i'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('i')), Pow(Integer(3), Symbol('i')), Add(Integer(1), Pow(Symbol('i'), Integer(2))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(3), Pow(Add(Integer(1), Pow(Symbol('i'), Integer(2))), Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('i')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('a'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Integer(6), Symbol('k', integer=True)), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Add(Integer(7), Symbol('k', integer=True)), Integer(-1)), Add(Integer(6), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Pow(Integer(2), Mul(Integer(-1), Symbol('i'))), Pow(factorial(Symbol('i')), Integer(-1)), Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Add(Integer(-1), Symbol('i')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Symbol('k', integer=True)), RisingFactorial(Symbol('a'), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(-1), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(2), Add(Integer(1), Symbol('i'))), Pow(Symbol('i'), Integer(-1)), FallingFactorial(Symbol('a'), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('i'), Pow(Add(Integer(1), Symbol('i')), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('i'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(binomial(Mul(Integer(2), Symbol('k', integer=True)), Symbol('k', integer=True)), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))), Integer(-1)), Add(Integer(1), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(5), Add(Integer(-1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Rational(1, 2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Add(Rational(1, 10), Mul(Rational(1, 5), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Add(Integer(3), Symbol('n', integer=True)), Integer(-1)), Pow(factorial(Add(Integer(-2), Symbol('n', integer=True))), Integer(-1)), Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1)), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Pow(Add(Integer(4), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(2))), Add(Integer(3), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Pow(Symbol('a'), Symbol('n', integer=True)), Add(Integer(-1), Symbol('n', integer=True)), RisingFactorial(Symbol('a'), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Pow(Add(Integer(-1), Symbol('n', integer=True)), Integer(-1)), Add(Integer(1), Symbol('n', integer=True)), Add(Symbol('a'), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('a'), Mul(Integer(2), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('a'), Integer(2))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Mul(Integer(2), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Add(Integer(1), Symbol('k', integer=True)), Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('i'))), factorial(Add(Integer(1), Symbol('i'))), gamma(Add(Integer(2), Symbol('i'))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(2), Symbol('i')), Integer(2)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Pow(Integer(4), Add(Integer(1), Symbol('i'))), Add(Integer(-1), Symbol('i')), factorial(Add(Integer(1), Mul(Integer(2), Symbol('i')))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('i')), Integer(2)), Pow(Add(Integer(-1), Symbol('i')), Integer(-1)), Add(Integer(24), Mul(Integer(16), Symbol('i'))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(2), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Integer(2), Symbol('k', integer=True)), Integer(-1)), binomial(Mul(Integer(2), Symbol('k', integer=True)), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Pow(Add(Integer(3), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))), Add(Integer(2), Symbol('k', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('k', integer=True)), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('k', integer=True))))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(3), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(3), Symbol('n', integer=True)), Integer(-1)), Add(Integer(4), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Add(Integer(-2), Symbol('i')), Integer(2))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-3), Symbol('i')), Integer(-1)), Add(Integer(-1), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Pow(Integer(2), Symbol('i')), Pow(factorial(Add(Integer(3), Mul(Integer(2), Symbol('i')))), Integer(-1)), Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('i')), Integer(-1)), Pow(Add(Integer(2), Symbol('i')), Integer(-1)), Pow(Add(Integer(5), Mul(Integer(2), Symbol('i'))), Integer(-1)), Add(Integer(1), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Integer(3), Symbol('i')), Pow(catalan(Symbol('i')), Integer(-1)), binomial(Mul(Integer(2), Symbol('i')), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(3), Pow(Add(Integer(1), Symbol('i')), Integer(-1)), Add(Integer(2), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Add(Integer(1), Symbol('i')), Add(Integer(1), Pow(Symbol('i'), Integer(2))), Add(Integer(2), Symbol('i')), catalan(Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('i'), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('i'), Integer(2))), Integer(-1)), Pow(Add(Integer(2), Symbol('i')), Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Symbol('i')), Integer(2))), Add(Integer(1), Mul(Integer(2), Symbol('i'))), Add(Integer(3), Symbol('i')))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Pow(Symbol('k', integer=True), Integer(-1)), Pow(Add(Integer(1), Symbol('k', integer=True)), Integer(-1)))"
+      },
+      {
+       "expr": "Symbol('k', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('k', integer=True), Pow(Add(Integer(2), Symbol('k', integer=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(4), Mul(Integer(2), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Integer(16)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimp",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Rational(1, 2), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 2)"
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Symbol('n', integer=True)"
+      },
+      {
+       "expr": "Pow(Symbol('n', integer=True), Integer(2))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "factorial(Add(Integer(3), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "sin(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(2), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Pow(Integer(3), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "gamma(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Symbol('n', integer=True)"
+      },
+      {
+       "expr": "Integer(0)"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('n', integer=True), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('k', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Symbol('j'), Symbol('i'))"
+      },
+      {
+       "expr": "Pow(Symbol('j'), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(-1), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "gamma(Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "gamma(Add(Rational(1, 2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Integer(2))"
+      },
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)))"
+      },
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Add(Integer(2), Symbol('i')))"
+      },
+      {
+       "expr": "factorial(Add(Integer(-1), Mul(Integer(2), Symbol('i'))))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('i')), Symbol('i'))"
+      },
+      {
+       "expr": "Integer(1)"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Add(Rational(1, 2), Symbol('i')))"
+      },
+      {
+       "expr": "Pow(Rational(1, 2), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(-2), Mul(Integer(2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "RisingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "binomial(Symbol('i'), Add(Integer(1), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "gamma(Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(2), Symbol('i')), Integer(-1))"
+      },
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Add(Integer(4), Symbol('n', integer=True)), Integer(-1))"
+      },
+      {
+       "expr": "Add(Integer(2), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "Pow(Add(Integer(3), Symbol('i')), Integer(-1))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Rational(1, 3), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "RisingFactorial(Symbol('a'), Symbol('i'))"
+      },
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "factorial(Add(Integer(2), Mul(Integer(2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('i'), Add(Integer(-1), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "catalan(Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Add(Integer(1), Symbol('n', integer=True)), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "factorial(Add(Integer(2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Pow(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(3), Mul(Integer(2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('i')), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "binomial(Symbol('i'), Add(Integer(-1), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Mul(Integer(2), Symbol('n', integer=True)), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Pow(Integer(-1), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "binomial(Symbol('n', integer=True), Add(Integer(3), Symbol('k', integer=True)))"
+      },
+      {
+       "expr": "Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Rational(1, 3), Add(Integer(1), Symbol('i')))"
+      },
+      {
+       "expr": "Pow(Integer(2), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Pow(Integer(3), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('i'), Add(Integer(-1), Symbol('i')))"
+      },
+      {
+       "expr": "Add(Integer(2), Symbol('i'))"
+      },
+      {
+       "expr": "Symbol('i')"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Mul(Symbol('n', integer=True), Add(Integer(-1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "gamma(Add(Rational(1, 2), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "factorial(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))"
+      },
+      {
+       "expr": "Pow(Rational(1, 4), Add(Integer(1), Symbol('n', integer=True)))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "sympy.simplify.simplify.hypersimilar",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Add(Integer(2), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "FallingFactorial(Symbol('a'), Symbol('n', integer=True))"
+      },
+      {
+       "expr": "Symbol('n', integer=True)"
+      }
+     ]
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  }
+ ]
+}

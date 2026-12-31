@@ -1,0 +1,4103 @@
+{
+ "doc": "Differential vectors for `sympy.simplify.gammasimp`.",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Rational(5, 3))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), gamma(Rational(2, 3)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Rational(5, 3))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), gamma(Rational(2, 3)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(16, 105), Pow(pi, Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(16, 105), Pow(pi, Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(16, 105), Pow(pi, Rational(1, 2)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(16, 105), Pow(pi, Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Rational(1, 3)), gamma(Rational(2, 3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), pi, Pow(Integer(3), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Rational(1, 3)), gamma(Rational(2, 3)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Rational(1, 3)), gamma(Rational(2, 3)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(pi, Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), pi, Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(-2), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), pi, Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(-2), Mul(Integer(-1), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Integer(-2), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(3), Mul(Integer(-1), Symbol('x')))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-2), Symbol('x')), Integer(-1)), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(3), Mul(Integer(-1), Symbol('x')))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(3), Mul(Integer(-1), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(3), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), Add(Integer(1), Symbol('x')), gamma(Add(Rational(3, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(3), Mul(Integer(2), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(3), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(-2), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 16), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), gamma(Add(Rational(-1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(-2), Mul(Integer(2), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Integer(2), Add(Integer(-1), Mul(Integer(-2), Symbol('x')))), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(4), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Integer(2), Add(Integer(1), Mul(Integer(4), Symbol('x')))), Pow(pi, Rational(-1, 2)), Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Rational(1, 2), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(4), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(4), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Integer(2), Rational(1, 2)), Pow(Integer(2), Add(Rational(-1, 2), Mul(Integer(-2), Symbol('x')))), Pow(pi, Rational(1, 2)), gamma(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(3, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(Integer(2), Add(Rational(-3, 2), Mul(Integer(-2), Symbol('x')))), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(2), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(3, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(3, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(6), pi, Pow(Integer(3), Add(Rational(-1, 2), Mul(Integer(-3), Symbol('x')))), gamma(Mul(Integer(3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(5, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), pi, Pow(Integer(3), Add(Rational(-1, 2), Mul(Integer(-3), Symbol('x')))), Add(Integer(2), Mul(Integer(3), Symbol('x'))), gamma(Mul(Integer(3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(5, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))), gamma(Add(Rational(5, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 4), Symbol('x'))), gamma(Add(Rational(3, 4), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(8), Pow(Integer(2), Rational(1, 2)), Pow(Integer(4), Add(Rational(-1, 2), Mul(Integer(-4), Symbol('x')))), Pow(pi, Rational(3, 2)), gamma(Mul(Integer(4), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 4), Symbol('x'))), gamma(Add(Rational(3, 4), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 4), Symbol('x'))), gamma(Add(Rational(3, 4), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 4), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(3, 4), Symbol('x'))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), Pow(Integer(4), Add(Rational(1, 2), Mul(Integer(4), Symbol('x')))), Pow(pi, Rational(-3, 2)), Pow(gamma(Add(Integer(1), Mul(Integer(4), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 4), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(3, 4), Symbol('x'))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 4), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(3, 4), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 6), Symbol('x'))), gamma(Add(Rational(5, 6), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), pi, Pow(Integer(3), Mul(Integer(-3), Symbol('x'))), gamma(Add(Rational(1, 2), Mul(Integer(3), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 6), Symbol('x'))), gamma(Add(Rational(5, 6), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 6), Symbol('x'))), gamma(Add(Rational(5, 6), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Float('0.5', precision=53), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Symbol('x')), gamma(Add(Float('0.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), gamma(Add(Float('0.5', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Float('2.5', precision=53), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Float('2.5', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Float('2.5', precision=53), Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Float('2.5', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Float('1.329340388179137', precision=53), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.329340388179137', precision=53), Symbol('x'))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Float('1.329340388179137', precision=53), Symbol('x'))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.329340388179137', precision=53), Symbol('x'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Add(Float('0.25', precision=53), Symbol('x'))), gamma(Add(Float('1.5', precision=53), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Add(Float('0.25', precision=53), Symbol('x'))), gamma(Add(Float('1.5', precision=53), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Float('0.25', precision=53), Symbol('x'))), gamma(Add(Float('1.5', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(-1), Symbol('x')), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(-1), Symbol('x')), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-2)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-2)), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(2), Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(2), Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-3), Mul(Integer(3), Symbol('x'))), Integer(-1)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-3), Mul(Integer(3), Symbol('x'))), Integer(-1)), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Symbol('x'), Symbol('y')), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Symbol('x'), Symbol('y')), gamma(Add(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), Symbol('y'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), Symbol('y'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Symbol('x')), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Symbol('x')), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Symbol('x'), Pow(Symbol('x'), Integer(2))), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Symbol('x'), Pow(Symbol('x'), Integer(2))), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), gamma(Pow(Symbol('x'), Rational(1, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), gamma(Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('a')), gamma(Pow(Symbol('x'), Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Pow(Symbol('x'), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('a')), gamma(Pow(Symbol('x'), Symbol('a'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Pow(Symbol('x'), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), sin(Symbol('x'))), gamma(Add(Integer(1), sin(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), sin(Symbol('x'))), gamma(Add(Integer(1), sin(Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), gamma(exp(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), exp(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), gamma(exp(Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), exp(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x')))), Integer(-1)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x')))), Integer(-1)), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(Symbol('x'), Symbol('y')), gamma(Add(Integer(1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), gamma(Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(Symbol('x'), Symbol('y')), gamma(Add(Integer(1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), gamma(Symbol('y'))), Integer(-1))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), Pow(Add(Mul(Symbol('x'), Symbol('y')), gamma(Add(Integer(1), Symbol('y')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), gamma(Symbol('y'))), Integer(-1))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), Pow(Add(Mul(Symbol('x'), Symbol('y')), gamma(Add(Integer(1), Symbol('y')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Add(gamma(Symbol('x')), gamma(Add(Integer(-1), Symbol('x')))), Add(gamma(Symbol('x')), gamma(Add(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2))), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Add(gamma(Symbol('x')), gamma(Add(Integer(-1), Symbol('x')))), Add(gamma(Symbol('x')), gamma(Add(Integer(2), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2))), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Pow(gamma(Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('x'), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Symbol('x')), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Pow(gamma(Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('x'), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Symbol('x')), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Symbol('a')), Pow(gamma(Add(Integer(1), Symbol('x'))), Symbol('a')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))), Symbol('a')), Pow(gamma(Add(Integer(1), Symbol('x'))), Symbol('a')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Symbol('a')), Pow(gamma(Add(Integer(1), Symbol('x'))), Symbol('a')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))), Symbol('a')), Pow(gamma(Add(Integer(1), Symbol('x'))), Symbol('a')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('p', positive=True), Symbol('a')), Pow(gamma(Symbol('p', positive=True)), Symbol('a')))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('p', positive=True))), Symbol('a'))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('p', positive=True), Symbol('a')), Pow(gamma(Symbol('p', positive=True)), Symbol('a')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('p', positive=True))), Symbol('a'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(gamma(Symbol('x')), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(gamma(Symbol('x')), Rational(1, 2)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(Mul(Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Symbol('x'))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Symbol('x'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), Symbol('A', commutative=False))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), Symbol('A', commutative=False))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), Symbol('B', commutative=False), Symbol('A', commutative=False))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), Symbol('B', commutative=False), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), Symbol('B', commutative=False), Symbol('A', commutative=False))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), Symbol('B', commutative=False), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(gamma(Symbol('x')), Symbol('A', commutative=False)), Mul(Symbol('x'), gamma(Symbol('x')), Symbol('B', commutative=False)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), Add(Symbol('A', commutative=False), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(gamma(Symbol('x')), Symbol('A', commutative=False)), Mul(Symbol('x'), gamma(Symbol('x')), Symbol('B', commutative=False)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('x')), Add(Symbol('A', commutative=False), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(Symbol('A', commutative=False), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), gamma(Add(Integer(1), Symbol('x'))), Pow(Symbol('A', commutative=False), Integer(2)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(Symbol('A', commutative=False), Integer(2)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), gamma(Add(Integer(1), Symbol('x'))), Pow(Symbol('A', commutative=False), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Add(Integer(2), Symbol('n', integer=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('n', integer=True)), Add(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Add(Integer(2), Symbol('n', integer=True))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(factorial(Symbol('n', integer=True)), Integer(-1)), factorial(Add(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Symbol('n', integer=True), Symbol('m', integer=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Symbol('n', integer=True), Symbol('m', integer=True))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "binomial(Symbol('n', integer=True), Symbol('m', integer=True))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(binomial(Symbol('x'), Symbol('y')), Integer(-1)), binomial(Add(Integer(1), Symbol('x')), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('x'), Mul(Integer(-1), Symbol('y'))), Integer(-1)), Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(binomial(Symbol('x'), Symbol('y')), Integer(-1)), binomial(Add(Integer(1), Symbol('x')), Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(binomial(Symbol('x'), Symbol('y')), Integer(-1)), binomial(Add(Integer(1), Symbol('x')), Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Add(Integer(2), Symbol('n', integer=True)), Add(Float('2.0', precision=53), Symbol('m', integer=True)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Float('3.0', precision=53), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(3), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Add(Integer(2), Symbol('n', integer=True)), Add(Float('2.0', precision=53), Symbol('m', integer=True)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "binomial(Add(Integer(2), Symbol('n', integer=True)), Add(Float('2.0', precision=53), Symbol('m', integer=True)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')), Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "RisingFactorial(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Symbol('x'), Symbol('y')))), StrictGreaterThan(Symbol('x'), Integer(0))), ExprCondPair(Mul(Pow(Integer(-1), Symbol('y')), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('y')))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), true))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "RisingFactorial(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "RisingFactorial(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), RisingFactorial(Symbol('x'), Symbol('n', integer=True)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Piecewise(ExprCondPair(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Symbol('x'), Symbol('n', integer=True)))), StrictGreaterThan(Symbol('x'), Integer(0))), ExprCondPair(Mul(Pow(Integer(-1), Symbol('n', integer=True)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), true)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), RisingFactorial(Symbol('x'), Symbol('n', integer=True)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), RisingFactorial(Symbol('x'), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Integer(0), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Integer(-1)), Pow(Symbol('x'), Integer(-1)), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "binomial(Integer(0), Symbol('x'))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "binomial(Integer(0), Symbol('x'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), factorial(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), factorial(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x')), factorial(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Function('f')(Symbol('x')), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(Symbol('y'), Function('f')(Symbol('x'))), gamma(Add(Integer(1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Function('f')(Symbol('x')), gamma(Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(Symbol('y'), Function('f')(Symbol('x'))), gamma(Add(Integer(1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Function('f')(Mul(Symbol('x'), gamma(Symbol('x')))), gamma(Add(Integer(1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Function('f')(gamma(Add(Integer(1), Symbol('x')))), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Function('f')(Mul(Symbol('x'), gamma(Symbol('x')))), gamma(Add(Integer(1), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Function('f')(gamma(Add(Integer(1), Symbol('x')))), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Function('f')(Symbol('x')), gamma(Function('f')(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Function('f')(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Function('f')(Symbol('x')), gamma(Function('f')(Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Function('f')(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), gamma(cos(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), gamma(cos(Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(gamma(Symbol('x')), log(Mul(Symbol('x'), gamma(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(gamma(Add(Integer(1), Symbol('x'))))), gamma(Add(Integer(1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(gamma(Symbol('x')), log(Mul(Symbol('x'), gamma(Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(gamma(Add(Integer(1), Symbol('x'))))), gamma(Add(Integer(1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), loggamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), loggamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')), loggamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Add(Integer(1), Symbol('x'))), loggamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "exp(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Symbol('x'))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "exp(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "exp(Symbol('x'))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(exp(Symbol('x')), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Pow(gamma(Symbol('x')), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))), gamma(Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(exp(Symbol('x')), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), Integral(Mul(Symbol('x'), gamma(Symbol('x'))), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integral(gamma(Add(Integer(1), Symbol('x'))), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Add(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), Integral(Mul(Symbol('x'), gamma(Symbol('x'))), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integral(gamma(Add(Integer(1), Symbol('x'))), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Add(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Add(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Symbol('y')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(0), Symbol('y'))), gamma(Add(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(I), gamma(Add(Integer(1), Mul(Integer(-1), I))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), pi, I, Pow(sinh(pi), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(I), gamma(Add(Integer(1), Mul(Integer(-1), I))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), I, gamma(Add(Integer(1), I)), gamma(Add(Integer(1), Mul(Integer(-1), I))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(I, Symbol('x'))), gamma(Mul(Integer(-1), I, Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(pi, Pow(Symbol('x'), Integer(-1)), Pow(sinh(Mul(pi, Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(I, Symbol('x'))), gamma(Mul(Integer(-1), I, Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Mul(I, Symbol('x'))), gamma(Mul(Integer(-1), I, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(pi, gamma(pi))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), pi))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(pi, gamma(pi))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), pi))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(pi, Symbol('x')), gamma(Add(pi, Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), pi, Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(pi, Symbol('x')), gamma(Add(pi, Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), pi, Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Integer(4), Mul(Integer(-1), Symbol('p', positive=True))))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(4), Mul(Integer(-1), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Integer(4), Mul(Integer(-1), Symbol('p', positive=True))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(4), Mul(Integer(-1), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('m', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Pow(Add(Integer(1), Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Pow(Add(Integer(1), Symbol('x')), Integer(2))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(Symbol('x'), Add(Integer(1), Symbol('y')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('x'), Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(pi, Pow(sin(Add(Mul(pi, Symbol('x')), Mul(pi, Symbol('x'), Symbol('y')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Mul(Symbol('x'), Add(Integer(1), Symbol('y')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('x'), Symbol('y')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('y')), Integer(-1)), gamma(Add(Integer(1), Symbol('x'), Mul(Symbol('x'), Symbol('y')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('x'), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), gamma(Rational(2, 3)), gamma(Symbol('n', integer=True)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-8), Symbol('x'), Pow(Integer(2), Add(Integer(-1), Mul(Integer(-2), Symbol('n', integer=True)))), Pow(pi, Rational(1, 2)), Pow(gamma(Add(Rational(1, 2), Symbol('n', integer=True))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(3, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-2)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), Add(Mul(Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1))), Mul(Symbol('x'), Pow(gamma(Rational(1, 3)), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-3)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), Add(Mul(Integer(-1), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), Mul(Symbol('y'), gamma(Mul(Integer(-1), Symbol('x')))), Mul(Integer(-1), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(2)), Add(Integer(1), Symbol('x')), gamma(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(2)), Add(Integer(1), Symbol('x')), gamma(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Symbol('x'), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), gamma(Rational(1, 3)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Symbol('x'), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), gamma(Rational(1, 3)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Symbol('n', integer=True)), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Symbol('n', integer=True)), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(2), Symbol('x')), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Symbol('x')), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))), gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(6), Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(-1)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Pow(gamma(Rational(1, 4)), Integer(2)), Mul(Add(Symbol('x'), Symbol('y')), gamma(Mul(Integer(3), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x'))))), Mul(Symbol('y'), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x'))))), Mul(Integer(3), Symbol('x'), Pow(gamma(Rational(1, 4)), Integer(2)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), gamma(Add(Integer(-1), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), gamma(Add(Integer(-1), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(pi, Rational(1, 2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(2), Symbol('n', integer=True))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('a'), Symbol('x'), Pow(Symbol('y'), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(3)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Symbol('a'), Symbol('x'), Pow(Symbol('y'), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(3)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-2)), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), Add(Mul(Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(16), Pow(gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Symbol('n', integer=True))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))), sin(Mul(pi, Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Symbol('x')), gamma(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Symbol('x')), gamma(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(pi, Rational(-1, 2)), Pow(gamma(Rational(1, 4)), Integer(-1)), Add(Symbol('x'), Symbol('y')), gamma(Symbol('y')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), Pow(gamma(Rational(1, 4)), Integer(-1)), Add(Symbol('x'), Symbol('y')), gamma(Symbol('y')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(pi, Integer(-1)), gamma(Symbol('y')), gamma(Mul(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Integer(-1)), gamma(Symbol('y')), gamma(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Rational(-1, 2), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Integer(-1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), gamma(Mul(Symbol('a'), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-2)), Add(Integer(-1), Symbol('x')), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Mul(Integer(-1), Pow(gamma(Symbol('x')), Integer(-1)), gamma(Rational(1, 4)), gamma(Add(Integer(2), Symbol('x')))), Mul(Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Integer(2), Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-1, 2), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Integer(-1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Add(Mul(Integer(-2), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(2)), gamma(Rational(1, 4)), gamma(Rational(2, 3))), Mul(Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), pi, Symbol('x'), gamma(Symbol('x')))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), pi, gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(2), Symbol('x')), Pow(pi, Rational(-1, 2)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(4), Symbol('x'), Pow(Integer(2), Add(Integer(-1), Mul(Integer(-1), Symbol('x')))), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Rational(1, 4)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Rational(1, 4)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Mul(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), gamma(Add(Rational(1, 3), Symbol('x')))), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Add(Symbol('x'), Symbol('y')))), gamma(Rational(2, 3)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('y')), Mul(Integer(-1), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Rational(1, 3), Symbol('x')))), Mul(Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Rational(1, 3), Symbol('x'))))), gamma(Rational(2, 3)), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(pi, Rational(1, 2)), gamma(Add(Rational(-1, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), gamma(Add(Rational(-1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(2))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Symbol('y'), gamma(Rational(1, 4)), gamma(Add(Rational(-1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Symbol('y'), gamma(Rational(1, 4)), gamma(Add(Rational(-1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Rational(1, 4)), Integer(-1)), Pow(gamma(Rational(2, 3)), Integer(2)), Pow(gamma(Symbol('y')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Rational(1, 4)), Integer(-1)), Pow(gamma(Rational(2, 3)), Integer(2)), Pow(gamma(Symbol('y')), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('a'), Integer(-2)), Pow(gamma(Symbol('x')), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Pow(Symbol('x'), Integer(2)), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Rational(2, 3)), Integer(2)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), gamma(Add(Symbol('x'), Symbol('y')))), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), Add(Mul(Integer(2), Symbol('x'), Pow(gamma(Rational(2, 3)), Integer(2)), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Symbol('x'), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x'))))), Mul(Symbol('y'), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Add(Integer(-1), Symbol('x')), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Add(Mul(Integer(-2), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Symbol('x'), Symbol('n', integer=True), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Symbol('m', integer=True), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Integer(-1), Symbol('x'), Symbol('m', integer=True), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Rational(1, 4)), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Integer(-1), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Add(Mul(Symbol('a'), Symbol('x'), Symbol('n', integer=True), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), Mul(Symbol('a'), Symbol('m', integer=True), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), Mul(Pow(gamma(Rational(1, 4)), Integer(2)), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Integer(-1), Symbol('a'), Symbol('x'), Symbol('m', integer=True), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), Mul(Integer(-1), Symbol('a'), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(6), Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(6), Pow(Integer(2), Symbol('x')), Pow(pi, Rational(-1, 2)), Pow(gamma(Symbol('y')), Integer(-1)), Add(Integer(1), Symbol('x')), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('x')), Add(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Rational(-1, 2), Symbol('x')), Integer(-1)), gamma(Rational(1, 4)), gamma(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(4), gamma(Rational(1, 4)), gamma(Add(Integer(-1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('a'), Symbol('x'), Pow(gamma(Rational(1, 4)), Integer(2)), gamma(Symbol('y')), gamma(Mul(Integer(3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Symbol('a'), Pow(gamma(Rational(1, 4)), Integer(2)), gamma(Symbol('y')), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(2), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Rational(2, 3)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Add(Mul(Integer(-4), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(3)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(2), Symbol('x'), Pow(pi, Rational(1, 2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(2), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(5)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Pow(Integer(2), Mul(Integer(2), Symbol('x'))), gamma(Rational(2, 3)), gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(3)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), gamma(Symbol('x')), sin(Mul(pi, Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(4), Symbol('x'), Pow(Integer(2), Mul(Integer(-1), Symbol('x'))), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(2), Symbol('x'))), gamma(Add(Rational(3, 2), Mul(Rational(1, 2), Symbol('x')))), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Mul(Integer(2), Symbol('n', integer=True)))), Mul(Symbol('a'), Symbol('x'), Pow(pi, Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 6), Pow(pi, Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-2)), Add(Mul(Integer(2), Symbol('a'), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x'))))), Mul(Integer(3), pi, gamma(Mul(Integer(-1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(2)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(2)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Rational(1, 4)), Integer(-1)), gamma(Rational(1, 3)), gamma(Mul(Symbol('a'), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Rational(1, 4)), Integer(-1)), gamma(Rational(1, 3)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Symbol('x'))), gamma(Rational(1, 4)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('a'), Integer(-2)), Pow(Symbol('x'), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), Add(Integer(-1), Symbol('x')), gamma(Rational(1, 4)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-3), gamma(Symbol('n', integer=True)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-3), gamma(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), Add(Symbol('x'), Symbol('y')), gamma(Rational(2, 3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Symbol('x'), Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Add(Symbol('x'), Symbol('y')), gamma(Rational(2, 3)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(2), Mul(Integer(-1), Symbol('x'))), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Add(Mul(pi, Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1))), Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))))), gamma(Mul(Integer(3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-1, 6), Pow(Integer(2), Mul(Integer(-1), Symbol('x'))), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(2), Mul(Integer(-1), Symbol('x')))), Integer(-1)), Add(Mul(Integer(-2), pi, Symbol('a'), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(2))), Mul(Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(2)), gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Integer(2), pi, Symbol('a'), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(2)))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Add(Integer(-1), Symbol('x')), gamma(Mul(Integer(2), Symbol('n', integer=True)))), Mul(Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Add(Rational(1, 3), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(2), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Add(Rational(1, 3), Symbol('x'))), Integer(-1)), Add(Mul(Integer(2), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2))), Mul(Integer(-1), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Rational(1, 3), Symbol('x')))), Mul(Integer(2), Symbol('x'), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2))), Mul(Symbol('x'), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Rational(1, 3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(3), Symbol('n', integer=True), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2))), Mul(Integer(2), Symbol('n', integer=True), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('n', integer=True), Pow(Symbol('x'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-2)), Add(Mul(Integer(3), Symbol('x'), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(2))), Mul(Integer(4), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x'))))), Mul(Integer(4), Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x'))))), Mul(Integer(4), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x'))))), Mul(Integer(4), Symbol('x'), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x'))))), Mul(Integer(8), Symbol('x'), Symbol('y'), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x'))))), Mul(Integer(8), Symbol('y'), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Add(Integer(-1), Symbol('x'))), gamma(Add(Integer(2), Symbol('x')))), Mul(Integer(2), Symbol('x'), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), gamma(Rational(1, 4))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(3), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Integer(-2), Pow(Symbol('x'), Integer(2)), gamma(Rational(1, 4)), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Integer(2), Pow(Symbol('x'), Integer(3)), gamma(Rational(1, 4)), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Symbol('x'), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Mul(Integer(3), Symbol('x')))), Mul(Symbol('y'), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Mul(Integer(3), Symbol('x')))), Mul(Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Mul(Integer(3), Symbol('x')))), Mul(Symbol('x'), Symbol('y'), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Mul(Integer(3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Pow(gamma(Symbol('x')), Integer(-1)), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), gamma(Add(Rational(-1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Symbol('x')), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-2)), Add(Mul(Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('x')))), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), gamma(Symbol('x'))), Mul(Symbol('a'), gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Integer(2), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Add(Rational(-1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Add(Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2))), Mul(Integer(-1), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Integer(2), Symbol('x'), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Float('0.33333333333333331', precision=53), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('0.33333333333333331', precision=53), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Mul(Integer(-1), Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Add(Integer(-1), Symbol('x')), gamma(Mul(Integer(2), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Mul(Integer(2), Symbol('n', integer=True)), Mul(gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))), Mul(Pow(Symbol('x'), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))), Mul(Integer(-2), Symbol('x'), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Rational(-1, 2), Symbol('x')), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(-1), Mul(Integer(2), Symbol('x'))), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(-1), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Symbol('n', integer=True), Mul(Integer(-1), Symbol('m', integer=True)), Mul(Symbol('m', integer=True), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(2)), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-2)), Pow(Symbol('x'), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(2)), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Integer(2), Pow(pi, Rational(1, 2)), Pow(Add(Rational(-1, 2), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Add(Rational(1, 3), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Integer(-1), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Integer(-4), Pow(pi, Rational(1, 2)), gamma(Add(Rational(1, 3), Symbol('x')))), Mul(Integer(2), Symbol('x'), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(sin(Mul(pi, Symbol('x'))), Integer(2)), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(sin(Mul(pi, Symbol('x'))), Integer(2)), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-2)), Add(Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1))), Mul(Integer(2), Pow(pi, Integer(-1)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x'))), sin(Mul(pi, Symbol('x'))))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Pow(Integer(2), Mul(Integer(2), Symbol('x'))), Pow(pi, Rational(1, 2)), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(2), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Rational(2, 3), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), sin(Mul(pi, Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(pi, Rational(1, 2)), Add(Mul(Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))))), gamma(Symbol('x')), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Mul(Symbol('y'), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Symbol('m', integer=True), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y'))), Mul(Symbol('m', integer=True), Pow(Symbol('x'), Integer(4)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y'))), Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y'))), Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('x'), Integer(4)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y'))), Mul(Integer(-2), Symbol('m', integer=True), Pow(Symbol('x'), Integer(3)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y'))), Mul(Integer(2), Symbol('n', integer=True), Pow(Symbol('x'), Integer(3)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), gamma(Mul(Symbol('a'), Symbol('x')))), Mul(Symbol('a'), Symbol('x'), Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Add(Mul(Integer(-1), gamma(Rational(2, 3)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Symbol('m', integer=True), gamma(Rational(2, 3)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Pow(Symbol('a'), Integer(2)), Pow(Symbol('x'), Integer(2)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('a'), Symbol('x'), Pow(Integer(2), Symbol('x')), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('a'), Symbol('x'), Pow(Integer(2), Symbol('x')), Pow(gamma(Rational(2, 3)), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-2)), Add(Mul(Integer(3), gamma(Add(Integer(-1), Symbol('x')))), Mul(Integer(4), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)))), gamma(Mul(Symbol('a'), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-2)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Mul(Integer(-4), Symbol('x')), Mul(Integer(4), Pow(Symbol('x'), Integer(2))), Mul(Integer(3), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x'))))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Float('0.33333333333333331', precision=53), gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('0.33333333333333331', precision=53), gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(2)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(2)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Rational(1, 3)), gamma(Rational(1, 4)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), gamma(Rational(1, 3)), gamma(Rational(1, 4)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), Add(Integer(1), Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)), Add(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1))), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Integer(-1), gamma(Add(Integer(1), Symbol('x')))), Mul(Integer(-1), Symbol('y'), gamma(Symbol('x'))), Mul(Integer(-2), Symbol('x'), gamma(Add(Integer(1), Symbol('x')))), Mul(Integer(-2), Symbol('y'), gamma(Add(Integer(1), Symbol('x')))), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(3)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(3)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(6), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), gamma(Add(Integer(2), Symbol('x')))), Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), Add(Rational(-1, 2), Symbol('x')), gamma(Mul(Integer(2), Symbol('n', integer=True))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(-1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Add(Mul(Integer(-1), Pow(Integer(2), Mul(Integer(-2), Symbol('x'))), Pow(pi, Rational(1, 2)), gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(2), Pow(Integer(2), Mul(Integer(-2), Symbol('x'))), Pow(pi, Rational(1, 2)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Rational(-1, 2), Symbol('x')))), Mul(Integer(12), Symbol('a'), Symbol('x'), Symbol('n', integer=True), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Symbol('x'))), Mul(Integer(12), Symbol('a'), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2)), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-3), Pow(gamma(Symbol('y')), Integer(-1)), Add(Rational(-1, 2), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-3, 2), Pow(gamma(Symbol('y')), Integer(-1)), Add(Integer(-1), Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Rational(-1, 2), Symbol('x')), sin(Mul(pi, Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Integer(-1), Mul(Integer(2), Symbol('x'))), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2))), Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-2)), Pow(Add(Integer(-1), Symbol('x')), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), Add(Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Mul(Integer(2), Symbol('x')))), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(gamma(Rational(1, 3)), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Rational(1, 3)), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), gamma(Mul(Symbol('a'), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('a'), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-3), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), gamma(Mul(Integer(2), Symbol('n', integer=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-3), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), gamma(Mul(Integer(2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(2))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-2)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(pi, Rational(1, 2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-2)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(pi, Rational(1, 2)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-2)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(-1), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Add(Integer(1), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Add(Integer(1), Symbol('y')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(-1), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('a'), Symbol('x'), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), Add(Mul(Integer(2), Symbol('a'), Symbol('x'), gamma(Mul(Integer(3), Symbol('x')))), Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(2)), Add(Rational(-1, 2), Symbol('x')), gamma(Symbol('n', integer=True)))), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(-1)), Add(Mul(Integer(-3), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(2)), gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x'))))), Mul(Integer(4), Symbol('a'), Symbol('x'), Symbol('n', integer=True), gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))))), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Float('0.33333333333333331', precision=53), Pow(Integer(2), Symbol('x')), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Rational(1, 3))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.0', precision=53), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Float('1.0', precision=53), gamma(Add(Rational(2, 3), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Float('0.33333333333333331', precision=53), Pow(Integer(2), Symbol('x')), gamma(Rational(1, 3)), gamma(Add(Integer(1), Symbol('x')))), Mul(Float('0.33333333333333331', precision=53), Symbol('x'), Pow(Integer(2), Symbol('x')), gamma(Rational(1, 3)), gamma(Add(Integer(1), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2))), Mul(Integer(2), Symbol('a'), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(3)), gamma(Add(Rational(2, 3), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 9), Pow(Symbol('x'), Integer(-2)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Add(Mul(Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(2))), Mul(Integer(18), Symbol('a'), Pow(Symbol('x'), Integer(4)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(3)), gamma(Symbol('n', integer=True)), gamma(Add(Rational(2, 3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Symbol('y')), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('n', integer=True), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Symbol('n', integer=True), Pow(gamma(Rational(1, 3)), Integer(2)), Pow(gamma(Add(Symbol('x'), Symbol('y'))), Integer(2)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), pi, Symbol('x'), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Symbol('y')), Integer(2)), Add(Symbol('x'), Symbol('y')), gamma(Mul(Rational(1, 2), Symbol('x')))), Mul(Integer(-1), Symbol('x'), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))), gamma(Add(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-2)), Add(Mul(Symbol('y'), Pow(Symbol('x'), Integer(3)), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)), gamma(Rational(2, 3)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y')))), Mul(Integer(-2), Symbol('x'), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Integer(-2), Symbol('y'), gamma(Symbol('y')), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Pow(sin(Mul(pi, Symbol('x'))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Integer(1), Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(2), Mul(Integer(2), Symbol('x')))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Float('0.33333333333333331', precision=53), gamma(Mul(Symbol('a'), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('0.33333333333333331', precision=53), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Symbol('y')), Integer(2)), gamma(Rational(1, 4)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Symbol('y')), Integer(2)), gamma(Rational(1, 4)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Rational(2, 3), Symbol('x'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Rational(2, 3)), gamma(Add(Rational(2, 3), Symbol('x'))), gamma(Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), gamma(Add(Rational(1, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(2), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Symbol('x'), Pow(Integer(2), Add(Integer(1), Mul(Integer(2), Symbol('x')))), Pow(pi, Rational(-1, 2)), Pow(gamma(Symbol('y')), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Rational(2, 3)), Integer(2)), gamma(Add(Integer(1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Rational(2, 3)), Integer(2)), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Symbol('y')))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(2)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1))), Mul(Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), gamma(Symbol('y')), gamma(Mul(Integer(2), Symbol('n', integer=True)))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Symbol('x'), Integer(-2)), Pow(Symbol('y'), Integer(-1)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Add(Mul(Integer(-1), Symbol('y'), Pow(Symbol('n', integer=True), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Symbol('y'), Symbol('m', integer=True), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(3)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(2), Symbol('x')), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Add(Integer(-1), Pow(Symbol('x'), Integer(2))), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Symbol('x')), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "gamma(Rational(1, 4))"
+    }
+   ],
+   "out": {
+    "expr": "gamma(Rational(1, 4))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('y'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1))), Mul(Float('0.66666666666666663', precision=53), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.3333333333333333', precision=53), Symbol('x'), Pow(Symbol('y'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(sin(Mul(pi, Symbol('x'))), Integer(-2)), Add(Mul(Float('0.5', precision=53), Pow(pi, Integer(2)), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('0.5', precision=53), Symbol('x'), Symbol('y'), Pow(pi, Integer(2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('0.5', precision=53), Symbol('y'), Pow(pi, Integer(2)), Pow(Symbol('x'), Integer(3)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('0.5', precision=53), Pow(pi, Integer(2)), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('1.0', precision=53), Symbol('x'), Pow(pi, Integer(2)), Pow(Symbol('y'), Integer(2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('1.0', precision=53), Symbol('y'), Pow(pi, Integer(2)), Pow(Symbol('x'), Integer(2)), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x'))))), Mul(Float('0.75', precision=53), Symbol('a'), Pow(sin(Mul(pi, Symbol('x'))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Symbol('y')), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(4), Symbol('x'), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(4), Symbol('a'), Pow(Symbol('x'), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), gamma(Symbol('y')), gamma(Mul(Integer(3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('y'), Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Mul(Symbol('a'), Symbol('x'))), Integer(-1))), Mul(Integer(2), Symbol('n', integer=True), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(2)), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-2)), Pow(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Add(Mul(Symbol('a'), Symbol('y'), Symbol('m', integer=True), Pow(Symbol('x'), Integer(3))), Mul(Symbol('a'), Symbol('y'), Symbol('m', integer=True), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Symbol('a'), Symbol('y'), Symbol('n', integer=True), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Symbol('a'), Symbol('y'), Symbol('n', integer=True), Pow(Symbol('x'), Integer(5))), Mul(Integer(-2), Symbol('a'), Symbol('y'), Symbol('m', integer=True), Pow(Symbol('x'), Integer(4))), Mul(Integer(2), Symbol('a'), Symbol('y'), Symbol('n', integer=True), Pow(Symbol('x'), Integer(4))), Mul(Integer(2), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Integer(1), Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(-1), Symbol('x'))), Integer(-1)), Add(Integer(-1), Symbol('x')), gamma(Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), gamma(Rational(2, 3)), gamma(Symbol('y'))), Mul(Integer(2), Symbol('a'), Symbol('x'), Pow(pi, Rational(1, 2)), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Symbol('x'), Symbol('y')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('y'), Integer(-1)), Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Add(Mul(Symbol('x'), gamma(Rational(2, 3)), gamma(Add(Integer(1), Symbol('y')))), Mul(Symbol('y'), gamma(Rational(2, 3)), gamma(Add(Integer(1), Symbol('y')))), Mul(Integer(2), Symbol('a'), Symbol('y'), Pow(pi, Rational(1, 2)), gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1))), Mul(Pow(gamma(Mul(Rational(1, 2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('x'))), gamma(Rational(2, 3)), gamma(Add(Integer(2), Symbol('x'))), sin(Mul(pi, Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(Integer(2), Add(Integer(-1), Symbol('x'))), Pow(pi, Rational(-1, 2)), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Rational(2, 3), Symbol('x'))), Integer(-1)), Add(Mul(gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Symbol('y')))), Mul(gamma(Rational(1, 3)), gamma(Rational(2, 3)), gamma(Add(Rational(2, 3), Symbol('x'))), sin(Mul(pi, Symbol('x')))), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), gamma(Rational(1, 3)), gamma(Rational(2, 3)), gamma(Add(Rational(2, 3), Symbol('x'))), sin(Mul(pi, Symbol('x')))), Mul(Integer(3), Symbol('x'), gamma(Rational(1, 3)), gamma(Rational(2, 3)), gamma(Add(Rational(2, 3), Symbol('x'))), sin(Mul(pi, Symbol('x'))))), gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Rational(2, 3)), Integer(-1)), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), pi, Symbol('a'), Symbol('x'), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(4), pi, Symbol('a'), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Pow(gamma(Rational(1, 3)), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(gamma(Rational(1, 3)), Integer(2))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Symbol('y')), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Symbol('a'), Symbol('x'), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), gamma(Symbol('y')), gamma(Mul(Integer(2), Symbol('n', integer=True))), gamma(Add(Integer(-1), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('y'), Integer(-2)), Pow(Symbol('n', integer=True), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Add(Mul(Symbol('a'), Symbol('y'), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True))))), Mul(Integer(-2), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Integer(2), Symbol('x'), Symbol('n', integer=True), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('y'), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('y'), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(3), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('a'), Symbol('x'), Symbol('y'), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Symbol('x'), Symbol('y'), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Symbol('n', integer=True)), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Symbol('n', integer=True)), Integer(2)), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Add(Mul(Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x')))), Mul(Rational(1, 2), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), gamma(Mul(Integer(2), Symbol('x'))))), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-1, 8), Pow(Integer(2), Mul(Integer(2), Symbol('x'))), Pow(pi, Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Add(Mul(Pow(Integer(2), Mul(Integer(2), Symbol('x'))), Pow(gamma(Add(Rational(1, 2), Symbol('x'))), Integer(2))), Mul(Integer(4), Symbol('x'), Pow(pi, Rational(1, 2)), gamma(Add(Integer(1), Symbol('x'))))), gamma(Symbol('x')), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), gamma(Add(Rational(2, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Rational(1, 4)), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Rational(1, 4)), Integer(2)), Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Symbol('n', integer=True)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Symbol('a'), Symbol('x')))), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)), gamma(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(gamma(Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Mul(Integer(3), Symbol('x'))), Integer(2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), Add(Rational(-1, 2), Symbol('x'))), Mul(Integer(2), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), gamma(Add(Rational(1, 2), Symbol('x')))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 9), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-2)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), Integer(-1)), Add(Mul(Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(2)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Symbol('n', integer=True))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x'))))), Mul(Integer(-1), Pow(gamma(Add(Integer(1), Mul(Integer(3), Symbol('x')))), Integer(2)), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Integer(1), Symbol('n', integer=True)))), Mul(Integer(18), Symbol('x'), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('n', integer=True)))), gamma(Add(Rational(1, 2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(-2)), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Rational(1, 3), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-2)), Pow(gamma(Add(Rational(-1, 2), Symbol('x'))), Integer(-1)), Add(Mul(gamma(Add(Rational(-1, 2), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(Integer(2), Symbol('x'), gamma(Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))), gamma(Add(Rational(1, 3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Rational(1, 4)), Integer(2)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), gamma(Add(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1)), Pow(gamma(Rational(1, 4)), Integer(2)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(2)), gamma(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Rational(1, 3)), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Rational(2, 3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(gamma(Mul(Integer(2), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'))), Integer(-1)), Pow(gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), Integer(-1)), gamma(Rational(2, 3)))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(3)), gamma(Symbol('n', integer=True)), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(gamma(Add(Symbol('m', integer=True), Mul(Integer(-1), Symbol('n', integer=True)))), Integer(3)), gamma(Symbol('n', integer=True)), gamma(Mul(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('x')))), Integer(-1)), gamma(Symbol('x')), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Symbol('x'), Symbol('y'))), sin(Mul(pi, Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Symbol('x')), Pow(pi, Rational(-1, 2)), gamma(Mul(Rational(1, 2), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Symbol('x'), Symbol('y'))), sin(Mul(pi, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(-2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(-2)), Pow(gamma(Add(Integer(1), Symbol('y'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Rational(1, 3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(gamma(Add(Integer(1), Symbol('n', integer=True))), Integer(-1)), Pow(gamma(Add(Integer(2), Symbol('x'))), Integer(-1)), gamma(Rational(1, 3)))"
+   }
+  },
+  {
+   "op": "gammasimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), gamma(Mul(Integer(2), Symbol('x'))), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))))), Mul(Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), gamma(Add(Integer(1), Symbol('x'))), gamma(Add(Rational(2, 3), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(gamma(Symbol('n', integer=True)), Integer(-1)), Pow(gamma(Add(Integer(1), Symbol('x'), Symbol('y'))), Integer(-1)), Add(Mul(Integer(2), gamma(Add(Rational(2, 3), Symbol('x')))), Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))), gamma(Add(Integer(1), Mul(Integer(2), Symbol('x')))), gamma(Add(Integer(1), Symbol('x'), Symbol('y'))))), gamma(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "_gammasimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), gamma(Symbol('y')), gamma(Symbol('n', integer=True)), gamma(Add(Rational(1, 3), Symbol('x'))))"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "expr": "Mul(gamma(Symbol('n', integer=True)), gamma(Add(Integer(1), Symbol('y'))), gamma(Add(Rational(1, 3), Symbol('x'))))"
+   }
+  }
+ ]
+}

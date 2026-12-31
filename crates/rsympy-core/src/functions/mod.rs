@@ -67,7 +67,7 @@
 //! | `Basic.__new__(cls, *args)` | [`Head::raw`] | the node with the class's assumptions |
 //! | `isinstance(e, cls)` | [`Head::is_instance`] | table (`supers`) |
 //! | `_eval_is_<fact>` (the `_prop_handler`) | [`Head::eval_is`] | `Function._eval_is_commutative`, `Expr._eval_is_extended_positive`/`negative` |
-//! | `fdiff(argindex)` | [`Head::fdiff`] | `Function.fdiff` (needs `Derivative`/`Subs`) |
+//! | `fdiff(argindex)` | [`Head::fdiff`] | `Function.fdiff`: a `Derivative` or a `Subs` |
 //! | `inverse(argindex)` | [`Head::inverse`] | `AttributeError` (no base class has it) |
 //! | `_eval_subs(old, new)` | [`Head::eval_subs`] | `Application._eval_subs` |
 //! | `_eval_evalf(prec)` | [`Head::eval_evalf`] | `Function._eval_evalf` |
@@ -75,7 +75,10 @@
 //! | `_eval_power(e)` | [`Head::eval_power`] | `Expr._eval_power`: `None` |
 //! | `_eval_Mod(q)`, `_eval_Abs()` | [`Head::eval_mod`], [`Head::eval_abs`] | none (`hasattr` is false) |
 //! | `as_base_exp()`, `as_numer_denom()` | [`Head::as_base_exp`], [`Head::as_numer_denom`] | `Expr`'s: `(self, 1)` |
-//! | `_eval_derivative`, `_eval_nseries`, `_eval_as_leading_term`, `_eval_simplify` | same names | not ported yet |
+//! | `as_real_imag(deep, **hints)` | [`Head::as_real_imag`] | `Expr`'s: `(re(self), im(self))` |
+//! | `_eval_derivative(s)` | [`Head::eval_derivative`] | `Function._eval_derivative`, the chain rule |
+//! | `_eval_nseries`, `_eval_as_leading_term`, `_eval_aseries`, `taylor_term` | same names | `Function`'s, in `series::function` |
+//! | `_eval_simplify` | same name | not ported yet |
 //! | `_eval_rewrite(rule, args)` | [`Head::eval_rewrite`] | `Basic._eval_rewrite`: `None` |
 //! | `_eval_rewrite_as_<target>` | [`Head::eval_rewrite_as`] | the rewrite registry |
 //! | `_eval_expand_<hint>` | [`Head::eval_expand`] | the expand registry |
@@ -110,28 +113,60 @@
 //!   `Function`, `UndefinedFunction`, `AppliedUndef`, `WildFunction`;
 //! - `lambda`: `core.function.Lambda`;
 //! - `core_mod`: `core.mod.Mod`;
-//! - `misc`: `functions.elementary.miscellaneous` (`IdentityFunction`; later
-//!   `sqrt`, `root`, `Min`, `Max`);
-//! - later: `exponential` (`exp`, `log`), `trigonometric`, `complexes` (`re`,
-//!   `im`, `Abs`, `sign`, `arg`, `conjugate`), `integers` (`floor`,
-//!   `ceiling`), `combinatorial`.
+//! - `misc`: `functions.elementary.miscellaneous` (`IdentityFunction`,
+//!   `sqrt`, `root`, `real_root`, `Rem`), with `Min` and `Max` in `minmax`;
+//! - `piecewise`: `Piecewise`, `ExprCondPair`, `piecewise_fold`;
+//! - `exponential`: `exp`, `exp_polar`, `log`, `LambertW`;
+//! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
+//!   `transpose`, `adjoint`, the polar numbers;
+//! - `trigonometric`: the trigonometric functions and their inverses;
+//! - `hyperbolic`: the hyperbolic functions and their inverses;
+//! - `integers`: `floor`, `ceiling`, `frac`;
+//! - `factorials`: `functions.combinatorial.factorials`;
+//! - `combnumbers`: `functions.combinatorial.numbers`;
+//! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
+//!   `functions.special`'s `gamma_functions`, `zeta_functions` (`zeta`),
+//!   `delta_functions`, `tensor_functions` and `polynomials` (`chebyshevt`,
+//!   `chebyshevu`); `polys::specialpolys` has the polynomials they evaluate to;
+//! - `special`: the rest of `functions.special`.
 
 pub mod application;
+pub mod chebyshev;
+pub mod combnumbers;
+pub mod complexes;
 pub mod core_mod;
+pub mod delta;
+pub mod exponential;
+pub mod factorials;
+pub mod gamma;
+pub mod hyperbolic;
+pub mod imp;
+pub mod integers;
 pub mod lambda;
+pub mod minmax;
 pub mod misc;
+pub mod named_polys;
+pub mod partitions;
+pub mod piecewise;
+mod piecewise_simplify;
+pub mod special;
+pub mod tensor;
+pub mod trigonometric;
+pub mod zeta;
 
 use std::sync::{Arc, LazyLock, RwLock};
 
 use rsympy_num::Int;
 
-use crate::assume::fuzzy_and;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::assume::{fuzzy_and, torf};
+use crate::codegen::cfunctions;
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
-use crate::generated::{CLASSES, ClassId, NUM_CLASSES, Tag};
+use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
 use crate::generated_function::{FUNCTION_INFO, FunctionInfo, Hook};
-use crate::numbers::s;
+use crate::logic::boolmap;
+use crate::numbers::{num_prec, s};
 
 pub use application::{FunctionClass, Nargs, NargsArg};
 
@@ -223,9 +258,7 @@ pub trait Head: Send + Sync {
 
     /// `isinstance(e, cls)`.
     fn is_instance(&self, e: &Expr) -> bool {
-        FUNCTION_INFO[e.cls() as usize]
-            .supers
-            .contains(&self.class_id())
+        FUNCTION_INFO[e.cls() as usize].derives(self.class_id())
     }
 
     /// `e._eval_is_<fact>()`, for a fact the class has a handler for.
@@ -317,6 +350,10 @@ pub trait Head: Send + Sync {
     fn as_base_exp(&self, e: &Expr) -> (Expr, Expr) {
         match hook_owner(self, Hook::AsBaseExp) {
             "Expr" => (e.clone(), s::one()),
+            "" => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'as_base_exp'", e.class_name()),
+            ),
             o => not_ported(format!("{o}.as_base_exp")),
         }
     }
@@ -329,35 +366,76 @@ pub trait Head: Send + Sync {
         }
     }
 
-    /// `e._eval_derivative(s)`.
+    /// `e.as_real_imag(deep, **hints)`: `None` when the hint `ignore` is `e`.
+    fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> Option<(Expr, Expr)> {
+        let _ = deep;
+        match e.method_owner(Method::AsRealImag) {
+            "Expr" => crate::complexparts::expr_as_real_imag(e, hints),
+            o => not_ported(format!("{o}.as_real_imag")),
+        }
+    }
+
+    /// `e._eval_derivative(s)`: `None` leaves the derivative unevaluated.
+    /// The default is `Function`'s, the chain rule over [`Head::fdiff`].
     fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
-        let _ = (e, sym);
-        not_ported(format!(
-            "{}._eval_derivative",
-            hook_owner(self, Hook::EvalDerivative)
-        ))
+        match hook_owner(self, Hook::EvalDerivative) {
+            // (`MinMaxBase`'s is the same)
+            "Function" | "MinMaxBase" => {
+                Some(crate::derivative::function_eval_derivative(self, e, sym))
+            }
+            "BooleanFunction" => crate::derivative::boolean_eval_derivative(e, sym),
+            o => not_ported(format!("{o}._eval_derivative")),
+        }
     }
 
-    /// `e._eval_nseries(x, n, logx, cdir)`.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, n, logx, cdir);
-        not_ported(format!(
-            "{}._eval_nseries",
-            hook_owner(self, Hook::EvalNseries)
-        ))
+    /// `e._eval_nseries(x, n, logx, cdir)`; the default is `Function`'s.
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+        match hook_owner(self, Hook::EvalNseries) {
+            "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
+            o => not_ported(format!("{o}._eval_nseries")),
+        }
     }
 
-    /// `e._eval_as_leading_term(x, logx, cdir)`.
+    /// `e._eval_as_leading_term(x, logx, cdir)`; the default is
+    /// `Function`'s.
     fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, logx, cdir);
+        let _ = cdir;
+        match hook_owner(self, Hook::EvalAsLeadingTerm) {
+            "Function" => crate::series::protocol::function_eval_as_leading_term(e, x, logx),
+            o => not_ported(format!("{o}._eval_as_leading_term")),
+        }
+    }
+
+    /// `e._eval_aseries(n, args0, x, logx)`; the default is `Function`'s.
+    fn eval_aseries(
+        &self,
+        e: &Expr,
+        n: &Expr,
+        args0: &[Expr],
+        x: &Expr,
+        logx: Option<&Expr>,
+    ) -> Expr {
+        let _ = (n, x, logx);
+        match hook_owner(self, Hook::EvalAseries) {
+            "Function" => crate::series::protocol::function_eval_aseries(e, args0),
+            o => not_ported(format!("{o}._eval_aseries")),
+        }
+    }
+
+    /// `cls.taylor_term(n, x, *previous_terms)`, for the classes that define
+    /// it (`Expr`'s needs the expression: see
+    /// [`crate::series::protocol::taylor_term`]).
+    fn taylor_term(&self, n: i64, x: &Expr, previous_terms: &[Expr]) -> Expr {
+        let _ = (n, x, previous_terms);
         not_ported(format!(
-            "{}._eval_as_leading_term",
-            hook_owner(self, Hook::EvalAsLeadingTerm)
+            "{}.taylor_term",
+            hook_owner(self, Hook::TaylorTerm)
         ))
     }
 
     /// `e._eval_simplify(**kwargs)`.
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, opts: &crate::simplify::SimplifyOptions) -> Expr {
+        let _ = opts;
         let owner = hook_owner(self, Hook::EvalSimplify);
         not_ported(format!("{owner}._eval_simplify ({})", e.class_name()))
     }
@@ -403,7 +481,7 @@ fn info<H: Head + ?Sized>(h: &H) -> &'static FunctionInfo {
 
 /// The class that defines `hook` for `h`'s class ("" if none).
 pub fn hook_owner<H: Head + ?Sized>(h: &H, hook: Hook) -> &'static str {
-    info(h).hooks[hook as usize]
+    info(h).hook(hook)
 }
 
 // ---------------------------------------------------------------------------
@@ -431,8 +509,119 @@ static GENERIC: LazyLock<Vec<GenericHead>> = LazyLock::new(|| {
 pub fn head(cls: ClassId) -> &'static dyn Head {
     match cls {
         ClassId::Mod => &core_mod::ModHead,
+        ClassId::Min => &minmax::MinHead,
+        ClassId::Max => &minmax::MaxHead,
+        ClassId::Rem => &misc::RemHead,
+        ClassId::Piecewise => &piecewise::PiecewiseHead,
         ClassId::WildFunction => &application::WildFunctionHead,
-        _ => &GENERIC[cls as usize],
+        ClassId::Exp => &exponential::ExpHead,
+        ClassId::ExpPolar => &exponential::ExpPolarHead,
+        ClassId::Log => &exponential::LogHead,
+        ClassId::LambertW => &exponential::LambertWHead,
+        ClassId::Re => &complexes::ReHead,
+        ClassId::Im => &complexes::ImHead,
+        ClassId::Sign => &complexes::SignHead,
+        ClassId::Abs => &complexes::AbsHead,
+        ClassId::Arg => &complexes::ArgHead,
+        ClassId::Conjugate => &complexes::ConjugateHead,
+        ClassId::Transpose => &complexes::TransposeHead,
+        ClassId::Adjoint => &complexes::AdjointHead,
+        ClassId::Dagger => &crate::physics::quantum::dagger::DaggerHead,
+        ClassId::Wavefunction => &crate::physics::quantum::state::WavefunctionHead,
+        ClassId::PolarLift => &complexes::PolarLiftHead,
+        ClassId::PeriodicArgument => &complexes::PeriodicArgumentHead,
+        ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
+        ClassId::Sin => &trigonometric::SinHead,
+        ClassId::Cos => &trigonometric::CosHead,
+        ClassId::Tan => &trigonometric::TanHead,
+        ClassId::Cot => &trigonometric::CotHead,
+        ClassId::Sec => &trigonometric::ReciprocalHead(ClassId::Sec),
+        ClassId::Csc => &trigonometric::ReciprocalHead(ClassId::Csc),
+        ClassId::Sinc => &trigonometric::SincHead,
+        ClassId::Asin => &trigonometric::InverseHead(ClassId::Asin),
+        ClassId::Acos => &trigonometric::InverseHead(ClassId::Acos),
+        ClassId::Atan => &trigonometric::InverseHead(ClassId::Atan),
+        ClassId::Acot => &trigonometric::InverseHead(ClassId::Acot),
+        ClassId::Asec => &trigonometric::InverseHead(ClassId::Asec),
+        ClassId::Acsc => &trigonometric::InverseHead(ClassId::Acsc),
+        ClassId::Atan2 => &trigonometric::Atan2Head,
+        ClassId::Sinh => &hyperbolic::SinhHead,
+        ClassId::Cosh => &hyperbolic::CoshHead,
+        ClassId::Tanh => &hyperbolic::TanhHead,
+        ClassId::Coth => &hyperbolic::CothHead,
+        ClassId::Csch => &hyperbolic::CschHead,
+        ClassId::Sech => &hyperbolic::SechHead,
+        ClassId::Asinh => &hyperbolic::AsinhHead,
+        ClassId::Acosh => &hyperbolic::AcoshHead,
+        ClassId::Atanh => &hyperbolic::AtanhHead,
+        ClassId::Acoth => &hyperbolic::AcothHead,
+        ClassId::Asech => &hyperbolic::AsechHead,
+        ClassId::Acsch => &hyperbolic::AcschHead,
+        ClassId::Floor => &integers::FloorHead,
+        ClassId::FloatFloor => &crate::printing::rust::FloatFloorHead,
+        ClassId::FloatCeiling => &crate::printing::rust::FloatCeilingHead,
+        ClassId::Ceiling => &integers::CeilingHead,
+        ClassId::Frac => &integers::frac::FracHead,
+        ClassId::Factorial => &factorials::FactorialHead,
+        ClassId::Subfactorial => &factorials::SubfactorialHead,
+        ClassId::Factorial2 => &factorials::Factorial2Head,
+        ClassId::RisingFactorial => &factorials::RisingFactorialHead,
+        ClassId::FallingFactorial => &factorials::FallingFactorialHead,
+        ClassId::Binomial => &factorials::BinomialHead,
+        ClassId::Gamma => &gamma::GammaHead,
+        ClassId::Loggamma => &gamma::LoggammaHead,
+        ClassId::Polygamma => &gamma::PolygammaHead,
+        ClassId::Digamma => &gamma::GammaOrderHead(ClassId::Digamma),
+        ClassId::Trigamma => &gamma::GammaOrderHead(ClassId::Trigamma),
+        ClassId::Lowergamma => &gamma::LowergammaHead,
+        ClassId::Uppergamma => &gamma::UppergammaHead,
+        ClassId::Multigamma => &gamma::MultigammaHead,
+        ClassId::Zeta => &zeta::ZetaHead,
+        ClassId::DiracDelta => &delta::DiracDeltaHead,
+        ClassId::Heaviside => &delta::HeavisideHead,
+        ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
+        ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Wigner3j => &crate::physics::wigner::Wigner3jHead,
+        ClassId::SqCommutator => &crate::physics::secondquant::wick::CommutatorHead,
+        ClassId::Coeff => &crate::series::formal::CoeffHead,
+        ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
+        ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
+        ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
+        ClassId::Lucas => &combnumbers::NumberHead(ClassId::Lucas),
+        ClassId::Tribonacci => &combnumbers::NumberHead(ClassId::Tribonacci),
+        ClassId::Bernoulli => &combnumbers::NumberHead(ClassId::Bernoulli),
+        ClassId::Bell => &combnumbers::NumberHead(ClassId::Bell),
+        ClassId::Harmonic => &combnumbers::NumberHead(ClassId::Harmonic),
+        ClassId::Euler => &combnumbers::NumberHead(ClassId::Euler),
+        ClassId::CatalanNumber => &combnumbers::NumberHead(ClassId::CatalanNumber),
+        ClassId::Genocchi => &combnumbers::NumberHead(ClassId::Genocchi),
+        ClassId::Andre => &combnumbers::NumberHead(ClassId::Andre),
+        ClassId::Partition => &combnumbers::NumberHead(ClassId::Partition),
+        ClassId::Motzkin => &combnumbers::NumberHead(ClassId::Motzkin),
+        ClassId::DivisorSigma => &combnumbers::NumberHead(ClassId::DivisorSigma),
+        ClassId::UdivisorSigma => &combnumbers::NumberHead(ClassId::UdivisorSigma),
+        ClassId::LegendreSymbol => &combnumbers::NumberHead(ClassId::LegendreSymbol),
+        ClassId::JacobiSymbol => &combnumbers::NumberHead(ClassId::JacobiSymbol),
+        ClassId::KroneckerSymbol => &combnumbers::NumberHead(ClassId::KroneckerSymbol),
+        ClassId::Mobius => &combnumbers::NumberHead(ClassId::Mobius),
+        ClassId::Primenu => &combnumbers::NumberHead(ClassId::Primenu),
+        ClassId::Primeomega => &combnumbers::NumberHead(ClassId::Primeomega),
+        ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
+        ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
+        ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        ClassId::InverseLaplaceTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseLaplaceTransform)
+        }
+        ClassId::InverseMellinTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseMellinTransform)
+        }
+        ClassId::Rf => &crate::simplify::gammasimp::RfHead,
+        _ if CLASSES[cls as usize].area => {
+            crate::parsing::areas::head(cls).unwrap_or(&GENERIC[cls as usize])
+        }
+        _ => special::head(cls)
+            .or_else(|| crate::logic::boolmap::head(cls))
+            .unwrap_or(&GENERIC[cls as usize]),
     }
 }
 
@@ -441,6 +630,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
 pub fn head_of(e: &Expr) -> &dyn Head {
     match e.data() {
         Data::Undef(u) => u,
+        Data::Python(p) => &**p,
         _ => head(e.cls()),
     }
 }
@@ -453,7 +643,9 @@ const _: () = assert!(NUM_CLASSES == crate::generated::ALL_CLASSES.len());
 /// `cls(*args)`: `Function.__new__` for a defined function class, including
 /// its `eval`.
 pub fn call(cls: ClassId, args: Vec<Expr>) -> Expr {
-    head(cls).new(args, None)
+    crate::memo::call(crate::memo::Call::New(cls), args, |args| {
+        head(cls).new(args, None)
+    })
 }
 
 /// `cls(*args, evaluate=evaluate)` (`None`: `global_parameters.evaluate`).
@@ -482,21 +674,65 @@ pub fn mod_(p: &Expr, q: &Expr) -> Expr {
     call(ClassId::Mod, vec![p.clone(), q.clone()])
 }
 
-/// `exp(x)`.
-pub fn exp(x: &Expr) -> Expr {
-    call(ClassId::Exp, vec![x.clone()])
+macro_rules! one_argument {
+    ($($(#[$doc:meta])* $name:ident => $cls:ident),* $(,)?) => {
+        $($(#[$doc])* pub fn $name(x: &Expr) -> Expr {
+            call(ClassId::$cls, vec![x.clone()])
+        })*
+    };
+}
+
+one_argument! {
+    /// `exp(x)`.
+    exp => Exp,
+    /// `log(x)`.
+    log => Log,
+    /// `re(x)`.
+    re => Re,
+    /// `im(x)`.
+    im => Im,
+    /// `sign(x)`.
+    sign => Sign,
+    /// `Abs(x)`.
+    abs => Abs,
+    /// `arg(x)`.
+    arg => Arg,
+    /// `conjugate(x)`.
+    conjugate => Conjugate,
+    /// `transpose(x)`.
+    transpose => Transpose,
+    /// `adjoint(x)`.
+    adjoint => Adjoint,
+    /// `sin(x)`.
+    sin => Sin,
+    /// `cos(x)`.
+    cos => Cos,
+    /// `tan(x)`.
+    tan => Tan,
+    /// `cot(x)`.
+    cot => Cot,
+    /// `sinh(x)`.
+    sinh => Sinh,
+    /// `cosh(x)`.
+    cosh => Cosh,
+    /// `tanh(x)`.
+    tanh => Tanh,
+    /// `coth(x)`.
+    coth => Coth,
+    /// `floor(x)`.
+    floor => Floor,
+    /// `ceiling(x)`.
+    ceiling => Ceiling,
 }
 
 /// `exp.as_base_exp()`.
 pub fn exp_as_base_exp(e: &Expr) -> (Expr, Expr) {
-    let _ = e;
-    not_ported("exp.as_base_exp")
+    exponential::ExpHead.as_base_exp(e)
 }
 
 /// `exp.as_numer_denom()`.
 pub fn exp_as_numer_denom(e: &Expr) -> (Expr, Expr) {
-    let _ = e;
-    not_ported("exp.as_numer_denom")
+    exponential::ExpHead.as_numer_denom(e)
 }
 
 /// `base._eval_power(exp)` for a class outside `core` that defines it
@@ -504,6 +740,12 @@ pub fn exp_as_numer_denom(e: &Expr) -> (Expr, Expr) {
 pub fn eval_power(owner: &str, base: &Expr, exp: &Expr) -> Option<Expr> {
     if base.is_a(Tag::Application) {
         return head_of(base).eval_power(base, exp);
+    }
+    if base.is_cls(ClassId::Order) {
+        return crate::order::eval_power(base, exp);
+    }
+    if owner == "Dimension" {
+        return Some(crate::physics::units::dimensions::eval_power(base, exp));
     }
     not_ported(format!("{owner}._eval_power"))
 }
@@ -522,6 +764,15 @@ pub(crate) fn handler(e: &Expr, fact: Fact) -> Option<bool> {
     }
     match e.cls() {
         C::Lambda | C::IdentityFunction => lambda::eval_is(e, fact),
+        // Derivative._eval_is_commutative
+        C::Derivative if fact == Fact::Commutative => e.arg(0).is_commutative(),
+        C::Integral | C::NonElementaryIntegral | C::IndexedIntegral if fact == Fact::Zero => {
+            crate::integrals::eval_is_zero(e)
+        }
+        C::Sum | C::Product => match e.handler_owner(fact) {
+            Some(o) if !o.starts_with("Expr.") => crate::concrete::eval_is(e, fact, o),
+            _ => default_eval_is(e, fact),
+        },
         _ => default_eval_is(e, fact),
     }
 }
@@ -537,7 +788,7 @@ pub fn default_class_key<H: Head + ?Sized>(h: &H) -> (i32, i32, String) {
         _ => {
             let (a, b) = CLASSES[h.class_id() as usize].class_key;
             let name = crate::generated_compare::COMPARE_INFO[h.class_id() as usize]
-                .class_key
+                .class_key()
                 .2;
             (a, b, name.to_string())
         }
@@ -550,8 +801,21 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
     match e.handler_owner(fact) {
         Some("Function._eval_is_commutative") => function_eval_is_commutative(e),
         Some("Expr._eval_is_extended_positive" | "Expr._eval_is_extended_negative") => {
-            expr_eval_is_extended_positive_negative(e)
+            expr_eval_is_extended_positive_negative(e, fact == Fact::ExtendedPositive)
         }
+        Some("Derivative._eval_is_commutative" | "Subs._eval_is_commutative") => {
+            e.arg(0).is_commutative()
+        }
+        // `_eval_is_<fact> = lambda s: _torf(i.is_<fact> for i in s.args)`
+        Some("MinMaxBase.<lambda>") => torf(e.args().iter().map(|a| a.is(fact))),
+        // Piecewise._eval_template_is_attr('is_<fact>')
+        Some("Piecewise.<lambda>") if !e.args().is_empty() => {
+            torf(e.args().iter().map(|ec| ec.arg(0).is(fact)))
+        }
+        Some("Piecewise.<lambda>") => None,
+        Some("Quantity._eval_is_positive") => Some(true),
+        Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
+        Some(owner) if e.info().area => crate::stats::rv::eval_is(owner, e),
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
@@ -564,7 +828,7 @@ pub fn function_eval_is_commutative(e: &Expr) -> Option<bool> {
 
 /// `Expr._eval_is_extended_positive_negative(positive)`: only numbers
 /// (decided by evaluating them) get an answer.
-pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr) -> Option<bool> {
+pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) -> Option<bool> {
     if !e.is_number() {
         return None;
     }
@@ -573,16 +837,69 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr) -> Option<bool> 
     // XXX: This shouldn't be caught here
     // Catches ValueError: hypsum() failed to converge to the requested
     // number of digits
-    let _n2 = crate::error::catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
-    not_ported(format!(
-        "Expr._eval_is_extended_positive_negative for {} (needs evalf)",
-        e.class_name()
-    ))
+    let n2 = catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
+    if n2.is_Number() {
+        if num_prec(&n2) == 1 {
+            // no significance
+            return None;
+        }
+    } else {
+        // getattr(n2, '_prec', 1) of an object without a _prec
+        return None;
+    }
+    if n2.is_cls(ClassId::NaN) {
+        return None;
+    }
+
+    let f = crate::evalf::evalf(e, 2);
+    let (r, i) = if f.is_Float() {
+        (f, s::zero())
+    } else {
+        match crate::evalf::pure_complex(&f, false) {
+            Some(m) => m,
+            None => return Some(false),
+        }
+    };
+    // (r and i are Numbers)
+    if num_prec(&r) != 1 && num_prec(&i) != 1 {
+        let zero = s::zero();
+        return Some(
+            !i.truthy()
+                && if positive {
+                    crate::numbers::number_gt(&r, &zero)
+                } else {
+                    crate::numbers::number_lt(&r, &zero)
+                },
+        );
+    } else if num_prec(&r) == 1 && (!i.truthy() || num_prec(&i) == 1) {
+        if e.handler_owner(Fact::Algebraic).is_none() {
+            raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute '_eval_is_algebraic'",
+                    e.class_name()
+                ),
+            );
+        }
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
+        }
+    }
+    None
 }
 
 /// `e._eval_evalf(prec)` for any expression: the head's for applied
 /// functions and `Lambda`, `core.evalf`'s otherwise.
-pub(crate) fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
+pub fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
+    if e.python().is_some() {
+        let prec = crate::parsing::Obj::Int(prec.into());
+        if let Some(v) = crate::parsing::pyrun::nodes::own_expr(e, "_eval_evalf", vec![prec]) {
+            return v;
+        }
+    }
     if e.is_a(Tag::Application) {
         return head_of(e).eval_evalf(e, prec);
     }
@@ -596,15 +913,7 @@ pub(crate) fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
 /// override starts with).
 pub fn default_fdiff<H: Head + ?Sized>(h: &H, e: &Expr, argindex: usize) -> Expr {
     match hook_owner(h, Hook::Fdiff) {
-        "Function" => {
-            if !(1 <= argindex && argindex <= e.args().len()) {
-                raise(
-                    ErrorKind::ArgumentIndexError,
-                    format!("Invalid operation with argument number {argindex} for Function {e:?}"),
-                );
-            }
-            not_ported("Function.fdiff (needs Derivative and Subs)")
-        }
+        "Function" => crate::derivative::function_fdiff(e, argindex),
         o => not_ported(format!("{o}.fdiff")),
     }
 }
@@ -633,6 +942,14 @@ pub fn default_eval_subs<H: Head + ?Sized>(
 pub fn default_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
     match hook_owner(h, Hook::EvalEvalf) {
         "Function" => application::function_eval_evalf(h, e, prec),
+        "atan2" => {
+            let real = |x: &Expr| x.is_extended_real() == Some(true);
+            if real(e.arg(1)) && real(e.arg(0)) {
+                application::function_eval_evalf(h, e, prec)
+            } else {
+                None
+            }
+        }
         o => not_ported(format!("{o}._eval_evalf")),
     }
 }
@@ -678,9 +995,8 @@ fn expr_eval_adjoint_with(
     } else if e.is_antihermitian() == Some(true) {
         return Some(-e);
     }
-    if eval_conjugate(e).is_some() {
-        // obj = self._eval_conjugate(); if obj is not None: return transpose(obj)
-        not_ported("Expr._eval_adjoint: transpose");
+    if let Some(obj) = eval_conjugate(e) {
+        return Some(transpose(&obj));
     }
     if let Some(obj) = eval_transpose(e) {
         return Some(call(ClassId::Conjugate, vec![obj]));
@@ -691,7 +1007,7 @@ fn expr_eval_adjoint_with(
 /// The class that defines `hook` for `e`'s class, raising
 /// `AttributeError` when none does (a `Basic` that is not an `Expr`).
 fn instance_hook_owner(e: &Expr, hook: Hook, name: &str) -> &'static str {
-    match FUNCTION_INFO[e.cls() as usize].hooks[hook as usize] {
+    match FUNCTION_INFO[e.cls() as usize].hook(hook) {
         "" => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '{name}'", e.class_name()),
@@ -706,9 +1022,12 @@ pub fn eval_conjugate_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_conjugate(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_conjugate", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalConjugate, "_eval_conjugate") {
         "Expr" => expr_eval_conjugate(e),
-        o => not_ported(format!("{o}._eval_conjugate")),
+        o => crate::complexparts::eval_conjugate(e, o),
     }
 }
 
@@ -717,9 +1036,12 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_transpose(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_transpose", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalTranspose, "_eval_transpose") {
         "Expr" => expr_eval_transpose(e),
-        o => not_ported(format!("{o}._eval_transpose")),
+        o => crate::complexparts::eval_transpose(e, o),
     }
 }
 
@@ -728,10 +1050,18 @@ pub fn eval_adjoint_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_adjoint(e);
     }
-    match instance_hook_owner(e, Hook::EvalAdjoint, "_eval_adjoint") {
-        "Expr" => expr_eval_adjoint_with(e, eval_conjugate_of, eval_transpose_of),
-        o => not_ported(format!("{o}._eval_adjoint")),
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_adjoint", &[]) {
+        return v;
     }
+    match instance_hook_owner(e, Hook::EvalAdjoint, "_eval_adjoint") {
+        "Expr" => expr_eval_adjoint_of(e),
+        o => crate::complexparts::eval_adjoint(e, o),
+    }
+}
+
+/// `Expr._eval_adjoint(e)` for any expression.
+pub(crate) fn expr_eval_adjoint_of(e: &Expr) -> Option<Expr> {
+    expr_eval_adjoint_with(e, eval_conjugate_of, eval_transpose_of)
 }
 
 /// `e._eval_subs(old, new)` for any expression: the head's for applied
@@ -739,6 +1069,9 @@ pub fn eval_adjoint_of(e: &Expr) -> Option<Expr> {
 pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_subs(e, old, new);
+    }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_subs", &[old, new]) {
+        return v;
     }
     match instance_hook_owner(e, Hook::EvalSubs, "_eval_subs") {
         "Basic" => None,
@@ -754,12 +1087,24 @@ pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hints(pub Vec<(String, HintValue)>);
 
+impl Hints {
+    /// Python's keyword arguments.
+    pub fn from_kwargs(kw: &[(String, crate::parsing::Obj)]) -> Hints {
+        let value = |k: &str, v| {
+            HintValue::from_obj(v)
+                .unwrap_or_else(|| not_ported(format!("the hint {k} with this value")))
+        };
+        Hints(kw.iter().map(|(k, v)| (k.clone(), value(k, v))).collect())
+    }
+}
+
 /// A hint's value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HintValue {
     Bool(bool),
     Int(Int),
     Expr(Expr),
+    Str(std::sync::Arc<str>),
     None,
 }
 
@@ -784,6 +1129,32 @@ impl Hints {
     }
 }
 
+impl HintValue {
+    /// The inverse of [`HintValue::to_obj`]: `None` for other objects.
+    pub fn from_obj(o: &crate::parsing::Obj) -> Option<HintValue> {
+        use crate::parsing::Obj;
+        Some(match o {
+            Obj::None => HintValue::None,
+            Obj::Bool(b) => HintValue::Bool(*b),
+            Obj::Int(i) => HintValue::Int(i.clone()),
+            Obj::Expr(e) => HintValue::Expr(e.clone()),
+            _ => return None,
+        })
+    }
+
+    /// The Python object.
+    pub fn to_obj(&self) -> crate::parsing::Obj {
+        use crate::parsing::Obj;
+        match self {
+            HintValue::None => Obj::None,
+            HintValue::Bool(b) => Obj::Bool(*b),
+            HintValue::Int(i) => Obj::Int(i.clone()),
+            HintValue::Expr(e) => Obj::Expr(e.clone()),
+            HintValue::Str(s) => Obj::str(s),
+        }
+    }
+}
+
 /// `Class._eval_rewrite_as_<target>(self, *args, **hints)`.
 pub type RewriteFn = fn(e: &Expr, args: &[Expr], hints: &Hints) -> Option<Expr>;
 
@@ -792,12 +1163,350 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 
 /// The ported `_eval_rewrite_as_<target>` methods: (defining class,
 /// target, function).
-pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] =
-    &[("Mod", "floor", core_mod::eval_rewrite_as_floor)];
+pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
+    ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    (
+        "Tensor",
+        "Indexed",
+        crate::tensor::tensor::tensor_rewrite_indexed,
+    ),
+    (
+        "TensMul",
+        "Indexed",
+        crate::tensor::tensor::mul_rewrite_indexed,
+    ),
+    (
+        "TensAdd",
+        "Indexed",
+        crate::tensor::tensor::add_rewrite_indexed,
+    ),
+    (
+        "Sum",
+        "Product",
+        crate::concrete::summations::rewrite_product,
+    ),
+    ("Product", "Sum", crate::concrete::products::rewrite_sum),
+    ("Equality", "Add", crate::rewrite::equality_rewrite_add),
+    ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
+    ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
+    ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
+    ("Pow", "sin", crate::rewrite::pow_rewrite_sin),
+    ("Pow", "cos", crate::rewrite::pow_rewrite_cos),
+    ("Pow", "tanh", crate::rewrite::pow_rewrite_tanh),
+    ("Pow", "sqrt", crate::rewrite::pow_rewrite_sqrt),
+    ("MinMaxBase", "Abs", minmax::rewrite_abs),
+    ("Min", "Heaviside", minmax::rewrite_heaviside),
+    ("Max", "Heaviside", minmax::rewrite_heaviside),
+    ("Min", "Piecewise", minmax::rewrite_piecewise),
+    ("Max", "Piecewise", minmax::rewrite_piecewise),
+    ("Piecewise", "ITE", piecewise::rewrite_ite),
+    (
+        "Piecewise",
+        "KroneckerDelta",
+        piecewise::rewrite_kronecker_delta,
+    ),
+    (
+        "PowerSet",
+        "FiniteSet",
+        crate::sets::power_set_rewrite_finite_set,
+    ),
+    (
+        "FiniteSet",
+        "PowerSet",
+        crate::sets::finite_set_rewrite_power_set,
+    ),
+    ("And", "Nor", boolmap::and_rewrite_nor),
+    ("Or", "Nand", boolmap::or_rewrite_nand),
+    ("Xor", "Or", boolmap::xor_rewrite_or),
+    ("Xor", "And", boolmap::xor_rewrite_and),
+    ("ITE", "Piecewise", boolmap::ite_rewrite_piecewise),
+    ("exp", "sin", exponential::exp_rewrite_sin),
+    ("exp", "cos", exponential::exp_rewrite_cos),
+    ("exp", "tanh", exponential::exp_rewrite_tanh),
+    ("exp", "sqrt", exponential::exp_rewrite_sqrt),
+    ("exp", "Pow", exponential::exp_rewrite_pow),
+    ("re", "im", complexes::re_rewrite_im),
+    ("im", "re", complexes::im_rewrite_re),
+    ("sign", "Piecewise", complexes::sign_rewrite_piecewise),
+    ("sign", "Abs", complexes::sign_rewrite_abs),
+    ("sign", "Heaviside", complexes::sign_rewrite_heaviside),
+    ("Abs", "Heaviside", complexes::abs_rewrite_heaviside),
+    ("Abs", "Piecewise", complexes::abs_rewrite_piecewise),
+    ("Abs", "sign", complexes::abs_rewrite_sign),
+    ("Abs", "conjugate", complexes::abs_rewrite_conjugate),
+    ("arg", "atan2", complexes::arg_rewrite_atan2),
+    // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
+    ("atan2", "log", trigonometric::atan2_rewrite_log),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
+    ("Equality", "Add", crate::relational::eq_rewrite_add),
+    ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
+    ("floor", "ceiling", integers::rewrite_as_other),
+    ("ceiling", "floor", integers::rewrite_as_other),
+    ("floor", "frac", integers::frac::floor_as_frac),
+    ("ceiling", "frac", integers::frac::ceiling_as_frac),
+    ("frac", "floor", integers::frac::rewrite_as_floor),
+    ("frac", "ceiling", integers::frac::rewrite_as_ceiling),
+    ("factorial", "gamma", factorials::factorial_rewrite_gamma),
+    (
+        "factorial",
+        "Product",
+        factorials::factorial_rewrite_product,
+    ),
+    ("catalan", "Product", combnumbers::catalan_rewrite_product),
+    ("bell", "Sum", combnumbers::bell_rewrite_sum),
+    ("euler", "Sum", combnumbers::euler_rewrite_sum),
+    (
+        "subfactorial",
+        "gamma",
+        factorials::subfactorial_rewrite_gamma,
+    ),
+    (
+        "subfactorial",
+        "uppergamma",
+        factorials::subfactorial_rewrite_uppergamma,
+    ),
+    ("factorial2", "gamma", factorials::factorial2_rewrite_gamma),
+    ("RisingFactorial", "gamma", factorials::rf_rewrite_gamma),
+    (
+        "RisingFactorial",
+        "FallingFactorial",
+        factorials::rf_rewrite_ff,
+    ),
+    (
+        "RisingFactorial",
+        "factorial",
+        factorials::rf_rewrite_factorial,
+    ),
+    (
+        "RisingFactorial",
+        "binomial",
+        factorials::rf_rewrite_binomial,
+    ),
+    ("FallingFactorial", "gamma", factorials::ff_rewrite_gamma),
+    (
+        "FallingFactorial",
+        "RisingFactorial",
+        factorials::ff_rewrite_rf,
+    ),
+    (
+        "FallingFactorial",
+        "binomial",
+        factorials::ff_rewrite_binomial,
+    ),
+    (
+        "FallingFactorial",
+        "factorial",
+        factorials::ff_rewrite_factorial,
+    ),
+    (
+        "binomial",
+        "factorial",
+        factorials::binomial_rewrite_factorial,
+    ),
+    ("binomial", "gamma", factorials::binomial_rewrite_gamma),
+    (
+        "binomial",
+        "FallingFactorial",
+        factorials::binomial_rewrite_ff,
+    ),
+    ("gamma", "tractable", gamma::gamma_rewrite_tractable),
+    ("gamma", "factorial", gamma::gamma_rewrite_factorial),
+    (
+        "lowergamma",
+        "uppergamma",
+        gamma::lowergamma_rewrite_uppergamma,
+    ),
+    ("lowergamma", "expint", gamma::lowergamma_rewrite_expint),
+    ("uppergamma", "expint", gamma::uppergamma_rewrite_expint),
+    (
+        "uppergamma",
+        "lowergamma",
+        gamma::uppergamma_rewrite_lowergamma,
+    ),
+    (
+        "uppergamma",
+        "tractable",
+        gamma::uppergamma_rewrite_tractable,
+    ),
+    ("polygamma", "zeta", gamma::polygamma_rewrite_zeta),
+    ("polygamma", "harmonic", gamma::polygamma_rewrite_harmonic),
+    ("digamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    ("digamma", "harmonic", gamma::digamma_rewrite_harmonic),
+    ("trigamma", "zeta", gamma::trigamma_rewrite_zeta),
+    ("trigamma", "harmonic", gamma::trigamma_rewrite_harmonic),
+    (
+        "loggamma",
+        "intractable",
+        gamma::loggamma_rewrite_intractable,
+    ),
+    ("zeta", "bernoulli", zeta::zeta_rewrite_bernoulli),
+    ("DiracDelta", "Piecewise", delta::dirac_rewrite_piecewise),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
+    ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
+    ("Heaviside", "sign", delta::heaviside_rewrite_sign),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
+    (
+        "KroneckerDelta",
+        "Piecewise",
+        tensor::kronecker_rewrite_piecewise,
+    ),
+    ("fibonacci", "sqrt", combnumbers::fibonacci_rewrite_sqrt),
+    (
+        "fibonacci",
+        "GoldenRatio",
+        combnumbers::fibonacci_rewrite_golden_ratio,
+    ),
+    (
+        "fibonacci",
+        "tractable",
+        combnumbers::fibonacci_rewrite_tractable,
+    ),
+    ("lucas", "sqrt", combnumbers::lucas_rewrite_sqrt),
+    ("tribonacci", "sqrt", combnumbers::tribonacci_rewrite_sqrt),
+    (
+        "tribonacci",
+        "TribonacciConstant",
+        combnumbers::tribonacci_rewrite_constant,
+    ),
+    ("bernoulli", "zeta", combnumbers::bernoulli_rewrite_zeta),
+    ("euler", "genocchi", combnumbers::euler_rewrite_genocchi),
+    (
+        "genocchi",
+        "bernoulli",
+        combnumbers::genocchi_rewrite_bernoulli,
+    ),
+    ("andre", "zeta", combnumbers::andre_rewrite_zeta),
+    ("andre", "polylog", combnumbers::andre_rewrite_polylog),
+    (
+        "genocchi",
+        "dirichlet_eta",
+        combnumbers::genocchi_rewrite_eta,
+    ),
+    ("harmonic", "Sum", combnumbers::harmonic_rewrite_sum),
+    ("catalan", "binomial", combnumbers::catalan_rewrite_binomial),
+    (
+        "catalan",
+        "factorial",
+        combnumbers::catalan_rewrite_factorial,
+    ),
+    ("catalan", "gamma", combnumbers::catalan_rewrite_gamma),
+    ("catalan", "hyper", combnumbers::catalan_rewrite_hyper),
+    (
+        "harmonic",
+        "polygamma",
+        combnumbers::harmonic_rewrite_polygamma,
+    ),
+    ("harmonic", "zeta", combnumbers::harmonic_rewrite_zeta),
+    (
+        "RisingFactorial",
+        "tractable",
+        factorials::via_gamma_rewrite_tractable,
+    ),
+    (
+        "FallingFactorial",
+        "tractable",
+        factorials::via_gamma_rewrite_tractable,
+    ),
+    (
+        "binomial",
+        "tractable",
+        factorials::binomial_rewrite_tractable,
+    ),
+    (
+        "harmonic",
+        "digamma",
+        combnumbers::harmonic_rewrite_via_polygamma,
+    ),
+    (
+        "harmonic",
+        "trigamma",
+        combnumbers::harmonic_rewrite_via_polygamma,
+    ),
+    (
+        "harmonic",
+        "tractable",
+        combnumbers::harmonic_rewrite_tractable,
+    ),
+    ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    (
+        "IntegralTransform",
+        "Integral",
+        crate::integrals::transforms::rewrite_integral,
+    ),
+];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
 /// function).
-pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[];
+pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
+    ("AddWithLimits", "basic", crate::concrete::expand_basic),
+    ("Expr", "complex", crate::expand::expr_eval_expand_complex),
+    ("Mul", "mul", crate::expand::mul_eval_expand_mul),
+    (
+        "TensMul",
+        "mul",
+        crate::tensor::tensor::eval_expand_mul_hints,
+    ),
+    (
+        "Pow",
+        "multinomial",
+        crate::expand::pow_eval_expand_multinomial,
+    ),
+    ("Pow", "power_exp", crate::expand::pow_eval_expand_power_exp),
+    (
+        "Pow",
+        "power_base",
+        crate::expand::pow_eval_expand_power_base,
+    ),
+    ("ExpBase", "power_exp", exponential::eval_expand_power_exp),
+    ("log", "log", exponential::eval_expand_log),
+    (
+        "TrigonometricFunction",
+        "complex",
+        trigonometric::trig_expand_complex,
+    ),
+    ("binomial", "func", factorials::binomial_expand_func),
+    (
+        "DiracDelta",
+        "diracdelta",
+        crate::integrals::deltafunctions::expand_diracdelta,
+    ),
+    ("gamma", "func", gamma::gamma_expand_func),
+    ("polygamma", "func", gamma::polygamma_expand_func),
+    ("digamma", "func", gamma::digamma_expand_func),
+    ("trigamma", "func", gamma::digamma_expand_func),
+    ("loggamma", "func", gamma::loggamma_expand_func),
+    ("DiracDelta", "diracdelta", delta::dirac_expand_diracdelta),
+    ("zeta", "func", zeta::zeta_expand_func),
+    ("harmonic", "func", combnumbers::harmonic_expand_func),
+    ("expm1", "func", cfunctions::expand_func),
+    ("log1p", "func", cfunctions::expand_func),
+    ("exp2", "func", cfunctions::expand_func),
+    ("log2", "func", cfunctions::expand_func),
+    ("fma", "func", cfunctions::expand_func),
+    ("log10", "func", cfunctions::expand_func),
+    ("Sqrt", "func", cfunctions::expand_func),
+    ("Cbrt", "func", cfunctions::expand_func),
+    ("hypot", "func", cfunctions::expand_func),
+];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;
 
@@ -822,12 +1531,13 @@ pub fn register_expand(owner: &'static str, hint: &'static str, f: ExpandFn) {
 }
 
 fn lookup<F: Copy>(
-    builtin: &[(&str, &str, F)],
+    builtin: &[&[(&str, &str, F)]],
     extra: &Registry<F>,
     owner: &str,
     name: &str,
 ) -> Option<F> {
-    if let Some(&(_, _, f)) = builtin.iter().find(|(o, n, _)| *o == owner && *n == name) {
+    let mut builtin = builtin.iter().flat_map(|t| t.iter());
+    if let Some(&(_, _, f)) = builtin.find(|(o, n, _)| *o == owner && *n == name) {
         return Some(f);
     }
     let extra = extra.read().expect("registry");
@@ -845,9 +1555,29 @@ pub fn default_eval_rewrite_as(
     args: &[Expr],
     hints: &Hints,
 ) -> Option<Option<Expr>> {
-    let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
-    let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
-    match lookup(BUILTIN_REWRITES, &EXTRA_REWRITES, owner, target) {
+    if e.has_hooks() {
+        let args = args
+            .iter()
+            .cloned()
+            .map(crate::parsing::Obj::Expr)
+            .collect();
+        let name = format!("_eval_rewrite_as_{target}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, args, hints) {
+            return Some(crate::parsing::areas::optional(v, &name));
+        }
+    }
+    let mut rewrites = FUNCTION_INFO[e.cls() as usize].rewrites();
+    let (_, owner) = rewrites.find(|(t, _)| *t == target)?;
+    let builtin = &[
+        BUILTIN_REWRITES,
+        trigonometric::REWRITES,
+        crate::codegen::REWRITES,
+        hyperbolic::REWRITES,
+        crate::stats::symbolic_probability::REWRITES,
+        crate::rewrite_sums::REWRITES,
+    ];
+    let found = lookup(builtin, &EXTRA_REWRITES, owner, target);
+    match found.or_else(|| lookup(special::REWRITES, &EXTRA_REWRITES, owner, target)) {
         Some(f) => Some(f(e, args, hints)),
         None => not_ported(format!("{owner}._eval_rewrite_as_{target}")),
     }
@@ -856,9 +1586,17 @@ pub fn default_eval_rewrite_as(
 /// `Basic._eval_rewrite(rule, args, **hints)` (`None`), for any
 /// expression whose class does not override it.
 pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Option<Expr> {
-    let _ = (rule, args, hints);
-    match FUNCTION_INFO[e.cls() as usize].hooks[Hook::EvalRewrite as usize] {
-        "Basic" => None,
+    if e.has_hooks() {
+        use crate::parsing::{Obj, areas};
+        let args = args.iter().cloned().map(Obj::Expr).collect();
+        let args = vec![crate::rewrite::rule_object(rule), Obj::tuple(args)];
+        if let Some(v) = areas::overridden(e, "_eval_rewrite", args, hints) {
+            return areas::optional(v, "_eval_rewrite");
+        }
+    }
+    match FUNCTION_INFO[e.cls() as usize].hook(Hook::EvalRewrite) {
+        // (the second one has a case for a `CoordSystem`)
+        "Basic" | "CoordinateSymbol" => None,
         o => not_ported(format!("{o}._eval_rewrite")),
     }
 }
@@ -866,9 +1604,22 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 /// `getattr(e, "_eval_expand_" + hint, None)(**hints)`, for any
 /// expression: `None` when its class has no such method.
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
-    let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
-    let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
-    match lookup(BUILTIN_EXPANDS, &EXTRA_EXPANDS, owner, hint) {
+    if e.has_hooks() {
+        let name = format!("_eval_expand_{hint}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
+            return crate::parsing::areas::optional(v, &name);
+        }
+    }
+    let mut expands = FUNCTION_INFO[e.cls() as usize].expand_hints();
+    let (_, owner) = expands.find(|(h, _)| *h == hint)?;
+    let builtin = &[
+        BUILTIN_EXPANDS,
+        trigonometric::EXPANDS,
+        hyperbolic::EXPANDS,
+        crate::rewrite_sums::EXPANDS,
+    ];
+    let found = lookup(builtin, &EXTRA_EXPANDS, owner, hint);
+    match found.or_else(|| lookup(special::EXPANDS, &EXTRA_EXPANDS, owner, hint)) {
         Some(f) => Some(f(e, hints)),
         None => not_ported(format!("{owner}._eval_expand_{hint}")),
     }
@@ -895,6 +1646,27 @@ pub fn eval_rewrite_of(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Op
         return head_of(e).eval_rewrite(e, rule, args, hints);
     }
     default_eval_rewrite(e, rule, args, hints)
+}
+
+/// `e.rewrite(rule, deep=deep, **hints)` for the class name `rule` (without
+/// patterns).
+pub fn rewrite(e: &Expr, rule: &str, deep: bool, hints: &Hints) -> Expr {
+    let args: Vec<Expr> = if deep {
+        // (`deep` is popped: the recursion is always deep)
+        e.args()
+            .iter()
+            .map(|a| rewrite(a, rule, true, hints))
+            .collect()
+    } else {
+        e.args().to_vec()
+    };
+    let rewritten = eval_rewrite_as_of(e, rule, &args, hints)
+        .unwrap_or_else(|| eval_rewrite_of(e, rule, &args, hints));
+    match rewritten {
+        Some(r) => r,
+        None if args.is_empty() => e.clone(),
+        None => crate::construct::rebuild(e, args),
+    }
 }
 
 /// `e._eval_expand_<hint>(**hints)` through `e`'s head for applied

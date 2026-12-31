@@ -1,0 +1,26 @@
+[package]
+name = "rsympy-solvers"
+description = "SymPy's solvers: equations, systems, inequalities, recurrences, ODEs and PDEs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+autotests = false
+
+[dependencies]
+rsympy-core = { path = "../rsympy-core" }
+rsympy-mpf = { path = "../rsympy-mpf" }
+rsympy-num = { path = "../rsympy-num" }
+rsympy-ntheory = { path = "../rsympy-ntheory" }
+rsympy-poly = { path = "../rsympy-poly" }
+
+[dev-dependencies]
+serde_json = "1"
+
+# One program for all tests in tests/, see there.
+[[test]]
+name = "all"
+
+[lints]
+workspace = true

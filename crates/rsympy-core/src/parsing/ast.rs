@@ -310,6 +310,8 @@ pub struct Node {
     pub kind: Kind,
     /// The fields, in [`Kind::fields`] order.
     pub fields: Vec<V>,
+    /// What the interpreter made of it, to run it again.
+    pub(super) made: super::pyrun::code::Slot,
 }
 
 /// A node as a Python object reference.
@@ -366,7 +368,11 @@ impl V {
 /// `Kind(*fields)`.
 pub fn node(kind: Kind, fields: Vec<V>) -> N {
     debug_assert_eq!(kind.fields().len(), fields.len(), "{}", kind.name());
-    Rc::new(RefCell::new(Node { kind, fields }))
+    Rc::new(RefCell::new(Node {
+        kind,
+        fields,
+        made: Default::default(),
+    }))
 }
 
 /// A node with no fields (an operator or context).
@@ -378,6 +384,17 @@ impl Node {
     /// `getattr(node, name)`.
     pub fn get(&self, name: &str) -> &V {
         &self.fields[self.kind.field_index(name)]
+    }
+
+    /// [`Self::get`] of the field that is known to be the `i`th.
+    pub fn at(&self, i: usize, name: &str) -> &V {
+        debug_assert_eq!(self.kind.fields()[i].0, name);
+        &self.fields[i]
+    }
+
+    /// The node of a field that is known to be the `i`th.
+    pub fn node_at(&self, i: usize, name: &str) -> &N {
+        (self.at(i, name).node()).unwrap_or_else(|| panic!("{}.{name}", self.kind.name()))
     }
 
     pub fn get_mut(&mut self, name: &str) -> &mut V {
@@ -521,12 +538,11 @@ fn dump_value(v: &V, out: &mut String, depth: usize) {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn dumps_like_python() {
+    pub(crate) fn dumps_like_python() {
         let call = node(
             Kind::Call,
             vec![

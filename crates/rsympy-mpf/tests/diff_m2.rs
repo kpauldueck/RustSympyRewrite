@@ -35,7 +35,7 @@ fn m(v: &J) -> Mpf {
     Mpf {
         sign: v[0].as_u64().unwrap() as u8,
         man: v[1].as_str().unwrap().parse().unwrap(),
-        exp: v[2].as_i64().unwrap(),
+        exp: v[2].as_i64().unwrap().into(),
         bc: v[3].as_i64().unwrap(),
     }
 }
@@ -122,7 +122,7 @@ fn rnd(v: &J) -> Rnd {
 // ---------------------------------------------------------------------
 
 fn jm(x: &Mpf) -> J {
-    json!([x.sign, x.man.to_string(), x.exp, x.bc])
+    json!([x.sign, x.man.to_string(), x.e(), x.bc])
 }
 
 fn jc(z: &Mpc) -> J {
@@ -227,6 +227,8 @@ fn constant_fn(name: &str) -> Option<fn(i64, Rnd) -> Mpf> {
         "mpf_degree" => mpf_degree,
         "mpf_sqrtpi" => mpf_sqrtpi,
         "mpf_ln_sqrt2pi" => mpf_ln_sqrt2pi,
+        "mpf_euler" => mpf_euler,
+        "mpf_catalan" => mpf_catalan,
         _ => return None,
     })
 }
@@ -241,6 +243,8 @@ fn fixed_fn(name: &str) -> Option<fn(i64) -> Int> {
         "degree_fixed" => degree_fixed,
         "sqrtpi_fixed" => sqrtpi_fixed,
         "ln_sqrt2pi_fixed" => ln_sqrt2pi_fixed,
+        "euler_fixed" => euler_fixed,
+        "catalan_fixed" => catalan_fixed,
         _ => return None,
     })
 }
@@ -330,6 +334,7 @@ fn run_raw(f: &str, a: &[J], p: i64, rd: Rnd) -> J {
         return r(g(&c(&a[0]), p, rd), |x| jc(&x));
     }
     match f {
+        "mpf_pow_int" => r(mpf_pow_int(&m(&a[0]), &int(&a[1]), p, rd), |x| jm(&x)),
         "mpf_pow" => r(mpf_pow(&m(&a[0]), &m(&a[1]), p, rd), |x| jm(&x)),
         "mpf_nthroot" => r(mpf_nthroot(&m(&a[0]), i(&a[1]), p, rd), |x| jm(&x)),
         "mpf_cosh_sinh" => pair_m(mpf_cosh_sinh(&m(&a[0]), p, rd)),

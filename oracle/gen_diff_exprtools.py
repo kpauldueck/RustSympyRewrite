@@ -20,6 +20,8 @@ the call are recorded as text with each Dummy renumbered by first
 appearance (see `canon`), so they do not depend on the global Dummy count;
 each such vector is also replayed with a shifted count and dropped if its
 answer changes.
+
+oracle/gen_diff_exprtools_review.py adds odd input, in a file of its own.
 """
 
 import itertools

@@ -1,0 +1,13 @@
+[
+ "[evalf, [Integral(Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true)), Tuple(Symbol('x'), Integer(0), pi)), 15], {}]",
+ "[integrate, [Mul(Pow(Add(Pow(Symbol('x'), Integer(2)), Integer(-1)), Integer(-1)), Pow(Add(exp(Symbol('x')), Integer(1)), Integer(-1))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(Pow(Add(Pow(Symbol('x'), Integer(2)), Integer(-1)), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(Pow(Add(Pow(Symbol('x'), Integer(2)), Integer(1)), Integer(-1)), exp(Mul(Integer(-1), Symbol('x')))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(Pow(Add(Pow(Symbol('x'), Integer(2)), Integer(1)), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(exp(Pow(Symbol('x'), Integer(2))), log(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(exp(Pow(Symbol('x'), Integer(2))), sin(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(exp(Symbol('x')), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(log(Symbol('x')), cos(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(log(Symbol('x')), sin(Symbol('x'))), Tuple(Symbol('x'))], {}]",
+ "[integrate, [Mul(log(Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x'))], {}]"
+]

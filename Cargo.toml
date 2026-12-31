@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/rsympy-num", "crates/rsympy-ntheory", "crates/rsympy-mpf", "crates/rsympy-core", "crates/rsympy"]
+members = ["crates/rsympy-num", "crates/rsympy-ntheory", "crates/rsympy-mpf", "crates/rsympy-poly", "crates/rsympy-numpy", "crates/rsympy-scipy", "crates/rsympy-matplotlib", "crates/rsympy-core", "crates/rsympy-solvers", "crates/rsympy"]
 
 [workspace.package]
 version = "0.0.0"
@@ -17,8 +17,14 @@ all = { level = "warn", priority = -1 }
 
 # The differential and conformance tests do real big-number work; unoptimised
 # builds make them needlessly slow.
+# Without `lto = "off"` rustc optimizes the parts of each crate once more against
+# each other, which takes a third of the build and does nothing for tests; symbols
+# for a debugger would take most of the disk. The release profile keeps its
+# defaults: programs are 10% slower without that step.
 [profile.dev]
 opt-level = 1
+lto = "off"
+debug = false
 
 [profile.dev.package."*"]
 opt-level = 3

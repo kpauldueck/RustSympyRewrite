@@ -9,10 +9,10 @@
 //! its `args`, so its order there depends on Python's string hashing; rsympy
 //! walks `args`. Every other order is SymPy's.
 
+use crate::basic::Pattern;
+use crate::binding::{as_dummy, canonical_variables, has_bound_symbols};
 use crate::compare::{SortKey, ordered, ordered_with};
-use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::{ClassId as C, Tag};
 
 /// The `keys` argument of [`preorder_traversal`] and
 /// [`postorder_traversal`].
@@ -56,6 +56,7 @@ impl Iterator for IterArgs {
 
     fn next(&mut self) -> Option<Expr> {
         // args = [expr]; for i in args: yield i; args.extend(i.args)
+        rsympy_num::limit::tick();
         let i = self.args.get(self.i)?.clone();
         self.i += 1;
         self.args.extend(i.args().iter().cloned());
@@ -63,23 +64,14 @@ impl Iterator for IterArgs {
     }
 }
 
-/// `hasattr(e, 'bound_symbols')`: the classes with bound variables
-/// (`Lambda`, `Subs` and the `ExprWithLimits`: `Integral`, `Sum`,
-/// `Product`).
-pub(crate) fn has_bound_symbols(e: &Expr) -> bool {
-    matches!(e.cls(), C::Lambda | C::Subs) || e.is_a(Tag::ExprWithLimits)
-}
-
 /// `iterfreeargs(expr)`: like [`iterargs`], but for an object with bound
 /// symbols it also yields the subexpressions of its canonical form
 /// (`as_dummy()`) that do not contain the canonical variables.
-///
-/// `canonical_variables` and `as_dummy` are not ported, so reaching an
-/// object with bound symbols raises `NotPortedYet`.
 pub fn iterfreeargs(expr: &Expr) -> IterFreeArgs {
     IterFreeArgs {
         args: vec![expr.clone()],
         i: 0,
+        inner: None,
     }
 }
 
@@ -87,6 +79,10 @@ pub fn iterfreeargs(expr: &Expr) -> IterFreeArgs {
 pub struct IterFreeArgs {
     args: Vec<Expr>,
     i: usize,
+    /// The walk over the canonical form of the item yielded last: the
+    /// remaining nodes of `iterfreeargs(i.as_dummy(), _first=False)`, the
+    /// one seen last, and `void`.
+    inner: Option<(IterArgs, Expr, Vec<Pattern>)>,
 }
 
 impl Iterator for IterFreeArgs {
@@ -97,18 +93,35 @@ impl Iterator for IterFreeArgs {
         // 'bound_symbols'): ...; args.extend(i.args)`: the work after the
         // yield of the previous item happens when the next one is asked
         // for, so a caller that stops early never reaches it.
-        if self.i > 0 {
-            let last = self.args[self.i - 1].clone();
-            if has_bound_symbols(&last) {
-                not_ported(format!(
-                    "iterfreeargs of {}: canonical_variables and as_dummy",
-                    last.class_name()
-                ));
+        if self.inner.is_none() && self.i > 0 {
+            let last = &self.args[self.i - 1];
+            if has_bound_symbols(last) {
+                let void = canonical_variables(last)
+                    .into_iter()
+                    .map(|(_, v)| Pattern::Expr(v))
+                    .collect();
+                let walk = iterargs(&as_dummy(last));
+                self.inner = Some((walk, last.clone(), void));
+            } else {
+                let args = last.args().to_vec();
+                self.args.extend(args);
             }
+        }
+        if let Some((walk, last, void)) = &mut self.inner {
+            for i in walk.by_ref() {
+                *last = i.clone();
+                if !crate::basic::has(&i, void) {
+                    return Some(i);
+                }
+            }
+            // The inner loop reuses the name `i`, so the args added next are
+            // those of the last node it saw, not those of the item.
+            let args = last.args().to_vec();
+            self.args.extend(args);
+            self.inner = None;
         }
         let i = self.args.get(self.i)?.clone();
         self.i += 1;
-        self.args.extend(i.args().iter().cloned());
         Some(i)
     }
 }
@@ -147,14 +160,19 @@ impl Iterator for PreorderTraversal<'_> {
     type Item = Expr;
 
     fn next(&mut self) -> Option<Expr> {
+        rsympy_num::limit::tick();
         if let Some(node) = self.pending.take() {
             if self.skip_flag {
                 self.skip_flag = false;
             } else {
                 // (LatticeOp's `_argset` is walked as `args`: see the
                 // module docs.)
-                let args = self.keys.order(node.args());
-                self.stack.extend(args.into_iter().rev());
+                match self.keys {
+                    Keys::None => self.stack.extend(node.args().iter().rev().cloned()),
+                    _ => self
+                        .stack
+                        .extend(self.keys.order(node.args()).into_iter().rev()),
+                }
             }
         }
         let node = self.stack.pop()?;
@@ -172,8 +190,12 @@ pub fn postorder_traversal(node: &Expr, keys: Keys<'_>) -> Vec<Expr> {
 }
 
 fn postorder(node: &Expr, keys: &Keys<'_>, out: &mut Vec<Expr>) {
-    for arg in keys.order(node.args()) {
-        postorder(&arg, keys, out);
+    if matches!(keys, Keys::None) {
+        node.args().iter().for_each(|a| postorder(a, keys, out));
+    } else {
+        for arg in keys.order(node.args()) {
+            postorder(&arg, keys, out);
+        }
     }
     out.push(node.clone());
 }
@@ -209,4 +231,21 @@ pub fn bottom_up(rv: &Expr, f: &dyn Fn(&Expr) -> Expr, atoms: bool) -> Expr {
         rv = f(&rv);
     }
     rv
+}
+
+/// `use(expr, func, level)`: applies `f` to the subexpressions `level`
+/// steps below `expr`. An atom above that level stays as it is.
+pub fn use_at_level(expr: &Expr, f: &dyn Fn(&Expr) -> Expr, level: usize) -> Expr {
+    if level == 0 {
+        return f(expr);
+    }
+    if expr.is_Atom() {
+        return expr.clone();
+    }
+    expr.func(
+        expr.args()
+            .iter()
+            .map(|a| use_at_level(a, f, level - 1))
+            .collect(),
+    )
 }

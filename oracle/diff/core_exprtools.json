@@ -33190,6 +33190,822 @@
    "op": "factor_terms",
    "args": [
     {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Sum(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10)))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Sum(Mul(Symbol('y'), Add(Integer(1), Symbol('y'))), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
      "expr": "Sum(Integer(0), Tuple(Symbol('y'), Integer(1), Integer(10)))"
     }
    ],
@@ -33456,6 +34272,278 @@
    },
    "out": {
     "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": false,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": false
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "factor_terms",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true,
+    "fraction": true,
+    "sign": true
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Integral(Integer(1), Tuple(Symbol('y'), Integer(1), Integer(10))))"
    }
   },
   {
@@ -72907,7 +73995,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -72922,7 +74020,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -72937,7 +74045,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -72952,7 +74070,245 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "clear": false,
+    "fraction": false
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "clear": false,
+    "fraction": true
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "clear": true,
+    "fraction": false
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "clear": true,
+    "fraction": true
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "clear": false,
+    "fraction": false
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "clear": false,
+    "fraction": true
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "clear": true,
+    "fraction": false
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "clear": true,
+    "fraction": true
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+   }
+  },
+  {
+   "op": "_gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "fraction": false
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "_gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": false,
+    "fraction": true
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "_gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "fraction": false
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "_gcd_terms",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "isprimitive": true,
+    "fraction": true
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73095,7 +74451,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73110,7 +74476,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73125,7 +74501,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73140,7 +74526,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2)))), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73283,7 +74679,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Integer(0), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73298,7 +74704,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Integer(0), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73313,7 +74729,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Integer(0), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73328,7 +74754,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Sum(Integer(0), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73471,7 +74907,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73486,7 +74932,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73501,7 +74957,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73516,7 +74982,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73659,7 +75135,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), oo))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73674,7 +75160,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), oo))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73689,7 +75185,17 @@
     "fraction": false
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), oo))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -73704,7 +75210,17 @@
     "fraction": true
    },
    "out": {
-    "error": "AttributeError"
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), oo))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
    }
   },
   {
@@ -106985,6 +108501,132 @@
      [
       {
        "expr": "Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10)))"
+      },
+      {
+       "expr": "Integer(1)"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "as_content_primitive",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": false
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "as_content_primitive",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": false,
+    "clear": true
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "as_content_primitive",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": false
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "as_content_primitive",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "params": {
+    "radical": true,
+    "clear": true
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "primitive",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "as_powers_dict",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
+    }
+   ],
+   "out": {
+    "dict": [
+     [
+      {
+       "expr": "Add(Symbol('x'), Sum(Symbol('x'), Tuple(Symbol('y'), Integer(1), Integer(10))))"
       },
       {
        "expr": "Integer(1)"

@@ -5,6 +5,8 @@
 //! that gets that far raises `NotPortedYet` there. The code after the gcd
 //! is ported too, ready for when it lands.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, fuzzy_not};
@@ -43,16 +45,9 @@ impl Head for ModHead {
         }
     }
 
-    /// `Mod._eval_as_leading_term`: `self.rewrite(floor)._eval_as_leading_term(...)`.
-    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, logx, cdir);
-        not_ported("Mod._eval_as_leading_term (needs rewrite(floor) and series)")
-    }
-
-    /// `Mod._eval_nseries`: `self.rewrite(floor)._eval_nseries(...)`.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, n, logx, cdir);
-        not_ported("Mod._eval_nseries (needs rewrite(floor) and series)")
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 
@@ -63,7 +58,7 @@ fn eq(a: &Expr, b: &Expr) -> bool {
 
 /// `int(r)` for an expression: `None` where it raises `TypeError`
 /// ("Cannot convert symbols to int", which `Mod.eval` catches).
-pub(crate) fn py_int(r: &Expr) -> Option<Int> {
+pub fn py_int(r: &Expr) -> Option<Int> {
     // Integer.__int__, Rational.__int__, Float.__int__, NumberSymbol's
     if let Some(i) = crate::numbers::number_int(r) {
         return Some(i);
@@ -73,10 +68,7 @@ pub(crate) fn py_int(r: &Expr) -> Option<Int> {
         // TypeError("Cannot convert symbols to int")
         return None;
     }
-    not_ported(format!(
-        "Expr.__int__ of a {} (needs Expr.round)",
-        r.class_name()
-    ))
+    crate::error::catch_kind(ErrorKind::TypeError, || crate::rounding::expr_int(r))
 }
 
 /// `-2*q` and the like: Python's `int * Expr`.
@@ -94,6 +86,11 @@ fn eval_mod_hook(p: &Expr, q: &Expr) -> Option<Expr> {
     match p.method_owner(Method::Eval_Mod) {
         "" => None,
         "Pow" => crate::power::eval_mod(p, q),
+        "MatrixBase" => {
+            let m = p.as_mat().expect("a matrix");
+            let entry = |i, j| crate::functions::call(C::Mod, vec![m.get(i, j), q.clone()]);
+            Some(m.like(m.rows(), m.cols(), entry).to_expr())
+        }
         _ if p.is_a(Tag::Application) => head_of(p).eval_mod(p, q),
         o => not_ported(format!("{o}._eval_Mod")),
     }
@@ -188,8 +185,41 @@ fn is_mod(e: &Expr) -> bool {
     e.is_cls(C::Mod)
 }
 
+thread_local! {
+    static EVAL_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `Mod.eval` calling itself. Reducing the terms of
+/// `(x + pi) % (pi/2 - 1)` one by one puts new terms in their place
+/// forever, and SymPy recurses until Python gives up with a
+/// RecursionError.
+struct EvalLevel;
+
+impl EvalLevel {
+    const LIMIT: u32 = 60;
+
+    fn enter() -> EvalLevel {
+        let level = EVAL_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        EVAL_LEVELS.set(level);
+        EvalLevel
+    }
+}
+
+impl Drop for EvalLevel {
+    fn drop(&mut self) {
+        EVAL_LEVELS.set(EVAL_LEVELS.get() - 1);
+    }
+}
+
 /// `Mod.eval(p, q)`.
 pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
+    let _level = EvalLevel::enter();
     if let Some(rv) = number_eval(p, q) {
         return Some(rv);
     }
@@ -284,7 +314,7 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
 
     // extract gcd; any further simplification should be done by the user
     let mut g = match crate::error::catch_kind(ErrorKind::PolynomialError, || {
-        let g = polys_gcd(&p, &q);
+        let g = crate::exprtools::polys_gcd(&p, &q);
         let pq = if !equal_valued(&g, &s::one()) {
             Some(
                 [&p, &q]
@@ -370,12 +400,6 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
     }
     let evaluate = !(eq(&p, &pwas) && eq(&q, &qwas));
     Some(ops::mul(&g, &call_with(C::Mod, vec![p, q], Some(evaluate))))
-}
-
-/// `sympy.polys.polytools.gcd(p, q)`.
-fn polys_gcd(p: &Expr, q: &Expr) -> Expr {
-    let _ = (p, q);
-    not_ported("Mod.eval: gcd(p, q) (sympy.polys)")
 }
 
 /// `e.count(Mod)`: the number of `Mod` nodes in a preorder traversal.

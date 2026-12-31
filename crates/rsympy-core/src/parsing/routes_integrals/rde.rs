@@ -1,0 +1,494 @@
+//! Names of `sympy.integrals.rde` and `sympy.integrals.prde`, and
+//! `sympy.polys.polymatrix`, whose matrices the parametric functions use.
+
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::integrals::prde::{self, PolyMatrix};
+use crate::integrals::rde::{self, Frac, Num, Solution};
+use crate::integrals::risch::DifferentialExtension;
+use crate::parsing::dispatch::iterate;
+use crate::parsing::domainmatrix;
+use crate::parsing::eval::{Args, sympify_expr, type_error};
+use crate::parsing::instance::Instance;
+use crate::parsing::pyobj::Obj;
+
+use crate::polys::matrices::DomainMatrix;
+use crate::polys::poly::Poly;
+
+use rsympy_poly::El;
+
+use super::Method;
+use super::risch::extension_of;
+
+pub(super) const METHODS: &[Method] = &[];
+
+pub(super) fn call_method(_e: &Expr, _name: &str, _args: Args) -> Obj {
+    unreachable!("not in METHODS")
+}
+
+pub(super) fn attribute(_e: &Expr, _name: &str) -> Option<Obj> {
+    None
+}
+
+// ---------------------------------------------------------------------------
+// arguments and results
+
+/// A call's arguments, by position.
+struct Given([Option<Obj>; 8]);
+
+impl Given {
+    /// Binds `names`; those after the first `required` are optional.
+    fn new(args: &mut Args, names: &[&str], required: usize) -> Given {
+        let mut all = [""; 8];
+        all[..names.len()].copy_from_slice(names);
+        if args.pos.len() > names.len() {
+            type_error(format!("{}() takes fewer arguments", args.name));
+        }
+        Given(args.bind(all, required))
+    }
+
+    fn get(&self, i: usize) -> &Obj {
+        self.0[i].as_ref().expect("a required argument")
+    }
+
+    fn poly(&self, i: usize) -> Poly {
+        poly(self.get(i))
+    }
+
+    fn polys(&self, i: usize) -> Vec<Poly> {
+        iterate(self.get(i)).iter().map(poly).collect()
+    }
+
+    /// Calls `f`, which changes the list of polynomials that it is given.
+    fn with_list<T>(&self, i: usize, f: impl FnOnce(&mut [Poly]) -> T) -> T {
+        let mut v = self.polys(i);
+        let result = f(&mut v);
+        if let Obj::List(l) = self.get(i) {
+            *l.borrow_mut() = ps(v).as_list().borrow().clone();
+        }
+        result
+    }
+
+    fn frac(&self, i: usize) -> Frac {
+        (self.poly(i), self.poly(i + 1))
+    }
+
+    fn fracs(&self, i: usize) -> Vec<Frac> {
+        let pair = |o: &Obj| match iterate(o).as_slice() {
+            [a, d] => (poly(a), poly(d)),
+            _ => raise(ErrorKind::ValueError, "too many values to unpack"),
+        };
+        iterate(self.get(i)).iter().map(pair).collect()
+    }
+
+    fn num(&self, i: usize) -> Num {
+        match self.get(i) {
+            Obj::Int(n) => match n.as_i64() {
+                Some(n) => Num::Int(n),
+                None => not_ported("a degree of this size"),
+            },
+            o => Num::Expr(sympify_expr(o)),
+        }
+    }
+
+    fn int(&self, i: usize) -> i64 {
+        match self.num(i) {
+            Num::Int(n) => n,
+            Num::Expr(e) => match e.as_int().and_then(|n| n.as_i64()) {
+                Some(n) => n,
+                None => not_ported("a bound that is no integer"),
+            },
+        }
+    }
+
+    fn expr(&self, i: usize) -> Expr {
+        sympify_expr(self.get(i))
+    }
+
+    fn de(&self, i: usize) -> DifferentialExtension {
+        extension_of(self.get(i))
+    }
+
+    fn matrix(&self, i: usize) -> Rc<PolyMatrix> {
+        matrix_of(self.get(i)).unwrap_or_else(|| not_ported("a matrix that is no PolyMatrix"))
+    }
+
+    /// An optional argument that is not `None`.
+    fn given(&self, i: usize) -> Option<&Obj> {
+        self.0[i].as_ref().filter(|o| !matches!(o, Obj::None))
+    }
+
+    /// `case='auto'`, where `None` stands for `'auto'`.
+    fn case(&self, i: usize) -> Option<String> {
+        match &self.0[i] {
+            None => None,
+            Some(Obj::Str(s)) if &**s == "auto" => None,
+            Some(Obj::Str(s)) => Some(s.to_string()),
+            Some(_) => not_ported("a case that is no string"),
+        }
+    }
+
+    fn flag(&self, i: usize, default: bool) -> bool {
+        self.0[i].as_ref().map_or(default, Obj::truthy)
+    }
+}
+
+fn poly(o: &Obj) -> Poly {
+    match o {
+        Obj::Expr(e) if let Some(p) = Poly::of(e) => p.clone(),
+        _ => not_ported("an argument that is no Poly"),
+    }
+}
+
+fn expr(e: Expr) -> Obj {
+    Obj::Expr(e)
+}
+
+fn p(p: Poly) -> Obj {
+    Obj::Expr(p.expr())
+}
+
+fn f((a, d): Frac) -> Obj {
+    Obj::tuple(vec![p(a), p(d)])
+}
+
+fn ps(v: Vec<Poly>) -> Obj {
+    Obj::list(v.into_iter().map(p).collect())
+}
+
+fn fs(v: Vec<Frac>) -> Obj {
+    Obj::list(v.into_iter().map(f).collect())
+}
+
+fn int(n: i64) -> Obj {
+    Obj::Int(n.into())
+}
+
+fn num(n: Num) -> Obj {
+    match n {
+        Num::Int(n) => int(n),
+        Num::Expr(e) => expr(e),
+    }
+}
+
+/// An order; `oo` for `None`.
+fn order(n: Option<i64>) -> Obj {
+    n.map_or_else(|| expr(crate::numbers::s::infinity()), int)
+}
+
+fn solution(r: Solution) -> Obj {
+    let or_none = |q: Option<Poly>| q.map_or(Obj::None, p);
+    match r {
+        Solution::Poly(q) => p(q),
+        Solution::Below(h, b, c) => Obj::tuple(vec![p(h), or_none(b), or_none(c)]),
+        Solution::Equal(h, m, c) => Obj::tuple(vec![p(h), num(m), p(c)]),
+    }
+}
+
+fn pairs(v: Vec<(Expr, Expr)>) -> Obj {
+    let pair = |(a, b)| Obj::tuple(vec![expr(a), expr(b)]);
+    Obj::list(v.into_iter().map(pair).collect())
+}
+
+fn exprs(v: impl IntoIterator<Item = Expr>) -> Obj {
+    Obj::tuple(v.into_iter().map(expr).collect())
+}
+
+fn option<T>(v: Option<T>, f: impl FnOnce(T) -> Obj) -> Obj {
+    v.map_or(Obj::None, f)
+}
+
+// ---------------------------------------------------------------------------
+// matrices
+
+const MATRIX: &str = "sympy.polys.polymatrix.MutablePolyDenseMatrix";
+
+/// The matrix that an object is.
+fn matrix_of(o: &Obj) -> Option<Rc<PolyMatrix>> {
+    let Obj::Inst(i) = o else { return None };
+    i.is(MATRIX).then(|| {
+        i.cached(|| {
+            let Some(dm) = domainmatrix::domain_matrix(&i.get("_dm")) else {
+                not_ported("a PolyMatrix without its DomainMatrix");
+            };
+            let (rows, cols) = dm.shape();
+            let mut data = vec![std::collections::BTreeMap::new(); rows];
+            for ((r, c), e) in dm.to_sdm().items() {
+                let El::Poly(e) = e else {
+                    not_ported("an item that is no PolyElement");
+                };
+                data[r].insert(c, *e);
+            }
+            PolyMatrix::from_rows(cols, dm.domain(), data)
+        })
+    })
+}
+
+fn matrix(m: PolyMatrix) -> Obj {
+    let ring = m.ring();
+    let rows = m.row_maps().iter().enumerate();
+    let items = rows.flat_map(|(i, row)| {
+        row.iter()
+            .map(move |(j, e)| ((i, *j), El::Poly(e.clone().into())))
+    });
+    let dm = DomainMatrix::from_dok(items, (m.rows, m.cols), &ring);
+    let i = Instance::new(
+        MATRIX,
+        Obj::None,
+        vec![
+            ("_dm", domainmatrix::wrap(dm)),
+            ("ring", Obj::Domain(ring)),
+            ("domain", Obj::Domain(m.domain().clone())),
+            ("gens", exprs(m.gens())),
+        ],
+    );
+    i.cached(|| m);
+    Obj::Inst(i)
+}
+
+fn matrices(v: Vec<PolyMatrix>) -> Obj {
+    Obj::list(v.into_iter().map(matrix).collect())
+}
+
+// ---------------------------------------------------------------------------
+// functions
+
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.integrals.rde.") {
+        return rde_function(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.integrals.prde.") {
+        return prde_function(name, args);
+    }
+    Err(args)
+}
+
+fn rde_function(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let args = &mut args;
+    // (b, c, n, DE)
+    let equation = |args: &mut Args| {
+        let a = Given::new(args, &["b", "c", "n", "DE"], 4);
+        (a.poly(0), a.poly(1), a.num(2), a.de(3))
+    };
+    let at_poly = |args: &mut Args, f: fn(&Poly, &Poly, &Num, &DifferentialExtension) -> Poly| {
+        let (b, c, n, de) = equation(args);
+        p(f(&b, &c, &n, &de))
+    };
+    Ok(match name {
+        "order_at" => {
+            let a = Given::new(args, &["a", "p", "t"], 3);
+            order(rde::order_at(&a.poly(0), &a.poly(1), &a.expr(2)))
+        }
+        "order_at_oo" => {
+            let a = Given::new(args, &["a", "d", "t"], 3);
+            order(rde::order_at_oo(&a.poly(0), &a.poly(1), &a.expr(2)))
+        }
+        "weak_normalizer" => {
+            let a = Given::new(args, &["a", "d", "DE", "z"], 3);
+            let z = a.given(3).map(sympify_expr);
+            let (q, r) = rde::weak_normalizer(&a.poly(0), &a.poly(1), &a.de(2), z.as_ref());
+            Obj::tuple(vec![p(q), f(r)])
+        }
+        "normal_denom" => {
+            let a = Given::new(args, &["fa", "fd", "ga", "gd", "DE"], 5);
+            let ((fa, fd), (ga, gd)) = (a.frac(0), a.frac(2));
+            let (a, b, c, h) = rde::normal_denom(&fa, &fd, &ga, &gd, &a.de(4));
+            Obj::tuple(vec![p(a), f(b), f(c), p(h)])
+        }
+        "special_denom" => {
+            let names = ["a", "ba", "bd", "ca", "cd", "DE", "case"];
+            let a = Given::new(args, &names, 6);
+            let ((ba, bd), (ca, cd)) = (a.frac(1), a.frac(3));
+            let case = a.case(6);
+            let (a, b, c, h) =
+                rde::special_denom(&a.poly(0), &ba, &bd, &ca, &cd, &a.de(5), case.as_deref());
+            Obj::tuple(vec![p(a), p(b), p(c), p(h)])
+        }
+        "bound_degree" => {
+            let a = Given::new(args, &["a", "b", "cQ", "DE", "case", "parametric"], 4);
+            let cq = if a.flag(5, false) {
+                a.polys(2)
+            } else {
+                vec![a.poly(2)]
+            };
+            let case = a.case(4);
+            num(rde::bound_degree(
+                &a.poly(0),
+                &a.poly(1),
+                &cq,
+                &a.de(3),
+                case.as_deref(),
+            ))
+        }
+        "spde" => {
+            let a = Given::new(args, &["a", "b", "c", "n", "DE"], 5);
+            let (b, c, m, alpha, beta) =
+                rde::spde(&a.poly(0), &a.poly(1), &a.poly(2), &a.num(3), &a.de(4));
+            Obj::tuple(vec![p(b), p(c), num(m), p(alpha), p(beta)])
+        }
+        "no_cancel_b_large" => at_poly(args, rde::no_cancel_b_large),
+        "cancel_primitive" => at_poly(args, rde::cancel_primitive),
+        "cancel_exp" => at_poly(args, rde::cancel_exp),
+        "no_cancel_b_small" => {
+            let (b, c, n, de) = equation(args);
+            solution(rde::no_cancel_b_small(&b, &c, &n, &de))
+        }
+        "no_cancel_equal" => {
+            let (b, c, n, de) = equation(args);
+            solution(rde::no_cancel_equal(&b, &c, &n, &de))
+        }
+        "solve_poly_rde" => {
+            let a = Given::new(args, &["b", "cQ", "n", "DE", "parametric"], 4);
+            if a.flag(4, false) {
+                let (h, m) = a.with_list(1, |q| {
+                    rde::solve_poly_prde(&a.poly(0), q, &a.num(2), &a.de(3))
+                });
+                Obj::tuple(vec![ps(h), matrix(m)])
+            } else {
+                p(rde::solve_poly_rde(
+                    &a.poly(0),
+                    &a.poly(1),
+                    &a.num(2),
+                    &a.de(3),
+                ))
+            }
+        }
+        "rischDE" => {
+            let a = Given::new(args, &["fa", "fd", "ga", "gd", "DE"], 5);
+            let ((fa, fd), (ga, gd)) = (a.frac(0), a.frac(2));
+            f(rde::risch_de(&fa, &fd, &ga, &gd, &a.de(4)))
+        }
+        _ => not_ported(name),
+    })
+}
+
+fn prde_function(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let args = &mut args;
+    // (b, Q, n, DE)
+    type Direct = fn(&Poly, &mut [Poly], i64, &DifferentialExtension) -> (Vec<Poly>, PolyMatrix);
+    let direct = |args: &mut Args, f: Direct| {
+        let a = Given::new(args, &["b", "Q", "n", "DE"], 4);
+        let (h, m) = a.with_list(1, |q| f(&a.poly(0), q, a.int(2), &a.de(3)));
+        Obj::tuple(vec![ps(h), matrix(m)])
+    };
+    let log_deriv = |r: Option<prde::LogDeriv>| option(r, |(n, m, v)| exprs([n, m, v]));
+    Ok(match name {
+        "prde_normal_denom" => {
+            let a = Given::new(args, &["fa", "fd", "G", "DE"], 4);
+            let (fa, fd) = a.frac(0);
+            let (a, b, g, h) = prde::prde_normal_denom(&fa, &fd, &a.fracs(2), &a.de(3));
+            Obj::tuple(vec![p(a), f(b), fs(g), p(h)])
+        }
+        "real_imag" => {
+            let a = Given::new(args, &["ba", "bd", "gen"], 3);
+            let (r, i, d) = prde::real_imag(&a.poly(0), &a.poly(1), &a.expr(2));
+            Obj::tuple(vec![p(r), p(i), p(d)])
+        }
+        "prde_special_denom" => {
+            let a = Given::new(args, &["a", "ba", "bd", "G", "DE", "case"], 5);
+            let (ba, bd) = a.frac(1);
+            let case = a.case(5);
+            let (a, b, g, h) = prde::prde_special_denom(
+                &a.poly(0),
+                &ba,
+                &bd,
+                &a.fracs(3),
+                &a.de(4),
+                case.as_deref(),
+            );
+            Obj::tuple(vec![p(a), p(b), fs(g), p(h)])
+        }
+        "prde_linear_constraints" => {
+            let a = Given::new(args, &["a", "b", "G", "DE"], 4);
+            let (q, m) = prde::prde_linear_constraints(&a.fracs(2), &a.de(3));
+            Obj::tuple(vec![Obj::tuple(q.into_iter().map(p).collect()), matrix(m)])
+        }
+        "poly_linear_constraints" => {
+            let a = Given::new(args, &["p", "d"], 2);
+            let (q, m) = prde::poly_linear_constraints(&a.polys(0), &a.poly(1));
+            Obj::tuple(vec![Obj::tuple(q.into_iter().map(p).collect()), matrix(m)])
+        }
+        "constant_system" => {
+            let a = Given::new(args, &["A", "u", "DE"], 3);
+            let (b, v) = prde::constant_system(&a.matrix(0), &a.matrix(1), &a.de(2));
+            Obj::tuple(vec![matrix(b), matrix(v)])
+        }
+        "prde_spde" => {
+            let a = Given::new(args, &["a", "b", "Q", "n", "DE"], 5);
+            let (a, b, q, r, n) =
+                prde::prde_spde(&a.poly(0), &a.poly(1), &a.polys(2), &a.num(3), &a.de(4));
+            Obj::tuple(vec![p(a), p(b), ps(q), ps(r), num(n)])
+        }
+        "prde_no_cancel_b_large" => direct(args, prde::prde_no_cancel_b_large),
+        "prde_no_cancel_b_small" => direct(args, prde::prde_no_cancel_b_small),
+        "prde_cancel_liouvillian" => direct(args, |b, q, n, de| {
+            prde::prde_cancel_liouvillian(b, q, n, de)
+        }),
+        "param_poly_rischDE" => {
+            let a = Given::new(args, &["a", "b", "q", "n", "DE"], 5);
+            let (h, m) =
+                prde::param_poly_risch_de(&a.poly(0), &a.poly(1), &a.polys(2), a.int(3), &a.de(4));
+            Obj::tuple(vec![ps(h), matrix(m)])
+        }
+        "param_rischDE" => {
+            let a = Given::new(args, &["fa", "fd", "G", "DE"], 4);
+            let (fa, fd) = a.frac(0);
+            let (h, m) = prde::param_risch_de(&fa, &fd, &a.fracs(2), &a.de(3));
+            Obj::tuple(vec![fs(h), matrix(m)])
+        }
+        "limited_integrate_reduce" => {
+            let a = Given::new(args, &["fa", "fd", "G", "DE"], 4);
+            let (fa, fd) = a.frac(0);
+            let (a, b, h, n, g, v) =
+                prde::limited_integrate_reduce(&fa, &fd, &a.fracs(2), &a.de(3));
+            Obj::tuple(vec![p(a), p(b), p(h), int(n), f(g), fs(v)])
+        }
+        "limited_integrate" => {
+            let a = Given::new(args, &["fa", "fd", "G", "DE"], 4);
+            let (fa, fd) = a.frac(0);
+            let r = prde::limited_integrate(&fa, &fd, &a.fracs(2), &a.de(3));
+            option(r, |(y, c)| Obj::tuple(vec![f(y), ps(c)]))
+        }
+        "parametric_log_deriv_heu" => {
+            let a = Given::new(args, &["fa", "fd", "wa", "wd", "DE", "c1"], 5);
+            let ((fa, fd), (wa, wd)) = (a.frac(0), a.frac(2));
+            log_deriv(prde::parametric_log_deriv_heu(&fa, &fd, &wa, &wd, &a.de(4)))
+        }
+        "parametric_log_deriv" => {
+            let a = Given::new(args, &["fa", "fd", "wa", "wd", "DE"], 5);
+            let ((fa, fd), (wa, wd)) = (a.frac(0), a.frac(2));
+            log_deriv(prde::parametric_log_deriv(&fa, &fd, &wa, &wd, &a.de(4)))
+        }
+        "is_deriv_k" => {
+            let a = Given::new(args, &["fa", "fd", "DE"], 3);
+            let (fa, fd) = a.frac(0);
+            option(prde::is_deriv_k(&fa, &fd, &a.de(2)), |(ans, u, c)| {
+                Obj::tuple(vec![pairs(ans), expr(u), expr(c)])
+            })
+        }
+        "is_log_deriv_k_t_radical" => {
+            let a = Given::new(args, &["fa", "fd", "DE", "Df"], 3);
+            let (fa, fd) = a.frac(0);
+            let r = prde::is_log_deriv_k_t_radical(&fa, &fd, &a.de(2), a.flag(3, true));
+            option(r, |(ans, u, n, c)| {
+                Obj::tuple(vec![pairs(ans), expr(u), expr(n), expr(c)])
+            })
+        }
+        "is_log_deriv_k_t_radical_in_field" => {
+            let a = Given::new(args, &["fa", "fd", "DE", "case", "z"], 3);
+            let (fa, fd) = a.frac(0);
+            let (case, z) = (a.case(3), a.given(4).map(sympify_expr));
+            let r = prde::is_log_deriv_k_t_radical_in_field(
+                &fa,
+                &fd,
+                &a.de(2),
+                case.as_deref(),
+                z.as_ref(),
+            );
+            option(r, |(n, u)| exprs([n, u]))
+        }
+        _ => not_ported(name),
+    })
+}

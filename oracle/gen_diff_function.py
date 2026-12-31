@@ -53,7 +53,7 @@ from sympy.core.parameters import evaluate
 
 import gen_diff_arith_facts as facts_gen
 from exprenc import dec, enc, value, vector, write
-from gen_core_tables import CLASSES
+from gen_core_tables import CORE_CLASSES
 
 x, y, z = symbols("x y z")
 p = Symbol("p", positive=True)
@@ -239,7 +239,7 @@ def undefined_vectors():
 
 def defined_classes():
     """The `Application` subclasses of the class table, by `__name__`."""
-    return [cls for name, cls in CLASSES
+    return [cls for name, cls in CORE_CLASSES
             if isinstance(cls, type) and issubclass(cls, Application)
             and name != "AppliedUndef"]
 

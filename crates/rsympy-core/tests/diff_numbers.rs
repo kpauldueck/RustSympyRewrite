@@ -1,15 +1,12 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_numbers.json`
 //! (number arithmetic and assumptions; see `oracle/gen_diff_numbers.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::{Fact, ops};
 
 #[test]
 fn numbers_match_sympy() {
-    // Unported: Abs.eval (abs of a non-number).
-    run_partial("numbers", 1, |v| {
+    run_partial("numbers", 0, |v| {
         let e = || Value::Expr;
         match v.op.as_str() {
             "add" => e()(ops::add(&v.expr(0), &v.expr(1))),
