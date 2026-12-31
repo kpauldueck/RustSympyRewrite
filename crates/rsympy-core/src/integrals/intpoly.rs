@@ -467,7 +467,10 @@ fn reduction_2d(
     };
     let x0 = coordinates(x0);
     if !e.is_number() {
-        let (x, y) = (terms[at].x, terms[at].y);
+        let Some(t) = terms.get(at) else {
+            raise(ErrorKind::IndexError, "list index out of range")
+        };
+        let (x, y) = (t.x, t.y);
         let at = at as i64;
         // (a negative index counts from the end)
         let value_at = |i: i64| {
@@ -532,6 +535,9 @@ pub(crate) fn integration_reduction_dynamic(args: &[Obj]) -> Obj {
     let (at, i) = (index(at), index(i));
     if at < 0 || i < 0 {
         not_ported("integration_reduction_dynamic with an index from the end");
+    }
+    if at as usize >= items(facets).len() {
+        raise(ErrorKind::IndexError, "list index out of range")
     }
     reduction_2d(
         &items(facets),

@@ -228,7 +228,9 @@ pub(crate) fn solve_generic(polys: &[Expr], gens: &[Expr], strict: bool) -> Opti
 
 /// `solve_triangulated(polys, *gens, **args)`
 pub(crate) fn solve_triangulated(polys: &[Expr], gens: &[Expr], args: &PolyArgs) -> Vec<Solution> {
-    // opt = build_options(gens, args)
+    // opt = build_options(gens, args): its OptionErrors
+    let objs: Vec<Obj> = gens.iter().cloned().map(Obj::Expr).collect();
+    let _ = Options::build(&objs, &args.to_vec());
     let opt = |name: &str| args.iter().find(|(k, _)| k == name).map(|(_, v)| v);
 
     let mut basis = need::groebner(polys, gens);

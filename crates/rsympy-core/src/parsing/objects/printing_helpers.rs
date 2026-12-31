@@ -395,6 +395,10 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
             let c = fill(c).to_string();
             // (only the difference has to be a number)
             let (w, target) = (w.expect("required"), target.expect("required"));
+            // `if wstring > wtarget` (a Relational of symbols raises TypeError)
+            if dispatch::binary(">", &w, &target).truthy() {
+                raise(ErrorKind::ValueError, "not enough space for string");
+            }
             let delta = dispatch::binary("-", &target, &w);
             let delta = index(&delta);
             if delta.as_ref().is_some_and(|d| d.is_negative()) {

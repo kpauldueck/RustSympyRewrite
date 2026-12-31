@@ -1,5 +1,6 @@
 //! Reading what people type.
 
+use rsympy_core::parsing::frontends::latex;
 use rsympy_core::parsing::{
     Obj, STANDARD_TRANSFORMATIONS, Transformation, dispatch, eval, parse_expr_with,
 };
@@ -144,6 +145,7 @@ pub struct Parser {
     as_written: bool,
     strict: bool,
     degrees: bool,
+    log_base: Option<u32>,
     latex: LatexBackend,
     names: Vec<(String, Expr)>,
     /// The variables and functions of [`Parser::only`].
@@ -229,6 +231,22 @@ impl Parser {
         self
     }
 
+    /// What `\log` without a base means in the LaTeX of [`strict`](Parser::strict)
+    /// and [`only`](Parser::only). SymPy takes it for the natural logarithm; in
+    /// a school that writes `\ln` for that one, it is `log_base(10)`.
+    ///
+    /// ```
+    /// # use rsympy::Parser;
+    /// let reader = Parser::new().only(["x"]);
+    /// assert_eq!(reader.parse_latex(r"\log x")?.to_string(), "log(x, E)");
+    /// assert_eq!(reader.log_base(10).parse_latex(r"\log x")?.to_string(), "log(x, 10)");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn log_base(mut self, base: u32) -> Parser {
+        self.log_base = Some(base);
+        self
+    }
+
     /// What a name in the text means: a symbol with assumptions, a unit, ...
     ///
     /// ```
@@ -268,6 +286,12 @@ impl Parser {
     /// their class: `\overline{AB}`, which SymPy reads as `conjugate(A*B)`. It
     /// also reads as [`strict`](Parser::strict) does, and refuses commands
     /// that it doesn't know by name (`\vec`), of which SymPy makes variables.
+    ///
+    /// It reads as a person does where SymPy doesn't: `x(x + 1)` is a product
+    /// (SymPy: a function `x`), `4x\sqrt{2}` keeps its `x`, `x^23` is `x^2` times
+    /// 3. What has two meanings is an error that says so: `3\frac{1}{2}`,
+    /// `\sin x \cdot 2`. The list is in `docs/API.md`.
+    ///
     /// A variable can be any piece of LaTeX that is one name: `only(["x",
     /// r"\Delta x", "a_{n-1}", r"\overline{AB}"])`.
     ///
@@ -332,7 +356,7 @@ impl Parser {
     /// ```
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
         let (reader, typed) = (self.clone(), self.prepare(text)?);
-        let (as_typed, start) = (typed.letters.is_empty(), typed.start);
+        let (as_typed, start) = (typed.as_typed, typed.start);
         let read = run(move || {
             let read = reader.latex_object(&typed.text);
             let ways = readings(&read);
@@ -382,7 +406,7 @@ impl Parser {
     /// ```
     pub fn latex_readings(&self, text: &str) -> Result<Vec<Expr>> {
         let (reader, typed) = (self.clone(), self.prepare(text)?);
-        let as_typed = typed.letters.is_empty();
+        let as_typed = typed.as_typed;
         let read = run(move || {
             let read = reader.latex_object(&typed.text);
             let ways = match readings(&read) {
@@ -404,6 +428,9 @@ impl Parser {
     }
 
     fn latex_object(&self, text: &str) -> Obj {
+        if self.latex == LatexBackend::Antlr && self.only.is_some() && self.is_variable("x") {
+            return latex::read_with_x(text, true);
+        }
         let options = match self.latex {
             LatexBackend::Antlr => {
                 vec![("strict".to_string(), Obj::Bool(self.is_strict()))]
@@ -423,6 +450,9 @@ impl Parser {
         if self.latex == LatexBackend::Antlr && self.is_strict() {
             typed.start = typed.brackets();
         }
+        if self.latex == LatexBackend::Antlr && self.only.is_some() {
+            typed.commands();
+        }
         let variables = self.only.iter().flat_map(|(variables, _)| variables);
         let variables = variables
             .filter(|v| !self.names.iter().any(|(n, _)| n == *v))
@@ -436,6 +466,36 @@ impl Parser {
         if self.degrees {
             typed.degrees(&degree()).map_err(Error::NotAllowed)?;
         }
+        if self.latex == LatexBackend::Antlr && self.is_strict() {
+            let letters = typed.letters.clone();
+            let changed = typed.braces(
+                |name| {
+                    let named = letters.iter().any(|(e, _)| e.name() == Some(name));
+                    named || self.only.is_some() && self.is_variable(name)
+                },
+                self.log_base,
+            );
+            typed.as_typed &= !changed;
+        }
+        if self.latex == LatexBackend::Antlr
+            && self.only.is_some()
+            && let Some(number) = typed.mixed_number()
+        {
+            return Err(two_meanings(&number, MIXED));
+        }
+        if self.latex == LatexBackend::Antlr
+            && self.only.is_some()
+            && let Some(function) = typed.arguments()
+        {
+            return Err(open_argument(&function));
+        }
+        if self.latex == LatexBackend::Antlr
+            && self.only.is_some()
+            && let Some(quotient) = typed.open_quotient()
+        {
+            let reason = "read in two ways; write brackets, or a fraction";
+            return Err(two_meanings(&quotient, reason));
+        }
         if self.only.is_some()
             && let Some(command) = typed.unknown_command(|name| self.knows(name))
         {
@@ -445,6 +505,8 @@ impl Parser {
     }
 
     fn finish_latex(&self, mut e: Expr, typed: &Prepared) -> Result<Expr> {
+        // (first: `nsimplify` makes `re(x)` of some absolute values)
+        self.check_symbols(&e, &typed.letters, true)?;
         if self.exact {
             let options = vec![("rational".to_string(), Obj::Bool(true))];
             e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
@@ -464,7 +526,9 @@ impl Parser {
         for (letter, means) in &typed.letters {
             pairs.insert(letter.clone(), means.clone());
         }
-        self.check_symbols(&e, &typed.letters, true)?;
+        if self.is_strict() {
+            e = worked_logs(&e);
+        }
         if !pairs.is_empty() {
             e = e.xreplace(&pairs);
         }
@@ -529,7 +593,14 @@ impl Parser {
             transformations.push(Transformation::Rationalize);
         }
         transformations.push(Transformation::ConvertXor);
-        let text = text.replace('\n', "");
+        let mut text = text.replace('\n', "");
+        if self.only.is_some() {
+            text = match names::plain_arguments(&text, |n| self.is_function(n)) {
+                Ok(text) => names::plain_powers(&text),
+                // (`check` has refused it before)
+                Err(_) => text,
+            };
+        }
         parse_expr_with(
             &text,
             Some(locals),
@@ -537,6 +608,24 @@ impl Parser {
             None,
             !self.as_written,
         )
+    }
+
+    /// Whether this name takes the argument after it.
+    fn is_function(&self, name: &str) -> bool {
+        let variables = self.only.iter().flat_map(|(variables, _)| variables);
+        let mut taken = variables.chain(self.names.iter().map(|(n, _)| n));
+        names::is_function(name) && !taken.any(|v| v == name)
+    }
+
+    /// Whether a text of [`Parser::only`] has this name for a value, not for a
+    /// function.
+    fn is_variable(&self, name: &str) -> bool {
+        self.names.iter().any(|(n, _)| n == name)
+            || name == "pi"
+            || self.only.as_ref().is_some_and(|(variables, functions)| {
+                variables.iter().any(|n| names::called(n) == name)
+                    && !functions.iter().any(|n| n == name)
+            })
     }
 
     fn knows(&self, name: &str) -> bool {
@@ -558,6 +647,17 @@ impl Parser {
         while let Some(c) = rest.chars().next() {
             let length = if c.is_ascii_digit() || c == '.' {
                 match number(rest) {
+                    // (`2e+1` with Euler's number is no 20)
+                    Some(length)
+                        if self.implicit
+                            && self.knows("e")
+                            && ["e+", "e-"].iter().any(|e| rest[..length].contains(e)) =>
+                    {
+                        return Err(two_meanings(
+                            &rest[..length],
+                            "a power of ten or have the number e; write *10^ or *e",
+                        ));
+                    }
                     Some(length) => length,
                     None => return refuse(&c.to_string()),
                 }
@@ -580,6 +680,14 @@ impl Parser {
                 return refuse(&format!("{c}{}", explain::instead(c)));
             };
             rest = &rest[length..];
+        }
+        if let Some(typed) = self.implicit.then(|| names::mixed_number(text)).flatten() {
+            return Err(two_meanings(typed, MIXED));
+        }
+        if self.implicit
+            && let Err(function) = names::plain_arguments(text, |n| self.is_function(n))
+        {
+            return Err(open_argument(&function));
         }
         Ok(())
     }
@@ -636,6 +744,59 @@ fn readings(read: &Obj) -> Vec<Expr> {
         }
     }
     all
+}
+
+/// The error for `sin x*2`.
+fn open_argument(function: &str) -> Error {
+    Error::Unreadable {
+        reason: format!("it is not clear where {function} ends; write {function}(...)"),
+        at: None,
+        sympy: String::new(),
+    }
+}
+
+/// What `3 1/2` can be.
+const MIXED: &str = "a sum or a product; write + or *";
+
+/// The error for a text that a student and SymPy read otherwise.
+fn two_meanings(typed: &str, what: &str) -> Error {
+    Error::Unreadable {
+        reason: format!("{typed} can be {what}"),
+        at: None,
+        sympy: String::new(),
+    }
+}
+
+/// Works out the logarithms to a base in exponents. SymPy's reader leaves
+/// `log(x, 3)` as it is written, and `exp` takes that for a natural logarithm:
+/// `exp(log(x, 3))` is `x` for it.
+fn worked_logs(e: &Expr) -> Expr {
+    let mut found = PyDict::new();
+    let mut open = vec![(e.clone(), false)];
+    while let Some((e, inside)) = open.pop() {
+        if inside && e.class_name() == "log" && e.args().len() == 2 {
+            let worked = call_objects(
+                "log",
+                e.args().iter().cloned().map(Obj::Expr).collect(),
+                vec![],
+            );
+            if let Ok(worked) = expr_of(&worked) {
+                found.insert(e, worked);
+            }
+            continue;
+        }
+        let exp = e.class_name() == "exp";
+        let last = e.args().len().wrapping_sub(1);
+        let power = e.class_name() == "Pow";
+        for (i, a) in e.args().iter().enumerate() {
+            open.push((a.clone(), inside || exp || power && i == last));
+        }
+    }
+    if found.is_empty() {
+        e.clone()
+    } else {
+        e.xreplace(&found)
+    }
 }
 
 /// Whether LaTeX says this with a sign of its own, whose meaning may not be

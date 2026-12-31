@@ -231,6 +231,15 @@ each line of the audit's list.
 | `\left(x + 1\right)^2`, `\left\|x\right\|` | an error: the first only with `strict=True`, the second always (Lark reads both) | `.strict()` and `.only` read them as `(x + 1)^2` and `(\|x\|)` |
 | `3.2×10^4`, `45\%` | an error | an error that names the sign |
 
+| `x(x + 1)`, `4x\sqrt{2}`, `x^23`, `\sin x \cdot \cos x` | a function `x`, `4*sqrt(2)`, `x**23`, `sin(x*cos(x))` | `.only` reads what is meant: `x*(x + 1)`, `4*sqrt(2)*x`, `3*x**2`, `sin(x)*cos(x)` |
+| `\sqrt5`, `\frac1x`, `.5`, `\ne`, `\operatorname{sin}`, `\exponentialE` | an error, or variables | `.only` reads them |
+| `\log x` | the natural logarithm | `.log_base(10)` |
+| `3\frac{1}{2}`, `1/2x`, `\sin x \cdot 2`, `\ln x(x + 1)` | `3/2`, `1/(2*x)`, `sin(2*x)`, `log(x*(x + 1))` | `.only` refuses what has two meanings, and says so |
+| text: `sin x cos x`, `sin^2(cos^3(x))`, `sin^-1 x`, `3 1/2` | `sin(x*cos(x))`, wrong powers, `1/sin(x)`, `3/2` | `.implicit_multiplication().only(...)`: as meant; the last one is refused |
+
+[`oracle/typed_answers.py`](../oracle/typed_answers.py) checks this with random
+formulas, against values that don't come from SymPy.
+
 `.only` with these goes through before SymPy sees the text, so a name can't
 fall apart into factors. A power is of the whole name: `\Delta x^2` is the
 square of `\Delta x`.
