@@ -196,7 +196,9 @@ impl Terms {
     /// Takes one more term, if it is plain: adding it can neither fail nor
     /// have any effect but on the sum.
     pub(crate) fn take(&mut self, t: &Expr) -> bool {
-        let plain = t.is_Rational() || key(t).is_some();
+        // (`2*(x + y)` is a sum again as soon as its number is 1)
+        let has_sum = |t: &Expr| t.args().last().is_some_and(Expr::is_Add);
+        let plain = t.is_Rational() || key(t).is_some() && !(t.is_Mul() && has_sum(t));
         if plain {
             rsympy_num::limit::tick();
             self.0.push(t.clone());
@@ -274,7 +276,10 @@ pub(crate) mod tests {
                     ),
                 }
             };
-            let all: Vec<Expr> = (0..260).map(|_| term()).collect();
+            let mut all: Vec<Expr> = (0..260).map(|_| term()).collect();
+            if round % 2 == 0 {
+                all.retain(|t| Terms::default().take(t));
+            }
             let mut sum = all[0].clone();
             for t in &all[1..] {
                 let usual = crate::add::new_add(vec![sum.clone(), t.clone()], true);

@@ -16,6 +16,7 @@ use crate::expr::Expr;
 use crate::exprtools::factor_terms;
 use crate::functions::{Head, HintValue, Hints, call, head_of};
 use crate::generated::{ClassId as C, Method, Tag};
+use crate::memo::Passed;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::polys::poly::Poly;
@@ -463,7 +464,7 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             // of all others
             let clashing = !matches!(v.cls(), C::Derivative | C::AppliedUndef);
             old_v = Some(std::mem::replace(&mut v, xi));
-            if !clashing && !expr.free_symbols().contains(&v) {
+            if !clashing && (expr.lacks(&v) || !expr.free_symbols().contains(&v)) {
                 return expr.diff(&v); // expr's version of 0
             }
             let old = old_v.as_ref().expect("just set");
@@ -514,7 +515,9 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
     }
 
     // what we have so far can be made canonical
-    expr = crate::matching::replace_where(&expr, &|x| is_derivative(x), &canonical);
+    if has_derivative(&expr) {
+        expr = crate::matching::replace_where(&expr, &|x| is_derivative(x), &canonical);
+    }
 
     if !unhandled.is_empty() {
         if is_derivative(&expr) {
@@ -540,7 +543,10 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 
 /// Whether a part of `e` is a Derivative.
 fn has_derivative(e: &Expr) -> bool {
-    is_derivative(e) || e.args().iter().any(has_derivative)
+    fn walk(e: &Expr, passed: &mut Passed) -> bool {
+        is_derivative(e) || !passed.again(e) && e.args().iter().any(|a| walk(a, passed))
+    }
+    walk(e, &mut Passed::default())
 }
 
 fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {
@@ -654,7 +660,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
         return false;
     }
     if v.is_Symbol() {
-        return d.free_symbols().contains(v);
+        return !d.lacks(v) && d.free_symbols().contains(v);
     }
     if v.is_cls(C::AppliedUndef) {
         let dd = dummy(None, &[]);
@@ -968,7 +974,7 @@ pub(crate) fn boolean_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
     }
     // not implemented, see https://www.encyclopediaofmath.org/
     // index.php/Boolean_differential_calculus
-    if e.free_symbols().contains(x) {
+    if !e.lacks(x) && e.free_symbols().contains(x) {
         None
     } else {
         Some(s::zero())

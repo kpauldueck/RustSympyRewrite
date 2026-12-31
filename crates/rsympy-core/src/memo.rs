@@ -236,6 +236,19 @@ pub(crate) fn is_deep(e: &Expr) -> bool {
     e.args().iter().any(inner)
 }
 
+/// The nodes with several holders that a walk through an expression has
+/// passed: what is below them need not be looked at again.
+#[derive(Default)]
+pub(crate) struct Passed(rsympy_num::HashSet<usize>);
+
+impl Passed {
+    /// Whether the walk was at `e` before. (`e` must live as long as the
+    /// walk.) Small nodes are not noted.
+    pub(crate) fn again(&mut self, e: &Expr) -> bool {
+        e.holders() > 1 && is_deep(e) && !self.0.insert(e.address())
+    }
+}
+
 /// The two parts of the value of `make(e)`, kept as the two calls `what`.
 pub(crate) fn pair_of_one(
     what: (Call, Call),

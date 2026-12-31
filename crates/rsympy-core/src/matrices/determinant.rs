@@ -1,6 +1,7 @@
 //! `matrices/determinant.py`: pivots, determinants and minors.
 
 use rsympy_num::HashMap;
+use rsympy_poly::{domain::Dom, el::El};
 
 use super::{Mat, non_square, py_sum, sdm, simp};
 use crate::error::{ErrorKind, raise};
@@ -216,6 +217,18 @@ impl Mat {
                     return simp::isimp(&m);
                 }
                 _ => {}
+            }
+        }
+        if iszero.is_none()
+            && self.is_square()
+            && let Some(rows) = self.rationals()
+        {
+            let rows: Vec<Vec<El>> = rows
+                .into_iter()
+                .map(|row| row.into_iter().map(El::Rat).collect())
+                .collect();
+            if let Some(El::Rat(det)) = rsympy_poly::matrices::det(&rows, &Dom::QQ) {
+                return Expr::from_rational(&det);
             }
         }
         let dets = self

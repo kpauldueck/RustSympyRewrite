@@ -4,6 +4,7 @@
 #![allow(clippy::needless_range_loop)]
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::el::El;
 
 use super::determinant::{IsZero, Simp, find_reasonable_pivot};
 use super::{Dom, Mat, MatClass, Sdm, simp};
@@ -193,6 +194,14 @@ impl Mat {
         m.echelon_form(iszero, simpfunc).1.len()
     }
 
+    /// `self.rank()` of a matrix of Rationals. (The usual way multiplies and
+    /// never divides: the numbers double their length with each column.)
+    pub fn rank_of_numbers(&self) -> Option<usize> {
+        let rows = self.rationals()?;
+        let rows: Vec<_> = rows.iter().map(|row| whole_row(row)).collect();
+        Some(rsympy_poly::matrices::rank(&rows))
+    }
+
     /// `self.columnspace(simplify)`.
     pub fn columnspace(&self, simpfunc: Simp) -> Vec<Mat> {
         let (_, pivots) = self.echelon_form(ISZERO, simpfunc);
@@ -257,6 +266,9 @@ impl Mat {
 /// matrix. Every pivot is the same number at the end, by which all is divided.
 fn rational_rref(m: &mut [Vec<Rational>], cols: usize) -> Vec<usize> {
     let mut rows: Vec<Vec<Int>> = m.iter().map(|row| whole_row(row)).collect();
+    if let Some(pivots) = modular_rref(m, &rows) {
+        return pivots;
+    }
     let mut pivots = Vec::new();
     let mut last = Int::ONE;
     for c in 0..cols {
@@ -303,6 +315,30 @@ fn rational_rref(m: &mut [Vec<Rational>], cols: usize) -> Vec<usize> {
         }
     }
     pivots
+}
+
+/// [`rational_rref`] modulo primes, for matrices that are not small.
+fn modular_rref(m: &mut [Vec<Rational>], rows: &[Vec<Int>]) -> Option<Vec<usize>> {
+    if rows.len() < 8 || rows[0].len() < 8 {
+        return None;
+    }
+    let rows: Vec<Vec<El>> = rows
+        .iter()
+        .map(|row| row.iter().cloned().map(El::Int).collect())
+        .collect();
+    let (rows, den, pivots) = rsympy_poly::matrices::rref_den(&rows, &rsympy_poly::Dom::ZZ)?;
+    let El::Int(den) = den else { return None };
+    for (to, row) in m.iter_mut().zip(rows) {
+        for (e, x) in to.iter_mut().zip(row) {
+            let El::Int(x) = x else { return None };
+            *e = if x.is_zero() {
+                Rational::ZERO
+            } else {
+                Rational::new(x, den.clone()).expect("not zero")
+            };
+        }
+    }
+    Some(pivots)
 }
 
 /// The row times a number that makes all of its entries integers.

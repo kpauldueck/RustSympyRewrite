@@ -47,6 +47,8 @@ pub(crate) struct Node {
     /// `_ask` still runs the class's commutative handler when another fact
     /// needs it.
     pub(crate) commutative_slot: Option<Option<bool>>,
+    /// Which symbols may be in it ([`Expr::lacks`]).
+    symbols: u32,
 }
 
 /// The args of a node: one or two, as most have, are in the node itself.
@@ -570,6 +572,46 @@ impl Node {
     }
 }
 
+/// The classes with nothing but their args, whose `_eval_subs` leaves alone
+/// what has none of the replaced symbols.
+static OF_ARGS: [bool; NUM_CLASSES] = {
+    use crate::generated::Tag;
+    let mut all = [false; NUM_CLASSES];
+    let mut i = 0;
+    while i < NUM_CLASSES {
+        let c = &CLASSES[i];
+        all[i] = !c.area && c.tags >> Tag::Function as u8 & 1 == 1;
+        i += 1;
+    }
+    all[ClassId::Add as usize] = true;
+    all[ClassId::Mul as usize] = true;
+    all[ClassId::Pow as usize] = true;
+    // (cot makes a new one each time)
+    all[ClassId::Cot as usize] = false;
+    all[ClassId::Piecewise as usize] = false;
+    all
+};
+
+/// The bit of a symbol with this hash in [`Node::symbols`].
+fn symbol_bit(hash: u64) -> u32 {
+    1 << (hash >> 59)
+}
+
+fn symbols_in(cls: ClassId, data: &Data, args: &[Expr], hash: u64) -> u32 {
+    let all = |args: &[Expr]| args.iter().fold(0, |s, a| s | a.0.symbols);
+    match data {
+        Data::Int(_) | Data::Rat(_) | Data::Float(_) => 0,
+        Data::Sym(s) if s.extra.is_none() && s.wild.is_none() => symbol_bit(hash),
+        Data::None if OF_ARGS[cls as usize] => all(args),
+        Data::None => match cls {
+            ClassId::Pi | ClassId::Exp1 | ClassId::ImaginaryUnit => 0,
+            _ => u32::MAX,
+        },
+        Data::Undef(f) if f.args.is_none() && f.methods.is_empty() => all(args),
+        _ => u32::MAX,
+    }
+}
+
 /// Every expression is made of these: what it costs is worth watching.
 const _: () = assert!(size_of::<Node>() <= 80);
 
@@ -654,8 +696,10 @@ impl Expr {
         crate::stack::check();
         crate::memo::note(&data);
         let hash = Node::compute_hash(cls, &data, &args);
+        let symbols = symbols_in(cls, &data, &args, hash);
         Expr(Arc::new(Node {
             cls,
+            symbols,
             args: match data {
                 Data::Poly(_) => Args::Poly,
                 _ => Args::new(args),
@@ -665,6 +709,16 @@ impl Expr {
             facts: FactCell::new(kb),
             commutative_slot,
         }))
+    }
+
+    /// Whether the plain symbol `symbol` surely is nowhere in the
+    /// expression, nor in anything it holds besides its args. (`false` says
+    /// nothing, also for all that are no plain symbols.)
+    #[inline]
+    pub(crate) fn lacks(&self, symbol: &Expr) -> bool {
+        self.0.symbols != u32::MAX
+            && matches!(&symbol.0.data, Data::Sym(s) if s.extra.is_none() && s.wild.is_none())
+            && self.0.symbols & symbol.0.symbols == 0
     }
 
     #[doc(hidden)]
