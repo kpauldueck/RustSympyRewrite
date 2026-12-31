@@ -21,6 +21,7 @@ use crate::expr::Expr;
 use crate::facts::{Fact, Kb, facts_in};
 use crate::generated::{ClassId, NUM_FACTS, PREREQ};
 
+#[doc(hidden)]
 impl Expr {
     /// `self.is_<fact>`.
     pub fn is(&self, fact: Fact) -> Option<bool> {
@@ -180,6 +181,7 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
 
 macro_rules! fact_getters {
     ($($name:ident => $fact:ident),* $(,)?) => {
+        #[doc(hidden)]
         impl Expr {
             $(
                 #[doc = concat!("`self.", stringify!($name), "`.")]

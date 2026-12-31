@@ -8,6 +8,8 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/kpauldueck/RustSympyRewrite"
 publish = false
+# (the only one that the checks ran with; an older one stops with a clear message)
+rust-version = "1.97"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

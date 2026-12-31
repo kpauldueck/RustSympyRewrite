@@ -163,15 +163,23 @@ of_one! {
     /// # Ok::<(), rsympy::Error>(())
     /// ```
     apart;
+    /// Simplifies trigonometric functions only: `sin(x)**2 + cos(x)**2` is 1.
     trigsimp;
+    /// Joins powers: `x**a*x**b` is `x**(a + b)`.
     powsimp;
+    /// Takes roots out of the denominator.
     radsimp;
     /// Closed forms for floats, such as `1/3` for `0.333333333333333`.
     nsimplify;
     /// Fu's rules for shorter trigonometric forms.
     fu "simplify.fu.fu";
+    /// Functions of sums and multiples of angles: `sin(2*x)` is `2*sin(x)*cos(x)`.
     expand_trig;
+    /// Logarithms of products and powers, where that holds for all values of the
+    /// variables: `log(2*x)` is `log(x) + log(2)`.
     expand_log;
+    /// The other way: sums of logarithms as one, where that holds for all values
+    /// of the variables.
     logcombine;
     /// The numerator, as the expression is written.
     numer;

@@ -90,7 +90,9 @@ macro_rules! of_two {
     )*};
 }
 of_two! {
+    /// What is in one of the sets or in both.
     union "Union";
+    /// What is in both sets.
     intersection "Intersection";
     /// What is in the first set and not in the second.
     complement "Complement";
