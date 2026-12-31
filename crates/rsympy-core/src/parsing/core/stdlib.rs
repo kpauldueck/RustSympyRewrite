@@ -536,13 +536,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         // (how many objects it found is Python's own matter)
         "time.time" => {
             args.bind([], 0);
-            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-            Obj::Float(now.map_or(0., |d| d.as_secs_f64()))
+            Obj::Float(rsympy_num::clock::unix_time())
         }
         // (only the difference of two of them means something)
         "time.perf_counter" | "time.monotonic" => {
-            static START: std::sync::LazyLock<std::time::Instant> =
-                std::sync::LazyLock::new(std::time::Instant::now);
+            static START: std::sync::LazyLock<rsympy_num::clock::Instant> =
+                std::sync::LazyLock::new(rsympy_num::clock::Instant::now);
             args.bind([], 0);
             Obj::Float(START.elapsed().as_secs_f64())
         }

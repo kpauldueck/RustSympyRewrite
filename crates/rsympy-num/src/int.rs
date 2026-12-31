@@ -77,10 +77,9 @@ impl Int {
     }
 
     fn from_ibig(v: IBig) -> Int {
-        let small = match v.as_sign_words().1 {
-            [] | [_] => i64::try_from(&v).ok(),
-            _ => None,
-        };
+        // (a word can have 32 bits)
+        let few = v.as_sign_words().1.len() <= (64 / dashu_int::Word::BITS) as usize;
+        let small = few.then(|| i64::try_from(&v).ok()).flatten();
         match small {
             Some(s) => Int(Repr::Small(s)),
             None => {
@@ -143,11 +142,12 @@ impl Int {
     pub fn magnitude_u128(&self) -> Option<u128> {
         match &self.0 {
             Repr::Small(s) => Some(u128::from(s.unsigned_abs())),
-            Repr::Big(b) => match b.as_sign_words().1 {
-                [a] => Some(u128::from(*a)),
-                [a, b] => Some(u128::from(*a) | (u128::from(*b) << dashu_int::Word::BITS)),
-                _ => None,
-            },
+            Repr::Big(b) => {
+                let words = b.as_sign_words().1;
+                let bits = dashu_int::Word::BITS as usize;
+                let all = |v, (i, w): (usize, &dashu_int::Word)| v | u128::from(*w) << (i * bits);
+                (words.len() * bits <= 128).then(|| words.iter().enumerate().fold(0, all))
+            }
         }
     }
 
@@ -1019,12 +1019,34 @@ mod float_tests {
     fn large_square_keeps_its_carries() {
         let mut words = [[u64::MAX, u64::MAX >> 1, 0]; 2000].concat();
         words.push(1);
-        let x = Int::from_ubig(dashu_int::UBig::from_words(&words));
+        let x = Int::from_ubig(crate::limbs::of_words(&words));
         let p = Int::from((1i64 << 61) - 1);
         let rest = |n: &Int| n.div_rem_trunc(&p).expect("not by zero").1;
         let want = rest(&(&rest(&x) * &rest(&x)));
         assert_eq!(rest(&(&x * &x)), want);
         assert_eq!(rest(&x.pow(2)), want);
+    }
+
+    /// What fits in an `i64` has one form, also where a word has 32 bits.
+    #[test]
+    fn one_form_for_each_number() {
+        for bits in 0..64 {
+            for v in [1i64 << bits, (1i64 << bits).wrapping_sub(1)] {
+                for v in [v, v.wrapping_neg()] {
+                    let big = Int::from_ibig(dashu_int::IBig::from(v));
+                    assert_eq!(big, Int::from(v));
+                    assert_eq!(big.as_i64(), Some(v));
+                    let magnitude = u128::from(v.unsigned_abs());
+                    assert_eq!(big.magnitude_u128(), Some(magnitude));
+                }
+            }
+        }
+        for bits in [64, 65, 95, 96, 97, 127] {
+            let v = (1u128 << bits) + 12_345;
+            assert_eq!(Int::from_magnitude(false, v).magnitude_u128(), Some(v));
+            assert_eq!(Int::from_magnitude(false, v).as_i64(), None);
+        }
+        assert_eq!((&Int::ONE << 128).magnitude_u128(), None);
     }
 
     /// `to_f64` and `frexp_abs` against the rounding of a decimal text.

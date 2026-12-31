@@ -1574,31 +1574,18 @@ fn parse(text: &str, start: Start) -> N {
     let mut p = Parser::new(text, start, INLINE_MAXSTACK);
     let result = p.run(start);
     let result = if p.overflowed {
-        parse_on_thread(text, start)
+        crate::stack::with_room(STACK_SIZE, || {
+            let mut p = Parser::new(text, start, MAXSTACK);
+            p.run(start).and_then(|v| to_owned_node(&v, 0))
+        })
     } else {
-        Ok(result.and_then(|v| to_owned_node(&v, 0)))
+        result.and_then(|v| to_owned_node(&v, 0))
     };
     match result {
-        Ok(Ok(tree)) => from_owned(tree),
-        Ok(Err(Fail::Py(kind, msg))) => raise(kind, msg),
-        Ok(Err(Fail::NotPorted(what))) => crate::error::not_ported(what),
-        Err(payload) => std::panic::resume_unwind(payload),
+        Ok(tree) => from_owned(tree),
+        Err(Fail::Py(kind, msg)) => raise(kind, msg),
+        Err(Fail::NotPorted(what)) => crate::error::not_ported(what),
     }
-}
-
-/// Parses on a thread with room for [`MAXSTACK`] nested rule calls.
-fn parse_on_thread(text: &str, start: Start) -> std::thread::Result<Result<ONode, Fail>> {
-    std::thread::scope(|scope| {
-        std::thread::Builder::new()
-            .name("python-parser".into())
-            .stack_size(STACK_SIZE)
-            .spawn_scoped(scope, || {
-                let mut p = Parser::new(text, start, MAXSTACK);
-                p.run(start).and_then(|v| to_owned_node(&v, 0))
-            })
-            .expect("cannot start the parser thread")
-            .join()
-    })
 }
 
 /// `_Py_SourceAsString`'s check.

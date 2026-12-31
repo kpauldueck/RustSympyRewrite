@@ -180,4 +180,6 @@ pub use expr::Expr;
 pub use facts::Fact;
 pub use generated::{ClassId, Flag, Method, Tag};
 pub use numbers::s;
+#[cfg(target_family = "wasm")]
+pub use stack::stack_left;
 pub use stack::{limit_stack, set_deadline};
