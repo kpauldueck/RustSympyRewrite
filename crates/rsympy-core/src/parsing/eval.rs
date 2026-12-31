@@ -1086,12 +1086,17 @@ fn builtin_binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         return num_binop(op, x, y, bools, a, b);
     }
     match (op, a, b) {
-        (Kind::Add, Obj::Str(x), Obj::Str(y)) => return Obj::str(&format!("{x}{y}")),
+        (Kind::Add, Obj::Str(x), Obj::Str(y)) => {
+            rsympy_num::limit::room(x.len() + y.len());
+            return Obj::str(&format!("{x}{y}"));
+        }
         (Kind::Add, Obj::Tuple(x), Obj::Tuple(y)) => {
+            room_for(x.len() + y.len());
             return Obj::tuple(x.iter().chain(y.iter()).cloned().collect());
         }
         (Kind::Add, Obj::List(x), Obj::List(y)) => {
             let (x, y) = (x.borrow(), y.borrow());
+            room_for(x.len() + y.len());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
         (Kind::Add, Obj::Bytes(x), Obj::Bytes(y)) => return Obj::Bytes([&**x, y].concat().into()),
