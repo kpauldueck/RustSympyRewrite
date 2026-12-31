@@ -52,7 +52,7 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
   has stopped in the middle, so its memory must not be used again. The example
   starts a new worker then. Long before that, text nested in more than about 50
   brackets is a `RecursionError`.
-- **Size.** The page loads 50 MB, 14 MB if the server compresses (gzip). With
+- **Size.** The page loads 48 MB, 13 MB if the server compresses (gzip). With
   `opt-level = 3` instead of `"s"` it is 62 MB and 18 MB.
 - **Speed.** Loading takes 0.3 seconds from the same machine. Each part of the
   program is slow the first time, because the browser still compiles it: 20
