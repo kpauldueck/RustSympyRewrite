@@ -463,7 +463,7 @@ def main():
         counts["differ" if d not in ("bug", "not ported") else d] += 1
         print(f"## [{kind}] {d}: {json.dumps(steps[i], ensure_ascii=False)}   after {json.dumps(steps[:min(i, 3)], ensure_ascii=False)[:500]}\n  sympy {str(w)[:400]}\n  rust  {str(a)[:400]}")
     for ms, kind, step, first in sorted(slow, key=lambda s: -s[0])[:20]:
-        print(f"-- [{kind}] {ms} ms: {json.dumps(step, ensure_ascii=False)[:200]} after {json.dumps(first, ensure_ascii=False)[:200]}")
+        print(f"-- [{kind}] {ms:.0f} ms: {json.dumps(step, ensure_ascii=False)[:200]} after {json.dumps(first, ensure_ascii=False)[:200]}")
     print(count, "sessions:", ", ".join(f"{n} {k}" for k, n in counts.items()))
 
 

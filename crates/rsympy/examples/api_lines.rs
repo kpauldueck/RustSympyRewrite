@@ -365,7 +365,7 @@ fn main() {
         for step in &steps {
             let start = Instant::now();
             let r = got.call(step[0].as_str().expect("a name"), &step[1..]);
-            let took = start.elapsed().as_millis() as u64;
+            let took = start.elapsed().as_micros() as f64 / 1000.0;
             let (r, j) = match r {
                 Ok(r) => match Steps::shown(&r) {
                     Ok(j) => (r, j),
