@@ -133,13 +133,13 @@ fn long_ranges_and_iterators_are_whole() {
         "print(len(range(7, 0, -2)), len(range(0, 7, 3)), len(range(3, 3)), range(10**12)[-1])",
         "print(sum(i for i in range(600000)))",
         "print(len(list(sqrt_mod_iter(0, 10**10))))",
-        "print(len(list(Range(3000).__iter__())))",
+        "print(len(list(Range(3000).__iter__())), len(list(PowerSet(FiniteSet(*range(11))).__iter__())))",
         "it = S.Naturals.__iter__()",
         "print([next(it) for i in range(1100)][-1])",
     ]);
     assert_eq!(
         text,
-        "4499998500000 600000 699999\n1000000000000 5\n4 3 0 999999999999\n179999700000\n100000\n3000\n1100\n"
+        "4499998500000 600000 699999\n1000000000000 5\n4 3 0 999999999999\n179999700000\n100000\n3000 2048\n1100\n"
     );
 }
 

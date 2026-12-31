@@ -43,7 +43,9 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
         "normal" | "collect" | "invert" => e.is_a(Tag::Expr),
         "from_real" => e.is_a(Tag::Set),
-        "__iter__" => e.is_cls(C::PowerSet),
+        "__iter__" => {
+            e.is_cls(C::PowerSet) || e.is_a(Tag::Set) && super::routes_sets::gives_items(e)
+        }
         _ => false,
     }
 }
