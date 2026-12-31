@@ -61,6 +61,7 @@ impl<O: Object> Buf<O> {
 
     /// `n` zeros.
     pub fn zeros(dtype: DType, n: usize) -> Buf<O> {
+        crate::total(&[n], dtype);
         match dtype {
             DType::Bool => Buf::Bool(vec![false; n]),
             DType::Int(_) | DType::UInt(_) => Buf::Int(vec![0; n]),
@@ -156,7 +157,7 @@ pub(crate) fn c_strides(shape: &[usize]) -> Vec<isize> {
 
 /// The place of each item of an array of this kind, the last index fastest.
 pub(crate) fn places(offset: usize, shape: &[usize], strides: &[isize]) -> Vec<usize> {
-    let size: usize = shape.iter().product();
+    let size = crate::total(shape, crate::INT64);
     let mut out = Vec::with_capacity(size);
     if size == 0 {
         return out;
@@ -219,6 +220,7 @@ pub fn broadcast_shapes(shapes: &[&[usize]]) -> Result<Vec<usize>> {
 impl<O: Object> NdArray<O> {
     /// An array of these items in the order of memory.
     pub fn new(shape: Vec<usize>, dtype: DType, buf: Buf<O>) -> NdArray<O> {
+        rsympy_num::limit::tick();
         assert_eq!(shape.iter().product::<usize>(), buf.len(), "the size");
         NdArray {
             strides: c_strides(&shape),
@@ -397,6 +399,9 @@ impl<O: Object> NdArray<O> {
 
     /// `numpy.broadcast_to(a, shape)`.
     pub fn broadcast_to(&self, shape: &[usize]) -> Result<NdArray<O>> {
+        if crate::room::product(shape) > isize::MAX as usize {
+            return Err(Error::value("iterator is too large"));
+        }
         let extra = shape.len().checked_sub(self.ndim());
         let fits = extra.is_some_and(|e| {
             self.shape
@@ -468,7 +473,7 @@ impl<O: Object> NdArray<O> {
             .iter()
             .filter(|n| **n >= 0)
             .map(|n| *n as usize)
-            .product();
+            .fold(1, usize::saturating_mul);
         let shape: Vec<usize> = match shape.iter().filter(|n| **n < 0).count() {
             0 => shape.iter().map(|n| *n as usize).collect(),
             1 if known != 0 && size.is_multiple_of(known) => shape
@@ -478,7 +483,7 @@ impl<O: Object> NdArray<O> {
             1 => return Err(fail()),
             _ => return Err(Error::value("can only specify one unknown dimension")),
         };
-        if shape.iter().product::<usize>() != size {
+        if crate::room::product(&shape) != size {
             return Err(fail());
         }
         let ordered = self
@@ -504,7 +509,7 @@ impl<O: Object> NdArray<O> {
 
     /// `a.resize(shape)`: zeros come behind the items.
     pub fn padded(&self, shape: &[usize]) -> NdArray<O> {
-        let n: usize = shape.iter().product();
+        let n = crate::total(shape, self.dtype());
         let zeros = NdArray::new(vec![1], self.dtype(), Buf::zeros(self.dtype(), 1));
         let mut buf = self.ravel().to_buf();
         let places: Vec<usize> = (0..n.min(self.size())).collect();
@@ -520,7 +525,7 @@ impl<O: Object> NdArray<O> {
 
     /// `a.resize(shape)`: the same items, then zeros.
     pub fn resized(&self, shape: &[usize]) -> NdArray<O> {
-        let size = shape.iter().product();
+        let size = crate::total(shape, self.dtype());
         let old = self.to_buf();
         let mut buf = Buf::zeros(self.dtype, size);
         macro_rules! fill {
@@ -595,6 +600,7 @@ impl<O: Object> NdArray<O> {
         let Some((n, rest)) = self.shape.split_first() else {
             return Err(Error::type_error("iteration over a 0-d array"));
         };
+        rsympy_num::limit::before_items(*n, size_of::<NdArray<O>>() + 48, String::new);
         Ok((0..*n)
             .map(|i| {
                 let offset = self.offset as isize + i as isize * self.strides[0];

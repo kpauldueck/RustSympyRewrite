@@ -455,9 +455,11 @@ pub fn dot<O: Object>(a: &NdArray<O>, b: &NdArray<O>) -> Result<NdArray<O>> {
 /// The sums of products of each `n` items of `x` with each `n` of `y`.
 fn products<O: Object>(t: DType, x: &Buf<O>, y: &Buf<O>, n: usize) -> Result<Buf<O>> {
     fn each<T, R>(x: &[T], y: &[T], n: usize, mut f: impl FnMut(&[T], &[T]) -> R) -> Vec<R> {
-        let mut out = Vec::with_capacity(x.len() / n * y.len() / n);
+        let shape = [x.len() / n, y.len() / n];
+        let mut out = Vec::with_capacity(crate::total(&shape, crate::COMPLEX128));
         for row in x.chunks_exact(n) {
             for column in y.chunks_exact(n) {
+                rsympy_num::limit::tick();
                 out.push(f(row, column));
             }
         }
@@ -626,6 +628,7 @@ pub fn einsum<O: Object>(subscripts: &str, arrays: &[NdArray<O>]) -> Result<NdAr
                 strides[place(*c)] += a.strides[d];
             }
         }
+        crate::total(&sizes, a.dtype());
         let full = a.view(a.offset, sizes.clone(), strides);
         product = Some(match product {
             None => full,

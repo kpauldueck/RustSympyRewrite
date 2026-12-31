@@ -115,6 +115,7 @@ impl Grid {
         let (nx, ny) = (self.nx, self.ny);
         let masked = |q: usize| usize::from(!self.z[q].is_finite());
         for j in 0..ny - 1 {
+            rsympy_num::limit::tick();
             for i in 0..nx - 1 {
                 let q = i + j * nx;
                 let config =
@@ -130,6 +131,7 @@ impl Grid {
             }
         }
         for j in 0..ny {
+            rsympy_num::limit::tick();
             for i in 0..nx {
                 let q = i + j * nx;
                 let w_none = i == 0 || self.exists(q - 1) == 0;
@@ -363,6 +365,7 @@ impl Grid {
     ) {
         let l = li as usize;
         loop {
+            rsympy_num::limit::tick();
             let q = at.quad;
             let above = |p: usize| (self.level(p) >= li) != (li == 2);
             let (sw, se, nw, ne) = (q, q + 1, q + self.nx, q + self.nx + 1);
@@ -461,6 +464,7 @@ impl Grid {
         let mut before = self.level(self.end_of(*at, true));
         let mut first = true;
         loop {
+            rsympy_num::limit::tick();
             let end = self.end_of(*at, false);
             let after = self.level(end);
             let mut stop = false;
@@ -525,6 +529,7 @@ impl Grid {
         };
         // those that begin at a boundary
         for q in (0..(ny - 1) * nx).filter(|q| q % nx < nx - 1) {
+            rsympy_num::limit::tick();
             if self.exists(q) == 0 || self.has(q, VISITED[1]) {
                 continue;
             }
@@ -555,7 +560,9 @@ impl Grid {
         }
         // those that go around
         for q in (0..(ny - 1) * nx).filter(|q| q % nx < nx - 1) {
+            rsympy_num::limit::tick();
             while self.exists(q) != 0 && !self.has(q, VISITED[1]) {
+                rsympy_num::limit::tick();
                 let Some(edge) = self.start_edge(q, 1) else {
                     break;
                 };
@@ -592,6 +599,7 @@ impl Grid {
         if hole {
             let mut p = quad + 1;
             while self.parents[p].is_none() {
+                rsympy_num::limit::tick();
                 p -= self.nx;
             }
             let parent = self.parents[p].expect("found");
@@ -604,6 +612,7 @@ impl Grid {
         let mut li = start_level;
         let mut points = vec![];
         loop {
+            rsympy_num::limit::tick();
             if boundary {
                 li = self.follow_boundary(&mut points, &mut at, levels, li, start, n);
             } else {
@@ -702,6 +711,7 @@ impl Grid {
         self.parents = vec![None; self.z.len()];
         self.rings.clear();
         for q in 0..self.z.len() {
+            rsympy_num::limit::tick();
             if self.exists(q) != 0 {
                 self.quad_filled(q, [lower, upper]);
             }

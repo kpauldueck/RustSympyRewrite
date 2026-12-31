@@ -106,6 +106,7 @@ fn ints(v: &[i64]) -> Root {
 /// `basic_root(i, j)`: `at_i` at place `i`, `-at_i` at place `j`.
 fn unit_root(len: i64, i: i64, j: i64, at_i: i64) -> Root {
     let len = usize::try_from(len).expect("a rank");
+    rsympy_num::limit::room_of::<Coef>(len);
     let mut root = vec![Coef::int(0); len];
     root[place(len, i)] = Coef::int(at_i);
     root[place(len, j)] = Coef::int(-at_i);
@@ -113,6 +114,7 @@ fn unit_root(len: i64, i: i64, j: i64, at_i: i64) -> Root {
 }
 
 fn single(len: i64, i: i64, v: i64) -> Root {
+    rsympy_num::limit::room_of::<Coef>(len as usize);
     let mut root = vec![Coef::int(0); len as usize];
     root[place(len as usize, i)] = Coef::int(v);
     root

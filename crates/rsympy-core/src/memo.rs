@@ -88,11 +88,16 @@ const MATCHES_KEPT: usize = 1 << 10;
 
 /// Forgets everything, as `clear_cache()` does.
 pub(crate) fn clear() {
+    forget();
+    PAUSED.set(false);
+}
+
+/// [`clear`], but Python code that was noted still runs.
+pub(crate) fn forget() {
     let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
     rsympy_poly::factor_memo::clear();
-    PAUSED.set(false);
 }
 
 /// Keeps nothing until the next [`clear`] if a node with this payload can

@@ -26,6 +26,7 @@ A program outside the workspace, written with the functions as they were:
 |---|---|
 | SymPy's exceptions unwound into the caller, so `parse("2 x")` ended the program unless it was wrapped in `catch` | Every function gives `Result<_, rsympy::Error>`, and a panic inside is `Error::Bug` |
 | `9**9**9`, `factorial(10**9)` or `expand((a+b+c+d+e)**200)` ran for minutes, and `10**(10**10)` panicked | `set_time_limit`, `run_within`: `Error::TimeLimit` |
+| `'a'*10**12` or `zeros(10**5)` ended the program, as Rust does when there is no memory | `Error::Raised` with SymPy's `MemoryError`; `set_memory_limit` |
 | `open('/etc/passwd').read()` as a student's answer read the file | No text reaches files; `Parser::only` lets nothing but plain formulas through |
 | Deep expressions overflowed the stack of an ordinary thread, which ends the program | Calculations run on a stack of 256 MB, and what is too deep even for it is an error |
 | `factor`, `solve`, `integrate` had no Rust function; `dispatch::object("sympy.factor")` was "not ported", its full module path worked | Functions with SymPy's names; `call(name, ...)` for the rest |
@@ -54,12 +55,25 @@ within a call (`run`) changes no thread.
 (`rsympy_num::limit::tick`) in the recursion check that nearly every function
 of the core has, in products of large numbers and in products of polynomials.
 Without a limit this costs one comparison: 80
-short problems take as long as before (less than 1% apart). A number of more than 2^28 bits is
+short problems take as long as before (less than 1% apart). A number of more than 2^26 bits is
 refused under a limit, as one product of it cannot be stopped. If a
 calculation does not look at the clock within 50 ms after its end, the caller
 gets `TimeLimit` anyway and the next call another helper thread; the old one
 ends with the step that it is in. The limit belongs to the calling thread and
 holds for each call.
+
+**Memory limits.** Rust ends the whole program when it gets no memory, and
+that cannot be caught. So everything whose size a text can choose asks first
+(`rsympy_num::limit::room`), and too much is Python's `MemoryError`: more than
+512 MB in one block under a time limit, more than 16 GB without one, or what
+`set_memory_limit` says. That is a limit for each block and not for their sum:
+many small ones can still fill the memory, as fast as the time limit lets
+them (about 1 GB in a second at worst, in what was tried). A server that
+calculates for strangers should do it in a process of its own, with a limit of
+the operating system (`ulimit -v`, a container).
+
+NumPy, SciPy and Matplotlib keep both limits when they are switched on, and
+reach no files either. `crates/rsympy/tests/limits.rs` has a text for each kind.
 
 **Same call, same answer.** SymPy keeps state: caches, counters, settings that
 a text can change. Each call starts as a new Python process would, so an
@@ -296,8 +310,16 @@ the whole repository, 440 MB on the disk; 284 MB of that are the answers in
 
 `examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
 API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state
-as in a new process); the first call of a program takes 16 ms, as it fills the
-tables.
+as in a new process). The first call of a program takes 0.6 ms and the first
+marked answer 2 ms. After a restart of the machine it is about 20 and 35 ms, because the
+system has to read the used parts of the program from the disk. `warm_up()` at the
+start of the application does that in the background: 1 to 2 ms for the first answer.
+
+A server can run for as long as it likes: after 200,000 different submits the
+process holds 4 to 7 MB of memory of its own, no more than after 30,000, and a
+submit takes as long as at first (`python oracle/bench/server.py`). What stays
+for ever are the names of attributes and exception classes in Python code given to
+`evaluate`: some bytes for each new name.
 
 | | Usual profile | `opt-level = "s"` |
 |---|---|---|

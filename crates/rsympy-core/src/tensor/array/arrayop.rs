@@ -72,7 +72,10 @@ fn product2(x: &Obj, y: &Obj) -> Obj {
         let f = |o: &Obj| arrayfy(o).map_or_else(|| o.clone(), NDimArray::into_obj);
         return eval::binop(Kind::Mult, &f(x), &f(y));
     };
-    let mul = |x: &Obj, y: &Obj| eval::binop(Kind::Mult, x, y);
+    let mul = |x: &Obj, y: &Obj| {
+        rsympy_num::limit::tick();
+        eval::binop(Kind::Mult, x, y)
+    };
     let shape = [a.shape(), b.shape()].concat();
     if let (Some(p), Some(q)) = (a.sparse_items(), b.sparse_items()) {
         let lp = b.len();
@@ -82,6 +85,7 @@ fn product2(x: &Obj, y: &Obj) -> Obj {
             .collect();
         return NDimArray::from_dict(Class::SPARSE, items, shape).into_obj();
     }
+    eval::room_for(a.len().saturating_mul(b.len()) as usize);
     let right = b.flat();
     let items = a
         .flat()

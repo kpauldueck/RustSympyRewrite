@@ -77,6 +77,11 @@ impl Error {
     /// `problem` finds the mistake in it.
     pub(crate) fn while_reading(self, problem: impl FnOnce() -> Option<Problem>) -> Error {
         let (sympy, message) = match self {
+            // (nothing is wrong with the text)
+            Error::Raised {
+                kind: ErrorKind::MemoryError,
+                ..
+            } => return self,
             Error::Raised { kind, message } => (
                 format!("{}: {message}", kind.python_name()),
                 explain::message(&message),

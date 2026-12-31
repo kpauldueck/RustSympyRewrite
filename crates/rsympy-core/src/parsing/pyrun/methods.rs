@@ -2,6 +2,7 @@
 //! `str`, `list`, `dict`, `tuple` and `set`, for the code that
 //! [`super`] runs.
 
+use rsympy_num::limit::room;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -678,7 +679,25 @@ fn int_of_text(text: &str) -> Obj {
             ),
         );
     }
+    too_many_digits(digits);
     Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
+}
+
+/// `int(text)` raises an error for more than 4300 digits (letters in base 36).
+pub(crate) fn too_many_digits(text: &str) {
+    if text.len() <= 4300 {
+        return;
+    }
+    let n = text.bytes().filter(u8::is_ascii_alphanumeric).count();
+    if n > 4300 {
+        raise(
+            ErrorKind::ValueError,
+            format!(
+                "Exceeds the limit (4300 digits) for integer string conversion: value has {n} \
+                 digits; use sys.set_int_max_str_digits() to increase the limit"
+            ),
+        );
+    }
 }
 
 /// `int(text, base)` for 2 to 36.
@@ -711,8 +730,13 @@ fn in_base(text: &str, base: i64) -> Option<Int> {
     if t.is_empty() {
         return None;
     }
+    // (bases like 16 do not have the limit)
+    if !base.is_power_of_two() {
+        too_many_digits(t);
+    }
     let mut n = Int::from(0);
     for c in t.chars() {
+        rsympy_num::limit::tick();
         n = &(&n * &Int::from(i64::from(base))) + &Int::from(i64::from(c.to_digit(base)?));
     }
     Some(if negative { -&n } else { n })
@@ -1098,14 +1122,8 @@ fn number_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         _ => {
             let (length, order) = match args.pos.as_slice() {
                 [] => (1, "big".into()),
-                [Obj::Int(n)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    "big".into(),
-                ),
-                [Obj::Int(n), Obj::Str(order)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    order.to_string(),
-                ),
+                [Obj::Int(n)] => (byte_count(n), "big".into()),
+                [Obj::Int(n), Obj::Str(order)] => (byte_count(n), order.to_string()),
                 _ => return Err(args),
             };
             if !args.kw.is_empty() || !matches!(&*order, "big" | "little") {
@@ -1776,6 +1794,14 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
     match (name, args.pos.as_slice()) {
         ("join", [o]) => {
             let parts: Vec<Rc<str>> = dispatch::iterate(o).iter().map(str_arg).collect();
+            let gaps = parts.len().saturating_mul(s.len());
+            room(
+                parts
+                    .iter()
+                    .map(|t| t.len())
+                    .sum::<usize>()
+                    .saturating_add(gaps),
+            );
             Obj::str(&parts.join(&**s))
         }
         ("swapcase", []) if simple(s) => {
@@ -1829,6 +1855,7 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
                 match c {
                     '\t' => {
                         let n = if size == 0 { 0 } else { size - column % size };
+                        room(out.len().saturating_add(n));
                         out.extend(std::iter::repeat_n(' ', n));
                         column += n;
                     }
@@ -1847,6 +1874,7 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
         ("translate", [table]) => {
             let mut out = String::new();
             for c in s.chars() {
+                room(out.len());
                 match in_table(table, c) {
                     None => out.push(c),
                     Some(Obj::None) => {}
@@ -1877,11 +1905,21 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
                 o => is(o),
             })
         }
-        ("replace", [a, b]) => Obj::str(&s.replace(&*str_arg(a), &str_arg(b))),
+        ("replace", [a, b]) => {
+            let (a, b) = (str_arg(a), str_arg(b));
+            if b.len() > a.len() {
+                room(s.matches(&*a).count().saturating_mul(b.len()));
+            }
+            Obj::str(&s.replace(&*a, &b))
+        }
         ("replace", [a, b, n]) => {
             let n = eval::index(n).unwrap_or_else(|| type_error("an integer is needed"));
             let n = if n.is_negative() { None } else { n.as_usize() };
-            Obj::str(&s.replacen(&*str_arg(a), &str_arg(b), n.unwrap_or(usize::MAX)))
+            let (a, b, n) = (str_arg(a), str_arg(b), n.unwrap_or(usize::MAX));
+            if b.len() > a.len() {
+                room(s.matches(&*a).count().min(n).saturating_mul(b.len()));
+            }
+            Obj::str(&s.replacen(&*a, &b, n))
         }
         ("strip", []) => Obj::str(s.trim_matches(whitespace)),
         ("lstrip", []) => Obj::str(s.trim_start_matches(whitespace)),
@@ -2064,9 +2102,7 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
                 width.as_usize().unwrap_or(usize::MAX)
             };
             let more = width.saturating_sub(s.chars().count());
-            if more > 1 << 20 {
-                not_ported("a very long string");
-            }
+            room(more.saturating_mul(fill.len()));
             let left = match name {
                 "ljust" => 0,
                 "rjust" => more,
@@ -2083,8 +2119,9 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
             let width = eval::index(width).unwrap_or_else(|| type_error("an integer is needed"));
             let more = width
                 .as_usize()
-                .unwrap_or(0)
+                .unwrap_or(if width.is_negative() { 0 } else { usize::MAX })
                 .saturating_sub(s.chars().count());
+            room(more);
             let sign = usize::from(s.starts_with(['+', '-']));
             Obj::str(&format!("{}{}{}", &s[..sign], "0".repeat(more), &s[sign..]))
         }
@@ -2197,4 +2234,15 @@ fn format(s: &str, args: &Args) -> Obj {
         }
     }
     Obj::str(&out)
+}
+
+/// The `length` of `int.to_bytes`.
+fn byte_count(n: &Int) -> usize {
+    if n.is_negative() {
+        raise(
+            ErrorKind::ValueError,
+            "length argument must be non-negative",
+        );
+    }
+    crate::py::repeats(n)
 }

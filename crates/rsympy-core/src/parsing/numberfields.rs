@@ -83,11 +83,56 @@ enum Field {
     Map(Rc<Map>),
 }
 
+/// What a homomorphism leads to.
+#[derive(Clone)]
+enum Codomain {
+    Module(Module),
+    /// `EndomorphismRing(domain)`.
+    Ring(Module),
+}
+
+impl Codomain {
+    fn of(o: &Obj) -> Codomain {
+        match field(o) {
+            Some(Field::Ring(m)) => Codomain::Ring(m.clone()),
+            _ => Codomain::Module(module_of(o)),
+        }
+    }
+
+    fn obj(&self) -> Obj {
+        match self {
+            Codomain::Module(m) => module(m),
+            Codomain::Ring(m) => object(Field::Ring(m.clone())),
+        }
+    }
+
+    /// `self.n`; a ring has none.
+    fn n(&self) -> usize {
+        match self {
+            Codomain::Module(m) => m.n(),
+            Codomain::Ring(_) => raise(
+                ErrorKind::AttributeError,
+                "'EndomorphismRing' object has no attribute 'n'",
+            ),
+        }
+    }
+}
+
+/// `EndomorphismRing(ring).represent(element)`.
+fn represent_map(ring: &Module, element: &Obj) -> DomainMatrix {
+    match field(element) {
+        Some(Field::Map(m)) if m.class != HOMOMORPHISM && m.domain == *ring => {
+            stacked(m.matrix(None))
+        }
+        _ => raise(ErrorKind::NotImplementedError, ""),
+    }
+}
+
 /// A homomorphism of modules.
 struct Map {
     class: &'static str,
     domain: Module,
-    codomain: Module,
+    codomain: Codomain,
     mapping: Obj,
     /// Of an `InnerEndomorphism`.
     multiplier: Option<Element>,
@@ -98,7 +143,7 @@ impl Map {
     fn endomorphism(domain: Module, mapping: Obj) -> Obj {
         object(Field::Map(Rc::new(Map {
             class: ENDOMORPHISM,
-            codomain: domain.clone(),
+            codomain: Codomain::Module(domain.clone()),
             domain,
             mapping,
             multiplier: None,
@@ -109,7 +154,7 @@ impl Map {
         let mapping = Native::returned(Native::MULTIPLY, vec![element(multiplier.clone())]);
         object(Field::Map(Rc::new(Map {
             class: INNER,
-            codomain: domain.clone(),
+            codomain: Codomain::Module(domain.clone()),
             domain,
             mapping,
             multiplier: Some(multiplier),
@@ -122,14 +167,28 @@ impl Map {
             Some(m) => product(m, x),
             None => {
                 let y = dispatch::call(&self.mapping, vec![element(x.clone())], vec![]);
+                if let Codomain::Ring(ring) = &self.codomain {
+                    return represent_map(ring, &y);
+                }
                 element_of(&y)
             }
         };
-        self.codomain.represent(&y)
+        match &self.codomain {
+            Codomain::Module(m) => m.represent(&y),
+            Codomain::Ring(_) => raise(ErrorKind::NotImplementedError, ""),
+        }
     }
 
     fn matrix(&self, modulus: Option<&Int>) -> DomainMatrix {
-        hom_matrix(&self.domain, self.codomain.n(), |x| self.image(x), modulus)
+        hom_matrix(&self.domain, self.rows(), |x| self.image(x), modulus)
+    }
+
+    /// `self.codomain.n`, which only a matrix without columns asks for.
+    fn rows(&self) -> usize {
+        match self.domain.n() {
+            0 => self.codomain.n(),
+            _ => 0,
+        }
     }
 }
 
@@ -355,7 +414,15 @@ impl Instances {
             Field::Map(m) => Some(self.made(place(m), |all| {
                 let mut attributes = vec![
                     ("domain", Obj::Inst(all.module(&m.domain))),
-                    ("codomain", Obj::Inst(all.module(&m.codomain))),
+                    (
+                        "codomain",
+                        match &m.codomain {
+                            Codomain::Module(m) => Obj::Inst(all.module(m)),
+                            Codomain::Ring(_) => {
+                                not_ported("pickling a map into an EndomorphismRing")
+                            }
+                        },
+                    ),
                     ("mapping", m.mapping.clone()),
                 ];
                 if let Some(e) = &m.multiplier {
@@ -509,7 +576,7 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
                 _ => INNER,
             },
             domain: module_of(&get("domain")),
-            codomain: module_of(&get("codomain")),
+            codomain: Codomain::of(&get("codomain")),
             mapping: get("mapping"),
             multiplier: maybe("multiplier").map(|e| element_of(&e)),
         })),
@@ -968,7 +1035,7 @@ impl PyObject for Field {
             (Field::Ring(m), "domain") => Some(module(m)),
             (Field::Ring(_), _) => None,
             (Field::Map(m), "domain") => Some(module(&m.domain)),
-            (Field::Map(m), "codomain") => Some(module(&m.codomain)),
+            (Field::Map(m), "codomain") => Some(m.codomain.obj()),
             (Field::Map(m), "mapping") => Some(m.mapping.clone()),
             (Field::Map(m), "multiplier") => m.multiplier.clone().map(element),
             (Field::Map(_), _) => None,
@@ -993,12 +1060,7 @@ impl PyObject for Field {
                 "mult_tab" | "represent" | "starts_with_unity" | "element_from_rational" | "one",
             ) => raise(ErrorKind::NotImplementedError, ""),
             (Field::Abstract, "power_basis_ancestor") => Obj::None,
-            (Field::Ring(ring), "represent") => match field(&one(args, "element")) {
-                Some(Field::Map(m)) if m.class != HOMOMORPHISM && m.domain == *ring => {
-                    wrap(stacked(m.matrix(None)))
-                }
-                _ => raise(ErrorKind::NotImplementedError, ""),
-            },
+            (Field::Ring(ring), "represent") => wrap(represent_map(ring, &one(args, "element"))),
             (Field::Ring(ring), "inner_endomorphism") => {
                 Map::inner(ring.clone(), element_of(&one(args, "multiplier")))
             }
@@ -1009,7 +1071,7 @@ impl PyObject for Field {
             (Field::Map(m), "kernel") => {
                 let [p] = args.bind(["modulus"], 0);
                 let p = modulus_of(p);
-                let n = m.codomain.n();
+                let n = m.rows();
                 sub(hom_kernel(&m.domain, n, |x| m.image(x), p.as_ref()))
             }
             (Field::Powers(p), "get") => ints(&p.get(small_of(&one(args, "e")))),
@@ -1232,7 +1294,7 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
             object(Field::Map(Rc::new(Map {
                 class: HOMOMORPHISM,
                 domain: module_of(&need(a)),
-                codomain: module_of(&need(b)),
+                codomain: Codomain::of(&need(b)),
                 mapping: need(f),
                 multiplier: None,
             })))

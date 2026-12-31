@@ -725,7 +725,7 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         "random_circuit" => {
             let [ngates, nqubits, space] = a.bind(["ngates", "nqubits", "gate_space"], 2);
             let count = |o: Obj| match crate::parsing::eval::index(&o) {
-                Some(n) => n.as_usize().unwrap_or(0),
+                Some(n) => crate::py::repeats(&n),
                 None => type_error("'range' of what is no integer"),
             };
             let space = space.map(|o| items(&o));

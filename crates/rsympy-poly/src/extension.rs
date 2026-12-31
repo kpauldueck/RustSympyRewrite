@@ -292,7 +292,9 @@ impl ExtField {
         }
         let degree = |m: &[i64]| j.map_or(0, |j| m[j]);
         let top = terms.iter().map(|(m, _)| degree(m)).max();
-        let mut out = vec![self.domain.zero(); top.map_or(0, |t| t as usize + 1)];
+        let size = top.map_or(0, |t| (t as usize).saturating_add(1));
+        crate::densebasic::room(size);
+        let mut out = vec![self.domain.zero(); size];
         let n = out.len();
         for (m, c) in &terms {
             let c = if *dom == self.domain {

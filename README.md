@@ -50,6 +50,7 @@ seconds. A program is 64 MB if it is stripped.
   shows each function with an example.
 - [docs/MOVING.md](docs/MOVING.md): from SymPy to rsympy, Python and Rust side by
   side.
+- [docs/PLATFORMS.md](docs/PLATFORMS.md): Windows, ARM, 32 bits, and browsers.
 - Programs to copy from: [homework.rs](crates/rsympy/examples/homework.rs) marks
   answers, [steps.rs](crates/rsympy/examples/steps.rs) finds the first wrong line
   of a solution.

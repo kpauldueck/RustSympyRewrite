@@ -182,6 +182,7 @@ impl NdArray {
 
     /// The items at these places, as a one-dimensional array.
     pub fn at(&self, places: impl Iterator<Item = usize>) -> NdArray {
+        let places = places.inspect(|_| rsympy_num::limit::tick());
         let data = match &self.data {
             Data::B(v) => Data::B(places.map(|i| v[i]).collect()),
             Data::I(v) => Data::I(places.map(|i| v[i]).collect()),
@@ -219,12 +220,19 @@ pub fn limits(a: &[f64]) -> (f64, f64) {
 }
 
 fn number_of_samples(num: i64) -> usize {
-    usize::try_from(num).unwrap_or_else(|_| {
+    let num = usize::try_from(num).unwrap_or_else(|_| {
         raise(
             ErrorKind::ValueError,
             format!("Number of samples, {num}, must be non-negative."),
         )
-    })
+    });
+    room(num);
+    num
+}
+
+/// Python's `MemoryError` if `n` numbers are too many.
+fn room(n: usize) {
+    rsympy_num::limit::room(n.saturating_mul(16));
 }
 
 /// `np.linspace(start, stop, num)` of reals.
@@ -312,6 +320,7 @@ pub fn meshgrid(axes: &[NdArray]) -> Vec<NdArray> {
         [a] => vec![a.clone()],
         [a, b] => {
             let (n, m) = (a.len(), b.len());
+            room(n.saturating_mul(m));
             let mesh = |v: &NdArray, pick: fn(usize, usize) -> usize| NdArray {
                 shape: vec![m, n],
                 ..v.at((0..n * m).map(|i| pick(i, n)))

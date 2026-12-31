@@ -131,6 +131,7 @@ impl Lexer {
             let (start, line, column) = (self.index, self.line, self.column);
             let mut channel = 0;
             loop {
+                rsympy_num::limit::tick();
                 let mut kind = None;
                 let found = match self.match_token() {
                     Some((token, actions)) => {
@@ -324,6 +325,7 @@ impl Lexer {
         mut reached_accept: bool,
         eof_is_epsilon: bool,
     ) -> bool {
+        rsympy_num::limit::tick();
         let atn = self.atn;
         let add = |configs: &mut Vec<Config>, c: Config| {
             if !configs.contains(&c) {

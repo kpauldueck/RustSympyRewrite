@@ -32,6 +32,7 @@ pub fn block_diag(cls: MatClass, blocks: &[Mat]) -> Mat {
         r += b.rows();
         c += b.cols();
     }
+    rsympy_num::limit::room_of::<Expr>(r.saturating_mul(c));
     let mut out = vec![s::zero(); r * c];
     for ((i, j), e) in entries {
         out[i * c + j] = e;

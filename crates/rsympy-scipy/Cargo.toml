@@ -10,6 +10,7 @@ rust-version.workspace = true
 
 [dependencies]
 rsympy-mpf = { path = "../rsympy-mpf" }
+rsympy-num = { path = "../rsympy-num" }
 rsympy-numpy = { path = "../rsympy-numpy" }
 
 [dev-dependencies]

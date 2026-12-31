@@ -231,6 +231,7 @@ pub(super) fn is_plain(o: &Obj) -> bool {
 /// Whether `o` is a plain expression or a value of Python without objects of
 /// other classes in it.
 pub(super) fn is_simple(o: &Obj) -> bool {
+    rsympy_num::limit::tick();
     match o {
         Obj::Expr(e) => plain(e),
         Obj::Tuple(v) => v.iter().all(is_simple),

@@ -262,9 +262,11 @@ impl Mat {
         cols: usize,
         mut entry: impl FnMut(usize, usize) -> Expr,
     ) -> Mat {
+        rsympy_num::limit::room_of::<Expr>(rows.saturating_mul(cols));
         let mut flat = Vec::with_capacity(rows * cols);
         for i in 0..rows {
             for j in 0..cols {
+                rsympy_num::limit::tick();
                 flat.push(entry(i, j));
             }
         }

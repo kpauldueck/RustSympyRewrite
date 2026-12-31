@@ -141,8 +141,8 @@ pub fn apply<O: Object>(name: &str, args: &[Operand<O>]) -> Result<NdArray<O>> {
         }
         [a, b] => {
             let shape = broadcast_shapes(&[a.array.shape(), b.array.shape()])?;
-            let size: usize = shape.iter().product();
             let kind = kernel_type(name, common)?;
+            let size = crate::total(&shape, kind);
             let give = |a: &Operand<O>| -> Result<Buf<O>> {
                 let items = if a.array.size() == size || a.array.size() == 1 && size > 0 {
                     a.array.to_buf()

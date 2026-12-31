@@ -1,9 +1,10 @@
 # Objects of SymPy to which code around it adds something, or gives functions
 # of its own. `library.rs` runs this file and takes the names from it.
+from sympy import *
+# (after it: `re` is a name of SymPy too)
 import re
 from collections import OrderedDict
 from functools import wraps
-from sympy import *
 from sympy.combinatorics import Permutation
 from sympy.matrices.expressions.matexpr import MatrixExpr
 from sympy.core.alphabets import greeks

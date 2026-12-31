@@ -571,7 +571,7 @@ pub fn variables(d: &Expr) -> Vec<Expr> {
             .p()
             .as_i64()
             .unwrap_or_else(|| raise(ErrorKind::MemoryError, "too many variables"));
-        rv.extend(std::iter::repeat_n(v, n.max(0) as usize));
+        rv.extend(rsympy_num::limit::repeated(v, n.max(0) as usize));
     }
     rv
 }

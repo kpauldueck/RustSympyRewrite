@@ -32,6 +32,7 @@ pub fn brentq(
         return Err(NoRoot::SameSign);
     }
     for _ in 0..iterations {
+        rsympy_num::limit::tick();
         if fpre != 0.0 && fcur != 0.0 && different(fpre, fcur) {
             (xblk, fblk) = (xpre, fpre);
             scur = xcur - xpre;

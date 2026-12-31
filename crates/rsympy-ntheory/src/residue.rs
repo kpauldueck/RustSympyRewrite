@@ -717,6 +717,7 @@ pub fn quadratic_residues(p: &Int) -> NtResult<Vec<Int>> {
         if p.is_zero() {
             return value_err("pow() 3rd argument cannot be 0");
         }
+        rsympy_num::limit::tick();
         r.insert(md(&(&i * &i), p));
     }
     Ok(r.into_iter().collect())

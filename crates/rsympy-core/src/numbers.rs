@@ -266,10 +266,11 @@ fn literal_float(s: &str) -> bool {
 
 /// `(value, number of coefficient digits)` of `decimal.Decimal(s)` as
 /// `_decimal_to_Rational_prec` computes them, for a literal float string.
-pub(crate) fn decimal_rational_prec(s: &str) -> (Expr, usize) {
+/// `None`: an exponent that `Decimal` calls an `InvalidOperation`.
+pub(crate) fn decimal_rational_prec(s: &str) -> Option<(Expr, usize)> {
     let s = s.replace('_', "");
     let (mant, exp) = match s.find('e') {
-        Some(k) => (&s[..k], s[k + 1..].parse::<i64>().expect("valid exponent")),
+        Some(k) => (&s[..k], s[k + 1..].parse::<i64>().ok()?),
         None => (&s[..], 0),
     };
     let (neg, mant) = match mant.strip_prefix('-') {
@@ -278,11 +279,23 @@ pub(crate) fn decimal_rational_prec(s: &str) -> (Expr, usize) {
     };
     let (ip, fp) = mant.split_once('.').unwrap_or((mant, ""));
     let digits = format!("{ip}{fp}");
-    let exp = exp - fp.len() as i64;
+    let exp = exp.checked_sub(fp.len() as i64)?;
     let stripped = digits.trim_start_matches('0');
     let ndigits = stripped.len().max(1);
+    // MAX_EMAX and MIN_ETINY of the module decimal
+    if exp < -1_999_999_999_999_999_997
+        || exp.checked_add(ndigits as i64 - 1)? > 999_999_999_999_999_999
+    {
+        return None;
+    }
     let coeff =
         Int::parse_python(if stripped.is_empty() { "0" } else { stripped }).expect("digits");
+    if exp.abs() > 1 << 28 {
+        if coeff.is_zero() && exp > 0 {
+            return Some((Expr::integer(0), ndigits));
+        }
+        not_ported("a number with this many digits: a MemoryError, or hours");
+    }
     let value = if exp >= 0 {
         let v = &coeff * &Int::small(10).pow(exp as u64);
         Expr::integer(if neg { -v } else { v })
@@ -290,7 +303,7 @@ pub(crate) fn decimal_rational_prec(s: &str) -> (Expr, usize) {
         let c = if neg { -coeff } else { coeff };
         Expr::rational(c, Int::small(10).pow(exp.unsigned_abs()))
     };
-    (value, ndigits)
+    Some((value, ndigits))
 }
 
 /// `Float(s)` for a string, with optional `dps` or `precision`.
@@ -318,7 +331,7 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
             ErrorKind::ValueError,
             "Both decimal and binary precision supplied. Supply only one. ",
         ),
-        (None, None) => mlib::dps_to_prec(string_digits(&num).max(15)),
+        (None, None) => mlib::dps_to_prec(string_digits(&num).unwrap_or(15).max(15)),
         (Some(d), None) => mlib::dps_to_prec(d),
         (None, Some(p)) => p,
     };
@@ -328,22 +341,29 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
 }
 
 /// How many decimal digits a number's string has, or the integer it is.
-fn string_digits(num: &str) -> i64 {
+/// `None`: `Decimal` refuses it.
+fn string_digits(num: &str) -> Option<i64> {
     let isint = !num.contains('.');
-    let (value, ndigits) = decimal_rational_prec(num);
+    let (value, ndigits) = decimal_rational_prec(num)?;
     let dps = ndigits as i64;
     if value.is_Integer() && isint {
         // 12e3 is shorthand for int, not float
-        return dps.max(int(&value).num_decimal_digits() as i64);
+        return Some(dps.max(int(&value).num_decimal_digits() as i64));
     }
-    dps
+    Some(dps)
 }
 
 /// `Float(s, '')` for a string that is a finite number: the precision comes
 /// from its digits.
 pub(crate) fn float_from_str_counted(text: &str) -> Expr {
     let num = text.trim().replace(' ', "_").to_lowercase();
-    let precision = mlib::dps_to_prec(string_digits(&num));
+    let Some(digits) = string_digits(&num) else {
+        raise(
+            ErrorKind::ValueError,
+            format!("string-float not recognized by Decimal: {num}"),
+        );
+    };
+    let precision = mlib::dps_to_prec(digits);
     float_from_str(text, None, Some(precision))
 }
 

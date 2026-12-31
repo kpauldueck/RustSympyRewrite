@@ -21,12 +21,15 @@ type Lines = Vec<Vec<Point>>;
 impl Drawing {
     pub fn image(&self) -> Image {
         let (width, height) = (self.width as usize, self.height as usize);
+        let text = || format!("a picture of {width} x {height} pixels");
+        rsympy_num::limit::before_items(width.saturating_mul(height), 4, text);
         let mut out = Image {
             width,
             height,
             pixels: vec![[255, 255, 255, 0]; width * height],
         };
         for op in &self.ops {
+            rsympy_num::limit::tick();
             match op {
                 Op::Text { color, clip, .. } => {
                     let lines = down(&op.text_outline().expect("a text"), self.height);
@@ -211,6 +214,7 @@ impl Image {
             return;
         }
         let (width, height) = ((x1 - x0) as usize, (y1 - y0) as usize);
+        rsympy_num::limit::before_items((width + 1).saturating_mul(height), 8, String::new);
         let mut cover = Cover {
             x0: x0 as usize,
             y0: y0 as usize,
@@ -220,6 +224,7 @@ impl Image {
         for line in lines {
             let to = |p: Point| [p[0] - x0, p[1] - y0];
             for w in line.windows(2) {
+                rsympy_num::limit::tick();
                 cover.line(to(w[0]), to(w[1]));
             }
             cover.line(to(line[line.len() - 1]), to(line[0]));
@@ -301,6 +306,7 @@ fn dashed(line: &[Point], offset: f64, dashes: &[f64]) -> Lines {
     let mut left = offset.rem_euclid(all);
     let mut k = 0;
     while left >= dashes[k] {
+        rsympy_num::limit::tick();
         left -= dashes[k];
         k = (k + 1) % dashes.len();
     }
@@ -311,6 +317,7 @@ fn dashed(line: &[Point], offset: f64, dashes: &[f64]) -> Lines {
         let long = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
         let mut at = 0.0;
         while long - at > rest {
+            rsympy_num::limit::tick();
             at += rest;
             let t = at / long;
             let p = [

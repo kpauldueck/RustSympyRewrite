@@ -1,0 +1,24 @@
+# rsympy in a web page: see docs/PLATFORMS.md. A workspace of its own, because
+# it only builds for wasm32 with a rebuilt standard library.
+[package]
+name = "rsympy-browser"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rsympy = { path = "../../crates/rsympy" }
+wasm-bindgen = "=0.2.132"
+
+[profile.release]
+# A fifth smaller than level 3 and as fast the first time, when the browser
+# compiles; about a quarter slower after that.
+opt-level = "s"
+strip = "debuginfo"
+panic = "unwind"
+
+[workspace]

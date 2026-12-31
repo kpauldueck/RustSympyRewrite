@@ -1097,6 +1097,7 @@ impl NDimArray {
             type_error("Shape should contain integers only.");
         }
         let n = product(&dims(&shape)).max(0);
+        crate::parsing::eval::room_for(n as usize);
         let items = Obj::tuple(vec![Obj::list(vec![int(0); n as usize])]);
         NDimArray::new(class, Some(&items), Some(&Obj::tuple(shape)))
     }

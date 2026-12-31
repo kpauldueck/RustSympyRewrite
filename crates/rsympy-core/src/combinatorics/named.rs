@@ -25,6 +25,7 @@ fn assignment_index_error() -> ! {
 
 /// `[1, 2, ..., n - 1, 0]`.
 fn turn(n: usize) -> Af {
+    rsympy_num::limit::room_of::<usize>(n);
     let mut a: Af = (1..n).collect();
     a.push(0);
     a
@@ -49,6 +50,7 @@ pub fn symmetric_properties(g: &Group, n: usize) {
 }
 
 pub fn alternating_group(n: usize) -> Group {
+    rsympy_num::limit::room_of::<usize>(n);
     if n == 1 || n == 2 {
         return group(vec![vec![0]]);
     }
@@ -104,6 +106,7 @@ pub fn dihedral_group(n: usize) -> Group {
 }
 
 pub fn symmetric_group(n: usize) -> Group {
+    rsympy_num::limit::room_of::<usize>(n);
     let g = match n {
         0 => assignment_index_error(),
         1 => group(vec![vec![0]]),
