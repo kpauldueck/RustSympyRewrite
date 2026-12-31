@@ -319,13 +319,15 @@ def compared(name, limit=30):
             return math.inf, ""
         text = run.stdout or run.stderr[-200:]
         if "input" in more:
-            text = json.loads(text)[-1]
-            text = text.get("printed") or str(text)
+            answer = json.loads(text)[-1] if text.startswith("[") else text
+            text = answer.get("printed") if isinstance(answer, dict) else None
+            text = text or str(answer)
         first, _, rest = text.partition("\n")
         try:
             return float(first), rest
         except ValueError:
             return math.nan, text
+
     (a, theirs) = seconds(sys.executable, "-W", "ignore", "-c", program)
     (b, mine) = seconds(ASK, input=json.dumps([["packages", "numpy"], ["run", program]]) + "\n")
     alike = "?" if math.inf in (a, b) else "same" if theirs == mine else f"DIFFERENT {theirs[-60:]!r} {mine[-60:]!r}"
@@ -333,10 +335,9 @@ def compared(name, limit=30):
 
 
 def compare(names):
-    rows = [(name, *compared(name)) for name in names]
-    rows.sort(key=lambda r: r[1] / r[2] if r[1] == r[1] and r[2] else 0)
-    for name, a, b, alike in rows:
-        print(f"{name:22} SymPy {a:9.4f} s, rsympy {b:9.4f} s, {a / b if b else 0:8.1f}x  {alike}")
+    for name in names:
+        a, b, alike = compared(name)
+        print(f"{name:22} SymPy {a:9.4f} s, rsympy {b:9.4f} s, {a / b if b else 0:8.1f}x  {alike}", flush=True)
 
 
 def main():
