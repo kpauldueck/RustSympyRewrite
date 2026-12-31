@@ -58,7 +58,7 @@ pub fn set_deadline(deadline: Option<rsympy_num::clock::Instant>) {
 /// Raises the error if the stack is nearly full, and stops when the time is
 /// up.
 #[inline]
-pub(crate) fn check() {
+pub fn check() {
     if here() < LOOK_BELOW.get() {
         look();
     }

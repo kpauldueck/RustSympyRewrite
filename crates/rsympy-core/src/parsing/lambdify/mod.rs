@@ -46,12 +46,20 @@ pub(crate) static AREA: Area = Area {
         if let Some(v) = mpmatrix::attribute(o, name) {
             return Some(v);
         }
+        if let Obj::Entry(e) = o
+            && name == "__name__"
+            && e.kind == NsKind::Callable
+            && let Some(f) = e.target.strip_prefix("mpmath.")
+        {
+            return Some(Obj::str(f.rsplit('.').next().expect("a name")));
+        }
         let module = namespace::module(o)?;
         namespace::module_attribute(module, name)
     },
     iterate: mpmatrix::iterate,
     len: mpmatrix::len,
     subscript: mpmatrix::subscript,
+    set_subscript: mpmatrix::set_subscript,
     eq: mpmatrix::eq,
     ..Area::NONE
 };
@@ -107,7 +115,11 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     Ok(f(args))
 }
 
-fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match mpmatrix::method(o, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     if let Obj::Inst(i) = o
         && (i.is(EVALUATOR) || i.is(TENSORFLOW))
         && name == "doprint"
@@ -377,6 +389,11 @@ fn lambdify(mut args: Args) -> Obj {
         2,
     );
     let (args, expr) = (args.expect("required"), expr.expect("required"));
+    // (`d.values()` is iterated over like a list)
+    let args = match &*type_name(&args) {
+        "dict_values" | "dict_keys" => Obj::list(dispatch::iterate(&args)),
+        _ => args,
+    };
     let modules = match modules {
         None | Some(Obj::None) => {
             let names: &[&str] = if super::scipy::on() {

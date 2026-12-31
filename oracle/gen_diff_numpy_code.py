@@ -274,6 +274,11 @@ diff(x**2, x).subs(x, f[0])
 np.testing.assert_allclose([1.0], [1.0 + 1e-9])
 np.testing.assert_allclose([1.0], [1.1])
 np.testing.assert_array_equal(a, a)
+from mpmath import mp; mp.re(np.float64(-2)), mp.sqrt(np.float32(0.1)), mp.sin(np.int64(2))
+from mpmath import mp; mp.im(mp.sqrt(np.complex128(-1-0j))), mp.exp(np.float64(1))
+from mpmath import mp; mp.mpf(np.int32(3))
+from mpmath import mp; mp.mpf(np.float32(0.1))
+from mpmath import mp; mp.fsum([np.float64(0.5), 1]), mp.findroot(mp.cos, np.float64(1.5))
 """
 
 

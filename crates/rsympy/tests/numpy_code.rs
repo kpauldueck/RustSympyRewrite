@@ -1,6 +1,7 @@
-//! Python code that uses numpy and scipy, with `rsympy-numpy` and
-//! `rsympy-scipy` behind it: replays `oracle/diff/numpy_code.json` and
-//! `scipy_code.json` (see the `oracle/gen_diff_*_code.py`).
+//! Python code that uses numpy, scipy or mpmath, with `rsympy-numpy`,
+//! `rsympy-scipy` and `rsympy-mpf` behind it: replays
+//! `oracle/diff/{numpy,scipy,mpmath}_code.json` (see the
+//! `oracle/gen_diff_*_code.py`).
 
 use rsympy::core::error::SympyError;
 use rsympy::core::parsing::pyrun::Session;
@@ -34,6 +35,13 @@ fn code_with_numpy_prints_what_python_prints() {
 #[test]
 fn code_with_scipy_prints_what_python_prints() {
     replay("scipy_code.json", scipy::install);
+}
+
+/// Root finding, derivatives, sums, differential equations, linear algebra:
+/// the parts of mpmath that `oracle/gen_tables_mpmath.py` copies.
+#[test]
+fn code_with_mpmath_prints_what_python_prints() {
+    replay("mpmath_code.json", |_| {});
 }
 
 fn replay(file: &str, install: fn(bool)) {

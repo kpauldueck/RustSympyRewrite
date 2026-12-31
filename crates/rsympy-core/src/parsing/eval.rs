@@ -4360,6 +4360,7 @@ pub fn new_integer(i: &Obj) -> Expr {
         | Obj::Ellipsis
         | Obj::UndefFunction(_) => invalid(),
         Obj::Entry(e) if is_opaque(e) => invalid(),
+        o if let Some(x) = super::numpy::item_of(o) => new_integer(&x),
         o => match standard_number(o) {
             Some(StandardNumber::Fraction(e) | StandardNumber::Decimal(Some(e), _)) => {
                 Expr::integer(numbers::number_int(&e).expect("a Rational"))
