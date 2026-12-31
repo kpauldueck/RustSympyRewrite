@@ -334,7 +334,7 @@ impl Prepared {
 
     /// Writes the braces that TeX lets one leave out, because SymPy's reader
     /// takes digits together before it looks at `^` and `_`: `\sin^2 5` is
-    /// `sin()**25` for it, `\log_2 12` has the base 212, and `x^23` is no
+    /// `sin()**25` for it, `\log_2 12` is the logarithm of 2 to the base 21, and `x^23` is no
     /// `x^2` times 3. It doesn't read `\sqrt5`, `\frac1x` and `.5` at all.
     ///
     /// A `variable` before a bracket is a factor: `x(x + 1)` is the function
