@@ -52,6 +52,28 @@ pub fn solve(equation: impl Into<Expr>, x: impl Into<Expr>) -> Result<Vec<Expr>>
     exprs(call_with("solve", args, [])?)
 }
 
+/// `solve(equation, x, simplify=False)`: the solutions as they are found.
+///
+/// For equations with a letter both in an exponent (or a logarithm) and
+/// outside, [`solve`] can fail although the solution is short: its last step,
+/// `simplify`, writes `n*log(5)` as `log(5**n)`, a number that can have millions
+/// of digits. So this is the second attempt, when `solve` reached the time or
+/// memory limit or [`text`](crate::text) of its answer is an error. It is not
+/// the first one, as the same solution can look less tidy.
+///
+/// ```
+/// use rsympy::{eq, parse, solve_unsimplified, symbol, text};
+///
+/// let equation = eq(parse("log(x, 5)")?, parse("10 - 3*x")?)?;
+/// let found = solve_unsimplified(equation, symbol("x"))?;
+/// assert_eq!(text(&found[0])?, "LambertW(29296875*log(5))/(3*log(5))");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn solve_unsimplified(equation: impl Into<Expr>, x: impl Into<Expr>) -> Result<Vec<Expr>> {
+    let args = [equation.into().into(), x.into().into()];
+    exprs(call_with("solve", args, [("simplify", false.into())])?)
+}
+
 /// One solution of a system: a value for each of its variables that is not
 /// free.
 #[derive(Clone, Debug, PartialEq)]

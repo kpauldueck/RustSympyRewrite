@@ -43,7 +43,7 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
 - **There is no thread for calculations.** They run on the calling thread, so
   call from a web worker, or the page stands still meanwhile.
 - **There is no clock.** Time limits only work after
-  `rsympy::num::clock::set_clock`, as in the example. A step that does not look
+  `rsympy::set_clock`, as in the example. A step that does not look
   at the clock cannot be left alone as on other systems. To be sure, end the
   worker from the page after a while.
 - **The stack is small.** The engine gives calls about a megabyte, and nobody

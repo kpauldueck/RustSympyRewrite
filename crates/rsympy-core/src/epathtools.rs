@@ -16,6 +16,7 @@ use crate::expr::Expr;
 use crate::names::mro_names;
 
 /// A value a path can go through.
+#[doc(hidden)]
 pub trait PathValue: Clone {
     /// The items to go on with, or `None` for a value that has none.
     fn items(&self) -> Option<Vec<Self>>;

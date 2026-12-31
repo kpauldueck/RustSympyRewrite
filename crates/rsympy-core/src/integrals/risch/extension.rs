@@ -214,6 +214,7 @@ fn upto(n: usize, i: i64) -> usize {
 // polynomials
 
 /// A `Poly` or an expression, where the functions take both.
+#[doc(hidden)]
 pub trait PolyLike {
     /// `p.as_expr()`.
     fn to_expr(&self) -> Expr;
@@ -293,6 +294,7 @@ pub fn poly_has(p: &Poly, t: &Expr) -> bool {
 }
 
 /// `f` of `frac_in(f, t)`: an expression, a polynomial or a pair of those.
+#[doc(hidden)]
 pub trait Fraction {
     fn quotient(&self) -> Expr;
 }

@@ -14,6 +14,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 
+#[doc(hidden)]
 impl Expr {
     /// `bool(self)`: Python's truthiness of a SymPy object. `Basic` has no
     /// `__bool__`, so most objects are true.
@@ -200,6 +201,7 @@ fn py_slice_to(l: &[Expr], stop: isize) -> &[Expr] {
     &l[..stop as usize]
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.as_independent(*deps, as_Add=as_add)`: `(independent,
     /// dependent)` parts of a sum (`as_add`, the default for an Add) or a
@@ -667,6 +669,7 @@ impl Expr {
 #[allow(non_snake_case)]
 impl Expr {
     /// `self.as_coeff_Mul(rational)`: `(coeff, rest)` with a Number coeff.
+    #[doc(hidden)]
     pub fn as_coeff_Mul(&self, rational: bool) -> (Expr, Expr) {
         if self.is_Rational() {
             return (self.clone(), s::one());
@@ -694,6 +697,7 @@ impl Expr {
     }
 
     /// `self.as_coeff_Add(rational)`: `(coeff, rest)` with a Number coeff.
+    #[doc(hidden)]
     pub fn as_coeff_Add(&self, rational: bool) -> (Expr, Expr) {
         if self.is_Rational() {
             return (self.clone(), s::zero());
@@ -713,6 +717,7 @@ impl Expr {
     }
 
     /// `self.as_coeff_mul()` (no deps, `rational=True`).
+    #[doc(hidden)]
     pub fn as_coeff_mul(&self) -> (Expr, Vec<Expr>) {
         if self.is_Number() {
             if self.is_Rational() {
@@ -731,6 +736,7 @@ impl Expr {
     }
 
     /// `self.as_coeff_add()` (no deps).
+    #[doc(hidden)]
     pub fn as_coeff_add(&self) -> (Expr, Vec<Expr>) {
         if self.is_Number() {
             if self.is_Rational() {
@@ -750,6 +756,7 @@ impl Expr {
 
     /// `self.as_coeff_mul(*deps)`: the factors of `self` free of `deps`, as
     /// a product, and the others.
+    #[doc(hidden)]
     pub fn as_coeff_mul_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
         if deps.is_empty() || self.is_Number() {
             // Number.as_coeff_mul ignores deps
@@ -768,6 +775,7 @@ impl Expr {
 
     /// `self.as_coeff_add(*deps)`: the terms of `self` free of `deps`, as a
     /// sum, and the others.
+    #[doc(hidden)]
     pub fn as_coeff_add_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
         if deps.is_empty() || self.is_Number() {
             return self.as_coeff_add();
@@ -785,6 +793,7 @@ impl Expr {
 
     /// `self.as_coefficient(expr)`: `c` with `self == c*expr` and no `expr`
     /// in `c`, or `None`.
+    #[doc(hidden)]
     pub fn as_coefficient(&self, expr: &Expr) -> Option<Expr> {
         self.extract_multiplicatively(expr)
             .filter(|r| r.truthy() && !r.has(expr))
@@ -793,6 +802,7 @@ impl Expr {
     /// `self.as_coefficients_dict(*syms)`: each term of `self` and its
     /// Number coefficient; with `syms`, each generator that depends on them
     /// and its coefficient.
+    #[doc(hidden)]
     pub fn as_coefficients_dict(&self, syms: &[Pattern]) -> PyDict<Expr, Expr> {
         let mut d: PyDict<Expr, Vec<Expr>> = PyDict::new();
         if syms.is_empty() {
@@ -834,12 +844,14 @@ impl Expr {
 
     /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
     /// returned as `(z, n)`.
+    #[doc(hidden)]
     pub fn extract_branch_factor(&self) -> (Expr, Expr) {
         self.extract_branch_factor_with(false)
     }
 
     /// `self.extract_branch_factor(allow_half)`: with `allow_half`, `n` may
     /// be a half-integer.
+    #[doc(hidden)]
     pub fn extract_branch_factor_with(&self, allow_half: bool) -> (Expr, Expr) {
         let mut res = s::one();
         let mut exps = Vec::new();
@@ -896,6 +908,7 @@ impl Expr {
 
     /// `self.as_coeff_exponent(x)`: `c, e` with `self == c*x**e` (after
     /// collecting on `x`), or the collected expression and 0.
+    #[doc(hidden)]
     pub fn as_coeff_exponent(&self, x: &Expr) -> (Expr, Expr) {
         let collected = crate::simptools::collect(self, std::slice::from_ref(x), None, false);
         let (c, p) = collected.as_coeff_mul_deps(&[Pattern::Expr(x.clone())]);
@@ -909,6 +922,7 @@ impl Expr {
     }
 
     /// `self.as_base_exp()`: `b, e` with `self == b**e`.
+    #[doc(hidden)]
     pub fn as_base_exp(&self) -> (Expr, Expr) {
         match self.cls() {
             C::Pow => crate::power::as_base_exp(self),
@@ -924,6 +938,7 @@ impl Expr {
     }
 
     /// `self.as_numer_denom()`.
+    #[doc(hidden)]
     pub fn as_numer_denom(&self) -> (Expr, Expr) {
         match self.cls() {
             C::Integer | C::Zero | C::One | C::NegativeOne => (self.clone(), s::one()),
@@ -947,6 +962,7 @@ impl Expr {
     }
 
     /// `self.normal()`: the expression as a fraction.
+    #[doc(hidden)]
     pub fn normal(&self) -> Expr {
         let (n, d) = self.as_numer_denom();
         if d.is_cls(C::One) {
@@ -959,6 +975,7 @@ impl Expr {
     }
 
     /// `self.could_extract_minus_sign()`.
+    #[doc(hidden)]
     pub fn could_extract_minus_sign(&self) -> bool {
         if self.is_Number() {
             return self.is_extended_negative() == Some(true);
@@ -975,6 +992,7 @@ impl Expr {
     }
 
     /// `Mul.make_args(self)`.
+    #[doc(hidden)]
     pub fn mul_args(&self) -> Vec<Expr> {
         if self.is_Mul() {
             self.args().to_vec()
@@ -984,6 +1002,7 @@ impl Expr {
     }
 
     /// `Add.make_args(self)`.
+    #[doc(hidden)]
     pub fn add_args(&self) -> Vec<Expr> {
         if self.is_Add() {
             self.args().to_vec()
@@ -994,6 +1013,7 @@ impl Expr {
 
     /// `self.args_cnc(split_1=split_1)`: commutative and non-commutative
     /// factors, keeping order.
+    #[doc(hidden)]
     pub fn args_cnc(&self, split_1: bool) -> (Vec<Expr>, Vec<Expr>) {
         if !self.is_a(Tag::Expr) {
             raise(
@@ -1044,17 +1064,20 @@ impl Expr {
     }
 
     /// `self.has(cls)`: whether any subtree is an instance of `tag`.
+    #[doc(hidden)]
     pub fn has_a(&self, tag: Tag) -> bool {
         self.is_a(tag) || self.args().iter().any(|a| a.has_a(tag))
     }
 
     /// `self.has(cls)` for a concrete class.
+    #[doc(hidden)]
     pub fn has_cls(&self, cls: C) -> bool {
         self.cls() == cls || self.args().iter().any(|a| a.has_cls(cls))
     }
 
     /// `isinstance(self, Integral)`: an `Integral`, or a
     /// `NonElementaryIntegral` of the Risch algorithm.
+    #[doc(hidden)]
     pub fn is_integral(&self) -> bool {
         matches!(
             self.cls(),
@@ -1063,6 +1086,7 @@ impl Expr {
     }
 
     /// `self.has(Integral)`.
+    #[doc(hidden)]
     pub fn has_integral(&self) -> bool {
         self.has_cls(C::Integral) || self.has_cls(C::NonElementaryIntegral)
     }
@@ -1082,6 +1106,7 @@ impl Expr {
 }
 
 #[allow(non_snake_case)]
+#[doc(hidden)]
 impl Expr {
     /// `self.as_content_primitive(radical, clear)`: `(content, primitive)`
     /// with a positive Rational content and `content*primitive == self`.
