@@ -54,6 +54,7 @@ mod routes_crypto;
 mod routes_cse;
 pub(crate) mod routes_discrete;
 mod routes_domain_methods;
+pub(crate) use routes_domain_methods::{FF_CLASS_TEXT, ff_class_name};
 mod routes_domains;
 mod routes_galois;
 mod routes_gaps;
