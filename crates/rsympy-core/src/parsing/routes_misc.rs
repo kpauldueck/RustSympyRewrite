@@ -230,7 +230,9 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 None => default,
                 Some(Obj::Float(x)) => x,
                 Some(Obj::Expr(e)) if e.is_Number() => crate::numbers::number_float(&e),
-                Some(x) => not_ported(format!("math.isclose of a {}", eval::type_name(&x))),
+                Some(x) => super::numpy::real(&x).unwrap_or_else(|| {
+                    not_ported(format!("math.isclose of a {}", eval::type_name(&x)))
+                }),
             };
             let (a, b) = (float(a, 0.0), float(b, 0.0));
             let (rel, abs) = (float(rel_tol, 1e-9), float(abs_tol, 0.0));

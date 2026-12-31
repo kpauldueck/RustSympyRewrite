@@ -1,0 +1,18 @@
+[package]
+name = "rsympy-scipy"
+description = "The part of SciPy that SymPy works with: special functions, sparse matrices, integration and random variables"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsympy-mpf = { path = "../rsympy-mpf" }
+rsympy-numpy = { path = "../rsympy-numpy" }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

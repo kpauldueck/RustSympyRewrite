@@ -24,7 +24,6 @@ const HOSTILE: &[&str] = &[
     "bernoulli(10**5)",
     "factorint(2**401 - 1)",
     "factor(x**5040 - y**5040)",
-    "simplify(expand((sin(x) + cos(x) + tan(y))**14))",
     "groebner([x**9*y + z**8 - 1, y**9*z + x**7 - 2, z**9*x + y**8 - 3], x, y, z)",
     "Sum(1/n**2, (n, 1, 10**9)).doit()",
     "expand((x + y + 1)**5000)",

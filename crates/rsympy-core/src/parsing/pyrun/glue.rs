@@ -87,6 +87,11 @@ pub(crate) static IMPORTTOOLS: ObjectArea = ObjectArea {
             _ => return None,
         };
         let known = OTHERS.contains(&module.split('.').next()?);
+        if let Some(there) = crate::parsing::numpy::import_module(&module) {
+            args.pos.clear();
+            args.kw.clear();
+            return Some(there);
+        }
         known.then(|| {
             args.pos.clear();
             args.kw.clear();
@@ -355,7 +360,12 @@ thread_local! {
     static DEFINED: RefCell<Vec<(usize, Rc<Scope>)>> = RefCell::default();
 }
 
-pub(super) fn defined_in(module: &str, source: &str, name: &str) -> Obj {
+/// Forgets what the sources define: it can depend on which packages are there.
+pub(in crate::parsing) fn forget() {
+    DEFINED.with(|d| d.borrow_mut().clear());
+}
+
+pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> Obj {
     let at = source.as_ptr() as usize;
     let known = DEFINED.with(|d| {
         let d = d.borrow();

@@ -11,7 +11,7 @@
 //!
 //! A line that is a JSON list is a session: `["import", "class ... as X"]`,
 //! `["import", "*"]`, `["orders", "any"]` (an answer may depend on the order of
-//! a set), `["value", name, value]` (as `oracle/suite/codec.py`
+//! a set), `["packages", "numpy"]` (the package is there), `["value", name, value]` (as `oracle/suite/codec.py`
 //! writes it), `["missing", name]` and `["run", statement]`, answered by a list with one
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
@@ -116,6 +116,8 @@ fn ordered(o: &Obj) -> Obj {
 }
 
 fn fresh() {
+    rsympy::core::parsing::scipy::install(false);
+    rsympy::core::parsing::numpy::install(false);
     ctx::reset();
     instance::forget();
     polys::rootoftools::clear_cache();
@@ -160,6 +162,8 @@ fn session(steps: &[Json]) -> Vec<Json> {
         match (kind, code) {
             ("import", "*") => session.import_all(),
             ("orders", "any") => ctx::allow_any_set_order(),
+            ("packages", "numpy") => rsympy::core::parsing::numpy::install(true),
+            ("packages", "scipy") => rsympy::core::parsing::scipy::install(true),
             ("missing", name) => session.missing(name, format!("no {name} here")),
             // `["value", name, what codec.py writes for it, [module, name there]]`
             ("value", name)

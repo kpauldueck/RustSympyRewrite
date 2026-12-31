@@ -12,6 +12,7 @@ use crate::error::{ErrorKind, raise};
 
 use super::ddm::Ddm;
 use super::{DomainMatrix, Fmt, Rep};
+use crate::polys::domains::truthy;
 
 /// `_dm_rref(M, method=method)`.
 pub fn rref(m: &DomainMatrix, method: &str) -> (DomainMatrix, Vec<usize>) {
@@ -139,7 +140,12 @@ fn choose(m: &DomainMatrix, method: &str, denominator: bool) -> (String, Fmt) {
 /// `_dm_row_density(M)`: the nonzero elements of a nonzero row on average,
 /// and the number of such rows.
 fn density(m: &DomainMatrix) -> (f64, usize) {
-    let rows = m.to_sdm().map.len();
+    let rows = match &m.rep {
+        Rep::Dense(d) => (d.rows.iter())
+            .filter(|r| r.iter().any(|e| truthy(&d.domain, e)))
+            .count(),
+        Rep::Sparse(s) => s.map.len(),
+    };
     if rows == 0 {
         return (0.0, 0);
     }

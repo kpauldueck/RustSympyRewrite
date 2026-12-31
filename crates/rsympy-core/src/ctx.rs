@@ -261,6 +261,11 @@ pub fn dummy_count() -> u64 {
     DUMMY_COUNT.get()
 }
 
+/// Counts Dummies that were not made again.
+pub(crate) fn skip_dummies(n: u64) {
+    DUMMY_COUNT.set(DUMMY_COUNT.get() + n);
+}
+
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {

@@ -527,8 +527,8 @@ impl CodePrinter {
                 }
                 self.print_python_Pow(e, false, &sqrt)
             }
-            "_print_Min" => self.print_minimum_maximum("minimum", e),
-            "_print_Max" => self.print_minimum_maximum("maximum", e),
+            "_print_Min" | "_print_minimum" => self.print_minimum_maximum("minimum", e),
+            "_print_Max" | "_print_maximum" => self.print_minimum_maximum("maximum", e),
             "_print_arg" => of("angle"),
             "_print_im" => of("imag"),
             "_print_re" => of("real"),

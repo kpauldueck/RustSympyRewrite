@@ -1,12 +1,16 @@
 //! The functions of Python's `math` module.
 //!
 //! Most of them call the platform's C library, as Rust's `f64::sin` and the
-//! others do; the rest is code of CPython (`gamma`, `hypot`), or of glibc
-//! where Rust has no function for it or one of its own (`erf`, `asinh`).
+//! others do; the rest is code of CPython (`gamma`, `hypot`), or has the
+//! formulas of Sun's fdlibm where Rust has no function for it or one of its own
+//! (`erf`, and `asinh` in `rsympy_numpy::libm`). `cbrt` is Rust's: the nearest
+//! double, as C libraries have it since glibc 2.41; older ones are a last
+//! digit off for about half of the numbers.
 
-use std::f64::consts::{LN_2, PI};
+use std::f64::consts::PI;
 
 use rsympy_num::Int;
+use rsympy_numpy::libm;
 
 use super::super::dispatch;
 use super::super::eval::{Args, int_to_float, type_name};
@@ -78,90 +82,9 @@ fn checked(x: f64, r: f64, can_overflow: bool) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
-// glibc
-
-/// `asinh` (sysdeps/ieee754/dbl-64/s_asinh.c).
-pub(super) fn asinh(x: f64) -> f64 {
-    let ix = (x.to_bits() >> 32) as u32 & 0x7fff_ffff;
-    if ix < 0x3e30_0000 {
-        return x;
-    }
-    let xa = x.abs();
-    let w = if ix > 0x41b0_0000 {
-        if ix >= 0x7ff0_0000 {
-            return x + x;
-        }
-        xa.ln() + LN_2
-    } else if ix > 0x4000_0000 {
-        (2.0 * xa + 1.0 / ((xa * xa + 1.0).sqrt() + xa)).ln()
-    } else {
-        let t = xa * xa;
-        (xa + t / (1.0 + (1.0 + t).sqrt())).ln_1p()
-    };
-    w.copysign(x)
-}
-
-/// `acosh` (sysdeps/ieee754/dbl-64/e_acosh.c).
-fn acosh(x: f64) -> f64 {
-    if x > 2.0 {
-        if x >= 268_435_456.0 {
-            return if x.is_finite() { x.ln() + LN_2 } else { x };
-        }
-        let t = x * x;
-        (2.0 * x - 1.0 / (x + (t - 1.0).sqrt())).ln()
-    } else if x > 1.0 {
-        let t = x - 1.0;
-        (t + (2.0 * t + t * t).sqrt()).ln_1p()
-    } else if x == 1.0 {
-        0.0
-    } else {
-        f64::NAN
-    }
-}
-
-/// `atanh` (sysdeps/ieee754/dbl-64/e_atanh.c).
-fn atanh(x: f64) -> f64 {
-    let xa = x.abs();
-    let t = if xa < 0.5 {
-        if xa < 2.0f64.powi(-28) {
-            return x;
-        }
-        let t = xa + xa;
-        0.5 * (t + t * xa / (1.0 - xa)).ln_1p()
-    } else if xa < 1.0 {
-        0.5 * ((xa + xa) / (1.0 - xa)).ln_1p()
-    } else if xa > 1.0 {
-        return f64::NAN;
-    } else {
-        return x / 0.0;
-    };
-    t.copysign(x)
-}
-
-/// `cbrt` (sysdeps/ieee754/dbl-64/s_cbrt.c).
-fn cbrt(x: f64) -> f64 {
-    const CBRT2: f64 = 1.259_921_049_894_873_2;
-    const SQR_CBRT2: f64 = 1.587_401_051_968_199_6;
-    const FACTOR: [f64; 5] = [1.0 / SQR_CBRT2, 1.0 / CBRT2, 1.0, CBRT2, SQR_CBRT2];
-    if x == 0.0 || !x.is_finite() {
-        return x + x;
-    }
-    let (xm, xe) = frexp(x.abs());
-    let u = 3.548_957_650_439_198_4e-1
-        + ((1.508_191_937_815_849
-            - ((2.114_994_941_673_713
-                - ((2.446_931_225_635_344_3
-                    - ((1.834_692_774_836_130_8
-                        - (7.849_323_449_766_392e-1 - 1.452_638_993_854_863_7e-1 * xm) * xm)
-                        * xm))
-                    * xm))
-                * xm))
-            * xm);
-    let t2 = u * u * u;
-    let ym = u * (t2 + 2.0 * xm) / (2.0 * t2 + xm) * FACTOR[(2 + xe % 3) as usize];
-    let ym = if x > 0.0 { ym } else { -ym };
-    ym * 2.0f64.powi(xe / 3)
-}
+// fdlibm's `s_erf.c` (Copyright (C) 1993 by Sun Microsystems, Inc.; "Permission
+// to use, copy, modify, and distribute this software is freely granted, provided
+// that this notice is preserved")
 
 const EFX: f64 = 1.283_791_670_955_126e-1;
 const ERX: f64 = 8.450_629_115_104_675e-1;
@@ -173,7 +96,7 @@ const PP: [f64; 5] = [
     -2.376_301_665_665_016_3e-5,
 ];
 const QQ: [f64; 6] = [
-    0.0,
+    1.0,
     3.979_172_239_591_553_5e-1,
     6.502_224_998_876_73e-2,
     5.081_306_281_875_766e-3,
@@ -190,7 +113,7 @@ const PA: [f64; 7] = [
     -2.166_375_594_868_791e-3,
 ];
 const QA: [f64; 7] = [
-    0.0,
+    1.0,
     1.064_208_804_008_442_3e-1,
     5.403_979_177_021_71e-1,
     7.182_865_441_419_627e-2,
@@ -209,7 +132,7 @@ const RA: [f64; 8] = [
     -9.814_329_344_169_145,
 ];
 const SA: [f64; 9] = [
-    0.0,
+    1.0,
     1.965_127_166_743_925_7e1,
     1.376_577_541_435_190_4e2,
     4.345_658_774_752_292_3e2,
@@ -229,7 +152,7 @@ const RB: [f64; 7] = [
     -4.835_191_916_086_514e2,
 ];
 const SB: [f64; 8] = [
-    0.0,
+    1.0,
     3.033_806_074_348_246e1,
     3.257_925_129_965_739e2,
     1.536_729_586_084_437e3,
@@ -239,56 +162,53 @@ const SB: [f64; 8] = [
     -2.244_095_244_658_582e1,
 ];
 
+/// `c[0] + c[1]*z + c[2]*z**2 + ...`, worked out in pairs of terms, the order
+/// in which the C libraries of today do it.
+fn polynomial(c: &[f64], z: f64) -> f64 {
+    let mut powers = vec![1.0, z * z];
+    let mut sum = 0.0;
+    for (i, pair) in c.chunks(2).enumerate() {
+        if i == powers.len() {
+            let half = powers[i / 2];
+            powers.push(if i % 2 == 0 {
+                half * half
+            } else {
+                powers[i - 1] * powers[1]
+            });
+        }
+        let term = match pair {
+            [a, b] => a + z * b,
+            _ => pair[0],
+        };
+        sum = if i == 0 { term } else { sum + powers[i] * term };
+    }
+    sum
+}
+
 /// `erfc(x)` for `|x|` from 1.25 to 28, of the absolute value.
 fn erfc_tail(ax: f64) -> f64 {
     let s = 1.0 / (ax * ax);
-    let (s2, r, d);
-    if ax < 1.0 / 0.35 {
-        s2 = s * s;
-        let (s4, s6, s8) = (s2 * s2, s2 * s2 * s2, s2 * s2 * (s2 * s2));
-        let (r1, r2) = (RA[0] + s * RA[1], RA[2] + s * RA[3]);
-        let (r3, r4) = (RA[4] + s * RA[5], RA[6] + s * RA[7]);
-        r = r1 + s2 * r2 + s4 * r3 + s6 * r4;
-        let (d1, d2) = (1.0 + s * SA[1], SA[2] + s * SA[3]);
-        let (d3, d4) = (SA[4] + s * SA[5], SA[6] + s * SA[7]);
-        d = d1 + s2 * d2 + s4 * d3 + s6 * d4 + s8 * SA[8];
+    let ratio = if ax < 1.0 / 0.35 {
+        polynomial(&RA, s) / polynomial(&SA, s)
     } else {
-        s2 = s * s;
-        let (s4, s6) = (s2 * s2, s2 * s2 * s2);
-        let (r1, r2) = (RB[0] + s * RB[1], RB[2] + s * RB[3]);
-        let r3 = RB[4] + s * RB[5];
-        r = r1 + s2 * r2 + s4 * r3 + s6 * RB[6];
-        let (d1, d2) = (1.0 + s * SB[1], SB[2] + s * SB[3]);
-        let (d3, d4) = (SB[4] + s * SB[5], SB[6] + s * SB[7]);
-        d = d1 + s2 * d2 + s4 * d3 + s6 * d4;
-    }
+        polynomial(&RB, s) / polynomial(&SB, s)
+    };
+    // (the square of the upper half of the digits is exact)
     let z = f64::from_bits(ax.to_bits() & 0xffff_ffff_0000_0000);
-    (-z * z - 0.5625).exp() * ((z - ax) * (z + ax) + r / d).exp()
+    (-z * z - 0.5625).exp() * ((z - ax) * (z + ax) + ratio).exp()
 }
 
 /// `P/Q` of both functions for `|x| < 0.84375`.
 fn erf_small(z: f64) -> f64 {
-    let (r1, z2) = (PP[0] + z * PP[1], z * z);
-    let (r2, z4) = (PP[2] + z * PP[3], z2 * z2);
-    let s1 = 1.0 + z * QQ[1];
-    let (s2, s3) = (QQ[2] + z * QQ[3], QQ[4] + z * QQ[5]);
-    let r = r1 + z2 * r2 + z4 * PP[4];
-    r / (s1 + z2 * s2 + z4 * s3)
+    polynomial(&PP, z) / polynomial(&QQ, z)
 }
 
 /// `P/Q` of both functions for `0.84375 <= |x| < 1.25`.
 fn erf_middle(ax: f64) -> f64 {
-    let s = ax - 1.0;
-    let (r1, s2) = (PA[0] + s * PA[1], s * s);
-    let s4 = s2 * s2;
-    let s6 = s4 * s2;
-    let (r2, r3) = (PA[2] + s * PA[3], PA[4] + s * PA[5]);
-    let (q1, q2, q3) = (1.0 + s * QA[1], QA[2] + s * QA[3], QA[4] + s * QA[5]);
-    let p = r1 + s2 * r2 + s4 * r3 + s6 * PA[6];
-    p / (q1 + s2 * q2 + s4 * q3 + s6 * QA[6])
+    polynomial(&PA, ax - 1.0) / polynomial(&QA, ax - 1.0)
 }
 
-/// `erf` (sysdeps/ieee754/dbl-64/s_erf.c).
+/// `erf(x)`
 fn erf(x: f64) -> f64 {
     let ax = x.abs();
     if x.is_nan() {
@@ -296,10 +216,6 @@ fn erf(x: f64) -> f64 {
     }
     if ax < 0.84375 {
         if ax < 2.0f64.powi(-28) {
-            if ax < 2.0f64.powi(-1015) {
-                // Avoid spurious underflow.
-                return 0.0625 * (16.0 * x + (16.0 * EFX) * x);
-            }
             return x + EFX * x;
         }
         return x + x * erf_small(x * x);
@@ -314,7 +230,7 @@ fn erf(x: f64) -> f64 {
     v.copysign(x)
 }
 
-/// `erfc` (the same file).
+/// `erfc(x)`
 fn erfc(x: f64) -> f64 {
     let ax = x.abs();
     if x.is_nan() {
@@ -723,12 +639,12 @@ const UNARY: [&str; 30] = [
 fn unary(name: &str, x: f64) -> Option<Obj> {
     let (r, can_overflow) = match name {
         "acos" => (x.acos(), false),
-        "acosh" => (acosh(x), false),
+        "acosh" => (libm::acosh(x), false),
         "asin" => (x.asin(), false),
-        "asinh" => (asinh(x), false),
+        "asinh" => (libm::asinh(x), false),
         "atan" => (x.atan(), false),
-        "atanh" => (atanh(x), false),
-        "cbrt" => (cbrt(x), false),
+        "atanh" => (libm::atanh(x), false),
+        "cbrt" => (x.cbrt(), false),
         "cos" => (x.cos(), false),
         "cosh" => (x.cosh(), true),
         "erf" => return Some(Obj::Float(erf(x))),

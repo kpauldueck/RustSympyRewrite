@@ -1,0 +1,17 @@
+[package]
+name = "rsympy-numpy"
+description = "The part of NumPy that SymPy works with: arrays, their functions and random numbers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsympy-num = { path = "../rsympy-num" }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

@@ -50,6 +50,19 @@ pub(super) fn match_truthy(expr: &Expr, pattern: &Expr) -> Option<Repl> {
     expr.match_(pattern).filter(|m| !m.is_empty())
 }
 
+/// Whether `x` occurs in a function, an exponent or anything else than
+/// sums, products and the bases of powers. A pattern made of these with
+/// wilds free of `x` cannot match then, and matching finds that out slowly.
+fn beyond_powers(e: &Expr, x: &Expr) -> bool {
+    if e.is_Add() || e.is_Mul() {
+        e.args().iter().any(|a| beyond_powers(a, x))
+    } else if e.is_Pow() {
+        e.arg(1).has(x) || beyond_powers(e.arg(0), x)
+    } else {
+        e != x && e.has(x)
+    }
+}
+
 /// `match[w]`.
 fn at(m: &Repl, w: &Expr) -> Expr {
     m.get(w)
@@ -837,6 +850,9 @@ fn parts_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
 
 /// `quadratic_denom_rule(integral)`.
 fn quadratic_denom_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+    if beyond_powers(integrand, symbol) {
+        return None;
+    }
     let one = &s::one();
     let zero = &s::zero();
     let two = &int(2);
@@ -1106,6 +1122,10 @@ fn sqrt_quadratic_denom_rule(
 
 /// `sqrt_quadratic_rule(integral, degenerate)`.
 pub(super) fn sqrt_quadratic_rule(integrand: &Expr, x: &Expr, degenerate: bool) -> Option<RuleRef> {
+    if beyond_powers(integrand, x) {
+        // (all of it would be in f, which is then no polynomial)
+        return None;
+    }
     let zero = &s::zero();
     let one = &s::one();
     let (a, b) = (wild("a", &[x]), wild("b", &[x]));
@@ -1159,6 +1179,9 @@ pub(super) fn sqrt_quadratic_rule(integrand: &Expr, x: &Expr, degenerate: bool) 
 
 /// `heaviside_rule(integral)`.
 fn heaviside_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+    if !integrand.has_cls(C::Heaviside) {
+        return None;
+    }
     let (m, b) = (wild("m", &[symbol]), wild("b", &[symbol]));
     let g = wild("g", &[]);
     let pattern = call(C::Heaviside, vec![&m * symbol + &b]) * &g;

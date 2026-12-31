@@ -73,6 +73,9 @@ fn size(o: &Obj) -> usize {
 
 fn function(name: &str, a: &Args) -> Option<Obj> {
     let options: &Options = &a.kw;
+    if let Some(o) = super::packages("matrixutils", name, a) {
+        return Some(o);
+    }
     let bad = |o: &Obj| -> ! {
         type_error(format!(
             "Expected sympy/numpy/scipy.sparse matrix, got: {}",

@@ -89,21 +89,56 @@ impl Factor {
     }
 }
 
-fn power(mut a: u64, mut n: usize, p: u64) -> u64 {
-    let mut r = 1;
-    while n > 0 {
-        if n & 1 == 1 {
-            r = r * a % p;
-        }
-        a = a * a % p;
-        n >>= 1;
+/// Remainders modulo p of numbers below `2**64` without a division
+/// (Barrett's way).
+#[derive(Clone, Copy)]
+struct Modulus {
+    p: u64,
+    /// `(2**64 - 1) // p`
+    m: u64,
+}
+
+impl Modulus {
+    fn new(p: u64) -> Self {
+        Modulus { p, m: u64::MAX / p }
     }
-    r
+
+    #[inline]
+    fn rem(self, x: u64) -> u64 {
+        // q is at most 2 below x // p
+        let q = ((u128::from(x) * u128::from(self.m)) >> 64) as u64;
+        let mut r = x - q * self.p;
+        if r >= self.p {
+            r -= self.p;
+        }
+        if r >= self.p {
+            r -= self.p;
+        }
+        r
+    }
+
+    #[inline]
+    fn mul(self, a: u64, b: u64) -> u64 {
+        self.rem(a * b)
+    }
+
+    fn power(self, mut a: u64, mut n: u64) -> u64 {
+        let mut r = 1;
+        while n > 0 {
+            if n & 1 == 1 {
+                r = self.mul(r, a);
+            }
+            a = self.mul(a, a);
+            n >>= 1;
+        }
+        r
+    }
 }
 
 /// The determinant of Sylvester's matrix for coefficients modulo p, of
 /// which the first may be 0.
 fn in_one_variable<'a>(mut a: &'a mut [u64], mut b: &'a mut [u64], p: u64) -> u64 {
+    let md = Modulus::new(p);
     let square = p * p;
     let mut r = 1;
     // the inverse of b[0]
@@ -111,32 +146,32 @@ fn in_one_variable<'a>(mut a: &'a mut [u64], mut b: &'a mut [u64], p: u64) -> u6
     loop {
         let (n, m) = (a.len() - 1, b.len() - 1);
         if n < m {
-            a.iter_mut().for_each(|c| *c %= p);
+            a.iter_mut().for_each(|c| *c = md.rem(*c));
             (a, b) = (b, a);
             inverse = None;
             r = if n * m % 2 == 1 { p - r } else { r };
             continue;
         }
         if m == 0 {
-            return r * power(b[0], n, p) % p;
+            return md.mul(r, md.power(b[0], n as u64));
         }
-        a[0] %= p;
+        a[0] = md.rem(a[0]);
         if b[0] == 0 {
             // the first column has a[0] only
             if a[0] == 0 {
                 return 0;
             }
-            r = r * a[0] % p;
+            r = md.mul(r, a[0]);
             b = &mut b[1..];
             inverse = None;
             continue;
         }
         // rows of b make a[0] 0, and then the column has b[0] only
         if a[0] != 0 {
-            let q = a[0] * *inverse.get_or_insert_with(|| invert(b[0], p)) % p;
+            let q = md.mul(a[0], *inverse.get_or_insert_with(|| invert(b[0], p)));
             add_row(&mut a[1..=m], p - q, &b[1..], square);
         }
-        r = r * b[0] % p;
+        r = md.mul(r, b[0]);
         r = if m % 2 == 1 { (p - r) % p } else { r };
         a = &mut a[1..];
     }
@@ -342,6 +377,19 @@ mod tests {
     use crate::densearith::dmp_mul;
     use crate::densebasic::{dmp_ground_p, dmp_strip, dmp_zero_p};
     use crate::euclidtools::{dmp_gcd, dmp_prs_resultant, dmp_resultant};
+
+    /// Barrett's remainders against the division, at the ends of the range.
+    #[test]
+    fn remainders() {
+        let mut dice = crate::kernels::tests::Dice(0x5eed_0fba_44e7_7777);
+        for p in [2u64, 3, 65521, (1 << 31) - 1, 4294967291] {
+            let md = Modulus::new(p);
+            let ends = [0, 1, p - 1, p, p * p - 1, u64::MAX, u64::MAX - 1];
+            for x in ends.into_iter().chain((0..2000).map(|_| dice.next())) {
+                assert_eq!(md.rem(x), x % p, "{x} mod {p}");
+            }
+        }
+    }
     use crate::kernels::tests::Dice;
 
     /// `surely_coprime` never says so of polynomials with a common factor,

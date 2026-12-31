@@ -4,8 +4,8 @@ use super::boson::kronecker;
 use super::cartesian::op;
 use super::constants::hbar;
 use super::{
-    Module, call, class_obj, construct, expr, format_of, items, matrix_zeros, not_implemented,
-    objs, option, qexpr, set_item,
+    Module, call, class_obj, construct, expr, items, matrix_zeros, not_implemented, objs, option,
+    qexpr, set_item,
 };
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -169,10 +169,6 @@ fn represent(class: &str, e: &Expr, a: &Args) -> Option<Obj> {
             .and_then(|i| i.as_i64())
             .unwrap_or_else(|| not_ported("this ndim")),
     };
-    let format = format_of(&a.kw);
-    if format != "sympy" {
-        not_ported(format!("the format {format}"));
-    }
     if class == "SHOKet" || class == "SHOBra" {
         let n = match e.arg(0).as_int().and_then(|n| n.as_i64()) {
             Some(n) if n < ndim => n,

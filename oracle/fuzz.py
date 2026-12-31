@@ -1084,6 +1084,39 @@ class Problems:
             f"integrate({self.poly('xy', 2)}, (y, 0, x), (x, 0, 1))", f"Sum({term}, (n, 1, oo)).is_convergent()", f"dsolve(f(x).diff(x) - {p('f(x)', 'x*f(x)', 'x', 'f(x) + x', 'f(x)**2')}, f(x))",
             f"stationary_points({self.poly('x', 3)}, x)", f"idiff(x**2 + y**2 - {k()}, y, x)", f"apart(({self.poly('x', 1)})/({p('x**2 - 1', 'x**2 + 3*x + 2', 'x**3 - x')}), x)", f"({f}).evalf(subs={{x: {k()}}})")
 
+    def student(self):
+        """What a student types into a homework program, and what the program then asks."""
+        p = self.p
+        k, n = lambda: p("2", "3", "4", "5", "6", "7", "9", "10"), p("2", "3", "4", "5")
+        signed = lambda: p("", "-", "") + k()
+        line = lambda: f"{k()}x {p('+', '-')} {k()}"
+        u = p("x", "x", f"{k()}x", f"{k()}x", "x^2", "x/2", line())
+        poly = p(f"{k()}x^2 {p('+', '-')} {line()}", f"x^3 {p('+', '-')} {line()}", f"{line()}", f"x^2 - {k()}", f"x^4 - {k()}x^2 + {k()}", f"(x + {k()})(x - {k()})", f"0.{k()}x^2 + 1.5x")
+        trig = p("sin", "sin", "cos", "cos", "tan", "sec", "csc", "cot")
+        f = p(
+            poly, f"({poly})/({p(line(), 'x', 'x^2 + 1', 'x^2 - 4', 'x^2 + 5x + 6', 'x^2 - 6x + 9')})", f"{trig}({u})", f"{k()}{trig}({u})", f"{p('sin', 'cos')}^{p('2', '3', '4')}(x)", f"sin({u})cos({u})", f"tan(x)sec(x)", f"sec(x)^2",
+            f"x{p('sin', 'cos')}({u})", f"x^2 {p('sin', 'cos')}({k()}x)", f"e^({p('-', '')}{u})", f"{k()}e^({p('-', '')}{k()}x)", f"x e^({p('-', '')}x)", f"x^2 e^({k()}x)", f"e^x {p('sin', 'cos')}(x)", f"x e^(-x^2)", f"ln({u})", f"x ln(x)", f"ln(x)/x", f"ln(x)^2", f"log(x, {p('2', '10')})",
+            f"sqrt({line()})", f"sqrt({k()} - x)", f"x sqrt({p('x + 1', 'x^2 + 1', line())})", f"1/sqrt({p('x', 'x + 1', '1 - x^2', '4 - x^2', 'x^2 + 9')})", f"sqrt({p('4', '9', '16')} - x^2)", f"cbrt(x)", f"x^(2/3)", f"x^(-{k()})", f"{k()}/x^{n}", f"1/({line()})^{n}", f"1/(x^2 + {p('1', '4', '9', '16')})", f"1/(x^2 - {p('1', '4', '9')})", f"1/(x(x + {k()}))", f"(x + 1)/(x^2 {p('+', '-')} {line()})", f"x/(x^2 + {k()})",
+            f"{k()}^x", f"arctan(x)", f"arcsin(x)", f"x arctan(x)", f"abs({line()})", f"(e^x - e^(-x))/2", f"1/(1 + e^x)", f"sinh({u})", f"cosh(x)^2", f"({line()})^{p('5', '7', '10')}", f"x({line()})^{n}", f"1/(1 + sin(x))", f"sin({k()}x)cos({k()}x)", f"sin(x)/x", f"x^{n} + {k()}^x", f"sqrt(x) + 1/sqrt(x)", f"(sqrt(x) + 1)^2/x")
+        names = {"arctan": "atan", "arcsin": "asin", "arccos": "acos", "abs": "Abs", "e": "E"}
+        def read(t):
+            known = ", ".join(f"'{a}': {b}" for a, b in names.items() if re.search(rf"(?<![a-z]){a}(?![a-z])", t))
+            return f"parse_expr('{t}', {{{known}}}, transformations='all')"
+        end = lambda: p("0", "1", "2", "3", "4", "-1", "-2", "pi", "pi/2", "pi/4", "oo", "E", "0.5", "ln(2)", "sqrt(3)")
+        a, b = p("0", "0", "1", "1", "2", "-1", "-pi", "pi/6", "-oo", "a"), end()
+        g = read(f)
+        at = p("0", "0", "1", "2", "3", "oo", "-oo", "pi", "pi/2", "-1", "a")
+        small = p("0", "0", "1", "pi/4", "a")
+        term = p(f"{k()}/n^{n}", f"(-1)^n/{p('n', 'sqrt(n)', 'n^2', '(2n + 1)', 'ln(n + 1)')}", f"{k()}(1/{k()})^n", f"(2/3)^(n + 1)", f"n/(n^2 + {k()})", f"n^2/{k()}^n", f"1/(n(n + {p('1', '2', '3')}))", f"1/(4n^2 - 1)", f"{k()}^n/n!", f"n!/n^n", f"x^n/{k()}^n", f"(x - {k()})^n/n", f"x^(2n)/(2n)!", f"(-1)^n x^(2n + 1)/(2n + 1)!", f"1/(n ln(n))", f"sin(n)/n^2", f"{line()}".replace("x", "n"), f"n^2 + {k()}n", f"ln(1 + 1/n)", f"(1 + 1/n)^n")
+        top = lambda q: p(f"integrate({q}, x)", f"integrate({q}, x)", f"integrate({q}, (x, {a}, {b.replace('ln', 'log')}))", f"integrate({q}, (x, {a}, {b.replace('ln', 'log')}))", f"diff({q}, x)", f"diff({q}, x, 2)", f"simplify(diff({q}, x))", f"factor(diff({q}, x))",
+            f"limit({q}, x, {at})", f"limit({q}, x, {at}, '-')", f"limit(({q} - ({q}).subs(x, {p('1', '2', 'a')}))/(x - {p('1', '2', 'a')}), x, {p('1', '2', 'a')})", f"limit((({q}).subs(x, x + h) - {q})/h, h, 0)", f"limit({q}/x, x, oo)", f"series({q}, x, {small}, {p('3', '4', '5', '6')})", f"series({q}, x, 0, {p('3', '4', '6')}).removeO()",
+            f"integral_steps({q}, x)", f"manualintegrate({q}, x)", f"simplify(diff(integrate({q}, x), x) - {q})", f"integrate({q}, (x, {a}, {b.replace('ln', 'log')})).evalf()", f"Integral({q}, (x, 0, {k()})).evalf(6)", f"Integral({q}, (x, 0, 2)).as_sum({p('4', '6', '10')}, '{p('left', 'right', 'midpoint', 'trapezoid')}')", f"Integral({q}, x).transform(x, {p('2*x', 'x + 1', 'x - 1', 'x/3')})",
+            f"solve({q}, x)", f"solve({q} - {k()}, x)", f"solve(diff({q}, x), x)", f"solveset({q}, x, S.Reals)", f"solveset(diff({q}, x) > 0, x, S.Reals)", f"continuous_domain({q}, x, S.Reals)", f"function_range({q}, x, Interval(0, {k()}))", f"maximum({q}, x, Interval(1, {k()}))", f"minimum({q}, x, Interval(1, {k()}))", f"is_increasing({q}, Interval(1, 2), x)", f"stationary_points({q}, x)", f"periodicity({q}, x)",
+            f"integrate(pi*({q})**2, (x, 0, {k()}))", f"integrate(sqrt(1 + diff({q}, x)**2), (x, 1, 2))", f"integrate(({q})*exp(-s*x), (x, 0, oo))", f"laplace_transform({q}, x, s)", f"apart({q}, x)", f"expand({q})", f"factor({q})", f"together({q})", f"simplify({q})", f"({q}).subs(x, {end().replace('ln', 'log')})", f"nsimplify(integrate({q}, (x, 0, 1)))", f"dsolve(Eq(f(x).diff(x), {q}), f(x))", f"dsolve(f(x).diff(x, 2) + {signed()}*f(x) - {q}, f(x))", f"dsolve(f(x).diff(x) - {q}*f(x), f(x), ics={{f(0): {k()}}})", f"fourier_series({q}, (x, -pi, pi)).truncate(3)", f"integrate({q}, x).subs(x, 1) - integrate({q}, x).subs(x, 0)", g)
+        t = read(term)
+        sums = p(f"summation({t}, (n, {p('1', '1', '0', '2')}, oo))", f"summation({t}, (n, 1, {p('10', '20', 'k', 'k - 1')}))", f"Sum({t}, (n, 2, oo)).is_convergent()", f"Sum({t}, (n, 2, oo)).is_absolutely_convergent()", f"limit({t}, n, oo)", f"limit_seq({t}, n)", f"Sum({t}, (n, 1, oo)).evalf()", f"simplify({t}.subs(n, n + 1)/{t})", f"limit(Abs(simplify({t}.subs(n, n + 1)/{t})), n, oo)", f"product({t}, (n, 1, {p('5', 'k')}))")
+        return sums if self.chance(.2) else top(g)
+
     def typed(self):
         """A problem of calculus whose symbols have assumptions."""
         line = getattr(self, self.p("integrals", "integral", "limits", "limit", "series", "sums", "summing", "transforms"))()
@@ -1383,7 +1416,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
@@ -1445,7 +1478,7 @@ def problem(seed, kinds):
     code = getattr(g, kind)()
     # (Python reads `f` and `g` as symbols in the arguments of calls)
     code = re.sub(r"(?<![\w'.])([fg])(?=\()", r"Function('\1')", code)
-    if kind != "parse":
+    if kind not in ("parse", "student"):
         # a number with a name of its own, so that `1/2` is no float
         for name in "xyank":
             if g.chance(.15):

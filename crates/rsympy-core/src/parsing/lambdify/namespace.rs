@@ -2,9 +2,9 @@
 //! code finds. Python fills one dict from several; here they are asked in
 //! turn, since the code uses few of the names.
 
-use super::super::dispatch;
 use super::super::namespace::{NsKind, builtin, default_global_obj};
 use super::super::pyobj::Obj;
+use super::super::{dispatch, numpy, scipy};
 use super::generated_namespaces::{
     CMATH, MATH, MISSING, MODULE_CMATH, MODULE_MATH, MODULE_MPMATH, MPMATH, Names, SYMPY,
 };
@@ -19,6 +19,12 @@ pub(super) enum Layer {
     Table(Names),
     /// `sympy.__dict__`.
     Sympy,
+    /// `NUMPY`.
+    Numpy,
+    /// `SCIPY`.
+    Scipy,
+    /// The `__dict__` of numpy, scipy or of a module in it.
+    NumpyModule(String),
 }
 
 impl Layer {
@@ -30,6 +36,9 @@ impl Layer {
             }
             Layer::Table(names) => find(names, name),
             Layer::Sympy => default_global_obj(name),
+            Layer::Numpy => numpy::lambdify_name(name),
+            Layer::Scipy => scipy::lambdify_name(name),
+            Layer::NumpyModule(module) => numpy::member(module, name),
         }
     }
 }
@@ -95,7 +104,13 @@ pub(super) fn module_attribute(module: &str, name: &str) -> Option<Obj> {
 }
 
 /// `_import(module)` and `MODULES[module][0]`.
-fn import(module: &str) -> Layer {
+pub(super) fn import(module: &str) -> Layer {
+    if module == "numpy" && numpy::on() {
+        return Layer::Numpy;
+    }
+    if module == "scipy" && scipy::on() {
+        return Layer::Scipy;
+    }
     Layer::Table(match module {
         "math" => MATH,
         "cmath" => CMATH,
@@ -141,6 +156,7 @@ pub(super) fn get_namespace(m: &Obj) -> Layer {
             "cmath" => Layer::Table(MODULE_CMATH),
             "mpmath" => Layer::Table(MODULE_MPMATH),
             "sympy" => Layer::Sympy,
+            name if numpy::is_module(name) => Layer::NumpyModule(name.to_string()),
             name => not_ported(format!("lambdify with the module {name}")),
         },
         Obj::None
