@@ -15,7 +15,8 @@ rsympy = { path = "../../crates/rsympy" }
 wasm-bindgen = "=0.2.132"
 
 [profile.release]
-# For size: as fast as level 3 here, and a fifth smaller.
+# A fifth smaller than level 3 and as fast the first time, when the browser
+# compiles; about a quarter slower after that.
 opt-level = "s"
 strip = "debuginfo"
 panic = "unwind"

@@ -1,7 +1,8 @@
 # Where rsympy runs
 
 rsympy is written in safe Rust without C libraries, so it goes wherever Rust
-goes. What was tried, on 31 December 2026 with Rust 1.97:
+goes. What was tried, on 31 December 2026 with Rust 1.97 (`./ci.sh` does not
+repeat it, except for the first line):
 
 | System | State |
 |---|---|
@@ -20,9 +21,9 @@ The random problems (`oracle/fuzz.py`, all kinds) had the same answers as on
 x86-64 Linux, to the letter. Of the 11,156 tests of SymPy's suite that pass
 there, 11,142 pass with 32 bits. The other 14 compute with machine floats,
 mostly the points of plots, and differ in the last digit: `sin`, `exp` and
-their like come from the C library of the system, and each rounds them in its
-own way. SymPy on such a system differs as well. What `evalf` computes does not
-depend on it.
+their like come from the C library of the system (here musl instead of glibc),
+and each rounds them in its own way. Python takes them from there too, so SymPy
+should differ likewise (not tried). What `evalf` computes does not depend on it.
 
 ## Browsers
 
@@ -51,8 +52,13 @@ depend on it.
   has stopped in the middle, so its memory must not be used again. The example
   starts a new worker then. Long before that, text nested in more than about 50
   brackets is a `RecursionError`.
-- **Size.** @SIZE@
-- **Speed.** @SPEED@
+- **Size.** The page loads 50 MB, 14 MB if the server compresses (gzip). With
+  `opt-level = 3` instead of `"s"` it is 62 MB and 18 MB.
+- **Speed.** Loading takes 0.3 seconds from the same machine. Each part of the
+  program is slow the first time, because the browser still compiles it: 20
+  different school problems took 0.6 seconds in all, where the Linux program
+  takes 25 ms. The same problems again take about 130 ms, 5 times as long as on
+  Linux (measured while the machine was busy).
 
 ## For who works on rsympy
 
