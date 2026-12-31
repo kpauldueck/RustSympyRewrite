@@ -1870,6 +1870,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&text));
             }
+            if super::routes_domain_methods::ff_class_name(&o).is_some() {
+                return Ok(Obj::str(super::routes_domain_methods::FF_CLASS_TEXT));
+            }
             if name == "repr" && !same || matches!(o, Obj::Set(_) | Obj::Run(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));

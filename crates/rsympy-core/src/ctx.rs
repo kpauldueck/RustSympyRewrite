@@ -24,6 +24,7 @@ thread_local! {
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// `Permutation.print_cyclic`.
     static PRINT_CYCLIC: Cell<Option<bool>> = const { Cell::new(None) };
+    static NO_FILES: Cell<bool> = const { Cell::new(false) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -222,6 +223,22 @@ pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
     answer
 }
 
+/// Whether what runs in this thread may read and write files (it may, unless
+/// it is told otherwise): `sympify("open('notes.txt').read()")` does.
+pub fn allow_files(allowed: bool) {
+    NO_FILES.set(!allowed);
+}
+
+/// Called before anything that reads or writes files, or looks for them.
+pub(crate) fn need_files() {
+    if NO_FILES.get() {
+        crate::error::raise(
+            crate::error::ErrorKind::RuntimeError,
+            "files are not allowed here",
+        );
+    }
+}
+
 /// Whether [`warn_deprecated`] was called since [`reset`].
 pub fn warned() -> bool {
     WARNED.with(Cell::get)
@@ -239,9 +256,8 @@ pub fn set_class_attribute(name: &str, value: &str) -> bool {
     crate::physics::secondquant::set_class_attribute(name, value)
 }
 
-/// The next `Dummy.dummy_index` (`Dummy._count += 1`).
 /// `Dummy._count`.
-pub(crate) fn dummy_count() -> u64 {
+pub fn dummy_count() -> u64 {
     DUMMY_COUNT.get()
 }
 
@@ -250,6 +266,7 @@ pub(crate) fn skip_dummies(n: u64) {
     DUMMY_COUNT.set(DUMMY_COUNT.get() + n);
 }
 
+/// The next `Dummy.dummy_index` (`Dummy._count += 1`).
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {
         let v = c.get();
@@ -275,6 +292,7 @@ pub fn reset() {
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     set_mp_prec(None);
+    crate::parsing::mpcontext::reset();
     seterr(false);
     crate::memo::clear();
     crate::assume::clear_shared_nodes();

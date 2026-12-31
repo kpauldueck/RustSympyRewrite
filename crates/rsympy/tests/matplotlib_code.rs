@@ -91,7 +91,7 @@ fn alike(a: &str, b: &str) -> bool {
 
 #[test]
 fn code_with_matplotlib_draws_what_matplotlib_draws() {
-    rsympy::install();
+    rsympy::raw::install();
     let path = format!(
         "{}/../../oracle/diff/matplotlib_code.json",
         env!("CARGO_MANIFEST_DIR")

@@ -643,6 +643,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    if let Some(v) = crate::parsing::routes_galois::native_method(o, name, &args) {
+        return Ok(v);
+    }
     check_numbers(o, name);
     match own_of(o, name) {
         Some(f) => Ok(eval::call(&f, args.pos, args.kw)),

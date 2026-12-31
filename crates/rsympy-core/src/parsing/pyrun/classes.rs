@@ -1405,6 +1405,10 @@ pub(in crate::parsing) fn own_method(o: &Obj, name: &str) -> Option<Obj> {
     if name.starts_with("__") || i.find(name).is_some() {
         return None;
     }
+    // (computed natively)
+    if crate::parsing::routes_galois::is_native(o, name) {
+        return None;
+    }
     match find(class, name, None) {
         Found::Own(f @ Obj::Lambda(_)) => Some(f),
         _ => None,
