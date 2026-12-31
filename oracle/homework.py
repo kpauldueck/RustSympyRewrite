@@ -238,7 +238,61 @@ class Homework(Problems):
         return [PARSER, f"u = {self.p(f'sympify({t!r}, evaluate=False)', f'parse_expr({t!r}, evaluate=False)')}", "u", *self.r.sample(["srepr(u)", "latex(u)", "str(u)", "u.args", "u.doit()", "u.is_Mul, u.is_Add, u.is_Pow", "u == u.doit()", "simplify(u)", "radsimp(u)", "list(preorder_traversal(u))", "u.as_ordered_factors()", "u.as_ordered_terms()", "N(u)", "u.func(*u.args)", "sqrtdenest(u)", "u.count_ops()", "[a for a in u.atoms(Pow)]", "u.has(Pow)", "u.subs(x, 2)", "expand(u)", "u.as_numer_denom()", "pretty(u)", "nsimplify(u)", "hash(u) == hash(u.doit())", "u.replace(lambda e: e.is_Pow, lambda e: e.doit())"], 7)]
 
 
-KINDS = ["check", "check", "check", "relation", "relation", "intervals", "graph", "derivative", "integral", "integral", "identity", "matrix", "quantity", "sequence", "figure", "chance_", "printed", "unevaluated"]
+    def latex_(self):
+        """LaTeX as a math field writes it, and as students do."""
+        k, (l, L), (q, Q), (m, M) = self.k, self.line_(), self.quadratic(), self.shape()
+        f = self.p("sin", "cos", "tan", "ln", "log", "sec", "arcsin", "arctan", "sinh", "exp")
+        t = self.p(
+            rf"\{f} {k()}x", rf"\{f}^{{2}}x", rf"\{f}^2({L})", rf"\{f}\left(\frac{{\pi}}{{{k()}}}\right)", rf"\{f}\frac{{x}}{{{k()}}}", rf"{k()}\{f}\left({L}\right)+{k()}", rf"\{f}^{{-1}}(x)", rf"\{f} x \cdot x", rf"x\{f} x",
+            rf"\frac{{{Q}}}{{{L}}}", rf"\dfrac{{{L}}}{{{k()}}}", rf"\frac{{{k()}}}{{x}} + \frac{{{k()}}}{{x + {k()}}}", rf"\frac{k()}{{{k()}}}", rf"\frac12 x", rf"\frac{{\frac{{1}}{{x}}}}{{{L}}}", rf"\frac{{{M}}}{{x}}",
+            rf"\sqrt{{{Q}}}", rf"\sqrt[3]{{{L}}}", rf"\sqrt{{x}} \cdot \sqrt{{{k()}}}", rf"{k()}\sqrt{{{k()}}}", rf"\sqrt {k()}",
+            rf"\left({L}\right)\left({Q}\right)", rf"({L})({L})", rf"x({L})", rf"{k()}({L})", rf"\left({L}\right)^{{{k()}}}", rf"({L})^2({L})", rf"-({L})", rf"\left|{L}\right|", rf"|{L}|", rf"|x|^2",
+            rf"{k()} \times {k()}", rf"{k()} \cdot 10^{{{k()}}}", rf"{k()} \div {k()}", rf"x^{k()}", rf"x^{{-{k()}}}", rf"x^{{{k()}x}}", rf"x^{k()}y^{k()}", rf"{k()}xy", rf"2^{{x+1}}", rf"e^{{{L}}}", rf"e^x", rf"{k()}e^{{-0.{k()}t}}", rf"x_1 + x_2", rf"x_{{1}}^{{2}}", rf"v_0 t + \frac{{1}}{{2}} a t^2", rf"a_{{n}} = {k()}n",
+            rf"\log_{{{k()}}}(x)", rf"\log_{k()} x", rf"\log_{{{k()}}}\left({L}\right)", rf"\ln\left|x\right|", rf"\ln x^2", rf"\ln({L}) - \ln(x)",
+            rf"\int {k()}x dx", rf"\int_{{0}}^{{{k()}}} x^{{2}} dx", rf"\int {Q} \, dx", rf"\int \frac{{1}}{{x}} dx", rf"\int_0^1 \left({L}\right) dx", rf"\frac{{d}}{{dx}} {Q}", rf"\frac{{d}}{{dx}}\left({Q}\right)", rf"\frac{{dy}}{{dx}}",
+            rf"\lim_{{x \to {k()}}} {L}", rf"\lim_{{x \to \infty}} \frac{{1}}{{x}}", rf"\lim_{{x \to 0^+}} \frac{{1}}{{x}}", rf"\sum_{{n=1}}^{{{k()}}} n^{{2}}", rf"\sum_{{k = 0}}^{{\infty}} \frac{{1}}{{k!}}", rf"\prod_{{i=1}}^{{4}} i", rf"{k()}!", rf"\binom{{{k()}}}{{2}}",
+            rf"{L} = {k()}", rf"y = {Q}", rf"{L} \leq {k()}", rf"{L} \ge {k()}", rf"{L} < {k()}", rf"{L} \neq {k()}", rf"{L} \lt {k()}", rf"\begin{{pmatrix}} 1 & {k()} \\ x & {k()} \end{{pmatrix}}", rf"\begin{{bmatrix}} {k()} \\ {k()} \end{{bmatrix}}", rf"\theta + \alpha", rf"\sin\theta", rf"\sin^2\theta + \cos^2\theta", rf"\pi r^2", rf"\infty", rf"{k()}i + {k()}", rf"\overline{{z}}", rf"\lfloor x \rfloor", rf"{k()}\%", rf"{k()}{{,}}000", rf"x \in [0, 1]", rf"f(x)", rf"f'(x)", rf"30^{{\circ}}", rf"\text{{no solution}}", rf"{Q}{{}}", rf"{{{L}}}", rf"\cos(x)\sin(x)", rf"{k()}\sin x\cos x", rf"PICONST {k()}", rf"\{f}(PICONST x)", M)
+        lines = [LATEX, f"t = parse_latex({self.typo(t)!r}, backend='lark')", "t"]
+        return [*lines, *self.r.sample(["latex(t)", "str(t)", "srepr(t)", "t.free_symbols", "t.doit()", "simplify(t)", "t.subs(Symbol('PICONST'), pi)", "t.subs(Symbol('e'), E)", "t.subs({s: Symbol(s.name.replace('_{', '_').replace('}', '')) for s in t.free_symbols})", "t.evalf()", "type(t).__name__", "expand(t)", "isinstance(t, (Relational, Expr))", "t.atoms(Symbol)", "diff(t, x)", "t.subs(x, 2)", "solve(t, x)", "t == parse_latex(latex(t), backend='lark')", "parse_latex(latex(t), backend='lark')"], 6)]
+
+    def system(self):
+        a = lambda: self.r.randint(-6, 9) or 1
+        n = self.p(2, 2, 3)
+        v = ["x", "y", "z"][:n]
+        eqs = [f"Eq({' + '.join(f'{a()}*{w}' for w in v)}, {a()})" for _ in range(n)]
+        if self.chance(.3):
+            eqs[-1] = self.p("Eq(x**2 + y**2, 25)", "Eq(y, x**2 - 3)", "Eq(x*y, 6)", "Eq(y, 2*x + 1)", "Eq(y, abs(x))", "Eq(y, exp(x))")
+        lines = [f"eqs = [{', '.join(eqs)}]", f"v = [{', '.join(v)}]", "s = solve(eqs, v)", "s"]
+        return [*lines, *self.r.sample(["solve(eqs, v, dict=True)", "linsolve(eqs, *v)", "nonlinsolve(eqs, v)", "linear_eq_to_matrix(eqs, *v)", "[e.subs(s) for e in eqs] if isinstance(s, dict) else [e.subs(dict(zip(v, s[0]))) for e in eqs if s]", "latex(eqs)", "latex(s)", "nsolve(eqs, v, [1]*len(v))", "solve(eqs[0], y)", "[N(q) for q in s.values()] if isinstance(s, dict) else [tuple(N(q, 5) for q in t) for t in s]", "checksol(eqs[0], s) if isinstance(s, dict) else None", "Matrix(eqs[:1])", "solve(eqs[:1], v)", "eqs[0].lhs - eqs[0].rhs"], 5)]
+
+    def polynomial(self):
+        a = lambda: self.r.randint(-7, 7)
+        roots = [self.p(*range(-5, 6)) for _ in range(self.p(2, 3, 3, 4))]
+        f = self.p(" + ".join(f"{a()}*x**{i}" for i in range(self.p(3, 4, 5))), "expand(" + "*".join(f"(x - ({r}))" for r in roots) + ")", f"x**{self.p(3, 4)} - {self.k()}", f"expand((x**2 + {self.k()})*(x - {self.k()}))")
+        return [f"f = {f}", f"g = x - ({self.p(*range(-3, 4))})", "f", *self.r.sample(["factor(f)", "div(f, g, x)", "quo(f, g, x)", "rem(f, g, x)", "roots(f, x)", "solve(f, x)", "real_roots(f)", "Poly(f, x).all_coeffs()", "discriminant(f, x)", "gcd(f, g)", "apart(1/f, x)", "nroots(f, n=5)", "Poly(f, x).count_roots()", "factor(f, extension=I)", "factor(f, extension=sqrt(2))", "f.subs(x, 1 + I).expand()", "Poly(f, x).LC()", "degree(f, x)", "factor_list(f)", "horner(f)", "solveset(f, x)", "solveset(f > 0, x, S.Reals)", "solve_poly_inequality(Poly(f, x), '>=')", "sturm(f)", "f.coeff(x, 2)", "f.as_coefficients_dict()", "latex(factor(f))", "minimal_polynomial(sqrt(2) + sqrt(3), x)", "resultant(f, g, x)", "Poly(f, x).eval(3)", "cancel(f/g)", "limit(f/g, x, oo)", "RootOf(Poly(f, x), 0)", "Poly(f, x).ground_roots()", "reduced(f, [g], x)", "terms_gcd(f)", "sqf_list(f)"], 7)]
+
+    def value(self):
+        """Exact values, decimals and rounding."""
+        q = self.p(f"{self.r.randint(-12, 12)}*pi/{self.p(2, 3, 4, 6, 12, 5)}", f"{self.k()}", f"Rational({self.k()}, {self.k()})", f"sqrt({self.k()})", "I", "E", "0.5", f"{self.k()}.{self.k()}")
+        c = self.p(f"{self.k()} + {self.k()}*I", f"sqrt(3) - I", f"({self.k()} - I)/(1 + {self.k()}*I)", f"exp(I*pi/{self.k()})", f"(1 + I)**{self.k()}", f"sqrt(-{self.k()})")
+        return [f"q = {q}", f"c = {c}", *self.r.sample(["sin(q)", "cos(q)", "tan(q)", "sec(q)", "cot(q)", "asin(sin(q))", "atan(q)", "N(q, 4)", "round(N(q), 2)", "nsimplify(N(q), [pi])", "nsimplify(N(q), [pi], tolerance=0.001)", "nsimplify(0.333, tolerance=0.01)", "Rational('0.25')", "Rational(0.25)", "Rational(0.1)", "Rational(str(0.1))", "Float('3.20e4', 3)", "deg(q)", "rad(q)", "log(q)", "log(8, 2)", "log(100, 10)", "exp(log(q))", "sqrt(q**2)", "abs(q)", "sign(q)", "floor(q)", "ceiling(q)", "q**2", "1/q", "q**Rational(1, 3)", "real_root(-8, 3)", "cbrt(-8)", "root(q, 3)", "latex(N(q, 3))", "latex(Float('1.50'))", "latex(3.0*x)", "str(N(pi, 30))", "N(q).round(1)", "int(N(q)) if q.is_real else None" if self.chance(.2) else "S(1)/3 + 0.5",
+            "abs(c)", "arg(c)", "re(c), im(c)", "conjugate(c)", "expand(c)", "simplify(c)", "c.expand(complex=True)", "expand_complex(c**2)", "c.as_real_imag()", "N(c)", "c*conjugate(c)", "latex(c)", "solve(x**2 - c, x)", "polar_lift(c)", "c.rewrite(exp)", "c.is_real", "radsimp(1/c)", "sqrtdenest(sqrt(5 + 2*sqrt(6)))", "simplify(sin(q)**2 + cos(q)**2)", "prime(10), isprime(91), factorint(360)", "gcd(24, 36), lcm(4, 6)", "divisors(28)", "igcd(12, 18)", "Mod(17, 5)", "binomial(7, 3)"], 9)]
+
+    def change(self):
+        """Rates, growth, differential equations, Newton's method, curves."""
+        k = self.k
+        return self.p(
+            lambda: ["r = Function('r')(t)", f"V = {self.p('4*pi*r**3/3', 'pi*r**2*5', 'r**2', 'sqrt(r**2 + 25)', 'pi*r**2*r/3')}", "D = diff(V, t)", "D", f"D.subs(diff(r, t), {k()}).subs(r, {k()})", f"solve(Eq(D, {k()}), diff(r, t))", "latex(D)", "D.free_symbols", "D.atoms(Derivative)"],
+            lambda: ["y = Function('y')", f"e = Eq(y(x).diff(x), {self.p(f'{k()}*y(x)', f'x*y(x)', f'x/y(x)', f'{k()} - y(x)', f'y(x)*(1 - y(x)/{k()})', f'-2*x*y(x) + x', 'y(x)**2', 'sin(x)', 'exp(-y(x))', 'x + y(x)')})", "s = dsolve(e, y(x))", "s", "checkodesol(e, s)", f"dsolve(e, y(x), ics={{y(0): {k()}}})", "classify_ode(e, y(x))", "latex(s)", "latex(e)"],
+            lambda: ["y = Function('y')", f"e = Eq(y(x).diff(x, 2) + {k()}*y(x).diff(x) + {k()}*y(x), {self.p('0', 'x', 'exp(x)', 'sin(x)')})", "s = dsolve(e)", "s", "checkodesol(e, s)", f"dsolve(e, ics={{y(0): 1, y(x).diff(x).subs(x, 0): {k()}}})", "s.rhs.free_symbols", "latex(s)"],
+            lambda: [f"f = {self.p(f'x**2 - {k()}', f'x**3 - x - {k()}', 'cos(x) - x', 'exp(x) - 3', f'log(x) - 1')}", "u = [1.0]", "for i in range(4):\n    u.append(N(u[-1] - (f/diff(f, x)).subs(x, u[-1])))", "u", "nsolve(f, x, 1)", "solve(f, x)", "[N(w, 6) for w in solve(f, x)]"],
+            lambda: [f"X, Y = {self.p('cos(t), sin(t)', f't**2, t**3', f'{k()}*cos(t), {k()}*sin(t)', 't - sin(t), 1 - cos(t)', 'exp(t), t', '2*t + 1, t**2')}", "simplify(diff(Y, t)/diff(X, t))", "simplify(sqrt(diff(X, t)**2 + diff(Y, t)**2))", "integrate(simplify(sqrt(diff(X, t)**2 + diff(Y, t)**2)), (t, 0, 1))", "solve(Eq(X, 1), t)", "[(X.subs(t, w), Y.subs(t, w)) for w in (0, pi/2, 1)]", "simplify(diff(simplify(diff(Y, t)/diff(X, t)), t)/diff(X, t))"],
+            lambda: [f"A = {k()}00*(1 + Rational({k()}, 100)/{self.p(1, 4, 12)})**({self.p(1, 4, 12)}*t)", "A", "N(A.subs(t, 5), 6)", f"solve(Eq(A, {k()}000), t)", f"N(solve(Eq(A, {k()}000), t)[0], 4)", "diff(A, t)", "limit(A, t, 0)", "latex(A)", f"nsolve(A - {k()}000, t, 10)"],
+            lambda: [f"f = Piecewise(({self.shape()[0].replace('^', '**') if self.chance(0) else self.p('x**2', '2*x + 1', 'sin(x)', '1/x')}, x < {self.p(0, 1, 2)}), ({self.p('x', '3', 'exp(x)', 'x + a')}, True))", "f", "f.subs(x, 1)", "limit(f, x, 1, '-')", "limit(f, x, 1, '+')", "diff(f, x)", "integrate(f, x)", "integrate(f, (x, 0, 3))", "latex(f)", "solve(f - 1, x)", "piecewise_fold(f*x)", "solve(limit(f, x, 1, '-') - limit(f, x, 1, '+'), a)", "f.args", "simplify(f)"],
+        )()
+
+
+KINDS = ["latex_", "latex_", "system", "polynomial", "value", "change", "check", "check", "check", "relation", "relation", "intervals", "graph", "derivative", "integral", "integral", "identity", "matrix", "quantity", "sequence", "figure", "chance_", "printed", "unevaluated"]
 SYMBOLS = "x y z t n k a h u p".split()
 
 
