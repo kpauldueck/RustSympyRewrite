@@ -7,8 +7,9 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
-    /// The milliseconds since the worker started.
-    #[wasm_bindgen(js_namespace = performance)]
+    /// The milliseconds since the worker started, without the time that it
+    /// waited for the second part of the program (`worker.js`).
+    #[wasm_bindgen(js_name = rsympy_now)]
     fn now() -> f64;
 }
 

@@ -290,6 +290,12 @@ def session(examples, left_out=None):
     return steps
 
 
+def changes_from_run_to_run(name, code):
+    """Whether a statement prints a measured time: `clock` of the page on
+    `fu`, which is the page's own function."""
+    return name.endswith("/simplify/fu.rst") and code.startswith("clock(")
+
+
 def ask_session(job):
     name, steps = job
     with contextlib.redirect_stderr(io.StringIO()):
@@ -349,6 +355,7 @@ def report_sessions(made, show=True):
         for (name, steps, want), g in zip(part, got):
             runs = [c for k, c, *_ in steps if k == "run"]
             left_out = without_compiler(runs, want)
+            left_out |= {i for i, code in enumerate(runs) if changes_from_run_to_run(name, code)}
             count += len(want) - len(left_out)
             g = [g] * len(want) if isinstance(g, str) else g
             differs = {i: d for i, w in enumerate(want) if i not in left_out and (d := compare_step(w, g[i]))}

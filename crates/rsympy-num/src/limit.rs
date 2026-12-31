@@ -26,8 +26,9 @@ const TICKS: u32 = 64;
 const MOST_BITS: u64 = 1 << 26;
 
 /// The most bytes for one block of memory: with a deadline, what is filled in
-/// less than a second, and without one what a large computer has.
-const MOST_BYTES: [u64; 2] = [1 << 29, 1 << 34];
+/// less than a second, and without one what a large computer has. (With 32 bits
+/// a block of half the addresses ends the program.)
+const MOST_BYTES: [u64; 2] = [1 << 29, if usize::BITS == 32 { 1 << 30 } else { 1 << 34 }];
 
 /// The most bytes in use at once, and what counts them.
 pub type Total = (usize, fn() -> usize);
@@ -83,6 +84,33 @@ fn look_soon() {
 
 pub fn deadline() -> Option<Instant> {
     DEADLINE.get()
+}
+
+/// The limits of a thread, for another one that works for it.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    deadline: Option<Instant>,
+    memory: Option<u64>,
+    total: Option<Total>,
+}
+
+/// The limits of this thread. They hold for a new thread only once that calls
+/// [`Limits::hold`].
+pub fn here() -> Limits {
+    Limits {
+        deadline: DEADLINE.get(),
+        memory: MEMORY.get(),
+        total: TOTAL.get(),
+    }
+}
+
+impl Limits {
+    /// From now on they are those of this thread.
+    pub fn hold(self) {
+        set_memory(self.memory);
+        set_total(self.total);
+        set_deadline(self.deadline);
+    }
 }
 
 /// One more step of something that may take long.
@@ -176,7 +204,7 @@ pub(crate) fn made(words: usize) {
     if words < 1 << 10 {
         tick();
     } else {
-        before_bits(64 * words as u64);
+        before_bits(u64::from(dashu_int::Word::BITS) * words as u64);
         check();
     }
 }
