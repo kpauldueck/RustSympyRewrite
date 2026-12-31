@@ -130,6 +130,7 @@ fn long_ranges_and_iterators_are_whole() {
         "from sympy.ntheory.residue_ntheory import sqrt_mod_iter",
         "print(sum(range(3000000)), len(list(range(600000))), max(range(700000)))",
         "print(len(range(10**12)), next(iter(range(5, 10**12))))",
+        "print(len(range(7, 0, -2)), len(range(0, 7, 3)), len(range(3, 3)), range(10**12)[-1])",
         "print(sum(i for i in range(600000)))",
         "print(len(list(sqrt_mod_iter(0, 10**10))))",
         "print(len(list(Range(3000).__iter__())))",
@@ -138,7 +139,7 @@ fn long_ranges_and_iterators_are_whole() {
     ]);
     assert_eq!(
         text,
-        "4499998500000 600000 699999\n1000000000000 5\n179999700000\n100000\n3000\n1100\n"
+        "4499998500000 600000 699999\n1000000000000 5\n4 3 0 999999999999\n179999700000\n100000\n3000\n1100\n"
     );
 }
 
