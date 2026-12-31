@@ -5,6 +5,7 @@
 use dashu_int::UBig;
 use dashu_int::ops::Gcd;
 use rsympy_num::Int;
+use rsympy_num::limbs::{of_words, words_of};
 
 use crate::densebasic::Terms as Dict;
 use crate::divide::zz_exact;
@@ -102,7 +103,7 @@ fn eval(f: &[i64], x: u64) -> (UBig, bool) {
             (*w, carry) = (!*w).overflowing_add(u64::from(carry));
         }
     }
-    (UBig::from_words(v), negative)
+    (of_words(v), negative)
 }
 
 /// `gcd_interpolate`: the polynomial with coefficients of at most `x/2`
@@ -110,7 +111,7 @@ fn eval(f: &[i64], x: u64) -> (UBig, bool) {
 fn interpolate(h: &UBig, negative: bool, x: u64) -> Vec<i64> {
     // (x/2 itself stays positive)
     let half = if negative { x.div_ceil(2) - 1 } else { x / 2 };
-    let mut h = h.as_words().to_vec();
+    let mut h = words_of(h).into_owned();
     let mut f = Vec::new();
     while let Some(&top) = h.last() {
         if top == 0 {

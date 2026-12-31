@@ -2295,6 +2295,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 Obj::Float(x)
             }
+            // (a figure, a set, ...: `Basic` has no `__float__`)
+            Obj::Expr(e) if !e.is_a(Tag::Expr) => type_error(format!(
+                "{name}() argument must be a string or a real number, not '{}'",
+                type_name(&Obj::Expr(e))
+            )),
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {

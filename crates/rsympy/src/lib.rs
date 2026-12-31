@@ -31,6 +31,7 @@
 //! Every function gives a [`Result`]; none panics, whatever the input.
 //! Some inputs take for ever, in SymPy as here: set a [time
 //! limit](set_time_limit) before working with texts of strangers.
+//! [`warm_up`] at the start of a program spares its first answers a wait.
 //!
 //! The profile of the application must not have `panic = "abort"`, as errors
 //! unwind inside.
@@ -41,8 +42,20 @@
 //! time limit nor safety net: operators on expressions and `to_string()`.
 //! That is fine for what is not huge; [`run`] puts any code of yours on the
 //! helper thread, and [`text`] is the safe `to_string()`.
+//!
+//! In a browser (`wasm32-unknown-unknown`) calculations run in the calling
+//! thread, which should be a web worker's, and time limits need a clock from
+//! the application: [`set_clock`](num::clock). Rust has to build its standard
+//! library again for errors to unwind there; `docs/PLATFORMS.md` tells how.
 
-#[cfg(all(panic = "abort", not(doc)))]
+#[cfg(all(panic = "abort", target_family = "wasm", not(doc)))]
+compile_error!(
+    "rsympy turns SymPy's exceptions into errors by unwinding, which WebAssembly needs a nightly \
+     Rust for: RUSTFLAGS=-Cpanic=unwind cargo +nightly build -Zbuild-std=std,panic_unwind; \
+     see docs/PLATFORMS.md"
+);
+
+#[cfg(all(panic = "abort", not(target_family = "wasm"), not(doc)))]
 compile_error!(
     "rsympy turns SymPy's exceptions into errors by unwinding: remove `panic = \"abort\"` from the profile"
 );
@@ -59,6 +72,11 @@ pub mod sets;
 pub mod stats;
 pub mod units;
 
+/// The examples of the guide run as tests.
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/MOVING.md")]
+mod moving {}
+
 mod calc;
 mod error;
 mod explain;
@@ -68,6 +86,7 @@ mod names;
 mod read;
 mod solve;
 mod value;
+mod warm;
 mod worker;
 
 pub use calc::*;
@@ -81,6 +100,7 @@ pub use solve::{
     solve, solve_system, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
+pub use warm::warm_up;
 pub use worker::{
     run, run_within, set_memory_limit, set_time_limit, set_total_memory_limit, time_limit,
 };

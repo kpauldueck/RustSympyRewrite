@@ -7,6 +7,7 @@
 //! of its own. Here all of them but the last stay on the stack. The
 //! functions give `None` for numbers that are too long.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use dashu_int::{IBig, UBig, Word};
@@ -193,6 +194,32 @@ impl<const R: usize> Words<R> {
             bits,
         }
     }
+}
+
+/// The words of `n` as 64-bit ones, whatever the size of the machine's.
+#[cfg(target_pointer_width = "64")]
+pub fn words_of(n: &UBig) -> Cow<'_, [u64]> {
+    Cow::Borrowed(n.as_words())
+}
+
+/// The number with these words.
+#[cfg(target_pointer_width = "64")]
+pub fn of_words(words: &[u64]) -> UBig {
+    UBig::from_words(words)
+}
+
+/// The words of `n` as 64-bit ones, whatever the size of the machine's.
+#[cfg(not(target_pointer_width = "64"))]
+pub fn words_of(n: &UBig) -> Cow<'_, [u64]> {
+    let pair = |w: &[Word]| (0..w.len()).fold(0, |a, i| a | u64::from(w[i]) << (32 * i));
+    Cow::Owned(n.as_words().chunks(2).map(pair).collect())
+}
+
+/// The number with these words.
+#[cfg(not(target_pointer_width = "64"))]
+pub fn of_words(words: &[u64]) -> UBig {
+    let halves = words.iter().flat_map(|w| [*w as Word, (w >> 32) as Word]);
+    UBig::from_words(&halves.collect::<Vec<_>>())
 }
 
 /// The number with these words, of which the last is not zero.

@@ -88,6 +88,8 @@ oracle_checks() {
     # Two generators run SymPy's ANTLR parsers; see oracle/antlr_runtime.py.
     beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
     export SYMPY_GROUND_TYPES=python
+    step "the Python lines of docs/MOVING.md"
+    "$py" -W ignore oracle/moving.py || fail "docs/MOVING.md differs from SymPy"
     for seed in 0 1; do
         step "regenerating the answer key (PYTHONHASHSEED=$seed)"
         PYTHONHASHSEED=$seed "$py" oracle/gen_cases.py

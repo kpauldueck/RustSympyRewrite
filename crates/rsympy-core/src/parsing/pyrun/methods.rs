@@ -683,12 +683,12 @@ fn int_of_text(text: &str) -> Obj {
     Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
 }
 
-/// `int(text)` raises an error for more than 4300 digits.
+/// `int(text)` raises an error for more than 4300 digits (letters in base 36).
 pub(crate) fn too_many_digits(text: &str) {
     if text.len() <= 4300 {
         return;
     }
-    let n = text.bytes().filter(u8::is_ascii_digit).count();
+    let n = text.bytes().filter(u8::is_ascii_alphanumeric).count();
     if n > 4300 {
         raise(
             ErrorKind::ValueError,
@@ -730,6 +730,7 @@ fn in_base(text: &str, base: i64) -> Option<Int> {
     if t.is_empty() {
         return None;
     }
+    // (bases like 16 do not have the limit)
     if !base.is_power_of_two() {
         too_many_digits(t);
     }
@@ -1121,14 +1122,8 @@ fn number_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         _ => {
             let (length, order) = match args.pos.as_slice() {
                 [] => (1, "big".into()),
-                [Obj::Int(n)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    "big".into(),
-                ),
-                [Obj::Int(n), Obj::Str(order)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    order.to_string(),
-                ),
+                [Obj::Int(n)] => (byte_count(n), "big".into()),
+                [Obj::Int(n), Obj::Str(order)] => (byte_count(n), order.to_string()),
                 _ => return Err(args),
             };
             if !args.kw.is_empty() || !matches!(&*order, "big" | "little") {
@@ -2239,4 +2234,15 @@ fn format(s: &str, args: &Args) -> Obj {
         }
     }
     Obj::str(&out)
+}
+
+/// The `length` of `int.to_bytes`.
+fn byte_count(n: &Int) -> usize {
+    if n.is_negative() {
+        raise(
+            ErrorKind::ValueError,
+            "length argument must be non-negative",
+        );
+    }
+    crate::py::repeats(n)
 }

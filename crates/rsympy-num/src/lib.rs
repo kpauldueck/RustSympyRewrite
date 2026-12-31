@@ -12,6 +12,7 @@
 //!
 //! Modular integers live in `rsympy-poly`, floats in `rsympy-mpf`.
 
+pub mod clock;
 pub mod floats;
 mod fx;
 mod int;

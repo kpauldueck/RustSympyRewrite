@@ -26,9 +26,21 @@ fn here() -> usize {
 /// Rust cannot tell how large the stack is, so without it nothing is limited
 /// and the program ends as any other whose stack overflows.
 pub fn limit_stack(size: usize) {
-    let room = size.saturating_sub(RESERVE.max(size / 8));
+    // (a small stack is WebAssembly's, where the pieces are smaller as well)
+    let reserve = RESERVE.max(size / 8).min(size / 4);
+    let room = size - reserve;
     LOWEST.set(here().saturating_sub(room));
     set_look();
+}
+
+/// The bytes that are left of WebAssembly's stack: it lies at the start of the
+/// memory and grows down to address 0.
+///
+/// The engine keeps the calls themselves on another stack, which nobody can
+/// ask about. When that one is full first, the program ends with a trap.
+#[cfg(target_family = "wasm")]
+pub fn stack_left() -> usize {
+    here()
 }
 
 fn set_look() {
@@ -38,7 +50,7 @@ fn set_look() {
 
 /// Until when this thread may calculate; `None` for as long as it takes.
 /// After it, calculations unwind with [`rsympy_num::limit::TimeUp`].
-pub fn set_deadline(deadline: Option<std::time::Instant>) {
+pub fn set_deadline(deadline: Option<rsympy_num::clock::Instant>) {
     rsympy_num::limit::set_deadline(deadline);
     set_look();
 }
@@ -76,4 +88,28 @@ pub(crate) fn too_deep() -> ! {
 /// Whether [`check`] can raise it in this thread.
 pub(crate) fn is_limited() -> bool {
     LOWEST.get() != 0
+}
+
+/// Runs `f`, which needs a stack of `size` bytes, on a thread that has it.
+/// The limits of this thread hold there too.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn with_room<T: Send>(size: usize, f: impl FnOnce() -> T + Send) -> T {
+    let thread = std::thread::Builder::new().stack_size(size);
+    let limits = rsympy_num::limit::here();
+    let done = std::thread::scope(|scope| {
+        let thread = thread.spawn_scoped(scope, || {
+            limits.hold();
+            set_look();
+            f()
+        });
+        thread.expect("cannot start a thread").join()
+    });
+    done.unwrap_or_else(|error| std::panic::resume_unwind(error))
+}
+
+/// WebAssembly has no threads that can be counted on: what needs so much
+/// nests too deeply there.
+#[cfg(target_family = "wasm")]
+pub(crate) fn with_room<T: Send>(_: usize, _: impl FnOnce() -> T + Send) -> T {
+    too_deep()
 }
