@@ -176,11 +176,12 @@ build. Each number is a whole submit of 10 to 15 calls, not one call.
 
 | Answers | Half below | 99% below | 99.9% below | Longest |
 |---|---|---|---|---|
-| 20,000 of a course, a fifth mistyped | 2.1 ms | 9.4 ms | 18.8 ms | 53 ms |
-| 20,000 of three functions each, and identities of trigonometry | 1.9 ms | 8.4 ms | 9.6 ms | 17 ms |
+| 20,000 of a course, a fifth mistyped | 2.4 ms | 9.5 ms | 20.9 ms | 69 ms |
+| 20,000 of three functions each, and identities of trigonometry | 4.7 ms | 10.7 ms | 19.0 ms | 54 ms |
 
-The longest single calls: `equivalent` 50 ms, `simplify` 17 ms, reading 15 ms,
-all others below 3 ms.
+The longest single calls: `equivalent` 64 ms, `simplify` 38 ms, reading 24 ms.
+The very longest submits are simple answers that take 2 to 5 ms when repeated:
+the machine was busy with something else for a moment.
 
 **The limit for a submit is 500 ms, around all of its calls:**
 
@@ -197,8 +198,9 @@ let marked = run_within(Duration::from_millis(500), move || {
 })?;
 ```
 
-That is 9 times the longest of 40,000 honest submits and 50 times what 99 of 100
-need, so there is room for a slow and busy server, and it is short enough that a request can wait for it.
+That is 7 times the longest of 40,000 honest submits and nearly 50 times what 99
+of 100 need, so there is room for a slow and busy server, and it is short enough
+that a request can wait for it.
 `set_time_limit` alone is not enough here: it holds for each call, and a hostile
 answer like `(x + y + a + b + 1)^{60}` uses it up in `equivalent`, in `expand`
 and again in `gcd`. With `Error::TimeLimit` the application says "too long to

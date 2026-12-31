@@ -191,10 +191,15 @@ impl Parser {
     /// beginning. SymPy leaves the rest out without a word, so that it reads
     /// `x + 1)` as `x + 1`, unless `strict=True`.
     ///
+    /// SymPy then also refuses what begins with `\left(`, and always
+    /// `\left|x\right|`. Fields for formulas write both, so they are read here.
+    ///
     /// ```
     /// # use rsympy::{Parser, parse_latex};
     /// assert_eq!(parse_latex(r"x + 3 \cdot")?.to_string(), "x + 3");
     /// assert!(Parser::new().strict().parse_latex(r"x + 3 \cdot").is_err());
+    /// let e = Parser::new().strict().parse_latex(r"\left|x + 3\right|")?;
+    /// assert_eq!(e.to_string(), "Abs(x + 3)");
     /// # Ok::<(), rsympy::Error>(())
     /// ```
     pub fn strict(mut self) -> Parser {
