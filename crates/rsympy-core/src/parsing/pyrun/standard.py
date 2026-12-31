@@ -979,6 +979,14 @@ def translate(pat):
     return r"(?s:%s)\Z" % "".join(out)
 
 
+def iskeyword(s):
+    return s in {
+        "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
+        "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",
+        "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
+        "with", "yield"}
+
+
 def fnmatchcase(name, pat):
     return re.match(translate(pat), name) is not None
 

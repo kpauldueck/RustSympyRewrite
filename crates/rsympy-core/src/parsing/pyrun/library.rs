@@ -647,6 +647,7 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
         }
         "sympy.testing.quality_unicode" => include_str!("quality_unicode.py"),
         "fnmatch" if name != "translate" => STANDARD,
+        "keyword" if name == "iskeyword" => STANDARD,
         "sympy.integrals.meijerint" if matches!(name, "_create_lookup_table" | "_mytype") => {
             include_str!("meijerint.py")
         }

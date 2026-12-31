@@ -12,7 +12,7 @@ pi:3.141592653589793
 tau:6.283185307179586
 [collections]
 * ChainMap Counter OrderedDict UserDict UserList UserString defaultdict deque namedtuple
-ChainMap. Counter. OrderedDict. UserDict. UserList. UserString. _Link. _OrderedDictItemsView. _OrderedDictKeysView. _OrderedDictValuesView. _chain.=itertools.chain _collections_abc@collections.abc _count_elements=_collections._count_elements _deque_iterator. _eq=_operator.eq _iskeyword? _itemgetter.=operator.itemgetter _proxy=_weakref.proxy _recursive_repr=reprlib.recursive_repr _repeat.=itertools.repeat _starmap.=itertools.starmap _sys@sys _tuplegetter. abc@collections.abc defaultdict. deque. namedtuple
+ChainMap. Counter. OrderedDict. UserDict. UserList. UserString. _Link. _OrderedDictItemsView. _OrderedDictKeysView. _OrderedDictValuesView. _chain.=itertools.chain _collections_abc@collections.abc _count_elements=_collections._count_elements _deque_iterator. _eq=_operator.eq _iskeyword=keyword.iskeyword _itemgetter.=operator.itemgetter _proxy=_weakref.proxy _recursive_repr=reprlib.recursive_repr _repeat.=itertools.repeat _starmap.=itertools.starmap _sys@sys _tuplegetter. abc@collections.abc defaultdict. deque. namedtuple
 [collections.abc]
 * Awaitable Coroutine AsyncIterable AsyncIterator AsyncGenerator Hashable Iterable Iterator Generator Reversible Sized Container Callable Collection Set MutableSet Mapping MutableMapping MappingView KeysView ItemsView ValuesView Sequence MutableSequence ByteString Buffer
 ABCMeta.=abc.ABCMeta AsyncGenerator. AsyncIterable. AsyncIterator. Awaitable. Buffer. ByteString. Callable. Collection. Container. Coroutine. EllipsisType? FunctionType? Generator. GenericAlias.=types.GenericAlias Hashable. ItemsView. Iterable. Iterator. KeysView. Mapping. MappingView. MutableMapping. MutableSequence. MutableSet. Reversible. Sequence. Set. Sized. ValuesView. _CallableGenericAlias. _DeprecateByteStringMeta. _check_methods _is_param_expr _type_repr abstractmethod=abc.abstractmethod async_generator? bytearray_iterator? bytes_iterator? coroutine? dict_itemiterator? dict_items? dict_keyiterator? dict_keys? dict_valueiterator? dict_values? framelocalsproxy? generator? list_iterator? list_reverseiterator? longrange_iterator? mappingproxy? range_iterator? set_iterator? str_iterator? sys@sys tuple_iterator? zip_iterator.=builtins.zip
@@ -79,6 +79,11 @@ SEEK_END:2
 SEEK_SET:0
 [itertools]
 _grouper. _tee. _tee_dataobject. accumulate. batched. chain. combinations. combinations_with_replacement. compress. count. cycle. dropwhile. filterfalse. groupby. islice. pairwise. permutations. product. repeat. starmap. takewhile. tee zip_longest.
+[keyword]
+* iskeyword issoftkeyword kwlist softkwlist
+iskeyword issoftkeyword?
+kwlist:['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield']
+softkwlist:['_', 'case', 'match', 'type']
 [math]
 acos acosh asin asinh atan atan2 atanh cbrt ceil comb copysign cos cosh degrees dist erf erfc exp exp2 expm1 fabs factorial floor fma fmod frexp fsum gamma gcd hypot isclose isfinite isinf isnan isqrt lcm ldexp lgamma log log10 log1p log2 modf nextafter perm pow prod radians remainder sin sinh sqrt sumprod tan tanh trunc ulp
 e:2.718281828459045
@@ -1570,7 +1575,7 @@ SymPyExpression. ccode$ doctest_depends_on=sympy.utilities.decorator.doctest_dep
 cin:None
 lfortran:None
 [sympy.parsing.sympy_parser]
-Any.=typing.Any AppliedFunction. AssumptionKeys.=sympy.assumptions.ask.AssumptionKeys Basic$ Callable=typing.Callable DICT.=builtins.dict EvaluateFalseTransformer. Function$ Max$ Min$ ParenthesisGroup. StringIO.=_io.StringIO Symbol$ T TOKEN.=builtins.tuple TRANS=typing.Callable TokenError.=tokenize.TokenError _T. _add_factorial_tokens _apply_functions _flatten _group_parentheses _implicit_application _implicit_multiplication _token_callable _token_splittable _transform_equals_sign ast@ast auto_number auto_symbol builtins@builtins convert_equals_signs convert_xor eval_expr evaluateFalse factorial_notation func_name=sympy.utilities.misc.func_name function_exponentiation generate_tokens=tokenize.generate_tokens implicit_application implicit_multiplication implicit_multiplication_application iskeyword? lambda_notation parse_expr$ rationalize reduce=_functools.reduce repeated_decimals split_symbols_custom stringify_expr types@types unicodedata@unicodedata untokenize=tokenize.untokenize
+Any.=typing.Any AppliedFunction. AssumptionKeys.=sympy.assumptions.ask.AssumptionKeys Basic$ Callable=typing.Callable DICT.=builtins.dict EvaluateFalseTransformer. Function$ Max$ Min$ ParenthesisGroup. StringIO.=_io.StringIO Symbol$ T TOKEN.=builtins.tuple TRANS=typing.Callable TokenError.=tokenize.TokenError _T. _add_factorial_tokens _apply_functions _flatten _group_parentheses _implicit_application _implicit_multiplication _token_callable _token_splittable _transform_equals_sign ast@ast auto_number auto_symbol builtins@builtins convert_equals_signs convert_xor eval_expr evaluateFalse factorial_notation func_name=sympy.utilities.misc.func_name function_exponentiation generate_tokens=tokenize.generate_tokens implicit_application implicit_multiplication implicit_multiplication_application iskeyword=keyword.iskeyword lambda_notation parse_expr$ rationalize reduce=_functools.reduce repeated_decimals split_symbols_custom stringify_expr types@types unicodedata@unicodedata untokenize=tokenize.untokenize
 ENDMARKER:0
 ERRORTOKEN:64
 NAME:1

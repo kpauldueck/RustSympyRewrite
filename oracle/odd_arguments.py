@@ -114,3 +114,15 @@ def scripts():
     for calls in CALLS.values():
         lines = [line.strip() for line in calls.strip().splitlines()]
         yield IMPORTS + "".join(f"show(lambda: {line})\n" for line in lines)
+    # what programs that read typed answers begin with
+    yield """from sympy.parsing.sympy_parser import *
+from keyword import iskeyword, kwlist
+import keyword
+rules = standard_transformations + (implicit_multiplication_application, convert_xor)
+for text in ("2x^2 sin x", "x y", "lambda", "3 x!", "sin 2x"):
+    try:
+        print(parse_expr(text, transformations=rules))
+    except Exception as e:
+        print(type(e).__name__)
+print([w for w in ("if", "x", "None", "none") if iskeyword(w)], keyword.iskeyword("in"), len(kwlist))
+"""
