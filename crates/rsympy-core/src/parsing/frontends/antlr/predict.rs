@@ -579,6 +579,7 @@ impl Parser {
         collect: bool,
         depth: i32,
     ) {
+        rsympy_num::limit::tick();
         if self.atn.states[c.state].is_stop() {
             let full = closure.configs.full;
             if c.context != EMPTY {

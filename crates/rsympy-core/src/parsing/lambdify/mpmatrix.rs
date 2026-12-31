@@ -111,7 +111,7 @@ pub(in crate::parsing) fn py_str(o: &Obj, repr: bool) -> Option<String> {
     let width = |j: usize| cells.iter().map(|r| r[j].len()).max().unwrap_or(0);
     let row = |r: &Vec<String>| {
         let padded = r.iter().enumerate();
-        let padded = padded.map(|(j, t)| format!("{t:>w$}", w = width(j)));
+        let padded = padded.map(|(j, t)| rsympy_num::rjust(t, width(j), ' '));
         format!("[{}]", padded.collect::<Vec<_>>().join("  "))
     };
     Some(cells.iter().map(row).collect::<Vec<_>>().join("\n"))

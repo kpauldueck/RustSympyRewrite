@@ -132,7 +132,10 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let repeat = args.take("repeat").map_or(1, |r| size(&r, "repeat"));
             args.no_more_keywords();
             let pools: Vec<Vec<Obj>> = args.pos.iter().map(|o| items(o).collect()).collect();
-            let n = pools.len() * repeat;
+            let n = pools.len().saturating_mul(repeat);
+            // (this many are in all of the pools)
+            let items: usize = pools.iter().map(|p| p.len() + 1).sum();
+            eval::room_for(items.saturating_mul(n));
             product(pools.into_iter().cycle().take(n).collect())
         }
         "permutations" => {

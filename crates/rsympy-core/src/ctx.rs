@@ -317,6 +317,19 @@ pub fn reset() {
     crate::integrals::manual::reset();
 }
 
+/// Forgets what this thread keeps to be fast, if that is much. A thread that
+/// only prints and adds never calls [`reset`]: what it keeps would grow to
+/// 18 MB, for expressions that an application has long dropped.
+pub fn trim() {
+    const MUCH: usize = 1000;
+    if crate::compare::sort_keys_kept() > MUCH {
+        crate::memo::forget();
+        crate::assume::clear_shared_nodes();
+        crate::functions::application::clear_eval_memo();
+        crate::compare::clear_sort_keys();
+    }
+}
+
 /// Undoes what earlier calls changed in SymPy's modules and classes, which
 /// [`reset`] keeps as `fresh_state()` does: the scale factors and unit
 /// systems of `sympy.physics.units`. As in a new process.

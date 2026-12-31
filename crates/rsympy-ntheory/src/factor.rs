@@ -169,6 +169,9 @@ impl FactorCache {
 #[derive(Clone)]
 pub struct NtCtx {
     pub rng: PyRandom,
+    /// Whether the program has seeded `rng` or read its state, so that the
+    /// numbers to come are part of the answers.
+    pub seeded: bool,
     pub factor_cache: FactorCache,
     /// What `factorint(verbose=True)` printed.
     pub printed: String,
@@ -180,6 +183,7 @@ impl Default for NtCtx {
     fn default() -> Self {
         NtCtx {
             rng: PyRandom::new(&Int::ZERO),
+            seeded: false,
             factor_cache: FactorCache::default(),
             printed: String::new(),
         }

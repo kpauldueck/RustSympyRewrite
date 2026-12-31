@@ -120,6 +120,10 @@ impl Value {
                 let pair = |(k, v): &(Obj, Obj)| (Value::from_obj(k), Value::from_obj(v));
                 Value::Dict(d.borrow().iter().map(pair).collect())
             }
+            // (a dict that can be called: the distribution of a sum)
+            Obj::Inst(i) if i.path() == "sympy.stats.frv.FiniteDensity" => {
+                Value::from_obj(&i.base())
+            }
             other => Value::Other(sstr_obj(&obj_from_py(other), Default::default())),
         }
     }

@@ -83,6 +83,7 @@ fn boolean(b: bool) -> Expr {
 
 /// `set.add`: Basic objects of these classes compare structurally.
 fn set_add(set: &mut Vec<Expr>, e: Expr) {
+    rsympy_num::limit::steps(set.len());
     if !set.contains(&e) {
         set.push(e);
     }
@@ -119,8 +120,12 @@ pub(crate) fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
     if k > n {
         return out;
     }
+    // (all of them at once, `n` over `k` lists of `k`)
+    let all = (1..=k.min(n - k)).try_fold(1usize, |c, i| Some(c.checked_mul(n + 1 - i)? / i));
+    rsympy_num::limit::room_of::<usize>(all.unwrap_or(usize::MAX).saturating_mul(k));
     let mut idx: Vec<usize> = (0..k).collect();
     loop {
+        rsympy_num::limit::tick();
         out.push(idx.clone());
         // find the rightmost index that can still move
         let Some(i) = (0..k).rev().find(|&i| idx[i] != i + n - k) else {
@@ -1568,6 +1573,7 @@ fn get_truthtable(variables: &[Expr], expr: &Expr, konst: &[i64]) -> Vec<Vec<i64
         let sub = |val: &Expr, bit: i64| -> Vec<(Expr, Vec<i64>)> {
             live.iter()
                 .map(|i| {
+                    rsympy_num::limit::tick();
                     let rule: PyDict<Expr, Expr> =
                         std::iter::once((v.clone(), val.clone())).collect();
                     let mut bits = vec![bit];
@@ -1766,6 +1772,7 @@ fn variable(variables: &[Expr], n: usize) -> Expr {
 /// `_check_pair(minterm1, minterm2)`: the index of the only position
 /// where the terms differ, or -1.
 fn check_pair(minterm1: &[i64], minterm2: &[i64]) -> Option<usize> {
+    rsympy_num::limit::tick();
     let mut index = None;
     for (x, i) in minterm1.iter().enumerate() {
         let Some(other) = minterm2.get(x) else {
@@ -1836,6 +1843,7 @@ fn simplified_pairs(terms: Vec<Vec<i64>>) -> Vec<Vec<i64>> {
     // there is at most a difference of a single one
     let mut termdict: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
     for (n, term) in terms.iter().enumerate() {
+        rsympy_num::limit::tick();
         let ones = term.iter().filter(|&&t| t == 1).count();
         termdict.entry(ones).or_default().push(n);
     }
@@ -1853,6 +1861,7 @@ fn simplified_pairs(terms: Vec<Vec<i64>>) -> Vec<Vec<i64>> {
                     // Set differing position to don't care
                     newterm[index] = 3;
                     // Add if not already there
+                    rsympy_num::limit::steps(simplified_terms.len());
                     if !simplified_terms.contains(&newterm) {
                         simplified_terms.push(newterm);
                     }

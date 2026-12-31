@@ -721,10 +721,13 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     if keys.iter().any(|r| !r.free_symbols().contains(sym)) {
         return None;
     }
-    let all_finite = and(vec![
-        ops::lt(&s::negative_infinity(), sym),
-        ops::lt(sym, &s::infinity()),
-    ]);
+    // (raises a TypeError for a symbol that is not real: only where asked)
+    let all_finite = || {
+        and(vec![
+            ops::lt(&s::negative_infinity(), sym),
+            ops::lt(sym, &s::infinity()),
+        ])
+    };
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
         let solved = catch_kind(ErrorKind::NotImplementedError, || {
@@ -751,7 +754,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) => reraise(e),
                 };
             }
-            C::And if rv == all_finite => rv = s::true_(),
+            C::And if rv == all_finite() => rv = s::true_(),
             _ => {}
         }
         reps.insert(r, rv);

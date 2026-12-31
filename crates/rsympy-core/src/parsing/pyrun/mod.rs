@@ -2695,6 +2695,15 @@ impl Code {
                         _ if module == "__future__" => {}
                         "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
                             self.0.star.set(true);
+                            // (it replaces what already has one of the names)
+                            let names = self.0.names.borrow().owned();
+                            for name in modules::star(module) {
+                                if names.iter().any(|(n, _)| n == name) {
+                                    let v = namespace::default_global_obj(name);
+                                    let import = || modules::import_from(module, name);
+                                    self.0.set(name, v.unwrap_or_else(import));
+                                }
+                            }
                         }
                         "*" => {
                             for name in modules::star(module) {
@@ -3266,8 +3275,6 @@ thread_local! {
     static RAISED: RefCell<Option<(SympyError, Rc<Instance>)>> = const { RefCell::new(None) };
     /// The objects that were raised.
     static RAISED_ONCE: RefCell<Vec<std::rc::Weak<Instance>>> = const { RefCell::new(Vec::new()) };
-    /// The names of the exception classes that Python code defined.
-    static OWN_ERRORS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The object behind this error, if Python code raised one.
@@ -3427,15 +3434,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
             if !is_exception(&class) {
                 type_error("exceptions must derive from BaseException");
             }
-            ErrorKind::OfPython(OWN_ERRORS.with_borrow_mut(|names| {
-                match names.iter().find(|n| **n == c.name) {
-                    Some(n) => n,
-                    None => {
-                        names.push(c.name.clone().leak());
-                        names[names.len() - 1]
-                    }
-                }
-            }))
+            ErrorKind::OfPython(crate::py::intern(&c.name))
         }
         _ => not_ported("raising an exception of this class"),
     };

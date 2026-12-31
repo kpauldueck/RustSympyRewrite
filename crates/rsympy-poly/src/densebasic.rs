@@ -331,7 +331,14 @@ pub fn zero_els(n: usize, u: usize, k: &Dom) -> Vec<El> {
     } else {
         El::List(dmp_zero(u - 1))
     };
+    room(n);
     vec![zero; n]
+}
+
+/// Python's `MemoryError` if a list of `n` coefficients is too long: a short
+/// text has it with `x**(10**9)`.
+pub fn room(n: usize) {
+    rsympy_num::limit::before_items(n, size_of::<El>(), String::new);
 }
 
 pub fn dmp_negative_p(f: &[El], u: usize, k: &Dom) -> bool {
@@ -347,6 +354,7 @@ pub fn dup_from_raw_dict(f: &PyDict<i64, El>, k: &Dom) -> Dup {
     let Some(&n) = f.keys().max() else {
         return vec![];
     };
+    room(usize::try_from(n).map_or(0, |n| n.saturating_add(1)));
     dup_strip(
         (0..=n)
             .rev()
@@ -368,6 +376,7 @@ fn from_terms(f: &[(&[i64], &El)], u: usize, k: &Dom) -> Dmp {
     if n < 0 {
         return dmp_zero(u);
     }
+    room((n as usize).saturating_add(1));
     if u == 0 {
         let mut h = vec![k.zero(); n as usize + 1];
         for (m, c) in f {
@@ -578,6 +587,7 @@ pub fn dup_inflate(f: &[El], m: i64, k: &Dom) -> Dup {
     if m <= 0 {
         raise(Kind::IndexError, format!("'m' must be positive, got {m}"));
     }
+    room(f.len().saturating_mul(m as usize));
     let mut out = Vec::with_capacity(f.len() * m as usize);
     for c in f {
         if !out.is_empty() {
@@ -823,6 +833,7 @@ pub fn dup_random(n: i64, a: i64, b: i64, k: &Dom) -> Dup {
         let r = with_nt(|nt| nt.rng.randint(&Int::from(a), &Int::from(b)));
         k.from_int(&r.unwrap_or_else(|_| raise(Kind::ValueError, "empty range for randrange()")))
     };
+    room(usize::try_from(n).map_or(0, |n| n.saturating_add(1)));
     let mut f: Dup = (0..=n).map(|_| next()).collect();
     while f.first().is_some_and(|c| !c.truthy()) {
         f[0] = next();

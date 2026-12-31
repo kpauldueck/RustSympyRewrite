@@ -193,7 +193,7 @@ fn resolvent_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let f: Vec<Vec<usize>> = (terms.into_iter())
         .map(|(m, _)| {
             (m.iter().enumerate())
-                .flat_map(|(k, e)| std::iter::repeat_n(k, *e as usize))
+                .flat_map(|(k, e)| rsympy_num::limit::repeated(k, *e as usize))
                 .collect()
         })
         .collect();

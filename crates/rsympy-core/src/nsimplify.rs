@@ -353,6 +353,8 @@ fn float_base10(fl: &Expr) -> Expr {
     let digits = digits.unwrap_or_else(|e| raise_ctx(e)).real();
     let digits = rsympy_mpf::to_int(&digits, None).unwrap_or_else(|e| crate::error::raise_mpf(e));
     let d = ops::pow(&Expr::integer(10), &Expr::integer(digits));
-    let r = decimal_rational_prec(&ops::div(&fl, &d).to_string()).0;
+    // (a number from 1 to 10, or close to it)
+    let r = decimal_rational_prec(&ops::div(&fl, &d).to_string());
+    let (r, _) = r.expect("no large exponent");
     ops::mul(&if negative { ops::neg(&r) } else { r }, &d)
 }

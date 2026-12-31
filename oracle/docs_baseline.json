@@ -30,7 +30,7 @@
  "parsing": 0,
  "physics": 10,
  "plotting": 0,
- "polys": 5,
+ "polys": 3,
  "printing": 4,
  "sandbox": 0,
  "series": 0,
@@ -40,7 +40,7 @@
  "stats": 2,
  "strategies": 0,
  "tensor": 2,
- "testing": 10,
+ "testing": 8,
  "unify": 0,
  "utilities": 3,
  "vector": 1

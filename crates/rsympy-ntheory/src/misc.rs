@@ -243,6 +243,7 @@ fn exponents(m: usize, n: i64, mut f: impl FnMut(&mut [i64], i64, usize)) {
     t[0] = n;
     let mut j = if n != 0 { 0 } else { m };
     while j + 1 < m {
+        rsympy_num::limit::tick();
         let tj = t[j];
         if j > 0 {
             t[j] = 0;
@@ -363,8 +364,10 @@ pub fn primepi(n: &Int) -> Int {
     if *n < 2 {
         return Int::ZERO;
     }
-    let n = n.as_u64().expect("a number whose primes can be counted");
-    let lim = int(n).isqrt().and_then(|r| r.as_usize()).expect("n > 0");
+    let lim = n.isqrt().and_then(|r| r.as_usize());
+    // (three tables)
+    rsympy_num::limit::room_of::<[u64; 3]>(lim.unwrap_or(usize::MAX));
+    let (n, lim) = (n.as_u64().expect("it fits"), lim.expect("n > 0"));
     let mut arr1: Vec<u64> = (0..=lim as u64).map(|i| i.div_ceil(2)).collect();
     arr1[0] = 0;
     let mut arr2: Vec<u64> = std::iter::once(0)
@@ -381,6 +384,7 @@ pub fn primepi(n: &Int) -> Int {
         }
         let square = i as u64 * i as u64;
         for j in (1..=((n / square).min(lim as u64) as usize)).step_by(2) {
+            rsympy_num::limit::tick();
             if skip[j] {
                 continue;
             }
@@ -391,6 +395,7 @@ pub fn primepi(n: &Int) -> Int {
                 arr1[(n / st) as usize] - p
             };
         }
+        rsympy_num::limit::steps(lim);
         for j in (square.min(lim as u64 + 1) as usize..=lim).rev() {
             arr1[j] -= arr1[j / i] - p;
         }

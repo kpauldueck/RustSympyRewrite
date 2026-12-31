@@ -432,7 +432,7 @@ fn get_roots_alg(which: Which, p: &Poly, radicals: bool) -> Vec<Expr> {
         if let Some(m) = subroots.get(&r)
             && seen.insert(r.clone())
         {
-            flat.extend(std::iter::repeat_n(r, *m as usize));
+            flat.extend(rsympy_num::limit::repeated(r, *m as usize));
         }
     }
     flat
