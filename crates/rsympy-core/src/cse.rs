@@ -33,7 +33,6 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::symbol;
-use crate::traversal::{Keys, preorder_traversal};
 
 // ---------------------------------------------------------------------------
 // cse_opts
@@ -80,7 +79,14 @@ pub fn sub_pre(e: &Expr) -> Expr {
 /// `cse_opts.sub_post(e)`: replaces `1*-1*x` with `-x`.
 pub fn sub_post(e: &Expr) -> Expr {
     let mut replacements = Vec::new();
-    for node in preorder_traversal(e, Keys::None) {
+    // (a node that stands in several places is replaced everywhere at once)
+    let mut walked = HashSet::default();
+    let mut stack = vec![e];
+    while let Some(node) = stack.pop() {
+        if node.args().is_empty() || node.holders() > 1 && !walked.insert(node.address()) {
+            continue;
+        }
+        stack.extend(node.args().iter().rev());
         if node.is_Mul()
             && let [one, minus, rest @ ..] = node.args()
             && one.is_cls(C::One)
