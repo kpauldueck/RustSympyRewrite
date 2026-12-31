@@ -97,6 +97,8 @@ def described(o):
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
     if not (module and name and "." not in name):
         return None
+    if module.startswith("mpmath.") and hasattr(o, "__self__"):  # (a method of `mpmath.mp`)
+        return f"function mpmath.{name}"
     if getattr(sys.modules.get(module), name, o) is not o and module.startswith("sympy."):
         # (a deprecated name: a function around the other one, with its name)
         for m, there in sorted(sys.modules.items()):

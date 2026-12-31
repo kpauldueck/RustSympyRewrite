@@ -395,6 +395,9 @@ it against the expected answer, solves, differentiates, integrates and prints.
 `oracle/homework_api.py SEED N [KIND ...]` does the same through the functions
 of the crate `rsympy` (`examples/api_lines`, set in `RSYMPY_API`), also with
 nonsense, and reports crashes and what runs past its time limit.
+`oracle/science.py [NAME ...]` is no random one: it runs the whole programs of
+`oracle/science/`, from the first symbol to the numbers, as physicists,
+engineers and statisticians write them ([SCIENCE.md](SCIENCE.md)).
 All of them print only what differs, and ask again with other
 hash seeds first. They take the release build of `examples/ask` from
 `RSYMPY_ASK`; the files say how to start them. Take a new seed each time.

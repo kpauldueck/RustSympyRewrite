@@ -196,6 +196,8 @@ it with the API alone and compares with SymPy's answers.
 | `e.replace(...)`, building a tree again | `rewrite(e, \|part\| ...)?` |
 | `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
 | `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
+| `lambdify([x, y], [f, g])` for a simulation or a fit | `lambdify([&x, &y], [&f, &g])?` gives a function of `f64`s, `eval(&[1.0, 2.0])` |
+| a program with frames and bodies of `sympy.physics.mechanics` | `python(program, "the result")?` runs it as it is, without Python |
 | `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
 | `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |
 | `singularities`, `continuous_domain`, `Interval`, `FiniteSet`, `Union` | `sets::{singularities, continuous_domain, interval, finite, union}` |
@@ -422,7 +424,8 @@ assert_eq!(solutions(&equation, &symbol("x"))?, ["LambertW(29296875*log(5))/(3*l
 - Objects that are neither expressions nor Python's own (rings, domains,
   iterators, frames of `physics.vector`, objects of Python classes):
   `Value::Other` only shows them. Do the whole calculation in one `evaluate`,
-  which knows what `from sympy import *` gives.
+  which knows what `from sympy import *` gives, or in one `python`, which runs
+  a program of many lines.
 
 ## What it costs
 

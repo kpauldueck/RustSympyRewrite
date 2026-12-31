@@ -16,6 +16,8 @@ rsympy-core = { path = "../rsympy-core" }
 rsympy-solvers = { path = "../rsympy-solvers" }
 rsympy-num = { path = "../rsympy-num" }
 rsympy-ntheory = { path = "../rsympy-ntheory" }
+rsympy-numpy = { path = "../rsympy-numpy" }
+rsympy-scipy = { path = "../rsympy-scipy" }
 
 [dev-dependencies]
 # Counts the memory in use, for the test of `set_total_memory_limit` (pure

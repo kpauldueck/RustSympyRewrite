@@ -174,6 +174,27 @@ impl Matrix {
         all.into_iter().map(one).collect()
     }
 
+    /// The derivatives of a column of expressions, one column for each of `by`.
+    ///
+    /// ```
+    /// use rsympy::{Matrix, parse, symbols};
+    ///
+    /// let [x, y] = symbols(["x", "y"]);
+    /// let m = Matrix::column([parse("x*y")?, parse("x**2")?])?;
+    /// assert_eq!(m.jacobian([x, y])?.to_string(), "Matrix([\n[  y, x],\n[2*x, 0]])");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn jacobian<E: Into<Expr>>(&self, by: impl IntoIterator<Item = E>) -> Result<Matrix> {
+        let by = by.into_iter().map(|e| Value::Expr(e.into())).collect();
+        self.call("jacobian", [Value::List(by)])?.into_matrix()
+    }
+
+    /// All entries, row by row.
+    pub fn entries(&self) -> Vec<Expr> {
+        let all = (0..self.rows()).flat_map(|r| (0..self.columns()).map(move |c| (r, c)));
+        all.filter_map(|(r, c)| self.get(r, c)).collect()
+    }
+
     /// `self.applyfunc(f)`: a matrix of `f` of each entry.
     ///
     /// ```

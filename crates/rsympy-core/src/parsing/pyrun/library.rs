@@ -1072,6 +1072,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(f) = python_object(target) {
         return Ok(eval::call(&f, args.pos, args.kw));
     }
+    if let ("sympy.core.cache.cacheit" | "sympy.core.cache.__cacheit.<locals>.func_wrapper", [f]) =
+        (target, args.pos.as_slice())
+    {
+        return Ok(cacheit(f));
+    }
     Ok(match target {
         "functools.partial"
         | "functools.singledispatch"
@@ -1162,7 +1167,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         | "sympy.utilities._compilation.availability.has_fortran" => Obj::Bool(false),
         "copy.copy" | "copy.deepcopy" => {
             let [o, _] = args.bind(["x", "memo"], 1);
-            copy(&o.expect("required"), target == "copy.deepcopy")
+            let o = o.expect("required");
+            if matches!(&o, Obj::Inst(i) if i.path() == crate::parsing::objects::MPMATRIX) {
+                return Ok(dispatch::method(&o, "copy", vec![], vec![]));
+            }
+            copy(&o, target == "copy.deepcopy")
         }
         "typing.TypeVar" => eval::call(&glue::defined(TYPING, "TypeVar"), args.pos, args.kw),
         "math.prod" => {

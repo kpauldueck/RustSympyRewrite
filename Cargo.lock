@@ -95,6 +95,8 @@ dependencies = [
  "rsympy-core",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-numpy",
+ "rsympy-scipy",
  "rsympy-solvers",
  "serde",
  "serde_json",
