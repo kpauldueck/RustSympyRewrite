@@ -432,3 +432,17 @@ fn other_kinds_of_arguments() {
     let text = printed(&[include_str!("kinds.py")]);
     assert_eq!(text, include_str!("kinds.txt"));
 }
+
+/// From Python 3.12 on `sum` collects the rounding errors, whatever the
+/// numbers come from.
+#[test]
+fn sums_of_floats_are_rounded_once() {
+    let text = printed(&[
+        "a = [0.1*i*i for i in range(50)]",
+        "print(sum(a), sum(x for x in a), sum((x for x in a), 1), sum(iter([1, 0.1, 0.2, 2])))",
+    ]);
+    assert_eq!(
+        text,
+        "4042.5000000000005 4042.5000000000005 4043.5000000000005 3.3\n"
+    );
+}

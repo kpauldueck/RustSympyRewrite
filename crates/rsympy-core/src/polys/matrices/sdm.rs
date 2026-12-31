@@ -712,8 +712,118 @@ fn times_den(e: &El, den: &Int) -> Option<Int> {
     }
 }
 
+/// The rows of a matrix over ZZ or QQ as `words / den`.
+struct WordRows {
+    rows: Vec<(usize, Vec<(usize, i64)>)>,
+    den: Int,
+    /// No word has more bits.
+    bits: u32,
+    cols: usize,
+}
+
+impl WordRows {
+    fn of(m: &Map) -> Option<WordRows> {
+        let mut den = Int::ONE;
+        for row in m.values() {
+            den = common_den(row.values(), den)?;
+            den.as_i64()?;
+        }
+        let (mut most, mut cols) = (0, 0);
+        let mut rows = Vec::with_capacity(m.len());
+        for (i, row) in m.iter() {
+            let mut words = Vec::with_capacity(row.len());
+            for (j, e) in row.iter() {
+                let word = match e {
+                    El::Int(n) => n.as_i64()?,
+                    _ => times_den(e, &den)?.as_i64()?,
+                };
+                most |= word.unsigned_abs();
+                cols = cols.max(j + 1);
+                words.push((*j, word));
+            }
+            rows.push((*i, words));
+        }
+        Some(WordRows {
+            rows,
+            den,
+            bits: u64::BITS - most.leading_zeros(),
+            cols,
+        })
+    }
+}
+
+/// [`matmul`] over ZZ or QQ with sums that fit machine words.
+fn matmul_words(a: &Map, b: &Map, k: &Dom) -> Option<Map> {
+    if !matches!(k, Dom::ZZ | Dom::QQ) || a.len() < 3 || b.len() < 3 {
+        return None;
+    }
+    let (a, b) = (WordRows::of(a)?, WordRows::of(b)?);
+    let bits = a.bits + b.bits + usize::BITS - b.rows.len().leading_zeros();
+    if bits < 63 {
+        Some(words_product::<i64>(a, &b, k))
+    } else if bits < 127 {
+        Some(words_product::<i128>(a, &b, k))
+    } else {
+        None
+    }
+}
+
+fn words_product<T>(mut a: WordRows, b: &WordRows, k: &Dom) -> Map
+where
+    T: Copy + Default + PartialEq + From<i64> + std::ops::Mul<Output = T> + std::ops::AddAssign,
+    Int: From<T>,
+{
+    let den = &a.den * &b.den;
+    let element = |n: T| match k {
+        Dom::ZZ => El::Int(Int::from(n)),
+        _ if den.is_one() => El::Rat(Rational::from_int(Int::from(n))),
+        _ => El::Rat(Rational::new(Int::from(n), den.clone()).expect("a denominator")),
+    };
+    let mut place = vec![None; b.rows.iter().map(|r| r.0 + 1).max().unwrap_or(0)];
+    for (i, row) in &b.rows {
+        place[*i] = Some(&row[..]);
+    }
+    let zero = T::default();
+    let mut sums = vec![zero; b.cols];
+    // when a column came into the dict of the row, which loses it where its
+    // sum is 0: a later one puts it behind the others
+    let mut since = vec![0_usize; b.cols];
+    let mut order: Vec<usize> = Vec::with_capacity(b.cols);
+    let mut out = Map::with_capacity(a.rows.len());
+    for (i, ai) in &mut a.rows {
+        rsympy_num::limit::check();
+        ai.sort_unstable_by_key(|t| t.0);
+        for &(r, x) in &*ai {
+            let Some(Some(row)) = place.get(r) else {
+                continue;
+            };
+            let x = T::from(x);
+            for &(j, y) in *row {
+                let sum = &mut sums[j];
+                if *sum == zero {
+                    since[j] = order.len();
+                    order.push(j);
+                }
+                *sum += x * T::from(y);
+            }
+        }
+        let mut ci = Row::with_capacity(order.len().min(b.cols));
+        for (at, j) in order.drain(..).enumerate() {
+            if since[j] == at && sums[j] != zero {
+                ci.insert(j, element(sums[j]));
+                sums[j] = zero;
+            }
+        }
+        insert_row(&mut out, *i, ci);
+    }
+    out
+}
+
 /// `sdm_matmul`, for a domain whose zero times anything is zero.
 fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
+    if let Some(out) = matmul_words(a, b, k) {
+        return out;
+    }
     let full = FullRows::of(b, k);
     let mut out = Map::new();
     for (i, ai) in a.iter() {
@@ -1313,7 +1423,7 @@ pub(crate) mod tests {
                 .wrapping_add(1_442_695_040_888_963_407);
             ((seed >> 33) % n) as i64
         };
-        let mut fast = 0;
+        let (mut fast, mut words) = (0, 0);
         for case in 0..3000 {
             let k = if case % 2 == 0 { Dom::ZZ } else { Dom::QQ };
             let zeros = next(3);
@@ -1338,6 +1448,7 @@ pub(crate) mod tests {
             let (a, b) = (matrix(3, 4), matrix(4, 3));
             let c = matmul(&a, &b, &k);
             fast += usize::from(FullRows::of(&b, &k).is_some());
+            words += usize::from(matmul_words(&a, &b, &k).is_some());
             for i in 0..3 {
                 let mut by_dict = Row::new();
                 for r in 0..4 {
@@ -1359,7 +1470,7 @@ pub(crate) mod tests {
                 assert!(row.iter().eq(by_dict.iter()), "{a:?} * {b:?}: {row:?}");
             }
         }
-        assert!(fast > 300);
+        assert!(fast > 300 && words > 1000);
     }
 
     /// The modular echelon form has the rows, the denominator and the order

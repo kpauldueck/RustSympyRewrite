@@ -297,7 +297,7 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
 
 /// `sum(items, start)`. From Python 3.12 on the rounding errors of a sum of
 /// floats are collected and added at the end.
-pub fn sum(items: Vec<Obj>, start: Obj) -> Obj {
+pub fn sum(items: impl IntoIterator<Item = Obj>, start: Obj) -> Obj {
     let mut total = start;
     let mut items = items.into_iter().peekable();
     // the plain terms at the front, together

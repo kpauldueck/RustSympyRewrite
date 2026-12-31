@@ -523,7 +523,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             // (the sum runs along with a generator)
             let [o, start] = args.bind(["iterable", "start"], 1);
             let start = start.unwrap_or_else(|| int(0));
-            items(&o.expect("required")).fold(start, |a, b| dispatch::binary("+", &a, &b))
+            dispatch::sum(items(&o.expect("required")), start)
         }
         ("sorted", [_]) if args.kw.iter().any(|(k, v)| k == "key" && plain_function(v)) => {
             let key = given(args.take("key"));

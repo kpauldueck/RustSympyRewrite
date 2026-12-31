@@ -137,24 +137,38 @@ pub(crate) fn length(v: &mut dyn Iterator<Item = &Int>) -> f64 {
     (sum.log2() / 2.0 + top as f64).max(0.0) + 1e-6
 }
 
+type Primes = RefCell<Vec<u64>>;
+
 thread_local! {
     /// Primes below `2**31`, from the largest one down.
-    static PRIMES: RefCell<Vec<u64>> = const { RefCell::new(vec![]) };
+    static PRIMES: Primes = const { RefCell::new(vec![]) };
+    /// Primes below `2**29`, of which 62 products can be added up.
+    static SHORT: Primes = const { RefCell::new(vec![]) };
 }
 
-/// The i-th of them.
+/// The i-th of the primes below `2**31`.
 pub(crate) fn prime(i: usize) -> u64 {
-    PRIMES.with_borrow_mut(|all| {
+    PRIMES.with(|all| below(all, 31, i))
+}
+
+/// The i-th of the primes below `2**29`.
+fn short_prime(i: usize) -> u64 {
+    SHORT.with(|all| below(all, 29, i))
+}
+
+fn below(all: &Primes, bits: u32, i: usize) -> u64 {
+    let all = &mut *all.borrow_mut();
+    {
         while all.len() <= i {
             // (2**31 - 1 divides more numbers than others do)
-            let mut p = all.last().map_or((1u64 << 31) - 1, |p| *p) - 2;
+            let mut p = all.last().map_or((1u64 << bits) - 1, |p| *p) - 2;
             while !rsympy_ntheory::isprime(&Int::from(p)) {
                 p -= 2;
             }
             all.push(p);
         }
         all[i]
-    })
+    }
 }
 
 pub(crate) fn invert(a: u64, p: u64) -> u64 {
@@ -170,6 +184,19 @@ pub(crate) fn add_row(r: &mut [u64], c: u64, b: &[u64], square: u64) {
     }
 }
 
+/// The sums of so many products of numbers below `2**29` fit a word.
+const LAZY: usize = 62;
+
+/// `r += c*b` for numbers below `2**29`, without a remainder.
+#[inline]
+fn add_lazily(r: &mut [u64], c: u64, b: &[u64]) {
+    // (the processor multiplies halves of words several at a time)
+    let half = u64::from(u32::MAX);
+    for (o, &b) in r.iter_mut().zip(b) {
+        *o += (c & half) * (b & half);
+    }
+}
+
 /// How an elimination went: the column of each pivot and the row it was
 /// found in, or the row first where the rows are taken one by one.
 pub(crate) type Steps = Vec<(usize, usize)>;
@@ -177,9 +204,9 @@ pub(crate) type Steps = Vec<(usize, usize)>;
 /// Gauss' algorithm modulo p, with the first row that is not 0 as the next
 /// pivot row: the steps and the product of the pivots. With `reduced` the
 /// other entries of the pivots' columns become 0, and the matrix what
-/// `ddm_irref_den` gives.
+/// `ddm_irref_den` gives. For `p < 2**29`.
 fn eliminate(a: &mut [u64], cols: usize, p: u64, reduced: bool) -> (Steps, u64) {
-    let (rows, square) = (a.len() / cols, p * p);
+    let rows = a.len() / cols;
     let mut steps = Steps::new();
     let (mut i, mut den) = (0, 1);
     for j in 0..cols {
@@ -212,7 +239,7 @@ fn eliminate(a: &mut [u64], cols: usize, p: u64, reduced: bool) -> (Steps, u64) 
         let clear = |r: &mut [u64]| {
             let c = r[j] % p;
             if c != 0 {
-                add_row(&mut r[j..], p - c, row, square);
+                add_lazily(&mut r[j..], p - c, row);
             }
             r[j] = 0;
         };
@@ -222,6 +249,9 @@ fn eliminate(a: &mut [u64], cols: usize, p: u64, reduced: bool) -> (Steps, u64) 
         }
         steps.push((j, r));
         i += 1;
+        if i % LAZY == 0 {
+            a.iter_mut().for_each(|c| *c %= p);
+        }
     }
     if reduced {
         a[..i * cols].iter_mut().for_each(|c| *c = *c % p * den % p);
@@ -301,7 +331,24 @@ impl Crt {
 /// the integers do, never earlier: such primes are left out.
 pub(crate) fn lifted(bits: f64, f: impl Fn(u64) -> (Steps, Vec<u64>)) -> (Steps, Vec<Int>) {
     // (each has more than 30.99 bits)
-    let count = ((bits + 1.0) / 30.99).ceil() as usize;
+    lifted_from(prime, ((bits + 1.0) / 30.99).ceil() as usize, f)
+}
+
+/// The same with primes below `2**29`.
+fn lifted_short(bits: f64, f: impl Fn(u64) -> (Steps, Vec<u64>)) -> (Steps, Vec<Int>) {
+    lifted_from(short_prime, short_primes(bits), f)
+}
+
+/// How many primes below `2**29` numbers of so many bits need.
+fn short_primes(bits: f64) -> usize {
+    ((bits + 1.0) / 28.99).ceil() as usize
+}
+
+fn lifted_from(
+    prime: fn(usize) -> u64,
+    count: usize,
+    f: impl Fn(u64) -> (Steps, Vec<u64>),
+) -> (Steps, Vec<Int>) {
     let mut steps: Option<Steps> = None;
     let (mut primes, mut all) = (vec![], Vec::with_capacity(count));
     for i in 0.. {
@@ -403,7 +450,7 @@ pub fn det(a: &[Vec<El>], k: &Dom) -> Option<El> {
             };
             (Steps::new(), vec![den])
         };
-        lifted(bits, one).1.pop()?
+        lifted_short(bits, one).1.pop()?
     };
     Some(if scale.is_empty() {
         El::Int(d)
@@ -421,10 +468,9 @@ pub fn rank(a: &[Vec<Int>]) -> usize {
     }
     let a = Matrix::new(a.len(), cols, a.concat());
     // a minor of that size is not 0: it is not 0 modulo all of these primes
-    let count = ((a.minor_bits() + 1.0) / 30.99).ceil() as usize;
     let mut rank = 0;
-    for i in 0..count {
-        let p = prime(i);
+    for i in 0..short_primes(a.minor_bits()) {
+        let p = short_prime(i);
         rank = rank.max(eliminate(&mut a.modulo(p), cols, p, false).0.len());
         rsympy_num::limit::check();
         if rank == cols.min(a.rows) {
@@ -440,7 +486,7 @@ fn echelon(a: &Matrix) -> (Vec<Int>, Vec<usize>) {
         let (steps, _) = eliminate(&mut v, a.cols, p, true);
         (steps, v)
     };
-    let (steps, v) = lifted(a.minor_bits(), one);
+    let (steps, v) = lifted_short(a.minor_bits(), one);
     (v, steps.into_iter().map(|(j, _)| j).collect())
 }
 
@@ -489,6 +535,17 @@ pub fn sparse_rref_den(rows: &[&Entries], cols: usize) -> Option<(Vec<Entries>, 
         let mut orders = orders.borrow_mut();
         // (the first prime is nearly always one that stays)
         let track = orders.is_none();
+        if let Some((steps, _)) = &*orders {
+            let mut v = v.clone();
+            if let Some(den) = by_steps(&mut v, cols, p, steps) {
+                let mut out = Vec::with_capacity(steps.len() * cols + 1);
+                out.push(den);
+                for (r, _) in steps {
+                    out.extend(v[r * cols..(r + 1) * cols].iter().map(|c| c * den % p));
+                }
+                return (steps.clone(), out);
+            }
+        }
         let mut order = if track { start.clone() } else { vec![] };
         let (steps, den) = by_rows(&mut v, cols, p, &mut order);
         if track {
@@ -501,7 +558,7 @@ pub fn sparse_rref_den(rows: &[&Entries], cols: usize) -> Option<(Vec<Entries>, 
         }
         (steps, out)
     };
-    let (steps, v) = lifted(a.minor_bits(), one);
+    let (steps, v) = lifted_short(a.minor_bits(), one);
     let (seen, order) = orders.into_inner().expect("a prime");
     if seen != steps {
         return None;
@@ -580,6 +637,49 @@ fn by_rows(a: &mut [u64], cols: usize, p: u64, order: &mut [Vec<usize>]) -> (Ste
     (steps, den)
 }
 
+/// The same with the pivots that another prime had, and the product of the
+/// pivots; nothing if this one has others. All rows are changed at once, so
+/// that few remainders are taken.
+fn by_steps(a: &mut [u64], cols: usize, p: u64, steps: &Steps) -> Option<u64> {
+    let rows = a.len() / cols;
+    let mut pivots = vec![false; rows];
+    steps.iter().for_each(|(r, _)| pivots[*r] = true);
+    let mut rest: Vec<usize> = (0..rows).rev().filter(|r| !pivots[*r]).collect();
+    let mut den = 1;
+    let zero = |a: &[u64], r: usize| a[r * cols..(r + 1) * cols].iter().all(|c| c % p == 0);
+    for (n, &(r, j)) in steps.iter().enumerate() {
+        // (a row that depends on those before it is 0 by now)
+        while let Some(d) = rest.pop_if(|d| *d < r) {
+            if !zero(a, d) {
+                return None;
+            }
+        }
+        let (above, now) = a.split_at_mut(r * cols);
+        let (row, below) = now.split_at_mut(cols);
+        row.iter_mut().for_each(|c| *c %= p);
+        if row.iter().position(|c| *c != 0) != Some(j) {
+            return None;
+        }
+        let inv = invert(row[j], p);
+        den = den * row[j] % p;
+        row.iter_mut().for_each(|c| *c = *c * inv % p);
+        for other in above
+            .chunks_exact_mut(cols)
+            .chain(below.chunks_exact_mut(cols))
+        {
+            let c = other[j] % p;
+            if c != 0 {
+                add_lazily(other, p - c, row);
+            }
+        }
+        if (n + 1) % LAZY == 0 {
+            a.iter_mut().for_each(|c| *c %= p);
+        }
+    }
+    a.iter_mut().for_each(|c| *c %= p);
+    rest.iter().all(|r| zero(a, *r)).then_some(den)
+}
+
 /// `ddm_irref` over QQ: the reduced echelon form and the pivots.
 pub fn rref(a: &[Vec<El>], k: &Dom) -> Option<(Rows, Vec<usize>)> {
     if !k.is_qq() || a.is_empty() || !worth(a) {
@@ -611,7 +711,7 @@ pub fn solve(a: &[Vec<El>], other: f64) -> Option<(Rows, bool)> {
     let (a, _) = Matrix::of(a, &Dom::QQ)?;
     let bits = a.minor_bits();
     let steps = (n * n) as f64 * a.cols as f64;
-    if steps * (bits / 30.99 + 1.0) > 1000.0 * other {
+    if steps * short_primes(bits) as f64 > 1000.0 * other {
         return None;
     }
     let right = |v: &[u64]| -> Vec<u64> {
@@ -625,7 +725,7 @@ pub fn solve(a: &[Vec<El>], other: f64) -> Option<(Rows, bool)> {
         out.push(den);
         (steps, out)
     };
-    let (steps, mut x) = lifted(bits, one);
+    let (steps, mut x) = lifted_short(bits, one);
     if steps.len() < n || steps[n - 1].0 >= n {
         return None;
     }
