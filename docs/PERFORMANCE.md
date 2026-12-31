@@ -87,6 +87,10 @@ subtree that need not run.
   same for a result too long to have come from fewer than 6 operations.
   Anything with other parts goes SymPy's way. The pivot search must keep its
   `equals`: that draws SymPy's shared random numbers.
+- **Complex roots to many digits** (`rsympy-poly/rootdiscs.rs`): narrowing
+  down one root asks only on which side of each halving line that root is,
+  not how many roots each half holds. `which_roots` puts a `CRootOf` into the
+  polynomial in one step instead of simplifying after each of Horner's.
 - **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
   steps of `_det_bareiss` are done in the ring of the entries, or from the
   minors of the first columns if there are many symbols. The one case where

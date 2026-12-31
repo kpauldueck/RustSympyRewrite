@@ -2389,6 +2389,12 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    // `FF(n).tp`, a class of SymPy's for each modulus
+    if name == "__name__"
+        && let Some(n) = super::routes_domain_methods::ff_class_name(obj)
+    {
+        return Obj::str(&n);
+    }
     if let Some(v) = super::members::private(obj, name) {
         return v;
     }

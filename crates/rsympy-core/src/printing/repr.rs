@@ -374,6 +374,10 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            // emptyPrinter of the class `FF(n).tp`
+            o if let Some(name) = crate::parsing::ff_class_name(o) => {
+                format!("<'sympy.polys.domains.modularinteger.{name}'>")
+            }
             // emptyPrinter of a function: its module and name
             o if let Some((class, name, _)) = crate::parsing::bound_method(o) => {
                 let module = class.rsplit_once('.').map_or("builtins", |(m, _)| m);

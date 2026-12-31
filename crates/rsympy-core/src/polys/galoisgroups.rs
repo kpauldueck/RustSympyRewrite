@@ -188,8 +188,9 @@ struct Resolvent {
 }
 
 impl Resolvent {
-    /// `approximate_roots_of_poly(T)`
-    fn approximate_roots_of_poly(&self, t: &Poly) -> Vec<Complex> {
+    /// `approximate_roots_of_poly(T)`, with `extra` more bits than the
+    /// coefficients need.
+    fn approximate_roots_of_poly(&self, t: &Poly, extra: u64) -> Vec<Complex> {
         let (coeff, t) = preprocess_roots(t);
         let coeff = coeff.as_rational().expect("a number");
         let roots = get_roots(Which::All, &t, false);
@@ -219,12 +220,17 @@ impl Resolvent {
         let worst = &Int::from(r as i64).pow(m as u64) * &Int::from((m * t + 1) as i64);
         let worst = &worst * &bound.pow((m * t - 1) as u64);
         // (the error has two parts, times the coefficient)
+        let worst = &worst * &Int::small(2).pow(extra);
         let worst = &Rational::from(&worst * &Int::small(8)) * &(&coeff.abs() + &one);
         approximate(&worst.recip().expect("not zero"))
     }
 
     fn roots_of_self(&self, t: &Poly) -> Vec<Complex> {
-        let x = self.approximate_roots_of_poly(t);
+        self.roots_of_self_with(t, 0)
+    }
+
+    fn roots_of_self_with(&self, t: &Poly, extra: u64) -> Vec<Complex> {
+        let x = self.approximate_roots_of_poly(t, extra);
         let value = |s: &Vec<usize>| {
             let zero = (Rational::from(Int::ZERO), Rational::from(Int::ZERO));
             self.f.iter().fold(zero, |sum, term| {
@@ -241,21 +247,33 @@ impl Resolvent {
     /// index of its first integer root.
     fn eval_for_poly(&self, t: &Poly) -> (Dup, Option<usize>) {
         let roots = self.roots_of_self(t);
+        let r = Self::from_roots(&roots);
+        let index = integer_roots(&roots)
+            .into_iter()
+            .find(|(_, a)| ZZ.is_zero(&dup_eval(&r, a, ZZ)))
+            .map(|(i, _)| i);
+        (r, index)
+    }
+
+    /// The polynomial with these roots, its coefficients rounded.
+    fn from_roots(roots: &[Complex]) -> Dup {
+        (Self::products(roots).iter())
+            .map(|c| int(round(&c.0)))
+            .collect()
+    }
+
+    /// The polynomial with these roots.
+    fn products(roots: &[Complex]) -> Vec<Complex> {
         let zero = Rational::from(Int::ZERO);
         let mut r: Vec<Complex> = vec![(Rational::from(Int::ONE), zero.clone())];
-        for root in &roots {
+        for root in roots {
             let minus = (-&root.0, -&root.1);
             r.push((zero.clone(), zero.clone()));
             for k in (1..r.len()).rev() {
                 r[k] = complex_add(&r[k], &complex_mul(&r[k - 1], &minus));
             }
         }
-        let r: Dup = r.iter().map(|c| int(round(&c.0))).collect();
-        let index = integer_roots(&roots)
-            .into_iter()
-            .find(|(_, a)| ZZ.is_zero(&dup_eval(&r, a, ZZ)))
-            .map(|(i, _)| i);
-        (r, index)
+        r
     }
 }
 
@@ -266,6 +284,94 @@ fn integer_roots(roots: &[Complex]) -> Vec<(usize, El)> {
         .filter(|(_, r)| round(&r.1).is_zero())
         .map(|(i, r)| (i, int(round(&r.0))))
         .collect()
+}
+
+/// The bits of [`Resolvent0`]'s approximations beyond what the coefficients
+/// need.
+const EXTRA: u64 = 24;
+
+/// SymPy's `approximate_roots_of_poly` asks each root of `T` (after
+/// `preprocess_roots`) for `eval_approx`, which a rational one has not.
+fn rational_roots(t: &Poly) {
+    let (_, t) = preprocess_roots(t);
+    if let Some(e) = (get_roots(Which::All, &t, false).iter()).find(|e| RootOf::of(e).is_none()) {
+        let name = e.class_name();
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{name}' object has no attribute 'eval_approx'"),
+        )
+    }
+}
+
+/// Whether `a` is within `d` of a half integer, where SymPy's rounding of
+/// an approximation (to even, with its own error) may differ from this one.
+fn near_half(a: &Rational, d: &Rational) -> bool {
+    let half = Rational::from_reduced(Int::ONE, Int::small(2));
+    let x = a - &Rational::from(a.floor());
+    (&x - &half).abs() < *d
+}
+
+/// `Resolvent(F, X, s)`, with `F` a sum of products of the `X` with these
+/// indices (an index once for each power) and `s` the permutations.
+pub struct Resolvent0 {
+    r: Resolvent,
+}
+
+impl Resolvent0 {
+    pub fn new(f: Vec<Vec<usize>>, s: Vec<Vec<usize>>) -> Self {
+        Resolvent0 {
+            r: Resolvent { f, s },
+        }
+    }
+
+    /// `eval_for_poly(T, find_integer_root)`: the resolvent and its first
+    /// integer root with the index, if wanted; `None` where SymPy's
+    /// approximations might round otherwise, or SymPy raises
+    /// ResolventException (a coefficient that is not an integer).
+    pub fn eval_for_poly(&self, t: &Poly, find: bool) -> Option<(Dup, Option<(El, usize)>)> {
+        rational_roots(t);
+        let roots = self.r.roots_of_self_with(t, EXTRA);
+        let close = Rational::from_reduced(Int::ONE, Int::small(4096));
+        let integer = |c: &Complex| {
+            let near = |a: &Rational| (a - &Rational::from(round(a))).abs() < close;
+            near(&c.0) && near(&c.1) && round(&c.1).is_zero()
+        };
+        let products = Resolvent::products(&roots);
+        if !products.iter().all(integer) {
+            return None;
+        }
+        let r: Dup = products.iter().map(|c| int(round(&c.0))).collect();
+        if !find {
+            return Some((r, None));
+        }
+        if roots
+            .iter()
+            .any(|c| near_half(&c.0, &close) || near_half(&c.1, &close))
+        {
+            return None;
+        }
+        let found = (integer_roots(&roots).into_iter())
+            .find(|(_, a)| ZZ.is_zero(&dup_eval(&r, a, ZZ)))
+            .map(|(i, a)| (a, i));
+        Some((r, found))
+    }
+
+    /// `round_roots_to_integers_for_poly(T)`: the index and rounded real
+    /// part of each root whose imaginary part rounds to 0; `None` where
+    /// SymPy's rougher approximations (to a quarter, about) might round
+    /// otherwise.
+    pub fn round_roots_to_integers_for_poly(&self, t: &Poly) -> Option<Vec<(usize, El)>> {
+        rational_roots(t);
+        let roots = self.r.roots_of_self_with(t, EXTRA);
+        let quarter = Rational::from_reduced(Int::ONE, Int::small(4));
+        if roots
+            .iter()
+            .any(|c| near_half(&c.0, &quarter) || near_half(&c.1, &quarter))
+        {
+            return None;
+        }
+        Some(integer_roots(&roots))
+    }
 }
 
 fn poly_of(t: &[El]) -> Poly {
