@@ -3101,6 +3101,28 @@ impl Args {
 }
 
 pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    let Obj::Entry(e) = func else {
+        return call_native(func, pos, kw);
+    };
+    // (an iterator would be read twice)
+    let once = |o: &Obj| matches!(o, Obj::Iter(_));
+    if !super::pyrun::library::may_have_rest(e.target) || pos.iter().any(once) {
+        return call_native(func, pos, kw);
+    }
+    let again = (pos.clone(), kw.clone());
+    let error = match crate::error::catch(|| call_native(func, pos, kw)) {
+        Ok(v) => return v,
+        Err(error) => error,
+    };
+    if error.kind == ErrorKind::NotPortedYet
+        && let Some(f) = super::pyrun::library::rest(e.target)
+    {
+        return call(&f, again.0, again.1);
+    }
+    crate::error::reraise(error)
+}
+
+fn call_native(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     // (with numpy there, its own functions work on its numbers)
     let numerical = |pos: &[Obj]| !super::numpy::on() && numeric::is_numerical(func, pos);
     if let Obj::Lambda(f) = func

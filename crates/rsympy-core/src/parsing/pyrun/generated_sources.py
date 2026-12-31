@@ -525,6 +525,12 @@ def make_eval_method(fact):
         ret = ask(pred(self.expr), self.assumptions)
         return ret
     return getit
+#: sympy.codegen.ast#rest
+from sympy.codegen.ast import augassign_classes
+def aug_assign(lhs, op, rhs):
+    if op not in augassign_classes:
+        raise ValueError('Unrecognized operator %s' % op)
+    return augassign_classes[op](lhs, rhs)
 #: sympy.combinatorics.coset_table
 from sympy.combinatorics.coset_table import CosetTable
 def CosetTable__merge(self, k, lamda, q, w=None, modified=False):
@@ -1431,6 +1437,568 @@ def distribute(x):
         yield
     finally:
         global_parameters.distribute = old
+#: sympy.crypto.crypto#rest
+from sympy.polys.domains.finitefield import FiniteField as FF
+from sympy.matrices.dense import MutableDenseMatrix as Matrix
+from sympy.crypto.crypto import NonInvertibleCipherWarning
+from sympy.polys.polytools import Poly as Poly
+from sympy.core.numbers import Rational as Rational
+from sympy.core.symbol import Symbol as Symbol
+from sympy.functions.combinatorial.numbers import reduced_totient as _carmichael
+from sympy.functions.combinatorial.numbers import totient as _euler
+from sympy.core.random import _randint as _randint
+from sympy.core.random import _randrange as _randrange
+from sympy.utilities.misc import as_int as as_int
+from sympy.crypto.crypto import bifid10
+from sympy.crypto.crypto import bifid5
+from sympy.crypto.crypto import bifid6
+from sympy.crypto.crypto import char_morse
+from sympy.ntheory.modular import crt as crt
+from itertools import cycle as cycle
+from sympy.utilities.decorator import doctest_depends_on as doctest_depends_on
+from sympy.ntheory.factor_ import factorint as factorint
+from sympy.utilities.misc import filldedent as filldedent
+from sympy.crypto.crypto import gcd
+from sympy.external.ntheory import invert as invert
+from sympy.ntheory.primetest import isprime as isprime
+from sympy.crypto.crypto import morse_char
+from sympy.utilities.iterables import multiset as multiset
+from sympy.ntheory.generate import nextprime as nextprime
+from sympy.ntheory.residue_ntheory import primitive_root as primitive_root
+from sympy.crypto.crypto import reduce
+from sympy.utilities.misc import translate as translate
+from sympy.utilities.iterables import uniq as uniq
+from sympy.crypto.crypto import uppercase
+from sympy.crypto.crypto import whitespace
+def AZ(s=None):
+    if not s:
+        return uppercase
+    t = isinstance(s, str)
+    if t:
+        s = [s]
+    rv = [check_and_join(i.upper().split(), uppercase, filter=True) for i in s]
+    if t:
+        return rv[0]
+    return rv
+def padded_key(key, symbols):
+    syms = list(uniq(symbols))
+    if len(syms) != len(symbols):
+        extra = ''.join(sorted({i for i in symbols if symbols.count(i) > 1}))
+        raise ValueError('duplicate characters in symbols: %s' % extra)
+    extra = set(key) - set(syms)
+    if extra:
+        raise ValueError('characters in key but not symbols: %s' % ''.join(sorted(extra)))
+    key0 = ''.join(list(uniq(key)))
+    return key0 + translate(''.join(syms), None, key0)
+def check_and_join(phrase, symbols=None, filter=None):
+    rv = ''.join(''.join(phrase))
+    if symbols is not None:
+        symbols = check_and_join(symbols)
+        missing = ''.join(sorted(set(rv) - set(symbols)))
+        if missing:
+            if not filter:
+                raise ValueError('characters in phrase but not symbols: "%s"' % missing)
+            rv = translate(rv, None, missing)
+    return rv
+def _prep(msg, key, alp, default=None):
+    if not alp:
+        if not default:
+            alp = AZ()
+            msg = AZ(msg)
+            key = AZ(key)
+        else:
+            alp = default
+    else:
+        alp = ''.join(alp)
+    key = check_and_join(key, alp, filter=True)
+    msg = check_and_join(msg, alp, filter=True)
+    return (msg, key, alp)
+def cycle_list(k, n):
+    k = k % n
+    return list(range(k, n)) + list(range(k))
+def encipher_shift(msg, key, symbols=None):
+    msg, _, A = _prep(msg, '', symbols)
+    shift = len(A) - key % len(A)
+    key = A[shift:] + A[:shift]
+    return translate(msg, key, A)
+def decipher_shift(msg, key, symbols=None):
+    return encipher_shift(msg, -key, symbols)
+def encipher_rot13(msg, symbols=None):
+    return encipher_shift(msg, 13, symbols)
+def decipher_rot13(msg, symbols=None):
+    return decipher_shift(msg, 13, symbols)
+def encipher_affine(msg, key, symbols=None, _inverse=False):
+    msg, _, A = _prep(msg, '', symbols)
+    N = len(A)
+    a, b = key
+    assert gcd(a, N) == 1
+    if _inverse:
+        c = invert(a, N)
+        d = -b * c
+        a, b = (c, d)
+    B = ''.join([A[(a * i + b) % N] for i in range(N)])
+    return translate(msg, A, B)
+def decipher_affine(msg, key, symbols=None):
+    return encipher_affine(msg, key, symbols, _inverse=True)
+def encipher_atbash(msg, symbols=None):
+    return encipher_affine(msg, (25, 25), symbols)
+def decipher_atbash(msg, symbols=None):
+    return decipher_affine(msg, (25, 25), symbols)
+def encipher_substitution(msg, old, new=None):
+    return translate(msg, old, new)
+def encipher_vigenere(msg, key, symbols=None):
+    msg, key, A = _prep(msg, key, symbols)
+    map = {c: i for i, c in enumerate(A)}
+    key = [map[c] for c in key]
+    N = len(map)
+    k = len(key)
+    rv = []
+    for i, m in enumerate(msg):
+        rv.append(A[(map[m] + key[i % k]) % N])
+    rv = ''.join(rv)
+    return rv
+def decipher_vigenere(msg, key, symbols=None):
+    msg, key, A = _prep(msg, key, symbols)
+    map = {c: i for i, c in enumerate(A)}
+    N = len(A)
+    K = [map[c] for c in key]
+    n = len(K)
+    C = [map[c] for c in msg]
+    rv = ''.join([A[(-K[i % n] + c) % N] for i, c in enumerate(C)])
+    return rv
+def encipher_hill(msg, key, symbols=None, pad='Q'):
+    assert key.is_square
+    assert len(pad) == 1
+    msg, pad, A = _prep(msg, pad, symbols)
+    map = {c: i for i, c in enumerate(A)}
+    P = [map[c] for c in msg]
+    N = len(A)
+    k = key.cols
+    n = len(P)
+    m, r = divmod(n, k)
+    if r:
+        P = P + [map[pad]] * (k - r)
+        m += 1
+    rv = ''.join([A[c % N] for j in range(m) for c in list(key * Matrix(k, 1, [P[i] for i in range(k * j, k * (j + 1))]))])
+    return rv
+def decipher_hill(msg, key, symbols=None):
+    assert key.is_square
+    msg, _, A = _prep(msg, '', symbols)
+    map = {c: i for i, c in enumerate(A)}
+    C = [map[c] for c in msg]
+    N = len(A)
+    k = key.cols
+    n = len(C)
+    m, r = divmod(n, k)
+    if r:
+        C = C + [0] * (k - r)
+        m += 1
+    key_inv = key.inv_mod(N)
+    rv = ''.join([A[p % N] for j in range(m) for p in list(key_inv * Matrix(k, 1, [C[i] for i in range(k * j, k * (j + 1))]))])
+    return rv
+def encipher_bifid(msg, key, symbols=None):
+    msg, key, A = _prep(msg, key, symbols, bifid10)
+    long_key = ''.join(uniq(key)) or A
+    n = len(A) ** 0.5
+    if n != int(n):
+        raise ValueError('Length of alphabet (%s) is not a square number.' % len(A))
+    N = int(n)
+    if len(long_key) < N ** 2:
+        long_key = list(long_key) + [x for x in A if x not in long_key]
+    row_col = {ch: divmod(i, N) for i, ch in enumerate(long_key)}
+    r, c = zip(*[row_col[x] for x in msg])
+    rc = r + c
+    ch = {i: ch for ch, i in row_col.items()}
+    rv = ''.join((ch[i] for i in zip(rc[::2], rc[1::2])))
+    return rv
+def decipher_bifid(msg, key, symbols=None):
+    msg, _, A = _prep(msg, '', symbols, bifid10)
+    long_key = ''.join(uniq(key)) or A
+    n = len(A) ** 0.5
+    if n != int(n):
+        raise ValueError('Length of alphabet (%s) is not a square number.' % len(A))
+    N = int(n)
+    if len(long_key) < N ** 2:
+        long_key = list(long_key) + [x for x in A if x not in long_key]
+    row_col = {ch: divmod(i, N) for i, ch in enumerate(long_key)}
+    rc = [i for c in msg for i in row_col[c]]
+    n = len(msg)
+    rc = zip(*(rc[:n], rc[n:]))
+    ch = {i: ch for ch, i in row_col.items()}
+    rv = ''.join((ch[i] for i in rc))
+    return rv
+def bifid_square(key):
+    A = ''.join(uniq(''.join(key)))
+    n = len(A) ** 0.5
+    if n != int(n):
+        raise ValueError('Length of alphabet (%s) is not a square number.' % len(A))
+    n = int(n)
+    f = lambda i, j: Symbol(A[n * i + j])
+    rv = Matrix(n, n, f)
+    return rv
+def encipher_bifid5(msg, key):
+    msg, key, _ = _prep(msg.upper(), key.upper(), None, bifid5)
+    key = padded_key(key, bifid5)
+    return encipher_bifid(msg, '', key)
+def decipher_bifid5(msg, key):
+    msg, key, _ = _prep(msg.upper(), key.upper(), None, bifid5)
+    key = padded_key(key, bifid5)
+    return decipher_bifid(msg, '', key)
+def bifid5_square(key=None):
+    if not key:
+        key = bifid5
+    else:
+        _, key, _ = _prep('', key.upper(), None, bifid5)
+        key = padded_key(key, bifid5)
+    return bifid_square(key)
+def encipher_bifid6(msg, key):
+    msg, key, _ = _prep(msg.upper(), key.upper(), None, bifid6)
+    key = padded_key(key, bifid6)
+    return encipher_bifid(msg, '', key)
+def decipher_bifid6(msg, key):
+    msg, key, _ = _prep(msg.upper(), key.upper(), None, bifid6)
+    key = padded_key(key, bifid6)
+    return decipher_bifid(msg, '', key)
+def bifid6_square(key=None):
+    if not key:
+        key = bifid6
+    else:
+        _, key, _ = _prep('', key.upper(), None, bifid6)
+        key = padded_key(key, bifid6)
+    return bifid_square(key)
+def _decipher_rsa_crt(i, d, factors):
+    moduluses = [pow(i, d, p) for p in factors]
+    result = crt(factors, moduluses)
+    if not result:
+        raise ValueError('CRT failed')
+    return result[0]
+def _rsa_key(*args, public=True, private=True, totient='Euler', index=None, multipower=None):
+    if len(args) < 2:
+        return False
+    if totient not in ('Euler', 'Carmichael'):
+        raise ValueError("The argument totient={} should either be 'Euler', 'Carmichalel'.".format(totient))
+    if totient == 'Euler':
+        _totient = _euler
+    else:
+        _totient = _carmichael
+    if index is not None:
+        index = as_int(index)
+        if totient != 'Carmichael':
+            raise ValueError("Setting the 'index' keyword argument requires totientnotation to be specified as 'Carmichael'.")
+    primes, e = (args[:-1], args[-1])
+    if not all((isprime(p) for p in primes)):
+        new_primes = []
+        for i in primes:
+            new_primes.extend(factorint(i, multiple=True))
+        primes = new_primes
+    n = reduce(lambda i, j: i * j, primes)
+    tally = multiset(primes)
+    if all((v == 1 for v in tally.values())):
+        phi = int(_totient(tally))
+    else:
+        if not multipower:
+            NonInvertibleCipherWarning('Non-distinctive primes found in the factors {}. The cipher may not be decryptable for some numbers in the complete residue system Z[{}], but the cipher can still be valid if you restrict the domain to be the reduced residue system Z*[{}]. You can pass the flag multipower=True if you want to suppress this warning.'.format(primes, n, n)).warn(stacklevel=4)
+        phi = int(_totient(tally))
+    if gcd(e, phi) == 1:
+        if public and (not private):
+            if isinstance(index, int):
+                e = e % phi
+                e += index * phi
+            return (n, e)
+        if private and (not public):
+            d = invert(e, phi)
+            if isinstance(index, int):
+                d += index * phi
+            return (n, d)
+    return False
+def rsa_public_key(*args, **kwargs):
+    return _rsa_key(*args, public=True, private=False, **kwargs)
+def rsa_private_key(*args, **kwargs):
+    return _rsa_key(*args, public=False, private=True, **kwargs)
+def _encipher_decipher_rsa(i, key, factors=None):
+    n, d = key
+    if not factors:
+        return pow(i, d, n)
+
+    def _is_coprime_set(l):
+        is_coprime_set = True
+        for i in range(len(l)):
+            for j in range(i + 1, len(l)):
+                if gcd(l[i], l[j]) != 1:
+                    is_coprime_set = False
+                    break
+        return is_coprime_set
+    prod = reduce(lambda i, j: i * j, factors)
+    if prod == n and _is_coprime_set(factors):
+        return _decipher_rsa_crt(i, d, factors)
+    return _encipher_decipher_rsa(i, key, factors=None)
+def encipher_rsa(i, key, factors=None):
+    return _encipher_decipher_rsa(i, key, factors=factors)
+def decipher_rsa(i, key, factors=None):
+    return _encipher_decipher_rsa(i, key, factors=factors)
+def kid_rsa_public_key(a, b, A, B):
+    M = a * b - 1
+    e = A * M + a
+    d = B * M + b
+    n = (e * d - 1) // M
+    return (n, e)
+def kid_rsa_private_key(a, b, A, B):
+    M = a * b - 1
+    e = A * M + a
+    d = B * M + b
+    n = (e * d - 1) // M
+    return (n, d)
+def encipher_kid_rsa(msg, key):
+    n, e = key
+    return msg * e % n
+def decipher_kid_rsa(msg, key):
+    n, d = key
+    return msg * d % n
+def encode_morse(msg, sep='|', mapping=None):
+    mapping = mapping or char_morse
+    assert sep not in mapping
+    word_sep = 2 * sep
+    mapping[' '] = word_sep
+    suffix = msg and msg[-1] in whitespace
+    msg = (' ' if word_sep else '').join(msg.split())
+    chars = set(''.join(msg.split()))
+    ok = set(mapping.keys())
+    msg = translate(msg, None, ''.join(chars - ok))
+    morsestring = []
+    words = msg.split()
+    for word in words:
+        morseword = []
+        for letter in word:
+            morseletter = mapping[letter]
+            morseword.append(morseletter)
+        word = sep.join(morseword)
+        morsestring.append(word)
+    return word_sep.join(morsestring) + (word_sep if suffix else '')
+def decode_morse(msg, sep='|', mapping=None):
+    mapping = mapping or morse_char
+    word_sep = 2 * sep
+    characterstring = []
+    words = msg.strip(word_sep).split(word_sep)
+    for word in words:
+        letters = word.split(sep)
+        chars = [mapping[c] for c in letters]
+        word = ''.join(chars)
+        characterstring.append(word)
+    rv = ' '.join(characterstring)
+    return rv
+@doctest_depends_on(ground_types=['python', 'gmpy'])
+def lfsr_sequence(key, fill, n):
+    if not isinstance(key, list):
+        raise TypeError('key must be a list')
+    if not isinstance(fill, list):
+        raise TypeError('fill must be a list')
+    p = key[0].modulus()
+    F = FF(p)
+    s = fill
+    k = len(fill)
+    L = []
+    for i in range(n):
+        s0 = s[:]
+        L.append(s[0])
+        s = s[1:k]
+        x = sum((int(key[i] * s0[i]) for i in range(k)))
+        s.append(F(x))
+    return L
+def lfsr_autocorrelation(L, P, k):
+    if not isinstance(L, list):
+        raise TypeError('L (=%s) must be a list' % L)
+    P = int(P)
+    k = int(k)
+    L0 = L[:P]
+    L1 = L0 + L0[:k]
+    L2 = [(-1) ** (int(L1[i]) + int(L1[i + k])) for i in range(P)]
+    tot = sum(L2)
+    return Rational(tot, P)
+def lfsr_connection_polynomial(s):
+    p = s[0].modulus()
+    x = Symbol('x')
+    C = 1 * x ** 0
+    B = 1 * x ** 0
+    m = 1
+    b = 1 * x ** 0
+    L = 0
+    N = 0
+    while N < len(s):
+        if L > 0:
+            dC = Poly(C).degree()
+            r = min(L + 1, dC + 1)
+            coeffsC = [C.subs(x, 0)] + [C.coeff(x ** i) for i in range(1, dC + 1)]
+            d = (int(s[N]) + sum((coeffsC[i] * int(s[N - i]) for i in range(1, r)))) % p
+        if L == 0:
+            d = int(s[N]) * x ** 0
+        if d == 0:
+            m += 1
+            N += 1
+        if d > 0:
+            if 2 * L > N:
+                C = (C - d * (b ** (p - 2) % p) * x ** m * B).expand()
+                m += 1
+                N += 1
+            else:
+                T = C
+                C = (C - d * (b ** (p - 2) % p) * x ** m * B).expand()
+                L = N + 1 - L
+                m = 1
+                b = d
+                B = T
+                N += 1
+    dC = Poly(C).degree()
+    coeffsC = [C.subs(x, 0)] + [C.coeff(x ** i) for i in range(1, dC + 1)]
+    return sum((coeffsC[i] % p * x ** i for i in range(dC + 1) if coeffsC[i] is not None))
+def elgamal_private_key(digit=10, seed=None):
+    randrange = _randrange(seed)
+    p = nextprime(2 ** digit)
+    return (p, primitive_root(p), randrange(2, p))
+def elgamal_public_key(key):
+    p, r, e = key
+    return (p, r, pow(r, e, p))
+def encipher_elgamal(i, key, seed=None):
+    p, r, e = key
+    if i < 0 or i >= p:
+        raise ValueError('Message (%s) should be in range(%s)' % (i, p))
+    randrange = _randrange(seed)
+    a = randrange(2, p)
+    return (pow(r, a, p), i * pow(e, a, p) % p)
+def decipher_elgamal(msg, key):
+    p, _, d = key
+    c1, c2 = msg
+    u = pow(c1, -d, p)
+    return u * c2 % p
+def dh_private_key(digit=10, seed=None):
+    p = nextprime(2 ** digit)
+    g = primitive_root(p)
+    randrange = _randrange(seed)
+    a = randrange(2, p)
+    return (p, g, a)
+def dh_public_key(key):
+    p, g, a = key
+    return (p, g, pow(g, a, p))
+def dh_shared_key(key, b):
+    p, _, x = key
+    if 1 >= b or b >= p:
+        raise ValueError(filldedent('\n            Value of b should be greater 1 and less\n            than prime %s.' % p))
+    return pow(x, b, p)
+def _legendre(a, p):
+    sig = pow(a, (p - 1) // 2, p)
+    if sig == 1:
+        return 1
+    elif sig == 0:
+        return 0
+    else:
+        return -1
+def _random_coprime_stream(n, seed=None):
+    randrange = _randrange(seed)
+    while True:
+        y = randrange(n)
+        if gcd(y, n) == 1:
+            yield y
+def gm_private_key(p, q, a=None):
+    if p == q:
+        raise ValueError('expected distinct primes, got two copies of %i' % p)
+    elif not isprime(p) or not isprime(q):
+        raise ValueError('first two arguments must be prime, got %i of %i' % (p, q))
+    elif p == 2 or q == 2:
+        raise ValueError('first two arguments must not be even, got %i of %i' % (p, q))
+    return (p, q)
+def gm_public_key(p, q, a=None, seed=None):
+    p, q = gm_private_key(p, q)
+    N = p * q
+    if a is None:
+        randrange = _randrange(seed)
+        while True:
+            a = randrange(N)
+            if _legendre(a, p) == _legendre(a, q) == -1:
+                break
+    elif _legendre(a, p) != -1 or _legendre(a, q) != -1:
+        return False
+    return (a, N)
+def encipher_gm(i, key, seed=None):
+    if i < 0:
+        raise ValueError('message must be a non-negative integer: got %d instead' % i)
+    a, N = key
+    bits = []
+    while i > 0:
+        bits.append(i % 2)
+        i //= 2
+    gen = _random_coprime_stream(N, seed)
+    rev = reversed(bits)
+    encode = lambda b: next(gen) ** 2 * pow(a, b) % N
+    return [encode(b) for b in rev]
+def decipher_gm(message, key):
+    p, q = key
+    res = lambda m, p: _legendre(m, p) > 0
+    bits = [res(m, p) * res(m, q) for m in message]
+    m = 0
+    for b in bits:
+        m <<= 1
+        m += not b
+    return m
+def encipher_railfence(message, rails):
+    r = list(range(rails))
+    p = cycle(r + r[-2:0:-1])
+    return ''.join(sorted(message, key=lambda i: next(p)))
+def decipher_railfence(ciphertext, rails):
+    r = list(range(rails))
+    p = cycle(r + r[-2:0:-1])
+    idx = sorted(range(len(ciphertext)), key=lambda i: next(p))
+    res = [''] * len(ciphertext)
+    for i, c in zip(idx, ciphertext):
+        res[i] = c
+    return ''.join(res)
+def bg_private_key(p, q):
+    if not isprime(p) or not isprime(q):
+        raise ValueError('the two arguments must be prime, got %i and %i' % (p, q))
+    elif p == q:
+        raise ValueError('the two arguments must be distinct, got two copies of %i. ' % p)
+    elif (p - 3) % 4 != 0 or (q - 3) % 4 != 0:
+        raise ValueError('the two arguments must be congruent to 3 mod 4, got %i and %i' % (p, q))
+    return (p, q)
+def bg_public_key(p, q):
+    p, q = bg_private_key(p, q)
+    N = p * q
+    return N
+def encipher_bg(i, key, seed=None):
+    if i < 0:
+        raise ValueError('message must be a non-negative integer: got %d instead' % i)
+    enc_msg = []
+    while i > 0:
+        enc_msg.append(i % 2)
+        i //= 2
+    enc_msg.reverse()
+    L = len(enc_msg)
+    r = _randint(seed)(2, key - 1)
+    x = r ** 2 % key
+    x_L = pow(int(x), int(2 ** L), int(key))
+    rand_bits = []
+    for _ in range(L):
+        rand_bits.append(x % 2)
+        x = x ** 2 % key
+    encrypt_msg = [m ^ b for m, b in zip(enc_msg, rand_bits)]
+    return (encrypt_msg, x_L)
+def decipher_bg(message, key):
+    p, q = key
+    encrypt_msg, y = message
+    public_key = p * q
+    L = len(encrypt_msg)
+    p_t = ((p + 1) / 4) ** L
+    q_t = ((q + 1) / 4) ** L
+    r_p = pow(int(y), int(p_t), int(p))
+    r_q = pow(int(y), int(q_t), int(q))
+    x = (q * invert(q, p) * r_p + p * invert(p, q) * r_q) % public_key
+    orig_bits = []
+    for _ in range(L):
+        orig_bits.append(x % 2)
+        x = x ** 2 % public_key
+    orig_msg = 0
+    for m, b in zip(encrypt_msg, orig_bits):
+        orig_msg = orig_msg * 2
+        orig_msg += m ^ b
+    return orig_msg
 #: sympy.diffgeom.diffgeom
 from sympy.matrices.immutable import ImmutableDenseMatrix as Matrix
 from sympy.core.sympify import _sympify as _sympify
@@ -2790,6 +3358,78 @@ def interactive_traversal(expr):
                         result = _interactive_traversal(args[choice], stage + 1)
         return result
     return _interactive_traversal(expr, 0)
+#: sympy.logic.algorithms.dpll#rest
+def dpll_int_repr(clauses, symbols, model):
+    P, value = find_unit_clause_int_repr(clauses, model)
+    while P:
+        model.update({P: value})
+        symbols.remove(P)
+        if not value:
+            P = -P
+        clauses = unit_propagate_int_repr(clauses, P)
+        P, value = find_unit_clause_int_repr(clauses, model)
+    P, value = find_pure_symbol_int_repr(symbols, clauses)
+    while P:
+        model.update({P: value})
+        symbols.remove(P)
+        if not value:
+            P = -P
+        clauses = unit_propagate_int_repr(clauses, P)
+        P, value = find_pure_symbol_int_repr(symbols, clauses)
+    unknown_clauses = []
+    for c in clauses:
+        val = pl_true_int_repr(c, model)
+        if val is False:
+            return False
+        if val is not True:
+            unknown_clauses.append(c)
+    if not unknown_clauses:
+        return model
+    P = symbols.pop()
+    model_copy = model.copy()
+    model.update({P: True})
+    model_copy.update({P: False})
+    symbols_copy = symbols.copy()
+    return dpll_int_repr(unit_propagate_int_repr(unknown_clauses, P), symbols, model) or dpll_int_repr(unit_propagate_int_repr(unknown_clauses, -P), symbols_copy, model_copy)
+def pl_true_int_repr(clause, model={}):
+    result = False
+    for lit in clause:
+        if lit < 0:
+            p = model.get(-lit)
+            if p is not None:
+                p = not p
+        else:
+            p = model.get(lit)
+        if p is True:
+            return True
+        elif p is None:
+            result = None
+    return result
+def unit_propagate_int_repr(clauses, s):
+    negated = {-s}
+    return [clause - negated for clause in clauses if s not in clause]
+def find_pure_symbol_int_repr(symbols, unknown_clauses):
+    all_symbols = set().union(*unknown_clauses)
+    found_pos = all_symbols.intersection(symbols)
+    found_neg = all_symbols.intersection([-s for s in symbols])
+    for p in found_pos:
+        if -p not in found_neg:
+            return (p, True)
+    for p in found_neg:
+        if -p not in found_pos:
+            return (-p, False)
+    return (None, None)
+def find_unit_clause_int_repr(clauses, model):
+    bound = set(model) | {-sym for sym in model}
+    for clause in clauses:
+        unbound = clause - bound
+        if len(unbound) == 1:
+            p = unbound.pop()
+            if p < 0:
+                return (-p, False)
+            else:
+                return (p, True)
+    return (None, None)
 #: sympy.logic.algorithms.lra_theory
 from sympy.core.add import Add as Add
 from sympy.core.relational import Equality as Eq
@@ -2933,6 +3573,162 @@ class LRAVariable:
 
     def __hash__(self):
         return hash(self.var)
+#: sympy.logic.boolalg#rest
+from sympy.logic.boolalg import And
+from sympy.logic.boolalg import Boolean
+from sympy.logic.boolalg import BooleanFunction
+from sympy.logic.boolalg import BooleanGates
+from sympy.logic.boolalg import Xor
+from sympy.logic.boolalg import _convert_to_varsANF
+from sympy.logic.boolalg import _convert_to_varsPOS
+from sympy.logic.boolalg import _convert_to_varsSOP
+from sympy.logic.boolalg import _rem_redundancy
+from sympy.logic.boolalg import _simplified_pairs
+from sympy.logic.boolalg import _sop_form
+from sympy.logic.boolalg import false
+from sympy.utilities.iterables import ibin as ibin
+from sympy.logic.boolalg import is_literal
+from itertools import product as product
+from sympy.core.sympify import sympify as sympify
+def truth_table(expr, variables, input=True):
+    variables = [sympify(v) for v in variables]
+    expr = sympify(expr)
+    if not isinstance(expr, BooleanFunction) and (not is_literal(expr)):
+        return
+    table = product((0, 1), repeat=len(variables))
+    for term in table:
+        value = expr.xreplace(dict(zip(variables, term)))
+        if input:
+            yield (list(term), value)
+        else:
+            yield value
+def _input_to_binlist(inputlist, variables):
+    binlist = []
+    bits = len(variables)
+    for val in inputlist:
+        if isinstance(val, int):
+            binlist.append(ibin(val, bits))
+        elif isinstance(val, dict):
+            nonspecvars = list(variables)
+            for key in val.keys():
+                nonspecvars.remove(key)
+            for t in product((0, 1), repeat=len(nonspecvars)):
+                d = dict(zip(nonspecvars, t))
+                d.update(val)
+                binlist.append([d[v] for v in variables])
+        elif isinstance(val, (list, tuple)):
+            if len(val) != bits:
+                raise ValueError('Each term must contain {bits} bits as there are\n{bits} variables (or be an integer).'.format(bits=bits))
+            binlist.append(list(val))
+        else:
+            raise TypeError('A term list can only contain lists, ints or dicts.')
+    return binlist
+def SOPform(variables, minterms, dontcares=None):
+    if not minterms:
+        return false
+    variables = tuple(map(sympify, variables))
+    minterms = _input_to_binlist(minterms, variables)
+    dontcares = _input_to_binlist(dontcares or [], variables)
+    for d in dontcares:
+        if d in minterms:
+            raise ValueError('%s in minterms is also in dontcares' % d)
+    return _sop_form(variables, minterms, dontcares)
+def POSform(variables, minterms, dontcares=None):
+    if not minterms:
+        return false
+    variables = tuple(map(sympify, variables))
+    minterms = _input_to_binlist(minterms, variables)
+    dontcares = _input_to_binlist(dontcares or [], variables)
+    for d in dontcares:
+        if d in minterms:
+            raise ValueError('%s in minterms is also in dontcares' % d)
+    maxterms = []
+    for t in product((0, 1), repeat=len(variables)):
+        t = list(t)
+        if t not in minterms and t not in dontcares:
+            maxterms.append(t)
+    new = _simplified_pairs(maxterms + dontcares)
+    essential = _rem_redundancy(new, maxterms)
+    return And(*[_convert_to_varsPOS(x, variables) for x in essential])
+def ANFform(variables, truthvalues):
+    n_vars = len(variables)
+    n_values = len(truthvalues)
+    if n_values != 2 ** n_vars:
+        raise ValueError('The number of truth values must be equal to 2^%d, got %d' % (n_vars, n_values))
+    variables = tuple(map(sympify, variables))
+    coeffs = anf_coeffs(truthvalues)
+    terms = []
+    for i, t in enumerate(product((0, 1), repeat=n_vars)):
+        if coeffs[i] == 1:
+            terms.append(t)
+    return Xor(*[_convert_to_varsANF(x, variables) for x in terms], remove_true=False)
+def anf_coeffs(truthvalues):
+    s = '{:b}'.format(len(truthvalues))
+    n = len(s) - 1
+    if len(truthvalues) != 2 ** n:
+        raise ValueError('The number of truth values must be a power of two, got %d' % len(truthvalues))
+    coeffs = [[v] for v in truthvalues]
+    for i in range(n):
+        tmp = []
+        for j in range(2 ** (n - i - 1)):
+            tmp.append(coeffs[2 * j] + list(map(lambda x, y: x ^ y, coeffs[2 * j], coeffs[2 * j + 1])))
+        coeffs = tmp
+    return coeffs[0]
+def bool_minterm(k, variables):
+    if isinstance(k, int):
+        k = ibin(k, len(variables))
+    variables = tuple(map(sympify, variables))
+    return _convert_to_varsSOP(k, variables)
+def bool_maxterm(k, variables):
+    if isinstance(k, int):
+        k = ibin(k, len(variables))
+    variables = tuple(map(sympify, variables))
+    return _convert_to_varsPOS(k, variables)
+def bool_monomial(k, variables):
+    if isinstance(k, int):
+        k = ibin(k, len(variables))
+    variables = tuple(map(sympify, variables))
+    return _convert_to_varsANF(k, variables)
+def gateinputcount(expr):
+    if not isinstance(expr, Boolean):
+        raise TypeError('Expression must be Boolean')
+    if isinstance(expr, BooleanGates):
+        return len(expr.args) + sum((gateinputcount(x) for x in expr.args))
+    return 0
+#: sympy.logic.inference#rest
+from sympy.logic.boolalg import BooleanFunction as BooleanFunction
+from sympy.logic.inference import satisfiable
+from sympy.core.sympify import sympify as sympify
+from sympy.logic.inference import valid
+def pl_true(expr, model=None, deep=False):
+    from sympy.core.symbol import Symbol
+    boolean = (True, False)
+
+    def _validate(expr):
+        if isinstance(expr, Symbol) or expr in boolean:
+            return True
+        if not isinstance(expr, BooleanFunction):
+            return False
+        return all((_validate(arg) for arg in expr.args))
+    if expr in boolean:
+        return expr
+    expr = sympify(expr)
+    if not _validate(expr):
+        raise ValueError('%s is not a valid boolean expression' % expr)
+    if not model:
+        model = {}
+    model = {k: v for k, v in model.items() if v in boolean}
+    result = expr.subs(model)
+    if result in boolean:
+        return bool(result)
+    if deep:
+        model = dict.fromkeys(result.atoms(), True)
+        if pl_true(result, model):
+            if valid(result):
+                return True
+        elif not satisfiable(result):
+            return False
+    return None
 #: sympy.logic.utilities.dimacs
 from pathlib import Path as Path
 from sympy.logic.utilities.dimacs import load
@@ -3742,6 +4538,70 @@ class KeyPrinter(StrPrinter):
 
     def _print_Dummy(self, expr):
         return '(%s_%i)' % (expr.name, expr.dummy_index)
+#: sympy.plotting.plot#rest
+from sympy.core.symbol import Dummy as Dummy
+from sympy.core.expr import Expr as Expr
+from sympy.core.containers import Tuple as Tuple
+def check_arguments(args, expr_len, nb_of_free_symbols):
+    if not args:
+        return []
+    if expr_len > 1 and isinstance(args[0], Expr):
+        if len(args) < expr_len:
+            raise ValueError('len(args) should not be less than expr_len')
+        for i in range(len(args)):
+            if isinstance(args[i], Tuple):
+                break
+        else:
+            i = len(args) + 1
+        exprs = Tuple(*args[:i])
+        free_symbols = list(set().union(*[e.free_symbols for e in exprs]))
+        if len(args) == expr_len + nb_of_free_symbols:
+            plots = [exprs + Tuple(*args[expr_len:])]
+        else:
+            default_range = Tuple(-10, 10)
+            ranges = []
+            for symbol in free_symbols:
+                ranges.append(Tuple(symbol) + default_range)
+            for i in range(len(free_symbols) - nb_of_free_symbols):
+                ranges.append(Tuple(Dummy()) + default_range)
+            plots = [exprs + Tuple(*ranges)]
+        return plots
+    if isinstance(args[0], Expr) or (isinstance(args[0], Tuple) and len(args[0]) == expr_len and (expr_len != 3)):
+        for i in range(len(args)):
+            if isinstance(args[i], Tuple) and len(args[i]) != expr_len:
+                break
+            if not isinstance(args[i], Tuple):
+                args[i] = Tuple(args[i])
+        else:
+            i = len(args) + 1
+        exprs = args[:i]
+        assert all((isinstance(e, Expr) for expr in exprs for e in expr))
+        free_symbols = list(set().union(*[e.free_symbols for expr in exprs for e in expr]))
+        if len(free_symbols) > nb_of_free_symbols:
+            raise ValueError('The number of free_symbols in the expression is greater than %d' % nb_of_free_symbols)
+        if len(args) == i + nb_of_free_symbols and isinstance(args[i], Tuple):
+            ranges = Tuple(*list(args[i:i + nb_of_free_symbols]))
+            plots = [expr + ranges for expr in exprs]
+            return plots
+        else:
+            default_range = Tuple(-10, 10)
+            ranges = []
+            for symbol in free_symbols:
+                ranges.append(Tuple(symbol) + default_range)
+            for i in range(nb_of_free_symbols - len(free_symbols)):
+                ranges.append(Tuple(Dummy()) + default_range)
+            ranges = Tuple(*ranges)
+            plots = [expr + ranges for expr in exprs]
+            return plots
+    elif isinstance(args[0], Tuple) and len(args[0]) == expr_len + nb_of_free_symbols:
+        for arg in args:
+            for i in range(expr_len):
+                if not isinstance(arg[i], Expr):
+                    raise ValueError('Expected an expression, given %s' % str(arg[i]))
+            for i in range(nb_of_free_symbols):
+                if not len(arg[i + expr_len]) == 3:
+                    raise ValueError('The ranges should be a tuple of length 3, got %s' % str(arg[i + expr_len]))
+        return args
 #: sympy.plotting.series
 from collections.abc import Callable as Callable
 from sympy.core.expr import Expr as Expr
@@ -3990,6 +4850,55 @@ def SurfaceBaseSeries__get_color_array(self):
         return c * np.ones(min(self.nb_of_points_x, self.nb_of_points_y))
     else:
         return c * np.ones(min(self.nb_of_points_u, self.nb_of_points_v))
+#: sympy.plotting.utils#rest
+from sympy.logic.boolalg import BooleanFunction as BooleanFunction
+from sympy.core.expr import Expr as Expr
+from sympy.core.relational import Relational as Relational
+from sympy.core.containers import Tuple as Tuple
+from sympy.plotting.utils import _create_ranges
+from sympy.plotting.utils import _is_range
+from sympy.plotting.utils import _unpack_args
+def _check_arguments(args, nexpr, npar, **kwargs):
+    if not args:
+        return []
+    output = []
+    params = kwargs.get('params', None)
+    if all((isinstance(a, (Expr, Relational, BooleanFunction)) for a in args[:nexpr])):
+        exprs, ranges, label, rendering_kw = _unpack_args(*args)
+        free_symbols = set().union(*[e.free_symbols for e in exprs])
+        ranges = _create_ranges(exprs, ranges, npar, label, params)
+        if nexpr > 1:
+            if len(exprs) == nexpr:
+                exprs = (tuple(exprs),)
+        for expr in exprs:
+            is_expr = isinstance(expr, (Expr, Relational, BooleanFunction))
+            e = (expr,) if is_expr else expr
+            output.append((*e, *ranges, label, rendering_kw))
+    else:
+        _, ranges, labels, rendering_kw = _unpack_args(*args)
+        labels = [labels] if labels else []
+        n = len(ranges) + len(labels) + (len(rendering_kw) if rendering_kw is not None else 0)
+        new_args = args[:-n] if n > 0 else args
+        if not isinstance(new_args[0], (list, tuple, Tuple)):
+            new_args = [new_args]
+        for arg in new_args:
+            l = [a for a in arg if isinstance(a, str)]
+            if not l:
+                l = labels
+            r = [a for a in arg if _is_range(a)]
+            if not r:
+                r = ranges.copy()
+            rend_kw = [a for a in arg if isinstance(a, dict)]
+            rend_kw = rendering_kw if len(rend_kw) == 0 else rend_kw[0]
+            arg = [arg[i] for i in range(nexpr)]
+            free_symbols = set()
+            if all((not callable(a) for a in arg)):
+                free_symbols = free_symbols.union(*[a.free_symbols for a in arg])
+            if len(r) != npar:
+                r = _create_ranges(arg, r, npar, '', params)
+            label = None if not l else l[0]
+            output.append((*arg, *r, label, rend_kw))
+    return output
 #: sympy.polys.agca.ideals
 def Ideal__reduce_element(self, x):
     return x
@@ -7539,6 +8448,267 @@ from sympy.utilities.decorator import deprecated as deprecated
 def interactive_traversal(expr):
     from sympy.interactive.traversal import interactive_traversal as _interactive_traversal
     return _interactive_traversal(expr)
+#: sympy.utilities.iterables#rest
+from sympy.utilities.enumerative import MultisetPartitionTraverser as MultisetPartitionTraverser
+from sympy.utilities.iterables import _set_partitions
+from sympy.utilities.misc import as_int as as_int
+from itertools import chain as chain
+from itertools import combinations as combinations
+from itertools import combinations_with_replacement as combinations_with_replacement
+from sympy.utilities.iterables import flatten
+from sympy.utilities.iterables import group
+from sympy.utilities.iterables import has_variety
+from sympy.utilities.enumerative import list_visitor as list_visitor
+from sympy.utilities.iterables import multiset
+from sympy.utilities.enumerative import multiset_partitions_taocp as multiset_partitions_taocp
+from sympy.utilities.iterables import multiset_permutations
+from sympy.utilities.iterables import ordered
+from itertools import permutations as permutations
+from itertools import product as product
+from sympy.utilities.iterables import sequence_partitions
+def reshape(seq, how):
+    m = sum(flatten(how))
+    n, rem = divmod(len(seq), m)
+    if m < 0 or rem:
+        raise ValueError('template must sum to positive number that divides the length of the sequence')
+    i = 0
+    container = type(how)
+    rv = [None] * n
+    for k in range(len(rv)):
+        _rv = []
+        for hi in how:
+            if isinstance(hi, int):
+                _rv.extend(seq[i:i + hi])
+                i += hi
+            else:
+                n = sum(flatten(hi))
+                hi_type = type(hi)
+                _rv.append(hi_type(reshape(seq[i:i + n], hi)[0]))
+                i += n
+        rv[k] = container(_rv)
+    return type(seq)(rv)
+def variations(seq, n, repetition=False):
+    if not repetition:
+        seq = tuple(seq)
+        if len(seq) < n:
+            return iter(())
+        return permutations(seq, n)
+    elif n == 0:
+        return iter(((),))
+    else:
+        return product(seq, repeat=n)
+def subsets(seq, k=None, repetition=False):
+    if k is None:
+        if not repetition:
+            return chain.from_iterable((combinations(seq, k) for k in range(len(seq) + 1)))
+        else:
+            return chain.from_iterable((combinations_with_replacement(seq, k) for k in range(len(seq) + 1)))
+    elif not repetition:
+        return combinations(seq, k)
+    else:
+        return combinations_with_replacement(seq, k)
+def take(iter, n):
+    return [value for _, value in zip(range(n), iter)]
+def _partition(seq, vector, m=None):
+    if m is None:
+        m = max(vector) + 1
+    elif isinstance(vector, int):
+        vector, m = (m, vector)
+    p = [[] for i in range(m)]
+    for i, v in enumerate(vector):
+        p[v].append(seq[i])
+    return p
+def multiset_partitions(multiset, m=None):
+    if isinstance(multiset, int):
+        n = multiset
+        if m and m > n:
+            return
+        multiset = list(range(n))
+        if m == 1:
+            yield [multiset[:]]
+            return
+        for nc, q in _set_partitions(n):
+            if m is None or nc == m:
+                rv = [[] for i in range(nc)]
+                for i in range(n):
+                    rv[q[i]].append(multiset[i])
+                yield rv
+        return
+    if len(multiset) == 1 and isinstance(multiset, str):
+        multiset = [multiset]
+    if not has_variety(multiset):
+        n = len(multiset)
+        if m and m > n:
+            return
+        if m == 1:
+            yield [multiset[:]]
+            return
+        x = multiset[:1]
+        for size, p in partitions(n, m, size=True):
+            if m is None or size == m:
+                rv = []
+                for k in sorted(p):
+                    rv.extend([x * k] * p[k])
+                yield rv
+    else:
+        from sympy.core.sorting import ordered
+        multiset = list(ordered(multiset))
+        n = len(multiset)
+        if m and m > n:
+            return
+        if m == 1:
+            yield [multiset[:]]
+            return
+        elements, multiplicities = zip(*group(multiset, False))
+        if len(elements) < len(multiset):
+            if m:
+                mpt = MultisetPartitionTraverser()
+                for state in mpt.enum_range(multiplicities, m - 1, m):
+                    yield list_visitor(state, elements)
+            else:
+                for state in multiset_partitions_taocp(multiplicities):
+                    yield list_visitor(state, elements)
+        else:
+            for nc, q in _set_partitions(n):
+                if m is None or nc == m:
+                    rv = [[] for i in range(nc)]
+                    for i in range(n):
+                        rv[q[i]].append(i)
+                    yield [[multiset[j] for j in i] for i in rv]
+def partitions(n, m=None, k=None, size=False):
+    if n <= 0 or (m is not None and m < 1) or (k is not None and k < 1) or (m and k and (m * k < n)):
+        if size:
+            yield (0, {})
+        else:
+            yield {}
+        return
+    if m is None:
+        m = n
+    else:
+        m = min(m, n)
+    k = min(k or n, n)
+    n, m, k = (as_int(n), as_int(m), as_int(k))
+    q, r = divmod(n, k)
+    ms = {k: q}
+    keys = [k]
+    if r:
+        ms[r] = 1
+        keys.append(r)
+    room = m - q - bool(r)
+    if size:
+        yield (sum(ms.values()), ms.copy())
+    else:
+        yield ms.copy()
+    while keys != [1]:
+        if keys[-1] == 1:
+            del keys[-1]
+            reuse = ms.pop(1)
+            room += reuse
+        else:
+            reuse = 0
+        while 1:
+            i = keys[-1]
+            newcount = ms[i] = ms[i] - 1
+            reuse += i
+            if newcount == 0:
+                del keys[-1], ms[i]
+            room += 1
+            i -= 1
+            q, r = divmod(reuse, i)
+            need = q + bool(r)
+            if need > room:
+                if not keys:
+                    return
+                continue
+            ms[i] = q
+            keys.append(i)
+            if r:
+                ms[r] = 1
+                keys.append(r)
+            break
+        room -= need
+        if size:
+            yield (sum(ms.values()), ms.copy())
+        else:
+            yield ms.copy()
+def binary_partitions(n):
+    from math import ceil, log2
+    power = int(2 ** ceil(log2(n)))
+    acc = 0
+    partition = []
+    while power:
+        if acc + power <= n:
+            partition.append(power)
+            acc += power
+        power >>= 1
+    last_num = len(partition) - 1 - (n & 1)
+    while last_num >= 0:
+        yield partition
+        if partition[last_num] == 2:
+            partition[last_num] = 1
+            partition.append(1)
+            last_num -= 1
+            continue
+        partition.append(1)
+        partition[last_num] >>= 1
+        x = partition[last_num + 1] = partition[last_num]
+        last_num += 1
+        while x > 1:
+            if x <= len(partition) - last_num - 1:
+                del partition[-x + 1:]
+                last_num += 1
+                partition[last_num] = x
+            else:
+                x >>= 1
+    yield ([1] * n)
+def generate_oriented_forest(n):
+    P = list(range(-1, n))
+    while True:
+        yield P[1:]
+        if P[n] > 0:
+            P[n] = P[P[n]]
+        else:
+            for p in range(n - 1, 0, -1):
+                if P[p] != 0:
+                    target = P[p] - 1
+                    for q in range(p - 1, 0, -1):
+                        if P[q] == target:
+                            break
+                    offset = p - q
+                    for i in range(p, n + 1):
+                        P[i] = P[i - offset]
+                    break
+            else:
+                break
+def kbins(l, k, ordered=None):
+    if ordered is None:
+        yield from sequence_partitions(l, k)
+    elif ordered == 11:
+        for pl in multiset_permutations(l):
+            pl = list(pl)
+            yield from sequence_partitions(pl, k)
+    elif ordered == 0:
+        yield from multiset_partitions(l, k)
+    elif ordered == 10:
+        for p in multiset_partitions(l, k):
+            for perm in permutations(p):
+                yield list(perm)
+    elif ordered == 1:
+        for kgot, p in partitions(len(l), k, size=True):
+            if kgot != k:
+                continue
+            for li in multiset_permutations(l):
+                rv = []
+                i = j = 0
+                li = list(li)
+                for size, multiplicity in sorted(p.items()):
+                    for m in range(multiplicity):
+                        j = i + size
+                        rv.append(li[i:j])
+                        i = j
+                yield rv
+    else:
+        raise ValueError('ordered must be one of 00, 01, 10 or 11, not %s' % ordered)
 #: sympy.utilities.magic
 def pollute(names, objects):
     from inspect import currentframe
@@ -7558,6 +8728,46 @@ class Wildcard:
         self.variable_name = variable_name
         self.optional = optional
 ReplacementInfo = namedtuple('ReplacementInfo', 'replacement info')
+#: sympy.utilities.misc#rest
+from sympy.utilities.misc import _replace
+def replace(string, *reps):
+    if len(reps) == 1:
+        kv = reps[0]
+        if isinstance(kv, dict):
+            reps = kv
+        else:
+            return string.replace(*kv)
+    else:
+        reps = dict(reps)
+    return _replace(reps)(string)
+def translate(s, a, b=None, c=None):
+    mr = {}
+    if a is None:
+        if c is not None:
+            raise ValueError('c should be None when a=None is passed, instead got %s' % c)
+        if b is None:
+            return s
+        c = b
+        a = b = ''
+    elif isinstance(a, dict):
+        short = {}
+        for k in list(a.keys()):
+            if len(k) == 1 and len(a[k]) == 1:
+                short[k] = a.pop(k)
+        mr = a
+        c = b
+        if short:
+            a, b = [''.join(i) for i in list(zip(*short.items()))]
+        else:
+            a = b = ''
+    elif len(a) != len(b):
+        raise ValueError('oldchars and newchars have different lengths')
+    if c:
+        val = str.maketrans('', '', c)
+        s = s.translate(val)
+    s = replace(s, mr)
+    n = str.maketrans(a, b)
+    return s.translate(n)
 #: sympy.vector.orienters
 def ThreeAngleOrienter__rot_order(self):
     return self._rot_order

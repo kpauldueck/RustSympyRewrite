@@ -24,7 +24,9 @@ import types
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/pyrun/generated_sources.py"
 
 # (`module#packages`: functions that are written in Rust for SymPy's objects,
-# as they are for those of numpy and scipy)
+# as they are for those of numpy and scipy; `module#rest`: functions that are
+# written in Rust for what they are meant for, and run from here for what the
+# Rust version says it cannot do, above all wrong arguments and their errors)
 HELPERS = {
     "sympy.assumptions.ask": "AssumptionKeys",
     "sympy.assumptions.assume": "assuming",
@@ -38,6 +40,7 @@ HELPERS = {
     "sympy.combinatorics.fp_groups": "descendant_subgroups first_in_class try_descendant vfp_group xfp_group",
     "sympy.combinatorics.rewritingsystem": "RewritingSystem",
     "sympy.combinatorics.rewritingsystem_fsm": "State StateMachine",
+    "sympy.codegen.ast#rest": "aug_assign",
     "sympy.core.assumptions": "StdFactKB _assume_rules as_property make_property",
     "sympy.core.containers": "OrderedSet",
     "sympy.core.coreerrors": "LazyExceptionMessage",
@@ -48,6 +51,17 @@ HELPERS = {
     "sympy.core.mul": "NC_Marker",
     "sympy.core.multidimensional": "apply_on_element",
     "sympy.core.parameters": "distribute",
+    "sympy.crypto.crypto#rest":
+        "AZ padded_key check_and_join _prep cycle_list encipher_shift decipher_shift encipher_rot13 "
+        "decipher_rot13 encipher_affine decipher_affine encipher_atbash decipher_atbash encipher_substitution "
+        "encipher_vigenere decipher_vigenere encipher_hill decipher_hill encipher_bifid decipher_bifid "
+        "bifid_square encipher_bifid5 decipher_bifid5 bifid5_square encipher_bifid6 decipher_bifid6 bifid6_square "
+        "_decipher_rsa_crt _rsa_key rsa_public_key rsa_private_key _encipher_decipher_rsa encipher_rsa "
+        "decipher_rsa kid_rsa_public_key kid_rsa_private_key encipher_kid_rsa decipher_kid_rsa encode_morse "
+        "decode_morse lfsr_sequence lfsr_autocorrelation lfsr_connection_polynomial elgamal_private_key "
+        "elgamal_public_key encipher_elgamal decipher_elgamal dh_private_key dh_public_key dh_shared_key "
+        "_legendre _random_coprime_stream gm_private_key gm_public_key encipher_gm decipher_gm encipher_railfence "
+        "decipher_railfence bg_private_key bg_public_key encipher_bg decipher_bg",
     "sympy.diffgeom.diffgeom": "dummyfy",
     "sympy.external.importtools": "_component_re version_tuple",
     "sympy.holonomic.holonomic": "DMFdiff DMFsubs",
@@ -59,6 +73,11 @@ HELPERS = {
     "sympy.logic.algorithms.lra_theory":
         "ALLOWED_PRED Boundary HANDLE_NEGATION LRAVariable _eval_binrel _list_terms "
         "_sep_const_coeff _sep_const_terms",
+    "sympy.logic.algorithms.dpll#rest":
+        "dpll_int_repr find_pure_symbol_int_repr find_unit_clause_int_repr pl_true_int_repr unit_propagate_int_repr",
+    "sympy.logic.boolalg#rest":
+        "ANFform POSform SOPform _input_to_binlist anf_coeffs bool_maxterm bool_minterm bool_monomial gateinputcount truth_table",
+    "sympy.logic.inference#rest": "pl_true",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.dense": "list2numpy matrix2numpy symarray",
     "sympy.matrices.expressions.matexpr": "get_postprocessor",
@@ -85,6 +104,8 @@ HELPERS = {
     "sympy.physics.quantum.qasm": "read_qasm_file",
     "sympy.physics.quantum.shor": "period_find shor",
     "sympy.physics.secondquant": "KeyPrinter",
+    "sympy.plotting.plot#rest": "check_arguments",
+    "sympy.plotting.utils#rest": "_check_arguments",
     "sympy.plotting.series": "IntervalMathPrinter _adaptive_eval flat",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
@@ -138,7 +159,11 @@ HELPERS = {
     "sympy.tensor.tensor": "get_postprocessor",
     "sympy.utilities.decorator": "doctest_depends_on",
     "sympy.utilities.iterables": "interactive_traversal",
+    "sympy.utilities.iterables#rest":
+        "_partition binary_partitions generate_oriented_forest kbins multiset_partitions partitions reshape "
+        "subsets take variations",
     "sympy.utilities.magic": "pollute",
+    "sympy.utilities.misc#rest": "replace translate",
     "sympy.utilities.matchpy_connector": "ReplacementInfo Wildcard",
     "sympy.vector.vector": "get_postprocessor",
 }

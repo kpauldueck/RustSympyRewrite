@@ -1293,7 +1293,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.ntheory.generate.nextprime" => {
             let [n, ith] = args.bind(["n", "ith"], 1);
             // n = int(n); i = as_int(ith)
-            let n = as_int_plain(&n);
+            let n = match n {
+                Some(n @ (Obj::Float(_) | Obj::Expr(_))) => {
+                    as_int_plain(&Some(eval::call_global("int", vec![n], vec![])))
+                }
+                n => as_int_plain(&n),
+            };
             match given(ith) {
                 None => Obj::Int(rsympy_ntheory::nextprime(&n)),
                 Some(i) => match as_int(&i).as_u64() {

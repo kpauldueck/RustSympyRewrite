@@ -535,6 +535,30 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     Some(made)
 }
 
+/// Whether [`rest`] may have something for this function.
+pub(in crate::parsing) fn may_have_rest(target: &str) -> bool {
+    const OF: [&str; 9] = [
+        "codegen.ast.aug_assign",
+        "crypto.crypto.",
+        "logic.algorithms.dpll.",
+        "logic.boolalg.",
+        "logic.inference.pl_true",
+        "plotting.plot.check_arguments",
+        "plotting.utils._check_arguments",
+        "utilities.iterables.",
+        "utilities.misc.",
+    ];
+    let path = target.strip_prefix("sympy.");
+    path.is_some_and(|path| OF.iter().any(|of| path.starts_with(of)))
+}
+
+/// SymPy's source of a function that is written in Rust, for arguments that
+/// the Rust version cannot take.
+pub(in crate::parsing) fn rest(target: &str) -> Option<Obj> {
+    let (module, name) = target.rsplit_once('.')?;
+    python_object(&format!("{module}#rest.{name}"))
+}
+
 /// The class or function `name` alone, from a source of nothing but classes
 /// and functions.
 fn definition(source: &'static str, name: &str) -> Option<&'static str> {

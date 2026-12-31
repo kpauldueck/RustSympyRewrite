@@ -177,6 +177,35 @@ fn every_crate_is_documented() {
     );
 }
 
+/// The names that begin a line of `licenses/CRATES`, before a wide gap.
+fn noticed(root: &Path) -> BTreeSet<String> {
+    let page = std::fs::read_to_string(root.join("licenses/CRATES")).expect("the notices");
+    let (list, _) = page
+        .split_once("\nAll of them")
+        .expect("the licence's text");
+    list.lines()
+        .filter_map(|l| l.split_once("  "))
+        .flat_map(|(names, _)| names.split(", "))
+        .filter(|n| !n.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn every_crate_of_the_library_has_its_notice() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let library: BTreeSet<String> = documented(&root)
+        .into_iter()
+        .filter(|(_, (_, used))| used == "library")
+        .map(|((name, _), _)| name)
+        .collect();
+    assert_eq!(
+        library,
+        noticed(&root),
+        "left: the library's crates in docs/DEPENDENCIES.md, right: licenses/CRATES"
+    );
+}
+
 #[test]
 fn licences_that_are_not_permissive() {
     for good in [
