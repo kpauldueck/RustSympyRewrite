@@ -683,6 +683,15 @@ fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
         {
             return r;
         }
+        if std::env::var("GCDDBG").is_ok() {
+            let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
+            let ta = crate::kernels::extent(f, u, &mut a);
+            let tb = crate::kernels::extent(g, u, &mut b);
+            eprintln!(
+                "ff {k:?} {a:?} {ta} {b:?} {tb} -> {:?}",
+                crate::modgcd::bounds(f, g, u, k)
+            );
+        }
         dmp_ff_prs_gcd(f, g, u, k)
     } else {
         if k.is_zz()
@@ -690,6 +699,15 @@ fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
             && let Ok(r) = catch(&failed, || dmp_zz_heu_gcd(f, g, u))
         {
             return r;
+        }
+        if std::env::var("GCDDBG").is_ok() {
+            let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
+            let ta = crate::kernels::extent(f, u, &mut a);
+            let tb = crate::kernels::extent(g, u, &mut b);
+            eprintln!(
+                "rr {k:?} {a:?} {ta} {b:?} {tb} -> {:?}",
+                crate::modgcd::bounds(f, g, u, k)
+            );
         }
         dmp_rr_prs_gcd(f, g, u, k)
     }
