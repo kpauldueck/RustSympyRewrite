@@ -857,6 +857,32 @@ impl Dom {
         }
     }
 
+    /// `s + sum(x*y)`: the same as [`Dom::add`] and [`Dom::mul`] in this order.
+    pub fn add_products<'a>(&self, s: El, pairs: impl Iterator<Item = (&'a El, &'a El)>) -> El {
+        let is_zero = |x: &El| match x {
+            El::Int(n) => n.is_zero(),
+            El::Poly(p) => p.is_zero(),
+            _ => false,
+        };
+        let mut s = s;
+        for (x, y) in pairs {
+            s = match (s, x, y) {
+                (s @ El::Int(_), El::Int(_), El::Int(_))
+                | (s @ El::Poly(_), El::Poly(_), El::Poly(_))
+                    if is_zero(x) || is_zero(y) =>
+                {
+                    s
+                }
+                (El::Poly(mut s), El::Poly(x), El::Poly(y)) => {
+                    s.add_in_place(&x.mul(y));
+                    El::Poly(s)
+                }
+                (s, x, y) => self.add(&s, &self.mul(x, y)),
+            };
+        }
+        s
+    }
+
     pub fn neg(&self, a: &El) -> El {
         match (self, a) {
             (_, El::Int(a)) => El::Int(-a),

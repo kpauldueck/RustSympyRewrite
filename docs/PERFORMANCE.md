@@ -27,7 +27,8 @@ subtree that need not run.
   memory of `a`. `Rational` divides by gcds of the parts before it multiplies.
 - **Floats** (`rsympy_num::limbs`, used by `rsympy-mpf`). One product, sum or
   quotient of mantissas of up to 1,024 bits, rounded, on the stack.
-  `mul_shr` does the same for fixed-point series.
+  `mul_shr` does the same for fixed-point series, and `dot_round` for
+  `a*b + c*d`, which complex products, quotients and lengths are made of.
   Usual precisions (`LITTLE`) get a smaller stack frame: clearing and copying
   it was most of the time.
 - **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
@@ -57,8 +58,8 @@ subtree that need not run.
   text. SymPy rewrites the text into Python code and runs that; this does at
   once what the code would do. It looks through the whole text first and
   leaves everything else to the long way: `parsing/transform.rs` rewrites, and
-  **`parsing/quick.rs`** makes the tree of plain code (the rest goes to
-  CPython's grammar).
+  **`parsing/quick.rs`** makes the tree of plain code, dictionaries
+  and sets included (the rest goes to CPython's grammar).
 - **Tables** (`names.rs`, made by `oracle/pack.py`): a pointer in a constant
   table costs memory that no two processes share, and time at every start,
   because the system has to fill it in. So tables of names hold each text once
@@ -82,7 +83,9 @@ subtree that need not run.
   `ctx::allow_any_set_order()` and saves the second time.
 
 - **Places** (`places.rs`): where a name stands in a generated table, hashed by
-  the compiler. No map is built at the first use.
+  the compiler. No map is built at the first use: a `LazyLock` with a map of the
+  8,800 signatures of `generated_signatures.rs` made the first call of every
+  process 4 times slower.
 
 ## Start and memory of a program
 

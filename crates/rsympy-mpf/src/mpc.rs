@@ -172,12 +172,8 @@ pub fn mpc_frac(z: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
 pub fn mpc_mul(z: &Mpc, w: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
     let (a, b) = z;
     let (c, d) = w;
-    let p = mpf_mul(a, c, 0, ROUND_FAST);
-    let q = mpf_mul(b, d, 0, ROUND_FAST);
-    let r = mpf_mul(a, d, 0, ROUND_FAST);
-    let s = mpf_mul(b, c, 0, ROUND_FAST);
-    let re = mpf_sub(&p, &q, prec, rnd);
-    let im = mpf_add(&r, &s, prec, rnd);
+    let re = mpf_dot((a, c), (b, d), true, prec, rnd);
+    let im = mpf_dot((a, d), (b, c), false, prec, rnd);
     (re, im)
 }
 
@@ -185,10 +181,8 @@ pub fn mpc_mul(z: &Mpc, w: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
 pub fn mpc_square(z: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
     // (a+b*I)**2 == a**2 - b**2 + 2*I*a*b
     let (a, b) = z;
-    let p = mpf_mul(a, a, 0, ROUND_FAST);
-    let q = mpf_mul(b, b, 0, ROUND_FAST);
     let r = mpf_mul(a, b, prec, rnd);
-    let re = mpf_sub(&p, &q, prec, rnd);
+    let re = mpf_dot((a, a), (b, b), true, prec, rnd);
     let im = mpf_shift(&r, 1);
     (re, im)
 }
@@ -219,25 +213,10 @@ pub fn mpc_div(z: &Mpc, w: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let (c, d) = w;
     let wp = prec + 10;
     // mag = c*c + d*d
-    let mag = mpf_add(
-        &mpf_mul(c, c, 0, ROUND_FAST),
-        &mpf_mul(d, d, 0, ROUND_FAST),
-        wp,
-        ROUND_FAST,
-    );
+    let mag = mpf_dot((c, c), (d, d), false, wp, ROUND_FAST);
     // (a*c+b*d)/mag, (b*c-a*d)/mag
-    let t = mpf_add(
-        &mpf_mul(a, c, 0, ROUND_FAST),
-        &mpf_mul(b, d, 0, ROUND_FAST),
-        wp,
-        ROUND_FAST,
-    );
-    let u = mpf_sub(
-        &mpf_mul(b, c, 0, ROUND_FAST),
-        &mpf_mul(a, d, 0, ROUND_FAST),
-        wp,
-        ROUND_FAST,
-    );
+    let t = mpf_dot((a, c), (b, d), false, wp, ROUND_FAST);
+    let u = mpf_dot((b, c), (a, d), true, wp, ROUND_FAST);
     Ok((mpf_div(&t, &mag, prec, rnd)?, mpf_div(&u, &mag, prec, rnd)?))
 }
 
