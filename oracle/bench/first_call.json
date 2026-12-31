@@ -1,0 +1,42 @@
+{
+ "instructions": {
+  "Circle(Point(4, 1/2), 1).area": 1050409,
+  "Matrix([[1, 2], [3, 4]]).inv()": 1250177,
+  "[['run', 'from sympy import *'], ['run', '[i**2 for i in range(3)]']]": 939785,
+  "[['run', 'from sympy.abc import x'], ['run', 'x + 1']]": 24021434,
+  "diff(sin(x)**2, x)": 1858788,
+  "expand((x + 2)**3)": 1514092,
+  "factor(x**2 - 1)": 1596674,
+  "factorint(66)": 864716,
+  "integrate(x**3, x)": 968229,
+  "latex(sin(x)/x + 1)": 1565883,
+  "limit(sin(x)/x, x, 0)": 1506263,
+  "pi.evalf(30)": 1008104,
+  "simplify(sin(x)**2 + cos(x)**2)": 5423101,
+  "sin(pi/3)": 1887965,
+  "solve(x**2 - 2, x)": 2634651,
+  "sqrt(12)": 830092,
+  "x + 1": 742431,
+  "x.subs({x: 1, y: 2})": 1086828
+ },
+ "pages": {
+  "Circle(Point(4, 1/2), 1).area": 370,
+  "Matrix([[1, 2], [3, 4]]).inv()": 389,
+  "[['run', 'from sympy import *'], ['run', '[i**2 for i in range(3)]']]": 271,
+  "[['run', 'from sympy.abc import x'], ['run', 'x + 1']]": 711,
+  "diff(sin(x)**2, x)": 405,
+  "expand((x + 2)**3)": 386,
+  "factor(x**2 - 1)": 407,
+  "factorint(66)": 341,
+  "integrate(x**3, x)": 385,
+  "latex(sin(x)/x + 1)": 405,
+  "limit(sin(x)/x, x, 0)": 394,
+  "pi.evalf(30)": 366,
+  "simplify(sin(x)**2 + cos(x)**2)": 471,
+  "sin(pi/3)": 402,
+  "solve(x**2 - 2, x)": 418,
+  "sqrt(12)": 359,
+  "x + 1": 321,
+  "x.subs({x: 1, y: 2})": 377
+ }
+}

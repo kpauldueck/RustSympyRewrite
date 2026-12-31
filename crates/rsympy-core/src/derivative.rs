@@ -841,7 +841,7 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         return d;
     }
     if let Some(p) = Poly::of(e) {
-        return Some(p.diff(&[(p.level_of(v), 1)]).expr());
+        return Some(p.diff(&[(p.level_of(v), 1)]).into_expr());
     }
     if e.is_a(Tag::MatrixExpr)
         || matches!(

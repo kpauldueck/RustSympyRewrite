@@ -92,6 +92,7 @@ mod routes_subresultants;
 mod routes_trig;
 mod routes_util;
 pub mod scipy;
+mod shortcuts;
 mod signatures;
 
 pub mod alike;

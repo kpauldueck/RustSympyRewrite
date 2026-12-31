@@ -245,7 +245,7 @@ pub fn laurent_series(
     for j in 0..n {
         let zeha = poly_of(&z.powi(n + j), t).mul(&e.pow(j + 1)).mul(&ha);
         let (pa, pd) = cancel_polys(&zeha, &hd);
-        let mut q = pa.quo(&pd, true).expr();
+        let mut q = pa.quo(&pd, true).into_expr();
         for i in 0..=j as usize {
             q = q.subs(&zs[i], &v[i]);
         }
@@ -263,7 +263,7 @@ pub fn laurent_series(
             PolyOr::Poly(g) => f.div(&g, true),
             PolyOr::Expr(g) => {
                 let u = f.unify_expr(&g);
-                f.div(&u.per(u.g.clone()), true)
+                f.div(&u.per(u.g.clone().into_owned()), true)
             }
         };
         let (f_stara, f_stard) = frac_in(&ff, t);
@@ -403,7 +403,7 @@ pub fn residue_reduce(
         let mut h = h.clone();
         let h_lc = poly_field(&lead(&h, t), t);
         for (a, j) in h_lc.sqf_list_include(true) {
-            let g = gcd(&a.expr(), &s.pow(j).expr(), &kkinv).node();
+            let g = gcd(&a.expr(), &s.pow(j).into_expr(), &kkinv).node();
             h = poly_field(&h, t).exquo(&poly_of(&g, t), true);
         }
 
@@ -443,7 +443,7 @@ fn inverted(h: &Poly, s: &Poly, t: &Expr, z: &Expr) -> Poly {
                 "unsupported operand type(s) for *: 'Poly' and 'NoneType'",
             );
         };
-        let f = inv.mul(&coeff).expr();
+        let f = inv.mul(&coeff).into_expr();
         let l = match pt::reduced(&f, &[s.expr()], &Options::default()) {
             Ok((_, l, _)) => l,
             Err(e) => e.computation_failed("reduced"),

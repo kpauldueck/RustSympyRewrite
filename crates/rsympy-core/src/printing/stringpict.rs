@@ -7,6 +7,7 @@
 
 use super::pretty_symbology::{Symbology, center, line_width};
 use crate::error::{ErrorKind, not_ported, raise};
+use std::borrow::{Borrow, Cow};
 
 /// `prettyForm.ATOM`, ...: how strongly the parts of a picture belong
 /// together. A picture is parenthesized depending on it.
@@ -53,8 +54,8 @@ pub(crate) fn splitlines(s: &str) -> Vec<&str> {
 /// A `prettyForm`.
 #[derive(Clone, Debug)]
 pub struct Pict {
-    /// The text it was made from.
-    pub s: String,
+    /// The text it was made from, unless that is [`Pict::text`].
+    pub made_from: Option<String>,
     /// Its lines, all of the same width.
     pub picture: Vec<String>,
     /// The line that lines up with its neighbours'.
@@ -100,11 +101,35 @@ impl Pict {
             Some(width) => lines.iter().map(|l| center(l, width)).collect(),
         };
         Pict {
-            s,
+            made_from: Some(s),
             picture,
             baseline,
             binding: ATOM,
             func: None,
+        }
+    }
+
+    /// `prettyForm("\n".join(picture), baseline)`, for lines of a picture.
+    fn of_lines(picture: Vec<String>, baseline: i64) -> Pict {
+        let width = picture.last().map_or(0, |l| line_width(l));
+        // (splitlines leaves an empty last line out)
+        if width == 0 || picture.iter().any(|l| line_width(l) != width) {
+            return Pict::new(picture.join("\n"), baseline);
+        }
+        Pict {
+            made_from: None,
+            picture,
+            baseline,
+            binding: ATOM,
+            func: None,
+        }
+    }
+
+    /// The text it was made from.
+    pub fn s(&self) -> Cow<'_, str> {
+        match &self.made_from {
+            Some(s) => Cow::Borrowed(s),
+            None => Cow::Owned(self.text()),
         }
     }
 
@@ -134,14 +159,18 @@ impl Pict {
     }
 
     /// `stringPict.next(*args)`: the pictures next to each other.
-    pub(crate) fn next(objects: Vec<Pict>) -> Pict {
+    pub(crate) fn next(objects: Vec<impl Borrow<Pict>>) -> Pict {
+        let objects: Vec<&Pict> = objects.iter().map(Borrow::borrow).collect();
         let empty = || raise(ErrorKind::ValueError, "max() iterable argument is empty");
         let new_baseline = objects.iter().map(|o| o.baseline).max();
         let new_baseline = new_baseline.unwrap_or_else(empty);
         let below = objects.iter().map(|o| o.height() - o.baseline).max();
         let new_height = new_baseline + below.unwrap_or_else(empty);
 
-        let mut lines = vec![String::new(); usize::try_from(new_height).unwrap_or(0)];
+        let length = objects.iter().map(|o| o.picture[0].len()).sum();
+        let mut lines: Vec<String> = (0..new_height)
+            .map(|_| String::with_capacity(length))
+            .collect();
         for obj in &objects {
             let blank = " ".repeat(obj.width());
             let above = usize::try_from(new_baseline - obj.baseline).unwrap_or(0);
@@ -150,23 +179,24 @@ impl Pict {
                 line.push_str(row.unwrap_or(&blank));
             }
         }
-        Pict::new(lines.join("\n"), new_baseline)
+        Pict::of_lines(lines, new_baseline)
     }
 
     /// `self.right(x)`.
     pub(crate) fn right(&self, x: impl Into<Pict>) -> Pict {
-        Pict::next(vec![self.clone(), x.into()])
+        Pict::next(vec![self, &x.into()])
     }
 
     /// `self.left(x)`.
     pub(crate) fn left(&self, x: impl Into<Pict>) -> Pict {
-        Pict::next(vec![x.into(), self.clone()])
+        Pict::next(vec![&x.into(), self])
     }
 
     /// `stringPict.stack(*args)`: the pictures on top of each other,
     /// centered. The baseline is that of the second one.
-    pub(crate) fn stack(objects: Vec<Pict>) -> Pict {
-        let width = objects.iter().map(Pict::width).max();
+    pub(crate) fn stack(objects: Vec<impl Borrow<Pict>>) -> Pict {
+        let objects: Vec<&Pict> = objects.iter().map(Borrow::borrow).collect();
+        let width = objects.iter().map(|o| o.width()).max();
         let width = width
             .unwrap_or_else(|| raise(ErrorKind::ValueError, "max() iterable argument is empty"));
         if objects.len() < 2 {
@@ -178,25 +208,25 @@ impl Pict {
             .map(|line| center(line, width))
             .collect();
         let baseline = objects[0].height() + objects[1].baseline;
-        Pict::new(lines.join("\n"), baseline)
+        Pict::of_lines(lines, baseline)
     }
 
     /// `self.below(x)`: `x` under this picture, whose baseline stays.
     pub(crate) fn below(&self, x: impl Into<Pict>) -> Pict {
-        Pict::stack(vec![self.clone(), x.into()]).base(self.baseline)
+        Pict::stack(vec![self, &x.into()]).base(self.baseline)
     }
 
     /// `self.above(x)`: `x` over this picture.
     pub(crate) fn above(&self, x: impl Into<Pict>) -> Pict {
-        let p = Pict::stack(vec![x.into(), self.clone()]);
-        let lines = splitlines(&p.s).len() as i64;
+        let p = Pict::stack(vec![&x.into(), self]);
+        let lines = splitlines(&p.s()).len() as i64;
         p.base(lines - self.height() + self.baseline)
     }
 
     /// The numerator over `stringPict.LINE` over the denominator.
     pub(crate) fn over(&self, sym: Symbology, den: &Pict) -> Pict {
         let line = sym.hobj("-", self.width().max(den.width()));
-        Pict::stack(vec![self.clone(), line.into(), den.clone()])
+        Pict::stack(vec![self, &line.into(), den])
     }
 
     /// `self.parens()`.
@@ -219,14 +249,11 @@ impl Pict {
         } else {
             (self.picture.len(), self.baseline)
         };
-        let mut res = self.clone();
-        if !left.is_empty() {
-            res = res.left(Pict::new(sym.vobj(left, h), b));
-        }
-        if !right.is_empty() {
-            res = res.right(Pict::new(sym.vobj(right, h), b));
-        }
-        Pict::new(res.text(), res.baseline)
+        let side = |s: &str| (!s.is_empty()).then(|| Pict::new(sym.vobj(s, h), b));
+        let (left, right) = (side(left), side(right));
+        let parts = [left.as_ref(), Some(self), right.as_ref()];
+        let res = Pict::next(parts.into_iter().flatten().collect());
+        Pict::of_lines(res.picture, res.baseline)
     }
 
     /// `prettyForm.__add__(*args)`: a pretty addition.
@@ -264,7 +291,7 @@ impl Pict {
         };
         let mut num = paren(self);
         if self.binding == NEG {
-            num = Pict::from(num.right(" ").s);
+            num = Pict::from(num.right(" ").text());
         }
         num.over(sym, &paren(den)).bind(DIV)
     }
@@ -297,8 +324,8 @@ impl Pict {
         }
         let out = || -> ! { raise(ErrorKind::IndexError, "list index out of range") };
         for i in 0..len_res - 1 {
-            let at = |i: usize| result.get(i).unwrap_or_else(|| out()).text();
-            if at(i) == "-1" && at(i + 1) == times {
+            let is = |i: usize, s: &str| result.get(i).unwrap_or_else(|| out()).picture == [s];
+            if is(i, "-1") && is(i + 1, times) {
                 // substitute -1 by -, like in -1*x -> -x
                 result.splice(i..i + 2, [Pict::from("-")]);
             }
@@ -307,7 +334,7 @@ impl Pict {
         if result[0].picture[0] == "-" {
             // if there is a - sign in front of all
             binding = NEG;
-            if result[0].text() == "-" {
+            if result[0].picture.len() == 1 {
                 let right = result.get(1).unwrap_or_else(|| out());
                 let line = usize::try_from(right.baseline)
                     .ok()

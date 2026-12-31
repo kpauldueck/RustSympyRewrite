@@ -14,6 +14,10 @@
 #                           run the source of SymPy's own tests (3 min)
 #   ./ci.sh api [MODULE..]  call SymPy's public functions, classes, methods and
 #                           properties, and compare (all: a minute)
+#   ./ci.sh first [--update]
+#                           what the first problem of a process costs, against
+#                           oracle/bench/first_call.json (10 s; also a part of
+#                           `direct` without a module)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -139,6 +143,15 @@ direct() {
         PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py --packages \
             || fail "SymPy's own tests with numpy and scipy: fewer pass than before"
     fi
+    [[ $# -gt 0 ]] || first
+}
+
+# A table that is built at its first use slows down every start of a program.
+first() {
+    step "the first problem of a process"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    "$(python_env)" oracle/bench/first_call.py "$@" \
+        || fail "the first problem of a process costs more than before"
 }
 
 # Like `docs` (oracle/api_baseline.json).
@@ -183,8 +196,9 @@ case "${1:-all}" in
     docs) docs "${@:2}" ;;
     direct) direct "${@:2}" ;;
     api) api "${@:2}" ;;
+    first) first "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, direct, docs, api, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, direct, docs, api, first, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'
