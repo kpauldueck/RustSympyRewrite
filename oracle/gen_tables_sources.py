@@ -85,7 +85,7 @@ HELPERS = {
     "sympy.physics.quantum.qasm": "read_qasm_file",
     "sympy.physics.quantum.shor": "period_find shor",
     "sympy.physics.secondquant": "KeyPrinter",
-    "sympy.plotting.series": "_adaptive_eval flat",
+    "sympy.plotting.series": "IntervalMathPrinter _adaptive_eval flat",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
     "sympy.polys.domains.groundtypes": "_GMPYInteger _GMPYRational",
@@ -178,7 +178,9 @@ PARTS = {
         "ActivationBase.F ActivationBase.M ActivationBase.constants ActivationBase.input_vars ActivationBase.order "
         "ActivationBase.p ActivationBase.r ActivationBase.rhs ActivationBase.state_vars ActivationBase.x",
     "sympy.plotting.series":
-        "LineOver1DRangeSeries._adaptive_sampling_helper Parametric2DLineSeries._adaptive_sampling_helper",
+        "LineOver1DRangeSeries._adaptive_sampling_helper Parametric2DLineSeries._adaptive_sampling_helper "
+        "ImplicitSeries._adaptive_eval ImplicitSeries._get_raster_interval Line2DBaseSeries.get_segments "
+        "Line2DBaseSeries.get_color_array SurfaceBaseSeries.get_color_array",
     "sympy.polys.agca.ideals": "Ideal.reduce_element",
     "sympy.polys.agca.modules": "Module.convert",
     "sympy.polys.domains.expressionrawdomain": "ExpressionRawDomain.new",

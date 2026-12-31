@@ -146,11 +146,37 @@ fn to_complex(x: &V) -> (f64, f64) {
 
 /// `latex(x)`.
 pub(crate) fn latex(x: &V) -> V {
-    if matches!(&x.0, Obj::Inst(_)) || callable(x) {
-        // (the repr of a function, which has its address)
-        not_ported("the LaTeX of a Python function");
+    if matches!(&x.0, Obj::Inst(_)) {
+        not_ported("the LaTeX of this object");
+    }
+    if callable(x) {
+        // (LatexPrinter.emptyPrinter)
+        let text = crate::printing::latex::latex_escape(&text_of(x));
+        return v(format!(r"\mathtt{{\text{{{text}}}}}"));
+    }
+    if matches!(&x.0, Obj::Tuple(_)) && x.items().iter().any(callable) {
+        let items: Vec<String> = x
+            .items()
+            .iter()
+            .map(|x| latex(x).str().to_string())
+            .collect();
+        return v(format!(r"\left( {}\right)", items.join(r", \  ")));
     }
     call("sympy.printing.latex.latex", args![x], vec![])
+}
+
+/// `str(x)`, where `x` may be a Python function or a tuple of some. (Where a
+/// function is in memory is not the same twice.)
+fn text_of(x: &V) -> String {
+    match &x.0 {
+        Obj::Lambda(f) => format!("<function {} at 0x7f0000000000>", f.name),
+        Obj::Tuple(_) if x.items().iter().any(callable) => {
+            let items: Vec<String> = x.items().iter().map(text_of).collect();
+            format!("({})", items.join(", "))
+        }
+        _ if callable(x) => not_ported("the text of this function"),
+        _ => x.str().to_string(),
+    }
 }
 
 fn none() -> V {
@@ -807,26 +833,22 @@ fn labels(expr: &V, label: &V) -> (V, V) {
     if !label.is_none() {
         return (label.clone(), label.clone());
     }
-    if several(expr).iter().any(callable) {
-        not_ported("the text of a Python function");
-    }
-    (v(expr.str()), latex(expr))
+    (v(text_of(expr)), latex(expr))
 }
 
-/// `label == str(expr)`, where the text of a Python function or an array is
-/// `<function ...>` or `(array(...`.
+/// `label == str(expr)`, where the text of an array is `(array(...`.
 fn is_text_of(label: &V, expr: &V) -> bool {
     let Some(text) = string(label) else {
         return false;
     };
-    let opaque = |x: &V| callable(x) || matches!(&x.0, Obj::Inst(i) if i.is(array::PATH));
+    let opaque = |x: &V| matches!(&x.0, Obj::Inst(i) if i.is(array::PATH));
     if opaque(expr) || iterable(expr) && expr.items().iter().any(opaque) {
         if text.starts_with(['(', '<']) {
-            not_ported("the text of a Python function or an array");
+            not_ported("the text of an array");
         }
         return false;
     }
-    text == expr.str()
+    text == text_of(expr)
 }
 
 fn init_parametric_line(s: &V, exprs: &[V], range: &V, label: &V, kw: &Kwargs) {
@@ -865,12 +887,7 @@ fn set_parametric_line_label(s: &V, label: &V) {
     s.set("_latex_label", tex);
     let functions = expr.items().iter().any(callable);
     if matches!(s.attr("use_cm").0, Obj::Bool(false)) && s.attr("_label") == var.str() {
-        if functions {
-            // the text of the functions, which is taken back below
-            s.set("_label", "");
-            not_ported("the LaTeX of a Python function");
-        }
-        s.set("_label", expr.str());
+        s.set("_label", text_of(&expr));
         s.set("_latex_label", latex(&expr));
     }
     if functions && !is(s, "use_cm") && is_text_of(&s.attr("_label"), &expr) {
@@ -1278,13 +1295,7 @@ fn end_texts(start: &V, end: &V) -> String {
 
 /// `str(s)`.
 fn text(owner: &str, s: &V) -> Option<String> {
-    let str_of = |name: &str| {
-        let x = s.attr(name);
-        if callable(&x) {
-            not_ported("the text of a Python function");
-        }
-        x.str()
-    };
+    let str_of = |name: &str| text_of(&s.attr(name));
     let ends = |a: &str, b: &str| tup(args![s.attr(a), s.attr(b)]).str();
     let body = match owner {
         "List2DSeries" => return Some("2D list plot".to_string()),
@@ -2109,7 +2120,13 @@ fn insert_exclusions(s: &V, points: Vec<Obj>) -> Vec<Obj> {
 /// `ImplicitSeries.get_data()`.
 fn implicit_data(s: &V) -> Obj {
     if is(s, "adaptive") {
-        not_ported("adaptive sampling, whose points are random");
+        if !crate::parsing::numpy::on() {
+            not_ported("adaptive sampling, whose points are random");
+        }
+        let data = s.m("_adaptive_eval", vec![]);
+        if !data.is_none() {
+            return data.0;
+        }
     }
     let (axes, results) = evaluate(s);
     let kind = if is(s, "_is_equality") {

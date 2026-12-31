@@ -3743,8 +3743,29 @@ class KeyPrinter(StrPrinter):
     def _print_Dummy(self, expr):
         return '(%s_%i)' % (expr.name, expr.dummy_index)
 #: sympy.plotting.series
+from collections.abc import Callable as Callable
 from sympy.core.expr import Expr as Expr
+from sympy.printing.pycode import PythonCodePrinter as PythonCodePrinter
+from sympy.plotting.series import SurfaceOver2DRangeSeries
+from sympy.core.function import arity as arity
+from sympy.plotting.series import centers_of_faces
+from sympy.plotting.series import centers_of_segments
+from sympy.core.sorting import default_sort_key as default_sort_key
 from sympy.external.importtools import import_module as import_module
+from sympy.plotting.intervalmath.interval_arithmetic import interval as interval
+from sympy.utilities.lambdify import lambdify as lambdify
+from sympy.printing.precedence import precedence as precedence
+from sympy.utilities.exceptions import sympy_deprecation_warning as sympy_deprecation_warning
+import warnings as warnings
+class IntervalMathPrinter(PythonCodePrinter):
+
+    def _print_And(self, expr):
+        PREC = precedence(expr)
+        return ' & '.join((self.parenthesize(a, PREC) for a in sorted(expr.args, key=default_sort_key)))
+
+    def _print_Or(self, expr):
+        PREC = precedence(expr)
+        return ' | '.join((self.parenthesize(a, PREC) for a in sorted(expr.args, key=default_sort_key)))
 def _adaptive_eval(f, x):
     np = import_module('numpy')
     y = f(x)
@@ -3851,6 +3872,124 @@ def Parametric2DLineSeries___adaptive_sampling_helper(self, f_x, f_y):
     param.append(self.start)
     sample(self.start, self.end, start, end, 0)
     return (x_coords, y_coords, param)
+def ImplicitSeries___adaptive_eval(self):
+    import sympy.plotting.intervalmath.lib_interval as li
+    user_functions = {}
+    printer = IntervalMathPrinter({'fully_qualified_modules': False, 'inline': True, 'allow_unknown_functions': True, 'user_functions': user_functions})
+    keys = [t for t in dir(li) if '__' not in t and t not in ['import_module', 'interval']]
+    vals = [getattr(li, k) for k in keys]
+    d = dict(zip(keys, vals))
+    func = lambdify((self.var_x, self.var_y), self.expr, modules=[d], printer=printer)
+    data = None
+    try:
+        data = self._get_raster_interval(func)
+    except NameError as err:
+        warnings.warn('Adaptive meshing could not be applied to the expression, as some functions are not yet implemented in the interval math module:\n\nNameError: %s\n\n' % err + 'Proceeding with uniform meshing.')
+        self.adaptive = False
+    except TypeError:
+        warnings.warn('Adaptive meshing could not be applied to the expression. Using uniform meshing.')
+        self.adaptive = False
+    return data
+def ImplicitSeries___get_raster_interval(self, func):
+    np = import_module('numpy')
+    k = self.depth
+    interval_list = []
+    sx, sy = [float(t) for t in [self.start_x, self.start_y]]
+    ex, ey = [float(t) for t in [self.end_x, self.end_y]]
+    xsample = np.linspace(sx, ex, 33)
+    ysample = np.linspace(sy, ey, 33)
+    jitterx = (np.random.rand(len(xsample)) * 2 - 1) * (ex - sx) / 2 ** 20
+    jittery = (np.random.rand(len(ysample)) * 2 - 1) * (ey - sy) / 2 ** 20
+    xsample += jitterx
+    ysample += jittery
+    xinter = [interval(x1, x2) for x1, x2 in zip(xsample[:-1], xsample[1:])]
+    yinter = [interval(y1, y2) for y1, y2 in zip(ysample[:-1], ysample[1:])]
+    interval_list = [[x, y] for x in xinter for y in yinter]
+    plot_list = []
+
+    def refine_pixels(interval_list):
+        temp_interval_list = []
+        plot_list = []
+        for intervals in interval_list:
+            intervalx = intervals[0]
+            intervaly = intervals[1]
+            func_eval = func(intervalx, intervaly)
+            if func_eval[1] is False or func_eval[0] is False:
+                pass
+            elif func_eval == (True, True):
+                plot_list.append([intervalx, intervaly])
+            elif func_eval[1] is None or func_eval[0] is None:
+                avgx = intervalx.mid
+                avgy = intervaly.mid
+                a = interval(intervalx.start, avgx)
+                b = interval(avgx, intervalx.end)
+                c = interval(intervaly.start, avgy)
+                d = interval(avgy, intervaly.end)
+                temp_interval_list.append([a, c])
+                temp_interval_list.append([a, d])
+                temp_interval_list.append([b, c])
+                temp_interval_list.append([b, d])
+        return (temp_interval_list, plot_list)
+    while k >= 0 and len(interval_list):
+        interval_list, plot_list_temp = refine_pixels(interval_list)
+        plot_list.extend(plot_list_temp)
+        k = k - 1
+    if self.has_equality:
+        for intervals in interval_list:
+            intervalx = intervals[0]
+            intervaly = intervals[1]
+            func_eval = func(intervalx, intervaly)
+            if func_eval[1] and func_eval[0] is not False:
+                plot_list.append([intervalx, intervaly])
+    return (plot_list, 'fill')
+def Line2DBaseSeries__get_segments(self):
+    sympy_deprecation_warning('\n            The Line2DBaseSeries.get_segments() method is deprecated.\n\n            Instead, use the MatplotlibBackend.get_segments() method, or use\n            The get_points() or get_data() methods.\n            ', deprecated_since_version='1.9', active_deprecations_target='deprecated-get-segments')
+    np = import_module('numpy')
+    points = type(self).get_data(self)
+    points = np.ma.array(points).T.reshape(-1, 1, self._dim)
+    return np.ma.concatenate([points[:-1], points[1:]], axis=1)
+def Line2DBaseSeries__get_color_array(self):
+    np = import_module('numpy')
+    c = self.line_color
+    if hasattr(c, '__call__'):
+        f = np.vectorize(c)
+        nargs = arity(c)
+        if nargs == 1 and self.is_parametric:
+            x = self.get_parameter_points()
+            return f(centers_of_segments(x))
+        else:
+            variables = list(map(centers_of_segments, self.get_points()))
+            if nargs == 1:
+                return f(variables[0])
+            elif nargs == 2:
+                return f(*variables[:2])
+            else:
+                return f(*variables)
+    else:
+        return c * np.ones(self.nb_of_points)
+def SurfaceBaseSeries__get_color_array(self):
+    np = import_module('numpy')
+    c = self.surface_color
+    if isinstance(c, Callable):
+        f = np.vectorize(c)
+        nargs = arity(c)
+        if self.is_parametric:
+            variables = list(map(centers_of_faces, self.get_parameter_meshes()))
+            if nargs == 1:
+                return f(variables[0])
+            elif nargs == 2:
+                return f(*variables)
+        variables = list(map(centers_of_faces, self.get_meshes()))
+        if nargs == 1:
+            return f(variables[0])
+        elif nargs == 2:
+            return f(*variables[:2])
+        else:
+            return f(*variables)
+    elif isinstance(self, SurfaceOver2DRangeSeries):
+        return c * np.ones(min(self.nb_of_points_x, self.nb_of_points_y))
+    else:
+        return c * np.ones(min(self.nb_of_points_u, self.nb_of_points_v))
 #: sympy.polys.agca.ideals
 def Ideal__reduce_element(self, x):
     return x

@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::parsing::core::pickle;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
+use crate::parsing::matplotlib;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::StringIO;
 use crate::parsing::utilities::textwrap;
@@ -510,6 +511,12 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         /// The paths that are not. (Every call by name asks.)
         static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
     }
+    if matplotlib::on()
+        && let Some((module, name)) = path.rsplit_once('.')
+        && let Some(o) = matplotlib::sympy(module, name)
+    {
+        return Some(o);
+    }
     if OTHERS.with_borrow(|o| o.contains_key(path)) {
         return None;
     }
@@ -569,6 +576,7 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
         }
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "types" if name == "SimpleNamespace" => STANDARD,
+        "tempfile" if matches!(name, "TemporaryDirectory" | "NamedTemporaryFile") => STANDARD,
         "enum" if name == "auto" => STANDARD,
         "functools" if matches!(name, "cached_property" | "total_ordering") => STANDARD,
         "string" if name == "Template" => STANDARD,
@@ -704,7 +712,7 @@ pub(crate) fn is_method_name(name: &str) -> bool {
             Some(at) => &OBJECTS[at..][..len as usize],
         }
     });
-    hit.is_some()
+    hit.is_some() || matplotlib::on() && matplotlib::is_method_of_sympy(name)
 }
 
 /// Where the names of the methods are in [`SOURCES`] and, behind them, in

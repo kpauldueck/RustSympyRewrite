@@ -137,11 +137,12 @@ direct() {
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py "$@" \
         || fail "the source of SymPy's own tests: fewer pass than before"
     if [[ $# -eq 0 ]]; then
-        # Again with rsympy's own numpy and scipy (oracle/direct_packages_baseline.json).
+        # Again with rsympy's own numpy, scipy and matplotlib (oracle/direct_packages_baseline.json).
         beside_sympy "$py" scipy scipy==1.18.1
-        step "running the source of the tests that mention numpy or scipy, with both"
+        beside_sympy "$py" matplotlib matplotlib==3.11.2
+        step "running the source of the tests that use numpy, scipy or matplotlib, with them"
         PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py --packages \
-            || fail "SymPy's own tests with numpy and scipy: fewer pass than before"
+            || fail "SymPy's own tests with numpy, scipy and matplotlib: fewer pass than before"
     fi
     if [[ $# -eq 0 && -n "$(other_release)" ]]; then
         echo "not compared: the first problem of a process ($(other_release)changes the release build)"
