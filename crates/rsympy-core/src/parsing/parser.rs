@@ -286,6 +286,7 @@ impl Parser {
 
     /// `if (p->level++ == MAXSTACK) _Pypegen_stack_overflow(p);`
     pub(super) fn add_level(&mut self) {
+        rsympy_num::limit::tick();
         if self.level == self.max_level {
             self.overflowed = true;
             self.error_indicator = true;
@@ -336,6 +337,7 @@ impl Parser {
                 typ = *k;
             }
         }
+        rsympy_num::limit::tick();
         self.toks.push(Tok {
             typ,
             span: t.span,

@@ -64,6 +64,33 @@ pub fn deadline() -> Option<Instant> {
     DEADLINE.get()
 }
 
+/// The limits of a thread, for another one that works for it.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    deadline: Option<Instant>,
+    memory: Option<u64>,
+    total: Option<Total>,
+}
+
+/// The limits of this thread. They hold for a new thread only once that calls
+/// [`Limits::hold`].
+pub fn here() -> Limits {
+    Limits {
+        deadline: DEADLINE.get(),
+        memory: MEMORY.get(),
+        total: TOTAL.get(),
+    }
+}
+
+impl Limits {
+    /// From now on they are those of this thread.
+    pub fn hold(self) {
+        set_memory(self.memory);
+        set_total(self.total);
+        set_deadline(self.deadline);
+    }
+}
+
 /// One more step of something that may take long.
 #[inline]
 pub fn tick() {

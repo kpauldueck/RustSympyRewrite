@@ -2697,7 +2697,13 @@ impl Code {
                             self.0.star.set(true);
                             // (it replaces what already has one of the names)
                             let names = self.0.names.borrow().owned();
-                            for name in modules::star(module) {
+                            // (reading all names of sympy would be half of a
+                            // first call, and every scope has `__name__`)
+                            let all = match names.iter().all(|(n, _)| n == "__name__") {
+                                true => vec![],
+                                false => modules::star(module),
+                            };
+                            for name in all {
                                 if names.iter().any(|(n, _)| n == name) {
                                     let v = namespace::default_global_obj(name);
                                     let import = || modules::import_from(module, name);
