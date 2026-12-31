@@ -143,12 +143,13 @@ fn by_minors(rows: &[Vec<PolyElem>]) -> PolyElem {
     let sets = Sets::new(rows);
     let n = rows.len();
     let mut minors = BTreeMap::from([(0_u64, zero.ring.one())]);
-    for k in 0..n {
+    let columns = (0..n).map(|k| rows.iter().map(|r| &r[k]).collect::<Vec<_>>());
+    for (k, column) in columns.enumerate() {
         let mut parts: BTreeMap<u64, [Vec<PolyElem>; 2]> = BTreeMap::new();
         for (&set, m) in &minors {
             for (i, s) in sets.next(k, set) {
                 let odd = (set >> i).count_ones() as usize % 2;
-                parts.entry(s).or_default()[odd].push(rows[i][k].mul(m));
+                parts.entry(s).or_default()[odd].push(column[i].mul(m));
             }
         }
         minors = parts
