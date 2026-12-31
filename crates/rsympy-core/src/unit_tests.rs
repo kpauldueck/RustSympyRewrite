@@ -36,6 +36,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),
     ("parsing::pyrun::library::tests::helpers_of_every_module", crate::parsing::pyrun::library::tests::helpers_of_every_module),
     ("parsing::pyrun::regex::tests::as_python", crate::parsing::pyrun::regex::tests::as_python),
+    ("parsing::pyrun::tests::circles_end_with_their_session", crate::parsing::pyrun::tests::circles_end_with_their_session),
     ("parsing::pyset::tests::changes_are_seen_by_every_name", crate::parsing::pyset::tests::changes_are_seen_by_every_name),
     ("parsing::pyset::tests::blocks_have_no_holes", crate::parsing::pyset::tests::blocks_have_no_holes),
     ("parsing::quick::tests::same_trees", crate::parsing::quick::tests::same_trees),
