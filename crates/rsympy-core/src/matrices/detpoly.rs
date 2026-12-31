@@ -141,8 +141,9 @@ fn few_minors(rows: &[Vec<PolyElem>], most: usize) -> bool {
 fn by_minors(rows: &[Vec<PolyElem>]) -> PolyElem {
     let zero = rows[0][0].ring.zero();
     let sets = Sets::new(rows);
+    let n = rows.len();
     let mut minors = BTreeMap::from([(0_u64, zero.ring.one())]);
-    for k in 0..rows.len() {
+    for k in 0..n {
         let mut parts: BTreeMap<u64, [Vec<PolyElem>; 2]> = BTreeMap::new();
         for (&set, m) in &minors {
             for (i, s) in sets.next(k, set) {
