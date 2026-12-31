@@ -38,13 +38,13 @@ impl Mat {
                 other.shape()
             ));
         }
-        let cls = self.cls.of(other.cls);
-        let (a, b) = if self.cls == cls {
+        let (a, b) = if self.cls == self.cls.of(other.cls) {
             (self, other)
         } else {
             (other, self)
         };
-        Mat::from_rep(cls, a.rep.add(&b.rep))
+        // (classof once more: `Rep` and `Sparse` are of one priority)
+        Mat::from_rep(a.cls.of(b.cls), a.rep.add(&b.rep))
     }
 
     /// `-self`.

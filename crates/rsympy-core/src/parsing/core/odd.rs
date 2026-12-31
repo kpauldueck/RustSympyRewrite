@@ -205,6 +205,19 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 );
                 Ok(dispatch::call(&class, vec![mat.clone(), shape], vec![]))
             }
+            // (without a shape)
+            [
+                mat @ (Obj::Matrix(_)
+                | Obj::Expr(_)
+                | Obj::Int(_)
+                | Obj::Float(_)
+                | Obj::Complex(..)
+                | Obj::Bool(_)
+                | Obj::Str(_)
+                | Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::None),
+            ] => Ok(mat.clone()),
             _ => Err(args),
         },
         TUPLE if args.kw.is_empty() && args.pos.iter().any(is_other_basic) => {

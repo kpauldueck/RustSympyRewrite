@@ -677,7 +677,9 @@ impl Parser<'_> {
                             let step = v.get(2).copied().unwrap_or(1);
                             return Val::Obj(Obj::PyRange(v[0], v[1], step));
                         }
-                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix")
+                        name @ ("MutableDenseMatrix"
+                        | "MutableSparseMatrix"
+                        | "MutableRepMatrix")
                             if self.peek() == Some(b'(') =>
                         {
                             let args = self.args();
@@ -2709,7 +2711,7 @@ fn write_wild_data(out: &mut String, w: &WildData) {
                 Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
                 Pattern::Undef(u) => write_undef(out, u),
                 Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
-                Pattern::Never => out.push_str("Never"),
+                Pattern::Never | Pattern::Python(_) => out.push_str("Never"),
             }
             out.push_str(", ");
         }
