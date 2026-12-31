@@ -11,8 +11,7 @@ use crate::generated::ClassId as C;
 use crate::testing;
 
 use super::core::{mpctx, stdlib};
-use super::generated_modules::MODULES;
-use super::namespace::NsKind;
+use super::generated_modules::{MODULES, NAMES_OF_SYMPY};
 use super::pyobj::Obj;
 use super::{dispatch, instance, namespace, numpy, objects};
 
@@ -96,11 +95,11 @@ fn is_module(path: &str) -> bool {
     numpy::is_module(path) || place(path).is_some()
 }
 
-/// `sympy.name` for a function or class that `from sympy import *` gives too,
-/// without reading the lines of `sympy`, which are long.
-fn function_of_sympy(name: &str) -> Option<Obj> {
-    let e = namespace::default_global(name)?;
-    matches!(e.kind, NsKind::Type | NsKind::Callable).then(|| Obj::from_entry(e))
+/// `sympy.name` where the table has `name$`, without reading the lines of
+/// `sympy`, which are long.
+fn name_of_sympy(name: &str) -> Option<Obj> {
+    NAMES_OF_SYMPY.binary_search(&name).ok()?;
+    namespace::default_global_obj(name)
 }
 
 /// `module.name`; `None` where the module has no such name.
@@ -118,7 +117,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
         return own.or_else(|| member("sympy.testing.pytest", name));
     }
     if module == "sympy"
-        && let Some(o) = function_of_sympy(name)
+        && let Some(o) = name_of_sympy(name)
     {
         return Some(o);
     }
@@ -497,32 +496,14 @@ pub(crate) mod tests {
         assert_eq!(place("sympy.no_such_module"), None);
     }
 
-    /// The short way to a function of `sympy` gives what the table has.
-    pub(crate) fn functions_of_sympy_are_those_of_the_table() {
+    /// The short way to a name of `sympy` gives what the table has.
+    pub(crate) fn names_of_sympy_are_those_of_the_table() {
         let names = &known("sympy").expect("sympy").names;
-        let mut short = 0;
-        for e in super::super::generated_namespace::DEFAULT_GLOBALS {
-            if function_of_sympy(e.name).is_none() {
-                continue;
-            }
-            short += 1;
-            let entry = names
-                .get(e.name)
-                .unwrap_or_else(|| panic!("{} is not there", e.name));
-            let target = match entry.split_at(usize::from(!entry.is_empty())) {
-                ("$", "") => e.target.to_string(),
-                ("$", other) => namespace::default_global(other)
-                    .expect(other)
-                    .target
-                    .to_string(),
-                ("" | "=" | ".", _) => match entry.trim_start_matches(['.', '=']) {
-                    "" => format!("sympy.{}", e.name),
-                    path => path.to_string(),
-                },
-                _ => panic!("{} is {entry}", e.name),
-            };
-            assert_eq!(target, e.target, "{}", e.name);
+        assert!(NAMES_OF_SYMPY.is_sorted());
+        for name in NAMES_OF_SYMPY {
+            assert_eq!(names.get(name), Some(&"$"), "{name}");
+            assert!(name_of_sympy(name).is_some(), "{name}");
         }
-        assert!(short > 500, "{short}");
+        assert!(name_of_sympy("print").is_none());
     }
 }
