@@ -48,8 +48,10 @@ PROBLEMS = [
     [["run", "from sympy import *"], ["run", "[i**2 for i in range(3)]"]],
     [["run", "from sympy.abc import x"], ["run", "x + 1"]],
 ]
-# One problem may rise by this factor, all of them (geometric mean) by that.
-ONE, ALL = 1.25, 1.08
+# One problem may rise by the first factor, all of them (geometric mean) by the
+# second. How many pages the system maps at one fault changes from machine to
+# machine, by a quarter for the same program.
+LIMITS = {"instructions": (1.25, 1.08), "pages": (1.5, 1.25)}
 
 
 def run(command, problem):
@@ -108,12 +110,13 @@ def main():
         return print(f"wrote {BASELINE}")
     before, failed = json.loads(BASELINE.read_text()), False
     for what, counts in now.items():
+        one, every = LIMITS[what]
         ratios = {q: n / before[what][q] for q, n in counts.items()}
         mean = math.exp(statistics.mean(map(math.log, ratios.values())))
-        print(f"{what}: {mean:.2f} times the baseline (geometric mean; at most {ALL})")
-        failed |= mean > ALL
+        print(f"{what}: {mean:.2f} times the baseline (geometric mean; at most {every})")
+        failed |= mean > every
         for q, r in ratios.items():
-            if r > ONE:
+            if r > one:
                 failed = True
                 print(f"  {r:.2f} times: {q}  ({before[what][q]:,} -> {counts[q]:,})")
     if failed:
