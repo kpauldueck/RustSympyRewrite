@@ -960,6 +960,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         {
             return same;
         }
+        if let (Some(x), Some(y)) = (module_name(a), module_name(b)) {
+            return x == y;
+        }
         if x.is(CYCLE) && y.is(CYCLE) {
             return super::eval::py_eq(&x.base(), &y.base());
         }

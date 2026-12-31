@@ -442,6 +442,7 @@ impl PolyElem {
     }
 
     pub fn mul(&self, other: &PolyElem) -> PolyElem {
+        rsympy_num::limit::tick();
         if self.is_zero() || other.is_zero() {
             return self.ring.zero();
         }

@@ -811,6 +811,7 @@ fn autowrap(args: &mut Args) -> Obj {
         let dir = w.attr("filepath");
         if dir.truthy() {
             // os.mkdir(workdir)
+            crate::ctx::need_files();
             if let Err(e) = std::fs::create_dir(text_of(&dir))
                 && e.kind() != std::io::ErrorKind::AlreadyExists
             {
@@ -1092,6 +1093,7 @@ fn method(owner: &str, name: &str, w: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             let [routine, dir] = args.bind(["routine", "build_dir"], 1);
             let dir = std::path::PathBuf::from(dir.map_or(".".to_string(), |d| text_of(&d)));
             let write = |name: &str, text: String| {
+                crate::ctx::need_files();
                 if let Err(e) = std::fs::write(dir.join(name), text) {
                     not_ported(format!("OSError: {e}"));
                 }

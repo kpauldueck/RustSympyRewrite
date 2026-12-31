@@ -8,6 +8,9 @@ use crate::error::{ErrorKind, raise};
 thread_local! {
     /// The lowest address the stack may reach (0: not limited).
     static LOWEST: Cell<usize> = const { Cell::new(0) };
+    /// What [`check`] compares with: `LOWEST`, or every address while there
+    /// is a time limit too, so that without one there is a single comparison.
+    static LOOK_BELOW: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Room for what runs on after the limit, and for the unwinding.
@@ -25,15 +28,52 @@ fn here() -> usize {
 pub fn limit_stack(size: usize) {
     let room = size.saturating_sub(RESERVE.max(size / 8));
     LOWEST.set(here().saturating_sub(room));
+    set_look();
 }
 
-/// Raises the error if the stack is nearly full.
+fn set_look() {
+    let timed = rsympy_num::limit::deadline().is_some();
+    LOOK_BELOW.set(if timed { usize::MAX } else { LOWEST.get() });
+}
+
+/// Until when this thread may calculate; `None` for as long as it takes.
+/// After it, calculations unwind with [`rsympy_num::limit::TimeUp`].
+pub fn set_deadline(deadline: Option<std::time::Instant>) {
+    rsympy_num::limit::set_deadline(deadline);
+    set_look();
+}
+
+/// Raises the error if the stack is nearly full, and stops when the time is
+/// up.
 #[inline]
 pub(crate) fn check() {
-    if here() < LOWEST.get() {
-        raise(
-            ErrorKind::RecursionError,
-            "maximum recursion depth exceeded",
-        );
+    if here() < LOOK_BELOW.get() {
+        look();
     }
+}
+
+#[cold]
+fn look() {
+    rsympy_num::limit::tick();
+    if is_full() {
+        too_deep();
+    }
+}
+
+/// Whether [`check`] raises it now.
+#[inline]
+pub(crate) fn is_full() -> bool {
+    here() < LOWEST.get()
+}
+
+pub(crate) fn too_deep() -> ! {
+    raise(
+        ErrorKind::RecursionError,
+        "maximum recursion depth exceeded",
+    )
+}
+
+/// Whether [`check`] can raise it in this thread.
+pub(crate) fn is_limited() -> bool {
+    LOWEST.get() != 0
 }

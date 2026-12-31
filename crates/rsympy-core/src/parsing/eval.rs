@@ -326,15 +326,44 @@ impl<T: Names> Evaluator<'_, T> {
                 (self.eval(func.node_at(0, "value")), name)
             })
         };
+        let func = match &of {
+            None => Some(self.eval(func)),
+            Some(_) => None,
+        };
+        self.call_of(&node, of, func, &mut |names| {
+            Evaluator { names }.arguments(&node)
+        })
+    }
+
+    /// The arguments of a call.
+    fn arguments(&mut self, node: &super::ast::Node) -> Given {
+        let args = self.eval_all(node.at(1, "args"));
+        let mut kwargs: Vec<(String, Obj)> = Vec::new();
+        for k in node.at(2, "keywords").list().iter().filter_map(V::node) {
+            let k = k.borrow();
+            let v = self.eval(k.node_at(1, "value"));
+            add_keyword(&mut kwargs, k.at(0, "arg").str(), v);
+        }
+        (args, kwargs)
+    }
+
+    /// The call `node` of the value `func`, or of the method `of.1` of
+    /// `of.0`, with what `given` evaluates.
+    pub(super) fn call_of(
+        &mut self,
+        node: &super::ast::Node,
+        of: Option<(Obj, String)>,
+        func: Option<Obj>,
+        given: &mut dyn FnMut(&mut T) -> Given,
+    ) -> Obj {
         // (the methods of lists, dicts and strings, which no area changes)
         if let Some((obj, name)) = &of
             && node.at(2, "keywords").list().is_empty()
             && super::pyrun::methods::is_plain(obj, name)
         {
-            let args = self.eval_all(node.at(1, "args"));
             let args = Args {
                 name: name.clone(),
-                pos: args,
+                pos: given(self.names).0,
                 kw: vec![],
             };
             return match super::pyrun::methods::method(obj, name, args) {
@@ -347,16 +376,14 @@ impl<T: Names> Evaluator<'_, T> {
             && node.at(2, "keywords").list().is_empty()
             && let Some(f) = super::pyrun::classes::own_method(obj, name)
         {
-            let given = node.at(1, "args");
-            let mut args = Vec::with_capacity(given.list().len() + 1);
-            args.push(obj.clone());
-            self.eval_into(given, &mut args);
+            let mut args = given(self.names).0;
+            args.insert(0, obj.clone());
             return call(&f, args, vec![]);
         }
         // (`sympy.sin(x)` calls a function, no method)
         let in_module = matches!(&of, Some((Obj::Inst(i), _)) if i.is(super::objects::MODULE));
         let func = match &of {
-            None => Ok(self.eval(func)),
+            None => Ok(func.expect("a call of something")),
             // (called at once, it need not be known whether it is a method)
             Some((obj, name))
                 if super::shortcuts::is_method(obj, name) || areas::may_be_method(obj, name) =>
@@ -373,28 +400,7 @@ impl<T: Names> Evaluator<'_, T> {
                 f => f,
             },
         };
-        let args = self.eval_all(node.at(1, "args"));
-        let mut kwargs: Vec<(String, Obj)> = Vec::new();
-        for k in node.at(2, "keywords").list().iter().filter_map(V::node) {
-            let k = k.borrow();
-            let v = self.eval(&k.child("value"));
-            let Some(name) = k.get("arg").str() else {
-                for (k, v) in mapping(&v) {
-                    match k {
-                        Obj::Str(k) if kwargs.iter().all(|(n, _)| *n != *k) => {
-                            kwargs.push((k.to_string(), v));
-                        }
-                        Obj::Str(_) => type_error("got multiple values for keyword argument"),
-                        _ => type_error("keywords must be strings"),
-                    }
-                }
-                continue;
-            };
-            if kwargs.iter().any(|(n, _)| n == name) {
-                type_error(format!("got multiple values for keyword argument '{name}'"));
-            }
-            kwargs.push((name.to_string(), v));
-        }
+        let (args, kwargs) = given(self.names);
         if args.is_empty()
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.super")
@@ -506,6 +512,29 @@ impl<T: Names> Evaluator<'_, T> {
             (Err(e), None) => crate::error::reraise(e),
         }
     }
+}
+
+/// The arguments of a call: by position, and by name.
+pub(super) type Given = (Vec<Obj>, Vec<(String, Obj)>);
+
+/// Adds the argument `name=v`, or those of `**v`.
+pub(super) fn add_keyword(kwargs: &mut Vec<(String, Obj)>, name: Option<&str>, v: Obj) {
+    let Some(name) = name else {
+        for (k, v) in mapping(&v) {
+            match k {
+                Obj::Str(k) if kwargs.iter().all(|(n, _)| *n != *k) => {
+                    kwargs.push((k.to_string(), v));
+                }
+                Obj::Str(_) => type_error("got multiple values for keyword argument"),
+                _ => type_error("keywords must be strings"),
+            }
+        }
+        return;
+    };
+    if kwargs.iter().any(|(n, _)| n == name) {
+        type_error(format!("got multiple values for keyword argument '{name}'"));
+    }
+    kwargs.push((name.to_string(), v));
 }
 
 /// `obj.name`.
@@ -3305,6 +3334,15 @@ fn call_with_numbers(e: &NsEntry, pos: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
     }
     match (e.target, pos.as_slice()) {
         ("sympy.core.numbers.Integer", [Obj::Int(i)]) => Ok(Obj::Expr(Expr::integer(i.clone()))),
+        // (no area knows better, and one argument is what they take)
+        (
+            "sympy.ntheory.primetest.isprime"
+            | "sympy.ntheory.generate.nextprime"
+            | "sympy.ntheory.generate.prevprime"
+            | "sympy.ntheory.factor_.factorint"
+            | "sympy.ntheory.factor_.divisors",
+            [Obj::Int(_)],
+        ) => routes::call_function(e.target, args(pos)).map_err(|args| args.pos),
         ("builtins.pow", [b @ Obj::Int(_), x @ Obj::Int(_), m @ Obj::Int(_)]) => {
             Ok(pow_mod(b, x, m))
         }

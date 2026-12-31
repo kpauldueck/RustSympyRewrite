@@ -376,6 +376,7 @@ pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> 
     }
     let scope = Scope::module(vec![("__name__".to_string(), Obj::str(module))]);
     scope.star.set(true);
+    scope.library.set(true);
     let body = crate::parsing::parser::parse_module(source);
     let body = body.borrow().children("body");
     match Code(scope.clone()).block(&body) {

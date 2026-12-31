@@ -14,6 +14,7 @@ own licence is in the root of the repository.
 | [Lark](LARK) 1.3 | the Earley parser | `rsympy-core/src/parsing/frontends/lark` | MIT |
 | NumPy, and what it contains (Mersenne Twister, PCG64, LAPACK, fdlibm) | arrays, random numbers, linear algebra | `rsympy-numpy`, [LICENSE-NUMPY](../crates/rsympy-numpy/LICENSE-NUMPY) | BSD and alike |
 | SciPy, and what it contains (Cephes, xsf, Boost) | special functions, integration | `rsympy-scipy`, [LICENSE-SCIPY](../crates/rsympy-scipy/LICENSE-SCIPY) | BSD and alike |
+| Matplotlib, and what it contains or uses (Agg 2.4, ContourPy, the fonts DejaVu, STIX and BaKoMa) | plots, PNG and SVG files | `rsympy-matplotlib`, `rsympy-core/src/parsing/matplotlib`, [LICENSE-MATPLOTLIB](../crates/rsympy-matplotlib/LICENSE-MATPLOTLIB) | Matplotlib's (as PSF), BSD, OFL (STIX) and alike |
 
 What was changed: all of it is rewritten in Rust, without what SymPy does not
 use.

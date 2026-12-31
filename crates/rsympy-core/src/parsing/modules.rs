@@ -55,6 +55,18 @@ fn table() -> &'static crate::expr::NameMap<&'static str, Lines> {
     })
 }
 
+/// `dir(module)`, but for the names that every module has, of the modules
+/// that SymPy asks for it.
+pub(super) fn dir(module: &Obj) -> Option<Vec<String>> {
+    let path = super::objects::module_name(module)?;
+    if &*path != "sympy.plotting.intervalmath.lib_interval" {
+        return None;
+    }
+    let mut names: Vec<String> = known(&path)?.names.keys().map(|n| n.to_string()).collect();
+    names.sort();
+    Some(names)
+}
+
 fn known(path: &str) -> Option<&'static Module> {
     let lines = table().get(path)?;
     Some(lines.module.get_or_init(|| {
@@ -129,6 +141,9 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
         let letters = crate::generated_printing::GREEK_LETTERS;
         let letters = letters.iter().map(|s| Obj::str(s)).collect();
         return Some(Obj::frozenset(letters));
+    }
+    if module == "sympy.plotting.backends.base_backend" && name == "_show" {
+        return Some(Obj::Bool(crate::plotting::shows()));
     }
     // (`import_module("numpy")` without NumPy)
     if module == "sympy.physics.quantum.matrixutils" && matches!(name, "np" | "scipy" | "sparse") {

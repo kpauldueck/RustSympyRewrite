@@ -259,6 +259,7 @@ pub fn dmp_sub_mul(f: &[El], g: &[El], h: &[El], u: usize, k: &Dom) -> Dmp {
 
 /// `dup_mul(f, g, K)`.
 pub fn dup_mul(f: &[El], g: &[El], k: &Dom) -> Dup {
+    rsympy_num::limit::tick();
     if f == g {
         return dup_sqr(f, k);
     }
@@ -298,6 +299,7 @@ pub fn dup_mul(f: &[El], g: &[El], k: &Dom) -> Dup {
 
 /// `dmp_mul(f, g, u, K)`.
 pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
+    rsympy_num::limit::tick();
     if u == 0 {
         return dup_mul(f, g, k);
     }
@@ -327,6 +329,7 @@ pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
 
 /// `dup_sqr(f, K)`.
 pub fn dup_sqr(f: &[El], k: &Dom) -> Dup {
+    rsympy_num::limit::tick();
     if f.is_empty() {
         return vec![];
     }

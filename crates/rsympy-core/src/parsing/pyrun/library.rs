@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::parsing::core::pickle;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
+use crate::parsing::matplotlib;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::StringIO;
 use crate::parsing::utilities::textwrap;
@@ -510,6 +511,12 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         /// The paths that are not. (Every call by name asks.)
         static OTHERS: RefCell<crate::expr::NameMap<String, ()>> = RefCell::default();
     }
+    if matplotlib::on()
+        && let Some((module, name)) = path.rsplit_once('.')
+        && let Some(o) = matplotlib::sympy(module, name)
+    {
+        return Some(o);
+    }
     if OTHERS.with_borrow(|o| o.contains_key(path)) {
         return None;
     }
@@ -520,7 +527,32 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
     let (module, source, name) = source?;
     // (a class knows its module)
     let home = helpers(module).filter(|h| std::ptr::eq(*h, source));
-    Some(glue::defined_in(home.map_or("", |_| module), source, name))
+    let made = glue::defined_in(home.map_or("", |_| module), source, name);
+    if path == "collections.deque" {
+        super::classes::note_deque(&made);
+    }
+    Some(made)
+}
+
+/// The class or function `name` alone, from a source of nothing but classes
+/// and functions.
+fn definition(source: &'static str, name: &str) -> Option<&'static str> {
+    let starts = || {
+        let lines = source.match_indices('\n').map(|(i, _)| i + 1);
+        lines.filter(|i| {
+            ["class ", "def "]
+                .iter()
+                .any(|d| source[*i..].starts_with(d))
+        })
+    };
+    let start = starts().find(|i| {
+        let (_, rest) = source[*i..].split_once(' ').expect("a name follows");
+        rest.strip_prefix(name)
+            .is_some_and(|r| r.starts_with(['(', ':']))
+    })?;
+    let end = starts().find(|i| *i > start).unwrap_or(source.len());
+    // (with the end of the line before it)
+    Some(&source[start - 1..end])
 }
 
 /// The module, the source that defines it there, and the name.
@@ -528,7 +560,8 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match module {
         "collections" if name == "ChainMap" => STANDARD,
-        "collections" => COLLECTIONS,
+        // (none of them needs another, so only this one is read)
+        "collections" => definition(COLLECTIONS, name).unwrap_or(COLLECTIONS),
         "collections.abc" if matches!(name, "SetMethods" | "MappingMethods") => STANDARD,
         "re" => super::regex::SOURCE,
         "functools" | "_functools" if name == "cmp_to_key" => COMPARE,
@@ -543,6 +576,7 @@ fn source_of(path: &str) -> Option<(&str, &'static str, &str)> {
         }
         "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "types" if name == "SimpleNamespace" => STANDARD,
+        "tempfile" if matches!(name, "TemporaryDirectory" | "NamedTemporaryFile") => STANDARD,
         "enum" if name == "auto" => STANDARD,
         "functools" if matches!(name, "cached_property" | "total_ordering") => STANDARD,
         "string" if name == "Template" => STANDARD,
@@ -678,7 +712,7 @@ pub(crate) fn is_method_name(name: &str) -> bool {
             Some(at) => &OBJECTS[at..][..len as usize],
         }
     });
-    hit.is_some()
+    hit.is_some() || matplotlib::on() && matplotlib::is_method_of_sympy(name)
 }
 
 /// Where the names of the methods are in [`SOURCES`] and, behind them, in

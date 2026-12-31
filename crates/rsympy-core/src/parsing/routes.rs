@@ -449,6 +449,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Py(p) if let Some(v) = super::members::derives(p.class(), e.target) => v,
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
+        o if e.target == "collections.abc.Callable" => o.callable(),
         _ => not_ported(format!("isinstance with {}", e.target)),
     }
 }
@@ -2270,7 +2271,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "dir" if args.pos.len() == 1 => {
             let o = one(&args);
-            let names = super::members::dir(&o);
+            let names = super::members::dir(&o).or_else(|| super::modules::dir(&o));
             let names =
                 names.unwrap_or_else(|| not_ported(format!("dir() of a {}", type_name(&o))));
             Obj::list(names.iter().map(|n| Obj::str(n)).collect())
