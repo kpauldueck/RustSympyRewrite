@@ -81,6 +81,12 @@ subtree that need not run.
   with many zeros go the old way.
 - **Cancelling** (`rsympy-poly/coprime.rs`): a fraction whose parts have
   nothing in common is recognised from values modulo a prime, without a gcd.
+- **Fractions of symbols** (`polys/ratfunc.rs`): `cancel` reads them into
+  polynomials directly instead of rewriting the expression first.
+  `dotprodsimp`, which simplifies every entry of an elimination, does the
+  same for a result too long to have come from fewer than 6 operations.
+  Anything with other parts goes SymPy's way. The pivot search must keep its
+  `equals`: that draws SymPy's shared random numbers.
 - **Determinants** (`matrices/detpoly.rs`): of a matrix of polynomials, all
   steps of `_det_bareiss` are done in the ring of the entries, or from the
   minors of the first columns if there are many symbols. The one case where
