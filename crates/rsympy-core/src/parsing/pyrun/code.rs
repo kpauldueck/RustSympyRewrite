@@ -731,13 +731,13 @@ impl Code {
                             Err(_) => unreachable!("one of its methods"),
                         };
                     }
-                    if let Some(f) = seen.method(&o, name) {
-                        return self.run(&f, Some(o), &c.args);
-                    }
                     if let Some(l) = classes::plain_deque(&o)
                         && let Some(v) = self.deque(&l, name, &c.args)
                     {
                         return v;
+                    }
+                    if let Some(f) = seen.method(&o, name) {
+                        return self.run(&f, Some(o), &c.args);
                     }
                 }
                 (Some((o, name.to_string())), None)
