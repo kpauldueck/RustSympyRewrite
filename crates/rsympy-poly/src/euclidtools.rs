@@ -4,6 +4,7 @@
 use rsympy_num::Int;
 
 use crate::config::query;
+use crate::coprime::numbers_only;
 use crate::densearith::*;
 use crate::densebasic::*;
 use crate::densetools::*;
@@ -796,6 +797,17 @@ pub fn dmp_content(f: &[El], u: usize, k: &Dom) -> Dmp {
     let (mut cont, v) = (f[0].list().clone(), u - 1);
     if dmp_zero_p(f, u) {
         return cont;
+    }
+    if v > 0 && f.len() > 1 {
+        let parts: Vec<&[El]> = f.iter().map(|c| &c.list()[..]).collect();
+        let parts: Vec<&[El]> = parts.into_iter().filter(|c| !dmp_zero_p(c, v)).collect();
+        if numbers_only(&parts, v, k) {
+            return if k.is_field() {
+                dmp_one(v, k)
+            } else {
+                dmp_ground(dmp_ground_content(f, u, k), v)
+            };
+        }
     }
     for c in &f[1..] {
         cont = dmp_gcd(&cont, c.list(), v, k);

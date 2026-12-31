@@ -48,6 +48,39 @@ pub(crate) fn square_free(f: &[El], u: usize, k: &Dom) -> bool {
     })
 }
 
+/// Whether the polynomials, over ZZ or QQ and none of them 0, are known to
+/// have only numbers as common divisors.
+pub(crate) fn numbers_only(all: &[&[El]], u: usize, k: &Dom) -> bool {
+    if !(k.is_zz() || k.is_qq()) {
+        return false;
+    }
+    let zp = Zp::new(&Int::from(P)).expect("a small prime");
+    let mut left: Vec<usize> = (0..=u).collect();
+    let mut found = vec![(false, vec![]); u + 1];
+    for f in all {
+        let terms = dmp_to_dict(f, u);
+        let Some(f) = Image::new(&terms, u + 1, &zp) else {
+            return false;
+        };
+        left.retain(|&x| {
+            if f.degree[x] == 0 {
+                return false;
+            }
+            let a = f.only(x, &zp);
+            let (whole, gcd) = &mut found[x];
+            // (the gcd keeps a divisor's degree if one leading coefficient
+            // stays)
+            *whole |= a.len() == f.degree[x] + 1;
+            *gcd = zp.gcd(gcd, &a);
+            !(*whole && gcd.len() == 1)
+        });
+        if left.is_empty() {
+            return true;
+        }
+    }
+    false
+}
+
 /// The terms of a polynomial at one point modulo the prime.
 struct Image<'a> {
     terms: Vec<(&'a [i64], u64)>,
@@ -133,7 +166,7 @@ impl Image<'_> {
 mod tests {
     use super::*;
     use crate::densearith::{dmp_mul, dmp_neg};
-    use crate::densebasic::{dmp_from_dict, dmp_ground_lc, dmp_ground_p, dmp_zero_p};
+    use crate::densebasic::{dmp_from_dict, dmp_ground_lc, dmp_ground_p, dmp_zero, dmp_zero_p};
     use crate::densetools::dmp_diff_in;
     use crate::el::{Name, Obj};
     use crate::euclidtools::dmp_gcd;
@@ -240,6 +273,15 @@ mod tests {
             });
             let plain = dmp_ground_p(&gcd, None, 2);
             assert_eq!(square_free(&f, 2, k), plain, "{f:?}");
+            assert!(!plain || k.is_positive(&dmp_ground_lc(&gcd, 2, k)), "{f:?}");
+            let parts: Vec<&[El]> = f.iter().map(|c| &c.list()[..]).collect();
+            let parts: Vec<&[El]> = parts.into_iter().filter(|c| !dmp_zero_p(c, 1)).collect();
+            let gcd = parts.iter().fold(dmp_zero(1), |g, c| dmp_gcd(&g, c, 1, k));
+            assert_eq!(
+                numbers_only(&parts, 1, k),
+                dmp_ground_p(&gcd, None, 1),
+                "{f:?}"
+            );
             *(if plain { &mut yes } else { &mut no }) += 1;
         }
         assert!(yes > 100 && no > 100, "{yes} {no}");
