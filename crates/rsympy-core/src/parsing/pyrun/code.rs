@@ -1402,7 +1402,7 @@ impl Code {
                 while self.test(test) {
                     match self.all(body) {
                         Flow::Break => return Flow::Next,
-                        end @ Flow::Return(_) => return end,
+                        end @ (Flow::Return(_) | Flow::Raised(_)) => return end,
                         Flow::Next | Flow::Continue => {}
                     }
                 }
@@ -1635,7 +1635,7 @@ impl Running {
                 }
                 s => self.code.step(s),
             };
-            match flow {
+            match flow.settled() {
                 Flow::Next => {}
                 Flow::Return(v) => {
                     *self.returned.borrow_mut() = v;

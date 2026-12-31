@@ -29,6 +29,7 @@ impl Signal {
     fn of(r: Result<Flow, SympyError>) -> Signal {
         match r {
             Ok(Flow::Next) => Signal::Go,
+            Ok(Flow::Raised(e)) => Signal::Raise(*e),
             Ok(flow) => Signal::Flow(flow),
             Err(e) => Signal::Raise(e),
         }

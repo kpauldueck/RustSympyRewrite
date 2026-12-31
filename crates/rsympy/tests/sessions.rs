@@ -349,3 +349,11 @@ fn the_standard_library_answers_as_pythons() {
     ];
     assert_eq!(text.lines().collect::<Vec<_>>(), lines);
 }
+
+/// An error on its way through loops, `finally`, `with`, generators, functions
+/// and class bodies, with what Python prints.
+#[test]
+fn a_raised_error_goes_where_pythons_does() {
+    let text = printed(&[include_str!("raised.py")]);
+    assert_eq!(text, include_str!("raised.txt"));
+}
