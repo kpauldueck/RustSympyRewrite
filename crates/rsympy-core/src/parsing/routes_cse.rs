@@ -420,6 +420,7 @@ fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Ob
         }
         Obj::Set(v) => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
+        o if super::core::views::is_view(o) => dispatch::iterate(o),
         o => not_ported(format!("cse of a {}", type_name(o))),
     };
     let own: Vec<Expr> = items

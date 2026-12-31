@@ -610,6 +610,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     .collect(),
                 o if let Some(Obj::Dict(d)) = super::values::value(o) => d.borrow().to_vec(),
                 Obj::Py(o) if let Some(Obj::Dict(d)) = o.builtin() => d.borrow().to_vec(),
+                // (`cannot convert dictionary update sequence element #0`, or pairs)
+                o if crate::parsing::core::views::is_view(o) => items(o)
+                    .map(|p| match dispatch::iterate(&p).as_slice() {
+                        [k, v] => (k.clone(), v.clone()),
+                        _ => raise(
+                            ErrorKind::ValueError,
+                            "dictionary update sequence element has the wrong length",
+                        ),
+                    })
+                    .collect(),
                 o => not_ported(format!("dict() of a {}", type_name(o))),
             };
             let kw = std::mem::take(&mut args.kw);

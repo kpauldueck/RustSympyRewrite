@@ -82,7 +82,11 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(class) = Class::made_by(target) {
         let required = usize::from(class == Class::DENSE);
         let [items, shape] = args.bind(["iterable", "shape"], required);
-        let items = items.map(|o| crate::parsing::numpy::as_lists(&o).unwrap_or(o));
+        let items = items.map(|o| match o {
+            Obj::Iter(_) => type_error(format!("object of type '{}' has no len()", type_name(&o))),
+            o if crate::parsing::core::views::is_view(&o) => Obj::list(iterate(&o)),
+            o => crate::parsing::numpy::as_lists(&o).unwrap_or(o),
+        });
         return Ok(NDimArray::new(class, items.as_ref(), shape.as_ref()).into_obj());
     }
     Ok(match target {

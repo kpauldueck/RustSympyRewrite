@@ -364,3 +364,10 @@ fn a_range_is_no_list() {
     let text = printed(&[include_str!("ranges.py")]);
     assert_eq!(text, include_str!("ranges.txt"));
 }
+
+/// Fractions, decimals, views of a dict, generators and texts given to SymPy.
+#[test]
+fn other_kinds_of_arguments() {
+    let text = printed(&[include_str!("kinds.py")]);
+    assert_eq!(text, include_str!("kinds.txt"));
+}

@@ -1,0 +1,11 @@
+-3 -2 1/6
+[x, y] [(x, 1), (y, 2)] ([], [2, 1])
+[y, x] [[y, 2], [x, 1]] [[2], [1]] True
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError

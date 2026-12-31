@@ -823,6 +823,9 @@ pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
                 numbers::float_new(numbers::as_mpf_val(&e, precision), precision, false)
             }
             Some(e) => invalid(format!("a {}", e.class_name())),
+            None if matches!(standard_number(n), Some(StandardNumber::Fraction(_))) => {
+                type_error(format!("cannot create mpf from {n:?}"))
+            }
             None => not_ported(format!("Float of a {}", type_name(n))),
         },
     }
