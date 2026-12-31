@@ -114,6 +114,7 @@ fn len(o: &Obj) -> usize {
         Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => {
             type_error(format!("object of type '{}' has no len()", type_name(o)))
         }
+        Obj::PyRange(..) => eval::py_range_len(o),
         o => not_ported(format!("len() of a {}", type_name(o))),
     }
 }
@@ -138,6 +139,8 @@ enum SeqKind {
     Str,
     List,
     Tuple,
+    /// `range(a, b, c)`: only its slices are ranges.
+    Range(i64, i64, i64),
 }
 
 impl Seq {
@@ -146,8 +149,7 @@ impl Seq {
             Obj::Str(_) => SeqKind::Str,
             Obj::List(_) => SeqKind::List,
             Obj::Tuple(_) => SeqKind::Tuple,
-            // (only its items are read)
-            Obj::PyRange(..) => SeqKind::List,
+            Obj::PyRange(a, b, c) => SeqKind::Range(*a, *b, *c),
             // (an iterator has no len() either)
             Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => {
                 type_error(format!("'{}' object is not subscriptable", type_name(o)))
@@ -169,6 +171,7 @@ impl Seq {
         match self.kind {
             SeqKind::List => Obj::list(items),
             SeqKind::Tuple => Obj::tuple(items),
+            SeqKind::Range(..) => type_error("'list' object cannot be interpreted as an integer"),
             SeqKind::Str => {
                 let mut text = String::new();
                 for o in &items {
@@ -192,6 +195,10 @@ impl Seq {
 
     /// `o[a:b]` for bounds in range.
     fn slice(&self, a: usize, b: usize) -> Obj {
+        if let SeqKind::Range(from, _, step) = self.kind {
+            let at = |i: usize| from + i as i64 * step;
+            return Obj::PyRange(at(a), at(b), step);
+        }
         self.make(self.items[a.min(b)..b].to_vec())
     }
 }
@@ -230,7 +237,7 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
     };
     match o {
         Obj::Expr(e) => compare::default_sort_key(e, None),
-        Obj::List(_) | Obj::Tuple(_) => sequence(
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) => sequence(
             items(o).iter().map(default_sort_key).collect(),
             &type_name(o),
         ),

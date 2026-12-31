@@ -357,3 +357,10 @@ fn a_raised_error_goes_where_pythons_does() {
     let text = printed(&[include_str!("raised.py")]);
     assert_eq!(text, include_str!("raised.txt"));
 }
+
+/// A `range` of Python's, and what SymPy's functions for lists make of one.
+#[test]
+fn a_range_is_no_list() {
+    let text = printed(&[include_str!("ranges.py")]);
+    assert_eq!(text, include_str!("ranges.txt"));
+}
