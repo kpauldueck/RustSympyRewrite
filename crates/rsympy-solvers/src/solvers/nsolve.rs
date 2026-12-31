@@ -12,7 +12,7 @@ use rsympy_core::power::pow_with;
 use rsympy_core::{ClassId as C, ErrorKind, Expr, Tag, ops};
 use rsympy_mpf::ctx::{self, Builtin, CtxConstant, CtxResult, Num, Value};
 use rsympy_mpf::pynum;
-use rsympy_num::Int;
+use rsympy_num::{Int, Rational};
 
 /// The starting points of [`nsolve`].
 #[derive(Clone, Debug)]
@@ -266,6 +266,11 @@ fn div(a: &N, b: &N) -> N {
     match (a, b) {
         (N::Int(n), N::Val(x)) => N::Val(ok(ctx::rdiv_int(n, x))),
         (N::Val(_), _) | (_, N::Val(_)) => N::Val(ok(ctx::div(&a.value(), &b.value()))),
+        // (a float, from code with a quotient that is not evaluated)
+        (N::Int(a), N::Int(b)) if !b.is_zero() && a.as_i64().is_some() && b.as_i64().is_some() => {
+            let quotient = Rational::new(a.clone(), b.clone()).expect("not 0");
+            N::Val(ok(ctx::convert(&Num::Float(quotient.to_f64()))))
+        }
         _ => not_ported("nsolve: division of Python numbers"),
     }
 }
@@ -344,7 +349,11 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
         },
         C::Integral => eval_integral(e, vars, x),
         C::Sign => N::Val(ok(ctx::sign(&ev(e.arg(0)).value()))),
-        C::Log if e.args().len() == 1 => N::Val(ok(ctx::log(&ev(e.arg(0)).value(), None))),
+        // (`log(x, E)`, as LaTeX is read, keeps its base)
+        C::Log => {
+            let base = e.args().get(1).map(|b| ev(b).value());
+            N::Val(ok(ctx::log(&ev(e.arg(0)).value(), base.as_ref())))
+        }
         C::Atan2 => N::Val(ok(ctx::atan2(&ev(e.arg(0)).value(), &ev(e.arg(1)).value()))),
         // CodePrinter._rewriteable_functions
         C::Cot => ev(&e.rewrite("tan")),

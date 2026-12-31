@@ -1210,11 +1210,15 @@ class TemporaryDirectory:
             shutil.rmtree(self.name)
 
 class NamedTemporaryFile:
-    # (only its name: nothing here writes to an open file of bytes)
+    # (its name only: `open` for bytes to be written is not ported, which
+    # `__getattr__` reports)
     def __init__(self, mode='w+b', suffix=None, prefix=None, dir=None, delete=True):
         from tempfile import _new_file
         self.name = _new_file(suffix, prefix, dir)
         self.delete = delete
+
+    def __getattr__(self, name):
+        return getattr(open(self.name, 'r+b'), name)
 
     def close(self):
         import os
