@@ -464,6 +464,19 @@ fn without_main(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Cofactors> {
     Some(with_quotients(h, f, g, u, k))
 }
 
+/// The gcd and the cofactors over ZZ_I from the gcd over QQ_I.
+fn gaussian(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Cofactors> {
+    let field = &Dom::QQI;
+    let over = |f: &[El]| dmp_convert(f, u, k, field);
+    let h = crate::modgcd::gcd(&over(f), &over(g), u, field)?.0;
+    let h = dmp_clear_denoms(&h, u, field, Some(k), true).1;
+    let h = dmp_ground_primitive(&h, u, k).1;
+    let c = dmp_ground_content(f, u, k);
+    let c = k.gcd(&c, &dmp_ground_content(g, u, k));
+    let c = k.mul(&c, &k.canonical_unit(&k.mul(&c, &dmp_ground_lc(&h, u, k))));
+    Some(with_quotients(dmp_mul_ground(&h, &c, u, k), f, g, u, k))
+}
+
 /// `dmp_rr_prs_gcd(f, g, u, K)`.
 pub fn dmp_rr_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
     if let Some(r) = rr_trivial_gcd(f, g, u, k) {
@@ -477,6 +490,11 @@ pub fn dmp_rr_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
         return with_quotients(dup_mul_ground(&h, &c, k), f, g, 0, k);
     }
     if let Some(r) = without_main(f, g, u, k) {
+        return r;
+    }
+    if matches!(k, Dom::ZZI)
+        && let Some(r) = gaussian(f, g, u, k)
+    {
         return r;
     }
     let ((fc, ff), (gc, gg)) = (dmp_primitive(f, u, k), dmp_primitive(g, u, k));
