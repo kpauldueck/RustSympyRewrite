@@ -94,7 +94,9 @@ pub(super) fn numbers(o: &Obj) -> (Vec<usize>, Vec<f64>) {
     // (an array of `numpy.ma` holds one without)
     let o = &match o {
         Obj::Run(_) => dispatch::attribute(o, "data"),
-        Obj::Inst(_) if &*crate::parsing::eval::type_name(o) == "MaskedArray" => dispatch::attribute(o, "data"),
+        Obj::Inst(_) if &*crate::parsing::eval::type_name(o) == "MaskedArray" => {
+            dispatch::attribute(o, "data")
+        }
         o => o.clone(),
     };
     if let Obj::List(v) = o

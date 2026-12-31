@@ -155,7 +155,11 @@ pub(crate) fn latex(x: &V) -> V {
         return v(format!(r"\mathtt{{\text{{{text}}}}}"));
     }
     if matches!(&x.0, Obj::Tuple(_)) && x.items().iter().any(callable) {
-        let items: Vec<String> = x.items().iter().map(|x| latex(x).str().to_string()).collect();
+        let items: Vec<String> = x
+            .items()
+            .iter()
+            .map(|x| latex(x).str().to_string())
+            .collect();
         return v(format!(r"\left( {}\right)", items.join(r", \  ")));
     }
     call("sympy.printing.latex.latex", args![x], vec![])
@@ -1291,9 +1295,7 @@ fn end_texts(start: &V, end: &V) -> String {
 
 /// `str(s)`.
 fn text(owner: &str, s: &V) -> Option<String> {
-    let str_of = |name: &str| {
-        text_of(&s.attr(name))
-    };
+    let str_of = |name: &str| text_of(&s.attr(name));
     let ends = |a: &str, b: &str| tup(args![s.attr(a), s.attr(b)]).str();
     let body = match owner {
         "List2DSeries" => return Some("2D list plot".to_string()),

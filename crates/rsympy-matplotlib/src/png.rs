@@ -1,7 +1,7 @@
 //! PNG files.
 
 use miniz_oxide::deflate::compress_to_vec_zlib;
-use miniz_oxide::inflate::decompress_to_vec_zlib;
+use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 
 use crate::raster::Image;
 
@@ -98,7 +98,8 @@ impl Image {
         let &[bits, kind, _, _, passes] = head.get(8..13)? else {
             return None;
         };
-        if bits > 8 || passes != 0 {
+        let known = bits == 8 || matches!((bits, kind), (1 | 2 | 4, 0 | 3));
+        if !known || passes != 0 || width == 0 || height == 0 {
             return None;
         }
         let bits = usize::from(bits);
@@ -109,8 +110,13 @@ impl Image {
             6 => 4,
             _ => return None,
         };
-        let data = decompress_to_vec_zlib(&data).ok()?;
         let long = (width * channels * bits).div_ceil(8);
+        // (the size that the file states may be far more than what it has)
+        let size = height.checked_mul(long + 1)?;
+        let data = decompress_to_vec_zlib_with_limit(&data, size).ok()?;
+        if data.len() != size {
+            return None;
+        }
         let step = (channels * bits).div_ceil(8);
         let mut above = vec![0u8; long];
         let mut pixels = Vec::with_capacity(width * height);

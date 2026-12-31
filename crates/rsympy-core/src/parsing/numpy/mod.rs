@@ -88,7 +88,12 @@ fn has(o: &Obj, name: &str) -> bool {
 pub(super) fn is_module(path: &str) -> bool {
     on() && matches!(
         path,
-        "numpy" | "numpy.linalg" | "numpy.ma" | "numpy.random" | "numpy.testing" | "importlib.metadata"
+        "numpy"
+            | "numpy.linalg"
+            | "numpy.ma"
+            | "numpy.random"
+            | "numpy.testing"
+            | "importlib.metadata"
     ) || scipy::is_module(path)
         || matplotlib::is_module(path)
 }

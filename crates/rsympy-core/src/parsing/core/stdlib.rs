@@ -465,7 +465,15 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "realpath" | "split" | "splitext"
+        "abspath"
+            | "basename"
+            | "dirname"
+            | "exists"
+            | "isdir"
+            | "isfile"
+            | "realpath"
+            | "split"
+            | "splitext"
     ) {
         return None;
     }
@@ -487,7 +495,9 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
             let name = split(&path).1;
             // (a dot that the name begins with is part of it)
             let body = name.trim_start_matches('.');
-            let at = body.rfind('.').map_or(path.len(), |i| path.len() - body.len() + i);
+            let at = body
+                .rfind('.')
+                .map_or(path.len(), |i| path.len() - body.len() + i);
             Obj::tuple(vec![Obj::str(&path[..at]), Obj::str(&path[at..])])
         }
         "dirname" => Obj::str(split(&path).0),

@@ -54,7 +54,8 @@ pub(crate) fn sympy(module: &str, name: &str) -> Option<Obj> {
     if !on() {
         return None;
     }
-    let part = (SYMPY.split("#: ")).find_map(|part| part.strip_prefix(module)?.strip_prefix('\n'))?;
+    let part =
+        (SYMPY.split("#: ")).find_map(|part| part.strip_prefix(module)?.strip_prefix('\n'))?;
     let there = ["def", "class"].iter().any(|kind| {
         let line = format!("\n{kind} {name}");
         (part.match_indices(&line)).any(|(i, _)| part[i + line.len()..].starts_with(['(', ':']))

@@ -518,10 +518,7 @@ fn init(s: &V, args: &mut Args) {
 
 fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
     const NONE: Obj = Obj::None;
-    if owner == MATPLOTLIB
-        && name != "__init__"
-        && matplotlib::on()
-    {
+    if owner == MATPLOTLIB && name != "__init__" && matplotlib::on() {
         let own = matplotlib::sympy_method(&format!("MatplotlibBackend.{name}"), &s.0, args);
         if own.is_some() {
             return own;
