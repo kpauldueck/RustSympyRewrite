@@ -11,6 +11,7 @@ use rsympy_num::{Int, Rational};
 use crate::domain::Dom;
 use crate::el::{Dmp, Dup, El};
 use crate::kernels::{Coeffs, Field, collect, extent, steps};
+use crate::wide;
 
 /// The divisor without its leading term: how far below it each term is.
 struct Divisor<C> {
@@ -447,11 +448,13 @@ pub fn dmp_exact(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Option<Dmp>> {
     if a.iter().zip(&b).any(|(a, b)| a < b) {
         return Some(None);
     }
-    let step = steps(&a)?;
+    let step = steps(&a).filter(|s| a[0] * s[0] as usize <= 64 * n + 256);
+    let step = match step {
+        Some(step) => step,
+        None if u >= wide::MANY => return wide::exact(f, g, u, k),
+        None => return None,
+    };
     let total = a[0] * step[0] as usize;
-    if total > 64 * n + 256 {
-        return None;
-    }
     let ((mut at, mut fc), (mut below, mut gc)) = ((vec![], vec![]), (vec![], vec![]));
     for (f, at, c) in [(f, &mut at, &mut fc), (g, &mut below, &mut gc)] {
         let mut out = (Vec::new(), Vec::new());

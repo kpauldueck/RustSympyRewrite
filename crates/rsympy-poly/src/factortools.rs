@@ -78,11 +78,7 @@ pub fn dmp_trial_division(f: &[El], factors: &[Dmp], u: usize, k: &Dom) -> Facto
     let mut result = vec![];
     for g in factors {
         let mut n = 0;
-        loop {
-            let (q, r) = dmp_div(&f, g, u, k);
-            if !dmp_zero_p(&r, u) {
-                break;
-            }
+        while let Some(q) = dmp_quotient(&f, g, u, k) {
             f = q;
             n += 1;
         }

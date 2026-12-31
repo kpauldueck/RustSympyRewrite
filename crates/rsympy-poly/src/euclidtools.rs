@@ -621,7 +621,6 @@ pub(crate) fn zz_heu_gcd(f: &[El], g: &[El], u: usize) -> Cofactors {
     let (fnorm, gnorm) = (dmp_max_norm(&f, u, k), dmp_max_norm(&g, u, k));
     let (flc, glc) = (dmp_ground_lc(&f, u, k), dmp_ground_lc(&g, u, k));
     let mut x = heu_start(fnorm.as_int(), gnorm.as_int(), flc.as_int(), glc.as_int());
-    let zero = |r: &[El]| dmp_zero_p(r, u);
     let up = |h: &[El]| dmp_mul_ground(h, &gcd, u, k);
     for _ in 0..HEU_GCD_MAX {
         let at = El::Int(x.clone());
@@ -637,28 +636,22 @@ pub(crate) fn zz_heu_gcd(f: &[El], g: &[El], u: usize) -> Cofactors {
                 (El::List(h), El::List(a), El::List(b))
             };
             let h = dmp_ground_primitive(&gcd_interpolate(&h, &x, u), u, k).1;
-            let (cff_, r) = dmp_div(&f, &h, u, k);
-            if zero(&r) {
-                let (cfg_, r) = dmp_div(&g, &h, u, k);
-                if zero(&r) {
-                    return (up(&h), cff_, cfg_);
-                }
+            if let Some(cff) = dmp_quotient(&f, &h, u, k)
+                && let Some(cfg) = dmp_quotient(&g, &h, u, k)
+            {
+                return (up(&h), cff, cfg);
             }
             let cff = gcd_interpolate(&cff, &x, u);
-            let (h, r) = dmp_div(&f, &cff, u, k);
-            if zero(&r) {
-                let (cfg_, r) = dmp_div(&g, &h, u, k);
-                if zero(&r) {
-                    return (up(&h), cff, cfg_);
-                }
+            if let Some(h) = dmp_quotient(&f, &cff, u, k)
+                && let Some(cfg) = dmp_quotient(&g, &h, u, k)
+            {
+                return (up(&h), cff, cfg);
             }
             let cfg = gcd_interpolate(&cfg, &x, u);
-            let (h, r) = dmp_div(&g, &cfg, u, k);
-            if zero(&r) {
-                let (cff_, r) = dmp_div(&f, &h, u, k);
-                if zero(&r) {
-                    return (up(&h), cff_, cfg);
-                }
+            if let Some(h) = dmp_quotient(&g, &cfg, u, k)
+                && let Some(cff) = dmp_quotient(&f, &h, u, k)
+            {
+                return (up(&h), cff, cfg);
             }
         }
         x = heu_next(&x);
