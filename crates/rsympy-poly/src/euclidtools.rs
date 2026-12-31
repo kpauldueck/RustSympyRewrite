@@ -435,6 +435,35 @@ fn last(mut v: Vec<Dmp>) -> Dmp {
     v.pop().expect("a remainder sequence")
 }
 
+/// The gcd and the cofactors if it is known quickly that no common divisor
+/// contains the main variable: then it is that of the contents.
+fn without_main(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Cofactors> {
+    let bounds = crate::modgcd::bounds(f, g, u, k)?;
+    if bounds[0] > 0 {
+        return None;
+    }
+    let field = k.is_field();
+    let mut h = if bounds.iter().any(|&b| b > 0) {
+        let v = u - 1;
+        let (cf, cg) = (dmp_content(f, u, k), dmp_content(g, u, k));
+        vec![El::List(dmp_gcd(&cf, &cg, v, k))]
+    } else if field {
+        dmp_one(u, k)
+    } else {
+        let c = dmp_ground_content(f, u, k);
+        dmp_ground(k.gcd(&c, &dmp_ground_content(g, u, k)), u)
+    };
+    if field {
+        h = dmp_ground_monic(&h, u, k);
+    } else {
+        let unit = k.canonical_unit(&dmp_ground_lc(&h, u, k));
+        if unit != k.one() {
+            h = dmp_mul_ground(&h, &unit, u, k);
+        }
+    }
+    Some(with_quotients(h, f, g, u, k))
+}
+
 /// `dmp_rr_prs_gcd(f, g, u, K)`.
 pub fn dmp_rr_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
     if let Some(r) = rr_trivial_gcd(f, g, u, k) {
@@ -446,6 +475,9 @@ pub fn dmp_rr_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
         let h = dup_primitive(&last(dmp_subresultants(&ff, &gg, 0, k)), k).1;
         let c = k.mul(&c, &k.canonical_unit(&dup_lc(&h, k)));
         return with_quotients(dup_mul_ground(&h, &c, k), f, g, 0, k);
+    }
+    if let Some(r) = without_main(f, g, u, k) {
+        return r;
     }
     let ((fc, ff), (gc, gg)) = (dmp_primitive(f, u, k), dmp_primitive(g, u, k));
     let h = last(dmp_subresultants(&ff, &gg, u, k));
@@ -470,6 +502,9 @@ pub fn dmp_ff_prs_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
     if u == 0 {
         let h = dup_monic(&last(dmp_subresultants(f, g, 0, k)), k);
         return with_quotients(h, f, g, 0, k);
+    }
+    if let Some(r) = without_main(f, g, u, k) {
+        return r;
     }
     let ((fc, ff), (gc, gg)) = (dmp_primitive(f, u, k), dmp_primitive(g, u, k));
     let h = last(dmp_subresultants(&ff, &gg, u, k));
@@ -683,15 +718,6 @@ fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
         {
             return r;
         }
-        if std::env::var("GCDDBG").is_ok() {
-            let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
-            let ta = crate::kernels::extent(f, u, &mut a);
-            let tb = crate::kernels::extent(g, u, &mut b);
-            eprintln!(
-                "ff {k:?} {a:?} {ta} {b:?} {tb} -> {:?}",
-                crate::modgcd::bounds(f, g, u, k)
-            );
-        }
         dmp_ff_prs_gcd(f, g, u, k)
     } else {
         if k.is_zz()
@@ -699,15 +725,6 @@ fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
             && let Ok(r) = catch(&failed, || dmp_zz_heu_gcd(f, g, u))
         {
             return r;
-        }
-        if std::env::var("GCDDBG").is_ok() {
-            let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
-            let ta = crate::kernels::extent(f, u, &mut a);
-            let tb = crate::kernels::extent(g, u, &mut b);
-            eprintln!(
-                "rr {k:?} {a:?} {ta} {b:?} {tb} -> {:?}",
-                crate::modgcd::bounds(f, g, u, k)
-            );
         }
         dmp_rr_prs_gcd(f, g, u, k)
     }

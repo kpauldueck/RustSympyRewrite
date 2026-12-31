@@ -519,6 +519,10 @@ impl At<'_> {
 /// other generators become numbers modulo a prime that splits the field, as
 /// long as the leading coefficient does not vanish.
 pub(crate) fn bounds(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Vec<usize>> {
+    #[cfg(test)]
+    if tests::PLAIN.get() {
+        return None;
+    }
     let modulus: Vec<Int> = match k {
         Dom::ZZ | Dom::QQ => vec![Int::ZERO, Int::ONE],
         Dom::ZZI | Dom::QQI | Dom::Alg(_) => (alg_modulus(k).iter().rev())
@@ -843,5 +847,81 @@ mod tests {
                 assert_eq!(fast, Some(plain), "{f:?} {g:?}");
             }
         }
+    }
+
+    #[test]
+    fn without_generators() {
+        let mut s = 0x9abc_def1_1234_5678u64;
+        let mut dice = |n: u64| {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s % n
+        };
+        let int = |n: u64| Int::from(n as i64 - 3);
+        let mut done = 0;
+        for round in 0..600 {
+            let k = &[Dom::ZZI, Dom::ZZ, Dom::QQ][round % 3];
+            let u = 1 + round / 3 % 2;
+            let number = |dice: &mut Dice| match k {
+                Dom::ZZI => El::GaussZ(Box::new((int(dice(7)), int(dice(7))))),
+                Dom::ZZ => El::Int(int(dice(7))),
+                _ => El::Rat(Rational::new(int(dice(7)), Int::from(1 + dice(3) as i64)).unwrap()),
+            };
+            // (h has not all generators)
+            let part = 1 + dice((1 << (u + 1)) - 1);
+            let [f, g, h] = [0, 0, 1].map(|small| {
+                let mut f = crate::densebasic::dmp_zero(u);
+                for _ in 0..2 + dice(2) {
+                    let mut t = dmp_ground(number(&mut dice), u);
+                    for x in 0..=u {
+                        let most = if small == 1 && part >> x & 1 == 0 {
+                            1
+                        } else {
+                            3
+                        };
+                        for _ in 0..dice(most) {
+                            let mut levels = crate::densebasic::dmp_ground(k.one(), u);
+                            levels = shift(&levels, x, u, k);
+                            t = dmp_mul(&t, &levels, u, k);
+                        }
+                    }
+                    f = dmp_add(&f, &t, u, k);
+                }
+                f
+            });
+            let (f, g) = (dmp_mul(&f, &h, u, k), dmp_mul(&g, &h, u, k));
+            if dmp_zero_p(&f, u) || dmp_zero_p(&g, u) {
+                continue;
+            }
+            let of = |f: &[El], g: &[El]| {
+                if k.is_field() {
+                    crate::euclidtools::dmp_ff_prs_gcd(f, g, u, k)
+                } else {
+                    crate::euclidtools::dmp_rr_prs_gcd(f, g, u, k)
+                }
+            };
+            PLAIN.set(true);
+            let plain = of(&f, &g);
+            PLAIN.set(false);
+            assert_eq!(of(&f, &g), plain, "{f:?} {g:?}");
+            done += usize::from(bounds(&f, &g, u, k).is_some_and(|b| b[0] == 0));
+        }
+        assert!(done > 50, "{done}");
+    }
+
+    /// f times the generator x.
+    fn shift(f: &[El], x: usize, u: usize, k: &Dom) -> Dmp {
+        if x == 0 {
+            let zero = if u == 0 {
+                k.zero()
+            } else {
+                El::List(crate::densebasic::dmp_zero(u - 1))
+            };
+            return f.iter().cloned().chain([zero]).collect();
+        }
+        f.iter()
+            .map(|c| El::List(shift(c.list(), x - 1, u - 1, k)))
+            .collect()
     }
 }
