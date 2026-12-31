@@ -13,10 +13,15 @@ use crate::polyhooks::{cancel, together};
 use crate::py::PyDict;
 use crate::symbol::dummy;
 
+/// The empirically tested cutoff for expensive simplification.
+const MANY: isize = 6;
+
 /// `count_ops_alg(expr)`: the number of algebraic operations, starting at
 /// the top and not going into what is not algebraic, and whether the
 /// expression may contain rational functions which `cancel` might optimize.
-fn count_ops_alg(expr: &Expr) -> (isize, bool) {
+/// It is enough to know that there are `many` operations, and such functions
+/// unless `quotients` says that this is not asked.
+fn count_ops_alg(expr: &Expr, many: isize, quotients: bool) -> (isize, bool) {
     // (a Mul that became a Symbol counts -1)
     let mut ops = 0isize;
     let mut args = vec![expr.clone()];
@@ -39,7 +44,7 @@ fn count_ops_alg(expr: &Expr) -> (isize, bool) {
                 // (what `fraction` gives is not an Integer, over 1)
                 ops += a.args().len() as isize - 1;
                 args.extend(a.args().iter().cloned());
-                continue;
+                continue; // (the next node looks at the number)
             }
             let (n, d) = fraction(&a, false);
             if n.is_Integer() {
@@ -74,6 +79,10 @@ fn count_ops_alg(expr: &Expr) -> (isize, bool) {
             if !ratfunc {
                 ratfunc = a.arg(1).is_negative() != Some(false);
             }
+        }
+        // (no node takes away from the number)
+        if ops >= many && (ratfunc || !quotients) {
+            break;
         }
     }
     (ops, ratfunc)
@@ -144,14 +153,13 @@ pub fn dotprodsimp_with_flag(expr: &Expr) -> (Expr, bool) {
         simplified = true;
     }
 
-    let (exprops, ratfunc) = count_ops_alg(&expr);
-    // empirically tested cutoff for expensive simplification
-    if exprops >= 6 {
+    let (exprops, ratfunc) = count_ops_alg(&expr, MANY, true);
+    if exprops >= MANY {
         if ratfunc {
             let mut dummies = PyDict::new();
             let masked = nonalg_subs_dummies(&expr, &mut dummies);
             // check again after substitution
-            if dummies.is_empty() || count_ops_alg(&masked).0 >= 6 {
+            if dummies.is_empty() || count_ops_alg(&masked, MANY, false).0 >= MANY {
                 let cancelled = cancel(&masked);
                 if cancelled != masked {
                     let back = dummies.into_iter().map(|(e, d)| (d, e)).collect();
@@ -164,7 +172,7 @@ pub fn dotprodsimp_with_flag(expr: &Expr) -> (Expr, bool) {
     } else if exprops == 5 && is_sum_of_two_quotients(&expr) {
         // very special case: x/(x-1) - 1/(x-1) -> 1
         let fused = together(&expr);
-        if count_ops_alg(&fused).0 < exprops {
+        if count_ops_alg(&fused, MANY, false).0 < exprops {
             expr = fused;
             simplified = true;
         }

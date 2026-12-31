@@ -86,6 +86,8 @@ pub(crate) fn reset() {
     predicates::reset();
     // (what a text outside of a session left, such as the letters of `vring`)
     INJECTED.take();
+    regex::forget();
+    free_scopes();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
@@ -948,6 +950,41 @@ pub struct Scope {
     /// Of a module: whether its functions stand for those of Python that are
     /// not Python code.
     library: Cell<bool>,
+    /// Of a module: whether its [`Session`] still runs statements.
+    in_use: Cell<bool>,
+    /// Whether it is in [`CAUGHT`].
+    caught: Cell<bool>,
+}
+
+thread_local! {
+    /// The scopes that a function, class or generator has. If one of its names
+    /// is that function, the two hold each other for ever: Python's garbage
+    /// collector finds such circles, a count of references does not.
+    static CAUGHT: RefCell<Vec<std::rc::Weak<Scope>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Empties the scopes that nothing but such circles holds, as far as that is
+/// known: those whose session has ended. For the start of a new process.
+fn free_scopes() {
+    let mut caught = CAUGHT.take();
+    let mut names = vec![];
+    caught.retain(|s| {
+        let Some(s) = s.upgrade() else {
+            return false;
+        };
+        let mut module = &s;
+        while let Some(outer) = &module.outer {
+            module = outer;
+        }
+        let keep = module.library.get() || module.in_use.get();
+        if !keep {
+            names.push((s.names.take(), s.class.take()));
+            s.caught.set(false);
+        }
+        keep
+    });
+    CAUGHT.set(caught);
+    drop(names);
 }
 
 /// `globals()` of the code of a module.
@@ -996,7 +1033,10 @@ fn globals(mut scope: &Rc<Scope>) -> Option<Obj> {
         scope = outer;
     }
     let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
-    known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+    known.then(|| {
+        scope.catch();
+        Obj::Py(Rc::new(Globals(scope.clone())))
+    })
 }
 
 impl super::ext::PyObject for Globals {
@@ -1098,6 +1138,8 @@ impl Scope {
             names_of_eval: None,
             star: Cell::new(false),
             library: Cell::new(false),
+            in_use: Cell::new(false),
+            caught: Cell::new(false),
         })
     }
 
@@ -1125,9 +1167,25 @@ impl Scope {
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
             library: Cell::new(false),
+            in_use: Cell::new(false),
+            caught: Cell::new(false),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
+    }
+
+    /// Something that a name of this scope may hold has the scope.
+    fn catch(self: &Rc<Self>) {
+        const MANY: usize = 1000;
+        if self.caught.replace(true) {
+            return;
+        }
+        CAUGHT.with_borrow_mut(|all| {
+            if all.len() == all.capacity() && all.len() >= MANY {
+                all.retain(|s| s.strong_count() > 0);
+            }
+            all.push(Rc::downgrade(self));
+        });
     }
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
@@ -1389,6 +1447,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         && params.keyword.is_empty()
         && params.kwarg.is_none()
         && locals.starts_with(&params.names);
+    scope.catch();
     Rc::new(Function {
         name,
         params,
@@ -2042,13 +2101,18 @@ impl Statement {
     }
 }
 
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.code.0.in_use.set(false);
+    }
+}
+
 impl Default for Session {
     fn default() -> Session {
+        let scope = Scope::module(vec![("__name__".into(), Obj::str("__main__"))]);
+        scope.in_use.set(true);
         Session {
-            code: Code(Scope::module(vec![(
-                "__name__".into(),
-                Obj::str("__main__"),
-            )])),
+            code: Code(scope),
             broken: vec![],
             last: None,
         }
@@ -2709,12 +2773,14 @@ impl Code {
                         "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
                             self.0.star.set(true);
                             // (it replaces what already has one of the names)
-                            let names = self.0.names.borrow().owned();
-                            // (reading all names of sympy would be half of a
-                            // first call, and every scope has `__name__`)
-                            let all = match names.iter().all(|(n, _)| n == "__name__") {
-                                true => vec![],
-                                false => modules::star(module),
+                            // (the list of them is a table to read, for a first
+                            // line that has nothing to replace)
+                            let mut names = self.0.names.borrow().owned();
+                            names.retain(|(n, _)| !n.starts_with('_') || *n == *"__version__");
+                            let all = if names.is_empty() {
+                                vec![]
+                            } else {
+                                modules::star(module)
                             };
                             for name in all {
                                 if names.iter().any(|(n, _)| n == name) {
@@ -3683,4 +3749,37 @@ fn arguments(name: &str, pos: Vec<Obj>) -> Args {
     let mut a = Args::new(pos, vec![]);
     a.name = name.to_string();
     a
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// How many scopes are left of a session that runs this, after the reset.
+    fn left(source: &str) -> usize {
+        crate::ctx::reset();
+        let mut session = Session::default();
+        session.run(source).expect("no error");
+        let made: Vec<_> = CAUGHT.with_borrow(Clone::clone);
+        assert!(!made.is_empty(), "{source}");
+        // (while the session runs, a reset takes nothing from it)
+        crate::ctx::reset();
+        assert!(session.run("f").is_ok(), "{source}");
+        drop(session);
+        crate::ctx::reset();
+        made.iter().filter(|s| s.strong_count() > 0).count()
+    }
+
+    pub(crate) fn circles_end_with_their_session() {
+        for source in [
+            "def f(x):\n    return f(x - 1) if x else 0\nf(3)",
+            "f = lambda x: x",
+            "class f:\n    def g(self):\n        return f\nf().g()",
+            "def h():\n    def g():\n        return g\n    return g\nf = h()",
+            "def h():\n    yield 1\n    yield f\nf = h()\nnext(f)",
+            "def f():\n    pass\ng = globals()",
+        ] {
+            assert_eq!(left(source), 0, "{source}");
+        }
+    }
 }

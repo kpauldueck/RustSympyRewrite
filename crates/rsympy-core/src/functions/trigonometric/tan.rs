@@ -291,7 +291,9 @@ impl Head for CotHead {
     fn eval_subs(&self, e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         let arg = e.arg(0);
         let argnew = arg.subs(old, new);
-        if *arg != argnew && yes((&argnew / s::pi()).is_integer()) {
+        // (what a Float makes of pi is no integer, unless it is 0)
+        let float = argnew.is_cls(C::Float) && argnew.truthy();
+        if *arg != argnew && !float && yes((&argnew / s::pi()).is_integer()) {
             return Some(s::complex_infinity());
         }
         Some(cot(&argnew))
