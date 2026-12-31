@@ -394,21 +394,20 @@ pub fn equals_or_expression(e: &Expr, other: &Expr) -> Equality {
     // to be zero -- we try to prove it via minimal_polynomial.
     if diff.is_number() {
         // (The next two steps take SymPy minutes for a number as long as the
-        // entries of a matrix less one of its eigenvalues, and hours for
-        // longer ones. So the proof that needs no solving and factoring
-        // comes first there. Not for a short one: SymPy sometimes takes a
-        // zero for another number when it solves for a surd, as in
-        // `cbrt(expand((cbrt(3) - sqrt(3)*I)**3)) - cbrt(3) + sqrt(3)*I`.)
-        if is_long(&diff)
-            && let Some(zero) = crate::polys::zero_test::is_zero(&diff)
-        {
-            return known(zero);
+        // entries of a matrix less one of its eigenvalues. That it is not 0
+        // shows sooner. If it is 0, the surds still go first: from two powers
+        // of the same number SymPy may conclude that it isn't, as in
+        // `cbrt(expand((cbrt(3) - sqrt(3)*I)**3)) - cbrt(3) + sqrt(3)*I`,
+        // also if that is part of a longer sum.)
+        let zero = crate::polys::zero_test::is_zero(&diff);
+        if zero == Some(false) {
+            return known(false);
         }
         if let Some(b) = zero_by_surds(&diff) {
             return known(b);
         }
         // try to prove with minimal_polynomial
-        if let Some(zero) = polyhooks::minimal_polynomial_is_symbol(&diff) {
+        if let Some(zero) = zero.or_else(|| polyhooks::minimal_polynomial_says(&diff)) {
             return known(zero);
         }
     }
@@ -416,19 +415,14 @@ pub fn equals_or_expression(e: &Expr, other: &Expr) -> Equality {
     // diff has not simplified to zero; constant is either None, True
     // or the number with significance (is_comparable) that was randomly
     // calculated twice as the same value.
+    // (`constant not in (True, None)`: SymPy's One equals True there.)
     if let Constancy::Number(n) = &constant
         && *n != s::zero()
+        && *n != s::one()
     {
         return known(false);
     }
     Equality::Failing(diff)
-}
-
-/// Whether e is made of 60 parts or more.
-fn is_long(e: &Expr) -> bool {
-    crate::traversal::preorder_traversal(e, crate::traversal::Keys::None)
-        .nth(59)
-        .is_some()
 }
 
 /// The part of `Expr.equals` that solves a numeric `diff` for each of its

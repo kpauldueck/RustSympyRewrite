@@ -16,6 +16,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 62 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/sessions.py SEED COUNT` | How long a user waits: each step of homework sessions, half of them, 99 %, 99.9 %, the longest |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
 | `python oracle/bench/server.py` | A server that marks for hours: whether its memory or its time per submit grow; the first call |
 | `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise, and refuses a release build with other settings; `direct` runs it too |
@@ -122,8 +123,9 @@ subtree that need not run.
   (`NtCtx::seeded`).
 - **Is this sum of roots zero?** (`polys/zero_test.rs`): a root separation
   bound says how many digits decide it. SymPy looks for the minimal
-  polynomial, which can take hours. `equals` asks it only for sums of 60 parts
-  or more: for short ones SymPy's guess is sometimes wrong, and is copied.
+  polynomial, which can take hours. In `equals` only "not zero" comes before
+  SymPy's step of solving for a surd: for some zeros that step says "not
+  zero", which is copied.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 

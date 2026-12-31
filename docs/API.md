@@ -66,11 +66,32 @@ holds for each call.
 that cannot be caught. So everything whose size a text can choose asks first
 (`rsympy_num::limit::room`), and too much is Python's `MemoryError`: more than
 512 MB in one block under a time limit, more than 16 GB without one, or what
-`set_memory_limit` says. That is a limit for each block and not for their sum:
-many small ones can still fill the memory, as fast as the time limit lets
-them (about 1 GB in a second at worst, in what was tried). A server that
-calculates for strangers should do it in a process of its own, with a limit of
-the operating system (`ulimit -v`, a container).
+`set_memory_limit` says.
+
+That is a limit for each block and not for their sum. In a release build the
+worst text of an audit filled 2 GB within half a second and more than 11 GB
+within 5 seconds. Two things help, and a server that calculates for strangers
+should have both:
+
+- `set_total_memory_limit(Some(bytes), used)` ends a call with a `MemoryError`
+  when the whole program uses more. `used` is a function that counts, because
+  only the application chooses the allocator. The crate `cap` (MIT or Apache)
+  does it without `unsafe` in the application:
+
+  ```rust
+  #[global_allocator]
+  static MEMORY: cap::Cap<std::alloc::System> =
+      cap::Cap::new(std::alloc::System, usize::MAX);
+
+  rsympy::set_total_memory_limit(Some(1 << 30), || MEMORY.allocated());
+  ```
+
+  It is looked at together with the clock. With 1 GB, no text of the audit got
+  above 1.4 GB. Give `cap` itself no limit: it would end the program.
+  Counting costs less than the 5% that two runs differ anyway (eight short
+  problems, one thread).
+- A process of its own with a limit of the operating system (`ulimit -v`, a
+  container), for what nobody thought of.
 
 NumPy, SciPy and Matplotlib keep both limits when they are switched on, and
 reach no files either. `crates/rsympy/tests/limits.rs` has a text for each kind.

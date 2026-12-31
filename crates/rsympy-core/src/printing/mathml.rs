@@ -301,6 +301,7 @@ impl MathMlPrinter {
 
     /// `self._print(o)`; `None` for what `emptyPrinter` prints.
     pub(crate) fn print_known(&self, o: &Py) -> Option<Node> {
+        rsympy_num::limit::tick();
         let all = |v: &[Py]| v.iter().map(|x| self.print_obj(x)).collect::<Vec<_>>();
         Some(match (self.presentation, o) {
             (_, Py::Expr(e)) => self.print(e),
