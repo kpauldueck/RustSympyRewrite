@@ -5,11 +5,11 @@
 //! own, before what the core has. No area knows better than the core about
 //! the objects that are [`plain`], so these go to the core at once.
 
-use std::sync::LazyLock;
+use std::sync::OnceLock;
 
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::generated::CLASSES;
+use crate::generated::{CLASSES, ClassId, NUM_CLASSES};
 
 use super::calls::{class_flag, class_has};
 use super::eval;
@@ -72,30 +72,33 @@ const FUNCTIONS: [&str; 41] = [
     "special.error_functions.erfi",
 ];
 
-static ROLES: LazyLock<Vec<Role>> = LazyLock::new(|| {
-    let role = |path: &str| {
-        let plain = [
-            "sympy.core.add.",
-            "sympy.core.mul.",
-            "sympy.core.power.",
-            "sympy.core.numbers.",
-            "sympy.core.symbol.Symbol",
-            "sympy.core.symbol.Dummy",
-        ];
+/// What `role` found for each class, found when it is first asked for.
+static ROLES: [OnceLock<Role>; NUM_CLASSES] = [const { OnceLock::new() }; NUM_CLASSES];
+
+fn role(c: ClassId) -> Role {
+    let plain = [
+        "sympy.core.add.",
+        "sympy.core.mul.",
+        "sympy.core.power.",
+        "sympy.core.numbers.",
+        "sympy.core.symbol.Symbol",
+        "sympy.core.symbol.Dummy",
+    ];
+    *ROLES[c as usize].get_or_init(|| {
+        let path = CLASSES[c as usize].path;
         match path.strip_prefix("sympy.functions.") {
             Some(name) if FUNCTIONS.contains(&name) => Role::Function,
             None if plain.iter().any(|p| path.starts_with(p)) => Role::Plain,
             _ => Role::None,
         }
-    };
-    CLASSES.iter().map(|c| role(c.path)).collect()
-});
+    })
+}
 
 /// Whether `e` is a number, a symbol, a sum, a product, a power or an
 /// elementary function, and not of a class of the running script. (Once the
 /// script has a class of numbers, any expression may hold one.)
 fn plain(e: &Expr) -> bool {
-    ROLES[e.cls() as usize] != Role::None && e.python().is_none() && !nodes::any_numbers()
+    role(e.cls()) != Role::None && e.python().is_none() && !nodes::any_numbers()
 }
 
 /// `f(*args)` for a class or function of SymPy and plain arguments; gives the
@@ -146,7 +149,7 @@ pub(super) fn call(f: &NsEntry, args: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
             && args.len() == 1
             && path.starts_with("sympy.functions.")
             && let Some(c) = crate::testing::class_by_path(path)
-            && ROLES[c as usize] == Role::Function =>
+            && role(c) == Role::Function =>
         {
             let args = eval::Args {
                 name: f.name.to_string(),
