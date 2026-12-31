@@ -88,8 +88,9 @@ should have both:
 
   It is looked at together with the clock. With 1 GB, no text of the audit got
   above 1.4 GB. Give `cap` itself no limit: it would end the program.
-  Counting costs less than the 5% that two runs differ anyway (eight short
-  problems, one thread).
+  Counting costs nothing that one can measure in one thread, but the threads
+  share the counter: the server below answers 13% fewer requests with it, and
+  25% fewer while hostile texts fill the memory.
 - A process of its own with a limit of the operating system (`ulimit -v`, a
   container), for what nobody thought of.
 
@@ -268,9 +269,9 @@ of dummies.
 - One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
   keeps much of that for the process. With a limit of 2 s the same questions
   stayed at 60 MB: the time limit is also what holds the memory.
-- After hostile texts the process can hold 300 MB although only 10 MB are in
-  use: Linux's allocator keeps what was freed. It does not grow with the number
-  of requests.
+- After hostile texts the process can hold 1 GB although only 10 MB are in use:
+  Linux's allocator keeps what was freed. It stayed there from 120,000 to
+  200,000 requests of the server below. Without hostile texts it held 14 MB.
 - `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
   2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
 
@@ -306,7 +307,9 @@ waited, in ms, on 4 processors that also ran the clients (30,000 requests):
   `e.is_too_much()` a limit of time or memory: no wrong answer. `Raised` and
   `NotPorted` are questions without an answer. Only `Bug` is worth an alarm.
 
-`python oracle/web_load.py` repeats this with the example.
+`python oracle/web_load.py` tests the example. 200,000 requests, 2% of them
+hostile: no wrong mark; 99% of the honest ones waited less than 103 ms, a few
+that had to go to the second lane up to 1.3 s, and 6 were refused.
 
 ## Equations that never end
 
