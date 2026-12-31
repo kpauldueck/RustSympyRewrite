@@ -1261,7 +1261,8 @@ pub(super) fn abs(a: &Obj) -> Obj {
 pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
     // (an ANP cannot be sympified: ANP.__eq__ decides, unless the other is
     // a ring's or field's element, whose __eq__ takes the ANP as a ground)
-    let ring_elem = |o: &Obj| matches!(o, Obj::Elem(e) if matches!(e.0, Dom::Poly(_) | Dom::Frac(_)));
+    let ring_elem =
+        |o: &Obj| matches!(o, Obj::Elem(e) if matches!(e.0, Dom::Poly(_) | Dom::Frac(_)));
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Elem(e) = x
             && matches!(e.0, Dom::Alg(_))
