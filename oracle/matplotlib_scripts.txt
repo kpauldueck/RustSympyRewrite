@@ -1,0 +1,511 @@
+ax.get_xlim()
+---
+ax.plot(x, x**2)
+ax.get_ylim()
+---
+ax.plot(x, x**2, label='a $x$')
+ax.plot([0], [1], 'o')
+ax.fill_between([0, 1], [1, 2])
+ax.set_xlabel('X')
+ax.set_ylabel('Y')
+ax.set_title('T')
+ax.grid()
+ax.legend()
+---
+ax.plot(x, np.sin(x), 'r--', lw=3)
+ax.plot(x, np.cos(x), 'g:s', ms=4)
+ax.plot(x, np.cos(x)/2, 'k-.^', mfc='none')
+ax.plot(x, x/2, 'C3D', alpha=0.5)
+ax.axhline(0.5, color='black')
+ax.axvline(5, ls=':')
+---
+for i, m in enumerate('o.^v<>sDdp*hH8|_1234+x'):
+    ax.plot([i], [i % 5], m, markersize=4 + i/2)
+---
+ax.spines['left'].set_position('zero')
+ax.spines['right'].set_color('none')
+ax.spines['bottom'].set_position('zero')
+ax.spines['top'].set_color('none')
+ax.xaxis.set_ticks_position('bottom')
+ax.yaxis.set_ticks_position('left')
+ax.plot(x, x**3 - x, label='$x^{3} - x$')
+ax.set_xlabel('$x$', position=(1, 0))
+ax.set_ylabel('$f{\\left(x \\right)}$', position=(0, 1))
+ax.set_title('A plot')
+ax.legend()
+---
+ax.spines['left'].set_position(('outward', 10))
+ax.spines['bottom'].set_position(('axes', 0.25))
+ax.plot(x + 100, 1e5*x)
+fig.tight_layout()
+---
+ax.plot(x, 1e6*x + 12345678)
+ax.set_title('high')
+---
+ax.plot(x*1e-7, x)
+ax.set_xlabel('small')
+---
+ax.plot([1, 10, 1000, 1e5], [1, 2, 3, 4])
+ax.set_xscale('log')
+ax.grid(True)
+ax.get_xlim()
+---
+ax.plot(x, np.exp(x))
+ax.set_yscale('log')
+ax.set_xlim(-2, 2)
+ax.set_ylim(0.1, 10)
+---
+ax.plot([1, 2], [3, 4])
+ax.set_xscale('log')
+ax.set_yscale('log')
+---
+ax.fill([0, 1, 1, 0], [0, 0, 1, 1], facecolor='b', edgecolor='None')
+ax.fill([0, 1, 1, None, 2, 3, 3], [0, 0, 1, None, 0, 0, 1])
+ax.fill([3, 4, 5], [0, 1, 0], 'r')
+---
+ax.set_xlim(5, -5)
+ax.set_aspect('equal')
+ax.plot([0, 1], [0, 1])
+ax.add_patch(Circle((0, 0), 0.5, ec='k', fc='w', fill=False, lw=2))
+ax.add_patch(Rectangle((0, 0), 1, 0.3, angle=30, color='g'))
+---
+ax.set_aspect(2.0)
+ax.plot(x, x)
+ax.set_axis_off()
+---
+c = LineCollection([[[0, 0], [1, 1]], [[1, 1], [2, 0]], [[2, 0], [3, 3]]])
+c.set_array(np.array([0.5, 1.0, 2.5]))
+ax.add_collection(c)
+ax.autoscale_view()
+len(ax.collections), len(ax.lines), len(ax.texts)
+---
+ax.text(0.2, 0.3, 'hello', size=20, color='k', ha='center', va='center', bbox={'ec': 'k', 'fc': 'w', 'fill': True, 'lw': 1.0})
+ax.text(0.7, 0.7, 'two\nlines', rotation=30)
+ax.text(0.5, 0.1, '$\\frac{1}{2}$', fontsize=16)
+ax.annotate('note', (0.5, 0.5))
+ax.annotate('away', (3, 3))
+ax.annotate('moved', xy=(0.2, 0.2), xytext=(0.8, 0.9), ha='right')
+---
+ax.fill_between(x, np.sin(x), where=x > 0, color='r', alpha=0.3, label='area')
+ax.fill_between(x, np.sin(x), np.cos(x), label='two')
+ax.legend()
+ax.get_xlim(), ax.get_ylim()
+---
+fig = plt.figure(figsize=(8, 4))
+a = fig.add_subplot(1, 2, 1)
+b = fig.add_subplot(1, 2, 2)
+a.plot(x, x**2)
+b.plot(x, x**3, color='orange')
+b.set_ylabel('cubes')
+a.set_title('left')
+fig.tight_layout()
+---
+fig = plt.figure()
+g = GridSpec(2, 2)
+a = fig.add_subplot(g[0, 0])
+b = fig.add_subplot(g[1, :])
+a.plot(x, x)
+b.plot(x, -x)
+---
+plt.subplot(211)
+plt.plot(x, x)
+plt.title('up', pad=20)
+plt.subplot(212)
+plt.plot(x, x**2)
+plt.title(None)
+---
+fig = plt.figure(figsize=(3, 2), facecolor='w', edgecolor='w')
+ax = fig.add_subplot(1, 1, 1, frameon=True)
+ax.set_axis_off()
+ax.set_xlim(-0.5, 2.5)
+ax.set_ylim(-0.5, 1.5)
+ax.set_aspect('equal')
+ax.add_line(Line2D((-1, 3), (0, 0), color='k', lw=1.0))
+ax.add_line(Line2D((-1, 3), (1, 1), color='k', lw=1.0))
+ax.text(1, 1, 'H', color='k', ha='center', va='center', bbox={'ec': 'k', 'fc': 'w', 'fill': True, 'lw': 1.0}, size=20)
+ax.add_patch(Circle((2, 0), 0.05, ec='k', fc='k', fill=True, lw=1.0))
+for o in fig.findobj(): o.set_clip_on(False)
+---
+ax.plot(x, x)
+ax.set_xmargin(0.2)
+ax.set_ymargin(0)
+ax.set_autoscale_on(False)
+ax.get_xlim(), ax.get_ylim(), ax.get_autoscalex_on()
+---
+ax.plot(x, x, label='one')
+ax.plot(x, -x, 'o', label='two')
+ax.plot(x, x**2, '--', label='three\nlines')
+ax.add_patch(Rectangle((0, 0), 1, 5, label='box'))
+ax.legend(loc='lower center')
+---
+ax.plot(x, np.where(x > 1, np.nan, x))
+ax.plot(np.linspace(0, 4, 2001), np.linspace(0, 4, 2001)**2)
+ax.set_xlim(1, 1.01)
+ax.set_ylim(1, 1.1)
+---
+ax.plot([5], [5])
+ax.get_xlim(), ax.get_ylim()
+---
+ax.plot(x, x, label='a')
+ax.set_xlabel('wide label with $\\sqrt{x}$ and more')
+ax.set_ylabel('y label')
+ax.set_title('Two\nlines of title')
+fig.tight_layout()
+---
+ax.plot([0, 0.00012], [0.99999, 1.00001])
+---
+ax.set_xticks([0, 1, 2.5])
+ax.plot([0, 3], [1, 2])
+ax.set_yticks([])
+---
+ax.contour(X, Y, X*Y)
+ax.get_xlim(), ax.get_ylim()
+---
+ax.contour(X, Y, X**2 + Y**2 - 1, cmap=ListedColormap(['white', 'C0']))
+---
+ax.contourf(X, Y, X**2 + Y**2 - 1, cmap=ListedColormap(['white', 'C0']))
+---
+ax.contourf(X, Y, np.sin(3*X)*np.cos(3*Y), [-0.5, -0.1, 0.1, 0.5])
+ax.contour(X, Y, np.sin(3*X)*np.cos(3*Y), [-0.5, 0, 0.5])
+---
+Z = np.sin(3*X)*np.cos(3*Y)
+Z[2, 3] = np.nan
+Z[4:6, 6] = np.nan
+Z[0, 0] = np.inf
+ax.contourf(X, Y, Z)
+ax.contour(X, Y, Z, 4)
+---
+Z = X*Y
+Z[3, 4] = np.nan
+ax.contourf(X, Y, Z, [-10, 0, 0.5, 10])
+ax.plot([-5, 5], [0, 0])
+---
+ax.contour(np.linspace(0, 1, 5), np.linspace(0, 1, 4), np.arange(20).reshape(4, 5) % 7)
+ax.contourf(np.linspace(2, 3, 5), np.linspace(0, 1, 4), np.arange(20).reshape(4, 5) % 7)
+---
+fig = plt.figure()
+ax = fig.add_subplot(projection='3d')
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+ax.plot(np.cos(x), np.sin(x), x, label='helix')
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+ax.set_xlabel('x')
+ax.set_ylabel('$f(x, y)$')
+ax.set_zlabel('longer label', position=(0, 1))
+ax.set_title('title')
+ax.legend()
+fig.tight_layout()
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+c = ax.plot_surface(X, Y, X*Y, cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+ax.set_xlim(-1, 1.5)
+ax.set_ylim((-2, 2))
+ax.set_zlim(-4, 4)
+ax.plot(x, x, x*1000)
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+c = ax.plot_surface(X, Y, X**2 - Y**2, cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+c.set_color('red')
+d = ax.plot_surface(X, Y, 100000*(X + Y), cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+d.set_array((X - Y).reshape(63))
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+Z = np.sin(X)*Y
+Z[2, 2] = np.nan
+ax.plot_surface(X, Y, Z, cmap='viridis', rstride=2, cstride=3)
+ax.view_init(20, 100)
+ax.plot(x, x, x, '--o')
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+s = np.array([[[0, 0, 0], [1, 1, 1]], [[1, 1, 1], [2, 0, 1.5]], [[2, 0, 1.5], [1, 0, 0]]])
+c = art3d.Line3DCollection(s)
+c.set_array(np.array([0, 0.5, 2]))
+ax.add_collection(c)
+ax.set_xlim([0, 2])
+ax.set_ylim([0, 1])
+ax.set_zlim([0, 1000000])
+ax.view_init(90, -90)
+---
+fig = plt.figure(figsize=(8, 4))
+ax = fig.add_subplot(1, 2, 1, projection='3d')
+b = fig.add_subplot(1, 2, 2)
+ax.plot(x, x, x)
+b.plot(x, x)
+ax.set_axis_off()
+fig.tight_layout()
+---
+fig = plt.figure(figsize=(8, 4))
+ax = fig.add_subplot(1, 2, 1, projection='3d')
+b = fig.add_subplot(1, 2, 2, projection='3d')
+ax.plot(x, x, 1e-7*x)
+ax.view_init(-20, 200)
+b.plot(x + 100000, -x, x)
+b.view_init(0, 0)
+b.set_xlabel('b label')
+fig.tight_layout()
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(x**2, (x, -5, 5), show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(sin(x), cos(x)/x, legend=True, title='Two $x^2$', ylim=(-2, 2), show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(x*sin(x), x*cos(x), adaptive=False, n=20, line_color='red', aspect_ratio=(1, 1), show=False)
+p[0].line_color = lambda a: a
+p.legend = True
+p.xlim = (-15, 20)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(1/x, (x, -3, 3), axis_center=(1, 2), detect_poles=True, eps=0.1, adaptive=False, n=50, ylim=(-5, 5), show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(exp(x), (x, 1, 10), yscale='log', xscale='log', axis_center='center', margin=0.2, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(Piecewise((x, x < 1), (x**2, True)), (x, -3, 3), axis=False, size=(4, 3), show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(Sum(1/x**y, (x, 1, oo)), (y, 2, 10), adaptive=False, n=9, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot(x, markers=[{'args': [[0, 1], [0, 1]], 'marker': '*', 'linestyle': 'none'}], annotations=[{'text': 'test', 'xy': (0, 0)}], fill={'x': [0, 1, 2, 3], 'y1': [0, 1, 2, 3]}, rectangles=[{'xy': (0, 0), 'width': 5, 'height': 1}], adaptive=False, n=10, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_parametric((sin(x), cos(x)), (x, sin(x)), (x, 0, 6), adaptive=False, n=30, line_color='g', show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot3d_parametric_line((sin(x), cos(x), x, (x, -5, 5)), (cos(x), sin(x), x, (x, -3, 3)), n=20, legend=True, show=False)
+p[1].line_color = 'r'
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot3d(x*y, (x, -5, 5), (y, -3, 3), n=8, title='A surface', show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot3d((x**2 + y**2, (x, -3, 3), (y, -3, 3)), (-x*y, (x, -5, 5), (y, -5, 5)), n=6, show=False)
+p[0].surface_color = lambda a, b: a
+p[1].surface_color = 'r'
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot3d_parametric_surface(cos(x + y), sin(x - y), x - y, (x, -5, 4), (y, -3, 5), n=7, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_contour(sin(x)*sin(y), (x, -5, 5), (y, -4, 4), n=15, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_implicit(Eq(x**2 + y**2, 5), adaptive=False, n=30, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_implicit(y > x**2, (x, -3, 3), (y, -1, 5), adaptive=False, n=20, line_color='green', show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_implicit(And(x**2 + y**2 < 4, y > x), (x, -3, 3), (y, -3, 3), show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p = plot_implicit(Eq(y**2, x**3 - x), (x, -2, 2), (y, -2, 2), depth=1, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy import symbols, sin, cos, exp, log, sqrt, pi, Piecewise, Sum, oo, Eq, And, Or, Min, tan
+from sympy.plotting import plot, plot_parametric, plot3d, plot3d_parametric_line, plot3d_parametric_surface, plot_contour, plot_implicit, PlotGrid
+import sympy.plotting.backends.base_backend as base
+np.random.seed(5)
+x, y, z = symbols('x y z')
+p1 = plot(x, adaptive=False, n=5, show=False)
+p2 = plot_parametric((sin(x), cos(x)), (x, sin(x)), adaptive=False, n=12, show=False)
+p3 = plot_contour(x**2 + y**2, (x, -5, 5), (y, -5, 5), n=9, show=False)
+p4 = plot3d_parametric_line(sin(x), cos(x), x, n=12, show=False)
+fig = PlotGrid(2, 2, p1, p2, p3, p4, show=False, size=(8, 6)).fig
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = pole_zero_plot(g, show=False)
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = step_response_plot(g, show=False, adaptive=False, n=40)
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = impulse_response_plot(g, show_axes=True, grid=False, show=False)
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = ramp_response_plot(g, slope=2, upper_limit=3, show=False, adaptive=False, n=30, color='r')
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = bode_plot(g, initial_exp=-1, final_exp=2, show=False)
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = bode_phase_plot(g, phase_unit='deg', freq_unit='Hz', initial_exp=-1, final_exp=1, show=False)
+fig = p.gcf()
+---
+from sympy.abc import s
+from sympy.physics.control.lti import TransferFunction, Series, Feedback
+from sympy.physics.control.control_plots import *
+np.random.seed(5)
+plt.close('all')
+g = TransferFunction(8*s**2 + 18*s + 32, s**3 + 6*s**2 + 14*s + 24, s)
+p = nyquist_plot(g, show=False)
+p.process_series()
+fig = p.fig
+---
+from sympy.physics.quantum.gate import CNOT, H, SWAP, CGate, S, T, X, UGate
+from sympy.physics.quantum.circuitplot import circuit_plot, labeller, Mz, CircuitPlot
+fig = circuit_plot(CNOT(1, 0)*H(1), 2, labels=labeller(2))._figure
+---
+from sympy.physics.quantum.gate import CNOT, H, SWAP, CGate, S, T, X, UGate
+from sympy.physics.quantum.circuitplot import circuit_plot, labeller, Mz, CircuitPlot
+fig = CircuitPlot(SWAP(0, 2)*H(0)*CGate((0,), S(1))*H(1)*CGate((0,), T(2))*CGate((1,), S(2))*H(2), 3, labels=labeller(3, 'j'), inits={'j_0': '0'})._figure
+---
+from sympy.physics.quantum.gate import CNOT, H, SWAP, CGate, S, T, X, UGate
+from sympy.physics.quantum.circuitplot import circuit_plot, labeller, Mz, CircuitPlot
+fig = CircuitPlot(CNOT(1, 0)*Mz(1)*H(1)*X(0), 2, scale=0.8)._figure
+---
+from sympy.physics.quantum.qasm import Qasm
+Qasm('def CU,1,U', 'def CV,1,V', 'qubit q_0', 'qubit q_1', 'h q_0', 'CU q_0,q_1', 'cnot q_0,q_1').plot()
+fig = plt.gcf()

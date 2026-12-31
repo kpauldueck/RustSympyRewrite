@@ -151,10 +151,25 @@ pub(super) fn method(owner: &str, name: &str, q: &Rc<Inst>, a: &mut Args) -> Opt
     };
     Some(match name {
         // (CircuitPlot.__init__)
-        "plot" => crate::error::raise(
-            crate::error::ErrorKind::ImportError,
-            "numpy or matplotlib not available.",
-        ),
+        "plot" => {
+            let path = "sympy.physics.quantum.circuitplot";
+            let Some(plot) = crate::parsing::matplotlib::sympy(path, "CircuitPlot") else {
+                crate::error::raise(
+                    crate::error::ErrorKind::ImportError,
+                    "numpy or matplotlib not available.",
+                )
+            };
+            let circuit = method(owner, "get_circuit", q, a)?;
+            let mut names = labels();
+            names.reverse();
+            let n = Obj::Int(names.len().into());
+            let kw = vec![
+                ("labels".to_string(), Obj::list(names)),
+                ("inits".to_string(), q.attr("inits")),
+            ];
+            crate::parsing::dispatch::call(&plot, vec![circuit, n], kw);
+            Obj::None
+        }
         "x" => one_gate(C::XGate),
         "z" => one_gate(C::ZGate),
         "h" => one_gate(C::HadamardGate),
