@@ -2,6 +2,7 @@
 //! the replayed calls of SymPy's tests cannot show.
 
 use rsympy::core::parsing::pyrun::Session;
+use rsympy::{SympifyOptions, sympify_str_with};
 
 /// What the statements print; each is one that must not fail.
 fn printed(code: &[&str]) -> String {
@@ -93,7 +94,7 @@ fn roots_of_a_system_are_listed_as_sympy_does() {
 fn names_made_outside_do_not_reach_a_session() {
     rsympy::install();
     // (`vring` binds x where it's called, which is no session)
-    rsympy::core::parsing::parse_expr("vring('x', ZZ, lex)").ok();
+    sympify_str_with("vring('x', ZZ, lex)", SympifyOptions::default());
     let text = printed(&[
         "from sympy import Symbol",
         "x = Symbol('x')",
