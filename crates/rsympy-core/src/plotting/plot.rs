@@ -9,12 +9,15 @@ use super::utils::{check_arguments, is_dict, is_tuple, plot_sympify};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
+use crate::parsing::matplotlib;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
+use crate::physics::mechanics::system::issubclass;
 use crate::physics::pyval::{V, args, call, class, f, sym, tup, v};
 
 const PATH: &str = "sympy.plotting.plot.";
 const TEXT: &str = "sympy.plotting.backends.textbackend.text.TextBackend";
+const MATPLOTLIB: &str = "sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend";
 const PLOT: &str = "sympy.plotting.backends.base_backend.Plot";
 const GRID: &str = "sympy.plotting.plotgrid.PlotGrid";
 const SERIES: &str = "sympy.plotting.series.";
@@ -31,6 +34,12 @@ pub(crate) static BACKENDS: ObjectArea = ObjectArea {
     method: |owner, name, obj, args| method(owner, name, &this(obj), args),
     property: |_, name, obj| property(name, &this(obj)),
     set_property: |_, name, obj, value| set_property(name, &this(obj), &v(value)),
+    class_method: |owner, name, _, args| {
+        let path = format!("{owner}__static__{name}");
+        let f = crate::parsing::pyrun::library::python_object(&path)?;
+        let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
+        Some(crate::parsing::dispatch::call(&f, pos, kw))
+    },
     function: |path, args| {
         if path != "sympy.plotting.backends.base_backend.unset_show" {
             return None;
@@ -47,7 +56,13 @@ pub(crate) static GRIDS: ObjectArea = ObjectArea {
     method: |_, name, obj, args| grid_method(name, &this(obj), args),
     property: |_, name, obj| match name {
         "_backend" => Some(Obj::Inst(obj.clone())),
-        "fig" => no_matplotlib("gridspec"),
+        "fig" => {
+            let this = this(obj);
+            if !this.attr("_fig").truthy() {
+                this.m("_create_figure", vec![]);
+            }
+            Some(this.attr("_fig").0)
+        }
         _ => None,
     },
     ..ObjectArea::NONE
@@ -85,6 +100,11 @@ fn no_matplotlib(name: &str) -> ! {
         ErrorKind::AttributeError,
         format!("'NoneType' object has no attribute '{name}'"),
     )
+}
+
+/// `base_backend._show`.
+pub(crate) fn shows() -> bool {
+    SHOW.get()
 }
 
 type Keywords = Vec<(String, Obj)>;
@@ -393,14 +413,15 @@ pub(super) fn plot_factory(series: Vec<Obj>, mut kw: Keywords) -> V {
     let backend = pop(&mut kw, "backend", || v("default"));
     let name = match &backend.0 {
         Obj::Str(name) => match &**name {
+            "default" if matplotlib::on() => MATPLOTLIB,
             "default" | "text" => TEXT,
-            "matplotlib" => {
-                "sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend"
-            }
+            "matplotlib" => MATPLOTLIB,
             name => raise(ErrorKind::KeyError, format!("'{name}'")),
         },
         Obj::Entry(e) if e.target.starts_with("sympy.plotting.backends.") => e.target,
-        o if o.callable() => not_ported("a plotting backend of one's own"),
+        o if issubclass(o, PLOT) => {
+            return V(crate::parsing::dispatch::call(o, series, kw));
+        }
         _ => type_error("backend must be either a string or a subclass of ``Plot``."),
     };
     call(name, series, borrowed(&kw))
@@ -497,11 +518,23 @@ fn init(s: &V, args: &mut Args) {
 
 fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
     const NONE: Obj = Obj::None;
+    if owner == MATPLOTLIB
+        && name != "__init__"
+        && matplotlib::on()
+    {
+        let own = matplotlib::sympy_method(&format!("MatplotlibBackend.{name}"), &s.0, args);
+        if own.is_some() {
+            return own;
+        }
+    }
     let series = || s.attr("_series");
     Some(match (owner, name) {
         (_, "__init__") => {
+            let mut all = args.clone();
             init(s, args);
-            if owner != PLOT && owner != TEXT {
+            if owner == MATPLOTLIB
+                && matplotlib::sympy_method("MatplotlibBackend.__init__", &s.0, &mut all).is_none()
+            {
                 no_matplotlib("pyplot");
             }
             NONE
@@ -605,10 +638,18 @@ fn property(name: &str, s: &V) -> Option<Obj> {
     Some(match name {
         "_backend" => s.0.clone(),
         "backend" => match &s.0 {
-            Obj::Inst(i) => class(i.path()).0,
+            Obj::Inst(i) if i.path().starts_with("sympy.") => class(i.path()).0,
+            o @ Obj::Inst(_) => crate::parsing::dispatch::call(
+                &crate::parsing::dispatch::object("builtins.type", true),
+                vec![o.clone()],
+                vec![],
+            ),
             _ => return None,
         },
-        "markers" | "annotations" | "rectangles" | "fill" => s.attr(&format!("_{name}")).0,
+        "markers" | "annotations" | "rectangles" | "fill" => {
+            crate::ctx::warn_deprecated();
+            s.attr(&format!("_{name}")).0
+        }
         _ => return None,
     })
 }
@@ -617,6 +658,7 @@ fn set_property(name: &str, s: &V, value: &V) -> Option<()> {
     if !matches!(name, "markers" | "annotations" | "rectangles" | "fill") {
         return None;
     }
+    crate::ctx::warn_deprecated();
     let series = s.attr("_series");
     for x in generic_series(&[(name, value.clone())]) {
         series.push(x);
@@ -629,10 +671,15 @@ fn set_property(name: &str, s: &V, value: &V) -> Option<()> {
 // PlotGrid
 
 fn grid_method(name: &str, s: &V, args: &mut Args) -> Option<Obj> {
+    if name != "__init__"
+        && let Some(o) = matplotlib::sympy_method(&format!("PlotGrid.{name}"), &s.0, args)
+    {
+        return Some(o);
+    }
     match name {
         "__init__" => {
             let size = args.take("size").unwrap_or(Obj::None);
-            args.take("show");
+            let show = args.take("show").is_none_or(|x| x.truthy());
             let mut kw = std::mem::take(&mut args.kw);
             let mut pos = std::mem::take(&mut args.pos).into_iter();
             for name in ["nrows", "ncolumns"] {
@@ -648,12 +695,17 @@ fn grid_method(name: &str, s: &V, args: &mut Args) -> Option<Obj> {
                 s.set(name, value);
             }
             let plots = tup(pos.collect());
-            s.set("matplotlib", Obj::None);
+            let there = matplotlib::on();
+            let package = there.then(|| crate::parsing::objects::module("matplotlib"));
+            s.set("matplotlib", package.unwrap_or(Obj::None));
             s.set("_fig", Obj::None);
             s.set("args", &plots);
             let series = plots.items().iter().map(|p| p.attr("_series")).collect();
             s.set("_series", list(series));
             s.set("size", size);
+            if show && there {
+                s.m("show", vec![]);
+            }
             Some(Obj::None)
         }
         "__str__" => {

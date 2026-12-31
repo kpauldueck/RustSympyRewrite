@@ -94,6 +94,7 @@ pub(super) fn numbers(o: &Obj) -> (Vec<usize>, Vec<f64>) {
     // (an array of `numpy.ma` holds one without)
     let o = &match o {
         Obj::Run(_) => dispatch::attribute(o, "data"),
+        Obj::Inst(_) if &*crate::parsing::eval::type_name(o) == "MaskedArray" => dispatch::attribute(o, "data"),
         o => o.clone(),
     };
     if let Obj::List(v) = o
@@ -340,6 +341,10 @@ pub(super) fn set_collection(c: &mut Collection, name: &str, o: &Obj) -> bool {
     match name {
         "colors" => c.edges = colors(o),
         "color" if lines => c.edges = colors(o),
+        "color" if is_none(o) => {
+            c.faces = c0();
+            c.edges = vec![];
+        }
         "color" => {
             c.faces = colors(o);
             c.edges = c.faces.clone();

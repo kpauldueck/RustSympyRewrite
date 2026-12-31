@@ -1186,3 +1186,43 @@ class Template:
 
     def safe_substitute(self, mapping={}, /, **kws):
         return self._replace(mapping, kws, True)
+
+class TemporaryDirectory:
+    def __init__(self, suffix=None, prefix=None, dir=None, ignore_cleanup_errors=False, *, delete=True):
+        from tempfile import mkdtemp
+        self.name = mkdtemp(suffix, prefix, dir)
+        self._delete = delete
+
+    def __repr__(self):
+        return '<TemporaryDirectory %r>' % (self.name,)
+
+    def __enter__(self):
+        return self.name
+
+    def __exit__(self, exc, value, tb):
+        if self._delete:
+            self.cleanup()
+
+    def cleanup(self):
+        import os
+        import shutil
+        if os.path.exists(self.name):
+            shutil.rmtree(self.name)
+
+class NamedTemporaryFile:
+    # (only its name: nothing here writes to an open file of bytes)
+    def __init__(self, mode='w+b', suffix=None, prefix=None, dir=None, delete=True):
+        from tempfile import _new_file
+        self.name = _new_file(suffix, prefix, dir)
+        self.delete = delete
+
+    def close(self):
+        import os
+        if self.delete and os.path.exists(self.name):
+            os.remove(self.name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc, value, tb):
+        self.close()

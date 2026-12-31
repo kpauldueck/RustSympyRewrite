@@ -88,12 +88,15 @@ fn has(o: &Obj, name: &str) -> bool {
 pub(super) fn is_module(path: &str) -> bool {
     on() && matches!(
         path,
-        "numpy" | "numpy.linalg" | "numpy.random" | "numpy.testing" | "importlib.metadata"
+        "numpy" | "numpy.linalg" | "numpy.ma" | "numpy.random" | "numpy.testing" | "importlib.metadata"
     ) || scipy::is_module(path)
         || matplotlib::is_module(path)
 }
 
 const SOURCE: &str = include_str!("source.py");
+
+/// The little of `numpy.ma` that SymPy uses: arrays without masked items.
+const MASKED: &str = include_str!("masked.py");
 
 /// `module.name`.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
@@ -109,6 +112,9 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     }
     if path == "importlib.metadata.version" {
         return Some(pyrun::glue::defined_in(module, SOURCE, "metadata_version"));
+    }
+    if module == "numpy.ma" && matches!(name, "array" | "concatenate" | "MaskedArray") {
+        return Some(pyrun::glue::defined_in(module, MASKED, name));
     }
     let known = names().get(module)?;
     if !name.starts_with("__") && !known.iter().any(|v| v.contains(&name)) {

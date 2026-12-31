@@ -7,6 +7,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::parsing::eval::Args;
+use crate::parsing::matplotlib;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, call, f, fk, or, tup, v};
 use crate::plotting::array::NdArray;
@@ -98,6 +99,9 @@ fn no_pyplot() -> ! {
 /// The plot functions that draw with matplotlib: they work out what they
 /// would show, with the function and the parameters named here, and fail.
 fn pyplot(name: &str, mut a: Args) -> Result<Obj, Args> {
+    if let Some(f) = matplotlib::sympy(PATH.trim_end_matches('.'), name) {
+        return Ok(crate::parsing::dispatch::call(&f, a.pos, a.kw));
+    }
     const RESPONSE: [&str; 8] = [
         "system",
         "color",

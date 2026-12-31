@@ -365,7 +365,9 @@ fn groups(pos: &[Obj]) -> Vec<Group> {
 
 /// Whether one of these keywords is there.
 fn given(kw: &[(String, Obj)], names: &[&str]) -> bool {
-    kw.iter().any(|(k, _)| names.contains(&&**k))
+    // (matplotlib takes None for a colour that is not given)
+    kw.iter()
+        .any(|(k, v)| names.contains(&&**k) && !matches!(v, Obj::None))
 }
 
 fn take_bool(args: &mut Args, name: &str) -> bool {

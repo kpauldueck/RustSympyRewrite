@@ -252,9 +252,7 @@ fn best(axes: &Axes, page: Page, corner: &dyn Fn(usize) -> Bbox) -> Bbox {
         match a {
             Artist::Line(l) => {
                 let l = l.borrow();
-                let points = l.x.iter().zip(&l.y);
-                let pixels = points.map(|(x, y)| axes.pixel([*x, *y], l.place, page));
-                lines.push(Path::line(pixels.collect()));
+                lines.push(Path::line(axes.line_points(&l, page)));
             }
             Artist::Patch(p) => {
                 let p = p.borrow();

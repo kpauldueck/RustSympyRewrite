@@ -22,6 +22,9 @@ const VERSION: &str = "3.11.2";
 
 const PYPLOT: &str = include_str!("pyplot.py");
 
+/// What SymPy does with matplotlib (`oracle/gen_tables_matplotlib_sources.py`).
+const SYMPY: &str = include_str!("sympy_sources.py");
+
 thread_local! {
     static ON: Cell<bool> = const { Cell::new(false) };
 }
@@ -43,6 +46,39 @@ pub fn install(there: bool) {
         // (the open figures as well)
         pyrun::glue::forget();
     }
+}
+
+/// The function or class of a module of SymPy that draws with matplotlib
+/// (`Class__method` for a method), if the package is there.
+pub(crate) fn sympy(module: &str, name: &str) -> Option<Obj> {
+    if !on() {
+        return None;
+    }
+    let part = (SYMPY.split("#: ")).find_map(|part| part.strip_prefix(module)?.strip_prefix('\n'))?;
+    let there = ["def", "class"].iter().any(|kind| {
+        let line = format!("\n{kind} {name}");
+        (part.match_indices(&line)).any(|(i, _)| part[i + line.len()..].starts_with(['(', ':']))
+    });
+    there.then(|| pyrun::glue::defined_in(module, part, name))
+}
+
+/// Whether [`SYMPY`] has a method of this name.
+pub(crate) fn is_method_of_sympy(name: &str) -> bool {
+    let line = format!("__{name}(self");
+    SYMPY.contains(&line)
+}
+
+/// Calls the method (`Class.method`) of one of SymPy's objects in the same way.
+pub(crate) fn sympy_method(name: &str, this: &Obj, args: &mut Args) -> Option<Obj> {
+    let module = match name.split('.').next()? {
+        "MatplotlibBackend" => "sympy.plotting.backends.matplotlibbackend.matplotlib",
+        "PlotGrid" => "sympy.plotting.plotgrid",
+        _ => "sympy.physics.quantum.gate",
+    };
+    let f = sympy(module, &name.replace('.', "__"))?;
+    args.pos.insert(0, this.clone());
+    let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
+    Some(dispatch::call(&f, pos, kw))
 }
 
 /// Whether the module at this path is one of matplotlib's that can be
