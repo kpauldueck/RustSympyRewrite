@@ -1,6 +1,7 @@
 //! The interpreter runs code in two ways: it walks the nodes, or trees that
 //! it made of them (`parsing/pyrun/code.rs`). Both must print what CPython
-//! prints for the scripts of `oracle/gen_diff_python_code.py`.
+//! prints for the scripts of `oracle/gen_diff_python_code.py`, and for the
+//! wrong calls of `oracle/gen_diff_mistakes.py`.
 
 use rsympy::core::parsing::pyrun::{Ready, Session, make_ready};
 use serde_json::Value;
@@ -16,13 +17,11 @@ fn run(script: &str) -> (String, Option<&'static str>) {
     }
 }
 
-fn check() {
+/// Runs the scripts of `oracle/diff/{name}.json`.
+fn check(name: &str) {
     rsympy::raw::install();
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../oracle/diff/python_code.json"
-    );
-    let text = std::fs::read_to_string(path).expect("the vectors");
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../oracle/diff");
+    let text = std::fs::read_to_string(format!("{folder}/{name}.json")).expect("the vectors");
     let cases: Value = serde_json::from_str(&text).expect("JSON");
     let mut wrong = vec![];
     for (i, case) in cases.as_array().expect("a list").iter().enumerate() {
@@ -55,7 +54,8 @@ fn scripts_print_what_python_prints() {
     let thread = std::thread::Builder::new().stack_size(256 << 20);
     let run = || {
         rsympy::core::limit_stack(256 << 20);
-        check();
+        check("python_code");
+        check("mistakes");
     };
     let thread = thread.spawn(run).expect("a thread");
     if let Err(e) = thread.join() {

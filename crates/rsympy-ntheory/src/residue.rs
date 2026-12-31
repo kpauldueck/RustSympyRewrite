@@ -232,6 +232,10 @@ pub fn sqrt_mod_tonelli_shanks(nt: &mut NtCtx, a: &Int, p: &Int) -> NtResult<Int
         int(5)
     } else {
         loop {
+            // (random.randint(6, p - 1) raises ValueError when p < 7)
+            if p1 < 6 {
+                return Err(NtError::Value(format!("empty range in randrange(6, {p})")));
+            }
             let d = nt.rng.randint(&int(6), &p1).expect("p > 6");
             if jacobi(&d, p)? == -1 {
                 break d;

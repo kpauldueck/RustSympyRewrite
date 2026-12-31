@@ -52,7 +52,7 @@ fn ints(v: Vec<Int>) -> Obj {
 fn digits(dps: Option<Obj>) -> Option<i64> {
     given(dps).map(|d| match &d {
         Obj::Int(i) => match i.as_i64() {
-            Some(i) if (1..1 << 20).contains(&i) => i,
+            Some(i) if (-(1 << 20)..1 << 20).contains(&i) => i,
             _ => not_ported("a discrete transform with this dps"),
         },
         _ => not_ported("a discrete transform with this dps"),
@@ -331,10 +331,20 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "recurrences.linrec_coeffs" => {
             let [c, n] = args.bind(["c", "n"], 2);
-            let Some(Obj::Int(n)) = n else {
-                not_ported("linrec_coeffs with this n");
+            let c = sympified(&sequence(&c));
+            let n = match n {
+                Some(Obj::Int(n)) => n,
+                // n < k, or [0]*n
+                Some(Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Tuple(_)) => {
+                    type_error("'<' not supported between this object and 'int'")
+                }
+                Some(Obj::Expr(n)) if n.is_cls(C::Rational) || n.is_cls(C::Half) => {
+                    type_error("can't multiply sequence by non-int of type 'Rational'")
+                }
+                Some(Obj::Expr(ref n)) if let Some(n) = n.as_int() => n.clone(),
+                _ => not_ported("linrec_coeffs with this n"),
             };
-            exprs(recurrences::linrec_coeffs(&sympified(&sequence(&c)), &n))
+            exprs(recurrences::linrec_coeffs(&c, &n))
         }
         _ => return Err(args),
     })

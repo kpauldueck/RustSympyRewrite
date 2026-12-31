@@ -625,6 +625,17 @@ pub fn canonicalize_naive(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Opti
 pub fn graph_certificate(graph: &[(usize, Vec<usize>)]) -> Option<Af> {
     let mut items = graph.to_vec();
     items.in_order_by_key(|x| std::cmp::Reverse(x.1.len()));
+    let n = items.len();
+    if items
+        .iter()
+        .any(|(v, neigh)| *v >= n || neigh.iter().any(|w| *w >= n))
+    {
+        // (`pvert[w]` of a vertex that is not there)
+        crate::error::raise(
+            crate::error::ErrorKind::IndexError,
+            "list index out of range",
+        );
+    }
     let pvert = pm::invert(&items.iter().map(|x| x.0).collect::<Vec<_>>());
     let num: usize = items.iter().map(|x| x.1.len()).sum();
     let mut vertices: Vec<Vec<usize>> = vec![vec![]; items.len()];

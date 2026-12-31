@@ -1259,6 +1259,18 @@ pub(super) fn abs(a: &Obj) -> Obj {
 
 /// `a == b`.
 pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    // (an ANP cannot be sympified: ANP.__eq__ decides, unless the other is
+    // a ring's or field's element, whose __eq__ takes the ANP as a ground)
+    let ring_elem =
+        |o: &Obj| matches!(o, Obj::Elem(e) if matches!(e.0, Dom::Poly(_) | Dom::Frac(_)));
+    for (x, y) in [(a, b), (b, a)] {
+        if let Obj::Elem(e) = x
+            && matches!(e.0, Dom::Alg(_))
+            && !ring_elem(y)
+        {
+            return eq_method(x, y) == Some(true);
+        }
+    }
     if let (Obj::Expr(e), Obj::Elem(x)) = (a, b)
         && e.is_cls(C::ImaginaryUnit)
         && x.0.is_cc()
@@ -1394,9 +1406,14 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                     Obj::Elem(e) if e.0.is_ext() => Some(false),
                     _ => None,
                 },
-                Dom::Alg(_) => match other {
-                    Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
-                    o => Some(k.convert_from(&try_convert(&Dom::QQ, o)?, &Dom::QQ) == *a),
+                // ANP.__eq__: only an ANP with the same minimal polynomial
+                // (no number, nor an element of another field, is equal)
+                Dom::Alg(f) => match other {
+                    Obj::Elem(e) => match &e.0 {
+                        Dom::Alg(g) => Some(f.modulus == g.modulus && e.1 == *a),
+                        _ => Some(false),
+                    },
+                    _ => Some(false),
                 },
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }

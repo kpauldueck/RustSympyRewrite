@@ -1978,7 +1978,13 @@ fn linodesolve_route(args: &mut Args) -> Obj {
 fn dsolve_system_route(args: &mut Args) -> Obj {
     let [eqs, funcs, t, ics, doit, simplify] =
         args.bind(["eqs", "funcs", "t", "ics", "doit", "simplify"], 1);
-    let eqs = match eqs.expect("required") {
+    let eqs = eqs.expect("required");
+    if let Obj::List(l) = &eqs
+        && l.borrow().iter().any(|o| matches!(o, Obj::List(_)))
+    {
+        raise(ErrorKind::SympifyError, "a list as an equation");
+    }
+    let eqs = match eqs {
         Obj::Expr(e) if !e.is_cls(C::Tuple) => {
             if e.is_a(Tag::Set) || e.is_Matrix() {
                 not_ported(format!("dsolve_system with a {}", e.class_name()));
@@ -2095,6 +2101,17 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "matrix_exp" => {
             let [a, t] = args.bind(["A", "t"], 2);
+            let shapeless = match &a {
+                Some(Obj::Expr(e)) => e.is_a(Tag::Expr) && !e.is_Matrix(),
+                Some(Obj::Int(_) | Obj::Float(_) | Obj::List(_)) => true,
+                _ => false,
+            };
+            if let Some(a) = a.as_ref().filter(|_| shapeless) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'shape'", type_name(a)),
+                );
+            }
             matrix_exp(&matrix_arg(a, name), &expr_arg(t, name)).into_obj()
         }
         "matrix_exp_jordan_form" => {

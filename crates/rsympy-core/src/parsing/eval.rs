@@ -3938,7 +3938,18 @@ pub(super) fn new_node(cls: C, args: Args) -> Expr {
         }
         C::Piecewise
             if let Some(Obj::Tuple(pair)) = args.pos.first()
-                && let [o @ Obj::List(_), _] = &pair[..] =>
+                && let [o @ (Obj::List(_) | Obj::Str(_)), _] = &pair[..] =>
+        {
+            not_basic(o)
+        }
+        // (as_Basic, which reads no text)
+        C::Piecewise
+            if let Some(o) = args.pos.iter().find_map(|p| match p {
+                Obj::Tuple(pair) if pair.len() == 2 => {
+                    pair.iter().find(|o| matches!(o, Obj::Str(_)))
+                }
+                _ => None,
+            }) =>
         {
             not_basic(o)
         }
@@ -3957,7 +3968,7 @@ pub(super) fn new_node(cls: C, args: Args) -> Expr {
                 .iter()
                 .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
             {
-                if matches!(args.pos.first(), Some(Obj::List(_))) {
+                if matches!(args.pos.first(), Some(Obj::List(_) | Obj::Str(_))) {
                     not_basic(&args.pos[0]);
                 }
                 not_ported(format!("ExprCondPair of a {}", type_name(o)));
@@ -4349,7 +4360,12 @@ pub fn new_integer(i: &Obj) -> Expr {
         | Obj::Ellipsis
         | Obj::UndefFunction(_) => invalid(),
         Obj::Entry(e) if is_opaque(e) => invalid(),
-        o => not_ported(format!("Integer of a {}", type_name(o))),
+        o => match standard_number(o) {
+            Some(StandardNumber::Fraction(e) | StandardNumber::Decimal(Some(e), _)) => {
+                Expr::integer(numbers::number_int(&e).expect("a Rational"))
+            }
+            _ => not_ported(format!("Integer of a {}", type_name(o))),
+        },
     }
 }
 
@@ -4390,7 +4406,9 @@ fn to_rational(p: &Obj) -> Expr {
         | Obj::UndefFunction(_) => invalid(),
         Obj::Entry(e) if is_opaque(e) => invalid(),
         o => match standard_number(o) {
-            Some(StandardNumber::Fraction(e) | StandardNumber::Decimal(Some(e), _)) => e,
+            Some(StandardNumber::Fraction(e)) => e,
+            // (sympify makes a Float of it, which is no Rational)
+            Some(StandardNumber::Decimal(..)) => invalid(),
             _ => not_ported(format!("Rational of a {}", type_name(o))),
         },
     }

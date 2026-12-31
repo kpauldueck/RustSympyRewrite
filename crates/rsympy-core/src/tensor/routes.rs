@@ -139,7 +139,10 @@ fn dum_list(v: Vec<(usize, usize)>) -> Obj {
 fn positions(o: &Obj) -> Vec<usize> {
     iterate(o)
         .iter()
-        .map(|i| small(i, "a position") as usize)
+        .map(|i| {
+            usize::try_from(small(i, "a position"))
+                .unwrap_or_else(|_| not_ported("a negative position"))
+        })
         .collect()
 }
 

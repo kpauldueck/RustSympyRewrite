@@ -1393,6 +1393,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Set(v) => v.to_vec(),
                 Obj::Expr(e) if e.is_a(Tag::Set) => dispatch::iterate(&seq),
                 Obj::Dict(_) => dispatch::iterate(&seq),
+                o if super::core::views::is_view(o) => dispatch::iterate(o),
                 _ => not_ported(format!("ordered of a {}", type_name(&seq))),
             };
             let items = items
@@ -2150,7 +2151,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
             Obj::SubsSet(s) => Obj::Int(s.vars.len().into()),
-            o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
+            o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Iter(_)) => {
                 type_error(format!("object of type '{}' has no len()", type_name(&o)))
             }
             // (an element of a ring is a dict of its terms)

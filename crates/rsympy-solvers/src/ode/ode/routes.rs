@@ -333,7 +333,16 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "constantsimp" => {
             let [expr, constants] = args.bind(["expr", "constants"], 2);
-            let cs = exprs(&constants.expect("required"), name);
+            let constants = constants.expect("required");
+            if let Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) | Obj::None = &constants
+                && items(&constants).is_none()
+            {
+                raise(
+                    ErrorKind::TypeError,
+                    format!("'{}' object is not iterable", type_name(&constants)),
+                );
+            }
+            let cs = exprs(&constants, name);
             vectorized(&expr.expect("required"), &|e| {
                 Obj::Expr(constantsimp(e, &cs))
             })

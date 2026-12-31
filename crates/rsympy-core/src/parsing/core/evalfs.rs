@@ -126,7 +126,8 @@ fn with_options<T>(given: Option<Obj>, f: impl FnOnce(&mut Options) -> T) -> T {
 fn precision(o: Option<Obj>) -> i64 {
     let o = required(o);
     match index(&o).and_then(|i| i.as_i64()) {
-        Some(p) if p < 1 << 24 => p,
+        // (a negative one gives SymPy's internals nonsense)
+        Some(p) if (0..1 << 24).contains(&p) => p,
         _ => not_ported("this precision"),
     }
 }
@@ -333,7 +334,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "get_complex_part" => {
             let [x, no, prec, opts] = args.bind(["expr", "no", "prec", "options"], 4);
-            let no = usize::from(required(no).truthy());
+            let no = match index(&required(no)).and_then(|i| i.as_i64()) {
+                Some(n @ (0 | 1)) => n as usize,
+                // (`res[no::2]` of another start)
+                _ => not_ported("get_complex_part of a part other than 0 or 1"),
+            };
             let (x, prec) = (sympify_expr(&required(x)), precision(prec));
             write(with_options(opts, |o| {
                 evalf::get_complex_part(&x, no, prec, o)

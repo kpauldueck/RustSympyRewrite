@@ -770,6 +770,13 @@ fn stirling2_row(n: i64) -> Vec<Rational> {
 
 /// `bell._bell_incomplete_poly(n, k, symbols)`.
 fn bell_incomplete(n: i64, k: i64, symbols: &[Expr]) -> Expr {
+    if n < 0 || k < 0 {
+        // (SymPy's recursion never reaches 0)
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
     if n == 0 && k == 0 {
         return s::one();
     } else if n == 0 || k == 0 {

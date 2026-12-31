@@ -200,6 +200,12 @@ fn dims(shape: &[Obj]) -> Vec<i64> {
                 .and_then(|i| i.as_i64())
                 .unwrap_or_else(|| not_ported("an array of this shape"))
         })
+        .inspect(|&d| {
+            // (SymPy makes something of them, mostly empty lists)
+            if d < 0 {
+                not_ported("an array with a negative length")
+            }
+        })
         .collect()
 }
 

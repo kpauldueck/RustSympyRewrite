@@ -818,6 +818,15 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     {
         return v;
     }
+    if matches!(o, Obj::Kind(_))
+        && !name.starts_with('_')
+        && !matches!(name, "element_kind" | "commutative")
+    {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", type_name(o)),
+        );
+    }
     if let Obj::Expr(e) = o
         && shortcuts::lacks(e, name)
     {

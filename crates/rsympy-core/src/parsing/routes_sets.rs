@@ -32,6 +32,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.sets.sets.set_function" => {
             let [f, x] = args.bind(["f", "x"], 2);
             let [f, x] = [f, x].map(|o| sympify_expr(&o.expect("required")));
+            if [Tag::Set, Tag::Number, Tag::Symbol]
+                .iter()
+                .any(|t| f.is_a(*t))
+            {
+                raise(
+                    ErrorKind::NotImplementedError,
+                    "Could not find signature for _set_function",
+                );
+            }
             if !f.is_cls(C::Lambda) {
                 not_ported("set_function of what is no Lambda");
             }
@@ -80,6 +89,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 if matches!(o, Obj::None) {
                     if i == stop {
                         raise(ErrorKind::AttributeError, "a Range without an end");
+                    }
+                    *o = Obj::Int(i64::from(i == 2).into());
+                }
+                if let Obj::List(_) = o {
+                    if i == stop || o.truthy() {
+                        raise(
+                            ErrorKind::AttributeError,
+                            "'list' object has no attribute 'has'",
+                        );
                     }
                     *o = Obj::Int(i64::from(i == 2).into());
                 }
@@ -316,10 +334,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         | "symmetric_difference"
         | "is_disjoint"
         | "isdisjoint" => {
-            let other = sympify_expr(&other);
-            if !other.is_a(Tag::Set) {
-                not_ported(format!("the method {name} with what is no set"));
-            }
+            let other = set_operand(e, name, &other);
             return match name {
                 "union" => expr(sets::union(vec![e.clone(), other])),
                 "complement" => expr(sets::complement(&other, e)),
@@ -339,6 +354,54 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "is_proper_subset" => sets::is_proper_subset(e, &other),
         _ => sets::is_proper_superset(e, &other),
     })
+}
+
+/// The other set of `e.name(o)`, or SymPy's error for what is no set.
+fn set_operand(e: &Expr, name: &str, o: &Obj) -> Expr {
+    let lacks = |attribute: &str| -> ! {
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute '{attribute}'",
+                super::eval::type_name(o)
+            ),
+        )
+    };
+    // (the only one that is not sympified)
+    if name == "symmetric_difference" {
+        return match o {
+            Obj::Expr(o) if o.is_a(Tag::Set) => o.clone(),
+            _ => lacks("_symmetric_difference"),
+        };
+    }
+    if name == "complement" {
+        let universe = sympify_strict(o);
+        if !universe.is_a(Tag::Set) && !e.is_cls(C::UniversalSet) {
+            lacks("is_subset");
+        }
+        return universe;
+    }
+    let intersection = name != "union";
+    let other = match super::eval::sympify(o) {
+        Obj::Expr(other) if other.is_a(Tag::Set) => return other,
+        Obj::Expr(other) => Some(other),
+        Obj::List(_) if intersection => type_error("unhashable type: 'list'"),
+        // ('NoneType' object has no attribute 'func', or 'sort_key')
+        Obj::List(_) | Obj::None => None,
+        _ => not_ported(format!("the method {name} with what is no set")),
+    };
+    let zero = if intersection {
+        C::EmptySet
+    } else {
+        C::UniversalSet
+    };
+    if e.is_cls(zero) {
+        not_ported(format!("the method {name} with what is no set"));
+    }
+    match other {
+        None => lacks("func"),
+        Some(_) => type_error("Input args to Union must be Sets"),
+    }
 }
 
 /// Whether `e` is a FiniteSet, the EmptySet or a product of such sets.
@@ -472,7 +535,16 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Obj {
     }
     match index(idx) {
         Some(i) => expr(range::item(e, &i)),
-        None => not_ported("a Range indexed with this object"),
+        None => expr(match idx {
+            Obj::Float(x) if *x == 0.0 || *x == -1.0 => range::item(e, &(*x as i64).into()),
+            Obj::Expr(_) | Obj::Float(_) => range::item_at(e, &sympify_expr(idx)),
+            // (it is compared with 0 once the Range is known to have items)
+            Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::None => {
+                range::item(e, &0.into());
+                type_error("'<' not supported between this object and 'int'")
+            }
+            _ => not_ported("a Range indexed with this object"),
+        }),
     }
 }
 

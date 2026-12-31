@@ -674,8 +674,20 @@ pub fn ldescent(A: &V, B: &V) -> Option<(V, V, V)> {
 /// `descent(A, B)`
 #[allow(non_snake_case)]
 pub fn descent(A: &V, B: &V) -> (V, V, V) {
+    descent_at(A, B, 0)
+}
+
+/// `descent` `depth` calls deep: Python stops at about 1000.
+#[allow(non_snake_case)]
+fn descent_at(A: &V, B: &V, depth: usize) -> (V, V, V) {
+    if depth > 900 {
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
     if A.abs().gt(B.abs()) {
-        let (x, y, z) = descent(B, A);
+        let (x, y, z) = descent_at(B, A, depth + 1);
         return (x, z, y);
     }
     if B.equals(1) {
@@ -688,7 +700,7 @@ pub fn descent(A: &V, B: &V) -> (V, V, V) {
         return (0.into(), 1.into(), 1.into());
     }
     if B.equals(A) {
-        let (x, z, y) = descent(&(-1).into(), A);
+        let (x, z, y) = descent_at(&(-1).into(), A, depth + 1);
         return (A * y, z, x);
     }
     let w = sqrt_mod(A, B).map_or(V::NONE, V::from);
@@ -696,7 +708,7 @@ pub fn descent(A: &V, B: &V) -> (V, V, V) {
     let t = (x_0.pow(2) - A * z_0.pow(2)).fdiv(B);
     let t_2 = square_factor(&t);
     let t_1 = t.fdiv(t_2.pow(2));
-    let (x_1, z_1, y_1) = descent(A, &t_1);
+    let (x_1, z_1, y_1) = descent_at(A, &t_1, depth + 1);
     three(remove_gcd(&[
         &x_0 * &x_1 + A * &z_0 * &z_1,
         &z_0 * &x_1 + &x_0 * &z_1,
