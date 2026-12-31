@@ -26,17 +26,24 @@ const TICKS: u32 = 64;
 const MOST_BITS: u64 = 1 << 26;
 
 /// The most bytes for one block of memory: with a deadline, what is filled in
-/// less than a second, and without one what a large computer has.
-const MOST_BYTES: [u64; 2] = [1 << 29, 1 << 34];
+/// less than a second, and without one what a large computer has. (With 32 bits
+/// a block of half the addresses ends the program.)
+const MOST_BYTES: [u64; 2] = [1 << 29, if usize::BITS == 32 { 1 << 30 } else { 1 << 34 }];
 
 /// The most bytes in use at once, and what counts them.
 pub type Total = (usize, fn() -> usize);
+
+/// The most bytes that one calculation may hold, and what counts those of its
+/// thread. Only differences count: what another thread frees is missing.
+pub type Held = (isize, fn() -> isize);
 
 thread_local! {
     static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
     /// The most bytes for one block if the application says so.
     static MEMORY: Cell<Option<u64>> = const { Cell::new(None) };
     static TOTAL: Cell<Option<Total>> = const { Cell::new(None) };
+    /// The count at which the calculation holds too much, and what counts.
+    static HELD: Cell<Option<Held>> = const { Cell::new(None) };
     /// The ticks up to the next look at the clock (0: there is no limit).
     static LEFT: Cell<u32> = const { Cell::new(0) };
 }
@@ -44,7 +51,7 @@ thread_local! {
 /// Until when this thread may calculate; `None` for as long as it takes.
 pub fn set_deadline(deadline: Option<Instant>) {
     DEADLINE.set(deadline);
-    LEFT.set(u32::from(deadline.is_some() || TOTAL.get().is_some()));
+    look_soon();
 }
 
 /// The most bytes that this thread may ask for at once; `None` for the usual
@@ -57,11 +64,54 @@ pub fn set_memory(most: Option<u64>) {
 /// the function that says how many it uses.
 pub fn set_total(total: Option<Total>) {
     TOTAL.set(total);
-    LEFT.set(u32::from(total.is_some() || DEADLINE.get().is_some()));
+    look_soon();
+}
+
+/// The most bytes that this thread may hold beyond what it holds now.
+pub fn set_held(held: Option<Held>) {
+    HELD.set(held.map(|(most, count)| (count().saturating_add(most), count)));
+    look_soon();
+}
+
+/// The next tick looks, if there is a limit.
+fn look_soon() {
+    let any = DEADLINE.get().is_some() || TOTAL.get().is_some() || HELD.get().is_some();
+    LEFT.set(u32::from(any));
 }
 
 pub fn deadline() -> Option<Instant> {
     DEADLINE.get()
+}
+
+/// The limits of a thread, for another one that works for it.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    deadline: Option<Instant>,
+    memory: Option<u64>,
+    total: Option<Total>,
+    /// What this thread may still take.
+    held: Option<Held>,
+}
+
+/// The limits of this thread. They hold for a new thread only once that calls
+/// [`Limits::hold`].
+pub fn here() -> Limits {
+    Limits {
+        deadline: DEADLINE.get(),
+        memory: MEMORY.get(),
+        total: TOTAL.get(),
+        held: (HELD.get()).map(|(most, count)| (most.saturating_sub(count()), count)),
+    }
+}
+
+impl Limits {
+    /// From now on they are those of this thread.
+    pub fn hold(self) {
+        set_memory(self.memory);
+        set_total(self.total);
+        set_held(self.held);
+        set_deadline(self.deadline);
+    }
 }
 
 /// One more step of something that may take long.
@@ -91,11 +141,14 @@ pub fn steps(n: usize) {
 
 /// `MemoryError` if `more` bytes are too many beside what is in use.
 #[inline]
-fn look_at_total(more: usize) {
-    if let Some((most, used)) = TOTAL.get()
-        && used().saturating_add(more) > most
-        && !std::thread::panicking()
-    {
+fn look_at_memory(more: usize) {
+    let all = TOTAL
+        .get()
+        .is_some_and(|(most, used)| used().saturating_add(more) > most);
+    let own = HELD.get().is_some_and(|(most, count)| {
+        count().saturating_add(isize::try_from(more).unwrap_or(isize::MAX)) > most
+    });
+    if (all || own) && !std::thread::panicking() {
         // (as in `check`)
         LEFT.set(1);
         std::panic::panic_any(TooLarge(String::new()));
@@ -109,7 +162,7 @@ pub fn check() {
         LEFT.set(1);
         std::panic::panic_any(TimeUp);
     }
-    look_at_total(0);
+    look_at_memory(0);
 }
 
 /// Before `n` things of `each` bytes are put into memory at once. `what` gives
@@ -123,7 +176,7 @@ pub fn before_items(n: usize, each: usize, what: impl FnOnce() -> String) {
     // (filling so much takes as long as many ticks)
     if n > 1 << 12 {
         check();
-        look_at_total(n * each);
+        look_at_memory(n * each);
     } else {
         tick();
     }
@@ -152,7 +205,7 @@ pub(crate) fn made(words: usize) {
     if words < 1 << 10 {
         tick();
     } else {
-        before_bits(64 * words as u64);
+        before_bits(u64::from(dashu_int::Word::BITS) * words as u64);
         check();
     }
 }

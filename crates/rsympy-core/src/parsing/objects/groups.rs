@@ -814,9 +814,21 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             if given(orb).is_some() {
                 not_ported("baseswap with given orbits");
             }
+            let (base, strong) = (usizes(&required(base)), ps(&required(strong)));
+            // (generators or points of another degree: a list index past
+            // the end in SymPy, or nobody knows)
+            if base.iter().any(|&b| b >= g.degree) || strong.iter().any(|s| s.len() > g.degree) {
+                crate::error::raise(
+                    crate::error::ErrorKind::IndexError,
+                    "list index out of range",
+                )
+            }
+            if strong.iter().any(|s| s.len() != g.degree) {
+                not_ported("baseswap with generators of another degree");
+            }
             let (b, s) = g.baseswap(
-                &usizes(&required(base)),
-                &ps(&required(strong)),
+                &base,
+                &strong,
                 point(&required(pos)),
                 flag(r, false),
                 (
@@ -968,6 +980,21 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         ("perm_groups", "PermutationGroup") => {
             let dups = flag(a.take("dups"), true);
             let degree = given(a.take("degree")).map(|d| point(&d));
+            // (`degree` is taken only when the sizes vary; else
+            // Basic.__new__ refuses it)
+            if degree.is_some() {
+                let gens = match &a.pos[..] {
+                    [one @ (Obj::List(_) | Obj::Tuple(_))] => items(one),
+                    v => v.to_vec(),
+                };
+                let sizes: Option<Vec<usize>> = gens
+                    .iter()
+                    .map(|g| array_form(g).map(|f| f.len()))
+                    .collect();
+                if sizes.is_some_and(|s| s.windows(2).all(|w| w[0] == w[1])) {
+                    type_error("Basic.__new__() got an unexpected keyword argument 'degree'");
+                }
+            }
             a.no_more_keywords();
             obj(&new(std::mem::take(&mut a.pos), dups, degree))
         }

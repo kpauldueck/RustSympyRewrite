@@ -177,7 +177,7 @@ pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
             _ => raw(),
         },
         DMP_PYTHON => {
-            let lev = small(&i.get("lev")) as usize;
+            let lev = level(&i.get("lev"));
             match i.get("dom") {
                 Obj::Domain(k) => match nested(&k, &i.get("_rep")) {
                     El::List(rep) => dmp_obj(DMP::new(rep, &k, lev)),
@@ -521,6 +521,12 @@ fn domain_from_ring(k: &Dom, a: &OldEl, r: &OldRing) -> El {
 // ---------------------------------------------------------------------------
 // calls
 
+/// A level given to `DMP` or `DMF`: SymPy's own take a negative one (and
+/// a DMF then fails in `len`), so those are left out.
+pub(super) fn level(l: &Obj) -> usize {
+    usize::try_from(small(l)).unwrap_or_else(|_| not_ported("a negative level"))
+}
+
 /// `DMF(rep, dom, lev)`; `new` keeps common factors.
 fn dmf_parse(rep: &Obj, k: &Dom, lev: Option<usize>, new: bool) -> Dmf {
     let make = |num, den, lev| match new {
@@ -615,7 +621,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(Obj::Domain(k)) = dom else {
                 not_ported("a DMF over this domain")
             };
-            let lev = given(lev).map(|l| small(&l) as usize);
+            let lev = given(lev).map(|l| level(&l));
             dmf_obj(dmf_parse(&rep.expect("required"), &k, lev, false))
         }
         "sympy.polys.domains.old_polynomialring.PolynomialRing" => {
@@ -632,6 +638,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(Obj::Domain(k)) = args.pos.first() else {
                 return Err(args);
             };
+            if args.pos.iter().skip(1).any(|g| matches!(g, Obj::Str(_))) {
+                not_ported("an old polynomial ring with a str for a generator");
+            }
             let class = match target {
                 GLOBAL => Class::Global,
                 _ => Class::Local,
@@ -658,6 +667,10 @@ pub(super) fn order_arg(o: &Obj) -> Order {
 fn old_poly_ring(k: &Dom, mut args: Args) -> Obj {
     let order = args.take("order");
     args.no_more_keywords();
+    // (the old rings keep a str generator as a str)
+    if args.pos.iter().any(|g| matches!(g, Obj::Str(_))) {
+        not_ported("an old polynomial ring with a str for a generator");
+    }
     let gens: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
     let order = order.map(|o| match &o {
         // (a Symbol or a string is not iterable; an order neither)
@@ -1393,7 +1406,7 @@ fn dmf_class_method(name: &str, mut args: Args) -> Obj {
     let Some(Obj::Domain(k)) = dom else {
         not_ported("a DMF over this domain")
     };
-    let lev = lev.map(|l| small(&l) as usize);
+    let lev = lev.map(|l| level(&l));
     dmf_obj(dmf_parse(&rep, &k, lev, true))
 }
 
@@ -1404,7 +1417,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
         let (Some(lev), Some(Obj::Domain(k))) = (lev, dom) else {
             not_ported("a DMP over this domain")
         };
-        let lev = small(&lev) as usize;
+        let lev = level(&lev);
         return Ok(dmp_obj(match name {
             "one" => DMP::one(lev, &k),
             _ => DMP::zero(lev, &k),
@@ -1415,7 +1428,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
         let (Some(rep), Some(Obj::Domain(k)), Some(lev)) = (rep, dom, lev) else {
             not_ported("a DMP over this domain")
         };
-        let lev = small(&lev) as usize;
+        let lev = level(&lev);
         return Ok(dmp_obj(DMP::new(nested_list(&k, &rep, lev), &k, lev)));
     }
     if !DMP_CLASS_METHODS.contains(&name) || !matches!(args.pos.get(2), Some(Obj::Domain(_))) {
@@ -1425,7 +1438,7 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
     let (Some(rep), Some(lev), Some(Obj::Domain(k))) = (rep, lev, dom) else {
         unreachable!("three arguments")
     };
-    let lev = small(&lev) as usize;
+    let lev = level(&lev);
     let coefficients = |f: &dyn Fn(&Obj) -> El| {
         fn walk(o: &Obj, u: usize, f: &dyn Fn(&Obj) -> El) -> Vec<El> {
             let Obj::List(l) = o else {

@@ -71,13 +71,24 @@ fn hollow_sign(x: &Expr) -> bool {
 /// respect to sign.
 pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
     let evaluate = evaluate.unwrap_or_else(crate::ctx::evaluate);
+    if evaluate && crate::ctx::evaluate() && crate::memo::is_deep(expr) {
+        // (a determinant asks about the same roots again and again)
+        return crate::memo::of_one(crate::memo::Call::Signsimp, expr, |e| run_signsimp(e, true));
+    }
+    run_signsimp(expr, evaluate)
+}
+
+fn run_signsimp(expr: &Expr, evaluate: bool) -> Expr {
     let simple = |e: &Expr| !(e.is_a(Tag::Expr) || e.is_a(Tag::Relational)) || e.is_Atom();
     if simple(expr) {
         return expr.clone();
     }
+    if no_sign_moves(expr) {
+        return with_its_signs(expr, evaluate);
+    }
     // get rid of an pre-existing unevaluation regarding sign
     let twice = |x: &Expr| ops::neg(&ops::neg(x));
-    let e = replace_where(expr, &hollow_sign, &twice);
+    let e = crate::matching::replace_shared(expr, &hollow_sign, &twice);
     let e = crate::cse::sub_post(&crate::cse::sub_pre(&e));
     if simple(&e) {
         return e;
@@ -90,9 +101,48 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
         return rv;
     }
     if evaluate {
-        return replace_where(&e, &hollow_sign, &twice);
+        return crate::matching::replace_shared(&e, &hollow_sign, &twice);
     }
     e
+}
+
+/// Whether nothing in `expr` is what [`signsimp`] replaces: a sign before a
+/// product or a sum that is not multiplied out, or a sum from which one can
+/// be taken.
+fn no_sign_moves(expr: &Expr) -> bool {
+    // (a node that stands in several places is looked at once)
+    let mut seen = rsympy_num::HashSet::default();
+    let mut stack = vec![expr];
+    while let Some(e) = stack.pop() {
+        if e.args().is_empty() || e.holders() > 1 && !seen.insert(e.address()) {
+            continue;
+        }
+        let signs = || {
+            matches!(e.args(), [one, minus, ..]
+                if one.is_cls(C::One) && minus.is_cls(C::NegativeOne))
+        };
+        if hollow_sign(e) || e.is_Mul() && signs() || e.is_Add() && e.could_extract_minus_sign() {
+            return false;
+        }
+        stack.extend(e.args());
+    }
+    true
+}
+
+/// `signsimp(e, evaluate)` for [`no_sign_moves`]: sums are made again.
+fn with_its_signs(e: &Expr, evaluate: bool) -> Expr {
+    if !e.is_Add() {
+        return e.clone();
+    }
+    let args = e.args().iter();
+    let rv = e.func(
+        args.map(|a| with_its_signs(a, crate::ctx::evaluate()))
+            .collect(),
+    );
+    if !evaluate && rv.is_Add() && rv.could_extract_minus_sign() {
+        return mul_with(vec![s::negative_one(), ops::neg(&rv)], false);
+    }
+    rv
 }
 
 /// `clear_coefficients(expr, rhs)`: `expr` without its Rational additive
@@ -263,6 +313,13 @@ pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
             continue;
         }
         let Some(data) = symbol.symbol_data() else {
+            // (a coordinate of a system, whose `name` is its text)
+            if symbol.class_name() == "BaseScalar" {
+                let name = crate::printing::str_of(&symbol);
+                let facts = [(Fact::Positive, true)];
+                reps.push((symbol, crate::symbol::dummy(Some(&name), &facts)));
+                continue;
+            }
             crate::error::not_ported(format!("posify with a {}", symbol.class_name()));
         };
         let known = data.assumptions0.items(false).into_iter();

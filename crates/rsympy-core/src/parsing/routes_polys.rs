@@ -536,7 +536,13 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         "terms_gcd" => {
-            let deep = flag(args.take("deep"), false);
+            let given = args.take("deep");
+            let deep = flag(given.clone(), false);
+            if let (false, Some(v)) = (deep, given) {
+                // (SymPy pops `deep` only when it is true: poly_from_expr
+                // then refuses it as an option)
+                args.kw.push(("deep".into(), v));
+            }
             let clear = flag(args.take("clear"), true);
             let Some((f, gens)) = args.pos.split_first() else {
                 type_error("terms_gcd() missing 1 required positional argument: 'f'");
@@ -1443,7 +1449,8 @@ fn special(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "interpolating_poly" => {
             let [n, x, xs, ys] = args.bind(["n", "x", "X", "Y"], 2);
-            let n = small(&n.expect("required")) as usize;
+            let n = usize::try_from(small(&n.expect("required")))
+                .unwrap_or_else(|_| not_ported("interpolating_poly of a negative degree"));
             let x = sympify_expr(&x.expect("required"));
             let free = x.free_symbols();
             let mut ok = !free.is_empty();

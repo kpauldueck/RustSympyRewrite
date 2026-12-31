@@ -7,6 +7,7 @@ use std::rc::Rc;
 use super::textplot;
 use super::utils::{check_arguments, is_dict, is_tuple, plot_sympify};
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::generated::ClassId as C;
 use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::matplotlib;
@@ -220,6 +221,16 @@ fn axis(plot_expr: &[V], place: usize, params: &V, default: &str) -> Result<V, V
         let x = p.at(place as i64).at(0);
         let x = match &x.0 {
             Obj::Str(name) => sym(name),
+            // Symbol(x), of what is none of `_types`
+            Obj::Expr(e)
+                if !(e.is_Symbol()
+                    || matches!(e.cls(), C::BaseScalar | C::Indexed | C::AppliedUndef)) =>
+            {
+                raise(
+                    ErrorKind::TypeError,
+                    format!("name should be a string, not {}", e.class_name()),
+                )
+            }
             _ => x,
         };
         if !free.contains(&x) && !(params.truthy() && params.has(&x)) {

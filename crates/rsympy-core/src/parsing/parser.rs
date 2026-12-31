@@ -45,6 +45,11 @@ const INLINE_MAXSTACK: usize = 500;
 /// caller's stack.
 const MAX_TREE_DEPTH: usize = 1000;
 
+/// How many operations `a + b + ..` may have: these trees are walked
+/// without recursion ([`super::ast::chain`]). CPython compiles 9,000 terms
+/// and not many more.
+const MAX_CHAIN: usize = 7000;
+
 /// The rule a parse starts from (`p->start_rule`).
 #[derive(Clone, Copy)]
 enum Start {
@@ -85,6 +90,26 @@ pub(super) enum Val {
 pub(super) struct PNode {
     kind: Kind,
     fields: Vec<Val>,
+}
+
+impl Drop for PNode {
+    /// Frees the nodes of a long sum one after the other, not each inside of
+    /// the one before.
+    fn drop(&mut self) {
+        if self.kind != Kind::BinOp {
+            return;
+        }
+        let mut next = std::mem::replace(&mut self.fields[0], Val::Null);
+        while let Val::Node(n) = next {
+            let Some(mut n) = Rc::into_inner(n) else {
+                return;
+            };
+            if n.kind != Kind::BinOp {
+                return;
+            }
+            next = std::mem::replace(&mut n.fields[0], Val::Null);
+        }
+    }
 }
 
 /// `TARGETS_TYPE`.
@@ -286,6 +311,7 @@ impl Parser {
 
     /// `if (p->level++ == MAXSTACK) _Pypegen_stack_overflow(p);`
     pub(super) fn add_level(&mut self) {
+        rsympy_num::limit::tick();
         if self.level == self.max_level {
             self.overflowed = true;
             self.error_indicator = true;
@@ -336,6 +362,7 @@ impl Parser {
                 typ = *k;
             }
         }
+        rsympy_num::limit::tick();
         self.toks.push(Tok {
             typ,
             span: t.span,
@@ -1543,12 +1570,36 @@ fn to_owned_node(v: &Val, depth: usize) -> Result<ONode, Fail> {
             fields: Vec::new(),
         }),
         Val::Node(n) => {
-            let fields = n.kind.fields().iter().zip(&n.fields);
-            let fields = fields.map(|((_, fk), v)| to_owned_value(*fk, v, depth + 1));
-            Ok(ONode {
-                kind: n.kind,
-                fields: fields.collect::<Result<_, _>>()?,
-            })
+            let owned = |n: &PNode, skip: usize| {
+                let fields = n.kind.fields().iter().zip(&n.fields).skip(skip);
+                let fields = fields.map(|((_, fk), v)| to_owned_value(*fk, v, depth + 1));
+                fields.collect::<Result<Vec<_>, _>>()
+            };
+            // (from the first operand of a chain outwards)
+            let mut chain = vec![];
+            let mut first = &**n;
+            while first.kind == Kind::BinOp
+                && let Val::Node(left) = &first.fields[0]
+            {
+                chain.push(first);
+                first = left;
+            }
+            if chain.len() > MAX_CHAIN {
+                return Err(TOO_DEEP);
+            }
+            let mut done = ONode {
+                kind: first.kind,
+                fields: owned(first, 0)?,
+            };
+            for n in chain.into_iter().rev() {
+                let mut fields = vec![OV::Node(Box::new(done))];
+                fields.extend(owned(n, 1)?);
+                done = ONode {
+                    kind: n.kind,
+                    fields,
+                };
+            }
+            Ok(done)
         }
         other => panic!("not a node: {other:?}"),
     }

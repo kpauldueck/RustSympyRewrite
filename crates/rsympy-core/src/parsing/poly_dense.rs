@@ -1695,7 +1695,7 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
                 }
                 _ => return Err(args),
             };
-            let mut top = 0;
+            let mut top = i64::MIN;
             let d: Vec<(i64, Int)> = d
                 .borrow()
                 .iter()
@@ -1708,9 +1708,15 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
                     )
                 })
                 .collect();
-            let mut v = vec![Int::from(0); top as usize + 1];
+            if top == i64::MIN {
+                raise(ErrorKind::ValueError, "max() iterable argument is empty");
+            }
+            // (SymPy reads the degrees from max(f) down to 0)
+            let mut v = vec![Int::from(0); (top + 1).max(0) as usize];
             for (m, c) in d {
-                v[(top - m) as usize] = c;
+                if m >= 0 {
+                    v[(top - m) as usize] = c;
+                }
             }
             one(gf::gf_trunc(&v, &int(1)))
         }
@@ -1800,6 +1806,13 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
         "gf_ddf_zassenhaus" => factors(gf::gf_ddf_zassenhaus(&f(0), &last())),
         "gf_edf_shoup" if i(1) < 1 && gf::gf_degree(&f(0)) > 0 => {
             not_ported("factors of a degree below 1")
+        }
+        // (SymPy recurses without end on one that is not monic over GF(p))
+        "gf_edf_shoup"
+            if f(0).first().is_some_and(|c| *c != Int::ONE)
+                || f(0).iter().any(|c| *c < Int::ZERO || *c >= last()) =>
+        {
+            not_ported("equal degree factors of a polynomial that is not monic over GF(p)")
         }
         "gf_edf_zassenhaus" => many(gf::gf_edf_zassenhaus(&f(0), i(1), &last())),
         "gf_ddf_shoup" => factors(gf::gf_ddf_shoup(&f(0), &last())),

@@ -712,7 +712,13 @@ fn ordered_data(e: &Expr, order: Option<&str>) -> Obj {
     };
     let term = |t: compare::TermData| {
         let coeff = Obj::tuple(vec![Obj::Float(t.coeff.0), Obj::Float(t.coeff.1)]);
-        let monom = Obj::tuple(t.monom.into_iter().map(int).collect());
+        let monom = Obj::tuple(
+            t.monom
+                .dense(gens.len())
+                .into_iter()
+                .map(Obj::Int)
+                .collect(),
+        );
         let repr = Obj::tuple(vec![coeff, monom, Obj::tuple(exprs(t.ncpart))]);
         Obj::tuple(vec![expr(t.term), repr])
     };

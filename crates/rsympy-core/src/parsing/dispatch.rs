@@ -13,6 +13,7 @@ use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{Hints, eval_rewrite_as_of};
 use crate::generated::{ClassId as C, Tag};
+use crate::long_sum::Terms;
 use crate::series::{sequences, series_class};
 
 use super::areas;
@@ -296,9 +297,29 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
 
 /// `sum(items, start)`. From Python 3.12 on the rounding errors of a sum of
 /// floats are collected and added at the end.
-pub fn sum(items: Vec<Obj>, start: Obj) -> Obj {
+pub fn sum(items: impl IntoIterator<Item = Obj>, start: Obj) -> Obj {
     let mut total = start;
-    let mut items = items.into_iter();
+    let mut items = items.into_iter().peekable();
+    // the plain terms at the front, together
+    let mut terms = Terms::default();
+    let first = match &total {
+        Obj::Int(n) => Some(Expr::integer(n.clone())),
+        _ => None,
+    };
+    if let Some(first) = first
+        && crate::ctx::evaluate()
+    {
+        let mut take = |o: &Obj| {
+            let Obj::Expr(e) = o else { return false };
+            super::shortcuts::is_plain(o)
+                && (!terms.is_empty() || terms.take(&first))
+                && terms.take(e)
+        };
+        while items.next_if(&mut take).is_some() {}
+    }
+    if terms.len() > 1 {
+        total = Obj::Expr(terms.sum());
+    }
     while let Some(x) = items.next() {
         if let (Obj::Int(_) | Obj::Bool(_), Obj::Float(_)) = (&total, &x) {
             // (the ints before the first float)
@@ -467,6 +488,12 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
+        ),
+        // (Python iterates over K[0], K[1], ...: K[0] is a polynomial ring)
+        Obj::Domain(_) => raise(
+            ErrorKind::GeneratorsError,
+            "expected a string, Symbol or expression or a non-empty sequence of strings, \
+             Symbols or expressions",
         ),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None => raise(
             ErrorKind::TypeError,

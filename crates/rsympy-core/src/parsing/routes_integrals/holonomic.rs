@@ -14,7 +14,7 @@ use crate::holonomic::recurrence::{RecurrenceAlgebra, RecurrenceOperator, Sequen
 use crate::holonomic::ring::Ring;
 use crate::holonomic::{Request, expr_to_holonomic, from_hyper, from_meijerg, text};
 use crate::parsing::ast::Kind;
-use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::eval::{Args, index, sympify_expr};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr};
 
@@ -31,7 +31,54 @@ fn is_true(o: Option<Obj>, default: bool) -> bool {
 /// The base ring `o` of an algebra.
 fn ring(o: Option<Obj>) -> Ring {
     let o = o.unwrap_or(Obj::None);
-    Ring::of(&o).unwrap_or_else(|| not_ported(format!("operators over {o:?}")))
+    Ring::of(&o).unwrap_or_else(|| {
+        // (the first thing asked for is its zero)
+        if plain(&o) || is_algebra(&o) {
+            raise(ErrorKind::AttributeError, "no attribute 'zero'");
+        }
+        not_ported(format!("operators over {o:?}"))
+    })
+}
+
+/// [`ring`] for differential operators, which look at its generators.
+fn ring_with_gens(o: Option<Obj>) -> Ring {
+    if let Some(Obj::Domain(Dom::ZZ | Dom::QQ)) = o {
+        raise(ErrorKind::AttributeError, "no attribute 'gens'");
+    }
+    ring(o)
+}
+
+/// Python's own objects and expressions, which are no rings.
+fn plain(o: &Obj) -> bool {
+    match o {
+        Obj::Tuple(v) => v.iter().all(|o| plain(o) || matches!(o, Obj::Inst(_))),
+        Obj::Str(_) | Obj::None | Obj::Int(_) | Obj::Expr(_) | Obj::List(_) => true,
+        _ => false,
+    }
+}
+
+fn is_algebra(o: &Obj) -> bool {
+    Algebra::of(o).is_some() || RecurrenceAlgebra::of(o).is_some()
+}
+
+/// What the constructor of an operator does with other arguments: it asks
+/// the parent for its base, and goes through the list.
+fn no_operator(what: &str, list: Option<Obj>, parent: Option<Obj>) -> ! {
+    let is_operator = |o: &Obj| Operator::of(o).is_some() || RecurrenceOperator::of(o).is_some();
+    let no_list = |o: &Obj| is_operator(o) || is_algebra(o);
+    match (&list, &parent) {
+        (_, Some(p)) if plain(p) || is_operator(p) => {
+            raise(ErrorKind::AttributeError, "no attribute 'base'")
+        }
+        // (`listofpoly` is set only for a list)
+        (Some(l), Some(_)) if no_list(l) && what == "RecurrenceOperator" => {
+            raise(ErrorKind::AttributeError, "no attribute 'listofpoly'")
+        }
+        (Some(l), Some(p)) if no_list(l) && is_algebra(p) => {
+            raise(ErrorKind::TypeError, "object is not iterable")
+        }
+        _ => not_ported(format!("{what}({list:?}, {parent:?})")),
+    }
 }
 
 fn function_obj(e: Option<Obj>, class: C) -> Expr {
@@ -67,19 +114,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "DifferentialOperators" => {
             let [base, generator] = args.bind(["base", "generator"], 2);
-            let a = Algebra::new(&ring(base), &generator.unwrap_or(Obj::None));
+            let a = Algebra::new(&ring_with_gens(base), &generator.unwrap_or(Obj::None));
             let d = a.derivative_operator().obj();
             Obj::tuple(vec![Obj::Inst(a.0), d])
         }
         "DifferentialOperatorAlgebra" => {
             let [base, generator] = args.bind(["base", "generator"], 2);
-            Obj::Inst(Algebra::new(&ring(base), &generator.unwrap_or(Obj::None)).0)
+            Obj::Inst(Algebra::new(&ring_with_gens(base), &generator.unwrap_or(Obj::None)).0)
         }
         "DifferentialOperator" => {
             let [list, parent] = args.bind(["list_of_poly", "parent"], 2);
             match (list, parent.as_ref().and_then(Algebra::of)) {
                 (Some(Obj::List(l)), Some(p)) => Operator::new(l, &p).obj(),
-                (l, _) => not_ported(format!("DifferentialOperator({l:?}, {parent:?})")),
+                (l, _) => no_operator("DifferentialOperator", l, parent),
             }
         }
         "HolonomicFunction" => {
@@ -102,7 +149,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [list, parent] = args.bind(["list_of_poly", "parent"], 2);
             match (list, parent.as_ref().and_then(RecurrenceAlgebra::of)) {
                 (Some(Obj::List(l)), Some(p)) => RecurrenceOperator::new(l, &p).obj(),
-                (l, _) => not_ported(format!("RecurrenceOperator({l:?}, {parent:?})")),
+                (l, _) => no_operator("RecurrenceOperator", l, parent),
             }
         }
         "HolonomicSequence" => {
@@ -224,7 +271,7 @@ pub(super) fn object_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, 
     };
     let int = |o: Option<Obj>, default: i64| match o {
         None => default,
-        Some(Obj::Int(i)) if let Some(i) = i.as_i64() => i,
+        Some(o) if let Some(i) = index(&o).and_then(|i| i.as_i64()) => i,
         Some(o) => not_ported(format!(
             "a holonomic function's method with {o:?} for an int"
         )),
@@ -396,6 +443,10 @@ fn unsupported(op: Kind) -> ! {
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if !matches!(a, Obj::Inst(_)) && !matches!(b, Obj::Inst(_)) {
         return None;
+    }
+    let number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Expr(_));
+    if is_algebra(a) && number(b) || number(a) && is_algebra(b) {
+        unsupported(op);
     }
     let foreign = |o: &Obj, own: bool| {
         if !own && matches!(o, Obj::Inst(_)) {

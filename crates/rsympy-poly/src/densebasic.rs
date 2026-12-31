@@ -833,6 +833,10 @@ pub fn dup_random(n: i64, a: i64, b: i64, k: &Dom) -> Dup {
         let r = with_nt(|nt| nt.rng.randint(&Int::from(a), &Int::from(b)));
         k.from_int(&r.unwrap_or_else(|_| raise(Kind::ValueError, "empty range for randrange()")))
     };
+    if n < 0 {
+        // (`while not f[0]` of an empty list)
+        raise(Kind::IndexError, "list index out of range");
+    }
     room(usize::try_from(n).map_or(0, |n| n.saturating_add(1)));
     let mut f: Dup = (0..=n).map(|_| next()).collect();
     while f.first().is_some_and(|c| !c.truthy()) {

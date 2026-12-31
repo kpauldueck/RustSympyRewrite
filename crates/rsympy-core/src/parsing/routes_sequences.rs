@@ -503,6 +503,9 @@ fn call_formal(name: &str, mut args: Args) -> Result<Obj, Args> {
         "simpleDE" => {
             let [f, x, g, order] = args.bind(["f", "x", "g", "order"], 3);
             let order = formal_options([None, order, None, None]).order;
+            if order < 1 {
+                not_ported("simpleDE of an order below 1");
+            }
             let (f, x, g) = (e(f), e(x), unknown(g));
             let pair = |(de, k)| Obj::tuple(vec![expr(de), Obj::Int(Int::from(k))]);
             let all = compute::simple_de(&f, &x, &g, order).map(pair);
@@ -618,7 +621,12 @@ fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "coeff_bell" => {
             let [n] = args.bind(["n"], 1);
-            formal::coeff_bell(e, &sympify_expr(&n.expect("required")))
+            let n = n.expect("required");
+            // (a bool is an int to range() and true to bell())
+            if matches!(n, Obj::Bool(_)) {
+                not_ported("coeff_bell of a bool");
+            }
+            formal::coeff_bell(e, &sympify_expr(&n))
         }
         "product" | "compose" => {
             let [other, _, n] = args.bind(["other", "x", "n"], 1);

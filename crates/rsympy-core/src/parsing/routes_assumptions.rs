@@ -128,6 +128,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.logic.") else {
         return Err(args);
     };
+    if name.ends_with("satisfiable")
+        && let Some(Obj::Dict(_)) = args.pos.first()
+    {
+        super::eval::type_error("unhashable type: 'dict'");
+    }
     Ok(match name {
         "inference.satisfiable" => {
             let [e, algorithm, all_models, _minimal, lra] = args.bind(

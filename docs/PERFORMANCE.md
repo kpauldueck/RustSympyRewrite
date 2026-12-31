@@ -57,6 +57,11 @@ subtree that need not run.
   first time only to find zeros and infinities. A look in machine floats
   replaces it where it is certain, and leaves the options as the evaluation
   would (the precision a symbol is kept with decides later accuracies).
+- **Points of numerical integrals** (`evalf.rs`). Over a pole, `quadts` asks for
+  the integrand at 10,000 to 25,000 points. `at_point` gives cot, sec and csc of
+  `a*x + b` there without making the expression (0.9 to 0.2 s for `3*cot(9*x)`
+  from 0 to 1, SymPy 60 s). With pi in the argument they go the general way.
+  `atanh_series` (`elefun.rs`) sums the series of logarithms on the stack.
 - **Expressions** (`expr.rs`). A node holds one or two args itself; its size is
   asserted. Small integers are shared.
 - **`memo.rs`**: a small table of the last calls of constructors, `cancel`,
@@ -121,6 +126,11 @@ subtree that need not run.
   polynomial, which can take hours. In `equals` only "not zero" comes before
   SymPy's step of solving for a surd: for some zeros that step says "not
   zero", which is copied.
+- **Parts that stand in several places** (`expand.rs`, `basic::{atoms,
+  xreplace}`, `matching::replace_shared`): expressions share equal parts, but a
+  walk from the top meets them again each time. The roots of a cubic stand
+  dozens of times in one entry of a matrix. These walks keep what they made of
+  a shared node by its address while the walk lasts, unless it made a Dummy.
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 
@@ -190,6 +200,11 @@ largest function is 0.2% of it.
 - `ctx::reset` empties the caches of the thread that calculates before each
   call. Those of the calling thread, which prints and adds, had only their
   limits: 18 MB. `ctx::trim` empties them between calls when they are large.
+- A Python function holds the scope it was made in, and the scope the function.
+  Such circles stayed for ever, 2 to 40 KB for each session with a `def` or a
+  `class`: 35 MB after 4,000 homework sessions. `pyrun::reset` empties the scopes
+  that a function or class has caught (`free_scopes`). Only lists that contain
+  themselves still stay.
 - A new cache needs a limit or a place in `ctx::reset`; `server.py` shows it if
   it has neither, provided that a submit there reaches it.
 
@@ -228,6 +243,57 @@ over SymPy, no more, since the numbers themselves have to be stored:
   coefficient), or 16 with small integers inline.
 It would touch `El` everywhere in rsympy-poly and the rings and DMP in
 polys/. Not done: few polynomials are large enough for it to matter.
+
+## Large problems
+
+`oracle/bench/large.py` times 74 large problems of the sciences against SymPy
+(symbolic matrices, polynomial systems, equations of motion, code for other
+languages, many digits), with their memory and the answers compared.
+`oracle/bench/growth.py` runs 233 operations at three sizes each, to find what
+grows too fast, or with `--compare` where rsympy wins least. What that led to:
+
+- Long sums grow in place (`long_sum.rs`): a loop `total += term` and a text
+  `a + b + c ...` made every partial sum anew. A text of 4,000 terms: 3.8 s and
+  1.2 GB before, 0.02 s and 2 MB now.
+- Every node knows which symbols may be in it (`Expr::lacks`, 32 bits by the
+  symbols' hashes; a node is 80 bytes at most as before). `subs`, `has` and `diff` skip the parts
+  without the symbol. Only what holds nothing but its args has them; for all
+  else every bit is set. A new class with an `_eval_subs` that acts although
+  the symbol is absent must be left out in `OF_ARGS`, as `cot` is.
+- `as_ordered_terms` keeps the exponents of a term without the zeros: a sum of
+  2,000 symbols needed 4 million of them.
+- Ranks, determinants, `rref`, `inv`, `LUsolve` and `LDLsolve` of rational
+  matrices are calculated modulo primes, where that is less work: a grid of 64
+  unknowns 0.15 s before, 0.01 s now. The answer is the only one there is; a
+  matrix without one goes the way SymPy goes, for its error.
+- Products of matrices of integers and fractions add up in machine words
+  (`words_product`), with the columns in the order of SymPy's dicts.
+- Polynomials in dozens of variables: a term costs one list per variable, so
+  products and exact quotients use one key per term (`wide.rs`). That nothing
+  has a square, and that coefficients have no common divisor, is seen from one
+  point modulo a prime (`coprime.rs`). `simplify` of 80 pairs
+  `sin(v)**2 + cos(v)**2`: 24 s before, 0.07 s now.
+- Determinants with letters are put together from minors where these are few,
+  because most entries are 0 or because there are many letters
+  (`detpoly.rs`): 9 x 9 with letters on the diagonal takes 0.8 ms, SymPy 5.7 s.
+- Products of matrices of decimal numbers with 15 digits are done by the
+  processor's own numbers, which round in the same way (`matmul_doubles`).
+- The tree of `a + b + c ...` in Python code is as high as it is long. What
+  walks such trees must use `ast::chain`; recursion ends the program in a small
+  stack.
+
+## What cannot be fast
+
+`solve` for a letter both inside and outside of a power or logarithm:
+`log(x, 5) = 10 - 3*x`, `12*12**x = 8 - x`. The answer with `LambertW` is there
+in 0.02 s. Then `solve` calls `simplify`, which writes `n*log(5)` as
+`log(5**n)`, here with n = 29,296,875: a number of 20 million digits (5 billion
+for the second equation). SymPy does the same. It ends for the first equation
+after about 6 minutes, and rsympy after 90 s, both with an answer that cannot
+be printed: `ValueError`, more than 4,300 digits. A shorter way would be
+another answer than SymPy's. `solve(..., simplify=False)` gives the short form
+at once, in both. A program with a time limit should ask that way when the
+plain `solve` runs out of time or its answer cannot be written.
 
 ## What to look out for
 

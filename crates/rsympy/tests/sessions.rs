@@ -311,3 +311,138 @@ fn what_sympy_never_ends_is_not_cut_short() {
     // (an empty circuit is the number 1)
     assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
 }
+
+/// What the examples of SymPy's documentation found when they were changed a
+/// little: exponents without a limit, and what an array or a coordinate system
+/// cannot be.
+#[test]
+fn huge_exponents_and_impossible_shapes() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.diffgeom import CoordSystem, Manifold, Patch",
+        "from sympy.tensor.array import permutedims",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return f'{type(e).__name__}: {e}'",
+        "x = Symbol('x')\nn = 10**30",
+        "print(expand(x**n*(x + 1)), together(1/x**n + 1), factor(3*x**n))",
+        "patch = Patch('P', Manifold('M', 2))\nc = CoordSystem('c', patch, [x, x])",
+        "print(kind(lambda: c.transformation(c)))",
+        "A = Array(range(8), (2, 2, 2))",
+        "print(Matrix(A).tolist(), kind(lambda: SparseMatrix(A)))",
+        "print(Matrix(MutableDenseNDimArray([[1, 2], [3, 4]])).tolist())",
+        "print(kind(lambda: permutedims(MatrixSymbol('M', 3, 3), [-1, 0])))",
+        "print(kind(lambda: A[7, 0, 0]), kind(lambda: A.reshape(3)))",
+    ]);
+    let lines = [
+        "x**1000000000000000000000000000001 + x**1000000000000000000000000000000 (x**1000000000000000000000000000000 + 1)/x**1000000000000000000000000000000 3*x**1000000000000000000000000000000",
+        "BadSignatureError: Duplicate symbol x",
+        "[[[0, 1], [2, 3], [4, 5], [6, 7]], [0, 0, 0, 0]] IndexError: list index out of range",
+        "[[1, 2], [3, 4]]",
+        "ValueError: Integers 0 through 0 must be present.",
+        "ValueError: Index (7, 0, 0) out of border ValueError: Expecting reshape size to 8 but got prod((3,)) = 3",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+#[test]
+fn slips_and_numbers_of_another_kind() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy.integrals.quadrature import gauss_legendre, gauss_chebyshev_u",
+        "from sympy.integrals.laplace import laplace_correspondence",
+        "from sympy.functions.combinatorial.numbers import nP",
+        "x, t, s, phi, theta = symbols('x t s phi theta')",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x), 'Dx')",
+        "print(HolonomicFunction(Dx**S(2) + 1, x, 0, [0, 1]).series(n=S(4)))",
+        "print([kind(f) for f in (lambda: R - 1, lambda: x*R, lambda: Dx**S.Half, lambda: DifferentialOperators('Dx', QQ.old_poly_ring(x)), lambda: DifferentialOperators(QQ.old_poly_ring(x**2), 'Dx'), lambda: DifferentialOperators(ZZ, 'Dx'))])",
+        "print(gauss_legendre(0, 5), gauss_chebyshev_u(3, 0)[0], pi.n(0), sqrt(2).evalf(-3))",
+        "print(simplify(Ynm(2, -1, theta, phi)), nP('aab', -2), kind(lambda: sin(x).fdiff(-1)))",
+        "y, Y = Function('y'), Function('Y')",
+        "print(laplace_correspondence(laplace_transform(y(t).diff(t), t, s, noconds=False), {y: Y}))",
+    ]);
+    let lines = [
+        "x - x**3/6 + O(x**4)",
+        "['TypeError', 'TypeError', 'TypeError', 'AttributeError', 'TypeError', 'AttributeError']",
+        "([], []) [0.e+0, 0, -0.e+0] 0.e+0 0.e+0",
+        "-exp(-2*I*phi)*Ynm(2, 1, theta, phi) 0 ArgumentIndexError",
+        "(s*LaplaceTransform(y(t), t, s) - y(0), -oo, True)",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+#[test]
+fn the_standard_library_answers_as_pythons() {
+    let text = printed(&[
+        "import re, heapq",
+        "from collections import Counter, namedtuple",
+        "from dataclasses import asdict, dataclass",
+        // an empty match may follow another match, not another empty one
+        "print(re.findall('x*', 'axxb'), re.sub('x*', '-', 'abxd'), re.split('b*', 'abc'))",
+        "print(re.findall('(a)|b', 'abc'), re.sub('(a)(b)?', r'<\\1\\2>', 'abca'))",
+        "P = namedtuple('P', 'x y', defaults=[3])",
+        "class Q(P):\n    pass",
+        "print(P(1), Q(1, 2), Q(1).y, P(2)._replace(x=5), hasattr(P(1), 'z'))",
+        "print(Counter('abca'), Counter(a=2) + Counter('ab'))",
+        "@dataclass(order=True)\nclass D:\n    x: int\n    y: int = 2",
+        "print(D(1), D(1, 5), D(1) < D(2), asdict(D(3, y=4)))",
+        "h = [5, 3, 8, 1, 9, 2]",
+        "heapq.heapify(h)",
+        "heapq.heappush(h, 0)",
+        "print(h, heapq.heappop(h), h, heapq.nlargest(2, h), heapq.heappushpop(h, 4))",
+        "print(list(heapq.merge([1, 4, 6], [2, 3, 9])))",
+        "s = 'h\\u00e9llo' * 20",
+        "print(s[1], s[-1], s[1:3], s[::-20], len(s), 'abc'[-2], 'abc'[5:])",
+        "print(sorted([(1, 'b'), (1, 'a'), (0.5, 'z')]), (1, 2) < (1, 2.5), 'a' < 'B')",
+    ]);
+    let lines = [
+        "['', 'xx', '', ''] -a-b--d- ['', 'a', '', 'c', '']",
+        "['a', ''] <ab>c<a>",
+        "P(x=1, y=3) Q(x=1, y=2) 3 P(x=5, y=3) False",
+        "Counter({'a': 2, 'b': 1, 'c': 1}) Counter({'a': 3, 'b': 1})",
+        "D(x=1, y=2) D(x=1, y=5) True {'x': 3, 'y': 4}",
+        "[2, 3, 4, 5, 9, 8] 0 [2, 3, 4, 5, 9, 8] [9, 8] 1",
+        "[1, 2, 3, 4, 6, 9]",
+        "é o él ooooo 100 b ",
+        "[(0.5, 'z'), (1, 'a'), (1, 'b')] True False",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+/// An error on its way through loops, `finally`, `with`, generators, functions
+/// and class bodies, with what Python prints.
+#[test]
+fn a_raised_error_goes_where_pythons_does() {
+    let text = printed(&[include_str!("raised.py")]);
+    assert_eq!(text, include_str!("raised.txt"));
+}
+
+/// A `range` of Python's, and what SymPy's functions for lists make of one.
+#[test]
+fn a_range_is_no_list() {
+    let text = printed(&[include_str!("ranges.py")]);
+    assert_eq!(text, include_str!("ranges.txt"));
+}
+
+/// Fractions, decimals, views of a dict, generators and texts given to SymPy.
+#[test]
+fn other_kinds_of_arguments() {
+    let text = printed(&[include_str!("kinds.py")]);
+    assert_eq!(text, include_str!("kinds.txt"));
+}
+
+/// From Python 3.12 on `sum` collects the rounding errors, whatever the
+/// numbers come from.
+#[test]
+fn sums_of_floats_are_rounded_once() {
+    let text = printed(&[
+        "a = [0.1*i*i for i in range(50)]",
+        "print(sum(a), sum(x for x in a), sum((x for x in a), 1), sum(iter([1, 0.1, 0.2, 2])))",
+    ]);
+    assert_eq!(
+        text,
+        "4042.5000000000005 4042.5000000000005 4043.5000000000005 3.3\n"
+    );
+}

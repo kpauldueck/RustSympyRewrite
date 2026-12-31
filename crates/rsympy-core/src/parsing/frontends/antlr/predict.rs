@@ -469,6 +469,7 @@ impl Parser {
 
     /// `ATNConfigSet.add`
     fn add(&mut self, set: &mut Configs, c: Config) {
+        rsympy_num::limit::tick();
         set.has_semantic |= c.semantic != Semantic::None;
         set.dips |= c.outer > 0;
         match set.at.entry((c.state, c.alt, c.semantic.clone())) {

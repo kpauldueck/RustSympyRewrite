@@ -865,6 +865,7 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if let Some(v) = factors::binop(op, a, b)
         .or_else(|| free::binop(op, a, b))
         .or_else(|| elliptic::binop(op, a, b))
+        .or_else(|| super::lambdify::mpmatrix::binop(op, a, b))
     {
         return Some(v);
     }
@@ -910,7 +911,7 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if let Obj::Expr(e) = a {
         return perm::unary(op, e);
     }
-    if let Some(v) = elliptic::unary(op, a) {
+    if let Some(v) = elliptic::unary(op, a).or_else(|| super::lambdify::mpmatrix::unary(op, a)) {
         return v;
     }
     not_ported(format!("{op:?} of a {}", type_name(a)))

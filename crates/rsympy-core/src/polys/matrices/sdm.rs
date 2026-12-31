@@ -12,7 +12,8 @@ use rsympy_poly::matrices::{Entries, sparse_rref_den};
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::polys::domains::truthy;
+use crate::expr::Data;
+use crate::polys::domains::{Sym, truthy, wrap};
 use crate::py::PyDict;
 
 use super::ddm::{Ddm, Rows};
@@ -711,8 +712,118 @@ fn times_den(e: &El, den: &Int) -> Option<Int> {
     }
 }
 
+/// The rows of a matrix over ZZ or QQ as `words / den`.
+struct WordRows {
+    rows: Vec<(usize, Vec<(usize, i64)>)>,
+    den: Int,
+    /// No word has more bits.
+    bits: u32,
+    cols: usize,
+}
+
+impl WordRows {
+    fn of(m: &Map) -> Option<WordRows> {
+        let mut den = Int::ONE;
+        for row in m.values() {
+            den = common_den(row.values(), den)?;
+            den.as_i64()?;
+        }
+        let (mut most, mut cols) = (0, 0);
+        let mut rows = Vec::with_capacity(m.len());
+        for (i, row) in m.iter() {
+            let mut words = Vec::with_capacity(row.len());
+            for (j, e) in row.iter() {
+                let word = match e {
+                    El::Int(n) => n.as_i64()?,
+                    _ => times_den(e, &den)?.as_i64()?,
+                };
+                most |= word.unsigned_abs();
+                cols = cols.max(j + 1);
+                words.push((*j, word));
+            }
+            rows.push((*i, words));
+        }
+        Some(WordRows {
+            rows,
+            den,
+            bits: u64::BITS - most.leading_zeros(),
+            cols,
+        })
+    }
+}
+
+/// [`matmul`] over ZZ or QQ with sums that fit machine words.
+fn matmul_words(a: &Map, b: &Map, k: &Dom) -> Option<Map> {
+    if !matches!(k, Dom::ZZ | Dom::QQ) || a.len() < 3 || b.len() < 3 {
+        return None;
+    }
+    let (a, b) = (WordRows::of(a)?, WordRows::of(b)?);
+    let bits = a.bits + b.bits + usize::BITS - b.rows.len().leading_zeros();
+    if bits < 63 {
+        Some(words_product::<i64>(a, &b, k))
+    } else if bits < 127 {
+        Some(words_product::<i128>(a, &b, k))
+    } else {
+        None
+    }
+}
+
+fn words_product<T>(mut a: WordRows, b: &WordRows, k: &Dom) -> Map
+where
+    T: Copy + Default + PartialEq + From<i64> + std::ops::Mul<Output = T> + std::ops::AddAssign,
+    Int: From<T>,
+{
+    let den = &a.den * &b.den;
+    let element = |n: T| match k {
+        Dom::ZZ => El::Int(Int::from(n)),
+        _ if den.is_one() => El::Rat(Rational::from_int(Int::from(n))),
+        _ => El::Rat(Rational::new(Int::from(n), den.clone()).expect("a denominator")),
+    };
+    let mut place = vec![None; b.rows.iter().map(|r| r.0 + 1).max().unwrap_or(0)];
+    for (i, row) in &b.rows {
+        place[*i] = Some(&row[..]);
+    }
+    let zero = T::default();
+    let mut sums = vec![zero; b.cols];
+    // when a column came into the dict of the row, which loses it where its
+    // sum is 0: a later one puts it behind the others
+    let mut since = vec![0_usize; b.cols];
+    let mut order: Vec<usize> = Vec::with_capacity(b.cols);
+    let mut out = Map::with_capacity(a.rows.len());
+    for (i, ai) in &mut a.rows {
+        rsympy_num::limit::check();
+        ai.sort_unstable_by_key(|t| t.0);
+        for &(r, x) in &*ai {
+            let Some(Some(row)) = place.get(r) else {
+                continue;
+            };
+            let x = T::from(x);
+            for &(j, y) in *row {
+                let sum = &mut sums[j];
+                if *sum == zero {
+                    since[j] = order.len();
+                    order.push(j);
+                }
+                *sum += x * T::from(y);
+            }
+        }
+        let mut ci = Row::with_capacity(order.len().min(b.cols));
+        for (at, j) in order.drain(..).enumerate() {
+            if since[j] == at && sums[j] != zero {
+                ci.insert(j, element(sums[j]));
+                sums[j] = zero;
+            }
+        }
+        insert_row(&mut out, *i, ci);
+    }
+    out
+}
+
 /// `sdm_matmul`, for a domain whose zero times anything is zero.
 fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
+    if let Some(out) = matmul_words(a, b, k) {
+        return out;
+    }
     let full = FullRows::of(b, k);
     let mut out = Map::new();
     for (i, ai) in a.iter() {
@@ -740,8 +851,109 @@ fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
     out
 }
 
+/// The number of an entry whose sums and products the processor calculates as
+/// `Float`s of 15 digits do, and whether it is a `Float`. `None` for others,
+/// and where a result could leave the range of the processor's numbers.
+fn double(e: &El) -> Option<(f64, bool)> {
+    let El::Ex(o) = e else {
+        return None;
+    };
+    let e = &o.0.as_any().downcast_ref::<Sym>()?.0;
+    let (x, is_float) = match e.data() {
+        Data::Float(f) if f.1 == 53 && f.0.bc <= 53 => (rsympy_mpf::pynum::to_f64(&f.0), true),
+        Data::Int(n) => {
+            let n = n.as_i64().filter(|n| n.unsigned_abs() < 1 << 53)?;
+            (n as f64, false)
+        }
+        _ => return None,
+    };
+    // (2**400; a sum of products is a multiple of 2**-904 then)
+    let fits = x == 0.0 || (1e-120..1e120).contains(&x.abs());
+    fits.then_some((x, is_float))
+}
+
+/// A row: the columns, the numbers, and which are `Float`s.
+type Doubles = Vec<(usize, f64, bool)>;
+
+/// The rows of a matrix of [`double`]s, and whether all are `Float`s.
+fn doubles(a: &Map) -> Option<(Vec<Doubles>, bool)> {
+    let mut all = true;
+    let mut rows = vec![];
+    for row in a.values() {
+        let mut out = Vec::with_capacity(row.len());
+        for (j, e) in row.iter() {
+            let (x, is_float) = double(e)?;
+            all &= is_float;
+            out.push((*j, x, is_float));
+        }
+        rows.push(out);
+    }
+    Some((rows, all))
+}
+
+/// [`matmul_exraw`] of `Float`s with `Float`s or integers, calculated by the
+/// processor. (Numbers of 53 bits are rounded to the nearest one, and to the
+/// even one of two, in both.)
+fn matmul_doubles(a: &Map, b: &Map, o: usize) -> Option<Map> {
+    let ((a_rows, a_floats), (b_rows, b_floats)) = (doubles(a)?, doubles(b)?);
+    // products of integers are Integers, and so are their sums
+    let mixed = !a_floats && !b_floats;
+    let is_exact = |x: f64| x.abs() < 9e15;
+    let place: PyDict<usize, usize> = b.keys().copied().zip(0..).collect();
+    let mut out = Map::new();
+    for ((i, ai), mut entries) in a.iter().zip(a_rows) {
+        rsympy_num::limit::check();
+        entries.retain(|e| b.contains_key(&e.0));
+        entries.sort_unstable_by_key(|e| e.0);
+        let mut sums = vec![0.0; o];
+        // the columns in the order in which they get something
+        let mut order = Vec::with_capacity(o);
+        let mut seen = vec![false; o];
+        let mut is_float = vec![!mixed; o];
+        for (r, x, x_float) in entries {
+            debug_assert!(ai.contains_key(&r));
+            for (j, y, y_float) in &b_rows[*place.get(&r)?] {
+                let product = x * y;
+                if mixed && product != 0.0 {
+                    let float = x_float || *y_float;
+                    // (a sum of Floats that is 0 is the Integer)
+                    is_float[*j] = float || is_float[*j] && sums[*j] != 0.0;
+                    if !float && !is_exact(product) {
+                        return None;
+                    }
+                }
+                sums[*j] += product;
+                if !is_float[*j] && !is_exact(sums[*j]) {
+                    return None;
+                }
+                if !std::mem::replace(&mut seen[*j], true) {
+                    order.push(*j);
+                }
+            }
+        }
+        let mut ci = Row::new();
+        for j in order {
+            if sums[j] != 0.0 && !is_float[j] {
+                ci.insert(j, El::Ex(wrap(&crate::expr::Expr::integer(sums[j] as i64))));
+            } else if sums[j] != 0.0 {
+                let m = rsympy_mpf::from_float(sums[j], 53, rsympy_mpf::Rnd::Nearest);
+                ci.insert(j, El::Ex(wrap(&crate::numbers::float_new(m, 53, true))));
+            }
+        }
+        insert_row(&mut out, *i, ci);
+    }
+    Some(out)
+}
+
 /// `sdm_matmul_exraw`: `0*oo` is `nan`.
 fn matmul_exraw(a: &Map, b: &Map, k: &Dom, m: usize, o: usize) -> Map {
+    if let Some(product) = matmul_doubles(a, b, o) {
+        return product;
+    }
+    matmul_one_by_one(a, b, k, m, o)
+}
+
+fn matmul_one_by_one(a: &Map, b: &Map, k: &Dom, m: usize, o: usize) -> Map {
     let zero = k.zero();
     let mut out = Map::new();
     for (i, ai) in a.iter() {
@@ -1211,7 +1423,7 @@ pub(crate) mod tests {
                 .wrapping_add(1_442_695_040_888_963_407);
             ((seed >> 33) % n) as i64
         };
-        let mut fast = 0;
+        let (mut fast, mut words) = (0, 0);
         for case in 0..3000 {
             let k = if case % 2 == 0 { Dom::ZZ } else { Dom::QQ };
             let zeros = next(3);
@@ -1236,6 +1448,7 @@ pub(crate) mod tests {
             let (a, b) = (matrix(3, 4), matrix(4, 3));
             let c = matmul(&a, &b, &k);
             fast += usize::from(FullRows::of(&b, &k).is_some());
+            words += usize::from(matmul_words(&a, &b, &k).is_some());
             for i in 0..3 {
                 let mut by_dict = Row::new();
                 for r in 0..4 {
@@ -1257,7 +1470,7 @@ pub(crate) mod tests {
                 assert!(row.iter().eq(by_dict.iter()), "{a:?} * {b:?}: {row:?}");
             }
         }
-        assert!(fast > 300);
+        assert!(fast > 300 && words > 1000);
     }
 
     /// The modular echelon form has the rows, the denominator and the order
@@ -1300,5 +1513,57 @@ pub(crate) mod tests {
             let (got, want) = (rref_den(&a, &Dom::ZZ), rref_den_plain(&a, &Dom::ZZ));
             assert_eq!(list(got), list(want), "{a:?}");
         }
+    }
+
+    /// The processor's products of `Float`s against `Float`'s own.
+    pub(crate) fn products_of_floats() {
+        let mut seed = 5u64;
+        let mut random = move |below: u64| {
+            seed = (seed.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407);
+            (seed >> 33) % below
+        };
+        let exraw = crate::polys::domains::exraw_domain();
+        let mut done = 0;
+        for round in 0..200 {
+            let mut entry = |floats: bool| {
+                let floats = floats && round % 3 > 0;
+                let n = random(2001) as i64 - 1000;
+                match random(8) {
+                    0 => None,
+                    1 => Some(crate::numbers::float_new(rsympy_mpf::FZERO, 53, false)),
+                    2..=5 if !floats => Some(crate::expr::Expr::integer(n | 1)),
+                    // (halves, whose sums are often 0 or 1)
+                    3 | 4 => Some(crate::evalf::evalf(
+                        &crate::expr::Expr::rational(n % 4 * 2 + 1, 2),
+                        15,
+                    )),
+                    _ => {
+                        let q = crate::expr::Expr::rational(n | 1, 1 + random(997) as i64);
+                        let q = crate::ops::mul(
+                            &q,
+                            &crate::expr::Expr::integer(10).powi(random(41) as i64 - 20),
+                        );
+                        Some(crate::evalf::evalf(&q, 15))
+                    }
+                }
+            };
+            let size = 1 + round % 9;
+            let mut matrix = |floats: bool| {
+                let mut rows = Map::new();
+                for i in 0..size {
+                    let entries =
+                        (0..size).filter_map(|j| Some((j, El::Ex(wrap(&entry(floats)?)))));
+                    insert_row(&mut rows, i, entries.collect());
+                }
+                rows
+            };
+            let (a, b) = (matrix(round % 2 == 0), matrix(round % 2 == 1));
+            if let Some(new) = matmul_doubles(&a, &b, size) {
+                done += 1;
+                let usual = matmul_one_by_one(&a, &b, &exraw, size, size);
+                assert_eq!(format!("{new:?}"), format!("{usual:?}"), "{a:?} * {b:?}");
+            }
+        }
+        assert!(done > 150, "{done}");
     }
 }

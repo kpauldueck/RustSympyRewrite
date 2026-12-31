@@ -5,7 +5,7 @@ use rsympy_core::Expr;
 use rsympy_core::sets as raw;
 
 use crate::error::Result;
-use crate::value::{Value, call_expr, call_method, call_with};
+use crate::value::{call_expr, call_method, call_with, values};
 
 /// `S.Reals`
 pub fn reals() -> Expr {
@@ -29,8 +29,8 @@ pub fn interval(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Expr> {
 }
 
 /// `FiniteSet(*items)`.
-pub fn finite(items: &[Expr]) -> Result<Expr> {
-    call_with("FiniteSet", items.iter().map(Value::from), [])?.into_expr()
+pub fn finite(items: impl IntoIterator<Item = impl Into<Expr>>) -> Result<Expr> {
+    call_with("FiniteSet", values(items), [])?.into_expr()
 }
 
 /// Whether `x` is in the set: `true`, `false`, or the condition for it.
@@ -90,7 +90,9 @@ macro_rules! of_two {
     )*};
 }
 of_two! {
+    /// What is in one of the sets or in both.
     union "Union";
+    /// What is in both sets.
     intersection "Intersection";
     /// What is in the first set and not in the second.
     complement "Complement";

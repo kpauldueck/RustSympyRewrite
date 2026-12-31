@@ -10,7 +10,7 @@
 //! as vectors in first-seen order, because the iteration order of a Python
 //! set of expressions depends on the hash seed.
 
-use rsympy_num::HashSet;
+use rsympy_num::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::compare::{SortKey, default_sort_key, nodes, ordered_with};
@@ -21,7 +21,7 @@ use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
-use crate::traversal::{Keys, iterfreeargs, postorder_traversal, preorder_traversal};
+use crate::traversal::{Keys, iterfreeargs, postorder_traversal};
 
 // ---------------------------------------------------------------------------
 // patterns and types
@@ -180,6 +180,11 @@ fn has_xfree_patterns(expr: &Expr, s: &[&Pattern]) -> bool {
 
 /// `self._has(iterargs, *patterns)` (`iterfreeargs` when `free`).
 fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
+    if let [Pattern::Expr(p)] = patterns
+        && expr.lacks(p)
+    {
+        return false;
+    }
     let any = |hit: &dyn Fn(&Expr) -> bool| {
         any_part(expr, free, hit).unwrap_or_else(|| iterfreeargs(expr).any(|e| hit(&e)))
     };
@@ -260,27 +265,32 @@ fn has_matcher(pattern: &Expr, expr: &Expr) -> bool {
 /// `types` (an expression stands for its class, `type(e)`), or, with no
 /// types, those without args. A set in SymPy; here in preorder, each once.
 pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
-    let nodes = preorder_traversal(expr, Keys::None);
+    let types2: Vec<Pattern> = types
+        .iter()
+        .map(|t| match t {
+            Pattern::Expr(e) => Pattern::type_of(e),
+            t => t.clone(),
+        })
+        .collect();
+    let asked = |node: &Expr| {
+        if types.is_empty() {
+            node.args().is_empty()
+        } else {
+            types2.iter().any(|t| t.isinstance(node))
+        }
+    };
     let mut seen = HashSet::default();
     let mut out = Vec::new();
-    if !types.is_empty() {
-        let types2: Vec<Pattern> = types
-            .iter()
-            .map(|t| match t {
-                Pattern::Expr(e) => Pattern::type_of(e),
-                t => t.clone(),
-            })
-            .collect();
-        for node in nodes {
-            if types2.iter().any(|t| t.isinstance(&node)) && seen.insert(node.clone()) {
-                out.push(node);
-            }
+    let mut walked = HashSet::default();
+    let mut stack = vec![expr];
+    while let Some(node) = stack.pop() {
+        if asked(node) && seen.insert(node.clone()) {
+            out.push(node.clone());
         }
-    } else {
-        for node in nodes {
-            if node.args().is_empty() && seen.insert(node.clone()) {
-                out.push(node);
-            }
+        // (a node in several places is walked through once)
+        let args = node.args();
+        if !args.is_empty() && (node.holders() < 2 || walked.insert(node.address())) {
+            stack.extend(args.iter().rev());
         }
     }
     out
@@ -489,6 +499,7 @@ pub fn subs_with_hints(expr: &Expr, args: SubsArgs, simultaneous: bool, hack2: b
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.subs(old, new)`.
     pub fn subs(&self, old: &Expr, new: &Expr) -> Expr {
@@ -511,6 +522,9 @@ pub fn _subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 /// `subs`) reaches the fallback of every node below, but not the `_subs`
 /// calls an `_eval_subs` makes itself.
 pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    if e.lacks(old) {
+        return e.clone();
+    }
     // `_subs` is cached. That shows only where what it makes has a Dummy of
     // its own: the `xi` of `Derivative._eval_subs`. The same substitution
     // gives the same Dummy again, also in a Subs that is equal but has
@@ -557,22 +571,30 @@ fn subs_uncached(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
 /// `fallback(self, old, new)` in `Basic._subs`: try to replace `old` with
 /// `new` in any of `self`'s arguments.
 fn fallback(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
-    fallback_with(e, &|a| subs_hint(a, old, new, hack2), hack2)
+    let sub = |a: &Expr| (!a.lacks(old)).then(|| subs_hint(a, old, new, hack2));
+    fallback_some(e, &sub, hack2)
 }
 
 /// [`fallback`] with `arg._subs(old, new, **hints)` given as `sub`.
 pub(crate) fn fallback_with(e: &Expr, sub: &dyn Fn(&Expr) -> Expr, hack2: bool) -> Expr {
-    let mut hit = false;
-    let mut args = e.args().to_vec();
-    for a in args.iter_mut() {
+    fallback_some(e, &|a| Some(sub(a)), hack2)
+}
+
+/// [`fallback_with`], where `None` leaves an arg as it is.
+fn fallback_some(e: &Expr, sub: &dyn Fn(&Expr) -> Option<Expr>, hack2: bool) -> Expr {
+    let mut args = Vec::new();
+    for (i, a) in e.args().iter().enumerate() {
         // (every arg is a Basic, which has _eval_subs)
-        let arg = sub(a);
-        if !is_same(&arg, a) {
-            hit = true;
-            *a = arg;
+        if let Some(arg) = sub(a)
+            && !is_same(&arg, a)
+        {
+            if args.is_empty() {
+                args = e.args().to_vec();
+            }
+            args[i] = arg;
         }
     }
-    if hit {
+    if !args.is_empty() {
         let rv = e.func(args.clone());
         if hack2 && e.is_Mul() && !rv.is_Mul() {
             // 2-arg hack
@@ -687,7 +709,47 @@ impl XreplaceRule for Transform<'_> {
 /// `expr.xreplace(rule)`: replaces each whole node found in `rule`, top
 /// down, rebuilding (and so re-evaluating) the nodes above a replacement.
 pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
-    xreplace_with(expr, rule)
+    if !crate::memo::is_deep(expr) || expr.is_a(Tag::Atom) || crate::memo::paused() {
+        return xreplace_with(expr, rule);
+    }
+    if rule.is_empty() {
+        return expr.clone();
+    }
+    let new = xreplace_shared(expr, rule, &mut HashMap::default());
+    new.unwrap_or_else(|| expr.clone())
+}
+
+/// What `rule` makes of `e`, if it changes something. A node that stands in
+/// several places of the expression is made again once: `known` has them by
+/// their addresses.
+fn xreplace_shared(
+    e: &Expr,
+    rule: &PyDict<Expr, Expr>,
+    known: &mut HashMap<usize, Option<Expr>>,
+) -> Option<Expr> {
+    if let Some(v) = rule.get(e) {
+        return Some(v.clone());
+    }
+    let all = e.args();
+    if all.is_empty() {
+        return None;
+    }
+    let shared = e.holders() > 1 && crate::memo::is_deep(e);
+    if shared && let Some(new) = known.get(&e.address()) {
+        return new.clone();
+    }
+    let dummies = crate::ctx::dummy_count();
+    let mut args: Option<Vec<Expr>> = None;
+    for (i, a) in all.iter().enumerate() {
+        if let Some(new) = xreplace_shared(a, rule, known) {
+            args.get_or_insert_with(|| all.to_vec())[i] = new;
+        }
+    }
+    let new = args.map(|args| e.func(args));
+    if shared && dummies == crate::ctx::dummy_count() {
+        known.insert(e.address(), new.clone());
+    }
+    new
 }
 
 /// [`xreplace`] for any [`XreplaceRule`].

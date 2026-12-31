@@ -15,17 +15,27 @@ use crate::worker::run;
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Value {
+    /// Python's `None`.
     None,
+    /// `True` or `False`.
     Bool(bool),
+    /// A Python `int`, of any size.
     Int(Int),
+    /// A Python `float`.
     Float(f64),
+    /// A `str`.
     Text(String),
+    /// An expression of SymPy, a set, a figure, ...
     Expr(Expr),
+    /// A matrix.
     Matrix(Matrix),
+    /// A `list`.
     List(Vec<Value>),
+    /// A `tuple`.
     Tuple(Vec<Value>),
     /// In no special order.
     Set(Vec<Value>),
+    /// A `dict`, in its order.
     Dict(Vec<(Value, Value)>),
     /// Any other object, as Python's `str` shows it. It cannot be given to a
     /// function again; do both calls in one text of [`crate::evaluate`].
@@ -162,6 +172,11 @@ impl From<&[Expr]> for Value {
     fn from(v: &[Expr]) -> Value {
         v.to_vec().into()
     }
+}
+
+/// Expressions, or what becomes one, as arguments.
+pub(crate) fn values(items: impl IntoIterator<Item = impl Into<Expr>>) -> Vec<Value> {
+    items.into_iter().map(|e| Value::Expr(e.into())).collect()
 }
 
 /// The function or class with this name: one of `from sympy import *`

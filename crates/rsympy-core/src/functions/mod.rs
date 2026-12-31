@@ -163,9 +163,10 @@ use crate::codegen::cfunctions;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
-use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
+use crate::generated::{CLASSES, ClassId, ClassInfo, Method, NUM_CLASSES, Tag};
 use crate::generated_function::{FUNCTION_INFO, FunctionInfo, Hook};
 use crate::logic::boolmap;
+use crate::names::ClassAnswers;
 use crate::numbers::{num_prec, s};
 
 pub use application::{FunctionClass, Nargs, NargsArg};
@@ -1604,7 +1605,11 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 /// `getattr(e, "_eval_expand_" + hint, None)(**hints)`, for any
 /// expression: `None` when its class has no such method.
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
-    if e.has_hooks() {
+    static EXPANDS: ClassAnswers = ClassAnswers::new();
+    let own = |class: &ClassInfo| class.own().iter().any(|n| n.starts_with("_eval_expand_"));
+    // (Python code can add methods to a class)
+    let of_python = || e.python().is_some() || matches!(e.data(), Data::Class(_));
+    if e.has_hooks() && (EXPANDS.get(e.cls(), own) || of_python()) {
         let name = format!("_eval_expand_{hint}");
         if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
             return crate::parsing::areas::optional(v, &name);

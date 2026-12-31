@@ -228,7 +228,9 @@ pub(crate) fn solve_generic(polys: &[Expr], gens: &[Expr], strict: bool) -> Opti
 
 /// `solve_triangulated(polys, *gens, **args)`
 pub(crate) fn solve_triangulated(polys: &[Expr], gens: &[Expr], args: &PolyArgs) -> Vec<Solution> {
-    // opt = build_options(gens, args)
+    // opt = build_options(gens, args): its OptionErrors
+    let objs: Vec<Obj> = gens.iter().cloned().map(Obj::Expr).collect();
+    let _ = Options::build(&objs, &args.to_vec());
     let opt = |name: &str| args.iter().find(|(k, _)| k == name).map(|(_, v)| v);
 
     let mut basis = need::groebner(polys, gens);
@@ -615,6 +617,10 @@ fn generators(v: &[Obj]) -> Vec<Expr> {
     match v {
         [Obj::Expr(e)] if !e.is_cls(C::Tuple) => vec![e.clone()],
         [o @ (Obj::Tuple(_) | Obj::List(_) | Obj::Expr(_))] => sympified(&iterate(o)),
+        v if v.iter().any(|o| matches!(o, Obj::Tuple(_) | Obj::List(_))) => raise(
+            ErrorKind::AttributeError,
+            "a generator has no attribute 'is_commutative'",
+        ),
         v => sympified(v),
     }
 }
@@ -673,7 +679,9 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                     format!("{name}() missing 1 required positional argument"),
                 );
             };
-            let (seq, gens) = (sympified(&items(seq)), generators(gens));
+            // (the options, with the generators, are read first)
+            let gens = generators(gens);
+            let seq = sympified(&items(seq));
             if name == "solve_poly_system" {
                 solutions(solve_poly_system(&seq, &gens, strict, &kw))
             } else {

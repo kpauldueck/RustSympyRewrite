@@ -415,9 +415,12 @@ fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Ob
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
         Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
-        Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Iter(_) => dispatch::iterate(e),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Iter(_) | Obj::PyRange(..) => {
+            dispatch::iterate(e)
+        }
         Obj::Set(v) => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
+        o if super::core::views::is_view(o) => dispatch::iterate(o),
         o => not_ported(format!("cse of a {}", type_name(o))),
     };
     let own: Vec<Expr> = items

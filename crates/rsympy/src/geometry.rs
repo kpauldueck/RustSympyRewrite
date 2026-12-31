@@ -19,7 +19,7 @@ use rsympy_core::Expr;
 
 use crate::calc::{exprs, pairs};
 use crate::error::Result;
-use crate::value::{Value, attribute, call, call_expr, call_method};
+use crate::value::{attribute, call, call_expr, call_method, values};
 
 macro_rules! figures {
     ($($(#[$doc:meta])* $name:ident $class:literal ($($arg:ident),*);)*) => {$(
@@ -30,19 +30,23 @@ macro_rules! figures {
     )*};
 }
 figures! {
+    /// The point (x, y).
     point "Point" (x, y);
     /// The line through two points.
     line "Line" (a, b);
+    /// The half line from a point through another one.
     ray "Ray" (from, through);
+    /// The part of a line between two points.
     segment "Segment" (a, b);
+    /// From its center and radius.
     circle "Circle" (center, radius);
     /// A `Segment` or a `Point` if the three are on a line.
     triangle "Triangle" (a, b, c);
 }
 
 /// `Polygon(*corners)`.
-pub fn polygon(corners: &[Expr]) -> Result<Expr> {
-    call("Polygon", corners.iter().map(Value::from))?.into_expr()
+pub fn polygon(corners: impl IntoIterator<Item = impl Into<Expr>>) -> Result<Expr> {
+    call("Polygon", values(corners))?.into_expr()
 }
 
 macro_rules! measures {
@@ -56,16 +60,21 @@ macro_rules! measures {
 measures! {
     /// The area; negative for a polygon whose corners go clockwise.
     area "area";
+    /// The length around a triangle or polygon.
     perimeter "perimeter";
     /// The length of a segment.
     length "length";
+    /// The middle of a segment.
     midpoint "midpoint";
     /// The slope of a line; `oo` if it is vertical.
     slope "slope";
     /// The center of gravity of a polygon.
     centroid "centroid";
+    /// The center of the circle through the corners of a triangle.
     circumcenter "circumcenter";
+    /// The center of the circle that touches the sides of a triangle.
     incenter "incenter";
+    /// Where the heights of a triangle meet.
     orthocenter "orthocenter";
 }
 
@@ -139,8 +148,11 @@ macro_rules! tests {
     )*};
 }
 tests! {
+    /// Whether two lines, rays or segments are parallel.
     is_parallel;
+    /// Whether two lines, rays or segments are at a right angle.
     is_perpendicular;
+    /// Whether two figures have the same shape, in any size.
     is_similar;
 }
 
@@ -157,6 +169,7 @@ moves! {
     reflect(line);
     /// Turned counterclockwise about a point.
     rotate(angle, about);
+    /// Moved by `x` to the right and `y` up.
     translate(x, y);
     /// Stretched by `x` and `y`, away from a point.
     scale(x, y, from);

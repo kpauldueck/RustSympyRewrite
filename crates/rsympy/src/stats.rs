@@ -38,9 +38,13 @@ variables! {
     hypergeometric "stats.Hypergeometric" (total, good, drawn);
     /// At which attempt it succeeds first.
     geometric "stats.Geometric" (p);
+    /// How often something happens that happens `mean` times on average.
     poisson "stats.Poisson" (mean);
+    /// The bell curve.
     normal "stats.Normal" (mean, deviation);
+    /// Any number between the two, each as probable.
     uniform "stats.Uniform" (from, to);
+    /// How long one waits for what happens `rate` times per unit of time.
     exponential "stats.Exponential" (rate);
 }
 
@@ -94,8 +98,12 @@ measures! {
     probability_given "stats.P" (condition, given);
     /// The mean.
     expectation "stats.E" (x);
+    /// The mean if `given` is known to be true.
     expectation_given "stats.E" (x, given);
+    /// The mean of the square of the distance to the mean.
     variance "stats.variance" (x);
+    /// The square root of the variance.
     standard_deviation "stats.std" (x);
+    /// How far two variables go up and down together.
     covariance "stats.covariance" (x, y);
 }

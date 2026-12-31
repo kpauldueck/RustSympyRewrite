@@ -2,20 +2,21 @@
 
 use std::time::Duration;
 
-use rsympy::{equivalent, latex, num::clock, parse, set_time_limit, simplify};
+use rsympy::{equivalent, latex, parse, set_clock, set_time_limit, simplify};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
-    /// The milliseconds since the worker started.
-    #[wasm_bindgen(js_namespace = performance)]
+    /// The milliseconds since the worker started, without the time that it
+    /// waited for the second part of the program (`worker.js`).
+    #[wasm_bindgen(js_name = rsympy_now)]
     fn now() -> f64;
 }
 
 /// Once, before anything else: Rust has no clock of its own in a browser.
 #[wasm_bindgen]
 pub fn start(seconds: f64) {
-    clock::set_clock(|| Duration::from_secs_f64(now() / 1000.0));
+    set_clock(|| Duration::from_secs_f64(now() / 1000.0));
     set_time_limit(Some(Duration::from_secs_f64(seconds)));
     // (the errors that are caught inside would all be reported otherwise)
     std::panic::set_hook(Box::new(|_| {}));

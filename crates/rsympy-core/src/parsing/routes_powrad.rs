@@ -275,7 +275,7 @@ fn sqrtdenest_function(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             match sqrtdenest::sqrtdenest_rec(&basic(e, name)) {
                 Ok(e) => expr(e),
-                Err(_) => not_ported("raising SqrtdenestStopIteration"),
+                Err(_) => raise(ErrorKind::SqrtdenestStopIteration, ""),
             }
         }
         "_sqrt_symbolic_denest" => {

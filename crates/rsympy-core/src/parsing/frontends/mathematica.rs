@@ -1441,6 +1441,12 @@ fn function(path: &str, args: &mut Args) -> Option<Obj> {
     match name {
         "parse_mathematica" => {
             let [s] = args.bind(["s"], 1);
+            if let Some(Obj::Expr(e)) = &s
+                && e.is_a(crate::Tag::Expr)
+            {
+                // `s.find("\"")` looks for what matches a str
+                raise(ErrorKind::TypeError, "'str' object is not callable");
+            }
             let parser = Inst::bare(PARSER);
             Some(parse(&parser, &text(s)))
         }

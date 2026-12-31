@@ -264,16 +264,28 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             let mut wrap = true;
             let mut columns = None;
             let mut unicode = sym;
+            let (mut has_wrap, mut has_columns) = (false, false);
             for (k, v) in std::mem::take(&mut args.kw) {
                 match k.as_str() {
                     // `if kwargs["wrap_line"] is False`
-                    "wrap_line" => wrap = !matches!(v, Obj::Bool(false)),
+                    "wrap_line" => {
+                        has_wrap = true;
+                        wrap = !matches!(v, Obj::Bool(false));
+                    }
                     "num_columns" => {
+                        has_columns = true;
                         columns = (!matches!(v, Obj::None)).then(|| number(&v));
                     }
                     "use_unicode" if v.truthy() => unicode.unicode = true,
                     _ => {}
                 }
+            }
+            // (`kwargs["wrap_line"]`, then `kwargs["num_columns"]`)
+            if !has_wrap {
+                raise(ErrorKind::KeyError, "'wrap_line'");
+            }
+            if wrap && !has_columns {
+                raise(ErrorKind::KeyError, "'num_columns'");
             }
             Obj::str(&read(i).render(unicode, wrap, columns))
         }

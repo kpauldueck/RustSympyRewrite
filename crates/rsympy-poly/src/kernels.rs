@@ -13,6 +13,7 @@ use rsympy_num::{Int, Rational};
 use crate::domain::Dom;
 use crate::el::{Dmp, El};
 use crate::monomials::Monom;
+use crate::wide;
 
 const PLAIN_I64: usize = 64;
 const PLAIN_I128: usize = 32;
@@ -590,15 +591,13 @@ pub fn dmp_mul(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Dmp> {
     let field = Field::of(k)?;
     let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
     let pairs = extent(f, u, &mut a) * extent(g, u, &mut b);
-    if pairs < 2 {
-        return None;
-    }
     let len: Vec<usize> = a.iter().zip(&b).map(|(a, b)| a + b - 1).collect();
-    let step = steps(&len)?;
-    let total = len[0] * step[0] as usize;
-    if total > 16 * pairs + 256 {
-        return None;
-    }
+    let step = steps(&len).filter(|s| len[0] * s[0] as usize <= 16 * pairs + 256);
+    let step = match step {
+        Some(step) if pairs > 1 => step,
+        _ if u >= wide::MANY => return wide::mul(f, g, u, k),
+        _ => return None,
+    };
     let factor = |f| {
         let mut terms = (Vec::new(), Vec::new());
         collect(f, &step, 0, &mut terms);

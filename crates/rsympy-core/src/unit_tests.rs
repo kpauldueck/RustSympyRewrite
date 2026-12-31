@@ -7,6 +7,9 @@
 /// Every unit test with its name.
 #[rustfmt::skip]
 pub const ALL: &[(&str, fn())] = &[
+    ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
+    ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
+    ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),
@@ -22,6 +25,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("logic::boolalg::tests::lattice_basics", crate::logic::boolalg::tests::lattice_basics),
     ("matching::tests::hash_seed_dependent_matches_are_refused", crate::matching::tests::hash_seed_dependent_matches_are_refused),
     ("matrices::detpoly::tests::like_expressions", crate::matrices::detpoly::tests::like_expressions),
+    ("matrices::solvers::tests::by_primes_as_with_fractions", crate::matrices::solvers::tests::by_primes_as_with_fractions),
     ("matrices::reductions::tests::rref_of_rationals", crate::matrices::reductions::tests::rref_of_rationals),
     ("parsing::areas::tests::callable_names_every_area", crate::parsing::areas::tests::callable_names_every_area),
     ("parsing::ast::tests::dumps_like_python", crate::parsing::ast::tests::dumps_like_python),
@@ -36,6 +40,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),
     ("parsing::pyrun::library::tests::helpers_of_every_module", crate::parsing::pyrun::library::tests::helpers_of_every_module),
     ("parsing::pyrun::regex::tests::as_python", crate::parsing::pyrun::regex::tests::as_python),
+    ("parsing::pyrun::tests::circles_end_with_their_session", crate::parsing::pyrun::tests::circles_end_with_their_session),
     ("parsing::pyset::tests::changes_are_seen_by_every_name", crate::parsing::pyset::tests::changes_are_seen_by_every_name),
     ("parsing::pyset::tests::blocks_have_no_holes", crate::parsing::pyset::tests::blocks_have_no_holes),
     ("parsing::quick::tests::same_trees", crate::parsing::quick::tests::same_trees),
@@ -48,6 +53,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("places::tests::finds_each_name", crate::places::tests::finds_each_name),
     ("plotting::array_text::tests::like_numpy", crate::plotting::array_text::tests::like_numpy),
     ("polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question", crate::polyhooks::tests::recorded_answers_keep_the_dummies_of_the_question),
+    ("polys::matrices::sdm::tests::products_of_floats", crate::polys::matrices::sdm::tests::products_of_floats),
     ("polys::matrices::sdm::tests::products_of_full_rows", crate::polys::matrices::sdm::tests::products_of_full_rows),
     ("polys::matrices::sdm::tests::rref_den_modulo_primes", crate::polys::matrices::sdm::tests::rref_den_modulo_primes),
     ("polys::polyutils::tests::sums_of_terms", crate::polys::polyutils::tests::sums_of_terms),
@@ -56,6 +62,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("polys::roots::tests::value_at_a_root", crate::polys::roots::tests::value_at_a_root),
     ("polys::solvers::tests::two_ways", crate::polys::solvers::tests::two_ways),
     ("polys::zero_test::tests::as_the_minimal_polynomial_says", crate::polys::zero_test::tests::as_the_minimal_polynomial_says),
+    ("printing::pretty_symbology::tests::widths_of_lines", crate::printing::pretty_symbology::tests::widths_of_lines),
     ("printing::tests::int_max_str_digits", crate::printing::tests::int_max_str_digits),
     ("py::tests::int_set_iterates_like_cpython", crate::py::tests::int_set_iterates_like_cpython),
     ("py::tests::repr_matches_python", crate::py::tests::repr_matches_python),

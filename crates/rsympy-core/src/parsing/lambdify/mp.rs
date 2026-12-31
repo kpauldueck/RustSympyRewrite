@@ -9,6 +9,7 @@ use rsympy_num::Int;
 use super::super::core::mpnum::{from_value, mpf_tuple, py_float, raw_mpf, value};
 use super::super::dispatch;
 use super::super::eval::{Args, type_name};
+use super::super::numpy::{self, item_of};
 use super::super::pyobj::Obj;
 use super::mpmatrix;
 use crate::error::{ErrorKind, not_ported, raise};
@@ -118,6 +119,8 @@ fn num(o: &Obj) -> Num {
         // (registered as a `numbers.Rational`, which `convert` rounds down)
         Obj::Expr(e) if e.is_Rational() => Num::Mpq(e.p(), e.q()),
         Obj::Expr(e) if let Some(z) = complex_parts(e) => Num::Val(Value::Mpc(z)),
+        // (`ctx.npconvert`)
+        o if let Some(x) = item_of(o) => num(&x),
         o => raise(
             ErrorKind::TypeError,
             format!("cannot create mpf from a {}", type_name(o)),
@@ -139,6 +142,14 @@ fn mpf(o: &Obj) -> Value {
     {
         // mpf_convert_arg: Rational._mpmath_
         return Value::Mpf(crate::numbers::as_mpf_val(e, mp::prec()));
+    }
+    // mpf_convert_arg: of numpy's numbers only `float64` is a Python number.
+    if item_of(o).is_some() && type_name(o) != "float64" {
+        let text = numpy::text(o, true).unwrap_or_default();
+        raise(
+            ErrorKind::TypeError,
+            format!("cannot create mpf from {text}"),
+        );
     }
     Value::Mpf(ok(mp::mpf(&num(o))))
 }
@@ -191,7 +202,20 @@ fn has_constant(args: &[Obj]) -> bool {
 /// The functions that take their arguments as they are at the working
 /// precision.
 fn is_direct(name: &str) -> bool {
-    const DIRECT: [&str; 14] = [
+    const DIRECT: [&str; 27] = [
+        "_as_points",
+        "convert",
+        "ldexp",
+        "frexp",
+        "mag",
+        "isint",
+        "isnpint",
+        "to_fixed",
+        "fsum",
+        "fdot",
+        "nstr",
+        "matrix",
+        "sign",
         "mpf",
         "mpc",
         "isnan",
@@ -208,6 +232,16 @@ fn is_direct(name: &str) -> bool {
         "mpmathify",
     ];
     DIRECT.contains(&name) || mp::Builtin::from_name(name).is_some()
+}
+
+/// Whether [`quad`] can do it: the tanh-sinh rule over up to three intervals.
+fn usual_quad(args: &Args) -> bool {
+    let kw = match args.kw.as_slice() {
+        [] => true,
+        [(k, Obj::Int(_))] => k == "maxdegree",
+        _ => false,
+    };
+    kw && (2..5).contains(&args.pos.len())
 }
 
 /// The classes and functions that give no mpmath number, or take something
@@ -260,10 +294,208 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
             &converted(z),
         ))),
         ("matrix", [rows]) => mpmatrix::matrix(rows),
-        ("mnorm", [a]) => mpmatrix::mnorm(a, None),
-        ("mnorm", [a, p]) => mpmatrix::mnorm(a, Some(p)),
+        ("matrix", [m, n]) => mpmatrix::zeros(m, n),
+        ("ldexp", [x, Obj::Int(n)]) => {
+            let n = n
+                .as_i64()
+                .unwrap_or_else(|| not_ported("mpmath.ldexp by this much"));
+            from_value(&ok(mp::ldexp(&converted(x), n)))
+        }
+        ("frexp", [x]) => {
+            let (y, n) = ok(mp::frexp(&converted(x)));
+            Obj::tuple(vec![from_value(&y), Obj::Int(n.into())])
+        }
+        ("mag", [Obj::Int(n)]) if !n.is_zero() => mag(&converted(&Obj::Int(n.clone()))),
+        ("mag", [x]) => mag(&converted(x)),
+        ("isint", [x]) => Obj::Bool(mp::isint(&converted(x), false)),
+        ("isint", [x, g]) => Obj::Bool(mp::isint(&converted(x), g.truthy())),
+        ("isnpint", [x]) => Obj::Bool(mp::isnpint(&converted(x))),
+        ("to_fixed", [x, Obj::Int(prec)]) => match (converted(x), prec.as_i64()) {
+            (Value::Mpf(m), Some(prec)) => Obj::Int(rsympy_mpf::to_fixed(&m, prec)),
+            _ => return None,
+        },
+        ("_ifac" | "ifac", [Obj::Int(n)]) => dispatch::call(
+            &dispatch::object("math.factorial", false),
+            vec![Obj::Int(n.clone())],
+            vec![],
+        ),
+        // (a constant that has the digits of each moment)
+        ("fraction", [Obj::Int(p), Obj::Int(q)]) => {
+            from_value(&ok(mp::convert(&Num::Mpq(p.clone(), q.clone()))))
+        }
+        // (intervals have their own context)
+        ("_as_points", [x]) => x.clone(),
+        ("fsum", [x]) => fsum(x, false, false),
+        ("fdot", [_] | [_, _]) => fdot(&args.pos, false),
+        ("j0" | "j1", [x]) => {
+            let order = N::from(i64::from(name == "j1"));
+            from_value(&mpmath_call("besselj", &[order, number(x)]))
+        }
+        ("agm", [x]) => from_value(&ok(mp::agm(&converted(x), None))),
+        ("fmod", [x, y]) => from_value(&ok(mp::fmod(&converted(x), &converted(y)))),
+        ("bernoulli", [Obj::Int(n)]) if let Some(n) = n.as_i64() => {
+            let b = rsympy_mpf::mpf_bernoulli(n, mp::prec(), Some(mp::rounding()));
+            from_value(&Value::Mpf(ok(b.map_err(Into::into))))
+        }
+        ("nstr", [x]) => Obj::str(&nstr(x, 6, &Digits::default())),
+        ("nstr", [x, Obj::Int(n)]) if let Some(n) = n.as_i64() => {
+            Obj::str(&nstr(x, n, &Digits::default()))
+        }
         ("quad", [f, points @ ..]) if (1..4).contains(&points.len()) => quad(f, points, None),
         _ => return None,
+    })
+}
+
+/// The keyword arguments of `libmp.to_str`.
+struct Digits {
+    strip_zeros: bool,
+    min_fixed: Option<i64>,
+    max_fixed: Option<i64>,
+    show_zero_exponent: bool,
+}
+
+impl Default for Digits {
+    fn default() -> Digits {
+        Digits {
+            strip_zeros: true,
+            min_fixed: None,
+            max_fixed: None,
+            show_zero_exponent: false,
+        }
+    }
+}
+
+impl Digits {
+    fn of(kw: &[(String, Obj)]) -> Option<Digits> {
+        let mut d = Digits::default();
+        for (k, v) in kw {
+            let bound = || match py_float(v) {
+                Some(x) if x == f64::INFINITY => Some(i64::MAX),
+                Some(x) if x == f64::NEG_INFINITY => Some(i64::MIN),
+                _ => match v {
+                    Obj::Int(n) => n.as_i64(),
+                    _ => None,
+                },
+            };
+            match &**k {
+                "strip_zeros" => d.strip_zeros = v.truthy(),
+                "show_zero_exponent" => d.show_zero_exponent = v.truthy(),
+                "min_fixed" => d.min_fixed = Some(bound()?),
+                "max_fixed" => d.max_fixed = Some(bound()?),
+                _ => return None,
+            }
+        }
+        Some(d)
+    }
+}
+
+/// `ctx.nstr(x, n, **kwargs)`.
+fn nstr(x: &Obj, n: i64, d: &Digits) -> String {
+    let list = |v: &[Obj]| {
+        v.iter()
+            .map(|x| nstr(x, n, d))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match x {
+        Obj::List(v) => return format!("[{}]", list(&v.borrow())),
+        Obj::Tuple(v) => return format!("({})", list(v)),
+        _ => {}
+    }
+    if let Some(text) = mpmatrix::nstr(x, |x| nstr(x, n, d)) {
+        return text;
+    }
+    // (a constant and SymPy's Float have a `_mpf_` too)
+    let constant = matches!(x, Obj::Entry(e) if constant(e.target).is_some());
+    let float = matches!(x, Obj::Expr(e) if e.is_Float());
+    let v = if constant || float {
+        Some(converted(x))
+    } else {
+        value(x)
+    };
+    let (a, b, c) = (d.min_fixed, d.max_fixed, d.show_zero_exponent);
+    match v {
+        Some(Value::Mpf(m)) => rsympy_mpf::to_str(&m, n, d.strip_zeros, a, b, c),
+        Some(Value::Mpc(z)) => {
+            format!(
+                "({})",
+                rsympy_mpf::mpc_to_str(&z, n, d.strip_zeros, a, b, c)
+            )
+        }
+        None => super::super::pyrun::methods::text(
+            x,
+            if matches!(x, Obj::Str(_)) {
+                "repr"
+            } else {
+                "str"
+            },
+        ),
+    }
+}
+
+/// `ctx.fdot(pairs)` or `ctx.fdot(x, y)`.
+fn fdot(args: &[Obj], conjugate: bool) -> Obj {
+    let second = |b: &Obj| match (converted(b), conjugate) {
+        (Value::Mpc((re, im)), true) => {
+            Value::Mpc((re, rsympy_mpf::mpf_neg(&im, 0, rsympy_mpf::ROUND_FAST)))
+        }
+        (b, _) => b,
+    };
+    let lists: Vec<Vec<Obj>> = args.iter().map(dispatch::iterate).collect();
+    let pair = |p: &Obj| match dispatch::iterate(p).as_slice() {
+        [a, b] => (converted(a), second(b)),
+        _ => raise(ErrorKind::ValueError, "not enough values to unpack"),
+    };
+    from_value(&match lists.as_slice() {
+        [x, y] => mpmatrix::fdot(x.iter().zip(y).map(|(a, b)| (converted(a), second(b)))),
+        _ => mpmatrix::fdot(lists[0].iter().map(pair)),
+    })
+}
+
+/// `ctx.mag(x)`.
+fn mag(x: &Value) -> Obj {
+    from_value(&Value::Mpf(match mp::mag(x) {
+        mp::Mag::Finite(n) => return Obj::Int(n.into()),
+        mp::Mag::NegInf => rsympy_mpf::FNINF,
+        mp::Mag::PosInf => rsympy_mpf::FINF,
+        mp::Mag::Nan => rsympy_mpf::FNAN,
+    }))
+}
+
+/// `ctx.fsum(terms, absolute, squared)`: rounded once.
+fn fsum(terms: &Obj, absolute: bool, squared: bool) -> Obj {
+    use rsympy_mpf::{mpc_abs, mpc_pow_int, mpf_abs, mpf_mul, mpf_sum};
+    let (prec, rnd) = (mp::prec(), mp::rounding());
+    let exact = |a: &Mpf, b: &Mpf| mpf_mul(a, b, 0, rsympy_mpf::ROUND_FAST);
+    let (mut real, mut imag) = (vec![], vec![]);
+    for x in dispatch::iterate(terms) {
+        match converted(&x) {
+            Value::Mpf(m) if squared => real.push(exact(&m, &m)),
+            Value::Mpf(m) if absolute => real.push(mpf_abs(&m, 0, rnd)),
+            Value::Mpf(m) => real.push(m),
+            Value::Mpc((a, b)) if squared && absolute => {
+                real.push(exact(&a, &a));
+                real.push(exact(&b, &b));
+            }
+            Value::Mpc(z) if squared => {
+                let two = Int::from(2);
+                let (a, b) =
+                    ok(mpc_pow_int(&z, &two, prec + 10, rsympy_mpf::ROUND_FAST)
+                        .map_err(Into::into));
+                real.push(a);
+                imag.push(b);
+            }
+            Value::Mpc(z) if absolute => real.push(mpc_abs(&z, prec, rsympy_mpf::ROUND_FAST)),
+            Value::Mpc((a, b)) => {
+                real.push(a);
+                imag.push(b);
+            }
+        }
+    }
+    let re = mpf_sum(&real, prec, rnd, absolute);
+    from_value(&match imag.is_empty() {
+        true => Value::Mpf(re),
+        false => Value::Mpc((re, mpf_sum(&imag, prec, rnd, false))),
     })
 }
 
@@ -292,6 +524,40 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         Some((module, name)) if module.starts_with("functions.") => name,
         _ => name,
     };
+    if name == "fsum"
+        && args.pos.len() == 1
+        && args
+            .kw
+            .iter()
+            .all(|(k, _)| k == "absolute" || k == "squared")
+    {
+        let (absolute, squared) = (args.take("absolute"), args.take("squared"));
+        let on = |o: Option<Obj>| o.is_some_and(|o| o.truthy());
+        return Ok(fsum(&args.pos[0], on(absolute), on(squared)));
+    }
+    if name == "fdot"
+        && let ([_, ..], [(k, conjugate)]) = (args.pos.as_slice(), args.kw.as_slice())
+        && k == "conjugate"
+        && args.pos.len() < 3
+    {
+        return Ok(fdot(&args.pos, conjugate.truthy()));
+    }
+    if name == "nstr"
+        && let Some(d) = Digits::of(&args.kw)
+        && !args.kw.is_empty()
+    {
+        let n = match args.pos.as_slice() {
+            [_] => Some(6),
+            [_, Obj::Int(n)] => n.as_i64(),
+            _ => None,
+        };
+        if let Some(n) = n {
+            return Ok(Obj::str(&nstr(&args.pos[0], n, &d)));
+        }
+    }
+    if name == "quad" && !usual_quad(&args) {
+        return Ok(super::super::core::mpctx::copied("quad", args));
+    }
     if has_constant(&args.pos) && !is_direct(name) {
         if let ("re" | "conj", [x @ Obj::Entry(_)]) = (name, args.pos.as_slice()) {
             return Ok(x.clone());
@@ -365,7 +631,14 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         .iter()
         .any(|a| matches!(a, Obj::List(_) | Obj::Tuple(_)))
     {
-        raise(ErrorKind::TypeError, "cannot create mpf from a list");
+        not_ported(format!("mpmath.{name} of a list"));
+    }
+    let is_code = |o: &Obj| match o {
+        Obj::Lambda(_) | Obj::Run(_) | Obj::Inst(_) => value(o).is_none() && item_of(o).is_none(),
+        _ => false,
+    };
+    if args.pos.iter().any(is_code) {
+        not_ported(format!("mpmath.{name} of a {}", type_name(&args.pos[0])));
     }
     let numbers: Vec<N> = args.pos.iter().map(number).collect();
     Ok(from_value(&mpmath_call(&name, &numbers)))

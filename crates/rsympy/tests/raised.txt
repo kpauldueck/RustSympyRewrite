@@ -1,0 +1,22 @@
+end [0, 'KeyError(1)', 1, "Own('two', 2)", 2, 'IndexError()', 3, 4]
+kept ('b', "ValueError('a')") ('Own', ('x',)) else ['f']
+on out w [('exit', 'ValueError'), ('exit', 'ValueError')] 2 [0, 1, 'ValueError(1)', 2, 'end'] KeyError('2') Own('deep') class body
+fine 0
+done 0
+top 1
+done 1
+fine 2
+done 2
+exceptions must derive from BaseException
+ValueError('t')
+Float('3.0', precision=3) Float('128.0', precision=3) 0.e+0 + 0.e+0*I 0.e-1
+Float('4.0', precision=1) Float('128.0', precision=1) 0.e+0 + 0.e+0*I 0.e-1
+Float('4.0', precision=1) Float('128.0', precision=1) 0.e+0 + 0.e+0*I 0.e-1
+SqrtdenestStopIteration () True
+(5, [55, 35, 0], [14, 1, 7])
+(0, [0], [])
+(3, [0, 3], [])
+(3, [3, 0], [])
+(5, [0, 0, 5], [])
+(2, [6, -4], [3])
+(1/2, [1/2, 3], [])

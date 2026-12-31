@@ -205,7 +205,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .into_iter()
                 .map(|t| {
                     let (re, im) = t.coeff;
-                    let monom = t.monom.into_iter().map(int).collect();
+                    let monom = t
+                        .monom
+                        .dense(gens.len())
+                        .into_iter()
+                        .map(Obj::Int)
+                        .collect();
                     Obj::tuple(vec![
                         expr(t.term),
                         Obj::tuple(vec![
@@ -369,6 +374,8 @@ fn fuzzy_bool(o: &Obj) -> Option<bool> {
         Obj::Int(i) if *i == Int::ONE => Some(true),
         Obj::Int(i) if i.is_zero() => Some(false),
         Obj::Expr(e) if e.is_a(Tag::BooleanAtom) => Some(e.truthy()),
+        Obj::Expr(e) if *e == Expr::integer(1) => Some(true),
+        Obj::Expr(e) if *e == Expr::integer(0) => Some(false),
         Obj::Expr(_) | Obj::Str(_) => None,
         _ => not_ported("fuzzy_bool of this object"),
     }

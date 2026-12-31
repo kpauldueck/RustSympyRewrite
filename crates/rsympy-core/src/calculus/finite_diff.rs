@@ -14,6 +14,7 @@ use crate::parsing::pyobj::Obj;
 
 /// What the weights are computed with: `Expr`, or a Python object, whose
 /// `int`s stay `int`s where SymPy's do.
+#[doc(hidden)]
 pub trait Scalar: Clone {
     /// A Python `int`.
     fn int(i: i64) -> Self;

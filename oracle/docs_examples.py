@@ -97,6 +97,8 @@ def described(o):
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
     if not (module and name and "." not in name):
         return None
+    if module.startswith("mpmath.") and hasattr(o, "__self__"):  # (a method of `mpmath.mp`)
+        return f"function mpmath.{name}"
     if getattr(sys.modules.get(module), name, o) is not o and module.startswith("sympy."):
         # (a deprecated name: a function around the other one, with its name)
         for m, there in sorted(sys.modules.items()):
@@ -290,6 +292,12 @@ def session(examples, left_out=None):
     return steps
 
 
+def changes_from_run_to_run(name, code):
+    """Whether a statement prints a measured time: `clock` of the page on
+    `fu`, which is the page's own function."""
+    return name.endswith("/simplify/fu.rst") and code.startswith("clock(")
+
+
 def ask_session(job):
     name, steps = job
     with contextlib.redirect_stderr(io.StringIO()):
@@ -349,6 +357,7 @@ def report_sessions(made, show=True):
         for (name, steps, want), g in zip(part, got):
             runs = [c for k, c, *_ in steps if k == "run"]
             left_out = without_compiler(runs, want)
+            left_out |= {i for i, code in enumerate(runs) if changes_from_run_to_run(name, code)}
             count += len(want) - len(left_out)
             g = [g] * len(want) if isinstance(g, str) else g
             differs = {i: d for i, w in enumerate(want) if i not in left_out and (d := compare_step(w, g[i]))}

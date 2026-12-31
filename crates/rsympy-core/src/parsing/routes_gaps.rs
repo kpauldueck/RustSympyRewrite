@@ -306,7 +306,20 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "equals" => {
             let [other, failing] = args.bind(["other", "failing_expression"], 1);
-            let other = sympify_expr(&other.expect("required"));
+            let other = other.expect("required");
+            if e.is_a(Tag::Boolean)
+                && !e.is_a(Tag::Expr)
+                && !e.is_a(Tag::Relational)
+                && !e.has_a(Tag::Relational)
+                && matches!(
+                    other,
+                    Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::None
+                )
+            {
+                // other.has(Relational)
+                super::objects::attribute_error(&other, "has");
+            }
+            let other = sympify_expr(&other);
             if flag(failing, false) && e.is_a(Tag::Expr) {
                 return Ok(match crate::polyhooks::equals(e, &other) {
                     Some(b) => Obj::Bool(b),

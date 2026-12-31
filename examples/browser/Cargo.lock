@@ -31,14 +31,13 @@ dependencies = [
 
 [[package]]
 name = "dashu-int"
-version = "0.6.5"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47bbd4bbbec5ef449eda2efd726aed44f7abe1f644131c286e56f19d6fd807a5"
+checksum = "b86aeafa409cdad9e685d6288db306bae232e4b5820ddae30bd4ad0a2df5fa01"
 dependencies = [
  "cfg-if",
  "dashu-base",
  "num-modular",
- "num-order",
  "static_assertions",
 ]
 
@@ -56,15 +55,6 @@ name = "num-modular"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bd8e500409e6cd603b03e477c26a6caecdc27ac58979a53e881c75eafc079f44"
-
-[[package]]
-name = "num-order"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "537b596b97c40fcf8056d153049eb22f481c17ebce72a513ec9286e4986d1bb6"
-dependencies = [
- "num-modular",
-]
 
 [[package]]
 name = "proc-macro2"
@@ -89,8 +79,11 @@ name = "rsympy"
 version = "0.0.0"
 dependencies = [
  "rsympy-core",
+ "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-numpy",
+ "rsympy-scipy",
  "rsympy-solvers",
 ]
 
@@ -120,6 +113,7 @@ name = "rsympy-matplotlib"
 version = "0.0.0"
 dependencies = [
  "miniz_oxide",
+ "rsympy-num",
 ]
 
 [[package]]
@@ -165,6 +159,7 @@ name = "rsympy-scipy"
 version = "0.0.0"
 dependencies = [
  "rsympy-mpf",
+ "rsympy-num",
  "rsympy-numpy",
 ]
 

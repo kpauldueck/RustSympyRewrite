@@ -1,13 +1,11 @@
 //! `sympy.functions.special.spherical_harmonics`.
-//!
-//! Not ported: the rewrites of `Ynm` to `cos` and `sin` (they wait for
-//! `simplify`).
 
 use super::orthogonal::assoc_legendre;
 use super::*;
-use crate::error::not_ported;
 use crate::functions::factorials::{factorial, minus_one_to};
 use crate::functions::{Head, conjugate, cos, exp, sin};
+use crate::simplify::simplify;
+use crate::trigsimp::trigsimp;
 
 fn cot(x: &Expr) -> Expr {
     call(C::Cot, vec![x.clone()])
@@ -116,8 +114,13 @@ fn ynm_rewrite_polynomial(e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> 
 }
 
 /// `Ynm._eval_rewrite_as_cos` (and `_sin`, which calls it).
-fn ynm_rewrite_cos(_e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> {
-    not_ported("Ynm._eval_rewrite_as_cos: simplify")
+fn ynm_rewrite_cos(e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let term = simplify(&e.expand(true, &Hints::flags(&[("func", true)])));
+    // We can do this because of the range of theta
+    let sin = sin(e.arg(2));
+    let mut rule = crate::py::PyDict::new();
+    rule.insert(crate::ops::abs(&sin), sin);
+    Some(simplify(&trigsimp(&term.xreplace(&rule))))
 }
 
 // ---------------------------------------------------------------------------

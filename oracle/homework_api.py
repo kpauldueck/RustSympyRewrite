@@ -94,6 +94,23 @@ def read_latex(text, o):
     return e.xreplace(pi) if pi else e
 
 
+def as_a_person(read):
+    """`Parser::only` reads some texts as a person does, not as SymPy, such as
+    `x(x + 1)`. `oracle/typed_answers.py` checks those; here the steps that need
+    such a text are left out."""
+    def reads(text, o, got=None):
+        if got is None:
+            return read(text, o)
+        try:
+            e = read(text, o)
+        except Exception:
+            raise Missing from None
+        if shown(e) != got:
+            raise Missing
+        return e
+    return reads
+
+
 def solve_system(eqs, v):
     return Json([[[sympy.srepr(a), sympy.srepr(b)] for a, b in s.items()] for s in sympy.solve(eqs, v, dict=True)])
 
@@ -134,7 +151,7 @@ class Json:
 SETS = {"reals": sympy.S.Reals, "integers": sympy.S.Integers, "complexes": sympy.S.Complexes}
 SAME = "simplify expand factor cancel together apart trigsimp powsimp radsimp nsimplify expand_trig expand_log logcombine numer denom sin sqrt log root collect gcd lcm diff integrate limit series nsolve real_roots".split()
 FUNCTIONS = {name: getattr(sympy, name) for name in SAME} | {
-    "read": read, "read_latex": read_latex, "solve_system": solve_system,
+    "read": as_a_person(read), "read_latex": as_a_person(read_latex), "solve_system": solve_system,
     "add": lambda a, b: a + b, "sub": lambda a, b: a - b, "mul": lambda a, b: a * b, "div": lambda a, b: a / b,
     "subs": lambda e, a, b: e.subs(a, b), "subs_all": lambda e, a, b: e.subs(list(zip(a, b))),
     "equivalent": lambda a, b: Json(sympy.simplify(a - b) == 0), "equals": lambda a, b: Json(None if (r := a.equals(b)) is None else bool(r)),
@@ -165,7 +182,7 @@ FUNCTIONS |= {name: getattr(stats, name.capitalize()) for name in "die hypergeom
     "probability": stats.P, "probability_given": stats.P, "expectation": stats.E, "expectation_given": stats.E, "variance": stats.variance, "standard_deviation": stats.std, "covariance": stats.covariance,
 }
 # arguments that stay texts or numbers of Python
-PLAIN = dict.fromkeys("die hypergeometric geometric poisson normal uniform exponential binomial_variable finite_variable".split(), (0,)) | {"read": (0, 1), "read_latex": (0, 1), "diff_n": (2,), "series": (3,), "evalf": (1,), "nroots": (1,), "limit_from": (3,), "unit": (0,), "matpow": (1,)}
+PLAIN = dict.fromkeys("die hypergeometric geometric poisson normal uniform exponential binomial_variable finite_variable".split(), (0,)) | {"read": (0, 1, 2), "read_latex": (0, 1, 2), "diff_n": (2,), "series": (3,), "evalf": (1,), "nroots": (1,), "limit_from": (3,), "unit": (0,), "matpow": (1,)}
 MATRICES = {"matrix": 1, "det": 1, "trace": 1, "rank": 1, "inverse": 1, "transpose": 1, "rref": 1, "matmul": 2, "matadd": 2, "matpow": 1, "matsolve": 2, "eigenvalues": 1} | dict.fromkeys(["eigenvectors", "nullspace", "nsimplify_all", "simplify_all", "norm"], 1) | {"dot": 2}
 
 
@@ -415,6 +432,8 @@ def for_sympy(steps, got):
             return out
         if "time" in g:
             return out
+        if step[0] in ("read", "read_latex") and step[2].get("only") is not None and not step[2].get("lark"):
+            step = [*step, g]
         out.append(step)
     return out
 
@@ -470,18 +489,18 @@ def main():
             if ms > LIMIT + 300:
                 slow.append((ms, kind, steps[i], steps[0]))
             if d := difference(w[i] if i < len(w) else None, a):
-                found.append((kind, steps, i, d, w[i] if i < len(w) else None, a))
+                found.append((kind, steps, i, d, w[i] if i < len(w) else None, a, g))
                 break
             counts["compared"] += i < len(w) and w[i] is not None
     # SymPy's answers with other hash seeds count too
-    sessions = [f[1][:f[2] + 1] for f in found if f[4] is not None]
+    sessions = [for_sympy(f[1][:f[2] + 1], f[6]) for f in found if f[4] is not None]
     others = {}
     for h in "123456" if sessions else "":
         r = subprocess.run([sys.executable, "-W", "ignore", __file__, "--again"], env=dict(os.environ, PYTHONHASHSEED=h), input=json.dumps(sessions), stdout=subprocess.PIPE, text=True, check=True)
         for s, w in zip(sessions, json.loads(r.stdout)):
             others.setdefault(json.dumps(s), []).append(w[-1])
-    for kind, steps, i, d, w, a in found:
-        if d not in ("bug", "not ported") and any(o is not None and not difference(o, a) for o in others.get(json.dumps(steps[:i + 1]), [])):
+    for kind, steps, i, d, w, a, g in found:
+        if d not in ("bug", "not ported") and any(o is not None and not difference(o, a) for o in others.get(json.dumps(for_sympy(steps[:i + 1], g)), [])):
             counts["change with the hash seed"] += 1
             continue
         counts["differ" if d not in ("bug", "not ported") else d] += 1

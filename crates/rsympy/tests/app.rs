@@ -96,7 +96,7 @@ fn checks_the_course() {
         "singularities": "{-2, 2}" =>
             Ok(text_of(sets::singularities(parse("(x+1)/(x**2-4)")?, x())?));
         "Interval": "{1}" =>
-            Ok(text_of(sets::intersection(sets::interval(0, 5)?, sets::finite(&[1.into(), 7.into()])?)?));
+            Ok(text_of(sets::intersection(sets::interval(0, 5)?, sets::finite([1, 7])?)?));
         "radical": "Mul(Integer(2), Pow(Integer(50), Rational(1, 2)))" =>
             srepr(Parser::new().as_written().parse("2*sqrt(50)")?);
         "count_ops": "4" => Ok(count_ops(parse("x**2 + 2*x + 1")?)?.to_string());

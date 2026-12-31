@@ -58,7 +58,7 @@ pub fn set_deadline(deadline: Option<rsympy_num::clock::Instant>) {
 /// Raises the error if the stack is nearly full, and stops when the time is
 /// up.
 #[inline]
-pub(crate) fn check() {
+pub fn check() {
     if here() < LOOK_BELOW.get() {
         look();
     }
@@ -91,11 +91,17 @@ pub(crate) fn is_limited() -> bool {
 }
 
 /// Runs `f`, which needs a stack of `size` bytes, on a thread that has it.
+/// The limits of this thread hold there too.
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn with_room<T: Send>(size: usize, f: impl FnOnce() -> T + Send) -> T {
     let thread = std::thread::Builder::new().stack_size(size);
+    let limits = rsympy_num::limit::here();
     let done = std::thread::scope(|scope| {
-        let thread = thread.spawn_scoped(scope, f);
+        let thread = thread.spawn_scoped(scope, || {
+            limits.hold();
+            set_look();
+            f()
+        });
         thread.expect("cannot start a thread").join()
     });
     done.unwrap_or_else(|error| std::panic::resume_unwind(error))

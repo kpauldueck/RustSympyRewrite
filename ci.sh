@@ -18,6 +18,8 @@
 #                           what the first problem of a process costs, against
 #                           oracle/bench/first_call.json (10 s; also a part of
 #                           `direct` without a module)
+#   ./ci.sh advisories      ask the network for known security holes in the crates
+#                           that we use, and for withdrawn versions
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -43,8 +45,18 @@ rust_checks() {
     step "cargo fmt --check"
     cargo fmt --all --check || fail "formatting; run: cargo fmt --all"
 
+    step "crates of others against docs/DEPENDENCIES.md"
+    cargo test -q -p rsympy-num --test dependencies || fail "a crate that is not in docs/DEPENDENCIES.md"
+
+    # Each new clippy has new rules, so only the one of the Rust version in
+    # Cargo.toml decides; a newer one just shows what it would like better.
     step "cargo clippy"
-    cargo clippy --workspace --all-targets -- -D warnings || fail "clippy warnings"
+    local wanted; wanted=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+    if [[ "$(cargo clippy --version)" == *" 0.1.${wanted#1.}"* ]]; then
+        cargo clippy --workspace --all-targets -- -D warnings || fail "clippy warnings"
+    else
+        cargo clippy --workspace --all-targets || fail "clippy"
+    fi
 
     step "cargo test"
     cargo test --workspace || fail "tests"
@@ -201,6 +213,13 @@ install_hook() {
     echo "Installed $hook: ./ci.sh now runs before every git push (skip once with git push --no-verify)."
 }
 
+# Not part of the default run: it needs the network, and its answer changes
+# without a change here.
+advisories() {
+    step "known security holes in the crates of Cargo.lock"
+    "$(python_env)" oracle/advisories.py || fail "see docs/DEPENDENCIES.md"
+}
+
 case "${1:-all}" in
     all) rust_checks; oracle_checks ;;
     rust) rust_checks ;;
@@ -211,8 +230,9 @@ case "${1:-all}" in
     direct) direct "${@:2}" ;;
     api) api "${@:2}" ;;
     first) first "${@:2}" ;;
+    advisories) advisories ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, direct, docs, api, first, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, direct, docs, api, first, advisories, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'

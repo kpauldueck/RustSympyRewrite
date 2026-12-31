@@ -1,5 +1,42 @@
 # Where rsympy runs
 
+## A calculator in the browser, from nothing
+
+These steps end with a page that calculates `integrate(x*sin(x), x)` and
+whatever else is typed, on the reader's own computer and without a server that
+calculates. On Windows, type them into Git Bash.
+
+1. Install Rust as <https://rustup.rs> says, and Python 3 for step 4 if it is
+   not there.
+2. Fetch what Rust needs for browsers (once):
+
+       rustup target add wasm32-unknown-unknown
+       rustup component add rust-src
+       cargo install wasm-bindgen-cli --version 0.2.132
+
+3. In the directory of this repository, build the page. The first time takes
+   about ten minutes and 6 GB of memory:
+
+       sh examples/browser/build.sh
+
+4. Start a small web server, because browsers do not load such pages from
+   files, and open <http://localhost:8000>:
+
+       python3 -m http.server 8000 --directory examples/browser
+
+To put it on a website, copy the directory `examples/browser` without `src` and
+`target` to it. Only for that, make the first download smaller (13 MB becomes
+6 MB): install [Node.js](https://nodejs.org) 24 or newer and `wasm-split` from
+[Binaryen](https://github.com/WebAssembly/binaryen/releases), then run
+
+    node examples/browser/split.mjs
+
+In an app of your own, `examples/browser/calc.js` is what the page calls:
+`await calc("evaluated", "integrate(x**2, x)")`. What follows is for whoever
+wants to know more.
+
+## What was tried
+
 rsympy is written in safe Rust without C libraries, so it goes wherever Rust
 goes. What was tried, on 31 December 2026 with Rust 1.97 (`./ci.sh` does not
 repeat it, except for the first line):
@@ -7,19 +44,20 @@ repeat it, except for the first line):
 | System | State |
 |---|---|
 | Linux, x86-64 | the one that all of `./ci.sh` checks |
-| Linux, x86, 32 bits (`i686-unknown-linux-musl`) | run: SymPy's test suite and 1,934 random problems |
-| Windows, x86-64 (`x86_64-pc-windows-gnu`) | run in Wine: 963 random problems, `homework.rs` |
-| Linux, ARM, 64 bits (`aarch64-unknown-linux-musl`) | run in QEMU: 481 random problems, `homework.rs` |
-| Browsers (`wasm32-unknown-unknown`) | run in Chromium 159: `examples/browser` |
-| WebAssembly outside browsers (`wasm32-wasip1`) | run in the engines of Chrome (V8 13.6: 963 random problems) and of Safari (JavaScriptCore in Bun 1.4: 370), `homework.rs` |
+| Linux, x86, 32 bits (`i686-unknown-linux-musl`) | run: SymPy's test suite and 1,167 random problems, one of which took too long |
+| Windows, x86-64 (`x86_64-pc-windows-gnu`) | run in Wine: 787 random problems, `homework.rs` |
+| Linux, ARM, 64 bits (`aarch64-unknown-linux-musl`) | run in QEMU: 326 random problems, `homework.rs` |
+| Browsers (`wasm32-unknown-unknown`) | run in Chromium 159: `examples/browser`; the same program in Node.js 24 (Chrome's engine) with 1,018 random problems, 6 of which took too long, and in Bun 1.4 (Safari's engine) with 259 |
+| WebAssembly outside browsers (`wasm32-wasip1`) | run in Node.js 24 and Bun 1.4 on an earlier version of the same day |
 | macOS, ARM (`aarch64-apple-darwin`) | only compiled (`cargo check`): nobody had a Mac |
 
 Not tried: Android and iOS, Firefox, `x86_64-pc-windows-msvc`, and machines
 that store the high byte first.
 
-The random problems (`oracle/fuzz.py`, all kinds) had the same answers as on
-x86-64 Linux, to the letter. Of the 11,156 tests of SymPy's suite that pass
-there, 11,142 pass with 32 bits. The other 14 compute with machine floats,
+The random problems (`oracle/fuzz.py`) had the same answers as on x86-64 Linux,
+to the letter, except for `hash()` of numbers, which is arbitrary. Of the 11,183
+tests of SymPy's suite that pass there, 11,168 pass with 32 bits. One of the
+other 15 needs more than its 90 seconds. The rest compute with machine floats,
 mostly the points of plots, and differ in the last digit: `sin`, `exp` and
 their like come from the C library of the system (here musl instead of glibc),
 and each rounds them in its own way. Python takes them from there too, so SymPy
@@ -31,11 +69,24 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
 `build.sh` builds it. What is special there:
 
 - **Errors have to unwind.** rsympy passes SymPy's exceptions on by unwinding,
-  and Rust's standard library for WebAssembly comes without it. It has to be
-  built again, which so far takes a nightly Rust with the component `rust-src`:
+  and Rust's standard library for browsers comes without it. So it is built
+  again, from the component `rust-src`:
 
-      RUSTFLAGS="-Cpanic=unwind" cargo +nightly build --release \
+      RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Cpanic=unwind" cargo build --release \
           --target wasm32-unknown-unknown -Zbuild-std=std,panic_unwind
+
+  `-Zbuild-std` is not a stable option of Cargo. A nightly Rust takes it, and
+  with `RUSTC_BOOTSTRAP=1` so does the stable one, though nobody promises that.
+  This ends when Rust ships that library with unwinding, or makes `build-std`
+  stable; the [page of the target][wasm] knows of no concrete plans for the
+  first.
+  With nothing but stable options it goes through Emscripten
+  (`wasm32-unknown-emscripten`, which unwinds as it comes): `homework.rs` and
+  20 problems had the same answers there, size and speed are about the same. But
+  Emscripten should be the version that Rust's own library was built with (6.0.2
+  worked for Rust 1.97), and calls from JavaScript have to be written by hand.
+
+[wasm]: https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-unknown-unknown.html
 
 - **The browser must not be too old.** V8 12.4 (Chrome 124 and Node.js 22, from
   2024) crashes while it collects garbage during such an error. V8 13.6 (Chrome
@@ -43,7 +94,7 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
 - **There is no thread for calculations.** They run on the calling thread, so
   call from a web worker, or the page stands still meanwhile.
 - **There is no clock.** Time limits only work after
-  `rsympy::num::clock::set_clock`, as in the example. A step that does not look
+  `rsympy::set_clock`, as in the example. A step that does not look
   at the clock cannot be left alone as on other systems. To be sure, end the
   worker from the page after a while.
 - **The stack is small.** The engine gives calls about a megabyte, and nobody
@@ -52,8 +103,19 @@ should differ likewise (not tried). What `evalf` computes does not depend on it.
   has stopped in the middle, so its memory must not be used again. The example
   starts a new worker then. Long before that, text nested in more than about 50
   brackets is a `RecursionError`.
-- **Size.** The page loads 48 MB, 13 MB if the server compresses (gzip). With
-  `opt-level = 3` instead of `"s"` it is 62 MB and 18 MB.
+- **Size.** The whole program has 48 MB; a server sends it in 13 MB with gzip,
+  and in 9 MB with brotli at its highest level. `opt-level = 3` instead of
+  `"s"` makes it a quarter larger. There is no single large thing in it to leave
+  out: reading text and calling SymPy's functions by name is a quarter, data a
+  sixth, physics a sixteenth.
+- **Two parts.** `examples/browser/split.mjs` cuts the finished program in two:
+  the functions that the problems in `problems.txt` call, and the rest. The page
+  loads 6.0 MB (gzip) or 4.4 MB (brotli) first, and the other 8.0 or 5.2 MB only
+  if a problem needs it, by itself and once. Of 517 other homework problems, 23
+  did. If the second part cannot be loaded, that problem ends with an error that
+  says so. The time limit does not count the download. An app that asks for
+  other things puts its own problems in that file, and it has to be done again
+  for each version.
 - **Speed.** Loading takes 0.3 seconds from the same machine. Each part of the
   program is slow the first time, because the browser still compiles it: 20
   different school problems took 0.6 seconds in all, where the Linux program

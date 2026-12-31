@@ -119,6 +119,7 @@ pub mod liealgebras;
 pub mod limit;
 pub mod linear;
 pub mod logic;
+mod long_sum;
 pub mod matching;
 pub mod matrices;
 mod memo;
@@ -185,4 +186,4 @@ pub use generated::{ClassId, Flag, Method, Tag};
 pub use numbers::s;
 #[cfg(target_family = "wasm")]
 pub use stack::stack_left;
-pub use stack::{limit_stack, set_deadline};
+pub use stack::{check as check_stack, limit_stack, set_deadline};

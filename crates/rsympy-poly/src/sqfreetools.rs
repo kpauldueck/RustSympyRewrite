@@ -3,6 +3,7 @@
 
 use rsympy_num::PyDict;
 
+use crate::coprime::square_free;
 use crate::densearith::*;
 use crate::densebasic::*;
 use crate::densetools::*;
@@ -48,7 +49,7 @@ pub(crate) fn alg_unit(k: &Dom) -> El {
 }
 
 pub fn dmp_sqf_p(f: &[El], u: usize, k: &Dom) -> bool {
-    if dmp_zero_p(f, u) {
+    if dmp_zero_p(f, u) || square_free(f, u, k) {
         return true;
     }
     (0..=u).all(|i| {
@@ -177,11 +178,15 @@ pub fn dmp_sqf_part(f: &[El], u: usize, k: &Dom) -> Dmp {
     } else {
         f.to_vec()
     };
-    let mut gcd = f.clone();
-    for i in 0..=u {
-        gcd = dmp_gcd(&gcd, &dmp_diff_in(&f, 1, i, u, k), u, k);
-    }
-    let sqf = dmp_quo(&f, &gcd, u, k);
+    let sqf = if square_free(&f, u, k) {
+        f
+    } else {
+        let mut gcd = f.clone();
+        for i in 0..=u {
+            gcd = dmp_gcd(&gcd, &dmp_diff_in(&f, 1, i, u, k), u, k);
+        }
+        dmp_quo(&f, &gcd, u, k)
+    };
     if k.is_field() {
         dmp_ground_monic(&sqf, u, k)
     } else {

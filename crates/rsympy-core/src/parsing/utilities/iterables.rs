@@ -369,7 +369,7 @@ fn reducible(o: &Obj, cls: Option<&Obj>) -> bool {
     match cls {
         Some(c) => crate::parsing::routes::isinstance(o, c),
         None => match o {
-            Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) => true,
+            Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::PyRange(..) => true,
             Obj::Expr(e) => e.is_cls(crate::ClassId::Tuple),
             _ => false,
         },
@@ -440,7 +440,8 @@ fn reshape(seq: &Seq, how: &Obj) -> Obj {
     for _ in 0..len / m {
         let mut row = Vec::new();
         for hi in &parts {
-            if let Obj::Int(_) = hi {
+            // (`isinstance(hi, int)`: a bool too)
+            if let Obj::Int(_) | Obj::Bool(_) = hi {
                 let n = small(hi, "a template");
                 if n < 0 {
                     not_ported("reshape with a negative number");
@@ -615,9 +616,17 @@ fn rotated(x: &Seq, y: usize) -> Obj {
     if x.len() == 0 {
         return Obj::list(vec![]);
     }
+    no_range(x);
     let mut v = x.items.clone();
     v.rotate_left(y);
     x.make(v)
+}
+
+/// `x + x`, which ranges do not have.
+fn no_range(x: &Seq) {
+    if matches!(x.kind, SeqKind::Range(..)) {
+        type_error("unsupported operand type(s) for +: 'range' and 'range'");
+    }
 }
 
 /// `y % len`.
@@ -660,6 +669,7 @@ fn least_rotation(x: &[Obj], key: &Option<Obj>) -> usize {
 
 fn minlex(seq: &Obj, directed: bool, key: Option<Obj>) -> Obj {
     let seq = Seq::new(seq);
+    no_range(&seq);
     let least = |s: &Seq| rotated(s, least_rotation(&s.items, &key));
     let mut best = least(&seq);
     if !directed {
@@ -2036,7 +2046,9 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
         "least_rotation" => {
             let [x, key] = args.bind(["x", "key"], 1);
             let key = key.filter(|k| !matches!(k, Obj::None));
-            int(least_rotation(&Seq::new(&x.expect("required")).items, &key) as i64)
+            let x = Seq::new(&x.expect("required"));
+            no_range(&x);
+            int(least_rotation(&x.items, &key) as i64)
         }
         "multiset_combinations" => {
             let [m, n, g] = args.bind(["m", "n", "g"], 2);

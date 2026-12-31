@@ -116,7 +116,7 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
         Obj::Inst(i) if is_basic(i.path()) => {
             not_ported(format!("the sort key of a {}", i.class_name()))
         }
-        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => {
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Set(_) | Obj::Dict(_) => {
             let v = match o {
                 Obj::Dict(d) => (d.borrow().iter())
                     .map(|(k, v)| Obj::tuple(vec![k.clone(), v.clone()]))
@@ -1286,6 +1286,10 @@ fn subset_attribute(i: &Instance, name: &str) -> Option<Obj> {
             Obj::Int(from_bits(&gray_to_bin(&bitlist(&a, &b))))
         }),
         "rank_lexicographic" => cache("_rank_lex", &|| {
+            // (SymPy's answer for a set with an element twice is a float)
+            if (0..b.len()).any(|i| (0..i).any(|j| py_eq(&b[i], &b[j]))) {
+                not_ported("rank_lexicographic of a superset with an element twice");
+            }
             let mut on = subset_indices(&a, &b);
             let mut r = Int::ZERO;
             for i in 0..=n as i64 {

@@ -1229,6 +1229,10 @@ impl LatexPrinter {
             {
                 v.to_string()
             }
+            // (numpy's float64 is a Python float, and its bool_ has a printer)
+            Obj::Other(o) if let Some(v) = crate::parsing::numpy::printed_as_python(o) => {
+                self.print_obj(&v)
+            }
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),

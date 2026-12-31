@@ -328,3 +328,84 @@ fn left_and_right() {
         );
     }
 }
+
+/// What SymPy's reader takes apart otherwise than a person, found with
+/// `oracle/typed_answers.py`: `Parser::only` reads it as it is meant.
+#[test]
+fn factors_and_digits() {
+    let xy = &["x", "y", "x_1", "d"];
+    for (text, meant, by_sympy) in [
+        ("x(x + 1)", "x*(x + 1)", "x(x + 1)"),
+        (r"3x\left(x - 2\right)", "3*x*(x - 2)", "3*x(x - 2)"),
+        (r"4x\sqrt{2}", "4*sqrt(2)*x", "4*sqrt(2)"),
+        (r"11x\sin 7", "11*x*sin(7)", "11*sin(7)"),
+        ("x^23", "3*x**2", "x**23"),
+        (r"\sin^2 5 - x", "-x + sin(5)**2", "sin(-x)**25"),
+        (r"y\log_2 12", "y*(log(3)/log(2) + 2)", "?"),
+        ("[x + 1](x - 1)", "(x - 1)*(x + 1)", "(x - 1)*(x + 1)"),
+        (r"\sin[x]y", "y*sin(x)", "sin(x*y)"),
+        (r"\sin x \cdot \cos x", "sin(x)*cos(x)", "sin(x*cos(x))"),
+        ("x_1(x + 1)", "x_1*(x + 1)", "x_{1}(x + 1)"),
+        ("3dx", "3*d*x", "3*dx"),
+    ] {
+        let read = Parser::new().only(xy.iter().copied()).parse_latex(text);
+        assert_eq!(doit(read.unwrap()).unwrap().to_string(), meant, "{text}");
+        if by_sympy != "?" {
+            assert_eq!(sympy(text), by_sympy, "{text}");
+        }
+    }
+    // SymPy does not read these at all
+    assert_eq!(
+        answer(r"\sqrt5x + \frac1x + .5", &["x"]),
+        "sqrt(5)*x + 1/2 + 1/x"
+    );
+    assert_eq!(
+        answer(r"\operatorname{sin}x + \exponentialE^x", &["x"]),
+        "exp(x) + sin(x)"
+    );
+    assert_eq!(answer(r"x \ne 3", &["x"]), "Ne(x, 3)");
+    // `exp(log(x, 3))` is x for SymPy
+    assert_eq!(answer(r"e^{\log_3 x}", &["x"]), "x**(1/log(3))");
+    // without a variable x it stays a sign
+    assert_eq!(answer("3 x 10^4", &["t"]), "3*10**4");
+}
+
+#[test]
+fn refuses_two_meanings() {
+    let unclear = |text: &str| answer(text, &["x"]);
+    for text in [
+        r"\sin x \cdot 2",
+        r"\ln x(x + 1)",
+        r"\cos 2\sqrt{x}",
+        r"\ln 2/3",
+    ] {
+        assert!(unclear(text).contains("it is not clear where"), "{text}");
+    }
+    for text in [r"3\frac{1}{2}", "1/2x", r"1/(x + 1)(x - 1)"] {
+        assert!(unclear(text).contains(" can be "), "{text}");
+    }
+    for text in ["3 1/2", "2e+1x", "sin x*2", "ln x(x + 1)", "ln 2/3"] {
+        let read = Parser::new().implicit_multiplication().name("e", e());
+        assert!(read.only(["x"]).parse(text).is_err(), "{text}");
+    }
+    assert_eq!(unclear(r"\sin 2(x + 1)"), "sin(2*(x + 1))");
+    assert_eq!(unclear(r"4\frac{8}{3}"), "4*(8/3)");
+    assert_eq!(unclear("1/2 + x"), "x + 1/2");
+}
+
+#[test]
+fn functions_in_text() {
+    for (text, meant) in [
+        ("2 sin x cos x", "2*sin(x)*cos(x)"),
+        ("sin^2 x + cos^2 3x", "sin(x)**2 + cos(3*x)**2"),
+        ("sin^2(cos^3(x))", "sin(cos(x)**3)**2"),
+        ("sin^-1(x)", "asin(x)"),
+        ("tan^(-1) x", "atan(x)"),
+        ("sin x^2", "sin(x**2)"),
+        ("sin 2(x + 1)", "sin(2*x + 2)"),
+        ("ln x + 2*3", "log(x) + 6"),
+        ("(sin x)*2", "2*sin(x)"),
+    ] {
+        assert_eq!(typed(text), meant, "{text}");
+    }
+}

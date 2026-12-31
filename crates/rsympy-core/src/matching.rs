@@ -50,6 +50,7 @@ pub type Kwargs = PyDict<Arc<str>, Expr>;
 // ---------------------------------------------------------------------------
 // match and the dispatch of matches
 
+#[doc(hidden)]
 impl Expr {
     /// `self.match(pattern)`: the replacements that turn `pattern` into
     /// `self`, or `None`.
@@ -1006,6 +1007,54 @@ fn replace_walk(rv: &Expr, f: &mut dyn FnMut(&Expr) -> Expr, simultaneous: bool)
         }
     }
     f(&new)
+}
+
+/// [`replace_where`] for a `value` of a node that is always the same: a node
+/// that stands in several places of `expr` is looked at once.
+pub(crate) fn replace_shared(
+    expr: &Expr,
+    filter: &dyn Fn(&Expr) -> bool,
+    value: &dyn Fn(&Expr) -> Expr,
+) -> Expr {
+    let mut known = rsympy_num::HashMap::default();
+    replace_nodes(expr, filter, value, &mut known)
+}
+
+fn replace_nodes(
+    rv: &Expr,
+    filter: &dyn Fn(&Expr) -> bool,
+    value: &dyn Fn(&Expr) -> Expr,
+    known: &mut rsympy_num::HashMap<usize, Expr>,
+) -> Expr {
+    let of = |e: &Expr| if filter(e) { value(e) } else { e.clone() };
+    let args = rv.args();
+    if args.is_empty() {
+        return of(rv);
+    }
+    let shared = rv.holders() > 1 && crate::memo::is_deep(rv);
+    if shared && let Some(new) = known.get(&rv.address()) {
+        return new.clone();
+    }
+    let newargs: Vec<Expr> = args
+        .iter()
+        .map(|a| replace_nodes(a, filter, value, known))
+        .collect();
+    let new = if args == newargs.as_slice() {
+        of(rv)
+    } else {
+        let new = rv.func(newargs.clone());
+        // (as in `replace_walk`)
+        let mut pairs = args.iter().zip(&newargs);
+        if pairs.any(|(e, n)| new == *e && e != n) {
+            new
+        } else {
+            of(&new)
+        }
+    };
+    if shared {
+        known.insert(rv.address(), new.clone());
+    }
+    new
 }
 
 /// `expr.replace(filter, value)` for two callables, with the default

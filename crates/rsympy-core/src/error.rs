@@ -212,6 +212,8 @@ pub enum ErrorKind {
     MDNotImplementedError,
     /// `next()` of an iterator that is at its end.
     StopIteration,
+    /// `sympy.simplify.sqrtdenest.SqrtdenestStopIteration`.
+    SqrtdenestStopIteration,
     /// `sympy.parsing.latex.errors.LaTeXParsingError`, a plain `Exception`
     /// subclass.
     LaTeXParsingError,
@@ -342,6 +344,7 @@ impl ErrorKind {
         ErrorKind::PoleError,
         ErrorKind::MDNotImplementedError,
         ErrorKind::StopIteration,
+        ErrorKind::SqrtdenestStopIteration,
         ErrorKind::LaTeXParsingError,
         ErrorKind::UnexpectedCharacters,
         ErrorKind::UnexpectedEOF,
@@ -395,6 +398,7 @@ impl ErrorKind {
         ErrorKind::NotHyperSeriesError,
         ErrorKind::PoleError,
         ErrorKind::StopIteration,
+        ErrorKind::SqrtdenestStopIteration,
         ErrorKind::LaTeXParsingError,
         ErrorKind::UnexpectedCharacters,
         ErrorKind::UnexpectedEOF,
@@ -533,6 +537,7 @@ impl ErrorKind {
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
             ErrorKind::StopIteration => "StopIteration",
+            ErrorKind::SqrtdenestStopIteration => "SqrtdenestStopIteration",
             ErrorKind::LaTeXParsingError => "LaTeXParsingError",
             ErrorKind::UnexpectedCharacters => "UnexpectedCharacters",
             ErrorKind::UnexpectedEOF => "UnexpectedEOF",
@@ -581,6 +586,7 @@ impl ErrorKind {
                     | (ErrorKind::VectorTypeError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::SqrtdenestStopIteration, ErrorKind::StopIteration)
                     | (ErrorKind::Undecidable, ErrorKind::ValueError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
@@ -821,6 +827,27 @@ fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
         Ok(e) => return catch(|| raise_ctx(*e)).unwrap_or_else(|e| e),
         Err(other) => other,
     };
+    // `.expect(..)` on a division by zero of rsympy-num, where Python
+    // raises ZeroDivisionError
+    if let Some(m) = payload.downcast_ref::<String>()
+        && m.ends_with(": ZeroDivision")
+    {
+        return SympyError {
+            kind: ErrorKind::ZeroDivisionError,
+            message: "integer division or modulo by zero".into(),
+        };
+    }
+    // `.expect(..)` on an `NtError::Value` of rsympy-ntheory, where SymPy
+    // raises the ValueError itself (a lazy iterator cannot return it)
+    if let Some(m) = payload.downcast_ref::<String>()
+        && let Some((_, v)) = m.split_once(": Value(\"")
+        && let Some(v) = v.strip_suffix("\")")
+    {
+        return SympyError {
+            kind: ErrorKind::ValueError,
+            message: v.into(),
+        };
+    }
     let message = if payload.is::<rsympy_mpf::ExponentRange>() {
         // mpmath's exponents are unbounded, rsympy-mpf's are not
         "a number of more than 8 GB".to_string()

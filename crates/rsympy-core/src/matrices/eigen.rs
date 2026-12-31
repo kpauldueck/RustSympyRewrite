@@ -558,7 +558,9 @@ impl Mat {
             let algebraic = eigs[eig];
             // nullity_chain(eig, algebraic_multiplicity)
             let nullity = |cache: &mut Powers, i| {
-                self.cols() as i64 - self.eig_mat(cache, eig, i).rank(ISZERO, SIMPLIFY) as i64
+                let m = self.eig_mat(cache, eig, i);
+                let rank = m.rank_of_numbers();
+                self.cols() as i64 - rank.unwrap_or_else(|| m.rank(ISZERO, SIMPLIFY)) as i64
             };
             let mut d = vec![0];
             let mut n = nullity(&mut cache, 1);

@@ -64,6 +64,11 @@ pub fn add(args: Vec<Expr>) -> Expr {
 /// `Add(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Add.flatten`.
 pub fn add_with(args: Vec<Expr>, evaluate: bool) -> Expr {
     if evaluate {
+        if let [a, b] = args.as_slice()
+            && let Some(sum) = crate::long_sum::append(a, b)
+        {
+            return sum;
+        }
         crate::memo::call(crate::memo::Call::New(C::Add), args, |args| {
             new_add(args, true)
         })
@@ -72,7 +77,7 @@ pub fn add_with(args: Vec<Expr>, evaluate: bool) -> Expr {
     }
 }
 
-fn new_add(args: Vec<Expr>, evaluate: bool) -> Expr {
+pub(crate) fn new_add(args: Vec<Expr>, evaluate: bool) -> Expr {
     let obj = assoc_new(C::Add, args, evaluate, flatten);
     // Basic._constructor_postprocessor_mapping[Vector]
     if crate::vector::vector::needs_postprocessing(&obj) {

@@ -804,6 +804,99 @@ def insort_left(a, x, lo=0, hi=None, *, key=None):
     a.insert(bisect_left(a, x if key is None else key(x), lo, hi, key=key), x)
 
 
+# heapq (the order in the list is that of Python's: a hole goes down to the
+# end first, and what fills it comes up from there)
+def _up(heap, i, x):
+    while i > 0:
+        above = (i - 1) // 2
+        if not x < heap[above]:
+            break
+        heap[i] = heap[above]
+        i = above
+    heap[i] = x
+
+
+def _down(heap, start):
+    x, i, n = heap[start], start, len(heap)
+    child = 2*i + 1
+    while child < n:
+        if child + 1 < n and not heap[child] < heap[child + 1]:
+            child += 1
+        heap[i] = heap[child]
+        i, child = child, 2*child + 1
+    while i > start:
+        above = (i - 1) // 2
+        if not x < heap[above]:
+            break
+        heap[i] = heap[above]
+        i = above
+    heap[i] = x
+
+
+def heappush(heap, item):
+    heap.append(item)
+    _up(heap, len(heap) - 1, item)
+
+
+def heappop(heap):
+    if not heap:
+        raise IndexError("index out of range")
+    last = heap.pop()
+    if not heap:
+        return last
+    first, heap[0] = heap[0], last
+    _down(heap, 0)
+    return first
+
+
+def heapreplace(heap, item):
+    if not heap:
+        raise IndexError("index out of range")
+    first, heap[0] = heap[0], item
+    _down(heap, 0)
+    return first
+
+
+def heappushpop(heap, item):
+    if heap and heap[0] < item:
+        item, heap[0] = heap[0], item
+        _down(heap, 0)
+    return item
+
+
+def heapify(x):
+    for i in reversed(range(len(x) // 2)):
+        _down(x, i)
+
+
+def nsmallest(n, iterable, key=None):
+    return sorted(iterable, key=key)[:max(n, 0)]
+
+
+def nlargest(n, iterable, key=None):
+    return sorted(iterable, key=key, reverse=True)[:max(n, 0)]
+
+
+def merge(*iterables, key=None, reverse=False):
+    first = []
+    for it in map(iter, iterables):
+        for x in it:
+            first.append((x if key is None else key(x), x, it))
+            break
+    while first:
+        i = 0
+        for j in range(1, len(first)):
+            if (first[i][0] < first[j][0]) if reverse else (first[j][0] < first[i][0]):
+                i = j
+        yield first[i][1]
+        it = first[i][2]
+        for x in it:
+            first[i] = (x if key is None else key(x), x, it)
+            break
+        else:
+            del first[i]
+
+
 # pytest, for numbers and sequences of them
 class approx:
     def __init__(self, expected):
@@ -886,6 +979,14 @@ def translate(pat):
     return r"(?s:%s)\Z" % "".join(out)
 
 
+def iskeyword(s):
+    return s in {
+        "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
+        "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",
+        "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
+        "with", "yield"}
+
+
 def fnmatchcase(name, pat):
     return re.match(translate(pat), name) is not None
 
@@ -957,7 +1058,16 @@ def _dataclass_init(cls, all_fields, frozen):
         elif given_default:
             raise TypeError("non-default argument %r follows default argument" % f.name)
 
+    names = [f.name for f in taken]
+    plain = len(by_place) == len(all_fields)
+
     def __init__(self, *args, **kwds):
+        if plain and not kwds and len(args) == len(names):
+            for name, v in zip(names, args):
+                object.__setattr__(self, name, v)
+            if hasattr(self, "__post_init__"):
+                self.__post_init__()
+            return
         start = cls.__name__ + ".__init__()"
         if len(args) > len(by_place):
             least = [f for f in by_place if f.default is _MISSING and f.default_factory is _MISSING]
@@ -968,7 +1078,6 @@ def _dataclass_init(cls, all_fields, frozen):
         values = {}
         for f, v in zip(by_place, args):
             values[f.name] = v
-        names = [f.name for f in taken]
         for k in kwds:
             if k in values:
                 raise TypeError("%s got multiple values for argument %r" % (start, k))

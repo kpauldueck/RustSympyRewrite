@@ -1,17 +1,24 @@
 [package]
 name = "rsympy"
-description = "SymPy 1.14 rewritten in Rust, matching its behaviour 1:1"
+description = "SymPy 1.14 rewritten in Rust: a computer algebra system that gives SymPy's answers"
+readme = "../../README.md"
+keywords = ["algebra", "calculus", "math", "symbolic", "sympy"]
+categories = ["mathematics"]
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 rsympy-core = { path = "../rsympy-core" }
 rsympy-solvers = { path = "../rsympy-solvers" }
 rsympy-num = { path = "../rsympy-num" }
 rsympy-ntheory = { path = "../rsympy-ntheory" }
+rsympy-numpy = { path = "../rsympy-numpy" }
+rsympy-scipy = { path = "../rsympy-scipy" }
+rsympy-mpf = { path = "../rsympy-mpf" }
 
 [dev-dependencies]
 # Counts the memory in use, for the test of `set_total_memory_limit` (pure
@@ -19,8 +26,8 @@ rsympy-ntheory = { path = "../rsympy-ntheory" }
 cap = "0.1.2"
 serde = "1"
 serde_json = "1"
-# Reads the recordings in oracle/suite/events (pure Rust: miniz_oxide).
-flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# Reads the recordings in oracle/suite/events.
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 
 # SymPy's own tests, replayed: a program of its own, because it runs its
 # workers as separate processes (docs/PORTING.md).

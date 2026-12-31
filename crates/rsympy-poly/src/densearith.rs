@@ -571,6 +571,20 @@ pub fn dmp_div_as(f: &[El], g: &[El], u: usize, k: &Dom, field: bool) -> (Dmp, D
     (q, r)
 }
 
+/// The quotient, if `g` divides `f`: that it does not is often known without
+/// the remainder.
+pub(crate) fn dmp_quotient(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Dmp> {
+    if u > 0
+        && !dmp_zero_p(f, u)
+        && !dmp_zero_p(g, u)
+        && let Some(q) = divide::dmp_exact(f, g, u, k)
+    {
+        return q;
+    }
+    let (q, r) = dmp_div(f, g, u, k);
+    dmp_zero_p(&r, u).then_some(q)
+}
+
 /// `dmp_div(f, g, u, K)`.
 pub fn dmp_div(f: &[El], g: &[El], u: usize, k: &Dom) -> (Dmp, Dmp) {
     dmp_div_as(f, g, u, k, k.is_field())

@@ -88,6 +88,10 @@ pub(crate) fn small(n: &Int, what: &str) -> i64 {
 
 /// `math.factorial(k)`.
 pub(crate) fn math_factorial(k: &Int) -> Int {
+    if k.bit_length() > 32 {
+        // (more than 16 GB; Python calculates until its memory is full)
+        rsympy_num::limit::room(usize::MAX);
+    }
     rsympy_mpf::ifac(small(k, "factorial") as u64)
 }
 

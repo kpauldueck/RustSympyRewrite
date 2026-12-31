@@ -19,6 +19,7 @@ use crate::parsing::ast::{self, Kind, N, V};
 use crate::parsing::domainmatrix;
 use crate::parsing::eval::{self, Args, Evaluator, Given};
 use crate::parsing::namespace::{self, NsEntry};
+use crate::parsing::objects;
 use crate::parsing::pyobj::{Obj, PyIter};
 use crate::plotting::numeric;
 
@@ -160,6 +161,8 @@ pub(super) enum X {
     Name(Var),
     /// (whether to try it with small numbers first)
     Binary(Kind, Cell<bool>, Box<(X, X, Seen)>),
+    /// `x + a - b ..` with many operations ([`ast::chain`]).
+    Chain(Box<X>, Vec<(Kind, X, Seen)>),
     Unary(Kind, Box<X>),
     /// `and` (true) or `or`.
     Logic(bool, Vec<X>),
@@ -278,6 +281,15 @@ impl X {
             },
             Kind::Name => X::Name(Var::of(&node)),
             Kind::BinOp => {
+                if let Some((first, rest)) = ast::chain(n) {
+                    let step = |n: &N| {
+                        let node = n.borrow();
+                        let op = ast::kind(node.node_at(1, "op"));
+                        (op, X::of(node.node_at(2, "right")), Seen::default())
+                    };
+                    let rest = rest.iter().map(step).collect();
+                    return X::Chain(Box::new(X::of(&first)), rest);
+                }
                 let sides = (at(0, "left"), at(2, "right"), Seen::default());
                 let simple = |x: &X| match x {
                     X::Const(o) => small(o).is_some(),
@@ -686,6 +698,8 @@ fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
                 Obj::List(l) => l.borrow().len(),
                 Obj::Tuple(t) => t.len(),
                 Obj::Dict(d) => d.borrow().len(),
+                Obj::Set(s) => s.len(),
+                Obj::Str(s) => Obj::ascii_len(s)?,
                 _ => return None,
             };
             Some(Obj::Int(Int::from(n as i64)))
@@ -707,6 +721,29 @@ fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
         ("max", [a, b]) => Some(Obj::Int(Int::from(small(a)?.max(small(b)?)))),
         _ => None,
     }
+}
+
+/// The functions of Python's `math` that are called most.
+const MATH: [&str; 16] = [
+    "sqrt", "sin", "cos", "tan", "exp", "log", "floor", "ceil", "gcd", "fabs", "atan2", "atan",
+    "pow", "hypot", "radians", "degrees",
+];
+
+/// Whether `o` is the module `math`, in which nobody set `name`.
+fn is_math(o: &Obj, name: &str) -> bool {
+    matches!(o, Obj::Inst(i) if i.find(name).is_none())
+        && objects::module_name(o).as_deref() == Some("math")
+}
+
+/// `math.<name>(*args)` for numbers of Python.
+fn math(name: &str, args: Vec<Obj>) -> Result<Obj, Vec<Obj>> {
+    if !args
+        .iter()
+        .all(|a| matches!(a, Obj::Int(_) | Obj::Float(_)))
+    {
+        return Err(args);
+    }
+    crate::parsing::lambdify::math::call(name, Args::new(args, vec![])).map_err(|a| a.pos)
 }
 
 impl Code {
@@ -797,6 +834,18 @@ impl Code {
                     return v;
                 }
                 binary(*op, &a, &b)
+            }
+            X::Chain(first, rest) => {
+                let first = self.value(first);
+                rest.iter().fold(first, |a, (op, x, seen)| {
+                    let b = self.value(x);
+                    if let (Some(x), Some(y)) = (small(&a), small(&b))
+                        && let Some(v) = whole(*op, x, y)
+                    {
+                        return Obj::Int(Int::from(v));
+                    }
+                    (seen.operator(*op, &a, &b)).unwrap_or_else(|| binary(*op, &a, &b))
+                })
             }
             X::Unary(Kind::Not, x) => match self.value(x) {
                 Obj::Bool(b) => Obj::Bool(!b),
@@ -1008,6 +1057,24 @@ impl Code {
                         let at = d.borrow().position(&key);
                         return at.map_or(or, |i| d.borrow()[i].1.clone());
                     }
+                    if let Obj::Set(s) = &o
+                        && let [x] = &c.args[..]
+                        && *name == "add"
+                    {
+                        let x = self.value(x);
+                        eval::check_hashable(&x);
+                        s.add(x);
+                        return Obj::None;
+                    }
+                    if MATH.contains(name) && is_math(&o, name) {
+                        let args = self.values(&c.args);
+                        return match math(name, args) {
+                            Ok(v) => v,
+                            Err(args) => {
+                                self.whole_call(c, Some((o, name.to_string())), None, Some(args))
+                            }
+                        };
+                    }
                     if methods::is_plain(&o, name) {
                         let args = Args {
                             name: name.to_string(),
@@ -1040,6 +1107,17 @@ impl Code {
                             return v;
                         }
                         return self.whole_call(c, None, Some(f), Some(args));
+                    }
+                    Obj::Entry(e)
+                        if c.plain
+                            && let Some(name) = e.target.strip_prefix("math.")
+                            && MATH.contains(&name) =>
+                    {
+                        let args = self.values(&c.args);
+                        return match math(name, args) {
+                            Ok(v) => v,
+                            Err(args) => self.whole_call(c, None, Some(f), Some(args)),
+                        };
                     }
                     Obj::Run(p)
                         if c.plain
@@ -1347,7 +1425,7 @@ impl Code {
                 while self.test(test) {
                     match self.all(body) {
                         Flow::Break => return Flow::Next,
-                        end @ Flow::Return(_) => return end,
+                        end @ (Flow::Return(_) | Flow::Raised(_)) => return end,
                         Flow::Next | Flow::Continue => {}
                     }
                 }
@@ -1580,7 +1658,7 @@ impl Running {
                 }
                 s => self.code.step(s),
             };
-            match flow {
+            match flow.settled() {
                 Flow::Next => {}
                 Flow::Return(v) => {
                     *self.returned.borrow_mut() = v;

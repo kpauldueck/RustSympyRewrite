@@ -175,6 +175,18 @@ fn n_p(n: &Obj, k: Option<i64>, replacement: bool) -> Count {
     let mut memo = HashMap::default();
     let one = |k: i64, memo: &mut HashMap<_, Int>| match &items {
         _ if k == 0 => Int::ONE,
+        // (a power that is a float below 1, or 1)
+        _ if k < 0 && replacement && all >= 1 => {
+            let n = match &items {
+                Items::Number(_) => all,
+                Items::Multiset(m) => m.len() as i64,
+            };
+            Int::from(i64::from(n == 1))
+        }
+        // (an empty product)
+        Items::Number(_) if k < 0 && all >= 0 => Int::ONE,
+        // (its recursion ends without an arrangement)
+        Items::Multiset(_) if k < 0 && !replacement => Int::ZERO,
         _ if k < 0 || all < 0 => not_ported("nP of a negative number"),
         Items::Number(_) if replacement => power(all, k),
         Items::Multiset(m) if replacement => power(m.len() as i64, k),

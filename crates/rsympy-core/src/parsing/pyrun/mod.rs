@@ -25,6 +25,7 @@ pub(crate) mod library;
 pub(super) mod matrices;
 pub(in crate::parsing) mod metaclass;
 pub(in crate::parsing) mod methods;
+pub(in crate::parsing) mod mpmath;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
@@ -86,6 +87,8 @@ pub(crate) fn reset() {
     predicates::reset();
     // (what a text outside of a session left, such as the letters of `vring`)
     INJECTED.take();
+    regex::forget();
+    free_scopes();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
@@ -835,6 +838,11 @@ impl Function {
     /// Whether the code reads its parameter number `i`.
     pub(in crate::parsing) fn reads(&self, i: usize) -> bool {
         fn reads(n: &N, id: &str) -> bool {
+            if let Some((first, rest)) = ast::chain(n) {
+                let mut rest = rest.iter();
+                return reads(&first, id)
+                    || rest.any(|n| reads(n.borrow().node_at(2, "right"), id));
+            }
             let b = n.borrow();
             b.kind == Kind::Name && b.get("id").str() == Some(id)
                 || b.fields.iter().any(|f| match f {
@@ -948,6 +956,41 @@ pub struct Scope {
     /// Of a module: whether its functions stand for those of Python that are
     /// not Python code.
     library: Cell<bool>,
+    /// Of a module: whether its [`Session`] still runs statements.
+    in_use: Cell<bool>,
+    /// Whether it is in [`CAUGHT`].
+    caught: Cell<bool>,
+}
+
+thread_local! {
+    /// The scopes that a function, class or generator has. If one of its names
+    /// is that function, the two hold each other for ever: Python's garbage
+    /// collector finds such circles, a count of references does not.
+    static CAUGHT: RefCell<Vec<std::rc::Weak<Scope>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Empties the scopes that nothing but such circles holds, as far as that is
+/// known: those whose session has ended. For the start of a new process.
+fn free_scopes() {
+    let mut caught = CAUGHT.take();
+    let mut names = vec![];
+    caught.retain(|s| {
+        let Some(s) = s.upgrade() else {
+            return false;
+        };
+        let mut module = &s;
+        while let Some(outer) = &module.outer {
+            module = outer;
+        }
+        let keep = module.library.get() || module.in_use.get();
+        if !keep {
+            names.push((s.names.take(), s.class.take()));
+            s.caught.set(false);
+        }
+        keep
+    });
+    CAUGHT.set(caught);
+    drop(names);
 }
 
 /// `globals()` of the code of a module.
@@ -996,7 +1039,10 @@ fn globals(mut scope: &Rc<Scope>) -> Option<Obj> {
         scope = outer;
     }
     let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
-    known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+    known.then(|| {
+        scope.catch();
+        Obj::Py(Rc::new(Globals(scope.clone())))
+    })
 }
 
 impl super::ext::PyObject for Globals {
@@ -1098,6 +1144,8 @@ impl Scope {
             names_of_eval: None,
             star: Cell::new(false),
             library: Cell::new(false),
+            in_use: Cell::new(false),
+            caught: Cell::new(false),
         })
     }
 
@@ -1125,9 +1173,25 @@ impl Scope {
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
             library: Cell::new(false),
+            in_use: Cell::new(false),
+            caught: Cell::new(false),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
+    }
+
+    /// Something that a name of this scope may hold has the scope.
+    fn catch(self: &Rc<Self>) {
+        const MANY: usize = 1000;
+        if self.caught.replace(true) {
+            return;
+        }
+        CAUGHT.with_borrow_mut(|all| {
+            if all.len() == all.capacity() && all.len() >= MANY {
+                all.retain(|s| s.strong_count() > 0);
+            }
+            all.push(Rc::downgrade(self));
+        });
     }
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
@@ -1343,6 +1407,19 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
             .any(|a| a.borrow().get("annotation").node().is_some())
             || node.kind != Kind::Lambda && node.get("returns").node().is_some(),
     };
+    let all = || {
+        (params.names.iter().chain(&params.keyword))
+            .chain(params.vararg.iter().chain(&params.kwarg))
+    };
+    if let Some((_, name)) = all()
+        .enumerate()
+        .find(|(i, p)| all().take(*i).any(|q| q == *p))
+    {
+        raise(
+            ErrorKind::SyntaxError,
+            format!("duplicate argument '{name}' in function definition"),
+        );
+    }
     let parameters = ["posonlyargs", "args"].map(|f| args.children(f)).concat();
     let parameters = parameters.iter().chain(args.get("vararg").node());
     let keyword = args.children("kwonlyargs");
@@ -1376,6 +1453,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         && params.keyword.is_empty()
         && params.kwarg.is_none()
         && locals.starts_with(&params.names);
+    scope.catch();
     Rc::new(Function {
         name,
         params,
@@ -1422,6 +1500,12 @@ struct Open {
 
 impl Open {
     fn node(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.node(&first);
+            rest.iter()
+                .for_each(|n| self.node(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         match node.kind {
             Kind::Name => {
@@ -1481,6 +1565,12 @@ struct Found {
 
 impl Found {
     fn node(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.node(&first);
+            rest.iter()
+                .for_each(|n| self.node(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         let own = |name: &V| name.str().expect("an identifier").to_string();
         match node.kind {
@@ -1534,6 +1624,12 @@ impl Found {
 
     /// The names that `:=` binds inside a comprehension.
     fn walrus(&mut self, n: &N) {
+        if let Some((first, rest)) = ast::chain(n) {
+            self.walrus(&first);
+            rest.iter()
+                .for_each(|n| self.walrus(n.borrow().node_at(2, "right")));
+            return;
+        }
         let node = n.borrow();
         if node.kind == Kind::NamedExpr {
             let target = node.child("target");
@@ -1721,7 +1817,7 @@ fn run(f: &Function, scope: &Rc<Scope>) -> Obj {
                 Some(made) => code.all(made),
                 None => code.block(body),
             };
-            match end {
+            match end.settled() {
                 Flow::Return(v) => v,
                 _ => Obj::None,
             }
@@ -1889,11 +1985,33 @@ fn not_unpacked(v: &Obj) -> ! {
 // running code
 
 /// How a statement ends.
+#[must_use]
 enum Flow {
     Next,
     Break,
     Continue,
     Return(Obj),
+    /// The error of a `raise`, on its way to a `try` around it. (To unwind
+    /// for each takes 20 times as long.) It ends as a panic where the
+    /// statements do: [`Flow::settled`].
+    Raised(Box<SympyError>),
+}
+
+impl Flow {
+    fn settled(self) -> Flow {
+        match self {
+            Flow::Raised(e) => reraise(*e),
+            flow => flow,
+        }
+    }
+
+    /// What a part of a `try` led to.
+    fn caught(f: impl FnOnce() -> Flow) -> Result<Flow, SympyError> {
+        match catch(f) {
+            Ok(Flow::Raised(e)) => Err(*e),
+            end => end,
+        }
+    }
 }
 
 /// The value of a lambda, comprehension or f-string in the code that `eval`
@@ -1958,7 +2076,7 @@ fn run_text(source: &str, names: &SharedDict, statements: bool) -> Obj {
         }
         _ if !statements => raise(ErrorKind::SyntaxError, "invalid syntax"),
         body => {
-            code.block(body);
+            let _ = code.block(body).settled();
             Obj::None
         }
     };
@@ -2029,13 +2147,18 @@ impl Statement {
     }
 }
 
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.code.0.in_use.set(false);
+    }
+}
+
 impl Default for Session {
     fn default() -> Session {
+        let scope = Scope::module(vec![("__name__".into(), Obj::str("__main__"))]);
+        scope.in_use.set(true);
         Session {
-            code: Code(Scope::module(vec![(
-                "__name__".into(),
-                Obj::str("__main__"),
-            )])),
+            code: Code(scope),
             broken: vec![],
             last: None,
         }
@@ -2094,7 +2217,7 @@ impl Session {
                 Some(self.code.eval(&s.borrow().child("value")))
             }
             _ => {
-                self.code.block(&body);
+                let _ = self.code.block(&body).settled();
                 None
             }
         });
@@ -2176,7 +2299,7 @@ impl Names for Code {
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
         if exec {
             let body = super::parser::parse_module(text).borrow().children("body");
-            self.block(&body);
+            let _ = self.block(&body).settled();
             return Some(Obj::None);
         }
         let code = super::parser::parse_eval(text.trim_start_matches([' ', '\t']));
@@ -2610,7 +2733,7 @@ impl Code {
                 while self.eval(&test).truthy() {
                     match self.block(&body) {
                         Flow::Break => return Flow::Next,
-                        end @ Flow::Return(_) => return end,
+                        end @ (Flow::Return(_) | Flow::Raised(_)) => return end,
                         Flow::Next | Flow::Continue => {}
                     }
                 }
@@ -2653,7 +2776,7 @@ impl Code {
                 let c = classes::define(self, n, None);
                 self.decorate(&node, c);
             }
-            Kind::Raise => self.raise(&node),
+            Kind::Raise => return Flow::Raised(Box::new(self.raise(&node))),
             Kind::Try => return self.try_(&node),
             Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
@@ -2696,8 +2819,16 @@ impl Code {
                         "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
                             self.0.star.set(true);
                             // (it replaces what already has one of the names)
-                            let names = self.0.names.borrow().owned();
-                            for name in modules::star(module) {
+                            // (the list of them is a table to read, for a first
+                            // line that has nothing to replace)
+                            let mut names = self.0.names.borrow().owned();
+                            names.retain(|(n, _)| !n.starts_with('_') || *n == *"__version__");
+                            let all = if names.is_empty() {
+                                vec![]
+                            } else {
+                                modules::star(module)
+                            };
+                            for name in all {
                                 if names.iter().any(|(n, _)| n == name) {
                                     let v = namespace::default_global_obj(name);
                                     let import = || modules::import_from(module, name);
@@ -2954,10 +3085,11 @@ impl Code {
 
     // ------------------------------------------------------------ exceptions
 
-    fn raise(&mut self, node: &ast::Node) {
+    fn raise(&mut self, node: &ast::Node) -> SympyError {
+        let plain = |kind, message| SympyError { kind, message };
         let Some(e) = node.get("exc").node() else {
             match self.name("<the exception being handled>") {
-                Obj::Inst(i) => raise_object(&i),
+                Obj::Inst(i) => return error_of(&i),
                 _ => unreachable!("only try_() sets it"),
             }
         };
@@ -2976,7 +3108,7 @@ impl Code {
                 type_error("exception causes must derive from BaseException");
             }
             i.set("__cause__", cause);
-            raise_object(&i);
+            return error_of(&i);
         }
         // `raise ValueError(...)`: the arguments may be anything
         if ast::kind(e) == Kind::Call {
@@ -2985,22 +3117,29 @@ impl Code {
             if let Some(kind) = exception_class(&f) {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
-                if let [Obj::Str(s)] = args.as_slice() {
+                // (a KeyError's message is the repr of its key)
+                if let [Obj::Str(s)] = args.as_slice()
+                    && kind != ErrorKind::KeyError
+                    && !s.is_empty()
+                {
                     RAISED_TEXT.set(Some(s.to_string()));
-                    raise(kind, s.to_string());
+                    return plain(kind, s.to_string());
                 }
-                match exception(&f, Args::new(args, vec![])) {
-                    Ok(Obj::Inst(i)) => raise_object(&i),
-                    _ => raise(kind, ""),
-                }
+                return match exception(&f, Args::new(args, vec![])) {
+                    Ok(Obj::Inst(i)) => error_of(&i),
+                    _ => plain(kind, String::new()),
+                };
             }
         }
         match self.eval(e) {
-            Obj::Inst(i) => raise_object(&i),
+            Obj::Inst(i) => error_of(&i),
             v => match exception_class(&v) {
-                Some(kind) => raise(kind, ""),
+                Some(kind) => match exception(&v, Args::new(vec![], vec![])) {
+                    Ok(Obj::Inst(i)) => error_of(&i),
+                    _ => plain(kind, String::new()),
+                },
                 None if v.is_type() => match eval::call(&v, vec![], vec![]) {
-                    Obj::Inst(i) => raise_object(&i),
+                    Obj::Inst(i) => error_of(&i),
                     _ => type_error("exceptions must derive from BaseException"),
                 },
                 None => type_error("exceptions must derive from BaseException"),
@@ -3011,7 +3150,7 @@ impl Code {
     /// `with`, for the context managers of SymPy.
     fn with(&mut self, managers: &[N], body: &[N]) -> Flow {
         let [first, rest @ ..] = managers else {
-            return self.block(body);
+            return self.block(body).settled();
         };
         let first = first.borrow();
         let call = first.child("context_expr");
@@ -3141,12 +3280,12 @@ impl Code {
 
     fn try_(&mut self, node: &ast::Node) -> Flow {
         let body = node.children("body");
-        let result = catch(|| self.block(&body));
+        let result = Flow::caught(|| self.block(&body));
         let result = match result {
-            Ok(Flow::Next) => catch(|| self.block(&node.children("orelse"))),
+            Ok(Flow::Next) => Flow::caught(|| self.block(&node.children("orelse"))),
             Ok(flow) => Ok(flow),
             Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
-            Err(e) => catch(|| self.handle(node, e)),
+            Err(e) => Flow::caught(|| self.handle(node, e)),
         };
         if let Err(e) = &result
             && e.kind == ErrorKind::NotPortedYet
@@ -3154,7 +3293,7 @@ impl Code {
             reraise(result.err().expect("an error"));
         }
         match self.block(&node.children("finalbody")) {
-            Flow::Next => result.unwrap_or_else(|e| reraise(e)),
+            Flow::Next => result.unwrap_or_else(|e| Flow::Raised(Box::new(e))),
             flow => flow,
         }
     }
@@ -3188,7 +3327,7 @@ impl Code {
             }
             return flow;
         }
-        reraise(e)
+        Flow::Raised(Box::new(e))
     }
 }
 
@@ -3233,7 +3372,8 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
         (Obj::Set(_), _) => eval::binop(op, old, &v),
         (Obj::Inst(i), _)
             if crate::parsing::numpy::class_of(old).is_some()
-                || crate::parsing::core::mpnum::is_number(i) =>
+                || crate::parsing::core::mpnum::is_number(i)
+                || i.path() == crate::parsing::objects::MPMATRIX =>
         {
             eval::binop(op, old, &v)
         }
@@ -3294,7 +3434,8 @@ fn error_object(e: &SympyError) -> Rc<Instance> {
             ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
             kind => format!("builtins.{}", kind.python_name()),
         };
-        let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+        let message = (!e.message.is_empty()).then(|| Obj::str(&e.message));
+        let object = Instance::new(&path, Obj::tuple(message.into_iter().collect()), vec![]);
         note_raised(&object);
         object
     })
@@ -3420,6 +3561,11 @@ pub(super) fn raise_python(path: &str, message: &str) -> ! {
 }
 
 fn raise_object(i: &Rc<Instance>) -> ! {
+    reraise(error_of(i))
+}
+
+/// The error that raising this object is.
+fn error_of(i: &Rc<Instance>) -> SympyError {
     note_raised(i);
     let message = match i.args().first() {
         Some(Obj::Str(s)) => s.to_string(),
@@ -3440,7 +3586,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
     };
     let error = SympyError { kind, message };
     RAISED.set(Some((error.clone(), i.clone())));
-    reraise(error)
+    error
 }
 
 pub(in crate::parsing) fn is_exception(class: &Obj) -> bool {
@@ -3664,4 +3810,37 @@ fn arguments(name: &str, pos: Vec<Obj>) -> Args {
     let mut a = Args::new(pos, vec![]);
     a.name = name.to_string();
     a
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// How many scopes are left of a session that runs this, after the reset.
+    fn left(source: &str) -> usize {
+        crate::ctx::reset();
+        let mut session = Session::default();
+        session.run(source).expect("no error");
+        let made: Vec<_> = CAUGHT.with_borrow(Clone::clone);
+        assert!(!made.is_empty(), "{source}");
+        // (while the session runs, a reset takes nothing from it)
+        crate::ctx::reset();
+        assert!(session.run("f").is_ok(), "{source}");
+        drop(session);
+        crate::ctx::reset();
+        made.iter().filter(|s| s.strong_count() > 0).count()
+    }
+
+    pub(crate) fn circles_end_with_their_session() {
+        for source in [
+            "def f(x):\n    return f(x - 1) if x else 0\nf(3)",
+            "f = lambda x: x",
+            "class f:\n    def g(self):\n        return f\nf().g()",
+            "def h():\n    def g():\n        return g\n    return g\nf = h()",
+            "def h():\n    yield 1\n    yield f\nf = h()\nnext(f)",
+            "def f():\n    pass\ng = globals()",
+        ] {
+            assert_eq!(left(source), 0, "{source}");
+        }
+    }
 }

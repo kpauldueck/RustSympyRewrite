@@ -404,6 +404,8 @@ pub fn primepi(n: &Int) -> Int {
 }
 
 /// `li(x)` to a few digits, by Ramanujan's series: enough to start a search.
+// (Euler's constant: not every version of std has it)
+#[allow(clippy::approx_constant)]
 fn li(x: f64) -> f64 {
     let ln = x.ln();
     let (mut sum, mut term, mut inner) = (0.0, 1.0, 0.0);
@@ -905,7 +907,7 @@ pub fn perfect_power_with(
                 return Ok(None);
             };
             let e = e.as_u64().expect("an exponent");
-            let e2 = e & e.wrapping_neg();
+            let e2 = 1 << e.trailing_zeros();
             let (b, e) = (b.pow(e2), e / e2);
             if e <= 1 {
                 return Ok(None);

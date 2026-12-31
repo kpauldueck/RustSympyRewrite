@@ -70,8 +70,8 @@ that cannot be caught. So everything whose size a text can choose asks first
 
 That is a limit for each block and not for their sum. In a release build the
 worst text of an audit filled 2 GB within half a second and more than 11 GB
-within 5 seconds. Two things help, and a server that calculates for strangers
-should have both:
+within 5 seconds. Limits for the sum help, and a server that calculates for strangers
+should have one of the first two and the last:
 
 - `set_total_memory_limit(Some(bytes), used)` ends a call with a `MemoryError`
   when the whole program uses more. `used` is a function that counts, because
@@ -88,8 +88,40 @@ should have both:
 
   It is looked at together with the clock. With 1 GB, no text of the audit got
   above 1.4 GB. Give `cap` itself no limit: it would end the program.
-  Counting costs less than the 5% that two runs differ anyway (eight short
-  problems, one thread).
+  Counting costs nothing that one can measure in one thread, but the threads
+  share the counter, and that is slow when several calculate.
+- `set_call_memory_limit(Some(bytes), count)` ends a call when it holds more
+  itself, whatever the others use. **For a server this is the better one**: each
+  thread counts for itself, which costs nothing, and a greedy text cannot take
+  the room of an honest one. All together use at most the limit times the
+  number of threads. No step of a homework session needed more than 21 MB. The
+  crate `alloc-metrics` (MIT or Apache) counts:
+
+  ```toml
+  alloc-metrics = { version = "0.1", default-features = false, features = ["thread"] }
+  ```
+
+  ```rust
+  use alloc_metrics::{MetricAlloc, thread_metrics};
+
+  #[global_allocator]
+  static MEMORY: MetricAlloc<std::alloc::System> = MetricAlloc::new(std::alloc::System);
+
+  // in each thread that calls rsympy
+  rsympy::set_call_memory_limit(Some(200 << 20), || thread_metrics().allocated_bytes);
+  ```
+
+  Leave out its other feature, `global`: that is a lock for all threads.
+
+  | The server below, requests per second | Honest texts | 2% hostile |
+  |---|---|---|
+  | No limit | 2,330 | 1,400 to 1,480 |
+  | `set_call_memory_limit`, `alloc-metrics` | 2,280 to 2,480 | 1,260 to 1,330 |
+  | `set_total_memory_limit`, `cap` | 1,700 to 1,790 | 810 to 980 |
+
+  What the system says the process has (`/proc/self/statm`) is no use as a
+  count: it contains what the allocator keeps after a hostile text, and then
+  three of four honest answers were refused.
 - A process of its own with a limit of the operating system (`ulimit -v`, a
   container), for what nobody thought of.
 
@@ -164,6 +196,8 @@ it with the API alone and compares with SymPy's answers.
 | `e.replace(...)`, building a tree again | `rewrite(e, \|part\| ...)?` |
 | `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
 | `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
+| `lambdify([x, y], [f, g])` for a simulation or a fit | `lambdify([&x, &y], [&f, &g])?` gives a function of `f64`s, `eval(&[1.0, 2.0])` |
+| a program with frames and bodies of `sympy.physics.mechanics` | `python(program, "the result")?` runs it as it is, without Python |
 | `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
 | `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |
 | `singularities`, `continuous_domain`, `Interval`, `FiniteSet`, `Union` | `sets::{singularities, continuous_domain, interval, finite, union}` |
@@ -197,9 +231,97 @@ each line of the audit's list.
 | `\left(x + 1\right)^2`, `\left\|x\right\|` | an error: the first only with `strict=True`, the second always (Lark reads both) | `.strict()` and `.only` read them as `(x + 1)^2` and `(\|x\|)` |
 | `3.2×10^4`, `45\%` | an error | an error that names the sign |
 
+| `x(x + 1)`, `4x\sqrt{2}`, `x^23`, `\sin x \cdot \cos x` | a function `x`, `4*sqrt(2)`, `x**23`, `sin(x*cos(x))` | `.only` reads what is meant: `x*(x + 1)`, `4*sqrt(2)*x`, `3*x**2`, `sin(x)*cos(x)` |
+| `\sqrt5`, `\frac1x`, `.5`, `\ne`, `\operatorname{sin}`, `\exponentialE` | an error, or variables | `.only` reads them |
+| `\log x` | the natural logarithm | `.log_base(10)` |
+| `3\frac{1}{2}`, `1/2x`, `\sin x \cdot 2`, `\ln x(x + 1)` | `3/2`, `1/(2*x)`, `sin(2*x)`, `log(x*(x + 1))` | `.only` refuses what has two meanings, and says so |
+| text: `sin x cos x`, `sin^2(cos^3(x))`, `sin^-1 x`, `3 1/2` | `sin(x*cos(x))`, wrong powers, `1/sin(x)`, `3/2` | `.implicit_multiplication().only(...)`: as meant; the last one is refused |
+
+[`oracle/typed_answers.py`](../oracle/typed_answers.py) checks this with random
+formulas, against values that don't come from SymPy.
+
 `.only` with these goes through before SymPy sees the text, so a name can't
 fall apart into factors. A power is of the whole name: `\Delta x^2` is the
 square of `\Delta x`.
+
+## Right answers that `simplify` misses
+
+`equivalent` says what SymPy says, and SymPy does not see that `tan(x + 1)**2` is
+`sec(x + 1)**2 - 1`. About 3 of 1,000 right answers of
+`oracle/typed_answers.py mark` end that way. So ask `compare` before you call an
+answer wrong:
+
+```rust
+use rsympy::{Comparison, Expr, Result, compare, equivalent, parse};
+
+fn mark(answer: &Expr, key: &Expr) -> Result<&'static str> {
+    if equivalent(answer, key)? {
+        return Ok("right");
+    }
+    Ok(match compare(answer, key)? {
+        Comparison::Equal => "right",
+        Comparison::Different(_) => "wrong",
+        // the same values, but no proof: somebody should look at it
+        _ => "unsure",
+    })
+}
+
+let key = parse("tan(x + 1)**2")?;
+assert_eq!(mark(&parse("sec(x + 1)**2 - 1")?, &key)?, "right");
+assert_eq!(mark(&parse("sec(x + 1)**2")?, &key)?, "wrong");
+assert_eq!(mark(&parse("2*log(x)")?, &parse("log(x**2)")?)?, "unsure");
+# Ok::<(), rsympy::Error>(())
+```
+
+It puts nine sets of numbers in for the variables, then looks for a proof with
+`simplify`, exponentials and `expand_trig`, for 200 ms at most. Of 7,500 answers
+it called none falsely right or wrong. A wrong answer takes about 0.4 ms more
+(99%: 3 ms); a right one that `equivalent` sees costs nothing in this order. Only
+real values count, where both have one: with `SameValues(0)` nothing is known.
+
+## Is SymPy's answer right?
+
+rsympy answers as SymPy does, mistakes included. `rsympy::check` puts numbers into
+a question and its answer, with an arithmetic of its own that uses none of the
+rules that found the answer. It never changes one:
+
+```rust
+use rsympy::check::{self, Verdict};
+use rsympy::{integrate, parse, symbol};
+
+let (e, x) = (parse("sqrt(x**2 + 1)/x")?, symbol("x"));
+let answer = integrate(&e, &x)?;
+match check::antiderivative(&e, &x, &answer)? {
+    Verdict::Agrees { .. } => println!("{answer}"),
+    // SymPy is wrong here, for negative x: don't show it, ask a person
+    Verdict::Contradicted(d) => println!("at {:?}: {} not {}", d.at, d.expected, d.found),
+    _ => println!("{answer} (not checked)"),
+}
+# Ok::<(), rsympy::Error>(())
+```
+
+| Question | Check | What it does |
+|---|---|---|
+| `integrate(e, x)` | `check::antiderivative` | derives the answer |
+| `integrate_between` | `check::integral` | integrates numerically, twice |
+| `diff` | `check::derivative` | derives the question |
+| `solve` | `check::solutions` | puts each root into the equation; does not see that one is missing |
+| `limit` | `check::limit` | goes near, to 1e-40 |
+| `summation` | `check::sum` | adds; infinite sums with an extrapolation |
+| `simplify`, `factor`, ... | `compare` | see above |
+
+`Agrees` is no proof: it means 8 digits or more at up to six places. `CannotTell`
+says why: an integral that SymPy left as it is, a function that has no numbers
+here, a limit that is reached too slowly.
+
+Of 40,000 random problems (`oracle/check_problems.py SEED N | check`, the example
+[`check.rs`](../crates/rsympy/examples/check.rs)), 83% agreed, 15% could not be told
+and 28 were contradicted, all of them integrals that SymPy 1.14 gets wrong in the
+same way. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
+be told; what passed were constants added to antiderivatives, which is right, and
+numbers added to infinity or to more than 1e8. A check of a root, a derivative or
+an antiderivative takes less than a millisecond (99%: 5 ms), of a definite
+integral or a sum 1 ms (99%: 25 ms).
 
 ## What one submit costs
 
@@ -243,16 +365,138 @@ check" and does not count the attempt; it is no wrong answer. What the
 application does when it makes its questions (figures, statistics, `eigenvects`,
 `integrate`) may have the 5 s of today.
 
+## Several threads
+
+An expression can go to any thread, and any number of threads can call at the
+same time. [`oracle/threads.py`](../oracle/threads.py) compares their answers
+with those of one thread: 100,000 marked answers (1.45 million calls) and 7,000
+whole sessions with matrices, geometry, integrals and statistics (102,000
+calls), by 8 threads on 4 processors. No answer differs, except for the numbers
+of dummies.
+
+| Threads, on 4 processors | One marked answer | Memory of the process |
+|---|---|---|
+| 1 | 4.4 to 4.6 ms | 13 MB |
+| 4 | 0.8 ms | 35 MB |
+| 8 | 0.8 to 1.0 ms | 63 MB |
+| 16 | 1.0 ms | 112 MB |
+| 32 | 1.2 ms | 195 MB |
+
+- A thread that calls costs about 6 MB, its helper and what the allocator keeps
+  for both together. The shared tables are there once.
+- Threads beyond the number of processors gain nothing, and the time limit
+  counts the clock, not the work: with 32 threads on 4 processors each gets an
+  eighth of it.
+- One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
+  keeps much of that for the process. With a limit of 2 s the same questions
+  stayed at 60 MB: the time limit is also what holds the memory.
+- After hostile texts the process can hold 1 GB although only 10 MB are in use:
+  Linux's allocator keeps what was freed. It stayed there from 120,000 to
+  200,000 requests of the server below. Without hostile texts it held 14 MB.
+  **Start the server with `MALLOC_TRIM_THRESHOLD_=1000000`** in its environment
+  (with the underscore at the end): after 12,000 requests, 2% of them hostile,
+  it held 150 MB instead of 300, and answered as many. Without it, the
+  allocator keeps up to 64 MB at the end of each of its regions once a large
+  block was freed. An application that allows itself one line of `unsafe` can
+  also call `libc::malloc_trim(0)` once in a while: with both it was 45 MB.
+- `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
+  2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
+
+## A server
+
+[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without a
+framework: read an answer, mark it, check worked steps, make a question,
+figures for statistics. `Lane` and `Desk` in it are the part to copy. The same
+server was written with axum too, and got 200,000 mixed requests from 64
+clients that never paused, 2% of them the hostile texts of
+`oracle/submit_time.py`: no wrong mark, no crash. How long an honest request
+waited, in ms, on 4 processors that also ran the clients (30,000 requests):
+
+| Where calculations run | Half | 99% | Longest | Honest ones refused |
+|---|---|---|---|---|
+| In 4 threads, limit 500 ms, no hostile texts | 30 | 37 | 42 | 0 |
+| The same with hostile texts | 61 | 390 | 550 | 0 |
+| In a thread for each request (`spawn_blocking`) | 36 | 119 | 922 | 15 |
+| **Two lanes**: 4 threads with 30 ms, 1 behind with 500 ms | 45 | 81 | 114 | 0 |
+
+- **As many threads as processors.** With a thread for each request, 64
+  calculations share 4 processors, and as the limit counts the clock, honest
+  answers reach it too. And the process held 950 MB.
+- **Two lanes.** Honest answers take some milliseconds. What is not finished
+  after 30 starts again in a second lane, so a hostile text holds up others for
+  30 ms and not for 500. Only 4 may be in that lane; whoever comes then gets
+  "too long to check" at once.
+- Threads of an async framework must not calculate. Give the closure to a lane
+  and wait for the answer in a channel (`tokio::sync::oneshot`).
+- One `run_within` around the whole request, with operators and
+  `to_string()` inside: what panics there is an `Error`.
+- `e.is_unreadable()` is the student's mistake (`e.position()` says where),
+  `e.is_too_much()` a limit of time or memory: no wrong answer. `Raised` and
+  `NotPorted` are questions without an answer. Only `Bug` is worth an alarm.
+
+`python oracle/web_load.py` tests the example. 200,000 requests, 2% of them
+hostile: no wrong mark; 99% of the honest ones waited less than 103 ms, a few
+that had to go to the second lane up to 1.3 s, and 6 were refused.
+
+## Equations that never end
+
+`solve` ends with `simplify`, as in SymPy. For `log(x, 5) = 10 - 3*x`, which a
+student can type, the solution is found at once, and then `simplify` turns
+`n*log(5)` into `log(5**n)`, with 20 million digits. So where a text of a
+stranger is solved, there is a second attempt:
+
+```rust
+use rsympy::{Expr, Result, eq, parse, solve, solve_unsimplified, symbol, text};
+use std::time::Duration;
+
+fn solutions(equation: &Expr, x: &Expr) -> Result<Vec<String>> {
+    let show = |found: Vec<Expr>| found.iter().map(text).collect();
+    solve(equation, x).and_then(show).or_else(|_| show(solve_unsimplified(equation, x)?))
+}
+
+rsympy::set_time_limit(Some(Duration::from_millis(500)));
+let equation = eq(parse("log(x, 5)")?, parse("10 - 3*x")?)?;
+assert_eq!(solutions(&equation, &symbol("x"))?, ["LambertW(29296875*log(5))/(3*log(5))"]);
+# Ok::<(), rsympy::Error>(())
+```
+
 ## Not here
 
 - Policy of an application: which form of an answer counts, how decimals are
-  rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more.
+  rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more; `compare`
+  is a second opinion, see "Right answers that `simplify` misses".
 - Objects that are neither expressions nor Python's own (rings, domains,
   iterators, frames of `physics.vector`, objects of Python classes):
   `Value::Other` only shows them. Do the whole calculation in one `evaluate`,
-  which knows what `from sympy import *` gives.
+  which knows what `from sympy import *` gives, or in one `python`, which runs
+  a program of many lines.
 
 ## What it costs
+
+The first build of a new program that uses rsympy, on 4 processors with nothing
+else running:
+
+| | `cargo build` | with `debug = false` for the packages | `--release` |
+|---|---|---|---|
+| Time | 3.5 min | 2.5 min | 8 min |
+| Memory of all compilers together | 7.2 GB | | 6.2 GB |
+| `target` | 4.7 GB | 0.8 GB | 0.4 GB |
+| The program | 670 MB | 209 MB | 84 MB, stripped 64 MB |
+| Run of a small one | 60 ms | | 21 ms |
+
+So this belongs into its `Cargo.toml`. Panics of the program itself still name
+the line; only the inside of rsympy is without debug information:
+
+```toml
+[profile.dev.package."*"]
+debug = false
+```
+
+Our own `.cargo/config.toml` and profiles are not needed. The compiler needs
+about 5 GB for `rsympy-core` alone, so `cargo build -j 1` helps little on a
+machine with less. By git, cargo loads
+the whole repository, 440 MB on the disk; 284 MB of that are the answers in
+`oracle/diff` that our tests compare with.
 
 `examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
 API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state
