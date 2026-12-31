@@ -187,6 +187,10 @@ pub(super) fn class_method(pure: bool, name: &str, args: Args) -> Obj {
         let Obj::Dmp(d) = rep else {
             polynomial_error(format!("invalid polynomial representation: {rep:?}"))
         };
+        // (Poly.new keeps a str generator as a str, a generator of its own)
+        if gens.iter().any(|g| matches!(g, Obj::Str(_))) {
+            not_ported("Poly.new with a str for a generator");
+        }
         let gens: Vec<Expr> = gens.iter().map(sympify_expr).collect();
         return node(Poly {
             pure,

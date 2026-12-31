@@ -3028,6 +3028,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let as_add = args.take("as_Add");
             args.take("strict"); // (a hint nothing reads)
             args.no_more_keywords();
+            if args.pos.iter().any(|d| matches!(d, Obj::Str(_))) {
+                not_ported("as_independent of a str (SymPy takes it for no symbol)");
+            }
             let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             let (i, d) = e.as_independent(&deps, as_add.map(|v| v.truthy()));
             pair(i, d)

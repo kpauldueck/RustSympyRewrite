@@ -2731,6 +2731,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "has" => {
             args.no_more_keywords();
+            if args.pos.iter().any(|d| matches!(d, Obj::Str(_))) {
+                not_ported("Matrix.has of a str (SymPy takes it for no symbol)");
+            }
             let p: Vec<_> = args.pos.iter().map(super::routes::pattern).collect();
             Obj::Bool(m.has(&p))
         }

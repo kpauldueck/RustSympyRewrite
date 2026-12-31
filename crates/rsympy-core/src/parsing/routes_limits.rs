@@ -116,6 +116,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.series.residues.residue" => {
             let [e, x, x0] = args.bind(["expr", "x", "x0"], 3);
             let (e, x) = (sympified(e), basic(x, "residue"));
+            // (`if x0 != 0`: a bool is a number there)
+            let x0 = x0.map(|o| match o {
+                Obj::Bool(b) => Obj::Int(rsympy_num::Int::from(i64::from(b))),
+                o => o,
+            });
             expr(residue(&e, &x, &sympified(x0)))
         }
         "sympy.series.limitseq.difference_delta" => {

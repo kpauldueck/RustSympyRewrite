@@ -440,7 +440,8 @@ fn reshape(seq: &Seq, how: &Obj) -> Obj {
     for _ in 0..len / m {
         let mut row = Vec::new();
         for hi in &parts {
-            if let Obj::Int(_) = hi {
+            // (`isinstance(hi, int)`: a bool too)
+            if let Obj::Int(_) | Obj::Bool(_) = hi {
                 let n = small(hi, "a template");
                 if n < 0 {
                     not_ported("reshape with a negative number");
