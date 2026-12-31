@@ -1329,6 +1329,8 @@ pub fn mpc_gamma(z: &Mpc, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpc>
             let zfabs = zfa.hypot(zfb);
             let yfb = float(&y.1);
             let u = zfb.atan2(zfa);
+            // (mpmath's own digits, not EGAMMA)
+            #[allow(clippy::approx_constant)]
             let gi = if zfabs <= 0.5 {
                 0.577216 * zfb - u
             } else {
