@@ -111,6 +111,7 @@ fn run_for<T: Send + 'static>(
     if IS_WORKER.get() {
         return nested(limit, f);
     }
+    ctx::trim();
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
     let memory = MEMORY_LIMIT.get().map(|n| n as u64);

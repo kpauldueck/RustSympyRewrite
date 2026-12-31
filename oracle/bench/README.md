@@ -21,6 +21,7 @@ names the workload; rsympy's `not_ported` means that code is still missing.
 | `heavy.py` | 59 problems that take SymPy milliseconds to seconds, answers compared |
 | `memory.py` | The memory of the same problems, without what the system shares |
 | `first_call.py` | What the first problem of a process costs, against `first_call.json` (`./ci.sh first`) |
+| `server.py` | Hundreds of thousands of submits in one process through the API: whether memory or time grow; the first call after a restart |
 | `solvers.py` | One more equation of a kind that was solved before: 65 kinds; also compares two builds |
 | `scripts.py` | 15 small Python scripts (loops, classes, dicts, SymPy in a loop), what they print compared; `--ask` names the built example `ask` |
 

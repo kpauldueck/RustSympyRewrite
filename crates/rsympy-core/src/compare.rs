@@ -31,6 +31,7 @@ use crate::expr::{Expr, WildProperty};
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
+use crate::places::{Places, places};
 use crate::polys::rootoftools::{RootOf, RootSum};
 use crate::py::PyDict;
 
@@ -1085,7 +1086,9 @@ static CLASS_RANKS: LazyLock<Vec<usize>> = LazyLock::new(|| {
 
 /// The index of a class name in `ordering_of_classes`.
 fn class_rank(n: &str) -> Option<usize> {
-    ORDERING_OF_CLASSES.iter().position(|c| *c == n)
+    static PLACES: Places<256> =
+        places!(256; i < ORDERING_OF_CLASSES.len() => ORDERING_OF_CLASSES[i]);
+    PLACES.find(n, |i| ORDERING_OF_CLASSES[i])
 }
 
 /// `_cmp_name(a.__class__, b.__class__)`.
@@ -1240,6 +1243,11 @@ pub(crate) fn clear_sort_keys() {
     KEYS.with(|k| k.borrow_mut().clear());
     let old = LAST_ORDERED.take();
     drop(old);
+}
+
+/// How many keys [`sort_key`] keeps now.
+pub(crate) fn sort_keys_kept() -> usize {
+    KEYS.with_borrow(HashMap::len)
 }
 
 /// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
