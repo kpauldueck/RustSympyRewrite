@@ -19,6 +19,8 @@ names the workload; rsympy's `not_ported` means that code is still missing.
 | `../../crates/rsympy/examples/bench.rs` | The same for rsympy |
 | `run.py` | Runs each workload in fresh processes and prints the table |
 | `heavy.py` | 59 problems that take SymPy milliseconds to seconds, answers compared |
+| `large.py` | 74 large problems of the sciences, with their memory, answers compared |
+| `growth.py` | 130 operations at three sizes each: what grows too fast |
 | `memory.py` | The memory of the same problems, without what the system shares |
 | `first_call.py` | What the first problem of a process costs, against `first_call.json` (`./ci.sh first`) |
 | `server.py` | Hundreds of thousands of submits in one process through the API: whether memory or time grow; the first call after a restart |
