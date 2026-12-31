@@ -1,6 +1,8 @@
 //! Reading what people type.
 
-use rsympy_core::parsing::{Obj, STANDARD_TRANSFORMATIONS, Transformation, parse_expr_with};
+use rsympy_core::parsing::{
+    Obj, STANDARD_TRANSFORMATIONS, Transformation, dispatch, eval, parse_expr_with,
+};
 use rsympy_core::py::PyDict;
 use rsympy_core::symbol::symbol;
 use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
@@ -8,6 +10,8 @@ use rsympy_core::{Expr, Tag};
 
 use crate::error::{Error, Result};
 use crate::explain;
+use crate::functions;
+use crate::names::{self, Prepared};
 use crate::value::{Value, call_objects, expr_of};
 use crate::worker::run;
 
@@ -110,10 +114,13 @@ pub fn evaluate(text: &str) -> Result<Value> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LatexBackend {
-    /// `parse_latex(text)`.
+    /// `parse_latex(text)`. It reads as people do, so take this one if you
+    /// can choose. (In Python it needs the package `antlr4`, here nothing.)
     #[default]
     Antlr,
-    /// `parse_latex(text, backend="lark")`.
+    /// `parse_latex(text, backend="lark")`. It sees two meanings in many
+    /// ordinary texts, such as `\sin(x) + 1` and `\sec(x)^{2}`; see
+    /// [`Parser::latex_readings`].
     Lark,
 }
 
@@ -136,6 +143,7 @@ pub struct Parser {
     exact: bool,
     as_written: bool,
     strict: bool,
+    degrees: bool,
     latex: LatexBackend,
     names: Vec<(String, Expr)>,
     /// The variables and functions of [`Parser::only`].
@@ -199,6 +207,21 @@ impl Parser {
         self
     }
 
+    /// Reads `30°`, `30^{\circ}` and `30\degree` as `30*pi/180`. SymPy reads the
+    /// second as 30 to the power of a variable `circ`.
+    ///
+    /// ```
+    /// # use rsympy::Parser;
+    /// let reader = Parser::new().degrees();
+    /// assert_eq!(reader.parse("sin(30°)")?.to_string(), "1/2");
+    /// assert_eq!(reader.parse_latex(r"\sin 30^{\circ}")?.to_string(), "1/2");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn degrees(mut self) -> Parser {
+        self.degrees = true;
+        self
+    }
+
     /// What a name in the text means: a symbol with assumptions, a unit, ...
     ///
     /// ```
@@ -208,6 +231,22 @@ impl Parser {
     /// assert_eq!(reads.parse("3*m")?.to_string(), "3*meter");
     /// # Ok::<(), rsympy::Error>(())
     /// ```
+    ///
+    /// In LaTeX a name can be anything that is written as one: `\Delta x`,
+    /// `v_{0x}`, `\overline{AB}`, `AB`, `\mathrm{m/s}`. Without it SymPy reads
+    /// `\Delta x` as a product and `\overline{AB}` as a conjugate.
+    ///
+    /// ```
+    /// use rsympy::{Parser, symbol};
+    ///
+    /// let reader = Parser::new().name(r"\Delta x", symbol("Delta_x")).only(["t"]);
+    /// assert_eq!(reader.parse_latex(r"\frac{\Delta x}{t}")?.to_string(), "Delta_x/t");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    ///
+    /// SymPy's readers of LaTeX take `\pi` and `e` for variables, too.
+    /// `Parser::only` reads `\pi` as the number; for the others say
+    /// `.name("pi", pi())` and `.name("e", e())`, with [`functions`](crate::functions).
     pub fn name(mut self, name: &str, means: impl Into<Expr>) -> Parser {
         self.names.retain(|(n, _)| n != name);
         self.names.push((name.into(), means.into()));
@@ -220,7 +259,10 @@ impl Parser {
     ///
     /// In LaTeX it refuses functions, derivatives and integrals by the name of
     /// their class: `\overline{AB}`, which SymPy reads as `conjugate(A*B)`. It
-    /// also reads as [`strict`](Parser::strict) does.
+    /// also reads as [`strict`](Parser::strict) does, and refuses commands
+    /// that it doesn't know by name (`\vec`), of which SymPy makes variables.
+    /// A variable can be any piece of LaTeX that is one name: `only(["x",
+    /// r"\Delta x", "a_{n-1}", r"\overline{AB}"])`.
     ///
     /// The variables are symbols even where SymPy has another meaning for the
     /// name:
@@ -255,11 +297,15 @@ impl Parser {
     /// Reads a text.
     pub fn parse(&self, text: &str) -> Result<Expr> {
         self.check(text)?;
-        let (reader, typed) = (self.clone(), text.to_string());
+        let typed = match self.degrees {
+            true => names::plain_degrees(text, DEGREE),
+            false => text.to_string(),
+        };
+        let reader = self.clone();
         let read = run(move || {
             let read = reader.read(&typed);
             let e = expr_of(&read)?;
-            reader.check_symbols(&e, false)?;
+            reader.check_symbols(&e, &[], false)?;
             Ok(e)
         });
         read.map_err(|e| e.while_reading(|| explain::plain(text, self.implicit)))
@@ -278,38 +324,174 @@ impl Parser {
     /// # Ok::<(), rsympy::Error>(())
     /// ```
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
-        let (reader, typed) = (self.clone(), text.to_string());
+        let (reader, typed) = (self.clone(), self.prepare(text)?);
+        let as_typed = typed.letters.is_empty();
         let read = run(move || {
-            let options = match reader.latex {
-                LatexBackend::Antlr => {
-                    let strict = reader.strict || reader.only.is_some();
-                    vec![("strict".to_string(), Obj::Bool(strict))]
-                }
-                LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
-            };
-            let args = vec![Obj::str(&typed)];
-            let mut e = expr_of(&call_objects("parsing.latex.parse_latex", args, options))?;
-            if reader.exact {
-                let options = vec![("rational".to_string(), Obj::Bool(true))];
-                e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
+            let read = reader.latex_object(&typed.text);
+            let ways = readings(&read);
+            if ways.len() > 1 {
+                let (a, b) = (&ways[0], &ways[1]);
+                let tree = match Value::from_obj(&read) {
+                    Value::Other(text) => text,
+                    other => format!("{other:?}"),
+                };
+                return Err(Error::Unreadable {
+                    reason: format!("it can be read in {} ways, such as {a} and {b}", ways.len()),
+                    at: None,
+                    sympy: tree,
+                });
             }
-            reader.check_symbols(&e, true)?;
-            if !reader.names.is_empty() {
-                let mut pairs = PyDict::new();
-                for (name, means) in &reader.names {
-                    pairs.insert(symbol(name), means.clone());
-                }
-                e = e.xreplace(&pairs);
-            }
-            Ok(e)
+            reader.finish_latex(expr_of(&read)?, &typed)
         });
-        read.map_err(|e| e.while_reading(|| explain::latex(text)))
+        read.map_err(|e| {
+            e.while_reading(|| {
+                let found = explain::latex(text);
+                // (places in another text than the typed one mislead)
+                let unknown = || Some(("it is no complete formula".into(), None));
+                found.or_else(|| if as_typed { None } else { unknown() })
+            })
+        })
+    }
+
+    /// Reads LaTeX in every way that SymPy sees. More than one comes only from
+    /// [`LatexBackend::Lark`], which has two for `\sin(x) + 1`; `parse_latex`
+    /// is an error then.
+    ///
+    /// ```
+    /// use rsympy::{LatexBackend, Parser, parse_latex};
+    ///
+    /// let lark = Parser::new().latex_backend(LatexBackend::Lark);
+    /// let ways = lark.latex_readings(r"\sin(x) + 1")?;
+    /// assert_eq!(ways[0].to_string(), "sin(x + 1)");
+    /// assert_eq!(ways[1].to_string(), "sin(x) + 1");
+    /// // The usual reader reads as people do:
+    /// assert_eq!(parse_latex(r"\sin(x) + 1")?.to_string(), "sin(x) + 1");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn latex_readings(&self, text: &str) -> Result<Vec<Expr>> {
+        let (reader, typed) = (self.clone(), self.prepare(text)?);
+        let as_typed = typed.letters.is_empty();
+        let read = run(move || {
+            let read = reader.latex_object(&typed.text);
+            let ways = match readings(&read) {
+                ways if ways.is_empty() => vec![expr_of(&read)?],
+                ways => ways,
+            };
+            ways.into_iter()
+                .map(|e| reader.finish_latex(e, &typed))
+                .collect()
+        });
+        read.map_err(|e| {
+            e.while_reading(|| {
+                let found = explain::latex(text);
+                // (places in another text than the typed one mislead)
+                let unknown = || Some(("it is no complete formula".into(), None));
+                found.or_else(|| if as_typed { None } else { unknown() })
+            })
+        })
+    }
+
+    fn latex_object(&self, text: &str) -> Obj {
+        let options = match self.latex {
+            LatexBackend::Antlr => {
+                let strict = self.strict || self.only.is_some();
+                vec![("strict".to_string(), Obj::Bool(strict))]
+            }
+            LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
+        };
+        call_objects("parsing.latex.parse_latex", vec![Obj::str(text)], options)
+    }
+
+    /// The text as SymPy can read it, with letters for names.
+    fn prepare(&self, text: &str) -> Result<Prepared> {
+        let mut typed = Prepared::new(text);
+        let variables = self.only.iter().flat_map(|(variables, _)| variables);
+        let variables = variables
+            .filter(|v| !self.names.iter().any(|(n, _)| n == *v))
+            .map(|v| (v.as_str(), symbol(names::called(v))));
+        let named = self.names.iter().map(|(n, e)| (n.as_str(), e.clone()));
+        let names: Vec<_> = named
+            .chain(variables)
+            .filter(|(n, _)| names::is_latex(n))
+            .collect();
+        typed.names(&names).map_err(Error::NotAllowed)?;
+        if self.degrees {
+            typed.degrees(&degree()).map_err(Error::NotAllowed)?;
+        }
+        if self.only.is_some()
+            && let Some(command) = typed.unknown_command(|name| self.knows(name))
+        {
+            return Err(Error::NotAllowed(command));
+        }
+        Ok(typed)
+    }
+
+    fn finish_latex(&self, mut e: Expr, typed: &Prepared) -> Result<Expr> {
+        if self.exact {
+            let options = vec![("rational".to_string(), Obj::Bool(true))];
+            e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
+        }
+        let mut pairs = PyDict::new();
+        for (name, means) in &self.names {
+            pairs.insert(symbol(name), means.clone());
+        }
+        // (as in a text that is no LaTeX)
+        if let Some((variables, functions)) = &self.only
+            && !self.names.iter().any(|(n, _)| n == "pi")
+            && functions.iter().any(|n| n == "pi")
+            && !variables.iter().any(|n| n == "pi")
+        {
+            pairs.insert(symbol("pi"), functions::pi());
+        }
+        for (letter, means) in &typed.letters {
+            pairs.insert(letter.clone(), means.clone());
+        }
+        self.check_symbols(&e, &typed.letters, true)?;
+        if !pairs.is_empty() {
+            e = e.xreplace(&pairs);
+        }
+        Ok(e)
+    }
+
+    /// Reads an equation and gives its two sides. [`eq`](crate::eq) makes an
+    /// `Eq` of them, and `left - right` is what [`solve`](crate::solve)
+    /// takes too.
+    ///
+    /// ```
+    /// use rsympy::{Parser, solve, symbol};
+    ///
+    /// let reader = Parser::new().implicit_multiplication().only(["x"]);
+    /// let (left, right) = reader.parse_equation("2x + 3 = 7")?;
+    /// assert_eq!(solve(left - right, symbol("x"))?, [2.into()]);
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn parse_equation(&self, text: &str) -> Result<(Expr, Expr)> {
+        self.sides(text, Parser::parse)
+    }
+
+    /// Reads an equation in LaTeX and gives its two sides.
+    pub fn parse_latex_equation(&self, text: &str) -> Result<(Expr, Expr)> {
+        self.sides(text, Parser::parse_latex)
+    }
+
+    fn sides(&self, text: &str, read: fn(&Parser, &str) -> Result<Expr>) -> Result<(Expr, Expr)> {
+        let (left, right) = explain::sides(text).map_err(|(reason, at)| Error::Unreadable {
+            reason,
+            at,
+            sympy: String::new(),
+        })?;
+        let before = text.chars().count() - right.chars().count();
+        let right = read(self, right).map_err(|e| e.moved(before));
+        Ok((read(self, left)?, right?))
     }
 
     fn read(&self, text: &str) -> Obj {
         let mut locals = PyDict::new();
         for name in self.only.iter().flat_map(|(variables, _)| variables) {
             locals.insert(name.clone(), Obj::Expr(symbol(name)));
+        }
+        if self.degrees {
+            locals.insert(DEGREE.into(), Obj::Expr(degree()));
         }
         for (name, means) in &self.names {
             locals.insert(name.clone(), Obj::Expr(means.clone()));
@@ -374,6 +556,8 @@ impl Parser {
                 name.len()
             } else if c.is_ascii_whitespace() || "+-*/^(),!<>=".contains(c) {
                 1
+            } else if c == '°' && self.degrees {
+                c.len_utf8()
             } else {
                 return refuse(&format!("{c}{}", explain::instead(c)));
             };
@@ -384,14 +568,16 @@ impl Parser {
 
     /// For [`Parser::only`]: that no other variable or unknown function came
     /// out, however it was written.
-    fn check_symbols(&self, e: &Expr, latex: bool) -> Result<()> {
+    fn check_symbols(&self, e: &Expr, letters: &[(Expr, Expr)], latex: bool) -> Result<()> {
         if self.only.is_none() {
             return Ok(());
         }
         let mut open = vec![e.clone()];
         while let Some(e) = open.pop() {
             // (a name can mean anything: a unit has a symbol in it)
-            if self.names.iter().any(|(_, means)| *means == e) {
+            if self.names.iter().any(|(_, means)| *means == e)
+                || letters.iter().any(|(letter, _)| *letter == e)
+            {
                 continue;
             }
             let name = if e.is_a(Tag::Symbol) {
@@ -409,6 +595,29 @@ impl Parser {
         }
         Ok(())
     }
+}
+
+/// The name of a degree in the text that SymPy reads.
+const DEGREE: &str = "one_degree";
+
+fn degree() -> Expr {
+    functions::pi() / 180
+}
+
+/// The expressions in a `lark.Tree` of readings.
+fn readings(read: &Obj) -> Vec<Expr> {
+    if !matches!(read, Obj::Py(_)) || eval::type_name(read) != "Tree" {
+        return vec![];
+    }
+    let children = dispatch::iterate(&dispatch::attribute(read, "children"));
+    let mut all = Vec::new();
+    for child in &children {
+        match expr_of(child) {
+            Ok(e) => all.push(e),
+            Err(_) => all.extend(readings(child)),
+        }
+    }
+    all
 }
 
 /// Whether LaTeX says this with a sign of its own, whose meaning may not be

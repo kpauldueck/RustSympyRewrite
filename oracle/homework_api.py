@@ -60,8 +60,13 @@ def read(text, o):
 
 
 def read_latex(text, o):
-    e = parse_latex(text, backend="lark") if o.get("lark") else parse_latex(text)
-    return sympy.nsimplify(e, rational=True) if o.get("exact") else e
+    # (`Parser::only` is strict)
+    e = parse_latex(text, backend="lark") if o.get("lark") else parse_latex(text, strict=o.get("only") is not None)
+    if o.get("exact"):
+        e = sympy.nsimplify(e, rational=True)
+    # (`Parser::only` takes \\pi for the number, not for a variable)
+    pi = {sympy.Symbol("pi"): sympy.pi} if o.get("only") is not None and isinstance(e, sympy.Basic) else {}
+    return e.xreplace(pi) if pi else e
 
 
 def solve_system(eqs, v):
@@ -281,6 +286,9 @@ def difference(want, got):
         return "bug" if "bug" in got else "not ported"
     if want is None or "time" in got or "not_allowed" in got or got.get("other_kind", "").startswith("no expression: {"):
         return None
+    tree = got.get("unreadable", "")
+    if tree.startswith("Tree("):
+        got = {"e": tree} if want.get("e", "").startswith("Tree(") else {"other_kind": tree}
     if "raised" in want:
         if "Tree(" in got.get("other_kind", ""):
             # (`nsimplify` of an ambiguous text: here it does not come to that)

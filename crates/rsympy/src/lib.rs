@@ -64,6 +64,7 @@ mod error;
 mod explain;
 mod latex;
 mod matrix;
+mod names;
 mod read;
 mod solve;
 mod value;
