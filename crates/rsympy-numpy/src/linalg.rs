@@ -482,17 +482,19 @@ pub fn eigvals<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
     if matches!(t, DType::Complex(_)) {
         return NdArray::new(vec![n], COMPLEX128, Buf::Complex(v)).as_type(t);
     }
-    // (those of real numbers are real or come in pairs)
+    // (those of real numbers are real or come in pairs, and are complex128 in
+    // each case since numpy 2.5)
     let size = v.iter().map(|z| complex_abs(*z)).fold(0.0, f64::max);
     for z in &mut v {
         if z.1.abs() <= 8.0 * n as f64 * f64::EPSILON * size {
             z.1 = 0.0;
         }
     }
-    if v.iter().all(|z| z.1 == 0.0) {
-        return NdArray::floats(vec![n], v.iter().map(|z| z.0).collect()).as_type(t);
-    }
-    Ok(NdArray::new(vec![n], COMPLEX128, Buf::Complex(v)))
+    let t = match t {
+        DType::Float(32) => DType::Complex(64),
+        _ => COMPLEX128,
+    };
+    NdArray::new(vec![n], COMPLEX128, Buf::Complex(v)).as_type(t)
 }
 
 /// `numpy.linalg.matrix_rank(a)`.

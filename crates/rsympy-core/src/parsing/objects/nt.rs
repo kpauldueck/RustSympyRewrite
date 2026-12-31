@@ -42,6 +42,15 @@ fn maybe(o: Option<Obj>, default: i64) -> Int {
     o.map_or(Int::from(default), |o| as_int(&o))
 }
 
+/// [`maybe`] where SymPy uses the number as it is, without `as_int`: a bool
+/// is 0 or 1 then.
+fn loose(o: Option<Obj>, default: i64) -> Int {
+    match o {
+        Some(Obj::Bool(b)) => Int::from(i64::from(b)),
+        o => maybe(o, default),
+    }
+}
+
 /// `int(n)`, for a number that is one already.
 fn whole(o: Option<Obj>) -> Int {
     let o = required(o);
@@ -91,6 +100,11 @@ fn option(v: Option<Int>) -> Obj {
 
 fn int_items(o: &Obj) -> Vec<Int> {
     items(o).iter().map(as_int).collect()
+}
+
+/// [`int_items`] where SymPy does arithmetic on them without `as_int`.
+fn loose_items(o: &Obj) -> Vec<Int> {
+    items(o).into_iter().map(|o| loose(Some(o), 0)).collect()
 }
 
 fn set(v: Vec<Int>) -> Obj {
@@ -300,7 +314,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "modular.crt2" => {
             let [m, v, mm, e, s, symmetric] = args.bind(["m", "v", "mm", "e", "s", "symmetric"], 5);
-            let [m, v, e, s] = [m, v, e, s].map(|o| int_items(&required(o)));
+            let [m, v, e, s] = [m, v, e, s].map(|o| loose_items(&required(o)));
             let mm = need(mm);
             let mut r = ok(md::gf_crt2(&v, &m, &mm, &e, &s));
             if flag(symmetric, false) {
@@ -1428,8 +1442,8 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [n, s, a, retries, seed, steps, f] = args.bind(names, 1);
             let n = whole(n);
             check_seed(&n, 5, [&retries, &seed]);
-            let (s, a) = (maybe(s, 2), maybe(a, 1));
-            let (retries, seed) = (maybe(retries, 5), maybe(seed, 1234));
+            let (s, a) = (loose(s, 2), loose(a, 1));
+            let (retries, seed) = (loose(retries, 5), loose(seed, 1234));
             if retries < Int::ZERO {
                 // (`for i in range(retries + 1)` does nothing)
                 if n < Int::from(5) {

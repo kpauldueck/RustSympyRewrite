@@ -3,11 +3,12 @@
 
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::ctx::Value;
-use rsympy_mpf::{Mpf, ROUND_FAST, mpf_abs, mpf_mul, mpf_neg, mpf_sum};
+use rsympy_mpf::{Mpf, ROUND_FAST, mpf_mul, mpf_neg, mpf_sum};
 
 use super::super::ast::Kind;
 use super::super::core::mpnum::{from_value, value};
 use super::super::dispatch;
+use super::super::eval::Args;
 use super::super::eval::{index, py_eq, slice_places, type_name};
 use super::super::instance::Instance;
 use super::super::objects::MPMATRIX;
@@ -45,10 +46,35 @@ fn rows(o: &Obj) -> Option<Vec<Vec<Obj>>> {
     }
 }
 
+/// `mpmath.matrix(m, n)`: zeros.
+pub(super) fn zeros(m: &Obj, n: &Obj) -> Obj {
+    let size = |o: &Obj| match o {
+        Obj::Int(n) => n.as_i64().and_then(|n| usize::try_from(n).ok()),
+        _ => raise(ErrorKind::TypeError, "expected int"),
+    };
+    let (Some(m), Some(n)) = (size(m), size(n)) else {
+        not_ported("an mpmath.matrix of this size")
+    };
+    if m == 0 && n != 0 {
+        not_ported("an mpmath.matrix without rows");
+    }
+    rsympy_num::limit::steps(m.saturating_mul(n));
+    let zero = from_value(&Value::Mpf(rsympy_mpf::FZERO));
+    new((0..m).map(|_| vec![zero.clone(); n]).collect())
+}
+
 /// `mpmath.matrix(rows)`, or of a list, which is a column.
 pub(super) fn matrix(o: &Obj) -> Obj {
-    if rows(o).is_some() {
-        return o.clone(); // (nothing here changes one)
+    if let Some(all) = rows(o) {
+        return new(all);
+    }
+    if matches!(o, Obj::Int(_)) {
+        return zeros(o, o);
+    }
+    if super::super::matobj::is_matrix(o)
+        || matches!(o, Obj::Inst(i) if i.path().starts_with("numpy."))
+    {
+        return matrix(&dispatch::method(o, "tolist", vec![], vec![]));
     }
     if !listed(o) {
         not_ported(format!("mpmath.matrix of a {}", type_name(o)));
@@ -69,44 +95,15 @@ pub(super) fn matrix(o: &Obj) -> Obj {
     new(all)
 }
 
-/// `mpmath.mnorm(A, p=1)`.
-pub(super) fn mnorm(a: &Obj, p: Option<&Obj>) -> Obj {
-    let all = rows(&matrix(a)).expect("a matrix");
-    let absolute = |x: &Obj| match value(x) {
-        Some(Value::Mpf(m)) => mpf_abs(&m, 0, mp::rounding()),
-        _ => not_ported("mpmath.mnorm of complex numbers"),
-    };
-    let p = p.map_or(Some(1.0), |p| match p {
-        Obj::Int(i) => i.to_f64(),
-        Obj::Float(x) => Some(*x),
-        _ => None,
-    });
-    let cols = all.first().map_or(0, Vec::len);
-    let lines: Vec<Vec<Mpf>> = match p {
-        Some(1.0) => (0..cols)
-            .map(|j| all.iter().map(|r| absolute(&r[j])).collect())
-            .collect(),
-        Some(f64::INFINITY) => all
-            .iter()
-            .map(|r| r.iter().map(absolute).collect())
-            .collect(),
-        _ => not_ported("mpmath.mnorm with this p"),
-    };
-    let sums = lines
-        .iter()
-        .map(|v| Value::Mpf(mpf_sum(v, mp::prec(), mp::rounding(), false)));
-    let largest = sums.reduce(|a, b| {
-        let above = matches!((&a, &b), (Value::Mpf(x), Value::Mpf(y)) if rsympy_mpf::mpf_gt(y, x));
-        if above { b } else { a }
-    });
-    from_value(&largest.unwrap_or_else(|| not_ported("mpmath.mnorm of an empty matrix")))
-}
-
 /// `str(m)` or `repr(m)`.
 pub(in crate::parsing) fn py_str(o: &Obj, repr: bool) -> Option<String> {
     let all = rows(o)?;
     let text = |x: &Obj, repr| super::super::core::mpnum::py_str(x, repr).unwrap_or_default();
     if repr {
+        // (`s[:-3]` of the text without rows)
+        if all.is_empty() || all[0].is_empty() {
+            not_ported("repr of an empty mpmath.matrix");
+        }
         let one = |x: &Obj| match value(x) {
             Some(Value::Mpf(_)) => format!("'{}'", text(x, false)),
             _ => text(x, true),
@@ -115,30 +112,211 @@ pub(in crate::parsing) fn py_str(o: &Obj, repr: bool) -> Option<String> {
         let rows: Vec<String> = all.iter().map(row).collect();
         return Some(format!("matrix(\n[{}])", rows.join(",\n ")));
     }
-    let cells: Vec<Vec<String>> = all
-        .iter()
-        .map(|r| r.iter().map(|x| text(x, false)).collect())
-        .collect();
+    Some(table(&all, |x| text(x, false)))
+}
+
+/// `matrix.__nstr__` with the text of an entry.
+pub(super) fn nstr(o: &Obj, text: impl Fn(&Obj) -> String) -> Option<String> {
+    Some(table(&rows(o)?, text))
+}
+
+fn table(all: &Rows, text: impl Fn(&Obj) -> String) -> String {
+    let line = |r: &Vec<Obj>| r.iter().map(&text).collect();
+    let cells: Vec<Vec<String>> = all.iter().map(line).collect();
     let width = |j: usize| cells.iter().map(|r| r[j].len()).max().unwrap_or(0);
     let row = |r: &Vec<String>| {
         let padded = r.iter().enumerate();
         let padded = padded.map(|(j, t)| rsympy_num::rjust(t, width(j), ' '));
         format!("[{}]", padded.collect::<Vec<_>>().join("  "))
     };
-    Some(cells.iter().map(row).collect::<Vec<_>>().join("\n"))
+    cells.iter().map(row).collect::<Vec<_>>().join("\n")
+}
+
+fn transposed(all: &Rows) -> Obj {
+    let column = |j: usize| all.iter().map(|r| r[j].clone()).collect();
+    new((0..cols(all)).map(column).collect())
+}
+
+fn conjugate(all: &Rows) -> Rows {
+    let one = |x: &Obj| entry(&mp::conj(&converted(x)));
+    all.iter().map(|r| r.iter().map(one).collect()).collect()
 }
 
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
-    let all = rows(o)?;
-    let cols = all.first().map_or(0, Vec::len);
+    let (m, n) = size(o)?;
     match name {
-        "rows" => Some(Obj::Int(all.len().into())),
-        "cols" => Some(Obj::Int(cols.into())),
-        "T" => Some(new((0..cols)
-            .map(|j| all.iter().map(|r| r[j].clone()).collect())
-            .collect())),
+        "rows" => Some(Obj::Int(m.into())),
+        "cols" => Some(Obj::Int(n.into())),
+        "T" => Some(transposed(&rows(o)?)),
+        "H" => Some(transposed(&conjugate(&rows(o)?))),
+        // (what `LU_decomp` keeps)
+        "_LU" => match o {
+            Obj::Inst(i) => Some(i.find("_LU").unwrap_or(Obj::None)),
+            _ => None,
+        },
         _ => None,
     }
+}
+
+/// `m.rows = n` and `m.cols = n`: whether it is one.
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let (Some(mut all), "rows" | "cols") = (rows(o), name) else {
+        return false;
+    };
+    let Some(n) = index(v)
+        .and_then(|n| n.as_i64())
+        .and_then(|n| usize::try_from(n).ok())
+    else {
+        not_ported("an mpmath.matrix of this size")
+    };
+    let zero = from_value(&Value::Mpf(rsympy_mpf::FZERO));
+    match name {
+        "rows" => {
+            let width = cols(&all);
+            all.resize(n, vec![zero; width]);
+        }
+        _ => all.iter_mut().for_each(|r| r.resize(n, zero.clone())),
+    }
+    if let Obj::Inst(i) = o {
+        i.set_base(Obj::list(all.into_iter().map(Obj::list).collect()));
+    }
+    true
+}
+
+/// Its methods.
+pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let Some(all) = rows(o) else {
+        return Err(args);
+    };
+    if !args.kw.is_empty() {
+        return Err(args);
+    }
+    Ok(match (name, args.pos.as_slice()) {
+        ("copy" | "__copy__", []) => new(all),
+        ("tolist", []) => Obj::list(all.into_iter().map(Obj::list).collect()),
+        ("transpose", []) => transposed(&all),
+        ("conjugate", []) => new(conjugate(&all)),
+        ("transpose_conj", []) => transposed(&conjugate(&all)),
+        ("apply", [f]) => each(&all, |_, _, x| dispatch::call(f, vec![x.clone()], vec![])),
+        ("column", [n]) => {
+            let n = index(n)
+                .and_then(|n| n.as_i64())
+                .and_then(|n| usize::try_from(n).ok());
+            match n {
+                Some(n) if n < cols(&all) => {
+                    new(all.into_iter().map(|r| vec![r[n].clone()]).collect())
+                }
+                _ => raise(ErrorKind::IndexError, "matrix index out of range"),
+            }
+        }
+        _ => return Err(args),
+    })
+}
+
+/// The numbers of rows and columns.
+fn size(o: &Obj) -> Option<(usize, usize)> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    if i.path() != MPMATRIX {
+        return None;
+    }
+    let len = |o: &Obj| match o {
+        Obj::List(v) => v.borrow().len(),
+        o => dispatch::iterate(o).len(),
+    };
+    Some(match i.base() {
+        Obj::List(v) => (v.borrow().len(), v.borrow().first().map_or(0, len)),
+        base => (len(&base), dispatch::iterate(&base).first().map_or(0, len)),
+    })
+}
+
+/// The two parts of an index, or the error for it.
+fn places(o: &Obj, (m, n): (usize, usize), key: &Obj) -> Option<(Obj, Obj)> {
+    let whole = Obj::Int(0.into());
+    Some(match key {
+        Obj::Tuple(v) if v.len() == 2 => (v[0].clone(), v[1].clone()),
+        // (`isinstance(key, int)`, or else it is a pair)
+        Obj::Expr(_) => raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not subscriptable", type_name(key)),
+        ),
+        k if m == 1 => (whole, k.clone()),
+        k if n == 1 => (k.clone(), whole),
+        _ if matches!(o, Obj::Inst(_)) => {
+            raise(ErrorKind::IndexError, "insufficient indices for matrix")
+        }
+        _ => return None,
+    })
+}
+
+fn place(i: &Obj) -> i64 {
+    index(i)
+        .and_then(|i| i.as_i64())
+        .unwrap_or_else(|| not_ported("an index of an mpmath.matrix like this"))
+}
+
+/// The rows or columns that a part of an index with a slice means.
+fn sliced(k: &Obj, n: usize, what: &str) -> Vec<i64> {
+    let Obj::Slice(s) = k else {
+        return vec![place(k)];
+    };
+    let bound = |o: &Obj| (!matches!(o, Obj::None)).then(|| place(o));
+    if bound(&s.0).is_some_and(|i| i < 0) || bound(&s.1).is_some_and(|i| i > n as i64 + 1) {
+        raise(ErrorKind::IndexError, format!("{what} index out of bounds"));
+    }
+    slice_places(s, n).map(|i| i as i64).collect()
+}
+
+/// `m[key] = v`: whether `o` is one.
+pub(super) fn set_subscript(o: &Obj, key: &Obj, v: &Obj) -> bool {
+    let (Some((m, n)), Obj::Inst(inst)) = (size(o), o) else {
+        return false;
+    };
+    let Obj::List(base) = inst.base() else {
+        not_ported("an mpmath.matrix kept like this")
+    };
+    let put = |i: i64, j: i64, x: Obj| {
+        let at = |i: i64, n: usize| usize::try_from(i).ok().filter(|i| *i < n);
+        let (Some(i), Some(j)) = (at(i, m), at(j, n)) else {
+            not_ported("setting a place outside an mpmath.matrix")
+        };
+        match &base.borrow()[i] {
+            Obj::List(r) => r.borrow_mut()[j] = x,
+            _ => not_ported("an mpmath.matrix kept like this"),
+        }
+    };
+    let (i, j) = places(o, (m, n), key).expect("one of them");
+    if matches!(i, Obj::Slice(_)) || matches!(j, Obj::Slice(_)) {
+        let (at_rows, at_cols) = (sliced(&i, m, "Row"), sliced(&j, n, "Column"));
+        let new = rows(v);
+        if let Some(new) = &new
+            && (at_rows.len(), at_cols.len()) != (new.len(), cols(new))
+        {
+            raise(ErrorKind::ValueError, "Dimensions do not match");
+        }
+        let one = new.is_none().then(|| entry(&converted(v)));
+        for (a, &i) in at_rows.iter().enumerate() {
+            for (b, &j) in at_cols.iter().enumerate() {
+                let x = match &new {
+                    Some(new) => new[a][b].clone(),
+                    None => one.clone().expect("a number"),
+                };
+                put(i, j, x);
+            }
+        }
+        // (`return` comes after the cache is emptied)
+    } else {
+        let (i, j) = (place(&i), place(&j));
+        if i >= m as i64 || j >= n as i64 {
+            raise(ErrorKind::IndexError, "matrix index out of range");
+        }
+        put(i, j, entry(&converted(v)));
+    }
+    if inst.find("_LU").is_some() {
+        inst.set("_LU", Obj::None);
+    }
+    true
 }
 
 pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
@@ -155,61 +333,40 @@ pub(super) fn len(o: &Obj) -> Option<usize> {
 
 /// `m[i, j]`, or `m[i]` of one row or column.
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
-    let all = rows(o)?;
-    let at = |i: &Obj| {
-        let i = index(i).and_then(|i| i.as_i64());
-        i.and_then(|i| usize::try_from(i).ok())
-            .unwrap_or_else(|| not_ported("an index of an mpmath.matrix like this"))
+    let (m, n) = size(o)?;
+    let (i, j) = places(o, (m, n), key)?;
+    let Obj::Inst(inst) = o else {
+        return None;
     };
-    let whole = Obj::Int(0.into());
-    let (i, j) = match key {
-        Obj::Tuple(v) if v.len() == 2 => (&v[0], &v[1]),
-        // (`isinstance(key, int)`, or else it is a pair)
-        Obj::Expr(_) => raise(
-            ErrorKind::TypeError,
-            format!("'{}' object is not subscriptable", type_name(key)),
-        ),
-        k if all.len() == 1 => (&whole, k),
-        k if all.iter().all(|r| r.len() == 1) => (k, &whole),
-        _ => raise(ErrorKind::IndexError, "insufficient indices for matrix"),
-    };
+    let zero = || from_value(&Value::Mpf(rsympy_mpf::FZERO));
     if matches!(i, Obj::Slice(_)) || matches!(j, Obj::Slice(_)) {
-        let places = |k: &Obj, n: usize, what: &str| -> Vec<usize> {
-            let Obj::Slice(s) = k else {
-                return vec![at(k)];
-            };
-            let bound = |o: &Obj| {
-                if matches!(o, Obj::None) {
-                    return None;
-                }
-                Some(
-                    index(o)
-                        .and_then(|i| i.as_i64())
-                        .unwrap_or_else(|| not_ported("a slice of an mpmath.matrix like this")),
-                )
-            };
-            if bound(&s.0).is_some_and(|i| i < 0) || bound(&s.1).is_some_and(|i| i > n as i64 + 1) {
-                let text = format!("{what} index out of bounds");
-                raise(ErrorKind::IndexError, text);
-            }
-            slice_places(s, n).collect()
+        let all = rows(o)?;
+        // (places that hold nothing are zero)
+        let get = |i: i64, j: i64| {
+            let (i, j) = (usize::try_from(i).ok()?, usize::try_from(j).ok()?);
+            all.get(i)?.get(j).cloned()
         };
-        let (rows, cols) = (
-            places(i, all.len(), "Row"),
-            places(j, all.first().map_or(0, Vec::len), "Column"),
-        );
-        let entry = |i: usize, j: usize| {
-            let found = all.get(i).and_then(|r| r.get(j)).cloned();
-            found.unwrap_or_else(|| not_ported("a place outside an mpmath.matrix, with a slice"))
+        let (at_rows, at_cols) = (sliced(&i, m, "Row"), sliced(&j, n, "Column"));
+        let line = |i: &i64| {
+            at_cols
+                .iter()
+                .map(|&j| get(*i, j).unwrap_or_else(zero))
+                .collect()
         };
-        return Some(new(rows
-            .iter()
-            .map(|&i| cols.iter().map(|&j| entry(i, j)).collect())
-            .collect()));
+        return Some(new(at_rows.iter().map(line).collect()));
     }
-    let (i, j) = (at(i), at(j));
-    let found = all.get(i).and_then(|r| r.get(j)).cloned();
-    Some(found.unwrap_or_else(|| raise(ErrorKind::IndexError, "matrix index out of range")))
+    let (i, j) = (place(&i), place(&j));
+    if i >= m as i64 || j >= n as i64 {
+        raise(ErrorKind::IndexError, "matrix index out of range");
+    }
+    let (Ok(i), Ok(j)) = (usize::try_from(i), usize::try_from(j)) else {
+        return Some(zero());
+    };
+    let of = |o: &Obj, i: usize| match o {
+        Obj::List(v) => v.borrow()[i].clone(),
+        o => dispatch::iterate(o)[i].clone(),
+    };
+    Some(of(&of(&inst.base(), i), j))
 }
 
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
@@ -237,7 +394,7 @@ fn cols(a: &Rows) -> usize {
 }
 
 /// `ctx.fdot(pairs)`: the sum is rounded once.
-fn fdot(pairs: impl Iterator<Item = (Value, Value)>) -> Value {
+pub(super) fn fdot(pairs: impl Iterator<Item = (Value, Value)>) -> Value {
     let (mut re, mut im) = (vec![], vec![]);
     let times = |a: &Mpf, b: &Mpf| mpf_mul(a, b, 0, ROUND_FAST);
     for (a, b) in pairs {
@@ -290,7 +447,8 @@ fn power(a: &Rows, n: &Obj) -> Obj {
         error("only powers of square matrices are defined");
     }
     if n < 0 {
-        not_ported("the inverse of an mpmath.matrix");
+        let positive = power(a, &Obj::Int((-n).into()));
+        return super::super::core::mpctx::copied("inverse", Args::new(vec![positive], vec![]));
     }
     if n == 0 {
         let one = |i, j| Obj::Int(i64::from(i == j).into());

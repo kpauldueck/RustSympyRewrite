@@ -390,6 +390,9 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
         }
         Obj::Entry(e) if e.kind == NsKind::Type => e,
+        Obj::Entry(e) if e.target == "mpmath.matrix" => {
+            return matches!(o, Obj::Inst(i) if i.path() == super::objects::MPMATRIX);
+        }
         Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
@@ -2409,6 +2412,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Bool(false)
             }
+            [o, Obj::Str(name)] if let Some(v) = super::core::mpnum::hasattr(o, name) => {
+                Obj::Bool(v)
+            }
             [
                 o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)),
                 Obj::Str(name),
@@ -3029,6 +3035,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let as_add = args.take("as_Add");
             args.take("strict"); // (a hint nothing reads)
             args.no_more_keywords();
+            if args.pos.iter().any(|d| matches!(d, Obj::Str(_))) {
+                not_ported("as_independent of a str (SymPy takes it for no symbol)");
+            }
             let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             let (i, d) = e.as_independent(&deps, as_add.map(|v| v.truthy()));
             pair(i, d)

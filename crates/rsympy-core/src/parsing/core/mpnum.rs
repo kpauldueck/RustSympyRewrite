@@ -53,6 +53,21 @@ pub(crate) fn is_number(i: &Instance) -> bool {
     WRITTEN.iter().any(|(_, p)| i.is(p))
 }
 
+/// `hasattr(x, name)` of an `mpf` or `mpc`, for the names that mpmath asks for.
+pub(crate) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
+    if let Some(found) = super::mpctx::hasattr(o, name) {
+        return Some(found);
+    }
+    let v = value(o).filter(|_| matches!(o, Obj::Inst(_)))?;
+    Some(match name {
+        "_mpf_" => matches!(v, Value::Mpf(_)),
+        "_mpc_" => matches!(v, Value::Mpc(_)),
+        "real" | "imag" | "conjugate" | "ae" => true,
+        "_mpi_" | "_mpq_" | "__iter__" | "__len__" | "tolist" => false,
+        _ => return None,
+    })
+}
+
 /// `int(x)` of an `mpf`.
 pub(crate) fn whole(i: &Instance) -> Option<Int> {
     let x = (i.path() == MPF).then(|| raw_mpf(&i.base()))?;

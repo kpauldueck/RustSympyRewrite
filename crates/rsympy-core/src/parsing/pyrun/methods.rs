@@ -39,7 +39,7 @@ fn less(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `str(o)` and `repr(o)`.
-pub(super) fn text(o: &Obj, name: &str) -> String {
+pub(in crate::parsing) fn text(o: &Obj, name: &str) -> String {
     if let (Obj::Str(s), "str") = (o, name) {
         return s.to_string();
     }

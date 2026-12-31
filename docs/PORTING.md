@@ -395,9 +395,46 @@ it against the expected answer, solves, differentiates, integrates and prints.
 `oracle/homework_api.py SEED N [KIND ...]` does the same through the functions
 of the crate `rsympy` (`examples/api_lines`, set in `RSYMPY_API`), also with
 nonsense, and reports crashes and what runs past its time limit.
+`oracle/science.py [NAME ...]` is no random one: it runs the whole programs of
+`oracle/science/`, from the first symbol to the numbers, as physicists,
+engineers and statisticians write them ([SCIENCE.md](SCIENCE.md)).
 All of them print only what differs, and ask again with other
 hash seeds first. They take the release build of `examples/ask` from
 `RSYMPY_ASK`; the files say how to start them. Take a new seed each time.
+
+`oracle/examples_vary.py SEED N [--mode=MODE] [MODULE ...]` changes SymPy's own
+examples (docstrings and `api_calls.json`) a little: `wild` (any change),
+`sensible` (positive numbers stay positive, the same number and name changed
+the same way everywhere), `negative` (one number made negative: finds panics
+and sizes read as huge unsigned numbers) and `types` (the same value as
+another type: a list as a tuple, range, generator or dict view, an int as
+Integer or bool, a str as a Symbol and back, a set as a frozenset, an
+expression as its text). It writes `target/examples_vary_MODE_SEED.jsonl`.
+
+### Known differences that stay (types mode)
+
+Two kinds of difference are left on purpose; they break no answer that SymPy
+gives to arguments of the types it documents. Seed 4000, 32,000 variations:
+
+1. **rsympy takes what SymPy refuses** (470 of 31,986): SymPy raises, rsympy
+   answers.
+   - A str where SymPy needs a Symbol (343): rsympy sympifies it.
+     `HolonomicFunction(Dx - 1, 'x', 0, [1]).evalf([0.1, 0.2])` and
+     `cdf(Levy(x, mu, c))('z')` raise AttributeError and SympifyError in SymPy.
+   - An Integer or bool where SymPy needs a Python int (127): `binomial_mod(17,
+     Integer(9), 10)` and `list(alternating(Integer(3)))` raise TypeError in
+     SymPy.
+2. **The same value in another type** (91): SymPy keeps the type it was
+   given, rsympy gives a Python int, a Symbol or a float. `gf_neg([3, 2, 1,
+   Integer(0)], 5, ZZ)` is `[2, 3, 4, Integer(0)]` in SymPy and `[2, 3, 4, 0]`
+   here; `random_integer_partition(10, seed=[True, 2, 3, 1, 5, 1])` is `[5, 3,
+   True, True]` there and `[5, 3, 1, 1]` here; `TypeB(Integer(2)).basis()` is
+   `Integer(1)` there and `1.0` here.
+
+Where a str taken as a Symbol would give another answer than SymPy's, rsympy
+follows SymPy (`cos('x').series('x')` is `cos(x)`) or says not ported (the
+list `SYMBOL_NOT_STR` in `parsing/eval.rs`, Poly.new, the old polynomial
+rings).
 
 ## The source of SymPy's own tests
 

@@ -76,6 +76,15 @@ fn required<const K: usize>(args: &mut Args, names: [&str; K]) -> [V; K] {
     args.bind(names, K).map(|o| V(o.expect("required")))
 }
 
+/// A bool as the int it is in Python's arithmetic (for functions that use
+/// the number without `as_int`).
+fn int_like(v: V) -> V {
+    match v.0 {
+        Obj::Bool(b) => V::from(i64::from(b)),
+        o => V(o),
+    }
+}
+
 fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
@@ -236,7 +245,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             }))
         }
         "cornacchia" => {
-            let [x, y, m] = required(a, ["a", "b", "m"]);
+            let [x, y, m] = required(a, ["a", "b", "m"]).map(int_like);
             pell::cornacchia_set(&x.as_int(), &y.as_int(), &m.as_int()).obj()
         }
         "divisible" => {
@@ -289,7 +298,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             pell::ldescent(&x, &y).map_or(Obj::None, |t| triple(&t))
         }
         "descent" => {
-            let [x, y] = required(a, ["A", "B"]);
+            let [x, y] = required(a, ["A", "B"]).map(int_like);
             triple(&pell::descent(&x, &y))
         }
         "gaussian_reduce" => {

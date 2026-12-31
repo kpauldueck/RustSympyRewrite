@@ -541,7 +541,8 @@ fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
         ("<lambda>", 8) => rewriting::named("log1p_opt"),
         (EXPAND_POW, 0) => {
             let [(_, base_req), (_, limit)] = <[_; 2]>::try_from(captured).ok()?;
-            let Obj::Int(limit) = limit else { return None };
+            // (an int, a bool or an Integer compare the same way)
+            let limit = crate::parsing::eval::index(&limit)?;
             let base_req: rewriting::BaseReq = if let Some(("<lambda>", 10, _)) = place(&base_req) {
                 Rc::new(|b| b.is_symbol())
             } else {

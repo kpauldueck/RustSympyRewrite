@@ -313,6 +313,13 @@ pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
             continue;
         }
         let Some(data) = symbol.symbol_data() else {
+            // (a coordinate of a system, whose `name` is its text)
+            if symbol.class_name() == "BaseScalar" {
+                let name = crate::printing::str_of(&symbol);
+                let facts = [(Fact::Positive, true)];
+                reps.push((symbol, crate::symbol::dummy(Some(&name), &facts)));
+                continue;
+            }
             crate::error::not_ported(format!("posify with a {}", symbol.class_name()));
         };
         let known = data.assumptions0.items(false).into_iter();

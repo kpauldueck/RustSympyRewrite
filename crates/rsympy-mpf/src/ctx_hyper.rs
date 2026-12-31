@@ -1,8 +1,8 @@
 //! `mpmath/functions/hypergeometric.py`: `hypercomb`, `hyper` with the
 //! strategies for each `pFq`, `hyperu`, `meijerg` and `appellf1`.
 //!
-//! Not ported: the paths that need numerical summation (`nsum`) or
-//! quadrature, near `|z| = 1` for `p = q + 1 > 2` and for divergent series.
+//! Not ported: the paths that need the summation of Euler and Maclaurin near
+//! `|z| = 1` for `p = q + 1 > 2`, or quadrature for divergent series.
 
 // Python idioms the ports keep: `0 * x` makes a zero of the type of `x`,
 // and nan makes `a < b` and `b >= a` differ.
@@ -627,6 +627,113 @@ fn values(ps: &[P]) -> Vec<N> {
     ps.iter().map(|p| p.0.clone()).collect()
 }
 
+/// `nsum(term, [0, inf], method='r+s', strict=True)`; `term` is called with
+/// 0, 1, 2, ... once each, at the precision of the extrapolation.
+fn nsum(term: &mut dyn FnMut(i64) -> N) -> N {
+    let orig = prec();
+    let tol = eps() / 1024;
+    let maxterms = ctx::dps() * 10;
+    workprec((orig + 10) * 4, || {
+        extrapolation(term, &tol, maxterms)
+            .unwrap_or_else(|| no_convergence("nsum: failed to converge"))
+    })
+    .pos()
+}
+
+/// `adaptive_extrapolation`; None if it does not converge.
+fn extrapolation(term: &mut dyn FnMut(i64) -> N, tol: &N, maxterms: i64) -> Option<N> {
+    let (mut try_richardson, mut try_shanks) = (true, true);
+    let mut last_richardson_value = N::from(0);
+    let mut table: Vec<Vec<N>> = vec![];
+    let mut partial: Vec<N> = vec![];
+    let (mut index, mut step) = (0, 0);
+    while index < maxterms {
+        // Get new batch of terms
+        step += 10;
+        for k in index..index + step {
+            let t = term(k);
+            partial.push(partial.last().map_or_else(|| t.pos(), |s| s + &t));
+        }
+        index += step;
+        let n = partial.len();
+        if (&partial[n - 1] - &partial[n - 2]).abs() <= *tol {
+            return partial.pop();
+        }
+        if try_richardson {
+            let (value, maxc) = richardson(&partial);
+            if (&value - &last_richardson_value).abs() <= *tol {
+                return Some(value);
+            }
+            last_richardson_value = value;
+            // Unreliable due to cancellation
+            try_richardson = !(eps() * maxc > *tol);
+        }
+        if try_shanks {
+            shanks(&partial, &mut table);
+            let [.., est2, maxc, est1] = table.last()?.as_slice() else {
+                return None; // (there are ten terms at least)
+            };
+            if (est1 - est2).abs() <= *tol {
+                return Some(est1.clone());
+            }
+            try_shanks = !(eps() * maxc.abs() > *tol);
+        }
+    }
+    None
+}
+
+/// `richardson(seq)`: the limit, and the largest weight.
+fn richardson(seq: &[N]) -> (N, N) {
+    let sign = |i: usize| {
+        let d = &seq[seq.len() - i] - &seq[seq.len() - i - 1];
+        if d.truthy() { &d / d.abs() } else { d }
+    };
+    let alternates = !(sign(1) == sign(2));
+    let seq: Vec<&N> = seq.iter().step_by(if alternates { 2 } else { 1 }).collect();
+    let n = seq.len() / 2 - 1;
+    let whole = |i: usize| N::from(i as i64);
+    let power = |i: usize| N::I(rsympy_num::Int::from(i as i64).pow(n as u64)).conv();
+    let top = if n % 2 == 1 { -power(n) } else { power(n) };
+    let factorial = (1..=n as i64).fold(N::from(1), |f, k| f * k);
+    let mut c = top / factorial;
+    let mut maxc = N::from(1);
+    let mut s = N::from(0);
+    for k in 0..=n {
+        s = s + &c * seq[n + k];
+        let size = c.abs();
+        if size > maxc {
+            maxc = size;
+        }
+        // (`ctx.mpf(i)**N` rounds once, as the whole number does)
+        c = c * ((whole(k) - whole(n)) * power(k + n + 1));
+        c = c / (whole(k + 1) * power(k + n));
+    }
+    (s, maxc)
+}
+
+/// `shanks(seq, table, randomized=True)`: the rows for the new items.
+fn shanks(seq: &[N], table: &mut Vec<Vec<N>>) {
+    let stop = (seq.len() - 1) / 2 * 2;
+    for i in table.len()..stop {
+        let mut row: Vec<N> = Vec::with_capacity(i + 1);
+        for j in 0..=i {
+            let (a, b) = match j {
+                0 => (N::from(0), &seq[i + 1] - &seq[i]),
+                1 => (seq[i].clone(), &row[0] - &table[i - 1][0]),
+                _ => (
+                    table[i - 1][j - 2].clone(),
+                    &row[j - 1] - &table[i - 1][j - 1],
+                ),
+            };
+            if !b.truthy() {
+                not_ported("mpmath.shanks: a random number for a zero denominator");
+            }
+            row.push(a + one() / b);
+        }
+        table.push(row);
+    }
+}
+
 fn hypq1fq(a_t: &[P], b_t: &[P], z: &N, kw: &Kw) -> N {
     let (p, q) = (a_t.len(), b_t.len());
     let (a_s, b_s) = (values(a_t), values(b_t));
@@ -651,8 +758,49 @@ fn hypq1fq(a_t: &[P], b_t: &[P], z: &N, kw: &Kw) -> N {
             return hyper(&a_s, &b_s, &N::from(0.9), kw) * inf();
         }
     }
-    if ((p, q) == (3, 2) && (z - 1).abs() < 0.05) || (absz < 1.1 && z.re() <= 1) {
-        not_ported("hyper with p = q + 1 > 2 near |z| = 1: nsum");
+    if (p, q) == (3, 2) && (z - 1).abs() < 0.05 {
+        // "Using alternate summation (experimental)"
+        let [a1, a2, a3] = [&a_s[0], &a_s[1], &a_s[2]];
+        let [b1, b2] = [&b_s[0], &b_s[1]];
+        let (r1, r2) = (b2 - a3, b1 - a3);
+        let u = b1 + b2 - a3;
+        let above = [r1.clone(), r2.clone(), a1.clone(), a2.clone()];
+        let mut t = gammaprod(&above, &[r1, r2, one(), u], false);
+        let term = |k: i64| {
+            let u = b1 + b2 - a3 + k;
+            if k > 0 {
+                t = &t * ((b1 + k - a3 - 1) * (b2 + k - a3 - 1));
+                t = &t / (k * (&u - 1));
+            }
+            &t * hyper(&[a1.clone(), a2.clone()], &[u], z, &Kw::default())
+        };
+        let mut term = term;
+        if let Some(s) = unless_no_convergence(|| nsum(&mut term)) {
+            let below = [a1.clone(), a2.clone(), a3.clone()];
+            return s * gammaprod(&[b1.clone(), b2.clone()], &below, false);
+        }
+    }
+    // Try to use convergence acceleration on and close to the unit circle.
+    if absz < 1.1 && z.re() <= 1 {
+        let mut t = one();
+        let mut term = |k: i64| {
+            if k > 0 {
+                let m = k - 1;
+                for a in &a_s {
+                    t = &t * (a + m);
+                }
+                for b in &b_s {
+                    t = &t / (b + m);
+                }
+                t = &t * z;
+                t = &t / k;
+            }
+            t.clone()
+        };
+        return match unless_no_convergence(|| nsum(&mut term)) {
+            Some(s) => s,
+            None => not_ported("hyper near |z| = 1: the summation of Euler and Maclaurin"),
+        };
     }
     // Use 1/z transformation
     // http://functions.wolfram.com/HypergeometricFunctions/

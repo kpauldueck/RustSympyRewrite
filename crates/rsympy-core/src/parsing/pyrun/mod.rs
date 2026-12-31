@@ -25,6 +25,7 @@ pub(crate) mod library;
 pub(super) mod matrices;
 pub(in crate::parsing) mod metaclass;
 pub(in crate::parsing) mod methods;
+pub(in crate::parsing) mod mpmath;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
@@ -3371,7 +3372,8 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
         (Obj::Set(_), _) => eval::binop(op, old, &v),
         (Obj::Inst(i), _)
             if crate::parsing::numpy::class_of(old).is_some()
-                || crate::parsing::core::mpnum::is_number(i) =>
+                || crate::parsing::core::mpnum::is_number(i)
+                || i.path() == crate::parsing::objects::MPMATRIX =>
         {
             eval::binop(op, old, &v)
         }

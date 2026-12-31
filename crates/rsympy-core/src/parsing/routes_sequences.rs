@@ -621,7 +621,12 @@ fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "coeff_bell" => {
             let [n] = args.bind(["n"], 1);
-            formal::coeff_bell(e, &sympify_expr(&n.expect("required")))
+            let n = n.expect("required");
+            // (a bool is an int to range() and true to bell())
+            if matches!(n, Obj::Bool(_)) {
+                not_ported("coeff_bell of a bool");
+            }
+            formal::coeff_bell(e, &sympify_expr(&n))
         }
         "product" | "compose" => {
             let [other, _, n] = args.bind(["other", "x", "n"], 1);

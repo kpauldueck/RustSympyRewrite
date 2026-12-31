@@ -27,6 +27,11 @@ fn is_context(o: &Obj) -> bool {
     matches!(o, Obj::Py(p) if p.as_any().is::<Context>())
 }
 
+/// `hasattr(mp, name)`.
+pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
+    is_context(o).then(|| Context.attribute(name).is_some())
+}
+
 impl PyObject for Context {
     fn class(&self) -> &'static str {
         "mpmath.ctx_mp.MPContext"
@@ -53,17 +58,53 @@ impl PyObject for Context {
             "one" => Some(number(1)),
             "_fixed_precision" => Some(Obj::Bool(false)),
             "NoConvergence" => modules::member("mpmath.libmp", name),
+            "inf" => Some(value(rsympy_mpf::FINF)),
+            "ninf" => Some(value(rsympy_mpf::FNINF)),
+            "nan" => Some(value(rsympy_mpf::FNAN)),
+            "verbose" | "pretty" | "trap_complex" => Some(Obj::Bool(false)),
             // (the module has the functions of this context)
-            name => lambdify::mpmath_attribute(name),
+            name => lambdify::mpmath_attribute(name).or_else(|| {
+                source_of(name).map(|_| dispatch::object(&format!("mpmath.{name}"), false))
+            }),
         }
     }
 
     fn method(&self, name: &str, args: Args) -> Obj {
+        if source_of(name).is_some() {
+            return copied(name, args);
+        }
+        // (methods that the module does not have)
+        let args = match name.starts_with('_') || name == "to_fixed" {
+            true => match lambdify::mpmath_function(name, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            },
+            false => args,
+        };
         match self.attribute(name) {
             Some(f) => dispatch::call(&f, args.pos, args.kw),
             None => not_ported(format!("mpmath.mp.{name}")),
         }
     }
+}
+
+/// The copy of mpmath's code that has this method.
+fn source_of(name: &str) -> Option<&'static str> {
+    use crate::parsing::pyrun::mpmath::SOURCES;
+    let has = |methods: &[&str]| methods.binary_search(&name).is_ok();
+    SOURCES.iter().find(|(_, m)| has(m)).map(|(s, _)| *s)
+}
+
+/// `mp.name(*args)` of a method that [`source_of`] has.
+pub(in crate::parsing) fn copied(name: &str, mut args: Args) -> Obj {
+    let source = source_of(name).expect("one of them");
+    let f = crate::parsing::pyrun::glue::defined_in("mpmath", source, name);
+    args.pos.insert(0, context());
+    dispatch::call(&f, args.pos, args.kw)
+}
+
+fn value(m: rsympy_mpf::Mpf) -> Obj {
+    mpnum::from_value(&mp::Value::Mpf(m))
 }
 
 /// `mpf(n)`.
@@ -133,16 +174,23 @@ fn manager(name: &str) -> Obj {
 
 /// `mpmath.workprec(n)` and the like.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    match target.strip_prefix("mpmath.") {
-        Some("nsum" | "calculus.extrapolation.nsum") => {
-            const SUMS: &str = include_str!("../pyrun/mpmath_sums.py");
-            let f = crate::parsing::pyrun::glue::defined_in(
-                "mpmath.calculus.extrapolation",
-                SUMS,
-                "nsum",
-            );
-            Ok(dispatch::call(&f, args.pos, args.kw))
-        }
+    // (where they are written)
+    let name = target
+        .strip_prefix("mpmath.")
+        .map(|name| match name.rsplit_once('.') {
+            Some((module, last))
+                if module == "identification"
+                    || module.starts_with("calculus.")
+                    || module.starts_with("matrices.") && module != "matrices.matrices" =>
+            {
+                last
+            }
+            _ => name,
+        });
+    match name {
+        // (`mp.rs` has the usual case)
+        Some("quad") => Err(args),
+        Some(name) if source_of(name).is_some() => Ok(copied(name, args)),
         Some(name @ ("workprec" | "workdps" | "extraprec" | "extradps")) => {
             Ok(dispatch::call(&manager(name), args.pos, args.kw))
         }

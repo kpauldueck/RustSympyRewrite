@@ -17,7 +17,7 @@ does not use, the same everywhere; options turn over; no result of one
 example is given to another. What differs there is a real gap.
 --mode=types gives one or two arguments another type with the same value:
 a list as a tuple, range, generator or dict view, a tuple as a list, an int
-as Integer, Fraction or bool, a str as a Symbol and back, a set as a
+as Integer or bool, a str as a Symbol and back, a set as a
 frozenset, an expression as its text.
 --mode=negative makes one number negative and nothing else: it finds where
 a negative count or size is taken for a huge one, or panics.
@@ -197,7 +197,7 @@ NAMING = {"Symbol", "symbols", "Dummy", "Wild", "Function", "var", "Str", "Idx",
 class Types(ast.NodeTransformer):
     """One or two arguments of another type with the same value: a list as a
     tuple, a range, a generator or a dict view; a tuple as a list; an int as
-    Integer, Fraction or bool; a str as a Symbol and a Symbol as its str; a
+    Integer or bool; a str as a Symbol and a Symbol as its str; a
     set as a frozenset; an expression as its text."""
 
     def __init__(self, r, heads):
@@ -271,10 +271,8 @@ class Types(ast.NodeTransformer):
         how = self.r.random()
         if old in (0, 1) and how < .3:
             return self.changed(ast.Constant(bool(old)))
-        if how < .65:
-            f = self.imported("Integer", "class sympy.core.numbers.Integer as Integer")
-        else:
-            f = self.imported("Fraction", "class fractions.Fraction as Fraction")
+        # (no Fraction: SymPy's own printers fail on one)
+        f = self.imported("Integer", "class sympy.core.numbers.Integer as Integer")
         return self.changed(ast.Call(f, [node], []))
 
     def text(self, e):

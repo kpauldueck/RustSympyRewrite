@@ -23,12 +23,16 @@
 //!   built; [`equivalent`] compares what they mean.
 //!   `args()`, `class_name()`, `free_symbols()`, `has(&part)` and `preorder()`
 //!   look inside, [`rewrite`] changes parts.
+//! - **Numbers**: [`evalf`] to any number of digits, [`lambdify`] for fast
+//!   functions of `f64`.
+//! - **Whole programs**: [`python`] runs a Python script that uses SymPy.
 //! - **Writing**: `to_string()` gives SymPy's `str`; [`latex`],
 //!   [`Latex`] for one's own way of writing, [`pretty`].
 //!
 //! # Errors and time
 //!
-//! Every function gives a [`Result`]; none panics, whatever the input.
+//! Every function gives a [`Result`]; none panics, whatever the input (but
+//! [`Lambdified::eval`] wants the right number of numbers).
 //! Some inputs take for ever, in SymPy as here: set a [time
 //! limit](set_time_limit) before working with texts of strangers.
 //! [`warm_up`] at the start of a program spares its first answers a wait.
@@ -71,6 +75,7 @@ pub use rsympy_num as num;
 #[doc(hidden)]
 pub use rsympy_solvers as solvers;
 
+pub mod check;
 pub mod functions;
 pub mod geometry;
 #[doc(hidden)]
@@ -129,7 +134,9 @@ mod explain;
 mod latex;
 mod matrix;
 mod names;
+mod numeric;
 mod read;
+mod script;
 mod solve;
 mod value;
 mod warm;
@@ -140,10 +147,12 @@ pub use compare::{Comparison, compare};
 pub use error::{Error, Result};
 pub use latex::{Inner, Latex};
 pub use matrix::Matrix;
+pub use numeric::{Lambdified, lambdify};
 pub use read::{LatexBackend, Parser, SCHOOL_NAMES, evaluate, parse, parse_latex};
 pub use rsympy_core::{ErrorKind, Expr, Fact};
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
 pub use rsympy_num::clock::set_clock;
+pub use script::python;
 pub use solve::{
     Solution, dsolve, eq, ge, gt, le, lt, ne, nroots, nsolve, nsolve_system, real_roots, rsolve,
     solve, solve_system, solve_unsimplified, solveset,

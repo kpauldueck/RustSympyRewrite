@@ -237,5 +237,10 @@
 [["diff(x**2, x).subs(x, f[0])"], "3.00000000000000"],
 [["np.testing.assert_allclose([1.0], [1.0 + 1e-9])"], "None"],
 [["np.testing.assert_allclose([1.0], [1.1])"], {"error": "AssertionError"}],
-[["np.testing.assert_array_equal(a, a)"], "None"]
+[["np.testing.assert_array_equal(a, a)"], "None"],
+[["from mpmath import mp", "mp.re(np.float64(-2)), mp.sqrt(np.float32(0.1)), mp.sin(np.int64(2))"], "(mpf('-2.0'), mpf('0.31622776837291838'), mpf('0.90929742682568171'))"],
+[["from mpmath import mp", "mp.im(mp.sqrt(np.complex128(-1-0j))), mp.exp(np.float64(1))"], "(mpf('1.0'), mpf('2.7182818284590451'))"],
+[["from mpmath import mp", "mp.mpf(np.int32(3))"], {"error": "TypeError"}],
+[["from mpmath import mp", "mp.mpf(np.float32(0.1))"], {"error": "TypeError"}],
+[["from mpmath import mp", "mp.fsum([np.float64(0.5), 1]), mp.findroot(mp.cos, np.float64(1.5))"], "(mpf('1.5'), mpf('1.5707963267948966'))"]
 ]}

@@ -28,6 +28,7 @@ import ast
 import contextlib
 import importlib
 import io
+import keyword
 import pathlib
 import pkgutil
 import random
@@ -42,7 +43,7 @@ from sympy.physics.units.dimensions import Dimension
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/generated_modules.txt"
 OTHERS = ("abc", "bisect", "cmath", "collections", "collections.abc", "contextlib", "copy", "dataclasses", "decimal", "enum", "fnmatch", "fractions",
-          "functools", "heapq", "io", "itertools", "math", "mpmath", "mpmath.libmp", "mpmath.libmp.libmpf", "numbers", "operator", "random", "re",
+          "functools", "heapq", "io", "itertools", "keyword", "math", "mpmath", "mpmath.libmp", "mpmath.libmp.libmpf", "numbers", "operator", "random", "re",
           "string", "textwrap", "typing", "warnings")
 # (longer ones are tables of an algorithm)
 LONGEST, LONGEST_CODE = 20000, 4000
@@ -110,6 +111,8 @@ def row(module, name, o, places, dummies):
     here = f"{module}.{name}"
     if isinstance(o, types.ModuleType):
         return f"{name}@{o.__name__}", False
+    if o is keyword.iskeyword:  # (a method of a frozenset)
+        return name + ("" if module == "keyword" else "=keyword.iskeyword"), False
     owner = getattr(o, "__self__", None)
     if isinstance(owner, random.Random):
         home = "random" if owner is random._inst else "sympy.core.random"

@@ -178,6 +178,16 @@ pub(crate) fn numpy_number(o: &Obj) -> Option<(DType, Scalar)> {
     Some((t, x))
 }
 
+/// What the printers write a number of numpy as, if they know its type: a
+/// `float64` is a Python `float`.
+pub(crate) fn printed_as_python(o: &Obj) -> Option<crate::printing::Obj> {
+    match numpy_number(o)? {
+        (_, Scalar::Bool(b)) => Some(crate::printing::Obj::Bool(b)),
+        (DType::Float(64), Scalar::Float(x)) => Some(crate::printing::Obj::Float(x)),
+        _ => None,
+    }
+}
+
 /// The number that is an item of `numpy.asarray(o)`, as Python's own.
 pub(crate) fn item_of(o: &Obj) -> Option<Obj> {
     numpy_number(o).map(|(_, x)| python(x))

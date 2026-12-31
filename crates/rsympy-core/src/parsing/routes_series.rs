@@ -52,6 +52,14 @@ fn series(
     logx: Option<Obj>,
     cdir: Option<Obj>,
 ) -> Obj {
+    // (a str for the variable: `if not self.has(x): return self` in SymPy,
+    // which takes no str for a symbol)
+    if matches!(x, Some(Obj::Str(_))) {
+        if matches!(n, Some(Obj::None)) {
+            not_ported("lseries in a str");
+        }
+        return expr(e.clone());
+    }
     if matches!(n, Some(Obj::None)) {
         return lseries(e, x, x0, dir, logx, cdir);
     }
@@ -197,6 +205,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "nseries" => {
             let [x, x0, n, dir, logx, cdir] = args.bind(["x", "x0", "n", "dir", "logx", "cdir"], 0);
+            // (`x not in self.free_symbols` for a str)
+            if matches!(x, Some(Obj::Str(_))) {
+                return expr(e.clone());
+            }
             let x = optional(x);
             if let Some(x) = &x
                 && !e.free_symbols().contains(x)

@@ -273,9 +273,32 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         }
         "ll_op" | "lr_op" | "rl_op" | "rr_op" => {
             let [left, right] = a.bind(["left", "right"], 2);
-            let (left, right) = (circuit(&left?), circuit(&right?));
-            match Unitary(HashMap::default()).step(name, &left, &right) {
-                Some((left, right)) => Obj::tuple(vec![tuple(&left), tuple(&right)]),
+            let (left, right) = (left?, right?);
+            let is_list = |o: &Obj| matches!(o, Obj::List(_));
+            // the side that loses a gate is sliced (keeps its type); the
+            // other gets a tuple added, which a list refuses
+            let (sliced, added) = if name.starts_with('l') {
+                (is_list(&left), is_list(&right))
+            } else {
+                (is_list(&right), is_list(&left))
+            };
+            let (l, r) = (circuit(&left), circuit(&right));
+            match Unitary(HashMap::default()).step(name, &l, &r) {
+                Some(_) if added => crate::error::raise(
+                    crate::error::ErrorKind::TypeError,
+                    "can only concatenate list (not \"tuple\") to list",
+                ),
+                Some((l, r)) => {
+                    let side = |c: &[Expr], list: bool| {
+                        if list { Obj::list(objs(c)) } else { tuple(c) }
+                    };
+                    let (ll, rl) = if name.starts_with('l') {
+                        (sliced, false)
+                    } else {
+                        (false, sliced)
+                    };
+                    Obj::tuple(vec![side(&l, ll), side(&r, rl)])
+                }
                 None => Obj::None,
             }
         }
