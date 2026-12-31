@@ -56,6 +56,11 @@ subtree that need not run.
   first time only to find zeros and infinities. A look in machine floats
   replaces it where it is certain, and leaves the options as the evaluation
   would (the precision a symbol is kept with decides later accuracies).
+- **Points of numerical integrals** (`evalf.rs`). Over a pole, `quadts` asks for
+  the integrand at 10,000 to 25,000 points. `at_point` gives cot, sec and csc of
+  `a*x + b` there without making the expression (0.9 to 0.2 s for `3*cot(9*x)`
+  from 0 to 1, SymPy 60 s). With pi in the argument they go the general way.
+  `atanh_series` (`elefun.rs`) sums the series of logarithms on the stack.
 - **Expressions** (`expr.rs`). A node holds one or two args itself; its size is
   asserted. Small integers are shared.
 - **`memo.rs`**: a small table of the last calls of constructors, `cancel`,
@@ -188,6 +193,11 @@ largest function is 0.2% of it.
 - `ctx::reset` empties the caches of the thread that calculates before each
   call. Those of the calling thread, which prints and adds, had only their
   limits: 18 MB. `ctx::trim` empties them between calls when they are large.
+- A Python function holds the scope it was made in, and the scope the function.
+  Such circles stayed for ever, 2 to 40 KB for each session with a `def` or a
+  `class`: 35 MB after 4,000 homework sessions. `pyrun::reset` empties the scopes
+  that a function or class has caught (`free_scopes`). Only lists that contain
+  themselves still stay.
 - A new cache needs a limit or a place in `ctx::reset`; `server.py` shows it if
   it has neither, provided that a submit there reaches it.
 
