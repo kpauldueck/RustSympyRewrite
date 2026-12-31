@@ -343,7 +343,7 @@ pub(super) fn set_collection(c: &mut Collection, name: &str, o: &Obj) -> bool {
             c.faces = colors(o);
             c.edges = c.faces.clone();
         }
-        "array" => c.array = (!is_none(o)).then(|| numbers(o).1),
+        "array" => c.set_array((!is_none(o)).then(|| numbers(o).1)),
         "cmap" => c.cmap = cmap_of(o),
         "clim" => c.limits = Some(pair(o).into()),
         _ => match long_name(name) {
@@ -566,9 +566,7 @@ impl Thing {
             (Thing::Patch(p), "facecolor") => color_tuple(p.borrow().colors().0),
             (Thing::Patch(p), "edgecolor") => color_tuple(p.borrow().colors().1),
             (Thing::Collection(c), "label") => Obj::str(&c.borrow().label),
-            (Thing::Collection(c), "array") => {
-                c.borrow().array.as_ref().map_or(Obj::None, |a| arrays(a))
-            }
+            (Thing::Collection(c), "array") => c.borrow().array().map_or(Obj::None, arrays),
             (Thing::Line(l), "visible") => Obj::Bool(l.borrow().visible),
             (Thing::Patch(p), "visible") => Obj::Bool(p.borrow().visible),
             (Thing::Collection(c), "visible") => Obj::Bool(c.borrow().visible),

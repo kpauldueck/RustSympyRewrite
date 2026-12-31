@@ -199,12 +199,7 @@ impl Axis {
                 }
             }
         }
-        let (mut a, mut b) = (view.0.min(view.1), view.0.max(view.1));
-        if three_d {
-            let margin = 0.019_965_277_777_777_776 * (b - a);
-            a += margin;
-            b -= margin;
-        }
+        let (a, b) = (view.0.min(view.1), view.0.max(view.1));
         let (a, b) = (self.scale.apply(a), self.scale.apply(b));
         let tol = (b - a) * 1e-10;
         out.retain(|t| {
@@ -255,10 +250,11 @@ pub struct Axes {
     /// In parts of the figure: as given, and with the aspect applied.
     pub(crate) original: Bbox,
     pub(crate) active: Bbox,
-    pub(crate) view: [(f64, f64); 2],
-    pub(crate) data: [Limits; 2],
-    pub(crate) stale: [bool; 2],
-    pub(crate) tight: bool,
+    pub(crate) view: [(f64, f64); 3],
+    pub(crate) data: [Limits; 3],
+    pub(crate) stale: [bool; 3],
+    /// The view ends at the margins.
+    pub tight: bool,
     /// x and y (and z, in 3D).
     pub axis: Vec<Axis>,
     pub spines: [Spine; 4],
@@ -297,9 +293,9 @@ impl Axes {
             spec,
             original: Bbox::UNIT,
             active: Bbox::UNIT,
-            view: [(0.0, 1.0); 2],
-            data: [Limits::NONE; 2],
-            stale: [false; 2],
+            view: [(0.0, 1.0); 3],
+            data: [Limits::NONE; 3],
+            stale: [false; 3],
             tight: false,
             axis: vec![Axis::new(), Axis::new()],
             spines: [Spine {
@@ -454,6 +450,10 @@ impl Axes {
 
     /// `autoscale_view`.
     pub fn autoscale_view(&mut self, x: bool, y: bool) {
+        if self.three.is_some() {
+            crate::three::autoscale(self, [x, y, true]);
+            return;
+        }
         for (k, wanted) in [x, y].into_iter().enumerate() {
             if !wanted || !self.axis[k].autoscale {
                 continue;
@@ -471,14 +471,29 @@ impl Axes {
                 continue;
             };
             let scale = self.axis[k].scale;
-            let (a, b) = self.not_singular(k, a, b);
-            let (a, b) = self.for_scale(k, a, b);
+            let within = self.not_singular(k, a, b);
+            let (a, b) = self.for_scale(k, within.0, within.1);
             let (ta, tb) = (scale.apply(a), scale.apply(b));
             let mut delta = (tb - ta) * self.axis[k].margin;
             if !delta.is_finite() {
                 delta = 0.0;
             }
             let (mut a, mut b) = (scale.undo(ta - delta), scale.undo(tb + delta));
+            if self.axis[k].margin != 0.0 {
+                // (the lines of a contour plot fill the axes)
+                let tol = 1e-5 * (within.1 - within.0).abs();
+                for e in self.sticky(k) {
+                    if scale == Scale::Log && e <= 0.0 {
+                        continue;
+                    }
+                    if e < within.0 + tol {
+                        a = a.max(e);
+                    }
+                    if e >= within.1 - tol {
+                        b = b.min(e);
+                    }
+                }
+            }
             if !self.tight {
                 (a, b) = self.view_limits(k, a, b);
             }
@@ -488,6 +503,25 @@ impl Axes {
             }
             self.set_view(k, a, b, None);
         }
+    }
+
+    /// The ends that margins do not pass, along x (0) or y (1).
+    fn sticky(&self, k: usize) -> Vec<f64> {
+        let ends = |a: &Artist| match a {
+            Artist::Collection(c) => c.borrow().sticky,
+            _ => None,
+        };
+        let all = self.children.iter().filter_map(ends);
+        all.flat_map(|e| [e[0][k], e[1][k]]).collect()
+    }
+
+    /// Adds lines or areas of a contour plot, which fill the axes.
+    pub fn add_contours(&mut self, c: Shared<Collection>, ends: [Point; 2]) {
+        c.borrow_mut().sticky = Some(ends);
+        self.children.push(Artist::Collection(c));
+        self.add_data(&ends, true, true);
+        self.tight = true;
+        self.autoscale_view(true, true);
     }
 
     /// `_set_lim`.
@@ -516,8 +550,8 @@ impl Axes {
     }
 
     fn unstale(&mut self) {
-        let [x, y] = std::mem::take(&mut self.stale);
-        if x || y {
+        let [x, y, z] = std::mem::take(&mut self.stale);
+        if x || y || z {
             self.autoscale_view(x, y);
         }
     }
@@ -543,6 +577,11 @@ impl Axes {
     }
 
     // ---- places
+
+    /// Something besides text is in it.
+    pub fn has_data(&self) -> bool {
+        self.children.iter().any(|a| !matches!(a, Artist::Text(_)))
+    }
 
     pub(crate) fn pixels_box(&self, page: Page) -> Bbox {
         let (b, w, h) = (self.active, page.width, page.height);
@@ -648,7 +687,7 @@ impl Axes {
     // ---- ticks
 
     /// `get_tick_space`: how many labels fit.
-    fn tick_space(&self, k: usize, page: Page) -> usize {
+    pub(crate) fn tick_space(&self, k: usize, page: Page) -> usize {
         let b = self.pixels_box(page);
         let points = if k == 0 {
             b.width() / 30.0
@@ -852,14 +891,20 @@ impl Axes {
     }
 
     /// `_update_title_position`.
-    fn place_title(&mut self, page: Page) {
+    pub(crate) fn place_title(&mut self, page: Page) {
         if self.title.text.is_empty() {
             return;
         }
         let axes = self.pixels_box(page);
         let mut top = axes.y1;
         self.title.at[1] = 1.0;
-        if self.three.is_none() {
+        if self.three.is_some() {
+            if let Some(b) = crate::three::offset_box(self, page)
+                && b.intersects(&self.text_extent(&self.title, page))
+            {
+                top = b.y1;
+            }
+        } else {
             let (ticks, offset) = self.ticks(1, page);
             let [_, (end, at)] = self.labels(1, &ticks, offset, page);
             if !end.text.is_empty() {
@@ -941,6 +986,9 @@ impl Axes {
     // ---- drawing
 
     pub(crate) fn line_points(&self, l: &Line, page: Page) -> Vec<Point> {
+        if let Some(view) = &self.three {
+            return crate::three::line_points(self, view, l, page);
+        }
         let n = l.x.len().min(l.y.len());
         let mut range = 0..n;
         // (of a long sorted line only the part in view)
@@ -971,6 +1019,9 @@ impl Axes {
     }
 
     pub(crate) fn collection_paths(&self, c: &Collection, page: Page) -> Vec<Path> {
+        if let Some(view) = &self.three {
+            return crate::three::collection_paths(self, view, c, page);
+        }
         (c.paths.iter())
             .map(|p| Path {
                 points: (p.points.iter())

@@ -86,6 +86,11 @@ pub enum Colormap {
 }
 
 impl Colormap {
+    /// It has one colour only (`monochrome`).
+    pub fn is_plain(&self) -> bool {
+        matches!(self, Colormap::Listed(v) if v.iter().all(|c| *c == v[0]))
+    }
+
     /// The colour of a number from 0 to 1.
     pub fn at(&self, x: f64) -> Rgba {
         if x.is_nan() {

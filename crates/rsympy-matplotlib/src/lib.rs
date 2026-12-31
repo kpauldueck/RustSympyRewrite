@@ -5,6 +5,7 @@
 pub mod artist;
 pub mod axes;
 pub mod color;
+pub mod contour;
 pub mod draw;
 pub mod figure;
 pub(crate) mod font;

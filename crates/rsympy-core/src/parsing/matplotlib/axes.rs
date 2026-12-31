@@ -379,7 +379,7 @@ fn label(own: &mut String, n: usize) {
     }
 }
 
-fn plot(i: &In, args: &mut Args) -> Obj {
+pub(super) fn plot(i: &In, args: &mut Args) -> Obj {
     let (sx, sy) = (take_bool(args, "scalex"), take_bool(args, "scaley"));
     let a = &mut *i.axes.borrow_mut();
     let mut out = vec![];
@@ -746,7 +746,7 @@ pub(super) fn method(i: &In, name: &str, args: &mut Args) -> Option<Obj> {
             let tight = args.take("tight").is_some_and(|o| o.truthy());
             let (x, y) = (take_bool(args, "scalex"), take_bool(args, "scaley"));
             if tight {
-                not_ported("autoscale_view(tight=True)");
+                a.tight = true;
             }
             a.autoscale_view(x, y);
         }

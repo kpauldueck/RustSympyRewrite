@@ -50,6 +50,8 @@ class Renderer(RendererBase):
         return " clip=" + ",".join(number(v) for v in box.extents) if box is not None else ""
 
     def draw_path(self, gc, path, transform, rgbFace=None):
+        if not len(path.vertices):
+            return
         points = transform.transform(path.vertices)
         codes = path.codes
         if codes is None:

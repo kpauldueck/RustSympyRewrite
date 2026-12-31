@@ -157,3 +157,96 @@ ax.plot([0, 0.00012], [0.99999, 1.00001])
 ax.set_xticks([0, 1, 2.5])
 ax.plot([0, 3], [1, 2])
 ax.set_yticks([])
+---
+ax.contour(X, Y, X*Y)
+ax.get_xlim(), ax.get_ylim()
+---
+ax.contour(X, Y, X**2 + Y**2 - 1, cmap=ListedColormap(['white', 'C0']))
+---
+ax.contourf(X, Y, X**2 + Y**2 - 1, cmap=ListedColormap(['white', 'C0']))
+---
+ax.contourf(X, Y, np.sin(3*X)*np.cos(3*Y), [-0.5, -0.1, 0.1, 0.5])
+ax.contour(X, Y, np.sin(3*X)*np.cos(3*Y), [-0.5, 0, 0.5])
+---
+Z = np.sin(3*X)*np.cos(3*Y)
+Z[2, 3] = np.nan
+Z[4:6, 6] = np.nan
+Z[0, 0] = np.inf
+ax.contourf(X, Y, Z)
+ax.contour(X, Y, Z, 4)
+---
+Z = X*Y
+Z[3, 4] = np.nan
+ax.contourf(X, Y, Z, [-10, 0, 0.5, 10])
+ax.plot([-5, 5], [0, 0])
+---
+ax.contour(np.linspace(0, 1, 5), np.linspace(0, 1, 4), np.arange(20).reshape(4, 5) % 7)
+ax.contourf(np.linspace(2, 3, 5), np.linspace(0, 1, 4), np.arange(20).reshape(4, 5) % 7)
+---
+fig = plt.figure()
+ax = fig.add_subplot(projection='3d')
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+ax.plot(np.cos(x), np.sin(x), x, label='helix')
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+ax.set_xlabel('x')
+ax.set_ylabel('$f(x, y)$')
+ax.set_zlabel('longer label', position=(0, 1))
+ax.set_title('title')
+ax.legend()
+fig.tight_layout()
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+c = ax.plot_surface(X, Y, X*Y, cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+ax.set_xlim(-1, 1.5)
+ax.set_ylim((-2, 2))
+ax.set_zlim(-4, 4)
+ax.plot(x, x, x*1000)
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+c = ax.plot_surface(X, Y, X**2 - Y**2, cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+c.set_color('red')
+d = ax.plot_surface(X, Y, 100000*(X + Y), cmap=matplotlib.cm.viridis, rstride=1, cstride=1, linewidth=0.1)
+d.set_array((X - Y).reshape(63))
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+Z = np.sin(X)*Y
+Z[2, 2] = np.nan
+ax.plot_surface(X, Y, Z, cmap='viridis', rstride=2, cstride=3)
+ax.view_init(20, 100)
+ax.plot(x, x, x, '--o')
+---
+fig = plt.figure()
+ax = fig.add_subplot(1, 1, 1, projection='3d')
+s = np.array([[[0, 0, 0], [1, 1, 1]], [[1, 1, 1], [2, 0, 1.5]], [[2, 0, 1.5], [1, 0, 0]]])
+c = art3d.Line3DCollection(s)
+c.set_array(np.array([0, 0.5, 2]))
+ax.add_collection(c)
+ax.set_xlim([0, 2])
+ax.set_ylim([0, 1])
+ax.set_zlim([0, 1000000])
+ax.view_init(90, -90)
+---
+fig = plt.figure(figsize=(8, 4))
+ax = fig.add_subplot(1, 2, 1, projection='3d')
+b = fig.add_subplot(1, 2, 2)
+ax.plot(x, x, x)
+b.plot(x, x)
+ax.set_axis_off()
+fig.tight_layout()
+---
+fig = plt.figure(figsize=(8, 4))
+ax = fig.add_subplot(1, 2, 1, projection='3d')
+b = fig.add_subplot(1, 2, 2, projection='3d')
+ax.plot(x, x, 1e-7*x)
+ax.view_init(-20, 200)
+b.plot(x + 100000, -x, x)
+b.view_init(0, 0)
+b.set_xlabel('b label')
+fig.tight_layout()

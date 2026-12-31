@@ -271,10 +271,14 @@ pub struct Collection {
     pub styles: Vec<LineStyle>,
     pub alpha: Option<f64>,
     /// The numbers that the colours come from.
-    pub array: Option<Vec<f64>>,
+    pub(crate) array: Option<Vec<f64>>,
     pub cmap: Colormap,
     /// The numbers of the first and of the last colour.
     pub limits: Option<(f64, f64)>,
+    /// `contourf`: the numbers are for the faces, not for the lines.
+    pub filled: bool,
+    /// Margins end here: the lowest and the highest point (`sticky_edges`).
+    pub sticky: Option<[Point; 2]>,
     pub label: String,
     pub visible: bool,
     pub clip: bool,
@@ -297,6 +301,8 @@ impl Collection {
             array: None,
             cmap: Colormap::Viridis,
             limits: None,
+            filled: !lines,
+            sticky: None,
             label: String::new(),
             visible: true,
             clip: true,
@@ -304,24 +310,33 @@ impl Collection {
         }
     }
 
+    /// `set_array`: the first numbers also set the limits.
+    pub fn set_array(&mut self, array: Option<Vec<f64>>) {
+        if let (Some(a), None) = (&array, self.limits) {
+            let finite = || a.iter().copied().filter(|x| !x.is_nan());
+            let low = finite().fold(f64::INFINITY, f64::min);
+            let high = finite().fold(f64::NEG_INFINITY, f64::max);
+            self.limits = Some((low, high));
+        }
+        self.array = array;
+    }
+
     /// The colours, where they come from numbers.
     fn mapped(&self) -> Option<Vec<Rgba>> {
         let array = self.array.as_ref()?;
-        let finite = || array.iter().copied().filter(|x| !x.is_nan());
-        let (a, b) = self.limits.unwrap_or_else(|| {
-            (
-                finite().fold(f64::INFINITY, f64::min),
-                finite().fold(f64::NEG_INFINITY, f64::max),
-            )
-        });
+        let (a, b) = self.limits?;
         let color = |x: &f64| with_alpha(self.cmap.between(*x, a, b), self.alpha);
         Some(array.iter().map(color).collect())
+    }
+
+    pub fn array(&self) -> Option<&[f64]> {
+        self.array.as_deref()
     }
 
     pub fn colors(&self) -> (Vec<Rgba>, Vec<Rgba>) {
         let own = |c: &[Rgba]| c.iter().map(|c| with_alpha(*c, self.alpha)).collect();
         match self.mapped() {
-            Some(m) if self.sort == Sort::Lines => (own(&self.faces), m),
+            Some(m) if !self.filled => (own(&self.faces), m),
             Some(m) => (m, own(&self.edges)),
             None => (own(&self.faces), own(&self.edges)),
         }
