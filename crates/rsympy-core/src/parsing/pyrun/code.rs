@@ -19,7 +19,7 @@ use crate::parsing::ast::{self, Kind, N, V};
 use crate::parsing::domainmatrix;
 use crate::parsing::eval::{self, Args, Evaluator, Given};
 use crate::parsing::namespace::{self, NsEntry};
-use crate::parsing::pyobj::Obj;
+use crate::parsing::pyobj::{Obj, PyIter};
 use crate::plotting::numeric;
 
 /// The one copy of a name that the variables and the code share, so that
@@ -36,6 +36,34 @@ pub(in crate::parsing) fn id(name: &str) -> &'static str {
             n
         }
     })
+}
+
+/// When code is made ready. It must do the same either way, which
+/// `tests/python_code.rs` checks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Ready {
+    Never,
+    /// A loop at once, anything else as it runs for the second time.
+    Again,
+    Always,
+}
+
+thread_local! {
+    static READY: Cell<Ready> = const { Cell::new(Ready::Again) };
+}
+
+/// From now on, code of this thread is made ready then. (For tests.)
+pub fn make_ready(when: Ready) {
+    READY.set(when);
+}
+
+/// Whether what ran before if `again` says so is made ready now.
+fn is_time(at_once: bool, again: &Cell<bool>) -> bool {
+    match READY.get() {
+        Ready::Never => false,
+        Ready::Again => at_once || again.replace(true),
+        Ready::Always => true,
+    }
 }
 
 /// What the interpreter made of a node.
@@ -60,7 +88,10 @@ enum Made {
 
 impl Slot {
     fn get(&self, at_once: bool, make: impl FnOnce() -> Option<Made>) -> Option<&Made> {
-        if !at_once && !self.again.replace(true) {
+        if let Some(made) = self.made.get() {
+            return made.as_deref();
+        }
+        if !is_time(at_once, &self.again) {
             return None;
         }
         self.made.get_or_init(|| make().map(Box::new)).as_deref()
@@ -68,12 +99,12 @@ impl Slot {
 
     /// The expression `n`, whose slot this is, unless it runs for the first
     /// time or has no form here.
-    pub(super) fn expression(&self, n: &N) -> Option<&X> {
+    pub(super) fn expression(&self, n: &N, at_once: bool) -> Option<&X> {
         let make = || match X::of(n) {
             X::Tree(_) => None,
             x => Some(Made::X(x)),
         };
-        match self.get(false, make) {
+        match self.get(at_once, make) {
             Some(Made::X(x)) => Some(x),
             _ => None,
         }
@@ -113,6 +144,11 @@ pub(super) struct Var {
     own: Cell<u32>,
     /// The same for an outer scope.
     outer: Cell<u32>,
+    /// How many scopes further out that was, if only functions and
+    /// comprehensions lie between: which names those have never changes.
+    out: Cell<u32>,
+    /// The variables of a function, by address, that it is not among.
+    foreign: Cell<usize>,
     /// The function or class of SymPy or Python it names where no variable
     /// has that name, after `from sympy import *` or without.
     known: [Cell<Option<&'static NsEntry>>; 2],
@@ -123,7 +159,7 @@ pub(super) enum X {
     Const(Obj),
     Name(Var),
     /// (whether to try it with small numbers first)
-    Binary(Kind, Cell<bool>, Box<(X, X)>),
+    Binary(Kind, Cell<bool>, Box<(X, X, Seen)>),
     Unary(Kind, Box<X>),
     /// `and` (true) or `or`.
     Logic(bool, Vec<X>),
@@ -137,7 +173,23 @@ pub(super) enum X {
     /// `*x` in a display or a call.
     Star(Box<X>),
     Call(Box<Call>),
+    /// A comprehension or a generator expression.
+    Each(Rc<Each>),
     Tree(N),
+}
+
+pub(super) struct Each {
+    kind: Kind,
+    /// The element, or the key and the value.
+    gives: (X, Option<X>),
+    loops: Vec<Loop>,
+}
+
+/// `for target in over if ..`
+struct Loop {
+    target: T,
+    over: X,
+    ifs: Vec<X>,
 }
 
 pub(super) struct Call {
@@ -207,6 +259,8 @@ impl Var {
             id: id(node.at(0, "id").str().expect("Name.id")),
             own: Cell::new(0),
             outer: Cell::new(0),
+            out: Cell::new(0),
+            foreign: Cell::new(0),
             known: Default::default(),
         }
     }
@@ -224,10 +278,10 @@ impl X {
             },
             Kind::Name => X::Name(Var::of(&node)),
             Kind::BinOp => {
-                let sides = (at(0, "left"), at(2, "right"));
+                let sides = (at(0, "left"), at(2, "right"), Seen::default());
                 let simple = |x: &X| match x {
                     X::Const(o) => small(o).is_some(),
-                    X::Name(_) => true,
+                    X::Name(_) | X::Attribute(..) | X::Item(_) => true,
                     X::Binary(_, simple, _) => simple.get(),
                     _ => false,
                 };
@@ -278,6 +332,27 @@ impl X {
                     plain: keywords.is_empty() && !args.iter().any(|a| matches!(a, X::Star(_))),
                     args,
                     keywords,
+                }))
+            }
+            Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
+                let gives = match node.kind {
+                    Kind::DictComp => {
+                        (X::of(&node.child("key")), Some(X::of(&node.child("value"))))
+                    }
+                    _ => (X::of(&node.child("elt")), None),
+                };
+                let loops = list_of(node.get("generators"), |g| {
+                    let g = g.borrow();
+                    Loop {
+                        target: T::of(&g.child("target")),
+                        over: X::of(&g.child("iter")),
+                        ifs: list_of(g.get("ifs"), X::of),
+                    }
+                });
+                X::Each(Rc::new(Each {
+                    kind: node.kind,
+                    gives,
+                    loops,
                 }))
             }
             _ => X::Tree(n.clone()),
@@ -393,37 +468,61 @@ impl Scope {
     }
 
     /// [`Scope::lookup`].
+    #[inline]
     fn value(&self, v: &Var) -> Obj {
-        if let Some(i) = self.place(v.id, &v.own) {
+        if let Some((n, o)) = self.names.borrow().list.get(v.own.get() as usize)
+            && std::ptr::eq(*n, v.id)
+        {
+            return copy(o);
+        }
+        self.far_value(v)
+    }
+
+    /// Shows `f` the variable, if there is one that nothing is special about.
+    #[inline]
+    fn look(&self, v: &Var, f: &mut dyn FnMut(&Obj)) -> bool {
+        if let Some((n, o)) = self.names.borrow().list.get(v.own.get() as usize)
+            && std::ptr::eq(*n, v.id)
+        {
+            f(o);
+            return true;
+        }
+        if !self.is_foreign(v)
+            && let Some(i) = self.place(v.id, &v.own)
+        {
+            f(&self.names.borrow().list[i].1);
+            return true;
+        }
+        match self.outer_place(v) {
+            Some((s, Some(i))) => {
+                f(&s.names.borrow().list[i].1);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn far_value(&self, v: &Var) -> Obj {
+        if !self.is_foreign(v)
+            && let Some(i) = self.place(v.id, &v.own)
+        {
             return copy(&self.names.borrow().list[i].1);
         }
         self.outer_value(v).unwrap_or_else(|| self.lookup(v.id))
     }
 
+    /// Whether this is a function that has no variable `v`, as far as known.
+    #[inline]
+    fn is_foreign(&self, v: &Var) -> bool {
+        v.foreign.get() == Rc::as_ptr(&self.locals) as usize
+    }
+
     /// The value from outside, unless something is special about it.
     fn outer_value(&self, v: &Var) -> Option<Obj> {
-        let mut s = self;
-        let mut inlined = self.kind == ScopeKind::Comprehension;
-        loop {
-            // (an error, or names that are kept elsewhere)
-            let hides =
-                s.kind == ScopeKind::Function && s.locals.iter().any(|l| std::ptr::eq(*l, v.id));
-            if hides || s.names_of_eval.is_some() {
-                return None;
-            }
-            let Some(outer) = s.outer.as_deref() else {
-                break;
-            };
-            s = outer;
-            // (a class body's names are not seen from its functions)
-            if s.kind != ScopeKind::Class
-                && (inlined || s.kind != ScopeKind::Eval)
-                && let Some(i) = s.place(v.id, &v.outer)
-            {
-                return Some(s.names.borrow().list[i].1.clone());
-            }
-            inlined &= s.kind == ScopeKind::Comprehension;
-        }
+        let s = match self.outer_place(v)? {
+            (s, Some(i)) => return Some(s.names.borrow().list[i].1.clone()),
+            (s, None) => s,
+        };
         let known = &v.known[usize::from(s.star.get())];
         if let Some(e) = known.get() {
             return Some(Obj::Entry(e));
@@ -435,6 +534,58 @@ impl Scope {
             known.set(Some(e));
         }
         found
+    }
+
+    /// The outer scope that has the variable, and its place there; or the
+    /// outermost one. `None` if something is special about it.
+    fn outer_place(&self, v: &Var) -> Option<(&Scope, Option<usize>)> {
+        let mut s = self;
+        if v.out.get() > 0 {
+            for _ in 0..v.out.get() {
+                s = s.outer.as_deref().unwrap_or(s);
+            }
+            let at = v.outer.get() as usize;
+            if let Some((n, _)) = s.names.borrow().list.get(at)
+                && std::ptr::eq(*n, v.id)
+            {
+                return Some((s, Some(at)));
+            }
+            s = self;
+        }
+        let mut out = 0;
+        let mut fixed = true;
+        let mut inlined = self.kind == ScopeKind::Comprehension;
+        loop {
+            // (an error, or names that are kept elsewhere)
+            let hides = s.kind == ScopeKind::Function && !s.is_foreign(v) && {
+                let own = s.locals.iter().any(|l| std::ptr::eq(*l, v.id));
+                if !own && std::ptr::eq(s, self) {
+                    v.foreign.set(Rc::as_ptr(&s.locals) as usize);
+                }
+                own
+            };
+            if hides || s.names_of_eval.is_some() {
+                return None;
+            }
+            let Some(outer) = s.outer.as_deref() else {
+                return Some((s, None));
+            };
+            out += 1;
+            fixed &= matches!(
+                s.kind,
+                ScopeKind::Function | ScopeKind::Comprehension | ScopeKind::Generator
+            );
+            s = outer;
+            // (a class body's names are not seen from its functions)
+            if s.kind != ScopeKind::Class
+                && (inlined || s.kind != ScopeKind::Eval)
+                && let Some(i) = s.place(v.id, &v.outer)
+            {
+                v.out.set(if fixed { out } else { 0 });
+                return Some((s, Some(i)));
+            }
+            inlined &= s.kind == ScopeKind::Comprehension;
+        }
     }
 }
 
@@ -485,6 +636,15 @@ fn copy(o: &Obj) -> Obj {
     }
 }
 
+/// Whether a dict finds `o` without running code.
+fn plain_key(o: &Obj) -> bool {
+    match o {
+        Obj::Int(_) | Obj::Str(_) => true,
+        Obj::Tuple(t) => t.iter().all(plain_key),
+        _ => false,
+    }
+}
+
 fn binary(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Some(x), Some(y)) = (small(a), small(b))
         && let Some(v) = whole(op, x, y)
@@ -508,14 +668,19 @@ fn relation(op: Kind, a: &Obj, b: &Obj) -> Obj {
     {
         return Obj::Bool(v);
     }
+    if let (Kind::In | Kind::NotIn, Obj::Dict(d)) = (op, b)
+        && plain_key(a)
+    {
+        return Obj::Bool(d.borrow().position(a).is_some() == (op == Kind::In));
+    }
     eval::compare_op(op, a, b)
 }
 
 /// The functions of Python that are called most, for the arguments that no
 /// part of SymPy looks at.
-fn builtin(f: &NsEntry, args: &[Obj]) -> Option<Obj> {
+fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
     let name = f.target.strip_prefix("builtins.")?;
-    match (name, args) {
+    match (name, &*args) {
         ("len", [o]) => {
             let n = match o {
                 Obj::List(l) => l.borrow().len(),
@@ -528,6 +693,16 @@ fn builtin(f: &NsEntry, args: &[Obj]) -> Option<Obj> {
         ("abs", [o]) => Some(Obj::Int(Int::from(small(o)?.checked_abs()?))),
         ("range", [n]) => Some(Obj::PyRange(0, small(n)?, 1)),
         ("range", [a, b]) => Some(Obj::PyRange(small(a)?, small(b)?, 1)),
+        ("sum", [o @ Obj::Iter(_)]) => {
+            let items = crate::parsing::dispatch::iterate(o);
+            if items.iter().all(crate::parsing::shortcuts::is_simple) {
+                let start = Obj::Int(Int::from(0));
+                return Some(crate::parsing::dispatch::sum(items, start));
+            }
+            // (they are gone from the iterator)
+            args[0] = Obj::list(items);
+            None
+        }
         ("min", [a, b]) => Some(Obj::Int(Int::from(small(a)?.min(small(b)?)))),
         ("max", [a, b]) => Some(Obj::Int(Int::from(small(a)?.max(small(b)?)))),
         _ => None,
@@ -542,8 +717,14 @@ impl Code {
         match x {
             X::Const(o) => small(o),
             X::Name(v) => {
-                let i = self.0.place(v.id, &v.own)?;
-                small(&self.0.names.borrow().list[i].1)
+                if let Some((n, o)) = self.0.names.borrow().list.get(v.own.get() as usize)
+                    && std::ptr::eq(*n, v.id)
+                {
+                    return small(o);
+                }
+                let mut found = None;
+                self.0.look(v, &mut |o| found = small(o));
+                found
             }
             X::Binary(op, simple, sides) if simple.get() => {
                 let v = self.small_binary(*op, sides);
@@ -551,25 +732,70 @@ impl Code {
                 simple.set(v.is_some());
                 v
             }
+            X::Attribute(..) | X::Item(_) => {
+                let mut v = None;
+                self.look(x, &mut |o| v = small(o));
+                v
+            }
             _ => None,
         }
     }
 
-    fn small_binary(&self, op: Kind, sides: &(X, X)) -> Option<i64> {
+    fn small_binary(&self, op: Kind, sides: &(X, X, Seen)) -> Option<i64> {
         whole(op, self.small(&sides.0)?, self.small(&sides.1)?)
+    }
+
+    /// Shows `f` the value of `x`, if it is there: a variable, an attribute
+    /// that an object holds, or an item of a list.
+    fn look(&self, x: &X, f: &mut dyn FnMut(&Obj)) -> bool {
+        match x {
+            X::Name(v) => self.0.look(v, f),
+            X::Attribute(of, name) => {
+                let mut found = false;
+                self.look(&of.0, &mut |o| found = of.1.look(o, name, f));
+                found
+            }
+            X::Item(parts) => {
+                let Some(i) = self.small(&parts.1).and_then(|i| usize::try_from(i).ok()) else {
+                    return false;
+                };
+                let mut found = false;
+                self.look(&parts.0, &mut |o| {
+                    if let Obj::List(l) = o
+                        && let Some(v) = l.borrow().get(i)
+                    {
+                        f(v);
+                        found = true;
+                    }
+                });
+                found
+            }
+            _ => false,
+        }
+    }
+
+    /// The value of `x`, if [`Self::look`] finds it.
+    #[inline]
+    fn seen(&self, x: &X) -> Option<Obj> {
+        let mut v = None;
+        self.look(x, &mut |o| v = Some(copy(o)));
+        v
     }
 
     pub(super) fn value(&mut self, x: &X) -> Obj {
         match x {
-            X::Const(o) => o.clone(),
+            X::Const(o) => copy(o),
             X::Name(v) => self.0.value(v),
             X::Binary(op, _, sides) => {
                 if let Some(v) = self.small(x) {
                     return Obj::Int(Int::from(v));
                 }
-                let (left, right) = &**sides;
+                let (left, right, seen) = &**sides;
                 let a = self.value(left);
                 let b = self.value(right);
+                if let Some(v) = seen.operator(*op, &a, &b) {
+                    return v;
+                }
                 binary(*op, &a, &b)
             }
             X::Unary(Kind::Not, x) => match self.value(x) {
@@ -600,6 +826,9 @@ impl Code {
                 self.value(x)
             }
             X::Attribute(of, name) => {
+                if let Some(v) = self.seen(x) {
+                    return v;
+                }
                 let o = self.value(&of.0);
                 match of.1.attribute(&o, name) {
                     Some(v) => v,
@@ -607,6 +836,9 @@ impl Code {
                 }
             }
             X::Item(parts) => {
+                if let Some(v) = self.seen(x) {
+                    return v;
+                }
                 let o = self.value(&parts.0);
                 if let (Obj::List(l), Some(i)) = (&o, self.small(&parts.1))
                     && let Some(v) = usize::try_from(i)
@@ -617,7 +849,7 @@ impl Code {
                 }
                 let index = self.value(&parts.1);
                 if let Obj::Dict(d) = &o
-                    && matches!(index, Obj::Int(_) | Obj::Str(_) | Obj::Tuple(_))
+                    && plain_key(&index)
                     && let Some(v) = d.borrow().get_key(&index).cloned()
                 {
                     return v;
@@ -632,8 +864,50 @@ impl Code {
             X::Tuple(all) => Obj::tuple(self.values(all)),
             X::List(all) => Obj::list(self.values(all)),
             X::Call(c) => self.called(c),
+            X::Each(e) => self.each(e),
             X::Star(_) => unreachable!("a starred expression alone"),
             X::Tree(n) => Evaluator { names: self }.eval(n),
+        }
+    }
+
+    fn each(&mut self, e: &Rc<Each>) -> Obj {
+        let kind = match e.kind {
+            Kind::GeneratorExp => ScopeKind::Generator,
+            _ => ScopeKind::Comprehension,
+        };
+        // (the first iterable is evaluated at once, outside)
+        let first = self.value(&e.loops[0].over);
+        let mut rounds = Rounds {
+            code: Code(Scope::new(kind, Some(self.0.clone()), Rc::default())),
+            each: e.clone(),
+            running: vec![items(&first)],
+        };
+        let (gives, value) = &e.gives;
+        match e.kind {
+            Kind::GeneratorExp => Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
+                let _frame = Frame::enter(false);
+                let each = rounds.each.clone();
+                rounds.go_on().then(|| rounds.code.value(&each.gives.0))
+            })))),
+            Kind::DictComp => {
+                let value = value.as_ref().expect("a DictComp has values");
+                let mut all = vec![];
+                while rounds.go_on() {
+                    let key = rounds.code.value(gives);
+                    all.push((key, rounds.code.value(value)));
+                }
+                eval::new_dict(all)
+            }
+            _ => {
+                let mut all = vec![];
+                while rounds.go_on() {
+                    all.push(rounds.code.value(gives));
+                }
+                match e.kind {
+                    Kind::SetComp => eval::new_set(all),
+                    _ => Obj::list(all),
+                }
+            }
         }
     }
 
@@ -692,7 +966,10 @@ impl Code {
             X::Logic(false, all) => all.iter().any(|x| self.test(x)),
             x => match self.value(x) {
                 Obj::Bool(b) => b,
-                v => v.truthy(),
+                v => match classes::plain_deque(&v) {
+                    Some(l) => !l.borrow().is_empty(),
+                    None => v.truthy(),
+                },
             },
         }
     }
@@ -719,6 +996,17 @@ impl Code {
                         let v = self.value(x);
                         l.borrow_mut().push(v);
                         return Obj::None;
+                    }
+                    if let Obj::Dict(d) = &o
+                        && let [x, or @ ..] = &c.args[..]
+                        && or.len() < 2
+                        && *name == "get"
+                    {
+                        let key = self.value(x);
+                        let or = or.first().map_or(Obj::None, |x| self.value(x));
+                        eval::check_hashable(&key);
+                        let at = d.borrow().position(&key);
+                        return at.map_or(or, |i| d.borrow()[i].1.clone());
                     }
                     if methods::is_plain(&o, name) {
                         let args = Args {
@@ -747,8 +1035,8 @@ impl Code {
                 match &f {
                     Obj::Lambda(f) if c.plain => return self.run(f, None, &c.args),
                     Obj::Entry(e) if c.plain && e.target.starts_with("builtins.") => {
-                        let args = self.values(&c.args);
-                        if let Some(v) = builtin(e, &args) {
+                        let mut args = self.values(&c.args);
+                        if let Some(v) = builtin(e, &mut args) {
                             return v;
                         }
                         return self.whole_call(c, None, Some(f), Some(args));
@@ -758,7 +1046,7 @@ impl Code {
                             && let Some(class) = p.class()
                             && let Some(init) = classes::only_init(class) =>
                     {
-                        let made = classes::empty(&f);
+                        let made = classes::empty(class);
                         self.run(&init, Some(made.clone()), &c.args);
                         return made;
                     }
@@ -806,7 +1094,9 @@ impl Code {
             all.extend(self.values(args));
             return eval::call(&Obj::Lambda(f.clone()), all, vec![]);
         }
-        let mut list = Vec::with_capacity(f.locals.len());
+        let mut scope = Scope::unused();
+        let mut list = scope.variables();
+        list.reserve(f.locals.len());
         let mut names = f.locals.iter().copied();
         let mut name = || names.next().expect("as many as the arguments");
         list.extend(me.map(|me| (name(), me)));
@@ -821,18 +1111,35 @@ impl Code {
             return eval::call(&Obj::Lambda(f.clone()), all, vec![]);
         }
         let frame = Frame::enter(f.library);
-        let outer = Some(f.outer.clone());
-        let scope = Scope::with(ScopeKind::Function, outer, f.locals.clone(), list);
+        scope.begin(f, list);
         if f.generator {
-            return steps::generator(f, steps::body(f), scope);
+            return steps::generator(f, steps::body(f), scope.0);
         }
         let v = run(f, &scope);
+        scope.done();
         frame.leave();
         v
     }
 
     /// Gives the variable a value.
+    #[inline]
     fn set(&mut self, v: &Var, value: Obj) {
+        {
+            let mut names = self.0.names.borrow_mut();
+            if let Some((n, o)) = names.list.get_mut(v.own.get() as usize)
+                && std::ptr::eq(*n, v.id)
+            {
+                let old = std::mem::replace(o, value);
+                // (what it held may look at the names when it goes)
+                drop(names);
+                drop(old);
+                return;
+            }
+        }
+        self.set_far(v, value);
+    }
+
+    fn set_far(&mut self, v: &Var, value: Obj) {
         match self.0.place(v.id, &v.own) {
             Some(i) => {
                 let old = std::mem::replace(&mut self.0.names.borrow_mut().list[i].1, value);
@@ -885,6 +1192,10 @@ impl Code {
                 }
             }
             T::Item(parts, node) => {
+                let v = match self.replace(parts, v) {
+                    Ok(_old) => return,
+                    Err(v) => v,
+                };
                 let o = self.value(&parts.0);
                 let index = self.value(&parts.1);
                 self.put(o, &index, v, None, node);
@@ -901,6 +1212,26 @@ impl Code {
         }
     }
 
+    /// `x[i] = v` for a list that [`Self::look`] finds: what was there before.
+    /// Or gives `v` back.
+    #[inline]
+    fn replace(&self, x: &(X, X), v: Obj) -> Result<Obj, Obj> {
+        let Some(i) = self.small(&x.1).and_then(|i| usize::try_from(i).ok()) else {
+            return Err(v);
+        };
+        let mut v = Err(v);
+        self.look(&x.0, &mut |o| {
+            if let Obj::List(l) = o
+                && let Ok(mut l) = l.try_borrow_mut()
+                && let Some(place) = l.get_mut(i)
+                && let Err(new) = &mut v
+            {
+                v = Ok(std::mem::replace(place, std::mem::replace(new, Obj::None)));
+            }
+        });
+        v
+    }
+
     /// `o[index] = v`, where `o` may be a row that was made from a matrix.
     fn put(&mut self, o: Obj, index: &Obj, v: Obj, row_of: Option<(Obj, Obj)>, node: &N) {
         if let Obj::List(l) = &o
@@ -911,6 +1242,11 @@ impl Code {
             let old = std::mem::replace(place, v);
             drop(old);
             return;
+        }
+        if let Obj::Dict(d) = &o
+            && row_of.is_none()
+        {
+            return methods::put(d, index, v);
         }
         if matches!(o, Obj::Elem(_)) {
             return self.set_term(node, o, index, Some(&v));
@@ -934,7 +1270,7 @@ impl Code {
         Flow::Next
     }
 
-    fn all(&mut self, body: &[S]) -> Flow {
+    pub(super) fn all(&mut self, body: &[S]) -> Flow {
         for s in body {
             match self.step(s) {
                 Flow::Next => {}
@@ -950,6 +1286,17 @@ impl Code {
             S::Let(name, x) => {
                 let v = self.value(x);
                 self.set(name, v);
+            }
+            // (no tuple is made)
+            S::Assign(targets, X::Tuple(from))
+                if let [T::Tuple(to)] = &targets[..]
+                    && let ([a, b], [x, y]) = (&to[..], &from[..])
+                    && !matches!(x, X::Star(_))
+                    && !matches!(y, X::Star(_)) =>
+            {
+                let (x, y) = (self.value(x), self.value(y));
+                self.give(a, x);
+                self.give(b, y);
             }
             S::Assign(targets, x) => {
                 let v = self.value(x);
@@ -1033,6 +1380,41 @@ impl Code {
     }
 }
 
+/// A comprehension that runs.
+struct Rounds {
+    /// (all rounds have one scope)
+    code: Code,
+    each: Rc<Each>,
+    /// What the `for`s go through, down to the innermost that runs.
+    running: Vec<Box<dyn Iterator<Item = Obj>>>,
+}
+
+impl Rounds {
+    /// Sets the variables for the next round, unless there is none.
+    fn go_on(&mut self) -> bool {
+        while let Some(it) = self.running.last_mut() {
+            let Some(x) = it.next() else {
+                self.running.pop();
+                continue;
+            };
+            let level = self.running.len();
+            let l = &self.each.loops[level - 1];
+            self.code.give(&l.target, x);
+            if !l.ifs.iter().all(|x| self.code.test(x)) {
+                continue;
+            }
+            match self.each.loops.get(level) {
+                None => return true,
+                Some(inner) => {
+                    let over = self.code.value(&inner.over);
+                    self.running.push(items(&over));
+                }
+            }
+        }
+        false
+    }
+}
+
 // ---------------------------------------------------------------------------
 // generators
 
@@ -1042,7 +1424,7 @@ pub(super) struct Simple(Block);
 
 impl Simple {
     pub(super) fn of(body: &[N]) -> Option<Simple> {
-        let simple = body.iter().all(only_plain_yields);
+        let simple = READY.get() != Ready::Never && body.iter().all(only_plain_yields);
         simple.then(|| Simple(body.iter().map(S::of).collect()))
     }
 }
@@ -1071,6 +1453,23 @@ fn only_plain_yields(n: &N) -> bool {
         Kind::If | Kind::While => calm(0, "test") && block(1, "body") && block(2, "orelse"),
         Kind::For => calm(1, "iter") && block(2, "body") && block(3, "orelse"),
         _ => false,
+    }
+}
+
+/// The body of a function that is called again.
+#[derive(Default)]
+pub(super) struct Body {
+    again: Cell<bool>,
+    made: OnceCell<Block>,
+}
+
+impl Body {
+    pub(super) fn get(&self, body: &[N]) -> Option<&[S]> {
+        if self.made.get().is_none() && !is_time(false, &self.again) {
+            return None;
+        }
+        let make = || body.iter().map(S::of).collect();
+        Some(self.made.get_or_init(make))
     }
 }
 
