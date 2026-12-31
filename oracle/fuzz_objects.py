@@ -432,6 +432,8 @@ def main():
         key = json.dumps(steps)
         if any(a[key] is None or i >= len(a[key]) or a[key][i] != json.loads(json.dumps(wants[key][i])) for a in again.values()):
             changed += 1
+            if os.environ.get("SHOW_CHANGED"):
+                print(f"-- [{kind}] {code}: {str(w)[:200]} | {str(g)[:200]}")
         elif what == "unported":
             unported[kind, w] += 1
             example.setdefault((kind, w), code)

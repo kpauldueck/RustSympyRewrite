@@ -445,6 +445,141 @@ fn growth(modulus: &[Int]) -> Int {
     sum * Int::from(d as i64)
 }
 
+// ----- how much of each generator a common divisor can have -----
+
+/// f at a point in place of all generators but one.
+struct At<'a> {
+    /// The powers of the numbers, by generators.
+    powers: &'a [Vec<u64>],
+    /// The value of the primitive element.
+    root: u64,
+    p: u64,
+}
+
+impl At<'_> {
+    fn number(&self, c: &El) -> Option<u64> {
+        let rational = |c: &Rational| {
+            let n = residue(c.numer(), self.p);
+            if c.denom().is_one() {
+                return Some(n);
+            }
+            let d = residue(c.denom(), self.p);
+            (d != 0).then(|| n * invert(d, self.p) % self.p)
+        };
+        let gauss = |a, b| (a + b * self.root) % self.p;
+        Some(match c {
+            El::Int(c) => residue(c, self.p),
+            El::Rat(c) => rational(c)?,
+            El::GaussZ(z) => gauss(residue(&z.0, self.p), residue(&z.1, self.p)),
+            El::GaussQ(z) => gauss(rational(&z.0)?, rational(&z.1)?),
+            El::Alg(v) => {
+                let mut s = 0;
+                for c in v {
+                    let El::Rat(c) = c else { return None };
+                    s = (s * self.root + rational(c)?) % self.p;
+                }
+                s
+            }
+            _ => return None,
+        })
+    }
+
+    /// Adds the terms of f to the values for each generator that stays
+    /// one: `out[x][e]` belongs to its power e. `at` has the powers of the
+    /// generators above this level.
+    fn add(&self, f: &[El], at: &mut Vec<usize>, out: &mut [Vec<u64>]) -> Option<()> {
+        let level = at.len();
+        at.push(0);
+        for (i, c) in f.iter().rev().enumerate() {
+            at[level] = i;
+            if at.len() < out.len() {
+                self.add(c.list(), at, out)?;
+            } else if c.truthy() {
+                let c = self.number(c)?;
+                // the products of the powers before and after each generator
+                let mut before = c;
+                let mut after = vec![1; at.len() + 1];
+                for (x, &e) in at.iter().enumerate().rev() {
+                    after[x] = after[x + 1] * self.powers[x][e] % self.p;
+                }
+                for (x, &e) in at.iter().enumerate() {
+                    let o = &mut out[x][e];
+                    *o = (*o + before * after[x + 1]) % self.p;
+                    before = before * self.powers[x][e] % self.p;
+                }
+            }
+        }
+        at.pop();
+        Some(())
+    }
+}
+
+/// For each generator the greatest degree that a common divisor of two
+/// polynomials that are not 0 can have. A divisor keeps its degree if the
+/// other generators become numbers modulo a prime that splits the field, as
+/// long as the leading coefficient does not vanish.
+pub(crate) fn bounds(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Vec<usize>> {
+    #[cfg(test)]
+    if tests::PLAIN.get() {
+        return None;
+    }
+    let modulus: Vec<Int> = match k {
+        Dom::ZZ | Dom::QQ => vec![Int::ZERO, Int::ONE],
+        Dom::ZZI | Dom::QQI | Dom::Alg(_) => (alg_modulus(k).iter().rev())
+            .map(|c| match c {
+                El::Int(c) => Some(c.clone()),
+                El::Rat(c) if c.is_integer() => Some(c.numer().clone()),
+                _ => None,
+            })
+            .collect::<Option<_>>()?,
+        _ => return None,
+    };
+    if modulus.len() > 9 || !modulus.last()?.is_one() {
+        return None;
+    }
+    let (mut a, mut b) = (vec![0; u + 1], vec![0; u + 1]);
+    extent(f, u, &mut a);
+    extent(g, u, &mut b);
+    let mut out: Vec<usize> = a.iter().zip(&b).map(|(a, b)| a.min(b) - 1).collect();
+    let mut tries = 0;
+    for i in 0..300 {
+        let p = prime(i);
+        let Some(&root) = roots(&modulus, p).as_ref().and_then(|r| r.first()) else {
+            continue;
+        };
+        let powers: Vec<Vec<u64>> = (0..=u)
+            .map(|x| {
+                let v = (x as u64 + 1) * 0x2545_F491 % (p - 2) + 2;
+                let next = |b: &u64| Some(b * v % p);
+                std::iter::successors(Some(1), next)
+                    .take(a[x].max(b[x]))
+                    .collect()
+            })
+            .collect();
+        let at = At {
+            powers: &powers,
+            root,
+            p,
+        };
+        let image = |f: &[El], len: &[usize]| {
+            let mut out: Vec<Vec<u64>> = len.iter().map(|&n| vec![0; n]).collect();
+            at.add(f, &mut vec![], &mut out).map(|()| out)
+        };
+        if let (Some(fs), Some(gs)) = (image(f, &a), image(g, &b)) {
+            for (x, o) in out.iter_mut().enumerate() {
+                if fs[x].last() != Some(&0) || gs[x].last() != Some(&0) {
+                    *o = (*o).min(lead(&euclid(&fs[x], &gs[x], p)));
+                }
+            }
+        }
+        tries += 1;
+        if tries == 2 || out.iter().all(|&o| o == 0) {
+            return Some(out);
+        }
+    }
+    None
+}
+
 /// The gcd with leading coefficient 1 and the cofactors of polynomials that
 /// are not 0; `None` if the plain version is needed.
 pub(crate) fn gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<Cofactors> {
@@ -712,5 +847,81 @@ mod tests {
                 assert_eq!(fast, Some(plain), "{f:?} {g:?}");
             }
         }
+    }
+
+    #[test]
+    fn without_generators() {
+        let mut s = 0x9abc_def1_1234_5678u64;
+        let mut dice = |n: u64| {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s % n
+        };
+        let int = |n: u64| Int::from(n as i64 - 3);
+        let mut done = 0;
+        for round in 0..600 {
+            let k = &[Dom::ZZI, Dom::ZZ, Dom::QQ][round % 3];
+            let u = 1 + round / 3 % 2;
+            let number = |dice: &mut Dice| match k {
+                Dom::ZZI => El::GaussZ(Box::new((int(dice(7)), int(dice(7))))),
+                Dom::ZZ => El::Int(int(dice(7))),
+                _ => El::Rat(Rational::new(int(dice(7)), Int::from(1 + dice(3) as i64)).unwrap()),
+            };
+            // (h has not all generators)
+            let part = 1 + dice((1 << (u + 1)) - 1);
+            let [f, g, h] = [0, 0, 1].map(|small| {
+                let mut f = crate::densebasic::dmp_zero(u);
+                for _ in 0..2 + dice(2) {
+                    let mut t = dmp_ground(number(&mut dice), u);
+                    for x in 0..=u {
+                        let most = if small == 1 && part >> x & 1 == 0 {
+                            1
+                        } else {
+                            3
+                        };
+                        for _ in 0..dice(most) {
+                            let mut levels = crate::densebasic::dmp_ground(k.one(), u);
+                            levels = shift(&levels, x, u, k);
+                            t = dmp_mul(&t, &levels, u, k);
+                        }
+                    }
+                    f = dmp_add(&f, &t, u, k);
+                }
+                f
+            });
+            let (f, g) = (dmp_mul(&f, &h, u, k), dmp_mul(&g, &h, u, k));
+            if dmp_zero_p(&f, u) || dmp_zero_p(&g, u) {
+                continue;
+            }
+            let of = |f: &[El], g: &[El]| {
+                if k.is_field() {
+                    crate::euclidtools::dmp_ff_prs_gcd(f, g, u, k)
+                } else {
+                    crate::euclidtools::dmp_rr_prs_gcd(f, g, u, k)
+                }
+            };
+            PLAIN.set(true);
+            let plain = of(&f, &g);
+            PLAIN.set(false);
+            assert_eq!(of(&f, &g), plain, "{f:?} {g:?}");
+            done += usize::from(bounds(&f, &g, u, k).is_some_and(|b| b[0] == 0));
+        }
+        assert!(done > 50, "{done}");
+    }
+
+    /// f times the generator x.
+    fn shift(f: &[El], x: usize, u: usize, k: &Dom) -> Dmp {
+        if x == 0 {
+            let zero = if u == 0 {
+                k.zero()
+            } else {
+                El::List(crate::densebasic::dmp_zero(u - 1))
+            };
+            return f.iter().cloned().chain([zero]).collect();
+        }
+        f.iter()
+            .map(|c| El::List(shift(c.list(), x - 1, u - 1, k)))
+            .collect()
     }
 }

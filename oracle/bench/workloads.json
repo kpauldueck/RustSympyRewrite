@@ -95,6 +95,7 @@
   {"name": "poly_matrix_charpoly", "op": "python", "setup": ["from sympy.polys.matrices import DomainMatrix", "A = DomainMatrix([[ZZ((3*i*i*j + 5*j*j + 31*i + 7) % 101 - 101//2) for j in range(1, 20+1)] for i in range(1, 20+1)], (20, 20), ZZ)"], "code": "A.charpoly()"},
   {"name": "poly_matrix_lll", "op": "python", "setup": ["from sympy.polys.matrices import DomainMatrix", "A = DomainMatrix([[ZZ(1 if i == j else (7919*i*i + 104729*i + 1)*10**6 % 1000003 if j == 12 else 0) for j in range(13)] for i in range(12)], (12, 13), ZZ)"], "code": "A.lll().to_list()"},
   {"name": "poly_eval_shift", "op": "python", "setup": ["f = Poly([(7919*i*i + 104729*i + 17) % 1009 - 1009//2 for i in range(1, 60+2)], Symbol('x'), domain=ZZ)"], "code": "(f.shift(3), f.eval(12345))"},
+  {"name": "homework_eigenvectors", "op": "python", "setup": ["x = symbols('x')"], "code": "Matrix([[1, 2, 0], [x, 2, 1], [3, 1, 3]]).is_diagonalizable()"},
   {"name": "poly_keep", "op": "python", "setup": ["x = symbols('x')"], "code": "len([Poly(x**3 + i*x + 1, x) for i in range(5000)])"}
  ]
 }

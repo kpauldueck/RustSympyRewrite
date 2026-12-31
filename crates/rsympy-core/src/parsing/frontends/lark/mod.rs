@@ -123,9 +123,58 @@ struct LarkTree {
     children: Vec<Obj>,
 }
 
+/// The class of [`LarkTree`].
+pub(crate) const TREE: &str = "lark.tree.Tree";
+
+/// What a `lark.Tree` has, besides what every object has.
+const MEMBERS: [&str; 17] = [
+    "_meta",
+    "_pretty",
+    "_pretty_label",
+    "_rich",
+    "children",
+    "copy",
+    "data",
+    "expand_kids_by_data",
+    "find_data",
+    "find_pred",
+    "find_token",
+    "iter_subtrees",
+    "iter_subtrees_topdown",
+    "meta",
+    "pretty",
+    "scan_values",
+    "set",
+];
+
+/// The AttributeError for a name that no `lark.Tree` has.
+fn check_member(name: &str) {
+    if !name.starts_with("__") && !MEMBERS.contains(&name) {
+        let what = format!("'Tree' object has no attribute '{name}'");
+        raise(ErrorKind::AttributeError, what);
+    }
+}
+
 impl PyObject for LarkTree {
     fn class(&self) -> &'static str {
-        "lark.tree.Tree"
+        TREE
+    }
+
+    fn method(&self, name: &str, _: Args) -> Obj {
+        check_member(name);
+        not_ported(format!("the method {name} of a {TREE}"))
+    }
+
+    fn length(&self) -> usize {
+        raise(ErrorKind::TypeError, "object of type 'Tree' has no len()")
+    }
+
+    fn iterate(&self) -> Vec<Obj> {
+        raise(ErrorKind::TypeError, "'Tree' object is not iterable")
+    }
+
+    fn subscript(&self, _: &Obj) -> Obj {
+        raise(ErrorKind::TypeError, "'Tree' object is not subscriptable")
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -172,7 +221,10 @@ impl PyObject for LarkTree {
         match name {
             "data" => Some(Obj::str(self.data)),
             "children" => Some(Obj::list(self.children.clone())),
-            _ => None,
+            _ => {
+                check_member(name);
+                None
+            }
         }
     }
 }

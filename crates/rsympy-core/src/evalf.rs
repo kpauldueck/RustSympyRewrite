@@ -174,6 +174,16 @@ pub struct Options {
     quadosc: bool,
     /// The only value of `subs`, for [`rough`].
     value: Option<f64>,
+    /// What `subs` has, if it is a point of a numerical integral.
+    point: Option<Point>,
+}
+
+/// A symbol and its real value, with the precision it is known to have.
+#[derive(Clone)]
+struct Point {
+    symbol: Expr,
+    value: Mpf,
+    prec: Option<i64>,
 }
 
 impl Options {
@@ -1322,6 +1332,18 @@ fn evalf_piecewise(expr: &Expr, prec: i64, options: &Options) -> Res {
 /// `evalf_symbol(x, prec, options)`; `None` is the `KeyError` of a symbol
 /// that `subs` does not have.
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
+    if let Some(point) = &mut options.point {
+        // (the same as below, without looking anything up)
+        if point.symbol != *x {
+            return None;
+        }
+        if point.value == FZERO {
+            return Some(zero());
+        }
+        let known = point.prec.map_or(prec, |known| known.max(prec));
+        point.prec = Some(known);
+        return Some(real(point.value.clone(), known));
+    }
     let subs = options.subs.as_ref()?;
     if options.text_subs.contains(x) {
         return None;
@@ -1467,8 +1489,17 @@ pub(crate) fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad
         let mut f = |t: &mlib::ctx::Value| {
             let p = mlib::ctx::prec();
             let real = matches!(t, mlib::ctx::Value::Mpf(_));
+            let mut point = None;
             let at = match t {
-                mlib::ctx::Value::Mpf(t) => float_new(t.clone(), p, true),
+                mlib::ctx::Value::Mpf(t) => {
+                    let at = float_new(t.clone(), p, true);
+                    point = at.as_float().map(|(value, _)| Point {
+                        symbol: x.clone(),
+                        value: value.clone(),
+                        prec: None,
+                    });
+                    at
+                }
                 // sympify_mpmath
                 mlib::ctx::Value::Mpc((re, im)) => {
                     let im = float_new(im.clone(), p, true);
@@ -1479,6 +1510,7 @@ pub(crate) fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad
             let mut fresh = Options {
                 subs: Some([(x.clone(), at)].into_iter().collect()),
                 mpf_subs: real,
+                point,
                 ..Options::default()
             };
             // (mpmath's exponents have no bound: a number this small is lost
@@ -1953,6 +1985,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         strict: opts.strict,
         quadosc: opts.quadosc,
         value: None,
+        point: None,
         text_subs: opts.text_subs.clone(),
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::default(),
