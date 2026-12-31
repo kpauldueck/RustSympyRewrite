@@ -196,6 +196,23 @@ fn texts_reach_no_files() {
         let got = evaluate(&text);
         assert!(got.is_err(), "{text} gave {got:?}");
     }
+    let picture = format!(
+        "__import__('matplotlib.pyplot', fromlist=['figure']).figure().savefig('{path}.png')"
+    );
+    let got = run(move || {
+        rsympy::core::parsing::matplotlib::install(true);
+        let got = rsympy::raw::catch(|| {
+            rsympy::raw::sympify_str_with(&picture, rsympy::raw::SympifyOptions::default())
+        });
+        rsympy::core::parsing::matplotlib::install(false);
+        rsympy::core::parsing::numpy::install(false);
+        Ok(got.map(|_| ()).map_err(|e| e.to_string()))
+    });
+    assert_eq!(
+        got,
+        Ok(Err("RuntimeError: files are not allowed here".to_string()))
+    );
+    assert!(!std::path::Path::new(&format!("{path}.png")).exists());
     assert!(!std::path::Path::new(&path).exists());
 }
 

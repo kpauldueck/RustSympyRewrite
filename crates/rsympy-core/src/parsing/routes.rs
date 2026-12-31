@@ -757,6 +757,24 @@ fn no_tree(target: &str, repr: String) -> Option<(ErrorKind, String)> {
     Some((ErrorKind::AttributeError, what))
 }
 
+/// The error of `sin(cos)`: a function of the elementary ones with a function
+/// of SymPy itself as its argument.
+fn no_function(target: &str, argument: &NsEntry) -> Option<(ErrorKind, String)> {
+    let class = basic_class(argument)?;
+    let name = target.strip_prefix("sympy.functions.elementary.")?;
+    let name = name.rsplit('.').next()?;
+    let function = CLASSES[class as usize].tags >> Tag::Application as u8 & 1 == 1;
+    let raises = match name {
+        "log" => class != C::Abs,
+        "Abs" | "acos" | "acot" | "acoth" | "asin" | "atan" | "atanh" | "ceiling" | "cos"
+        | "cosh" | "cot" | "coth" | "csc" | "csch" | "floor" | "sec" | "sech" | "sin" | "sinh"
+        | "tan" | "tanh" => true,
+        _ => false,
+    };
+    let what = "bad operand type for unary -: 'FunctionClass'";
+    (function && raises).then(|| (ErrorKind::TypeError, what.to_string()))
+}
+
 /// The error of a function that asks its first argument for an attribute of
 /// expressions, before it is sympified or without that, where this is a
 /// Python object that has no such attribute.
@@ -766,6 +784,9 @@ fn no_expression(target: &str, args: &Args) -> Option<(ErrorKind, String)> {
         && o.class() == super::frontends::lark::TREE
     {
         return no_tree(target, o.repr()?);
+    }
+    if let Obj::Entry(f) = first {
+        return no_function(target, f);
     }
     if !matches!(
         first,
