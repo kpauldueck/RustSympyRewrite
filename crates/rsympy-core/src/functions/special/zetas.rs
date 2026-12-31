@@ -232,6 +232,19 @@ fn is_one(z: &Expr) -> Option<bool> {
         // (it is a number, but not known to be one with a value)
         return None;
     }
+    // (integrals from Meijer G functions evaluate this at every point:
+    // a number > 0 times -1)
+    let minus_one =
+        |e: &Expr| e.is_cls(C::ExpPolar) && *e.arg(0) == ops::mul(&s::imaginary_unit(), &s::pi());
+    if let [r, e] = z.args()
+        && z.is_cls(C::Mul)
+        && r.is_a(Tag::Number)
+        && yes(r.is_positive())
+        && yes(r.is_finite())
+        && minus_one(e)
+    {
+        return Some(false);
+    }
     crate::relational::equals(z, &s::one())
 }
 

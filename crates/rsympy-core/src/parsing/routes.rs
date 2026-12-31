@@ -266,11 +266,42 @@ pub(crate) fn pattern(o: &Obj) -> Pattern {
     match o {
         Obj::Entry(e) if e.kind == NsKind::Type => class_pattern(e),
         Obj::UndefFunction(f) => Pattern::Undef(f.clone()),
+        Obj::Run(p) if p.class().is_some() => python_pattern(o),
         o => match sympify(o) {
             Obj::Expr(e) => Pattern::Expr(e),
             o => not_ported(format!("a {} as a pattern", type_name(&o))),
         },
     }
+}
+
+thread_local! {
+    /// The classes of Python code that were patterns, which their numbers name.
+    static PYTHON_CLASSES: std::cell::RefCell<Vec<Obj>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Forgets them, when a session ends.
+pub(crate) fn forget_patterns() {
+    let classes = PYTHON_CLASSES.take();
+    drop(classes);
+}
+
+/// A class of Python code as a pattern.
+fn python_pattern(class: &Obj) -> Pattern {
+    let id = PYTHON_CLASSES.with_borrow_mut(|v| {
+        v.iter()
+            .position(|c| eval::is_same_object(c, class))
+            .unwrap_or_else(|| {
+                v.push(class.clone());
+                v.len() - 1
+            })
+    });
+    Pattern::Python(crate::basic::PythonClass {
+        id: id as u64,
+        isinstance: |id, e| {
+            let class = PYTHON_CLASSES.with_borrow(|v| v.get(id as usize).cloned());
+            class.is_some_and(|c| isinstance(&expr(e.clone()), &c))
+        },
+    })
 }
 
 /// A Python function such as `sqrt`: `_sympify` refuses it, and no expression
@@ -657,11 +688,47 @@ fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
     Obj::Bool(pa.len() == pb.len())
 }
 
+/// [`no_expression`] for the `lark.Tree` that `parse_latex` gives for an
+/// ambiguous text; most functions raise the SympifyError.
+fn no_tree(target: &str, repr: String) -> Option<(ErrorKind, String)> {
+    let name = match target {
+        "sympy.solvers.inequalities.solve_univariate_inequality" => "xreplace",
+        "sympy.calculus.singularities.singularities" => "rewrite",
+        "sympy.calculus.util.stationary_points" => "atoms",
+        "sympy.calculus.util.maximum"
+        | "sympy.calculus.util.minimum"
+        | "sympy.calculus.util.periodicity" => "subs",
+        "sympy.simplify.radsimp.radsimp" => "func",
+        "sympy.solvers.solvers.nsolve" => "is_Relational",
+        "sympy.core.evalf.N" | "sympy.solvers.inequalities.reduce_inequalities" => {
+            let what = "SympifyError: \"cannot sympify object of type <class 'lark.tree.Tree'>\"";
+            return Some((ErrorKind::SympifyError, what.to_string()));
+        }
+        "sympy.core.numbers.Rational" => {
+            return Some((ErrorKind::TypeError, format!("invalid input: {repr}")));
+        }
+        "sympy.core.numbers.Float" => {
+            return Some((
+                ErrorKind::TypeError,
+                format!("cannot create mpf from {repr}"),
+            ));
+        }
+        _ => return None,
+    };
+    let what = format!("'Tree' object has no attribute '{name}'");
+    Some((ErrorKind::AttributeError, what))
+}
+
 /// The error of a function that asks its first argument for an attribute of
 /// expressions, before it is sympified or without that, where this is a
 /// Python object that has no such attribute.
 fn no_expression(target: &str, args: &Args) -> Option<(ErrorKind, String)> {
     let first = args.pos.first()?;
+    if let Obj::Py(o) = first
+        && o.class() == super::frontends::lark::TREE
+    {
+        return no_tree(target, o.repr()?);
+    }
     if !matches!(
         first,
         Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Bool(_)
@@ -1898,6 +1965,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::FrozenSet(_)) => {
                 super::dispatch::object(&format!("builtins.{}", type_name(&o)), true)
             }
+            Obj::Py(p) if p.class() == super::frontends::lark::TREE => {
+                super::dispatch::object(p.class(), true)
+            }
             Obj::Lambda(_) => super::dispatch::object("builtins.function", true),
             Obj::None => super::dispatch::object("builtins.NoneType", true),
             Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
@@ -2718,7 +2788,6 @@ fn query<'a>(o: &Obj, filter: &'a dyn Fn(&Expr) -> bool) -> ReplaceQuery<'a> {
         Obj::Lambda(_) | Obj::Method(_) => ReplaceQuery::Callable(filter),
         Obj::Run(p) if p.class().is_none() && o.callable() => ReplaceQuery::Callable(filter),
         Obj::Entry(e) if e.kind == NsKind::Callable => ReplaceQuery::Callable(filter),
-        Obj::Run(_) => not_ported("a query that is a class of Python code"),
         o => match pattern(o) {
             Pattern::Expr(e) => ReplaceQuery::Expr(e),
             class => ReplaceQuery::Type(class),
@@ -3036,7 +3105,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // for an arg does `func(*args)` sympify it.)
             let last = std::cell::Cell::new(true);
             let returned = |r: Obj| {
-                last.set(matches!(r, Obj::Expr(_) | Obj::None));
+                // (an object of Python code can be a node too)
+                let node = |r: &Obj| super::pyrun::nodes::node(r).is_some();
+                last.set(matches!(r, Obj::Expr(_) | Obj::None) || node(&r));
                 match r {
                     Obj::None => None,
                     r => Some(sympify_expr(&r)),
