@@ -9,7 +9,8 @@ use rsympy_core::error::{ErrorKind, SympyError};
 #[non_exhaustive]
 pub enum Error {
     /// The text is not mathematics that can be read, or what it says makes no
-    /// sense (`"(x + "`, `"sin(1, 2, 3)"`).
+    /// sense (`"(x + "`, `"sin(1, 2, 3)"`), or is no single expression
+    /// (`"1, 2"`).
     Unreadable(String),
     /// The text has a name that [`Parser::only`](crate::Parser::only) does
     /// not allow, or something that is no plain formula.
@@ -22,8 +23,10 @@ pub enum Error {
     /// SymPy can do this, rsympy cannot yet.
     NotPorted(String),
     /// The answer is there, but it is of another kind than this function
-    /// gives: [`parse`](crate::parse) of `"1, 2"`. [`call`](crate::call) gives
-    /// answers of every kind.
+    /// gives: [`Value::into_expr`](crate::Value::into_expr) of a list. [`call`]
+    /// gives answers of every kind.
+    ///
+    /// [`call`]: crate::call
     OtherKind(String),
     /// A mistake in rsympy. Please report it.
     Bug(String),
@@ -52,6 +55,8 @@ impl Error {
             Error::Raised { kind, message } => {
                 Error::Unreadable(format!("{}: {message}", kind.python_name()))
             }
+            // (`1, 2`, or LaTeX that can be read in two ways)
+            Error::OtherKind(what) => Error::Unreadable(format!("it is {what}")),
             other => other,
         }
     }

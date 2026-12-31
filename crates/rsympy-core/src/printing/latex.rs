@@ -171,7 +171,13 @@ pub struct LatexPrinter {
     /// The class that Python code derives from this one: its methods come
     /// first.
     pub(crate) custom: Option<Custom>,
+    /// The same for Rust code, which SymPy does with a class derived from
+    /// this one: asked first for every node.
+    pub hook: Option<Hook>,
 }
+
+/// What Rust code prints for a node; `None` leaves it to the printer.
+pub type Hook = std::rc::Rc<dyn Fn(&Expr, &LatexPrinter) -> Option<String>>;
 
 /// `(sep, open, close)` cannot be chosen for an unknown decimal separator.
 fn unknown_separator() -> ! {
@@ -348,6 +354,7 @@ impl LatexPrinter {
             diff_operator_latex,
             vector: false,
             custom: None,
+            hook: None,
         }
     }
 
@@ -530,6 +537,11 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if let Some(hook) = &self.hook
+            && let Some(text) = hook(e, self)
+        {
+            return do_exponent(text, exp);
+        }
         if let Some(text) = self.custom_text(&Obj::Expr(e.clone()), exp) {
             return text;
         }

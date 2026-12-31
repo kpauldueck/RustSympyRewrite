@@ -198,6 +198,9 @@ impl Parser {
     /// [`SCHOOL_NAMES`]: use it for every text of a stranger. All else is
     /// [`Error::NotAllowed`], before any of it is evaluated.
     ///
+    /// In LaTeX it refuses functions, derivatives and integrals by the name of
+    /// their class: `\overline{AB}`, which SymPy reads as `conjugate(A*B)`.
+    ///
     /// The variables are symbols even where SymPy has another meaning for the
     /// name:
     ///
@@ -235,7 +238,7 @@ impl Parser {
         let read = run(move || {
             let read = reader.read(&text);
             let e = expr_of(&read)?;
-            reader.check_symbols(&e)?;
+            reader.check_symbols(&e, false)?;
             Ok(e)
         });
         read.map_err(Error::while_reading)
@@ -255,7 +258,7 @@ impl Parser {
                 let options = vec![("rational".to_string(), Obj::Bool(true))];
                 e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
             }
-            reader.check_symbols(&e)?;
+            reader.check_symbols(&e, true)?;
             if !reader.names.is_empty() {
                 let mut pairs = PyDict::new();
                 for (name, means) in &reader.names {
@@ -346,15 +349,19 @@ impl Parser {
 
     /// For [`Parser::only`]: that no other variable or unknown function came
     /// out, however it was written.
-    fn check_symbols(&self, e: &Expr) -> Result<()> {
+    fn check_symbols(&self, e: &Expr, latex: bool) -> Result<()> {
         if self.only.is_none() {
             return Ok(());
         }
         let mut open = vec![e.clone()];
         while let Some(e) = open.pop() {
+            // (a name can mean anything: a unit has a symbol in it)
+            if self.names.iter().any(|(_, means)| *means == e) {
+                continue;
+            }
             let name = if e.is_a(Tag::Symbol) {
                 e.name().unwrap_or_default().to_string()
-            } else if e.is_a(Tag::AppliedUndef) {
+            } else if e.is_a(Tag::AppliedUndef) || latex && has_meaning(&e) {
                 e.class_name().to_string()
             } else {
                 open.extend(e.args().iter().cloned());
@@ -367,6 +374,17 @@ impl Parser {
         }
         Ok(())
     }
+}
+
+/// Whether LaTeX says this with a sign of its own, whose meaning may not be
+/// that of the course: `\overline{AB}` is a conjugate, `\frac{dy}{dx}` a
+/// derivative.
+fn has_meaning(e: &Expr) -> bool {
+    e.is_a(Tag::Function)
+        || matches!(
+            e.class_name(),
+            "Derivative" | "Integral" | "Limit" | "Sum" | "Product"
+        )
 }
 
 /// The length of the decimal number that the text begins with. No `0x10`,

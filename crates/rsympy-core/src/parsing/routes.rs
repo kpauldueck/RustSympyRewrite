@@ -538,6 +538,13 @@ fn fixed(v: &Obj, what: &str) -> Option<i64> {
     }
 }
 
+/// `LatexPrinter(settings)`.
+pub fn latex_printer(options: Vec<(String, Obj)>) -> crate::printing::latex::LatexPrinter {
+    let mut args = Args::new(vec![], options);
+    super::printers::add_globals("LatexPrinter", &mut args);
+    crate::printing::latex::LatexPrinter::new(latex_settings(&mut args))
+}
+
 pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
     let mut st = LatexSettings::default();
     let text = |k: &str, v: &Obj| string(v, &format!("latex with a {k}"));
