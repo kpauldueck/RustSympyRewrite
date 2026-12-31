@@ -454,6 +454,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                     elem(k, El::Alg(vec![El::Rat(1.into()), El::Rat(0.into())]))
                 }
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
+                ("_context", Dom::RR(p) | Dom::CC(p)) => super::mpcontext::MpContext::obj(*p),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
                 ("dps", Dom::RR(p) | Dom::CC(p)) => int(rsympy_mpf::prec_to_dps(*p)),
                 ("_max_denom", Dom::RR(p)) => {

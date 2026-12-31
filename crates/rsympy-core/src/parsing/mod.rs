@@ -35,6 +35,7 @@ mod matrix_tools;
 pub(crate) mod members;
 pub(crate) use members::bound_method;
 mod modules;
+pub(crate) mod mpcontext;
 pub(crate) mod numberfields;
 pub mod numpy;
 mod poly_dense;

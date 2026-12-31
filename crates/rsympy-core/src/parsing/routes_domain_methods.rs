@@ -713,6 +713,7 @@ pub(super) fn construct(target: &str, args: &Args) -> Option<Obj> {
         "gaussiandomains.GaussianIntegerRing" => Dom::ZZI,
         "gaussiandomains.GaussianRationalField" => Dom::QQI,
         "expressionrawdomain.ExpressionRawDomain" => domains::exraw_domain(),
+        "mpelements.MPContext" => return Some(super::mpcontext::MpContext::construct(args)),
         "modularinteger.ModularIntegerFactory" => {
             // ModularIntegerFactory(_mod, _dom, _sym, parent)
             let (Some(Obj::Int(m)), Some(sym), true) =
