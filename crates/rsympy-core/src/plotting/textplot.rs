@@ -1,5 +1,6 @@
 //! `sympy.plotting.textplot`: plots made of characters.
 
+use super::array::{Data, NdArray};
 use super::numeric::{self, Function, Value};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::parsing::protocol::ObjectArea;
@@ -50,6 +51,10 @@ impl Number {
             Value::F(x) => (x, true),
             Value::I(n) => (n as f64, true),
             Value::C(_) | Value::Py(Obj::Complex(..)) => return None,
+            // (`select` gives an array of no dimension for a number)
+            Value::Arr(NdArray {
+                data: Data::F(x), ..
+            }) if x.len() == 1 => (x[0], true),
             Value::Py(Obj::Float(x)) => (x, false),
             Value::Py(Obj::Int(n)) if n.as_i64().is_some_and(|n| n.abs() < 1 << 53) => {
                 (n.to_f64()?, false)
