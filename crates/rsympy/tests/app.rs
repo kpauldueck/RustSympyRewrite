@@ -34,7 +34,8 @@ fn refused(text: &str, variables: &[&str]) -> Result<String> {
 
 macro_rules! cases {
     ($($what:literal: $answer:literal => $code:expr;)*) => {$(
-        let got = (|| -> Result<String> { $code })();
+        let answer = || -> Result<String> { $code };
+        let got = answer();
         assert_eq!(got.as_deref(), Ok($answer), $what);
     )*};
 }
@@ -231,6 +232,6 @@ fn physics() {
             Ok(text_of(le(d, rational(1, 20))?))
         };
         "Delta": "Delta_x/Delta_t" => Ok(text_of(symbol("Delta_x") / symbol("Delta_t")));
-        "subscript": "a*t + v_{0}" => Ok(lark(r"v_{0} + a t").map(text_of)?);
+        "subscript": "a*t + v_{0}" => lark(r"v_{0} + a t").map(text_of);
     }
 }
