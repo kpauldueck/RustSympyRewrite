@@ -251,7 +251,7 @@ class Homework(Problems):
             rf"\log_{{{k()}}}(x)", rf"\log_{k()} x", rf"\log_{{{k()}}}\left({L}\right)", rf"\ln\left|x\right|", rf"\ln x^2", rf"\ln({L}) - \ln(x)",
             rf"\int {k()}x dx", rf"\int_{{0}}^{{{k()}}} x^{{2}} dx", rf"\int {Q} \, dx", rf"\int \frac{{1}}{{x}} dx", rf"\int_0^1 \left({L}\right) dx", rf"\frac{{d}}{{dx}} {Q}", rf"\frac{{d}}{{dx}}\left({Q}\right)", rf"\frac{{dy}}{{dx}}",
             rf"\lim_{{x \to {k()}}} {L}", rf"\lim_{{x \to \infty}} \frac{{1}}{{x}}", rf"\lim_{{x \to 0^+}} \frac{{1}}{{x}}", rf"\sum_{{n=1}}^{{{k()}}} n^{{2}}", rf"\sum_{{k = 0}}^{{\infty}} \frac{{1}}{{k!}}", rf"\prod_{{i=1}}^{{4}} i", rf"{k()}!", rf"\binom{{{k()}}}{{2}}",
-            rf"{L} = {k()}", rf"y = {Q}", rf"{L} \leq {k()}", rf"{L} \ge {k()}", rf"{L} < {k()}", rf"{L} \neq {k()}", rf"{L} \lt {k()}", rf"\begin{{pmatrix}} 1 & {k()} \\ x & {k()} \end{{pmatrix}}", rf"\begin{{bmatrix}} {k()} \\ {k()} \end{{bmatrix}}", rf"\theta + \alpha", rf"\sin\theta", rf"\sin^2\theta + \cos^2\theta", rf"\pi r^2", rf"\infty", rf"{k()}i + {k()}", rf"\overline{{z}}", rf"\lfloor x \rfloor", rf"{k()}\%", rf"{k()}{{,}}000", rf"x \in [0, 1]", rf"f(x)", rf"f'(x)", rf"30^{{\circ}}", rf"\text{{no solution}}", rf"{Q}{{}}", rf"{{{L}}}", rf"\cos(x)\sin(x)", rf"{k()}\sin x\cos x", rf"PICONST {k()}", rf"\{f}(PICONST x)", M)
+            rf"{L} = {k()}", rf"y = {Q}", rf"{L} \leq {k()}", rf"{L} \ge {k()}", rf"{L} < {k()}", rf"{L} \neq {k()}", rf"{L} \lt {k()}", rf"\begin{{pmatrix}} 1 & {k()} \\ x & {k()} \end{{pmatrix}}", rf"\begin{{bmatrix}} {k()} \\ {k()} \end{{bmatrix}}", rf"\theta + \alpha", rf"\sin\theta", rf"\sin^2\theta + \cos^2\theta", rf"\pi r^2", rf"\infty", rf"{k()}i + {k()}", rf"\overline{{z}}", rf"\lfloor x \rfloor", rf"{k()}\%", rf"{k()}{{,}}000", rf"x \in [0, 1]", rf"f(x)", rf"f'(x)", rf"30^{{\circ}}", rf"\text{{no solution}}", rf"{Q}{{}}", rf"{{{L}}}", rf"\cos(x)\sin(x)", rf"{k()}\sin x\cos x", rf"PICONST {k()}", rf"{k()}00e^{{\\ln(0.{k()})t}}", rf"\\ln\\sqrt{{x}}^2", rf"\\overline{{AB}}", rf"\\Delta x", rf"\\vec{{v}}", rf"\\frac{{\\Delta y}}{{\\Delta x}}", rf"e^{{\\ln {k()} x}}", rf"\{f}(PICONST x)", M)
         lines = [LATEX, f"t = parse_latex({self.typo(t)!r}, backend='lark')", "t"]
         return [*lines, *self.r.sample(["latex(t)", "str(t)", "srepr(t)", "t.free_symbols", "t.doit()", "simplify(t)", "t.subs(Symbol('PICONST'), pi)", "t.subs(Symbol('e'), E)", "t.subs({s: Symbol(s.name.replace('_{', '_').replace('}', '')) for s in t.free_symbols})", "t.evalf()", "type(t).__name__", "expand(t)", "isinstance(t, (Relational, Expr))", "t.atoms(Symbol)", "diff(t, x)", "t.subs(x, 2)", "solve(t, x)", "t == parse_latex(latex(t), backend='lark')", "parse_latex(latex(t), backend='lark')"], 6)]
 
@@ -278,6 +278,33 @@ class Homework(Problems):
         return [f"q = {q}", f"c = {c}", *self.r.sample(["sin(q)", "cos(q)", "tan(q)", "sec(q)", "cot(q)", "asin(sin(q))", "atan(q)", "N(q, 4)", "round(N(q), 2)", "nsimplify(N(q), [pi])", "nsimplify(N(q), [pi], tolerance=0.001)", "nsimplify(0.333, tolerance=0.01)", "Rational('0.25')", "Rational(0.25)", "Rational(0.1)", "Rational(str(0.1))", "Float('3.20e4', 3)", "deg(q)", "rad(q)", "log(q)", "log(8, 2)", "log(100, 10)", "exp(log(q))", "sqrt(q**2)", "abs(q)", "sign(q)", "floor(q)", "ceiling(q)", "q**2", "1/q", "q**Rational(1, 3)", "real_root(-8, 3)", "cbrt(-8)", "root(q, 3)", "latex(N(q, 3))", "latex(Float('1.50'))", "latex(3.0*x)", "str(N(pi, 30))", "N(q).round(1)", "int(N(q)) if q.is_real else None" if self.chance(.2) else "S(1)/3 + 0.5",
             "abs(c)", "arg(c)", "re(c), im(c)", "conjugate(c)", "expand(c)", "simplify(c)", "c.expand(complex=True)", "expand_complex(c**2)", "c.as_real_imag()", "N(c)", "c*conjugate(c)", "latex(c)", "solve(x**2 - c, x)", "polar_lift(c)", "c.rewrite(exp)", "c.is_real", "radsimp(1/c)", "sqrtdenest(sqrt(5 + 2*sqrt(6)))", "simplify(sin(q)**2 + cos(q)**2)", "prime(10), isprime(91), factorint(360)", "gcd(24, 36), lcm(4, 6)", "divisors(28)", "igcd(12, 18)", "Mod(17, 5)", "binomial(7, 3)"], 9)]
 
+    def rarer(self):
+        k = self.k
+        return self.p(
+            lambda: ["from sympy.physics.units import meter, second, kilogram, newton, joule, kilometer, hour, gram, centimeter, minute, convert_to", f"q = {k()}*{self.p('newton', 'joule', 'kilometer/hour', 'newton*meter', 'gram*centimeter/second**2', 'joule/kilogram')}", f"convert_to(q, {self.p('[kilogram, meter, second]', '[newton, meter]', '[meter, second]', '[joule, kilogram]', '[kilometer, hour]', '[gram, centimeter, minute]')})", "latex(q)", "q.subs({meter: 1, second: 1})"],
+            lambda: [f"T = Triangle(Point({k()}, 0), Point(0, {k()}), Point(-{k()}, -{k()}))", "T.medians", "T.centroid", "T.altitudes", "T.circumcircle", f"C = Circle(Point({k()}, 1), {k()})", f"C.tangent_lines(Point({k()}, -{k()}))", f"C.intersection(Line(Point(0, 0), Point({k()}, {k()})))", "C.equation()"],
+            lambda: ["from sympy.stats import FiniteRV, P, E as mean, variance, density, std, cdf", f"X = FiniteRV('X', {{{k()}: Rational(1, 4), -{k()}: Rational(1, 2), 0: Rational(1, 4)}})", "mean(X)", f"P(X > {self.p(0, 1, 2)})", "variance(X)", "std(X)", "density(X).dict", f"mean({k()}*X + {k()})", "P(Eq(X, 0))", "cdf(X)"],
+            lambda: [f"eqs = [x**2 + y**2 - {k()}{k()}, y - {self.p('x', 'x**2', 'exp(x)', 'sin(x)')}]", "nsolve(eqs, [x, y], [1, 1])", "nsolve(eqs, [x, y], [1, 2], prec=20)", "nsolve(eqs, (x, y), (1, 1), dict=True)"],
+            lambda: ["y = Function('y')", f"e = y(n + 1) - {self.p('2', '3', 'n', 'Rational(1, 2)')}*y(n) - {self.p('0', '1', 'n', '2**n')}", "rsolve(e, y(n))", f"rsolve(e, y(n), {{y(0): {k()}}})", f"rsolve(y(n + 2) - {k()}*y(n + 1) - {k()}*y(n), y(n), {{y(0): 0, y(1): 1}})"],
+            lambda: ["from sympy.simplify.fu import fu, TR8, TR10, TR5, TR11, TR2i, TR7", f"f = {self.p('sin(x)**4 - cos(x)**4', 'sin(x)*cos(x)', '1 - 2*sin(x)**2', 'tan(x) + cot(x)', 'sin(2*x)/(1 + cos(2*x))', 'cos(x)**2 + sin(2*x)', 'sin(x + y) + sin(x - y)', '(1 - cos(x)**2)/sin(x)')}", "fu(f)", "TR8(f)", "TR10(f)", "TR5(f)", "TR11(f)", "TR2i(f)", "TR7(f)", "fu(f, measure=count_ops)", "simplify(f - fu(f))"],
+            lambda: ["from sympy.printing.latex import LatexPrinter", "class Own(LatexPrinter):\n" + "".join(self.r.sample([
+                "    def _print_Mul(self, expr):\n        return ' \\\\cdot '.join(self.parenthesize(a, 50) for a in expr.args)\n",
+                "    def _print_Mul(self, expr):\n        return '[' + super()._print_Mul(expr) + ']'\n",
+                "    def _print_Rational(self, expr):\n        return '%s/%s' % (expr.p, expr.q)\n",
+                "    def _print_Integer(self, expr):\n        return '<%d>' % expr.p\n",
+                "    def _print_Float(self, expr):\n        return '%.2f' % float(expr)\n",
+                "    def _print_Add(self, expr, order=None):\n        return ' + '.join(self._print(a) for a in expr.args)\n",
+                "    def _print_Pow(self, expr):\n        return '%s^{%s}' % (self.parenthesize(expr.base, 60), self._print(expr.exp))\n",
+                "    def _print_Function(self, expr, exp=None):\n        s = expr.func.__name__ + '(' + ', '.join(self._print(a) for a in expr.args) + ')'\n        return s if exp is None else s + '^{%s}' % exp\n",
+                "    def _print_sin(self, expr, exp=None):\n        return 'SIN' + (exp or '') + self._print(expr.args[0])\n",
+                "    def _print_Symbol(self, expr, style='plain'):\n        return '{' + expr.name + '}'\n",
+                "    def _print_NumberSymbol(self, expr):\n        return 'const'\n",
+                "    def _print_Tuple(self, expr):\n        return 'tuple'\n",
+                "    def _print_list(self, expr):\n        return '; '.join(self._print(a) for a in expr)\n",
+            ], self.p(1, 1, 2, 3))), "d = Own()", *[f"d.doprint({t})" for t in self.r.sample([f"{k()}*x*(x + {k()}) + Rational({k()}, 7)*y", "sin(x)**2/2", "Eq(f(x), x**2/3)", "1/x", "x**-2*y", "-x*Rational(1, 2)", "[x, Rational(1, 2), 2.5]", "Matrix([[1, x], [2.5, x*y]])", "Integral(x*sin(2*x)/3, (x, 0, pi))", "Derivative(f(x)*x, x)", "(x + 1)*(x - 2)/(3*x)", "sqrt(2)*x/2", "exp(2*x) + E", "(x, y*2)", "Interval(0, Rational(1, 2))", "Piecewise((x*2, x > 1), (Rational(1, 2), True))", "Limit(sin(x)/x, x, 0)", "Sum(2*n, (n, 1, 5))", "log(x)**2 + 3.14159", "f(x)**2", "2**x*3", "x*2.50", "Abs(-2*x)", "FiniteSet(1, x*2)", "And(x > 1, y*2 < 3)", "cos(x)**-1", "Pow(3, -1, evaluate=False)", "Mul(2, 3, evaluate=False)", "fourier_series(x, (x, -pi, pi))", "fps(exp(x))", "Ne(x, y)"], 8)]],
+            lambda: [PARSER, "TR = standard_transformations + (implicit_multiplication_application, convert_xor)", f"a = parse_expr({self.p('log(0.25)', '400e^(ln(0.75)t)', 'ln(0.5)/3', 'log(2.5) x', 'sqrt(0.25)', 'sin(0.5)', 'log(10, 0.1)')!r}, local_dict={{'e': E, 'ln': log}}, transformations=TR)", "a", "srepr(a)", "latex(a)", "a.subs(x, 1)", "nsimplify(a)", "a.free_symbols"],
+        )()
+
     def change(self):
         """Rates, growth, differential equations, Newton's method, curves."""
         k = self.k
@@ -292,7 +319,7 @@ class Homework(Problems):
         )()
 
 
-KINDS = ["latex_", "latex_", "system", "polynomial", "value", "change", "check", "check", "check", "relation", "relation", "intervals", "graph", "derivative", "integral", "integral", "identity", "matrix", "quantity", "sequence", "figure", "chance_", "printed", "unevaluated"]
+KINDS = ["rarer", "latex_", "latex_", "system", "polynomial", "value", "change", "check", "check", "check", "relation", "relation", "intervals", "graph", "derivative", "integral", "integral", "identity", "matrix", "quantity", "sequence", "figure", "chance_", "printed", "unevaluated"]
 SYMBOLS = "x y z t n k a h u p".split()
 
 

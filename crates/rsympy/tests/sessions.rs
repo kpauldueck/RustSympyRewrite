@@ -165,3 +165,23 @@ fn endless_code_sees_the_time_limit() {
         println!("{code}: {:?}", start.elapsed());
     }
 }
+
+/// What sessions of a homework program found (`oracle/homework.py`).
+#[test]
+fn own_printers_functions_of_functions_and_infinities() {
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.printing.latex import LatexPrinter",
+        "x = Symbol('x')",
+        "class P(LatexPrinter):\n    def _print_Mul(self, e):\n        return '<' + super()._print_Mul(e) + '>'\n    def _print_NumberSymbol(self, e):\n        return 'N'",
+        "print(P().doprint(2*x + pi*x/3 + sin(3*x)**2))",
+        "for f in (sin, log, Abs):\n    try:\n        print(cos(f))\n    except TypeError:\n        print('TypeError')",
+        "print(nsimplify(Mul(2, Mul(oo, E, evaluate=False), evaluate=False), rational=True))",
+        "print(nsimplify(Eq(x, 1/Mul(2, oo, evaluate=False), evaluate=False), rational=True))",
+        "print(nsolve(Eq(log(x, E, evaluate=False), 2.5), x, 1))",
+    ]);
+    assert_eq!(
+        text,
+        "<\\frac{\\pi x}{3}> + <2 x> + \\sin^{2}{\\left(<3 x> \\right)}\nTypeError\nTypeError\nTypeError\noo\nEq(x, 0)\n12.1824939607035\n"
+    );
+}

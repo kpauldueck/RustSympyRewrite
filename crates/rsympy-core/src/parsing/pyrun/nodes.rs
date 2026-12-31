@@ -734,6 +734,15 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     Some(eval::order(op, &x, &y))
 }
 
+/// The str that an object of a class derived from `str` is.
+fn text_of(o: &Obj) -> Option<Obj> {
+    let Obj::Inst(i) = o else { return None };
+    match i.base() {
+        s @ Obj::Str(_) if classes::class_of(o).is_some() => Some(s),
+        _ => None,
+    }
+}
+
 /// The functions of `builtins` that look at the object itself get it; the
 /// functions of SymPy get the node.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -757,7 +766,7 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     }
     let change = |o: &Obj| match to_object {
         true => plain(o),
-        false => node(o).map(Obj::Expr),
+        false => node(o).map(Obj::Expr).or_else(|| text_of(o)),
     };
     if !args.pos.iter().any(|o| change(o).is_some()) {
         return super::methods::call(target, args);

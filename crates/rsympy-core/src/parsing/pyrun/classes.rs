@@ -1353,6 +1353,18 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
     None
 }
 
+/// The function `name` of the class of `o`, if a class of Python code has it.
+/// (What the class derives from outside of it does not count.)
+pub(in crate::parsing) fn own_function(o: &Obj, name: &str) -> Option<Obj> {
+    let c = class_of(o)?;
+    c.own(name).or_else(|| {
+        c.inherited().iter().find_map(|x| match x {
+            Obj::Run(p) => p.class()?.own(name),
+            _ => None,
+        })
+    })
+}
+
 /// A class attribute as `obj.name` gives it.
 pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     if let Some(v) = described(&v, me, class) {
@@ -2109,6 +2121,11 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" | "abc.ABC" => Obj::None,
+        "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr"
+            if args.pos.is_empty() && args.kw.is_empty() =>
+        {
+            Obj::None
+        }
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         // (its own __init__ takes them)
         "collections.abc.MutableSet" | "_thread._local" => Obj::None,
@@ -2476,7 +2493,7 @@ pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
     (ours || class_of(o).is_some() || node() || of_class()).then(|| is_instance(o, class))
 }
 
-pub(super) fn is_instance(o: &Obj, class: &Obj) -> bool {
+pub(in crate::parsing) fn is_instance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Expr(e) = o {
         return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
     }
@@ -2779,6 +2796,9 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return Some(v);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return binop(op, &a, b);
+    }
     let (left, right) = special_names(op);
     if values::goes_first(a, b, right)
         && let Some(v) = special(b, right, vec![a.clone()])
@@ -2871,6 +2891,25 @@ fn is_expr(c: &Rc<PyClass>) -> bool {
     })
 }
 
+/// What the reflected operator of `b` gets for `a`, if that is one of numpy's
+/// numbers: its operators put both into arrays, `b` as the one item of its own.
+fn numpy_item(a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = class_of(b)?;
+    let item = crate::parsing::numpy::item_of(a)?;
+    let array = [
+        "__len__",
+        "__array__",
+        "__array_ufunc__",
+        "__array_priority__",
+        "__array_interface__",
+        "__array_struct__",
+        "__buffer__",
+        "__getattr__",
+    ];
+    let has = |n: &&str| !matches!(find(&c, n, None), Found::Nothing);
+    (values::value(b).is_none() && !c.is_basic() && !array.iter().any(has)).then_some(item)
+}
+
 /// The number or SymPy object that `o`'s own operators make of `other`;
 /// `None` if they return `NotImplemented`.
 fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
@@ -2911,6 +2950,10 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) => {
             matches!(find(&c, "__index__", None), Found::Nothing)
         }
+        // (they take what has one of these)
+        o if matches!(type_name(o).as_ref(), "mpf" | "mpc") => ["_mpf_", "_mpc_", "_mpmath_"]
+            .iter()
+            .all(|n| matches!(find(&c, n, None), Found::Nothing)),
         _ => false,
     };
     if !refuses {
@@ -2999,6 +3042,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return same(a, b);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return eq(&a, b);
+    }
     if let Some(v) = matrices::eq_reflected(a, b) {
         return Some(v);
     }
@@ -3071,6 +3117,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(a) = numpy_item(a, b) {
+        return order(op, &a, b);
     }
     if let Some(v) = super::nodes::order(op, a, b) {
         return Some(v);

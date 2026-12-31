@@ -749,6 +749,10 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             e
         }
         // sympify_matrix: arg.as_immutable()
+        Obj::Matrix(m) if m.borrow().cls == crate::matrices::MatClass::Rep => raise(
+            ErrorKind::AttributeError,
+            "'MutableRepMatrix' object has no attribute 'as_immutable'",
+        ),
         Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),

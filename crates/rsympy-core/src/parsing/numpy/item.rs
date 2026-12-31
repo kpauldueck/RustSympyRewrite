@@ -178,6 +178,11 @@ pub(crate) fn numpy_number(o: &Obj) -> Option<(DType, Scalar)> {
     Some((t, x))
 }
 
+/// The number that is an item of `numpy.asarray(o)`, as Python's own.
+pub(crate) fn item_of(o: &Obj) -> Option<Obj> {
+    numpy_number(o).map(|(_, x)| python(x))
+}
+
 fn python_number(o: &Obj) -> Option<Scalar> {
     Some(match o {
         Obj::Bool(b) => Scalar::Bool(*b),

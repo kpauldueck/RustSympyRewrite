@@ -522,12 +522,31 @@ impl LatexPrinter {
     /// What the class that Python code derives prints for `o`, if it has a
     /// method of its own for it.
     fn custom_text(&self, o: &Obj, exp: Option<&str>) -> Option<String> {
-        // (no method of this printer looks at the level)
-        let v = self.custom.as_ref()?.print(o, 1, None)?;
-        if exp.is_some() {
-            not_ported("a LatexPrinter method of Python code with exp");
+        // (`_latex` of the constants comes before the printer's methods)
+        if let Obj::Expr(e) = o
+            && PRINT_INFO[e.cls() as usize]
+                .latex_print()
+                .ends_with("._latex")
+        {
+            return None;
         }
+        // (no method of this printer looks at the level)
+        let kw = exp.map(|e| ("exp".to_string(), crate::parsing::Obj::str(e)));
+        let v = self
+            .custom
+            .as_ref()?
+            .print_with(o, kw.into_iter().collect(), 1, None)?;
         Some(printers::as_text(v))
+    }
+
+    /// `self.<name>(e)` where a method of the printer calls it: that of the
+    /// class that Python code derives, or `plain`.
+    fn called(&self, name: &str, e: &Expr, plain: impl FnOnce() -> String) -> String {
+        let own = self.custom.as_ref();
+        match own.and_then(|c| c.own(name, &Obj::Expr(e.clone()), 1, None)) {
+            Some(v) => printers::as_text(v),
+            None => plain(),
+        }
     }
 
     /// `self._print_<Class>(e)`, without asking the methods of a derived
@@ -946,7 +965,10 @@ impl LatexPrinter {
                 self.print_SeqFormula(e)
             }
             "_print_FourierSeries" => self.print_FourierSeries(e),
-            "_print_FormalPowerSeries" => self.print_Add(&crate::series::formal::infinite(e), None),
+            "_print_FormalPowerSeries" => {
+                let sum = crate::series::formal::infinite(e);
+                self.called("_print_Add", &sum, || self.print_Add(&sum, None))
+            }
             "_print_UniversalSet" => r"\mathbb{U}".to_string(),
             "_print_Naturals" => r"\mathbb{N}".to_string(),
             "_print_Naturals0" => r"\mathbb{N}_0".to_string(),
@@ -1630,7 +1652,7 @@ impl LatexPrinter {
                     };
                 }
                 // things like 1/x
-                return self.print_Mul(e);
+                return self.called("_print_Mul", e, || self.print_Mul(e));
             }
         }
         if base.is_Function() {
@@ -2140,7 +2162,8 @@ impl LatexPrinter {
             return self.print(&a0);
         }
         let sum = crate::series::fourier::truncate(e, Some(3));
-        format!(r"{} + \ldots", self.print_Add(&sum, None))
+        let sum = self.called("_print_Add", &sum, || self.print_Add(&sum, None));
+        format!(r"{sum} + \ldots")
     }
 
     /// `_print_Range`.
