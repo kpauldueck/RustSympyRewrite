@@ -284,8 +284,8 @@ impl Values {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::is_zero;
     use crate::polyhooks::minimal_polynomial_says;
     use crate::sympify::sympify_str;
@@ -294,8 +294,7 @@ mod tests {
         sympify_str(text, true)
     }
 
-    #[test]
-    fn as_the_minimal_polynomial_says() {
+    pub(crate) fn as_the_minimal_polynomial_says() {
         crate::ctx::reset();
         let zero = [
             "sqrt(5 + 2*sqrt(6)) - sqrt(2) - sqrt(3)",
