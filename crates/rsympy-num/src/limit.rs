@@ -35,7 +35,7 @@ pub type Total = (usize, fn() -> usize);
 
 /// The most bytes that one calculation may hold, and what counts those of its
 /// thread. Only differences count: what another thread frees is missing.
-pub type Held = (usize, fn() -> isize);
+pub type Held = (isize, fn() -> isize);
 
 thread_local! {
     static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -43,7 +43,7 @@ thread_local! {
     static MEMORY: Cell<Option<u64>> = const { Cell::new(None) };
     static TOTAL: Cell<Option<Total>> = const { Cell::new(None) };
     /// The count at which the calculation holds too much, and what counts.
-    static HELD: Cell<Option<(isize, fn() -> isize)>> = const { Cell::new(None) };
+    static HELD: Cell<Option<Held>> = const { Cell::new(None) };
     /// The ticks up to the next look at the clock (0: there is no limit).
     static LEFT: Cell<u32> = const { Cell::new(0) };
 }
@@ -69,10 +69,7 @@ pub fn set_total(total: Option<Total>) {
 
 /// The most bytes that this thread may hold beyond what it holds now.
 pub fn set_held(held: Option<Held>) {
-    HELD.set(held.map(|(most, count)| {
-        let most = isize::try_from(most).unwrap_or(isize::MAX);
-        (count().saturating_add(most), count)
-    }));
+    HELD.set(held.map(|(most, count)| (count().saturating_add(most), count)));
     look_soon();
 }
 

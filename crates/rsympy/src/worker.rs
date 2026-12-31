@@ -125,7 +125,7 @@ pub fn set_total_memory_limit(limit: Option<usize>, used: fn() -> usize) {
 /// }
 /// ```
 pub fn set_call_memory_limit(limit: Option<usize>, count: fn() -> isize) {
-    CALL_LIMIT.set(limit.map(|most| (most, count)));
+    CALL_LIMIT.set(limit.map(|most| (isize::try_from(most).unwrap_or(isize::MAX), count)));
 }
 
 /// Runs `f` as one call: the time limit of this thread holds for all of it,
