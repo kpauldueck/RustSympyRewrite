@@ -2,12 +2,12 @@
 //! functions ([`SIGNATURES`]), which Python raises before a function runs.
 
 use std::cell::RefCell;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use rsympy_num::HashMap;
 
-use crate::expr::NameMap;
 use crate::generated::ClassId;
+use crate::places::{Places, places};
 
 use super::eval::{Args, type_error};
 use super::generated_signatures::SIGNATURES;
@@ -236,16 +236,20 @@ fn distance(a: &[u8], b: &[u8]) -> usize {
 
 /// The parameters of the function with this path.
 fn signature(path: &str) -> Option<&'static Signature> {
-    type Row = (&'static str, &'static str, OnceLock<Signature>);
-    static ROWS: LazyLock<NameMap<&str, Row>> = LazyLock::new(|| {
-        let rows = SIGNATURES
-            .iter()
-            .map(|(k, v)| (*k, (*k, *v, OnceLock::new())));
-        rows.collect()
-    });
-    let (path, text, parsed) = ROWS.get(path)?;
-    Some(parsed.get_or_init(|| Signature::new(path, text)))
+    /// Those that were asked for. (A map of all would cost the first call of
+    /// each process 1.6 ms.)
+    static PARSED: LazyLock<Mutex<HashMap<usize, &'static Signature>>> =
+        LazyLock::new(Mutex::default);
+    let at = PLACES.find(path, |i| SIGNATURES[i].0)?;
+    let mut parsed = PARSED.lock().unwrap_or_else(PoisonError::into_inner);
+    Some(parsed.entry(at).or_insert_with(|| {
+        let (path, text) = SIGNATURES[at];
+        Box::leak(Box::new(Signature::new(path, text)))
+    }))
 }
+
+#[allow(long_running_const_eval)]
+static PLACES: Places<16384> = places!(16384; i < SIGNATURES.len() => SIGNATURES[i].0);
 
 /// The parameters of the method `name` of a class.
 fn of_method(class: &str, name: &str) -> Option<&'static Signature> {

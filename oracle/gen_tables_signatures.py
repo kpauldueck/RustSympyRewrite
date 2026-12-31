@@ -22,7 +22,7 @@ from gen_tables_members import classes, modules, path
 OUT = (pathlib.Path(__file__).parent.parent
        / "crates/rsympy-core/src/parsing/generated_signatures.rs")
 
-SKIPPED = ("sympy.testing.", "sympy.interactive.", "sympy.parsing.latex._antlr",
+SKIPPED = ("sympy.conftest", "sympy.testing.", "sympy.interactive.", "sympy.parsing.latex._antlr",
            "sympy.parsing.autolev._antlr", "sympy.this")
 
 

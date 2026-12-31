@@ -29,14 +29,6 @@ pub fn coeff_isneg(a: &Expr) -> bool {
 struct Ops(PyDict<String, i64>);
 
 impl Ops {
-    fn push(&mut self, name: &str) {
-        self.push_n(name, 1);
-    }
-
-    fn push_n(&mut self, name: &str, n: i64) {
-        *self.0.setdefault_with(name.to_string(), || 0) += n;
-    }
-
     fn extend(&mut self, other: Ops) {
         for (k, n) in other.0 {
             self.push_n(&k, n);
@@ -50,8 +42,46 @@ impl Ops {
     }
 }
 
+/// Where [`count_expr`] puts the operations.
+trait Tally {
+    fn push_n(&mut self, name: &str, n: i64);
+
+    /// The operation named after the class of `e`.
+    fn push_class(&mut self, prefix: &str, e: &Expr, n: i64);
+
+    fn push(&mut self, name: &str) {
+        self.push_n(name, 1);
+    }
+}
+
+impl Tally for Ops {
+    fn push_n(&mut self, name: &str, n: i64) {
+        *self.0.setdefault_with(name.to_string(), || 0) += n;
+    }
+
+    fn push_class(&mut self, prefix: &str, e: &Expr, n: i64) {
+        self.push_n(&format!("{prefix}{}", e.class_name().to_uppercase()), n);
+    }
+}
+
+/// Only their number.
+impl Tally for i64 {
+    fn push_n(&mut self, _: &str, n: i64) {
+        *self += n;
+    }
+
+    fn push_class(&mut self, _: &str, _: &Expr, n: i64) {
+        *self += n;
+    }
+}
+
 /// `count_ops(expr)`: how many operations `expr` has.
 pub fn count_ops(expr: &Expr) -> i64 {
+    if expr.is_a(Tag::Expr) && !expr.is_Relational() {
+        let mut total = 0;
+        count_expr(expr, &mut total);
+        return total;
+    }
     count(expr).total()
 }
 
@@ -143,7 +173,7 @@ fn count(expr: &Expr) -> Ops {
 }
 
 /// The branch of `count_ops` for an Expr.
-fn count_expr(expr: &Expr, out: &mut Ops) {
+fn count_expr(expr: &Expr, out: &mut impl Tally) {
     let mut args = vec![expr.clone()];
     while let Some(mut a) = args.pop() {
         // if the following fails because the object is
@@ -229,7 +259,7 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
         }
         if a.is_Mul() || a.is_a(Tag::LatticeOp) {
             // count the args
-            out.push_n(&a.class_name().to_uppercase(), a.args().len() as i64 - 1);
+            out.push_class("", &a, a.args().len() as i64 - 1);
         } else if !a.args().is_empty()
             && (a.is_Pow()
                 || a.is_Function()
@@ -239,12 +269,8 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
             // if it's not in the list above we don't
             // consider a.func something to count, e.g.
             // Tuple, MatrixSymbol, etc...
-            let name = a.class_name().to_uppercase();
-            if a.is_a(Tag::AppliedUndef) {
-                out.push(&format!("FUNC_{name}"));
-            } else {
-                out.push(&name);
-            }
+            let undefined = a.is_a(Tag::AppliedUndef);
+            out.push_class(if undefined { "FUNC_" } else { "" }, &a, 1);
         }
 
         if !a.is_Symbol() {

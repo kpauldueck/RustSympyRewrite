@@ -59,11 +59,11 @@ fn int(n: i64) -> Obj {
 pub(crate) fn object(p: &Pict) -> Obj {
     let lines = p.picture.iter().map(|l| Obj::str(l)).collect();
     let mut attributes = vec![
-        ("s", Obj::str(&p.s)),
+        ("s", Obj::str(&p.s())),
         ("picture", Obj::list(lines)),
         ("baseline", int(p.baseline)),
         ("binding", int(i64::from(p.binding))),
-        ("_unicode", Obj::str(&p.s)),
+        ("_unicode", Obj::str(&p.s())),
     ];
     if let Some(parts) = &p.func {
         attributes.push(("prettyFunc", object(&parts.0)));
@@ -113,7 +113,7 @@ fn read(i: &Rc<Inst>) -> Pict {
         n => u8::try_from(number(&n)).unwrap_or_else(|_| not_ported("this binding")),
     };
     Pict {
-        s: text(&i.attr("s")),
+        made_from: Some(text(&i.attr("s"))),
         picture: lines,
         baseline: number(&i.attr("baseline")),
         binding,
@@ -149,7 +149,7 @@ fn bound(o: &Obj) -> Pict {
 
 /// `(string, baseline)`
 fn pair(p: &Pict) -> Obj {
-    Obj::tuple(vec![Obj::str(&p.s), int(p.baseline)])
+    Obj::tuple(vec![Obj::str(&p.s()), int(p.baseline)])
 }
 
 /// `stringPict.stack(*args)`, where `stringPict.LINE` (`'line'`) is a line.
@@ -225,7 +225,7 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
         (_, "above") => {
             let p = stack(&with_me(args, false));
             let me = read(i);
-            let lines = splitlines(&p.s).len() as i64;
+            let lines = splitlines(&p.s()).len() as i64;
             pair(&p.base(lines - me.height() + me.baseline))
         }
         (_, "parens") => {

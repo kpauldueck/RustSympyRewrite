@@ -21,18 +21,45 @@ struct Module {
     names: crate::expr::NameMap<&'static str, &'static str>,
 }
 
-fn table() -> &'static crate::expr::NameMap<&'static str, Module> {
-    static TABLE: OnceLock<crate::expr::NameMap<&str, Module>> = OnceLock::new();
+/// A module's lines, which are read when it is first asked for.
+struct Lines {
+    text: &'static str,
+    module: OnceLock<Module>,
+}
+
+fn table() -> &'static crate::expr::NameMap<&'static str, Lines> {
+    static TABLE: OnceLock<crate::expr::NameMap<&str, Lines>> = OnceLock::new();
     TABLE.get_or_init(|| {
+        let text = include_str!("generated_modules.txt");
         let mut table = crate::expr::NameMap::default();
-        let mut path = "";
-        for line in include_str!("generated_modules.txt").lines().skip(1) {
-            if let Some(p) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-                path = p;
-                table.insert(path, Module::default());
-                continue;
+        // (the path of the last one and where its lines begin)
+        let mut last: Option<(&str, usize)> = None;
+        let mut at = 0;
+        let mut end = |last: Option<(&'static str, usize)>, at| {
+            if let Some((path, from)) = last {
+                let module = OnceLock::new();
+                let text = &text[from..at];
+                table.insert(path, Lines { text, module });
             }
-            let module = table.get_mut(path).expect("begins with a module");
+        };
+        for line in text.split_inclusive('\n') {
+            let next = at + line.len();
+            if let Some(path) = line.strip_prefix('[').and_then(|l| l.strip_suffix("]\n")) {
+                end(last, at);
+                last = Some((path, next));
+            }
+            at = next;
+        }
+        end(last, at);
+        table
+    })
+}
+
+fn known(path: &str) -> Option<&'static Module> {
+    let lines = table().get(path)?;
+    Some(lines.module.get_or_init(|| {
+        let mut module = Module::default();
+        for line in lines.text.lines() {
             if let Some(all) = line.strip_prefix("* ") {
                 module.all = Some(all.split(' ').collect());
                 continue;
@@ -48,8 +75,8 @@ fn table() -> &'static crate::expr::NameMap<&'static str, Module> {
                 _ => line.split(' ').filter(|e| !e.is_empty()).for_each(add),
             }
         }
-        table
-    })
+        module
+    }))
 }
 
 thread_local! {
@@ -124,7 +151,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if own.contains(&name) {
         return Some(dispatch::object(&path, false));
     }
-    let Some(entry) = table().get(module)?.names.get(name) else {
+    let Some(entry) = known(module)?.names.get(name) else {
         return is_module(&path).then(|| objects::module(&path));
     };
     let (kind, rest) = entry.split_at(usize::from(!entry.is_empty()));
@@ -402,7 +429,7 @@ pub fn object_at(path: &str, is_class: bool) -> Obj {
 
 /// The names that `from module import *` gives.
 pub(super) fn star(module: &str) -> Vec<&'static str> {
-    let Some(m) = table().get(module) else {
+    let Some(m) = known(module) else {
         self::module(module);
         unreachable!("no such module");
     };

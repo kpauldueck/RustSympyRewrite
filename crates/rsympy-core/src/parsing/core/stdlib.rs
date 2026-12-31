@@ -16,7 +16,7 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Function;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 
-const MODULES: [&str; 14] = [
+const MODULES: [&str; 15] = [
     "_thread",
     "threading",
     "gc",
@@ -29,6 +29,7 @@ const MODULES: [&str; 14] = [
     "shutil",
     "sys",
     "tempfile",
+    "time",
     "traceback",
     "types",
 ];
@@ -505,6 +506,18 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             false => type_error("MatrixBase() takes no arguments"),
         },
         // (how many objects it found is Python's own matter)
+        "time.time" => {
+            args.bind([], 0);
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+            Obj::Float(now.map_or(0., |d| d.as_secs_f64()))
+        }
+        // (only the difference of two of them means something)
+        "time.perf_counter" | "time.monotonic" => {
+            static START: std::sync::LazyLock<std::time::Instant> =
+                std::sync::LazyLock::new(std::time::Instant::now);
+            args.bind([], 0);
+            Obj::Float(START.elapsed().as_secs_f64())
+        }
         "gc.collect" => crate::parsing::members::unknown("gc.collect()"),
         // (there is no pytest here to run them)
         "sympy.test" | "sympy.testing.runtests_pytest.test"

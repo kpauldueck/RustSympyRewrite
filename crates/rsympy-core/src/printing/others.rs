@@ -160,6 +160,10 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     if !python || i.path() == CONTEXT || is_basic(i) || classes(o).iter().any(|c| own(c)) {
         return None;
     }
+    // (its `args` are held in the same place)
+    if pyrun::is_exception_object(i) {
+        return None;
+    }
     let base = i.base();
     match base {
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => Some(base),
