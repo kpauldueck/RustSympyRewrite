@@ -88,3 +88,19 @@ fn roots_of_a_system_are_listed_as_sympy_does() {
     ]);
     assert_eq!(text, "[3, 4, 0, 1, 2]\n[2, 3, 4, 5, 0, 1]\n");
 }
+
+#[test]
+fn names_made_outside_do_not_reach_a_session() {
+    rsympy::install();
+    // (`vring` binds x where it's called, which is no session)
+    rsympy::core::parsing::parse_expr("vring('x', ZZ, lex)").ok();
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x).__name__)",
+        "from sympy import var",
+        "y = var('z')",
+        "print(z)",
+    ]);
+    assert_eq!(text, "Symbol\nz\n");
+}

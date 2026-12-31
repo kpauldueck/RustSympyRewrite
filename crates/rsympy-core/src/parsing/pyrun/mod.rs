@@ -1985,6 +1985,8 @@ impl Session {
             let module = super::parser::parse_module(source);
             module.borrow().children("body")
         });
+        // (what other code than this session's made is not for it)
+        INJECTED.take();
         tree.and_then(|body| {
             let made = catch(|| match body.as_slice() {
                 [s] if ast::kind(s) == Kind::ExprStmt => {
