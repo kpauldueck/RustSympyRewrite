@@ -575,6 +575,7 @@ impl MergeState {
 
     /// `merge_at(ms, i)`: merges pending runs `i` and `i + 1`.
     fn merge_at(&mut self, lt: Less, keys: &mut [usize], i: usize) -> SortResult<()> {
+        rsympy_num::limit::steps(self.pending[i].len);
         let mut ssa = self.pending[i].base;
         let mut na = self.pending[i].len;
         let ssb = self.pending[i + 1].base;
@@ -1297,6 +1298,7 @@ fn same_roots(a: &Expr, b: &Expr) -> bool {
 }
 
 fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    rsympy_num::limit::tick();
     if e.is_cls(C::TypeCast) {
         return sort_key(e.arg(0), order);
     }

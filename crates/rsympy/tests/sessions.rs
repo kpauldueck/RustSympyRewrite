@@ -190,6 +190,46 @@ fn endless_code_sees_the_time_limit() {
     }
 }
 
+/// Both are 0, but SymPy concludes from two powers of one number in them that
+/// they are not. A proof that they are must not come before that
+/// (`equals_or_expression` in `simplify/constant.rs`).
+#[test]
+fn sums_of_roots_where_sympy_is_wrong() {
+    let power = "expand((cbrt(3) - sqrt(3)*I)**3)**Rational(1, 3) - cbrt(3) + sqrt(3)*I";
+    let long = "(expand((sqrt(5)*I + 2*cbrt(5))**3)**Rational(1, 3) - sqrt(5)*I - 2*cbrt(5))*(2*cbrt(5) + 3)";
+    let text = printed(&[
+        "from sympy import *",
+        // (`equals` looks at values at random points)
+        "from sympy.core.random import seed",
+        "seed(1)",
+        &format!("print(({power}).equals(0))"),
+        &format!("print(({long}).equals(0))"),
+    ]);
+    assert_eq!(text, "False\nFalse\n");
+}
+
+/// These never end in SymPy either: there are infinitely many poles.
+#[test]
+fn a_walk_through_all_poles_is_stopped() {
+    let limit = Duration::from_millis(500);
+    for code in [
+        "is_convex(cot(x), x, domain=Interval(1, 2))",
+        "is_convex(10*tan(2*x), x, domain=Interval(1, 2))",
+        "[limit(cot(x), x, s) for s in singularities(cot(x), x)]",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(limit, move || {
+            let mut session = Session::default();
+            for made in ["from sympy import *", "x = symbols('x')"] {
+                session.run(made).expect("a definition");
+            }
+            session.run(code).map(|_| ()).map_err(Into::into)
+        });
+        assert_eq!(got, Err(rsympy::Error::TimeLimit), "{code}");
+        assert!(start.elapsed() < 3 * limit, "{code}: {:?}", start.elapsed());
+    }
+}
+
 /// What sessions of a homework program found (`oracle/homework.py`).
 #[test]
 fn own_printers_functions_of_functions_and_infinities() {

@@ -29,24 +29,35 @@ const MOST_BITS: u64 = 1 << 26;
 /// less than a second, and without one what a large computer has.
 const MOST_BYTES: [u64; 2] = [1 << 29, 1 << 34];
 
+/// The most bytes in use at once, and what counts them.
+pub type Total = (usize, fn() -> usize);
+
 thread_local! {
     static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
     /// The most bytes for one block if the application says so.
     static MEMORY: Cell<Option<u64>> = const { Cell::new(None) };
-    /// The ticks up to the next look at the clock (0: there is no deadline).
+    static TOTAL: Cell<Option<Total>> = const { Cell::new(None) };
+    /// The ticks up to the next look at the clock (0: there is no limit).
     static LEFT: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Until when this thread may calculate; `None` for as long as it takes.
 pub fn set_deadline(deadline: Option<Instant>) {
     DEADLINE.set(deadline);
-    LEFT.set(u32::from(deadline.is_some()));
+    LEFT.set(u32::from(deadline.is_some() || TOTAL.get().is_some()));
 }
 
 /// The most bytes that this thread may ask for at once; `None` for the usual
 /// limits.
 pub fn set_memory(most: Option<u64>) {
     MEMORY.set(most);
+}
+
+/// The most bytes that the program may use while this thread calculates, and
+/// the function that says how many it uses.
+pub fn set_total(total: Option<Total>) {
+    TOTAL.set(total);
+    LEFT.set(u32::from(total.is_some() || DEADLINE.get().is_some()));
 }
 
 pub fn deadline() -> Option<Instant> {
@@ -78,25 +89,44 @@ pub fn steps(n: usize) {
     if n > 256 { check() } else { tick() }
 }
 
-/// Looks at the clock now.
+/// `MemoryError` if `more` bytes are too many beside what is in use.
+#[inline]
+fn look_at_total(more: usize) {
+    if let Some((most, used)) = TOTAL.get()
+        && used().saturating_add(more) > most
+        && !std::thread::panicking()
+    {
+        // (as in `check`)
+        LEFT.set(1);
+        std::panic::panic_any(TooLarge(String::new()));
+    }
+}
+
+/// Looks at the clock now, and at the memory.
 pub fn check() {
     if DEADLINE.get().is_some_and(|d| Instant::now() >= d) && !std::thread::panicking() {
         // (the next one looks again: something may have caught this one)
         LEFT.set(1);
         std::panic::panic_any(TimeUp);
     }
+    look_at_total(0);
 }
 
 /// Before `n` things of `each` bytes are put into memory at once. `what` gives
 /// the text of the error.
 pub fn before_items(n: usize, each: usize, what: impl FnOnce() -> String) {
-    let usual = MOST_BYTES[usize::from(LEFT.get() == 0)];
+    let usual = MOST_BYTES[usize::from(DEADLINE.get().is_none())];
     let most = MEMORY.get().unwrap_or(usual);
     if (n as u64).saturating_mul(each as u64) > most && !std::thread::panicking() {
         std::panic::panic_any(TooLarge(what()));
     }
     // (filling so much takes as long as many ticks)
-    if n > 1 << 12 { check() } else { tick() }
+    if n > 1 << 12 {
+        check();
+        look_at_total(n * each);
+    } else {
+        tick();
+    }
 }
 
 /// Python's `MemoryError`, which has no text, if `bytes` are too many.
@@ -129,7 +159,7 @@ pub(crate) fn made(words: usize) {
 
 /// Before a number of so many bits is worked out in one go.
 pub(crate) fn before_bits(bits: u64) {
-    if LEFT.get() != 0 && bits > MOST_BITS && !std::thread::panicking() {
+    if DEADLINE.get().is_some() && bits > MOST_BITS && !std::thread::panicking() {
         std::panic::panic_any(TimeUp);
     }
     tick();

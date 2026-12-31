@@ -1085,6 +1085,56 @@ class Problems:
             f"integrate({self.poly('xy', 2)}, (y, 0, x), (x, 0, 1))", f"Sum({term}, (n, 1, oo)).is_convergent()", f"dsolve(f(x).diff(x) - {p('f(x)', 'x*f(x)', 'x', 'f(x) + x', 'f(x)**2')}, f(x))",
             f"stationary_points({self.poly('x', 3)}, x)", f"idiff(x**2 + y**2 - {k()}, y, x)", f"apart(({self.poly('x', 1)})/({p('x**2 - 1', 'x**2 + 3*x + 2', 'x**3 - x')}), x)", f"({f}).evalf(subs={{x: {k()}}})")
 
+    def forms(self):
+        """Homework expressions brought to one form: simplify, trigsimp and
+        the functions an app calls next to them, alone and one after the
+        other on the same expression."""
+        p, r = self.p, self.r
+        i = lambda lo=1, hi=6: str(r.randint(lo, hi))
+        a = p("a", "a", "Symbol('a', positive=True)", "Symbol('a', real=True)", "Symbol('a', integer=True)")
+        v = p("x", "x", "x", "Symbol('x', positive=True)", "Symbol('x', real=True)")
+
+        def trig():
+            f = p("sin", "cos", "tan", "cot", "sec", "csc")
+            g = p("sin", "cos")
+            arg = p(v, v, f"{i(2, 3)}*{v}", f"{v}/2", f"({v} + {a})", f"({v} + pi/{p('2', '3', '4', '6')})", f"(2*{v})")
+            return p(f"{f}({arg})", f"{g}({arg})**2", f"{g}({arg})**{i(2, 4)}", f"{f}({arg})*{g}({v})", f"1/{g}({arg})", f"{g}({arg})/{f}({arg})")
+
+        def term():
+            return p(trig(), trig(), f"exp({p(v, f'{i()}*{v}', f'log({v})', f'I*{v}', f'{v} + {a}')})", f"log({p(v, f'{v}**{i(2, 3)}', f'{a}*{v}', f'{v}*{a}', f'exp({v})', f'({v} + 1)')})",
+                     f"sqrt({p(v, f'{v}**2', f'{a}**2*{v}', f'{i(2, 12)}', f'{v} + 1', f'{v}**2 + 2*{v} + 1')})", f"{v}**{p(a, '(1/3)', 'Rational(3, 2)', i(2, 4), '-2', f'({a} + 1)')}",
+                     f"({v} + {i()})**{i(2, 3)}", f"{a}**{v}", f"(1 + {v})/({v} - {i()})", f"{v}**{i(1, 3)}", f"{p('sinh', 'cosh', 'tanh')}({v})", f"{p('asin', 'acos', 'atan')}({v})",
+                     f"factorial({p('n', 'n + 1', 'n - 1')})", f"gamma({v} + {i()})", f"binomial(n, {i(1, 3)})", f"Abs({v})", f"{v}**{a}*{v}**{p('b', a, i())}")
+
+        def expr():
+            ts = [term() for _ in range(p(1, 2, 2, 3))]
+            ops = [p(" + ", " - ", "*", "/", " + ", "*") for _ in ts[1:]]
+            e = ts[0] + "".join(o + t for o, t in zip(ops, ts[1:]))
+            c = p("", "", f"{i(2, 5)}*", f"{a}*", "-")
+            return p(e, f"{c}({e})", f"({e})**2", f"({e})/({term()})", f"1/({e}) + 1/({term()})")
+
+        known = p(f"sin({v})**2 + cos({v})**2", f"1 - 2*sin({v})**2", f"2*sin({v})*cos({v})", f"(1 - cos(2*{v}))/2", f"tan({v})*cos({v})", f"sec({v})**2 - tan({v})**2",
+                  f"sin({v})/cos({v}) + cos({v})/sin({v})", f"(sin({v}) + cos({v}))**2", f"cos({v})**4 - sin({v})**4", f"sin({v} + {a}) - sin({v})*cos({a})", f"cos(3*{v})", f"sin({v})**3",
+                  f"log({v}) + log({a})", f"log({v}**2) - 2*log({v})", f"exp({v})*exp({a})", f"exp(2*log({v}))", f"sqrt({v}**2)", f"({v}**2 - 1)/({v} - 1)", f"{v}**{a}*{v}**2", f"(exp({v}) - exp(-{v}))/2",
+                  f"cosh({v})**2 - sinh({v})**2", f"(1 + tan({v})**2)*cos({v})**2", f"sin({v})**4 + 2*sin({v})**2*cos({v})**2 + cos({v})**4", f"exp(I*{v}) + exp(-I*{v})", f"factorial(n + 1)/factorial(n)",
+                  f"gamma({v} + 1)/gamma({v})", f"binomial(n + 1, 2) - binomial(n, 2)", f"sqrt(8) + sqrt(2)", f"1/(sqrt(2) + 1)", f"(sqrt(3) + 1)/(sqrt(3) - 1)", f"(x**3 - 1)/(x**2 + x + 1)")
+        e = p(expr(), expr(), known)
+        one = p("simplify", "simplify", "trigsimp", "trigsimp", "factor", "together", "cancel", "expand", "expand_trig", "logcombine", "powsimp", "radsimp",
+                "ratsimp", "powdenest", "expand_log", "combsimp", "gammasimp", "nsimplify", "collect", "apart", "fu", "exptrigsimp", "signsimp", "nsimplify")
+        opt = {"logcombine": p("", ", force=True"), "powsimp": p("", ", force=True", ", combine='exp'", ", combine='base'"), "expand_log": p("", ", force=True"),
+               "powdenest": p("", ", force=True"), "trigsimp": p("", "", ", method='fu'", ", method='matching'", ", deep=True"), "simplify": p("", "", ", ratio=1", ", rational=True", ", inverse=True"),
+               "collect": f", {v}", "apart": f", {p('x', v)}" if "x" in e else ""}
+
+        def call(f, x):
+            return f"{f}({x}{opt.get(f, '')})"
+
+        rewrite = p("sin", "cos", "tan", "exp", "cot", "sqrt", "log", "Pow", "gamma", "factorial", "binomial", "sinh", "cosh")
+        chain = call(p("factor", "simplify", "cancel", "together", "expand", "trigsimp", "radsimp", "powsimp"), call(one, e))
+        return p(call(one, e), call(one, e), call(one, e), chain, chain, f"({e}).rewrite({rewrite})", f"simplify(({e}).rewrite({rewrite}))",
+                 f"({e}).equals({p(e, known, '0', '1')})", f"simplify(({e}) - ({p(e, known)}))", f"({e}).expand(trig=True)", f"({e}).simplify()", f"({e}).trigsimp()",
+                 f"({e}).factor()", f"({e}).cancel()", f"({e}).together()", f"({e}).powsimp()", f"({e}).ratsimp()", f"count_ops({call(one, e)})",
+                 call(p("simplify", "factor", "trigsimp"), call(p("expand", "together", "cancel", "radsimp"), call(one, e))))
+
     def parameters(self):
         """Homework polynomials that are awkward rather than big: parameters with
         assumptions, extensions and moduli, partial fractions with symbols,
@@ -1618,7 +1668,7 @@ KINDS = {
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
     "deep": 4,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "awkward": 6, "parameters": 6, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "student": 6, "marking": 6, "awkward": 6, "parameters": 6, "forms": 6, "printers": 6, "printers_exotic": 6,
     "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
