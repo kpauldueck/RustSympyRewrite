@@ -16,6 +16,7 @@ looked for by the methods that follow. Any doubt leads to the exact way.
 |---|---|
 | `python oracle/bench/run.py` | Single operations, time and memory ([README](../oracle/bench/README.md)) |
 | `python oracle/bench/heavy.py` | 62 problems that take SymPy from milliseconds to seconds |
+| `python oracle/bench/sessions.py SEED COUNT` | How long a user waits: each step of homework sessions, half of them, 99 %, 99.9 %, the longest |
 | `python oracle/bench/memory.py` | The same problems: the memory that only their process has |
 | `./ci.sh first` | The first problem of a process, in instructions and pages of memory. It fails if they rise, and refuses a release build with other settings; `direct` runs it too |
 | `python oracle/bench/solvers.py` | One more equation of 65 kinds, against SymPy or an older build (`--old`) |
