@@ -51,6 +51,7 @@ PROBLEMS = {
     "charpoly": matrix(7, 7, lambda i, j: f"{i * j} + x" if i <= j else i - j) + ".charpoly(y)",
     "power of a matrix": matrix(30, 30, lambda i, j: i * j + 1) + "**6",
     "eigenvalues": matrix(4, 4, lambda i, j: min(i, j) + 1) + ".eigenvals()",
+    "eigenvectors with a root and a letter": "Matrix([[sqrt(2), -5, 1], [-5, 0, x], [sqrt(2), -2, 2]]).eigenvects()",
     "rref": matrix(12, 13, lambda i, j: (i + 1)**j % 17 + (i == j)) + ".rref()",
     "factorint": "factorint(2**101 - 1)",
     "factor x**60 - 1": "factor(x**60 - 1)",

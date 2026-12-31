@@ -43,6 +43,13 @@ pub fn ellipse(
     let center = match center {
         None => point::point2(&s::zero(), &s::zero()),
         Some(c) => {
+            if !point::is_sequence(c) {
+                // `len(center)`
+                raise(
+                    ErrorKind::TypeError,
+                    format!("object of type '{}' has no len()", c.class_name()),
+                );
+            }
             if c.args().len() != 2 {
                 raise(
                     ErrorKind::ValueError,

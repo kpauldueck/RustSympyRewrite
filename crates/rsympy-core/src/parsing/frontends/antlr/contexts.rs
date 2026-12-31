@@ -60,6 +60,7 @@ impl Contexts {
 
     /// `SingletonPredictionContext.create`
     pub fn push(&mut self, parent: Option<CtxId>, state: usize) -> CtxId {
+        rsympy_num::limit::tick();
         let c = self.id(vec![(state, parent)]);
         self.tallest = self.tallest.max(self.heights[c as usize]);
         c
@@ -92,6 +93,7 @@ impl Contexts {
         if let Some(&m) = self.merged.get(&(a, b, wildcard)) {
             return m;
         }
+        rsympy_num::limit::tick();
         let (x, y) = (self.all[a as usize].clone(), self.all[b as usize].clone());
         let mut out: Paths = Vec::with_capacity(x.len() + y.len());
         let (mut i, mut j) = (0, 0);

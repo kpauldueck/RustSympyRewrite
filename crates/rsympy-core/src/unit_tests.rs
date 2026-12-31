@@ -7,6 +7,8 @@
 /// Every unit test with its name.
 #[rustfmt::skip]
 pub const ALL: &[(&str, fn())] = &[
+    ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
+    ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),
@@ -36,6 +38,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),
     ("parsing::pyrun::library::tests::helpers_of_every_module", crate::parsing::pyrun::library::tests::helpers_of_every_module),
     ("parsing::pyrun::regex::tests::as_python", crate::parsing::pyrun::regex::tests::as_python),
+    ("parsing::pyrun::tests::circles_end_with_their_session", crate::parsing::pyrun::tests::circles_end_with_their_session),
     ("parsing::pyset::tests::changes_are_seen_by_every_name", crate::parsing::pyset::tests::changes_are_seen_by_every_name),
     ("parsing::pyset::tests::blocks_have_no_holes", crate::parsing::pyset::tests::blocks_have_no_holes),
     ("parsing::quick::tests::same_trees", crate::parsing::quick::tests::same_trees),

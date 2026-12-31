@@ -2209,6 +2209,21 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    let known = match (a, b) {
+        (Obj::Int(a), Obj::Int(b)) => a.partial_cmp(b),
+        (Obj::Float(a), Obj::Float(b)) => a.partial_cmp(b),
+        (Obj::Str(a), Obj::Str(b)) => a.partial_cmp(b),
+        (Obj::Tuple(a), Obj::Tuple(b)) => return order_seq(op, a, b),
+        _ => None,
+    };
+    if let Some(o) = known {
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     if let Some(v) = super::core::order(op, a, b) {
         return v;
     }
@@ -2877,10 +2892,30 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         let found = match obj {
             Obj::List(v) => item(&v.borrow()),
             Obj::Tuple(v) => item(v),
+            Obj::Str(s) => Obj::ascii_len(s).and_then(|n| {
+                let i = usize::try_from(if i < 0 { i + n as i64 } else { i });
+                i.ok().filter(|i| *i < n).map(|i| Obj::str(&s[i..=i]))
+            }),
             _ => None,
         };
         if let Some(v) = found {
             return v;
+        }
+    }
+    if let Obj::Slice(s) = idx {
+        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
+        match obj {
+            Obj::Tuple(t) => return Obj::tuple(some(t)),
+            Obj::List(l) => return Obj::list(some(&l.borrow())),
+            Obj::Str(t) => {
+                if let Some(n) = Obj::ascii_len(t) {
+                    let (t, places) = (t.as_bytes(), slice_places(s, n));
+                    return Obj::str(&places.map(|i| t[i] as char).collect::<String>());
+                }
+                let t: Vec<char> = t.chars().collect();
+                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            _ => {}
         }
     }
     if let Some(v) = areas::subscript(obj, idx) {
@@ -2919,14 +2954,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
     };
     if let Obj::Slice(s) = idx {
-        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
         match obj {
-            Obj::Tuple(t) => return Obj::tuple(some(t)),
-            Obj::List(l) => return Obj::list(some(&l.borrow())),
-            Obj::Str(t) => {
-                let t: Vec<char> = t.chars().collect();
-                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
-            }
             Obj::Bytes(b) => return Obj::Bytes(slice_places(s, b.len()).map(|i| b[i]).collect()),
             Obj::PyRange(a, _, step) => {
                 let len = py_range_len(obj);
@@ -2957,10 +2985,6 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::List(l) => {
             let l = l.borrow();
             l[pick(l.len())].clone()
-        }
-        Obj::Str(s) if s.is_ascii() => {
-            let i = pick(s.len());
-            Obj::str(&s[i..=i])
         }
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");

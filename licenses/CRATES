@@ -7,9 +7,6 @@ dashu-int, dashu-base     by Jacob Zhong and Tomek Czajka
 num-modular               Copyright 2022 Jacob Zhong
                           https://github.com/cmpute/num-modular
                           Apache License 2.0
-num-order                 Copyright 2022 Jacob Zhong
-                          https://github.com/cmpute/num-order
-                          Apache License 2.0
 static_assertions         Copyright (c) 2017 Nikolai Vazquez
                           MIT or Apache License 2.0
 cfg-if                    Copyright (c) 2014 Alex Crichton
