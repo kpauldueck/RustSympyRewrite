@@ -381,7 +381,7 @@ mod tests {
     /// Barrett's remainders against the division, at the ends of the range.
     #[test]
     fn remainders() {
-        let mut dice = crate::kernels::tests::Dice(0x5eed_0f_ba44e77);
+        let mut dice = crate::kernels::tests::Dice(0x5eed_0fba_44e7_7777);
         for p in [2u64, 3, 65521, (1 << 31) - 1, 4294967291] {
             let md = Modulus::new(p);
             let ends = [0, 1, p - 1, p, p * p - 1, u64::MAX, u64::MAX - 1];
