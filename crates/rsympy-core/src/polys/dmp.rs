@@ -184,7 +184,12 @@ impl DMP {
         if self.is_zero() {
             return vec![(vec![0; self.lev + 1], conv(&self.dom.zero()))];
         }
-        dmp_list_terms_with(&self.rep, self.lev, order, conv)
+        // (a rep with only zeros, not stripped, as quo_ground leaves it)
+        let terms = dmp_list_terms_with(&self.rep, self.lev, order, &conv);
+        if terms.is_empty() {
+            return vec![(vec![0; self.lev + 1], conv(&self.dom.zero()))];
+        }
+        terms
     }
 
     pub fn coeffs(&self, order: Option<&Order>) -> Vec<El> {

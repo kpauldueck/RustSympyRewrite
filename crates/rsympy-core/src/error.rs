@@ -831,6 +831,17 @@ fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
             message: "integer division or modulo by zero".into(),
         };
     }
+    // `.expect(..)` on an `NtError::Value` of rsympy-ntheory, where SymPy
+    // raises the ValueError itself (a lazy iterator cannot return it)
+    if let Some(m) = payload.downcast_ref::<String>()
+        && let Some((_, v)) = m.split_once(": Value(\"")
+        && let Some(v) = v.strip_suffix("\")")
+    {
+        return SympyError {
+            kind: ErrorKind::ValueError,
+            message: v.into(),
+        };
+    }
     let message = if payload.is::<rsympy_mpf::ExponentRange>() {
         // mpmath's exponents are unbounded, rsympy-mpf's are not
         "a number of more than 8 GB".to_string()

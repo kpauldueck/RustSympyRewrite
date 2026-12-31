@@ -814,9 +814,21 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             if given(orb).is_some() {
                 not_ported("baseswap with given orbits");
             }
+            let (base, strong) = (usizes(&required(base)), ps(&required(strong)));
+            // (generators or points of another degree: a list index past
+            // the end in SymPy, or nobody knows)
+            if base.iter().any(|&b| b >= g.degree) || strong.iter().any(|s| s.len() > g.degree) {
+                crate::error::raise(
+                    crate::error::ErrorKind::IndexError,
+                    "list index out of range",
+                )
+            }
+            if strong.iter().any(|s| s.len() != g.degree) {
+                not_ported("baseswap with generators of another degree");
+            }
             let (b, s) = g.baseswap(
-                &usizes(&required(base)),
-                &ps(&required(strong)),
+                &base,
+                &strong,
                 point(&required(pos)),
                 flag(r, false),
                 (

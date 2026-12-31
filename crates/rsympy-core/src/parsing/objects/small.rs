@@ -1286,6 +1286,10 @@ fn subset_attribute(i: &Instance, name: &str) -> Option<Obj> {
             Obj::Int(from_bits(&gray_to_bin(&bitlist(&a, &b))))
         }),
         "rank_lexicographic" => cache("_rank_lex", &|| {
+            // (SymPy's answer for a set with an element twice is a float)
+            if (0..b.len()).any(|i| (0..i).any(|j| py_eq(&b[i], &b[j]))) {
+                not_ported("rank_lexicographic of a superset with an element twice");
+            }
             let mut on = subset_indices(&a, &b);
             let mut r = Int::ZERO;
             for i in 0..=n as i64 {

@@ -523,7 +523,12 @@ fn static_method(name: &str, args: &mut Args) -> Option<Obj> {
         }
         "_af_new" => {
             let [a] = args.bind(["perm"], 1);
-            af_obj(usizes(&required(a)))
+            let a = usizes(&required(a));
+            // (no check in SymPy: the first use of it runs past the list)
+            if a.iter().any(|&i| i >= a.len()) {
+                raise(ErrorKind::IndexError, "list index out of range")
+            }
+            af_obj(a)
         }
         "from_sequence" => {
             let [i, key] = args.bind(["i", "key"], 1);
@@ -859,7 +864,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_af_parity" => {
             let [a] = args.bind(["pi"], 1);
-            point_obj(pm::parity(&usizes(&required(a))))
+            let a = usizes(&required(a));
+            if a.iter().any(|&i| i >= a.len()) {
+                raise(ErrorKind::IndexError, "list index out of range")
+            }
+            point_obj(pm::parity(&a))
         }
         "_af_invert" => {
             let [a] = args.bind(["a"], 1);

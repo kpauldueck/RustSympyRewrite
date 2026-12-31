@@ -491,7 +491,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (n, bound, m) = (whole(n), whole(bound), size(&whole(m)));
             let (error, seed) = (float(error, 25.0), maybe(seed, 1234));
             let f = ok(with_nt(|c| {
-                qs::qs_factor(c, &n, &bound, m as usize, error, &seed)
+                qs::qs_factor(c, &n, &bound, m as usize, error, &seed, &|v| {
+                    let mut set = crate::py::PyIntSet::new();
+                    v.into_iter().for_each(|p| set.add(p));
+                    set.iter().cloned().collect()
+                })
             }));
             if name == "qs.qs" {
                 set(f.keys().cloned().collect())
@@ -1538,6 +1542,14 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "abundance" => {
             let [n] = args.bind(["n"], 1);
             let of_expr = matches!(n, Some(Obj::Expr(_)));
+            // (as_int refuses a bool)
+            if let Some(Obj::Bool(b)) = n {
+                value_error(if b {
+                    "True is not an integer"
+                } else {
+                    "False is not an integer"
+                });
+            }
             let n = whole(n);
             let a = ok(with_nt(|c| nt::abundance(c, &n)));
             if of_expr {

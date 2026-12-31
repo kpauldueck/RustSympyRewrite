@@ -119,6 +119,13 @@ impl Polynomials {
         n: &Int,
         base: &mut [FactorBaseElem],
     ) -> NtResult<SievePolynomial> {
+        if let Some((_, big_b, _)) = &self.current
+            && big_b.is_empty()
+        {
+            // (`range(1, 2**-1)`: SymPy raises TypeError, the second time
+            // it is asked when `a` is 1)
+            return value_err("'float' object cannot be interpreted as an integer");
+        }
         if let Some((g, big_b, i)) = &mut self.current
             && *i < 1 << (big_b.len() - 1)
         {
@@ -183,9 +190,6 @@ impl Polynomials {
             );
             fb.soln1 = Some(md(&(&a_inv * &(&fb.tmem_p - &b)), &fb.prime));
             fb.soln2 = Some(md(&(&a_inv * &(&-&fb.tmem_p - &b)), &fb.prime));
-        }
-        if big_b.is_empty() {
-            return value_err("negative shift count");
         }
         self.current = Some((g.clone(), big_b, 1));
         Ok(g)
@@ -336,6 +340,7 @@ pub fn qs_factor(
     m: usize,
     error_term: f64,
     seed: &Int,
+    set_order: &dyn Fn(Vec<Int>) -> Vec<Int>,
 ) -> NtResult<Factors> {
     if *n < 2 {
         return value_err("N should be greater than 1");
@@ -381,8 +386,8 @@ pub fn qs_factor(
         let (rel, proper) =
             trial_division_stage(&n, m as i64, &base, &sieve, &g, &mut partial, error_term)?;
         smooth.extend(rel);
-        // (a set; the order only changes the order of a dict)
-        for p in proper {
+        // (a Python set: its order is the order of the dict)
+        for p in set_order(proper) {
             take(&mut left, &p);
         }
         if threshold <= smooth.len() {
