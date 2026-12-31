@@ -93,6 +93,7 @@ dependencies = [
  "cap",
  "miniz_oxide",
  "rsympy-core",
+ "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
  "rsympy-solvers",
