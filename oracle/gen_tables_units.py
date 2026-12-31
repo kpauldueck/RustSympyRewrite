@@ -120,7 +120,7 @@ def lines():
                "/// The dimension systems of the package: (the object, its",
                "/// `_quantity_dimension_map`, its `_quantity_scale_factors`).",
                "#[allow(clippy::type_complexity)]",
-               "pub(super) const DIMENSION_SYSTEMS: "
+               "pub(super) static DIMENSION_SYSTEMS: "
                "&[(&str, &[(usize, &str)], &[(usize, &str)])] = &["]
     for d in DIMENSION_SYSTEMS:
         tables.append(f"    ({enc(d)}, {pairs(d._quantity_dimension_map)}, "

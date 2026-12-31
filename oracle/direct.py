@@ -48,6 +48,8 @@ os.environ.setdefault("RSYMPY_ASK_LIMIT", "60")
 BASELINE = pathlib.Path(__file__).with_name("direct_packages_baseline.json" if PACKAGES else "direct_baseline.json")
 
 ROOT = pathlib.Path(sympy.__file__).parent
+# (it looks for the files of SymPy's own tests, to run them with pytest)
+NOT_OURS = ("sympy.testing.tests.test_runtests_pytest",)
 # (these do not run in SymPy's own run either, or are expected to fail)
 LEFT_OUT = ("XFAIL", "SKIP", "skip", "nocache_fail", "tooslow")
 
@@ -71,12 +73,26 @@ def helpers(node):
     return [node]
 
 
+def marks(test, name):
+    return [d for d in test.decorator_list if isinstance(d, ast.Call) and ast.unparse(d.func) == f"pytest.{name}"]
+
+
 def looped(test):
     """The statements that define a test and run it with each of its cases."""
-    listed = [d for d in test.decorator_list if isinstance(d, ast.Call)
-              and ast.unparse(d.func) == "pytest.mark.parametrize"]
+    listed = marks(test, "mark.parametrize")
     if not listed or len(listed) != len(test.decorator_list):
         return None
+    test.decorator_list = []
+    return [ast.unparse(test), *cases(listed, lambda names: [call(test.name, names)])]
+
+
+def call(function, names):
+    return f"{function}({', '.join(f'{n}={n}_' for n in names)})"
+
+
+def cases(listed, lines):
+    """The statements `lines(names)` in a loop over the cases that the
+    decorators in `listed` give; `n_` has the value of each name `n`."""
     names, loops = [], []
     for d in listed:
         given, values = d.args
@@ -85,13 +101,62 @@ def looped(test):
         names += given
         loops.append((", ".join(f"{n}_" for n in given), ast.unparse(values)))
     # (pytest skips a case that calls `skip`, not the others)
-    case = ["try:", f"    {test.name}({', '.join(f'{n}={n}_' for n in names)})", "    skipped_ = False",
+    case = ["try:", *(f"    {line}" for line in lines(names)), "    skipped_ = False",
             "except Skipped_:", "    pass"]
     code = ["    " * i + f"for {n} in {v}:" for i, (n, v) in enumerate(loops)]
     code += ["    " * len(loops) + line for line in case]
-    test.decorator_list = []
-    return ["from sympy.testing.pytest import Skipped as Skipped_", ast.unparse(test), "skipped_ = True",
+    return ["from sympy.testing.pytest import Skipped as Skipped_", "skipped_ = True",
             "\n".join(code), "if skipped_:\n    raise Skipped_('all cases')"]
+
+
+def is_test_class(node):
+    return isinstance(node, ast.ClassDef) and node.name.startswith("Test")
+
+
+def arguments(function):
+    return [a.arg for a in function.args.args if a.arg != "self"]
+
+
+def ask(name, fixtures, asked):
+    """Adds the fixture `name` to `asked`, behind those that it takes itself."""
+    if name in fixtures and name not in asked:
+        for f in fixtures[name][1]:
+            ask(f, fixtures, asked)
+        asked.append(name)
+
+
+def class_tests(body):
+    """`(name, the class and those it derives from, statements)` for each test of
+    the classes `TestX`: every case gets an object of its own, with what the
+    fixtures give it. Takes pytest's marks away, which only say how to run it."""
+    made, fixtures, out = {}, {}, []
+    for c in filter(is_test_class, body):
+        made[c.name] = {c.name}.union(*(made.get(ast.unparse(b), ()) for b in c.bases))
+        methods = [m for m in c.body if isinstance(m, ast.FunctionDef)]
+        own = {k: v for b in c.bases for k, v in fixtures.get(ast.unparse(b), {}).items()}
+        for m in methods:
+            for d in marks(m, "fixture"):
+                own[m.name] = (any(k.arg == "autouse" and k.value.value for k in d.keywords), arguments(m))
+        fixtures[c.name] = own
+        for m in methods:
+            listed, skips = marks(m, "mark.parametrize") + marks(c, "mark.parametrize"), marks(m, "mark.skipif")
+            others = [d for d in m.decorator_list if d not in [*listed, *skips]]
+            m.decorator_list = [d for d in others if not ast.unparse(d).startswith("pytest.")]
+            if not m.name.startswith("test") or any(w in ast.unparse(d) for d in others for w in LEFT_OUT):
+                continue
+
+            def lines(names):
+                asked = []
+                for f in [*(f for f, (auto, _) in own.items() if auto), *arguments(m)]:
+                    ask(f, own, asked)
+                return [f"test_ = {c.name}()",
+                        *(f"{f}_ = " + call(f"test_.{f}", own[f][1]) for f in asked),
+                        call(f"test_.{m.name}", arguments(m))]
+            run = [f"if {ast.unparse(d.args[0])}:\n    raise Skipped_('a mark')" for d in skips]
+            run = [*(["from sympy.testing.pytest import Skipped as Skipped_"] if run else []), *run]
+            out.append((f"{c.name}.{m.name}", made[c.name], run + (cases(listed, lines) if listed else lines([]))))
+        c.decorator_list = []
+    return out
 
 
 def runs(path):
@@ -117,7 +182,8 @@ def sessions(path):
             n.module, n.level = ".".join(module_of(path).split(".")[:-n.level] + [n.module]), 0
     body = tree.body
     tests = [n for n in body if isinstance(n, ast.FunctionDef) and n.name.startswith("test")]
-    before = [f"__file__ = {str(path)!r}"] + [ast.unparse(m) for n in body if n not in tests for m in helpers(n)]
+    before = [f"__file__ = {str(path)!r}"] + [
+        ast.unparse(m) for n in body if n not in tests and not is_test_class(n) for m in helpers(n)]
     out = []
     for t in tests:
         if any(word in ast.unparse(d) for d in t.decorator_list for word in LEFT_OUT):
@@ -132,8 +198,17 @@ def sessions(path):
             stop = next((i for i, r in enumerate(run) if r.startswith("skip(")), len(run))
             run = run[:stop + 1]
         used = {n.id for n in ast.walk(t) if isinstance(n, ast.Name)} - {t.name}
-        given = before + [ast.unparse(o) for o in tests if o.name in used]
+        # (one test looks for the others in `globals()`)
+        given = before + [ast.unparse(o) for o in tests if o.name in used or "globals" in used and o is not t]
         out.append((f"{module_of(path)}.{t.name}", given + run, len(given)))
+    for name, classes, run in class_tests(body):
+        given = [f"__file__ = {str(path)!r}"]
+        for n in body:
+            if is_test_class(n):
+                given += [ast.unparse(n)] if n.name in classes else []
+            elif n not in tests:
+                given += [ast.unparse(m) for m in helpers(n)]
+        out.append((f"{module_of(path)}.{name}", given + run, len(given)))
     return out
 
 
@@ -163,7 +238,8 @@ def main(args):
     names = [a for a in args if a not in options] or ["sympy"]
     asked = tuple(names)
     files = [p for p in sorted(ROOT.rglob("tests/test_*.py"))
-             if module_of(p).startswith(asked) or any(n.startswith(module_of(p) + ".") for n in names)]
+             if (module_of(p).startswith(asked) or any(n.startswith(module_of(p) + ".") for n in names))
+             and module_of(p) not in NOT_OURS]
     with multiprocessing.Pool(fuzz.JOBS) as pool:
         made = [s for part in pool.map(sessions, files, chunksize=1) for s in part if s[0].startswith(asked)]
     first = [["orders", "any"]] + [["packages", p] for p in PACKAGES]

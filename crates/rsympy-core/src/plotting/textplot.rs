@@ -1,5 +1,6 @@
 //! `sympy.plotting.textplot`: plots made of characters.
 
+use super::array::{Data, NdArray};
 use super::numeric::{self, Function, Value};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::parsing::protocol::ObjectArea;
@@ -41,26 +42,42 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
 struct Number {
     x: f64,
     numpy: bool,
+    /// An array of no dimension (`select`'s number), which has no `round`.
+    array: bool,
 }
 
 impl Number {
     /// `is_valid(value)`: `None` for what is not.
     fn valid(value: Value) -> Option<Number> {
+        let mut array = false;
         let (x, numpy) = match value {
             Value::F(x) => (x, true),
             Value::I(n) => (n as f64, true),
             Value::C(_) | Value::Py(Obj::Complex(..)) => return None,
+            Value::Arr(NdArray {
+                shape,
+                data: Data::F(x),
+            }) if shape.is_empty() => {
+                array = true;
+                (x[0], true)
+            }
             Value::Py(Obj::Float(x)) => (x, false),
             Value::Py(Obj::Int(n)) if n.as_i64().is_some_and(|n| n.abs() < 1 << 53) => {
                 (n.to_f64()?, false)
             }
             _ => not_ported("a text plot of a function with other values"),
         };
-        x.is_finite().then_some(Number { x, numpy })
+        x.is_finite().then_some(Number { x, numpy, array })
     }
 
     /// `round(self, digits)`.
     fn round(self, digits: i32) -> Number {
+        if self.array {
+            raise(
+                ErrorKind::TypeError,
+                "type numpy.ndarray doesn't define __round__ method",
+            );
+        }
         let x = if self.numpy {
             numpy_round(self.x, digits)
         } else {
@@ -198,13 +215,18 @@ fn textplot_str(expr: &V, a: &V, b: &V, w: usize, h: usize) -> Vec<String> {
     let best = |better: fn(f64, f64) -> bool| {
         valid().reduce(|best, y| if better(y.x, best.x) { y } else { best })
     };
-    let python = |x: f64| Number { x, numpy: false };
+    let python = |x: f64| Number {
+        x,
+        numpy: false,
+        array: false,
+    };
     let (mi, ma) = match (best(|x, y| x < y), best(|x, y| x > y)) {
         (Some(mi), Some(ma)) if mi.x != ma.x => (mi, ma),
         // sorted([0, 2*ma])
         (_, Some(ma)) if ma.x != 0.0 => {
             let twice = Number {
                 x: 2.0 * ma.x,
+                array: false,
                 ..ma
             };
             if twice.x < 0.0 {

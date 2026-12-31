@@ -148,7 +148,8 @@ fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
     Some(curve::latex(e.cls(), &p.print(e.arg(0))))
 }
 
-const COLLECTION: &str = "sympy.physics.biomechanics.curve.CharacteristicCurveCollection";
+pub(crate) const COLLECTION: &str =
+    "sympy.physics.biomechanics.curve.CharacteristicCurveCollection";
 
 /// `CharacteristicCurveCollection`, a frozen dataclass.
 fn collection_method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
@@ -210,6 +211,16 @@ fn object_property(owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> {
 fn object_set_property(owner: &str, name: &str, obj: &Rc<Inst>, value: &Obj) -> Option<()> {
     if owner == mixin::CLASS {
         return mixin::set_property(name, obj, value);
+    }
+    if owner == musculotendon::BASE {
+        // (none has a setter)
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "property '{name}' of '{}' object has no setter",
+                obj.class.name()
+            ),
+        );
     }
     activation::set_property(owner, name, obj, value)
 }

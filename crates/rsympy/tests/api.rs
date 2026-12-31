@@ -127,7 +127,7 @@ fn nonsense_is_an_error() {
         assert!(
             matches!(
                 got,
-                Err(Error::Unreadable(_) | Error::OtherKind(_) | Error::NotPorted(_))
+                Err(Error::Unreadable { .. } | Error::OtherKind(_) | Error::NotPorted(_))
             ),
             "{text:?} gave {got:?}"
         );
@@ -184,10 +184,35 @@ fn texts_reach_no_files() {
         format!("open('{path}', 'w').write('x')"),
         format!("codegen(('f', x), 'C', '{path}', to_files=True)"),
         "__import__('os').system('true')".to_string(),
+        format!("__import__('os').mkdir('{path}')"),
+        "__import__('os').listdir('/')".to_string(),
+        "list(__import__('os').walk('/etc'))".to_string(),
+        "__import__('tempfile').NamedTemporaryFile(delete=False).name".to_string(),
+        "__import__('tempfile').mkdtemp()".to_string(),
+        "__import__('pathlib').Path('/etc/passwd').read_text()".to_string(),
+        format!("vars(__import__('builtins'))['open']('{path}', 'w')"),
+        format!("__import__('builtins').open('{path}', 'w')"),
     ] {
         let got = evaluate(&text);
         assert!(got.is_err(), "{text} gave {got:?}");
     }
+    let picture = format!(
+        "__import__('matplotlib.pyplot', fromlist=['figure']).figure().savefig('{path}.png')"
+    );
+    let got = run(move || {
+        rsympy::core::parsing::matplotlib::install(true);
+        let got = rsympy::raw::catch(|| {
+            rsympy::raw::sympify_str_with(&picture, rsympy::raw::SympifyOptions::default())
+        });
+        rsympy::core::parsing::matplotlib::install(false);
+        rsympy::core::parsing::numpy::install(false);
+        Ok(got.map(|_| ()).map_err(|e| e.to_string()))
+    });
+    assert_eq!(
+        got,
+        Ok(Err("RuntimeError: files are not allowed here".to_string()))
+    );
+    assert!(!std::path::Path::new(&format!("{path}.png")).exists());
     assert!(!std::path::Path::new(&path).exists());
 }
 

@@ -50,9 +50,7 @@ pub(crate) const OTHERS: &[&str] = &[
     "flint",
     "gmpy",
     "gmpy2",
-    "hypothesis",
     "jax",
-    "lark",
     "latex2sympy2",
     "lfortran",
     "llvmlite",
@@ -86,6 +84,12 @@ pub(crate) static IMPORTTOOLS: ObjectArea = ObjectArea {
             ("sympy.external.importtools.import_module", Some(Obj::Str(m))) => m.clone(),
             _ => return None,
         };
+        // (what of it is there: `core/stdlib.rs`)
+        if matches!(&*module, "hypothesis" | "lark") {
+            args.pos.clear();
+            args.kw.clear();
+            return crate::parsing::core::stdlib::module(&module);
+        }
         let known = OTHERS.contains(&module.split('.').next()?);
         if let Some(there) = crate::parsing::numpy::import_module(&module) {
             args.pos.clear();

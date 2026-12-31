@@ -425,6 +425,13 @@ pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
     if let super::instance::ObjClass::Python(_) = &obj.class {
         return super::pyrun::classes::set_attribute(&Obj::Inst(obj.clone()), name, value);
     }
+    if obj.is(crate::physics::biomechanics::COLLECTION) {
+        // (a frozen dataclass)
+        super::pyrun::raise_python(
+            "dataclasses.FrozenInstanceError",
+            &format!("cannot assign to field '{name}'"),
+        );
+    }
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
         owner_area(owner)
             .and_then(|a| (a.set_property)(owner, name, obj, &value))

@@ -392,6 +392,7 @@ const RANDOM_NAMES: &[&str] = &[
     "sample",
     "randint",
     "randrange",
+    "getrandbits",
 ];
 
 /// The arguments of [`random_number`], as Python's own numbers and lists.
@@ -453,6 +454,10 @@ fn random_number(rng: &mut rsympy_num::PyRandom, name: &str, args: &[Obj]) -> Ob
                 ),
             }
         }
+        ("getrandbits", [k]) => match whole(k).as_usize() {
+            Some(k) => Obj::Int(rng.getrandbits(k as u64)),
+            None => raise(ErrorKind::ValueError, "number of bits must be non-negative"),
+        },
         ("randint", [a, b]) => match rng.randint(&whole(a), &whole(b)) {
             Ok(i) => Obj::Int(i),
             Err(_) => raise(ErrorKind::ValueError, "empty range for randrange()"),

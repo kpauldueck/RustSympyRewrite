@@ -107,7 +107,7 @@ mod tests {
                 stds.sort_by_key(|t| t.0);
                 assert_eq!(ours, stds);
                 ours.in_order_by(|a, b| b.0.cmp(&a.0));
-                stds.sort_by(|a, b| b.0.cmp(&a.0));
+                stds.sort_by_key(|t| std::cmp::Reverse(t.0));
                 assert_eq!(ours, stds);
                 ours.in_order();
                 stds.sort();

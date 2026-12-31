@@ -29,6 +29,7 @@ mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
 mod regex;
+pub(in crate::parsing) use regex::Regex;
 mod steps;
 pub(crate) mod values;
 pub(super) mod warns;
@@ -1586,6 +1587,7 @@ struct Frame {
 impl Frame {
     #[inline]
     fn enter(library: bool) -> Frame {
+        rsympy_num::limit::tick();
         let frame = Frame {
             counts: usize::from(!library),
         };
@@ -3220,7 +3222,10 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
             old.clone()
         }
         (Obj::Set(_), _) => eval::binop(op, old, &v),
-        (Obj::Inst(_), _) if crate::parsing::numpy::class_of(old).is_some() => {
+        (Obj::Inst(i), _)
+            if crate::parsing::numpy::class_of(old).is_some()
+                || crate::parsing::core::mpnum::is_number(i) =>
+        {
             eval::binop(op, old, &v)
         }
         (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
@@ -3392,6 +3397,19 @@ fn generator_exit() -> SympyError {
     };
     RAISED.set(Some((error.clone(), object)));
     error
+}
+
+/// `raise path(message)`, an exception that is Python source here.
+pub(super) fn raise_python(path: &str, message: &str) -> ! {
+    let made = eval::call(
+        &dispatch::object(path, false),
+        vec![Obj::str(message)],
+        vec![],
+    );
+    match &made {
+        Obj::Inst(i) => raise_object(i),
+        _ => unreachable!("an exception"),
+    }
 }
 
 fn raise_object(i: &Rc<Instance>) -> ! {
@@ -3615,6 +3633,7 @@ impl Iterator for Comprehension {
 
     fn next(&mut self) -> Option<Code> {
         while let Some(it) = self.running.last_mut() {
+            rsympy_num::limit::tick();
             let Some(x) = it.next() else {
                 self.running.pop();
                 continue;

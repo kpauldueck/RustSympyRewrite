@@ -401,6 +401,10 @@ pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
         return objects::module("pytest");
     }
+    // (they are made for antlr4, which is not there)
+    if path.starts_with("sympy.parsing.") && path.contains("._antlr.") {
+        raise(ErrorKind::ModuleNotFoundError, "No module named 'antlr4'");
+    }
     if !is_module(path) {
         // (which importing it would run)
         if path == "sympy.utilities.runtests" {

@@ -1176,6 +1176,7 @@ fn save(f: &Shared<Figure>, mut args: Args) -> Obj {
             pyrun::text(&Obj::str(&kind), "repr")
         )),
     };
+    crate::ctx::need_files();
     file(&path, std::fs::write(&path, data));
     Obj::None
 }
@@ -1183,6 +1184,7 @@ fn save(f: &Shared<Figure>, mut args: Args) -> Obj {
 /// `compare_images`: the shapes of two pictures, how far they are apart, and
 /// the difference in a file of its own.
 fn compare(paths: [String; 3], tol: f64) -> Obj {
+    crate::ctx::need_files();
     let read = |path: &str| {
         Image::read(&file(path, std::fs::read(path)))
             .unwrap_or_else(|| not_ported(format!("the picture {path}")))

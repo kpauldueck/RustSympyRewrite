@@ -49,6 +49,9 @@ impl PyObject for Context {
             "dps" => Some(int(mp::dps())),
             "prec" => Some(int(mp::prec())),
             "workprec" | "workdps" | "extraprec" | "extradps" => Some(manager(name)),
+            "zero" => Some(number(0)),
+            "one" => Some(number(1)),
+            "_fixed_precision" => Some(Obj::Bool(false)),
             "NoConvergence" => modules::member("mpmath.libmp", name),
             // (the module has the functions of this context)
             name => lambdify::mpmath_attribute(name),
@@ -61,6 +64,11 @@ impl PyObject for Context {
             None => not_ported(format!("mpmath.mp.{name}")),
         }
     }
+}
+
+/// `mpf(n)`.
+fn number(n: i64) -> Obj {
+    dispatch::call(&dispatch::object("mpmath.mpf", true), vec![int(n)], vec![])
 }
 
 /// `ctx_mp.PrecisionManager` and the functions that make one.
@@ -126,6 +134,15 @@ fn manager(name: &str) -> Obj {
 /// `mpmath.workprec(n)` and the like.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match target.strip_prefix("mpmath.") {
+        Some("nsum" | "calculus.extrapolation.nsum") => {
+            const SUMS: &str = include_str!("../pyrun/mpmath_sums.py");
+            let f = crate::parsing::pyrun::glue::defined_in(
+                "mpmath.calculus.extrapolation",
+                SUMS,
+                "nsum",
+            );
+            Ok(dispatch::call(&f, args.pos, args.kw))
+        }
         Some(name @ ("workprec" | "workdps" | "extraprec" | "extradps")) => {
             Ok(dispatch::call(&manager(name), args.pos, args.kw))
         }
