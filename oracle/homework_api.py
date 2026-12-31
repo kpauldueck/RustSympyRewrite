@@ -115,7 +115,7 @@ FUNCTIONS = {name: getattr(sympy, name) for name in SAME} | {
     "subs": lambda e, a, b: e.subs(a, b), "subs_all": lambda e, a, b: e.subs(list(zip(a, b))),
     "equivalent": lambda a, b: Json(sympy.simplify(a - b) == 0), "equals": lambda a, b: Json(None if (r := a.equals(b)) is None else bool(r)),
     "diff_n": sympy.diff, "integrate_between": lambda e, x, a, b: sympy.integrate(e, (x, a, b)), "summation": lambda e, x, a, b: sympy.summation(e, (x, a, b)),
-    "limit_from": lambda e, x, a, side: sympy.limit(e, x, a, side), "evalf": sympy.N, "to_f64": lambda e: Json(float(e)),
+    "limit_from": lambda e, x, a, side: sympy.limit(e, x, a, side), "doit": lambda e: e.doit(), "evalf": sympy.N, "to_f64": lambda e: Json(float(e)),
     "text": lambda e: Json(str(e)), "latex": lambda e: Json(sympy.latex(e)), "pretty": lambda e: Json(sympy.pretty(e, use_unicode=True)),
     "and": lambda a, b: sympy.And(a, b), "eq": sympy.Eq, "ne": sympy.Ne, "lt": sympy.Lt, "le": sympy.Le, "gt": sympy.Gt, "ge": sympy.Ge,
     "solve": sympy.solve, "solveset": lambda e, x, d: sympy.solveset(e, x, d), "nroots": lambda e, n: sympy.nroots(e, n=n),
@@ -225,7 +225,7 @@ class Questions(homework.Homework):
 
     def looks(self, at):
         me = {"at": at}
-        return self.r.sample([["latex", me], ["text", me], ["pretty", me], ["to_f64", me], ["evalf", me, 5], ["simplify", me], ["nsimplify", me], ["factor", me], ["expand", me], ["numer", me], ["denom", me], ["together", me], ["cancel", me], ["subs", me, "x", 2], ["diff", me, "x"]], 3)
+        return self.r.sample([["latex", me], ["text", me], ["pretty", me], ["to_f64", me], ["evalf", me, 5], ["simplify", me], ["doit", me], ["nsimplify", me], ["factor", me], ["expand", me], ["numer", me], ["denom", me], ["together", me], ["cancel", me], ["subs", me, "x", 2], ["diff", me, "x"]], 3)
 
     def marking(self):
         steps = [self.reading(key := self.shape()), self.reading(key if self.chance(.7) else self.shape(), typed=True)]

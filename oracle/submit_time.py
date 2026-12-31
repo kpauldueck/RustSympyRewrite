@@ -42,7 +42,7 @@ def submit(typed, key, equation=None):
     """The steps for one answer; an equation is compared by one side."""
     if equation:
         return [["read_latex", equation[0], READ], ["read_latex", typed, READ], ["read", equation[1], READ], ["read", key, READ], ["sub", A, B], ["sub", {"at": 2}, {"at": 3}], ["equivalent", {"at": 4}, {"at": 5}], ["div", {"at": 4}, {"at": 5}], ["simplify", {"at": 7}], ["latex", {"at": 4}]]
-    return [["read_latex", typed, READ], ["read", key, READ], ["equivalent", A, B], ["expand", A], ["expand", B], ["same", {"at": 3}, {"at": 4}], ["factor", A], ["nsimplify", A], ["numer", A], ["denom", A], ["gcd", {"at": 8}, {"at": 9}], ["subs", A, "x", 3], ["to_f64", {"at": 11}], ["latex", A]]
+    return [["read_latex", typed, READ], ["read", key, READ], ["equivalent", A, B], ["expand", A], ["expand", B], ["same", {"at": 3}, {"at": 4}], ["factor", A], ["nsimplify", A], ["numer", A], ["denom", A], ["gcd", {"at": 8}, {"at": 9}], ["subs", A, "x", 3], ["to_f64", {"at": 11}], ["latex", A], ["doit", A]]
 
 
 def ordinary(q):

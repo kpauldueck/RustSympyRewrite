@@ -453,6 +453,27 @@ pub fn to_f64(e: impl Into<Expr>) -> Result<f64> {
     }
 }
 
+/// `e.doit()`: works out what was only written down: a sum or root as it was
+/// typed, an integral, a limit.
+///
+/// [`parse_latex`](crate::parse_latex) leaves an answer as it was typed, so
+/// use this before comparing how expressions are built.
+///
+/// ```
+/// use rsympy::{doit, factor, parse_latex};
+///
+/// let typed = parse_latex(r"(x + 1)^2 + \sqrt{50}")?;
+/// assert_eq!(typed.to_string(), "(x + 1)**2 + sqrt(50)");
+/// assert_eq!(doit(&typed)?.to_string(), "(x + 1)**2 + 5*sqrt(2)");
+///
+/// let square = doit(parse_latex("(x + 1)^2")?)?;
+/// assert_eq!(factor(&square)?, square);
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn doit(e: impl Into<Expr>) -> Result<Expr> {
+    call_method(e.into(), "doit", [])?.into_expr()
+}
+
 /// The values of an expression at many places, for a plot: `lambdify`. `None`
 /// where it has no real value. It is much faster than [`subs`] and [`to_f64`]
 /// for each place.

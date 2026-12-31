@@ -232,15 +232,25 @@ assert!(equivalent(a, b)?);
 # Ok::<(), rsympy::Error>(())
 ```
 
-The process pool that kills after 5 seconds becomes a time limit for the thread;
-[API.md](API.md#what-one-submit-costs) says which:
+The process pool that kills after 5 seconds becomes a time limit around the
+whole submit; [API.md](API.md#what-one-submit-costs) says why 500 ms:
 
 ```rust
 use std::time::Duration;
-use rsympy::{Error, parse, set_time_limit};
+use rsympy::{Error, Parser, doit, equivalent, factor, latex, run_within};
 
-set_time_limit(Some(Duration::from_millis(500)));
-assert_eq!(parse("factorial(10**9)"), Err(Error::TimeLimit));
+fn mark(typed: String, key: String) -> Result<(bool, bool, String), Error> {
+    run_within(Duration::from_millis(500), move || {
+        let answer = Parser::new().only(["x"]).parse_latex(&typed)?;
+        let right = equivalent(&answer, rsympy::parse(&key)?)?;
+        let worked = doit(&answer)?;
+        Ok((right, factor(&worked)? == worked, latex(&answer)?))
+    })
+}
+
+assert_eq!(mark("(x + 1)^2".into(), "x**2 + 2*x + 1".into())?, (true, true, r"\left(x + 1\right)^{2}".into()));
+assert_eq!(mark("99999999!".into(), "x".into()), Err(Error::TimeLimit));
+# Ok::<(), Error>(())
 ```
 
 ## `normalization/form_checker.py`
@@ -306,6 +316,36 @@ assert_eq!((sqrt(2)? / 2 + e()).to_string(), "sqrt(2)/2 + E");
 
 // acos(Rational(-1, 2)) + atan(1)
 assert_eq!((acos(rational(-1, 2))? + atan(1)?).to_string(), "11*pi/12");
+# Ok::<(), rsympy::Error>(())
+```
+
+Mind the change of reader here. SymPy's Lark reader works out what it reads, the
+usual one keeps what was typed: `\sqrt{50}` stays `sqrt(50)`, `x + x` stays, and
+even `(x + 1)^2` is built in another order than what `factor` gives. That is
+what a check for simplified radicals needs. A check like `factor(e) == e`
+needs `doit` first:
+
+```rust
+use rsympy::{doit, factor, parse_latex};
+
+// e = parse_latex(r"(x + 1)^2")
+let e = parse_latex("(x + 1)^2")?;
+
+// factor(e) == e
+assert!(!(factor(&e)? == e));
+
+// factor(e.doit()) == e.doit()
+let worked = doit(&e)?;
+assert!(factor(&worked)? == worked);
+
+// e.doit() == parse_latex(r"(x + 1)^2", backend="lark")
+assert!(worked == rsympy::parse("(x + 1)**2")?);
+
+// parse_latex(r"\sqrt{50}")
+assert_eq!(parse_latex(r"\sqrt{50}")?.to_string(), "sqrt(50)");
+
+// parse_latex(r"\sqrt{50}").doit()
+assert_eq!(doit(parse_latex(r"\sqrt{50}")?)?.to_string(), "5*sqrt(2)");
 # Ok::<(), rsympy::Error>(())
 ```
 

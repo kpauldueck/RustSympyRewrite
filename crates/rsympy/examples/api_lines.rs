@@ -157,6 +157,7 @@ impl Steps {
                 expr(rsympy::limit_from(e(0)?, e(1)?, e(2)?, side))
             }
             "series" => expr(rsympy::series(e(0)?, e(1)?, e(2)?, n(3))),
+            "doit" => expr(rsympy::doit(e(0)?)),
             "evalf" => expr(rsympy::evalf(e(0)?, n(1))),
             "to_f64" => rsympy::to_f64(e(0)?).map(|x| Got::Json(json!(format!("{x:e}")))),
             "text" => text(rsympy::text(e(0)?)),
