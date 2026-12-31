@@ -439,6 +439,9 @@ pub struct Data {
     pub order: RefCell<Option<Int>>,
     /// Whether `_order` is an `Integer`, not an int.
     pub order_sympy: Cell<bool>,
+    /// Whether its degree is an `Integer`: that of a named group whose
+    /// number was one.
+    pub degree_sympy: Cell<bool>,
     elements: OnceCell<Vec<P>>,
     center: OnceCell<Group>,
     pub is_abelian: Cell<Option<bool>>,
