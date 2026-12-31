@@ -1,6 +1,7 @@
 //! `sympy.polys.densetools`: calculus, evaluation, content, composition and
 //! the like for dense recursive polynomials.
 
+use dashu_int::UBig;
 use rsympy_num::{Int, Rational};
 
 use crate::densearith::*;
@@ -440,6 +441,17 @@ fn shift(f: &mut Vec<Int>, a: &Int) {
             return;
         }
     }
+    if let Some(a) = a.as_i64() {
+        // the same bound, in words of 64 bits
+        let bits = f.iter().map(Int::bit_length).max().unwrap_or(0);
+        let growth = (a.unsigned_abs() as f64 + 1.0).log2();
+        let most = bits as f64 + growth * f.len() as f64 + 2.0;
+        let words = ((most + 1.0) / 64.0).floor() as usize + 1;
+        if words <= 32 {
+            in_limbs(f, a, words);
+            return;
+        }
+    }
     let one = a.is_one();
     for i in (1..f.len()).rev() {
         for j in 0..i {
@@ -450,6 +462,65 @@ fn shift(f: &mut Vec<Int>, a: &Int) {
                 to[0].add_in_place(&(a * &from[j]));
             }
         }
+    }
+}
+
+/// [`shift`] in two's complement with `words` words a number, where no
+/// number on the way needs more: wrapping arithmetic is then exact.
+fn in_limbs(f: &mut [Int], a: i64, words: usize) {
+    let w = words;
+    let mut v = vec![0u64; f.len() * w];
+    for (c, out) in f.iter().zip(v.chunks_mut(w)) {
+        let mag = c.to_ubig_abs();
+        out[..mag.as_words().len()].copy_from_slice(mag.as_words());
+        if c.is_negative() {
+            negate(out);
+        }
+    }
+    let (m, minus) = (u128::from(a.unsigned_abs()), a < 0);
+    let mut t = vec![0u64; w];
+    for i in (1..f.len()).rev() {
+        for j in 0..i {
+            let (from, to) = v.split_at_mut((j + 1) * w);
+            let (src, dst) = (&from[j * w..], &mut to[..w]);
+            let mut carry = 0u128;
+            for (t, s) in t.iter_mut().zip(src) {
+                let p = u128::from(*s) * m + carry;
+                *t = p as u64;
+                carry = p >> 64;
+            }
+            let mut over = false;
+            for (d, t) in dst.iter_mut().zip(&t) {
+                let (x, o1) = if minus {
+                    d.overflowing_sub(*t)
+                } else {
+                    d.overflowing_add(*t)
+                };
+                let (x, o2) = if minus {
+                    x.overflowing_sub(u64::from(over))
+                } else {
+                    x.overflowing_add(u64::from(over))
+                };
+                *d = x;
+                over = o1 || o2;
+            }
+        }
+    }
+    for (c, out) in f.iter_mut().zip(v.chunks_mut(w)) {
+        let negative = out[w - 1] >> 63 == 1;
+        if negative {
+            negate(out);
+        }
+        let mag = Int::from_ubig(UBig::from_words(out));
+        *c = if negative { -mag } else { mag };
+    }
+}
+
+/// The two's complement of a number in words.
+fn negate(x: &mut [u64]) {
+    let mut carry = true;
+    for w in x.iter_mut() {
+        (*w, carry) = (!*w).overflowing_add(u64::from(carry));
     }
 }
 
@@ -750,10 +821,11 @@ mod tests {
         let mut dice = Dice(0x0dd_ba11_c0de_f00d);
         for round in 0..6000 {
             let k = &[Dom::ZZ, Dom::QQ][round % 2];
-            let size = [2, 10, 40, 62, 70][dice.below(5)];
+            let size = [2, 10, 40, 62, 70, 200, 2100][dice.below(7)];
             let (len, top) = ([3, 9, 30][dice.below(3)], [3, 100, 1 << 33][dice.below(3)]);
             let f = dice.dmp(k, 0, len, size, 4);
-            let a = k.from_i64(dice.below(top) as i64 - 1);
+            let sign = if dice.below(3) == 0 { -1 } else { 1 };
+            let a = k.from_i64(sign * (dice.below(top) as i64 - 1));
             let a = if k.is_qq() {
                 k.quo(&a, &k.from_i64(1 + dice.below(4) as i64))
             } else {

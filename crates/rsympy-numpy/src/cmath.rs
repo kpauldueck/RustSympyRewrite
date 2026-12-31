@@ -210,8 +210,9 @@ pub fn csqrt((x, y): C) -> C {
         };
     }
     let size = x.abs().max(y.abs());
-    if size > f64::MAX / 4.0 || size < 2.0 * f64::MIN_POSITIVE {
-        let (scale, back) = if size > 1.0 {
+    let (large, small) = (size > f64::MAX / 4.0, size < 2.0 * f64::MIN_POSITIVE);
+    if large || small {
+        let (scale, back) = if large {
             (0.25, 2.0)
         } else {
             (2f64.powi(54), 2f64.powi(-27))

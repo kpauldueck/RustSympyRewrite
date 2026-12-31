@@ -88,7 +88,7 @@ impl Ddm {
         Ddm::new(rows, self.shape, &self.domain)
     }
 
-    fn map(&self, f: impl Fn(&El) -> El) -> Ddm {
+    pub(super) fn map(&self, f: impl Fn(&El) -> El) -> Ddm {
         self.with(
             self.rows
                 .iter()
