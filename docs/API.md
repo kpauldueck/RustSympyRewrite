@@ -88,8 +88,9 @@ should have both:
 
   It is looked at together with the clock. With 1 GB, no text of the audit got
   above 1.4 GB. Give `cap` itself no limit: it would end the program.
-  Counting costs less than the 5% that two runs differ anyway (eight short
-  problems, one thread).
+  Counting costs nothing that one can measure in one thread, but the threads
+  share the counter: the server below answers 13% fewer requests with it, and
+  25% fewer while hostile texts fill the memory.
 - A process of its own with a limit of the operating system (`ulimit -v`, a
   container), for what nobody thought of.
 
@@ -243,6 +244,95 @@ check" and does not count the attempt; it is no wrong answer. What the
 application does when it makes its questions (figures, statistics, `eigenvects`,
 `integrate`) may have the 5 s of today.
 
+## Several threads
+
+An expression can go to any thread, and any number of threads can call at the
+same time. [`oracle/threads.py`](../oracle/threads.py) compares their answers
+with those of one thread: 100,000 marked answers (1.45 million calls) and 7,000
+whole sessions with matrices, geometry, integrals and statistics (102,000
+calls), by 8 threads on 4 processors. No answer differs, except for the numbers
+of dummies.
+
+| Threads, on 4 processors | One marked answer | Memory of the process |
+|---|---|---|
+| 1 | 4.4 to 4.6 ms | 13 MB |
+| 4 | 0.8 ms | 35 MB |
+| 8 | 0.8 to 1.0 ms | 63 MB |
+| 16 | 1.0 ms | 112 MB |
+| 32 | 1.2 ms | 195 MB |
+
+- A thread that calls costs about 6 MB, its helper and what the allocator keeps
+  for both together. The shared tables are there once.
+- Threads beyond the number of processors gain nothing, and the time limit
+  counts the clock, not the work: with 32 threads on 4 processors each gets an
+  eighth of it.
+- One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
+  keeps much of that for the process. With a limit of 2 s the same questions
+  stayed at 60 MB: the time limit is also what holds the memory.
+- After hostile texts the process can hold 1 GB although only 10 MB are in use:
+  Linux's allocator keeps what was freed. It stayed there from 120,000 to
+  200,000 requests of the server below. Without hostile texts it held 14 MB.
+- `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
+  2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
+
+## A server
+
+[`examples/web.rs`](../crates/rsympy/examples/web.rs) is a whole one without a
+framework: read an answer, mark it, check worked steps, make a question,
+figures for statistics. `Lane` and `Desk` in it are the part to copy. The same
+server was written with axum too, and got 200,000 mixed requests from 64
+clients that never paused, 2% of them the hostile texts of
+`oracle/submit_time.py`: no wrong mark, no crash. How long an honest request
+waited, in ms, on 4 processors that also ran the clients (30,000 requests):
+
+| Where calculations run | Half | 99% | Longest | Honest ones refused |
+|---|---|---|---|---|
+| In 4 threads, limit 500 ms, no hostile texts | 30 | 37 | 42 | 0 |
+| The same with hostile texts | 61 | 390 | 550 | 0 |
+| In a thread for each request (`spawn_blocking`) | 36 | 119 | 922 | 15 |
+| **Two lanes**: 4 threads with 30 ms, 1 behind with 500 ms | 45 | 81 | 114 | 0 |
+
+- **As many threads as processors.** With a thread for each request, 64
+  calculations share 4 processors, and as the limit counts the clock, honest
+  answers reach it too. And the process held 950 MB.
+- **Two lanes.** Honest answers take some milliseconds. What is not finished
+  after 30 starts again in a second lane, so a hostile text holds up others for
+  30 ms and not for 500. Only 4 may be in that lane; whoever comes then gets
+  "too long to check" at once.
+- Threads of an async framework must not calculate. Give the closure to a lane
+  and wait for the answer in a channel (`tokio::sync::oneshot`).
+- One `run_within` around the whole request, with operators and
+  `to_string()` inside: what panics there is an `Error`.
+- `e.is_unreadable()` is the student's mistake (`e.position()` says where),
+  `e.is_too_much()` a limit of time or memory: no wrong answer. `Raised` and
+  `NotPorted` are questions without an answer. Only `Bug` is worth an alarm.
+
+`python oracle/web_load.py` tests the example. 200,000 requests, 2% of them
+hostile: no wrong mark; 99% of the honest ones waited less than 103 ms, a few
+that had to go to the second lane up to 1.3 s, and 6 were refused.
+
+## Equations that never end
+
+`solve` ends with `simplify`, as in SymPy. For `log(x, 5) = 10 - 3*x`, which a
+student can type, the solution is found at once, and then `simplify` turns
+`n*log(5)` into `log(5**n)`, with 20 million digits. So where a text of a
+stranger is solved, there is a second attempt:
+
+```rust
+use rsympy::{Expr, Result, eq, parse, solve, solve_unsimplified, symbol, text};
+use std::time::Duration;
+
+fn solutions(equation: &Expr, x: &Expr) -> Result<Vec<String>> {
+    let show = |found: Vec<Expr>| found.iter().map(text).collect();
+    solve(equation, x).and_then(show).or_else(|_| show(solve_unsimplified(equation, x)?))
+}
+
+rsympy::set_time_limit(Some(Duration::from_millis(500)));
+let equation = eq(parse("log(x, 5)")?, parse("10 - 3*x")?)?;
+assert_eq!(solutions(&equation, &symbol("x"))?, ["LambertW(29296875*log(5))/(3*log(5))"]);
+# Ok::<(), rsympy::Error>(())
+```
+
 ## Not here
 
 - Policy of an application: which form of an answer counts, how decimals are
@@ -253,6 +343,31 @@ application does when it makes its questions (figures, statistics, `eigenvects`,
   which knows what `from sympy import *` gives.
 
 ## What it costs
+
+The first build of a new program that uses rsympy, on 4 processors with nothing
+else running:
+
+| | `cargo build` | with `debug = false` for the packages | `--release` |
+|---|---|---|---|
+| Time | 3.5 min | 2.5 min | 8 min |
+| Memory of all compilers together | 7.2 GB | | 6.2 GB |
+| `target` | 4.7 GB | 0.8 GB | 0.4 GB |
+| The program | 670 MB | 209 MB | 84 MB, stripped 64 MB |
+| Run of a small one | 60 ms | | 21 ms |
+
+So this belongs into its `Cargo.toml`. Panics of the program itself still name
+the line; only the inside of rsympy is without debug information:
+
+```toml
+[profile.dev.package."*"]
+debug = false
+```
+
+Our own `.cargo/config.toml` and profiles are not needed. The compiler needs
+about 5 GB for `rsympy-core` alone, so `cargo build -j 1` helps little on a
+machine with less. By git, cargo loads
+the whole repository, 440 MB on the disk; 284 MB of that are the answers in
+`oracle/diff` that our tests compare with.
 
 `examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
 API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state

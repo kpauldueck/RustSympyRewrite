@@ -150,6 +150,7 @@ impl Expr {
     }
 
     /// `Rational(r)`.
+    #[doc(hidden)]
     pub fn from_rational(r: &Rational) -> Expr {
         from_coprime_ints(r.numer().clone(), r.denom().clone())
     }

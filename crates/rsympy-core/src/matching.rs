@@ -50,6 +50,7 @@ pub type Kwargs = PyDict<Arc<str>, Expr>;
 // ---------------------------------------------------------------------------
 // match and the dispatch of matches
 
+#[doc(hidden)]
 impl Expr {
     /// `self.match(pattern)`: the replacements that turn `pattern` into
     /// `self`, or `None`.

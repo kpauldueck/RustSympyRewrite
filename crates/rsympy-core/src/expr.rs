@@ -26,7 +26,7 @@ use crate::parsing::Obj;
 /// [`free_symbols`](Expr::free_symbols), [`has`](Expr::has),
 /// [`preorder`](Expr::preorder), [`name`](Expr::name), `==`, `clone()`.
 ///
-/// The other methods are the engine's own. They calculate (`subs`, `diff`,
+/// The other methods are the engine's own and not shown here. They calculate (`subs`, `diff`,
 /// `expand`, `rewrite`, `is_positive`, ...) in the calling thread, without a
 /// time limit, and panic where SymPy raises an exception. The functions of
 /// the crate `rsympy` with the same names give a `Result` instead:
@@ -600,6 +600,7 @@ fn no_arg() -> ! {
 impl Expr {
     /// Whether code of an area, or the Python code of a test, may define
     /// methods of the class.
+    #[doc(hidden)]
     pub fn has_hooks(&self) -> bool {
         self.info().area || self.python().is_some()
     }
@@ -666,6 +667,7 @@ impl Expr {
         }))
     }
 
+    #[doc(hidden)]
     pub fn cls(&self) -> ClassId {
         self.0.cls
     }
@@ -695,12 +697,14 @@ impl Expr {
 
     /// `self.func(*args)`: rebuilds a node of the same class (and payload)
     /// with new args, evaluating as the class constructor does.
+    #[doc(hidden)]
     pub fn func(&self, args: Vec<Expr>) -> Expr {
         crate::construct::rebuild(self, args)
     }
 
     /// The `Class._eval_is_<fact>` that `type(self)._prop_handler[fact]`
     /// calls, if the class has one.
+    #[doc(hidden)]
     pub fn handler_owner(&self, fact: Fact) -> Option<&'static str> {
         self.info().handler_owner(fact)
     }
@@ -720,23 +724,27 @@ impl Expr {
 
     /// The class that defines `method` for this node's class (`""` when
     /// no class in the MRO has it, so calling it raises `AttributeError`).
+    #[doc(hidden)]
     pub fn method_owner(&self, method: Method) -> &'static str {
         self.info().method_owner(method)
     }
 
     /// `isinstance(self, tag)`.
+    #[doc(hidden)]
     pub fn is_a(&self, tag: Tag) -> bool {
         self.info().tags >> tag as u8 & 1 == 1
     }
 
     /// `isinstance(self, cls)` for the SymPy class whose `module.qualname` is
     /// `path`. For classes that have no [`Tag`].
+    #[doc(hidden)]
     pub fn is_instance(&self, path: &str) -> bool {
         self.info().mro().contains(path)
     }
 
     /// Whether the node's class is one of an area (`oracle/core_classes`)
     /// that has its own version of the method or attribute `name`.
+    #[doc(hidden)]
     pub fn has_own(&self, name: &str) -> bool {
         let info = self.info();
         // (the methods of `Function` are the defaults of a `Head`)
@@ -750,6 +758,7 @@ impl Expr {
 
     /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to
     /// answer `name` the way the core's classes do.
+    #[doc(hidden)]
     pub fn check_own(&self, name: &str) {
         if self.has_own(name) {
             crate::error::not_ported(format!("{}.{name}", self.class_name()));
@@ -757,11 +766,13 @@ impl Expr {
     }
 
     /// The class-level `is_<Flag>` attribute.
+    #[doc(hidden)]
     pub fn flag(&self, flag: Flag) -> bool {
         self.info().flags >> flag as u8 & 1 == 1
     }
 
     /// `a is b`: the same node.
+    #[doc(hidden)]
     pub fn ptr_eq(&self, other: &Expr) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
@@ -781,6 +792,7 @@ impl Expr {
     }
 
     /// The node's `_assumptions` as known so far.
+    #[doc(hidden)]
     pub fn assumptions_kb(&self) -> Kb {
         self.0.facts.load()
     }
@@ -809,6 +821,7 @@ impl Expr {
     }
 
     /// `Rational.p`.
+    #[doc(hidden)]
     pub fn p(&self) -> Int {
         match &self.0.data {
             Data::Int(i) => i.clone(),
@@ -818,6 +831,7 @@ impl Expr {
     }
 
     /// `Rational.q`.
+    #[doc(hidden)]
     pub fn q(&self) -> Int {
         match &self.0.data {
             Data::Int(_) => Int::ONE,
@@ -827,6 +841,7 @@ impl Expr {
     }
 
     /// `Float._mpf_` and `Float._prec`.
+    #[doc(hidden)]
     pub fn as_float(&self) -> Option<(&Mpf, i64)> {
         match &self.0.data {
             Data::Float(f) => Some((&f.0, f.1)),
@@ -858,6 +873,7 @@ impl Expr {
     }
 
     /// The [`Attrs`] entry `name`, if the object has it.
+    #[doc(hidden)]
     pub fn attr(&self, name: &str) -> Option<&AttrValue> {
         match &self.0.data {
             Data::Attrs(a) => a.0.iter().find(|(n, _)| *n == name).map(|(_, v)| v),
@@ -866,6 +882,7 @@ impl Expr {
     }
 
     /// The [`Attrs`] entry `name`, if it is a string.
+    #[doc(hidden)]
     pub fn attr_str(&self, name: &str) -> Option<&str> {
         match self.attr(name)? {
             AttrValue::Str(s) => Some(s),
@@ -876,22 +893,26 @@ impl Expr {
     /// Python's `None` where it stands among the `args` of an object
     /// (`TensorHead(..., comm=None)`). It prints as `None` and equals only
     /// itself.
+    #[doc(hidden)]
     pub fn py_none() -> Expr {
         Expr::make(ClassId::Str, Data::PyNone, vec![])
     }
 
     /// Whether this is [`Expr::py_none`].
+    #[doc(hidden)]
     pub fn is_py_none(&self) -> bool {
         matches!(self.0.data, Data::PyNone)
     }
 
     /// `self.assumptions0.get(name)` for a `name` that is no fact
     /// (`below_fermi`).
+    #[doc(hidden)]
     pub fn other_assumption(&self, name: &str) -> Option<bool> {
         let other = &self.symbol_data()?.other_assumptions;
         other.iter().find(|(k, _)| **k == *name).map(|(_, v)| *v)
     }
 
+    #[doc(hidden)]
     pub fn symbol_data(&self) -> Option<&SymbolData> {
         match &self.0.data {
             Data::Sym(s) => Some(s),
@@ -900,6 +921,7 @@ impl Expr {
     }
 
     /// A `Wild`'s `exclude` and `properties`, unless both are empty.
+    #[doc(hidden)]
     pub fn wild_data(&self) -> Option<&WildData> {
         self.symbol_data()?.wild.as_deref()
     }
@@ -920,6 +942,7 @@ impl Expr {
     }
 
     /// `Permutation.array_form`.
+    #[doc(hidden)]
     pub fn permutation(&self) -> Option<&[usize]> {
         match &self.0.data {
             Data::Perm(a) => Some(a),
@@ -927,6 +950,7 @@ impl Expr {
         }
     }
 
+    #[doc(hidden)]
     pub fn undef_data(&self) -> Option<&Arc<UndefData>> {
         match &self.0.data {
             Data::Undef(u) => Some(u),
@@ -953,6 +977,7 @@ impl Expr {
 // ----- SymPy's class-level `is_Foo` flags -----
 
 #[allow(non_snake_case)]
+#[doc(hidden)]
 impl Expr {
     pub fn is_Atom(&self) -> bool {
         self.flag(Flag::Atom)
@@ -1018,6 +1043,7 @@ impl Expr {
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.is_number`.
     pub fn is_number(&self) -> bool {

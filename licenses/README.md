@@ -16,6 +16,14 @@ own licence is in the root of the repository.
 | SciPy, and what it contains (Cephes, xsf, Boost) | special functions, integration | `rsympy-scipy`, [LICENSE-SCIPY](../crates/rsympy-scipy/LICENSE-SCIPY) | BSD and alike |
 | Matplotlib, and what it contains or uses (Agg 2.4, ContourPy, the fonts DejaVu, STIX and BaKoMa) | plots, PNG and SVG files | `rsympy-matplotlib`, `rsympy-core/src/parsing/matplotlib`, [LICENSE-MATPLOTLIB](../crates/rsympy-matplotlib/LICENSE-MATPLOTLIB) | Matplotlib's (as PSF), BSD, OFL (STIX) and alike |
 
+The packages from crates.io that a program with rsympy contains are in
+[CRATES](CRATES). After a new dependency, add it there:
+`cargo tree -p rsympy -e normal --prefix none | sort -u` lists them.
+
+**A program that you give to others** has to carry these notices. All of them
+are in one text, `rsympy::NOTICES`: write it into a file beside the program, or
+show it where your program tells about itself.
+
 What was changed: all of it is rewritten in Rust, without what SymPy does not
 use.
 

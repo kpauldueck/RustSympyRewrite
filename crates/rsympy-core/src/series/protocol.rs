@@ -18,6 +18,7 @@ pub use super::lseries::{Terms, lseries, series_terms};
 pub use crate::order::extract_leading_order;
 
 /// The `n` of the series methods.
+#[doc(hidden)]
 pub trait TermCount {
     fn to_expr(self) -> Expr;
 }

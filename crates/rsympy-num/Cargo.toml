@@ -6,12 +6,15 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+rust-version.workspace = true
 
 [lints]
 workspace = true
 
 [dependencies]
-dashu-int = "0.6.4"
+# (exactly: answers depend on it, and all checks ran with this one. A program
+# that uses these crates would get the newest one otherwise.)
+dashu-int = "=0.6.4"
 
 [dev-dependencies]
 serde_json = "1"

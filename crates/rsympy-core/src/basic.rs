@@ -489,6 +489,7 @@ pub fn subs_with_hints(expr: &Expr, args: SubsArgs, simultaneous: bool, hack2: b
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.subs(old, new)`.
     pub fn subs(&self, old: &Expr, new: &Expr) -> Expr {

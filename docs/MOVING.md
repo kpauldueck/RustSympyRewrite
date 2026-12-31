@@ -423,7 +423,7 @@ let poles = sets::singularities(parse("1/(x**2 - 1)")?, &x)?;
 assert_eq!(poles.to_string(), "{-1, 1}");
 
 // singularities(1/(x**2 - 1), x) == FiniteSet(-1, 1)
-assert_eq!(poles, sets::finite(&[(-1).into(), 1.into()])?);
+assert_eq!(poles, sets::finite([-1, 1])?);
 
 // Intersection(singularities(1/(x**2 - 1), x), Interval(0, 5))
 assert_eq!(sets::intersection(&poles, sets::interval(0, 5)?)?.to_string(), "{1}");

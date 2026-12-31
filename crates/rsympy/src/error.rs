@@ -27,7 +27,12 @@ pub enum Error {
     NotAllowed(String),
     /// SymPy raises this exception for this call: `NotImplementedError` where
     /// it knows no way to solve an equation, `NonInvertibleMatrixError`, ...
-    Raised { kind: ErrorKind, message: String },
+    Raised {
+        /// Which exception it is.
+        kind: ErrorKind,
+        /// Its text; empty for some.
+        message: String,
+    },
     /// The [time limit](crate::set_time_limit) was over first.
     TimeLimit,
     /// SymPy can do this, rsympy cannot yet.
@@ -42,6 +47,7 @@ pub enum Error {
     Bug(String),
 }
 
+/// What the functions here give.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 impl Error {
@@ -57,6 +63,21 @@ impl Error {
     /// Whether it is the fault of the text that was read.
     pub fn is_unreadable(&self) -> bool {
         matches!(self, Error::Unreadable { .. } | Error::NotAllowed(_))
+    }
+
+    /// At which character of the text the mistake is, counted from 0.
+    pub fn position(&self) -> Option<usize> {
+        match self {
+            Error::Unreadable { at, .. } => *at,
+            _ => None,
+        }
+    }
+
+    /// Whether the calculation reached a limit, of time or of memory: the
+    /// question may be fine, but nobody will wait for the answer.
+    pub fn is_too_much(&self) -> bool {
+        let memory = ErrorKind::MemoryError;
+        *self == Error::TimeLimit || matches!(self, Error::Raised { kind, .. } if *kind == memory)
     }
 
     /// The same for a text of which `before` characters were not read.
