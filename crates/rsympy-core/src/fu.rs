@@ -29,6 +29,7 @@ use crate::functions::factorials::binomial;
 use crate::functions::{Hints, call, call_with, cos, sin};
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::{ReplaceQuery, replace_where};
+use crate::memo::{Call, of_one};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -467,20 +468,7 @@ pub fn tr8_with(rv: &Expr, first: bool) -> Expr {
         }
 
         if first {
-            let (n, d) = rv.as_numer_denom();
-            let (n, d) = (expand_mul(&n, true), expand_mul(&d, true));
-            let newn = tr8_with(&n, false);
-            let newd = tr8_with(&d, false);
-            if newn == n && newd == d {
-                return rv.clone();
-            }
-            let rv = gcd_terms(&(newn / newd), false, true, true);
-            if rv.is_Mul() && rv.arg(0).is_Rational() && rv.args().len() == 2 && rv.arg(1).is_Add()
-            {
-                let (c, m) = rv.as_coeff_Mul(false);
-                return mul(vec![c, m]);
-            }
-            return rv;
+            return of_one(Call::Tr8, rv, tr8_fraction);
         }
 
         let (mut c, mut s, mut args) = (Vec::new(), Vec::new(), Vec::new());
@@ -531,6 +519,24 @@ pub fn tr8_with(rv: &Expr, first: bool) -> Expr {
     })
 }
 
+/// What `TR8` makes of a product or power, its numerator and denominator
+/// one after the other.
+fn tr8_fraction(rv: &Expr) -> Expr {
+    let (n, d) = rv.as_numer_denom();
+    let (n, d) = (expand_mul(&n, true), expand_mul(&d, true));
+    let newn = tr8_with(&n, false);
+    let newd = tr8_with(&d, false);
+    if newn == n && newd == d {
+        return rv.clone();
+    }
+    let rv = gcd_terms(&(newn / newd), false, true, true);
+    if rv.is_Mul() && rv.arg(0).is_Rational() && rv.args().len() == 2 && rv.arg(1).is_Add() {
+        let (c, m) = rv.as_coeff_Mul(false);
+        return mul(vec![c, m]);
+    }
+    rv
+}
+
 /// `(v.pop(), v.pop())`.
 fn pop_pair(v: &mut Vec<Expr>) -> (Expr, Expr) {
     rsympy_num::limit::tick();
@@ -540,11 +546,15 @@ fn pop_pair(v: &mut Vec<Expr>) -> (Expr, Expr) {
 
 /// Combines the terms of the sum `rv` in pairs: `two_terms` rewrites a
 /// sum of two terms, or gives `None` when it does not apply. (The function
-/// `do` in `TR9` and `TR10i`.)
-fn combine_pairs(rv: &Expr, two_terms: &dyn Fn(&Expr, &Expr) -> Option<Expr>) -> Expr {
+/// `do` in `TR9` and `TR10i`, which `what` is.)
+fn combine_pairs(what: Call, rv: &Expr, two_terms: &dyn Fn(&Expr, &Expr) -> Option<Expr>) -> Expr {
     if !rv.is_Add() {
         return rv.clone();
     }
+    of_one(what, rv, |rv| combine_terms(what, rv, two_terms))
+}
+
+fn combine_terms(what: Call, rv: &Expr, two_terms: &dyn Fn(&Expr, &Expr) -> Option<Expr>) -> Expr {
     let args = ordered(rv.args().to_vec());
     if let [a, b] = args.as_slice() {
         return two_terms(a, b).unwrap_or_else(|| rv.clone());
@@ -556,7 +566,7 @@ fn combine_pairs(rv: &Expr, two_terms: &dyn Fn(&Expr, &Expr) -> Option<Expr>) ->
         for j in i + 1..args.len() {
             let Some(aj) = &args[j] else { continue };
             let was = &ai + aj;
-            let new = combine_pairs(&was, two_terms);
+            let new = combine_pairs(what, &was, two_terms);
             if new != was {
                 args[i] = Some(new);
                 args[j] = None;
@@ -570,7 +580,7 @@ fn combine_pairs(rv: &Expr, two_terms: &dyn Fn(&Expr, &Expr) -> Option<Expr>) ->
     }
     let rv = add(args.into_iter().flatten().filter(Expr::truthy).collect());
     // (combine_pairs leaves anything but an Add alone)
-    combine_pairs(&rv, two_terms)
+    combine_pairs(what, &rv, two_terms)
 }
 
 /// `TR9(rv)`: sums of two `cos` or two `sin` as products.
@@ -598,7 +608,12 @@ pub fn tr9(rv: &Expr) -> Expr {
         if !rv.is_Add() {
             return rv.clone();
         }
-        process_common_addends(rv, &|e| combine_pairs(e, &two_terms), None, true)
+        process_common_addends(
+            rv,
+            &|e| combine_pairs(Call::Tr9Do, e, &two_terms),
+            None,
+            true,
+        )
     })
 }
 
@@ -660,7 +675,7 @@ pub fn tr10i(rv: &Expr) -> Expr {
             (false, false) => gcd * sin(&(b - a)),
         })
     };
-    let combine = |e: &Expr| combine_pairs(e, &two_terms);
+    let combine = |e: &Expr| combine_pairs(Call::Tr10iDo, e, &two_terms);
     let symbols = |x: &Expr| ordered(x.free_symbols());
     bottom_up(rv, |rv| {
         if !rv.is_Add() {
