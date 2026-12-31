@@ -1047,6 +1047,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         Obj::Str(_) => STR,
         Obj::Tuple(_) => TUPLE,
         Obj::Set(_) => SET,
+        Obj::PyRange(..) => TUPLE,
         _ => return None,
     };
     if known.contains(&name) {
@@ -1240,6 +1241,9 @@ pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj,
         Obj::Str(s) if STR.contains(&name) => Ok(str_method(s, name, args)),
         Obj::Set(v) if SET.contains(&name) => Ok(set_method(v, name, args)),
         Obj::Tuple(t) if TUPLE.contains(&name) => Ok(sequence_method(t, name, &args)),
+        Obj::PyRange(..) if TUPLE.contains(&name) => {
+            Ok(sequence_method(&dispatch::iterate(o), name, &args))
+        }
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) if has_number_method(o, name) => {
             number_method(o, name, args)
         }
@@ -1286,6 +1290,23 @@ fn sequence_method(v: &[Obj], name: &str, args: &Args) -> Obj {
             Some(i) => int(i),
             None => raise(ErrorKind::ValueError, "the item is not in the sequence"),
         },
+        ("index", [x, ends @ ..]) if ends.len() <= 2 => {
+            let end = |i: usize, default: usize| match ends.get(i).map(eval::index) {
+                None => default,
+                Some(None) => {
+                    type_error("slice indices must be integers or have an __index__ method")
+                }
+                Some(Some(i)) if i.is_negative() => {
+                    (i.as_i64()).map_or(0, |i| (i + v.len() as i64).max(0) as usize)
+                }
+                Some(Some(i)) => i.as_i64().map_or(v.len(), |i| (i as usize).min(v.len())),
+            };
+            let (from, to) = (end(0, 0), end(1, v.len()));
+            match (from..to).find(|i| py_eq(&v[*i], x)) {
+                Some(i) => int(i),
+                None => raise(ErrorKind::ValueError, "the item is not in the sequence"),
+            }
+        }
         _ => not_ported(format!("{name}() with these arguments")),
     }
 }
