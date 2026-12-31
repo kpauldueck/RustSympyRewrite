@@ -819,13 +819,15 @@ impl Code {
             let all = list.into_iter().map(|(_, v)| v).collect();
             return eval::call(&Obj::Lambda(f.clone()), all, vec![]);
         }
-        let _frame = Frame::enter();
+        let frame = Frame::enter(f.library);
         let outer = Some(f.outer.clone());
         let scope = Scope::with(ScopeKind::Function, outer, f.locals.clone(), list);
         if f.generator {
             return steps::generator(f, steps::body(f), scope);
         }
-        run(f, &scope)
+        let v = run(f, &scope);
+        frame.leave();
+        v
     }
 
     /// Gives the variable a value.
@@ -1104,7 +1106,7 @@ impl Running {
 
     /// Runs up to the next `yield`; `None` at the end.
     pub(super) fn next(&mut self) -> Option<Obj> {
-        let _frame = Frame::enter();
+        let _frame = Frame::enter(false);
         // (an error leaves nothing on it)
         let mut stack = std::mem::take(&mut self.stack);
         let v = self.go_on(&mut stack);

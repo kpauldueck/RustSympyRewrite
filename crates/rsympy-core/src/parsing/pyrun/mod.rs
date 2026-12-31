@@ -603,6 +603,8 @@ pub struct Function {
     /// Whether it has only positional parameters, which its locals begin
     /// with.
     simple: bool,
+    /// Whether it is of a module that is a [`Scope::library`].
+    library: bool,
     /// The default values: of the last positional parameters, and of
     /// keyword-only ones by name.
     pub defaults: RefCell<Vec<Obj>>,
@@ -937,6 +939,9 @@ pub struct Scope {
     names_of_eval: Option<Rc<Namespace>>,
     /// Of a module: whether it did `from sympy import *`.
     star: Cell<bool>,
+    /// Of a module: whether its functions stand for those of Python that are
+    /// not Python code.
+    library: Cell<bool>,
 }
 
 /// `globals()` of the code of a module.
@@ -1036,6 +1041,15 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
+    /// Whether its module is a [`Scope::library`].
+    fn of_library(&self) -> bool {
+        let mut s = self;
+        while let Some(outer) = &s.outer {
+            s = outer;
+        }
+        s.library.get()
+    }
+
     /// The class whose body defines the running function.
     fn enclosing_class(&self) -> Option<Rc<classes::PyClass>> {
         let mut at = self.outer.clone();
@@ -1071,6 +1085,7 @@ impl Scope {
             class: RefCell::default(),
             names_of_eval: None,
             star: Cell::new(false),
+            library: Cell::new(false),
         })
     }
 
@@ -1097,6 +1112,7 @@ impl Scope {
             class: RefCell::default(),
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
+            library: Cell::new(false),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
@@ -1355,6 +1371,7 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         outer: scope.clone(),
         locals: Rc::new(locals.iter().map(|l| code::id(l)).collect()),
         simple,
+        library: scope.of_library(),
         generator: found.yields,
         defaults: RefCell::default(),
         keyword_defaults: RefCell::default(),
@@ -1527,9 +1544,15 @@ impl Found {
 // ---------------------------------------------------------------------------
 // calls
 
-/// How deep calls may nest. (Python stops at 1000 frames, SymPy's own
-/// included, which nothing here counts.)
+/// How deep calls may nest where the stack may not be large.
 const MAX_CALLS: usize = 200;
+/// How deep they surely may in Python, whose limit is 1000 frames, SymPy's own
+/// included, which nothing here counts.
+const SURELY: usize = 800;
+/// Calls this deep surely are too many for Python.
+const ENDLESS: usize = 3000;
+/// How many calls between the two may be made to see whether they are.
+const TRIES: usize = 100_000;
 
 /// On a caught exception whose text is known to be SymPy's, for `str(e)`.
 pub(in crate::parsing) const EXACT: &str = "<its text is exact>";
@@ -1538,33 +1561,72 @@ thread_local! {
     /// The text of the last exception that a `raise` of the code made.
     static RAISED_TEXT: RefCell<Option<String>> = const { RefCell::new(None) };
     static CALLS: Cell<usize> = const { Cell::new(0) };
+    /// How many calls were deeper than [`SURELY`] since the outermost began.
+    static DEEP: Cell<usize> = const { Cell::new(0) };
 }
 
-struct Frame;
+/// A call that runs, or a round of a generator.
+struct Frame {
+    /// 0 if it runs what is not Python code in Python (`lru_cache`).
+    counts: usize,
+}
 
 impl Frame {
-    fn enter() -> Frame {
-        let n = CALLS.with(|c| {
-            c.set(c.get() + 1);
-            c.get()
-        });
-        let frame = Frame;
-        if n > MAX_CALLS {
-            not_ported("Python functions that call each other this deep");
+    #[inline]
+    fn enter(library: bool) -> Frame {
+        let frame = Frame {
+            counts: usize::from(!library),
+        };
+        let n = CALLS.get() + frame.counts;
+        CALLS.set(n);
+        if n <= 1 {
+            DEEP.set(0);
+        } else if n > MAX_CALLS || crate::stack::is_full() {
+            Frame::deep(n);
         }
         frame
+    }
+
+    #[cold]
+    fn deep(n: usize) {
+        if !crate::stack::is_limited() {
+            Frame::too_deep();
+        }
+        if n > ENDLESS || crate::stack::is_full() {
+            DEEP.set(0);
+            crate::stack::too_deep();
+        }
+        if n > SURELY {
+            DEEP.set(DEEP.get() + 1);
+            if DEEP.get() > TRIES {
+                Frame::too_deep();
+            }
+        }
+    }
+
+    fn too_deep() -> ! {
+        not_ported("Python functions that call each other this deep")
+    }
+
+    /// Before a value is given back: whether the calls it took came near to
+    /// Python's limit, so that there may have been an error instead.
+    #[inline]
+    fn leave(self) {
+        if DEEP.get() > 0 && CALLS.get() <= SURELY {
+            Frame::too_deep();
+        }
     }
 }
 
 impl Drop for Frame {
     fn drop(&mut self) {
-        CALLS.with(|c| c.set(c.get() - 1));
+        CALLS.set(CALLS.get() - self.counts);
     }
 }
 
 /// `f(*pos, **kw)`.
 pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
-    let _frame = Frame::enter();
+    let frame = Frame::enter(f.library);
     let outer = Some(f.outer.clone());
     let scope = if f.simple && kw.is_empty() && pos.len() == f.params.names.len() {
         let mut list = Vec::with_capacity(f.locals.len());
@@ -1578,7 +1640,9 @@ pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     if f.generator {
         return steps::generator(f, steps::body(f), scope);
     }
-    run(f, &scope)
+    let v = run(f, &scope);
+    frame.leave();
+    v
 }
 
 fn run(f: &Function, scope: &Rc<Scope>) -> Obj {
@@ -2297,7 +2361,11 @@ impl Code {
             Kind::GeneratorExp => {
                 let elt = node.child("elt");
                 let comp = self.comprehend(ScopeKind::Generator, &node.children("generators"));
-                Obj::Iter(Rc::new(PyIter::new(comp.map(move |mut c| c.eval(&elt)))))
+                let mut comp = comp.map(move |mut c| c.eval(&elt));
+                Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
+                    let _frame = Frame::enter(false);
+                    comp.next()
+                }))))
             }
             Kind::Yield | Kind::YieldFrom => not_ported("a yield inside of an expression"),
             Kind::JoinedStr => {

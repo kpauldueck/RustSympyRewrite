@@ -109,7 +109,7 @@ pub(super) fn generator(f: &Rc<Function>, body: &[N], scope: Rc<Scope>) -> Obj {
 impl Steps {
     /// Runs up to the next `yield`; `None` at the end.
     fn resume(&mut self, how: Resume) -> Option<Obj> {
-        let _frame = Frame::enter();
+        let _frame = Frame::enter(false);
         let mut sent = Obj::None;
         let mut signal = match how {
             Resume::Send(v) => {
