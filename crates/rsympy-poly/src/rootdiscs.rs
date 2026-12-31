@@ -12,8 +12,11 @@
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::ops::Range;
 
 use rsympy_num::{Int, Rational};
+
+use crate::rootisolation::half;
 
 /// `(re, im)`.
 type Point = (Rational, Rational);
@@ -198,6 +201,17 @@ impl Discs {
     /// part) of each root is; `size` tells how far from it they can be
     /// expected to be. `None` if that stays open.
     fn sides(&mut self, k: usize, m: &Rational, size: &Rational) -> Option<Vec<Ordering>> {
+        self.sides_among(0..self.roots.len(), k, m, size)
+    }
+
+    /// [`Discs::sides`] of the roots with the numbers `which`.
+    fn sides_among(
+        &mut self,
+        which: Range<usize>,
+        k: usize,
+        m: &Rational,
+        size: &Rational,
+    ) -> Option<Vec<Ordering>> {
         loop {
             // (compared over the denominator of m)
             let line = m.numer() << self.bits;
@@ -208,7 +222,7 @@ impl Discs {
                 let own = &r.at[k] * m.denom() - &line;
                 (own.abs() > &r.radius * m.denom()).then(|| own.cmp(&Int::ZERO))
             };
-            let sides: Option<Vec<Ordering>> = self.roots.iter().map(side).collect();
+            let sides: Option<Vec<Ordering>> = self.roots[which.clone()].iter().map(side).collect();
             if sides.is_some() {
                 return sides;
             }
@@ -216,7 +230,8 @@ impl Discs {
             let radius = self.roots.iter().map(|r| &r.radius).max()?;
             let small = &(radius * size.denom()) << 48 < size.numer() << self.bits;
             if small || self.bits >= LAST {
-                return self.sides_of_symmetry(k, m);
+                let sides = self.sides_of_symmetry(k, m)?;
+                return Some(sides[which].to_vec());
             }
             self.more_bits();
             self.improve()?;
@@ -271,6 +286,54 @@ impl Discs {
         }
         let zero = |skip: usize| g.iter().rev().skip(skip).step_by(2).all(Int::is_zero);
         zero(0) || zero(1)
+    }
+
+    /// Halves the rectangle from `a` to `b`, which holds one root (its lower
+    /// and its right edge do not belong to it), across its longer side until
+    /// its width is below `dx` and its height below `dy`: the last one that
+    /// holds the root. It is larger than wanted if a step stays undecided.
+    pub fn narrow(
+        &mut self,
+        a: &Point,
+        b: &Point,
+        dx: &Rational,
+        dy: &Rational,
+    ) -> Option<(Point, Point)> {
+        let ((mut u, mut v), (mut s, mut t)) = (a.clone(), b.clone());
+        let (mut width, mut height) = (&s - &u, &t - &v);
+        let size = (&width).min(&height).clone();
+        let left = self.sides(0, &u, &size)?;
+        let right = self.sides(0, &s, &size)?;
+        let low = self.sides(1, &v, &size)?;
+        let high = self.sides(1, &t, &size)?;
+        let holds = |i: &usize| {
+            left[*i].is_ge() && right[*i].is_lt() && low[*i].is_gt() && high[*i].is_le()
+        };
+        let mut inside = (0..self.roots.len()).filter(holds);
+        let (Some(i), None) = (inside.next(), inside.next()) else {
+            return None;
+        };
+        while width >= *dx || height >= *dy {
+            let across = width > height;
+            let (from, to, k) = if across { (&u, &s, 0) } else { (&v, &t, 1) };
+            let m = half(&(from + to));
+            let long = if across { &width } else { &height };
+            let Some(side) = self.sides_among(i..i + 1, k, &m, long) else {
+                break;
+            };
+            match (across, side[0]) {
+                (true, Ordering::Less) => s = m,
+                (true, _) => u = m,
+                (false, Ordering::Greater) => v = m,
+                (false, _) => t = m,
+            }
+            if across {
+                width = half(&width);
+            } else {
+                height = half(&height);
+            }
+        }
+        Some(((u, v), (s, t)))
     }
 
     /// The number of roots in the rectangle from `a` to `b`: without its
@@ -467,9 +530,12 @@ mod tests {
                 |v: &[iso::ComplexInterval]| -> Vec<_> { v.iter().map(|c| c.as_tuple()).collect() };
             assert_eq!(tuples(&own), tuples(&theirs), "{f:?}");
             let size = Rational::new(Int::ONE, Int::from(1000)).unwrap();
+            let less = Rational::new(Int::ONE, Int::from(30)).unwrap();
             for (a, b) in own.iter().zip(&theirs).step_by(2) {
                 let refine = |c: &iso::ComplexInterval| c.refine_size(&size, &size).as_tuple();
                 assert_eq!(refine(a), keeping_edges(|| refine(b)), "{f:?}");
+                let flat = |c: &iso::ComplexInterval| c.refine_size(&less, &size).as_tuple();
+                assert_eq!(flat(a), keeping_edges(|| flat(b)), "{f:?}");
                 // what is known of the edges is the same as well, when asked
                 let edges = |c: &iso::ComplexInterval| {
                     let c = c.refine_size(&size, &size);

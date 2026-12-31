@@ -52,7 +52,7 @@ fn quotient(a: &Int, b: &Int) -> Rational {
     Rational::new(a.clone(), b.clone()).unwrap_or_else(|_| zero_division())
 }
 
-fn half(a: &Rational) -> Rational {
+pub(crate) fn half(a: &Rational) -> Rational {
     a.div(&Rational::from(2)).expect("2 is not 0")
 }
 
@@ -1186,6 +1186,16 @@ impl Rectangle {
         })
     }
 
+    /// What [`ComplexInterval::refine`] leads to after as many steps as
+    /// `dx` and `dy` ask for, or fewer: only the side of its one root counts.
+    fn narrow(&self, f1: &[El], dx: &Rational, dy: &Rational) -> Option<Rectangle> {
+        if KEEP_EDGES.get() || self.edges || self.n != 1 {
+            return None;
+        }
+        let (a, b) = with_discs(&polynomial_of(f1), |d| d.narrow(&self.a, &self.b, dx, dy))?;
+        Some(Rectangle::counted(1, a, b, self.origin.clone()))
+    }
+
     fn bisect_edges(&self, f1: &[El], f2: &[El]) -> (Rectangle, Rectangle) {
         let ((u, v), (s, t)) = (&self.a, &self.b);
         let vertical = self.width() > self.height();
@@ -1617,7 +1627,11 @@ impl ComplexInterval {
     pub fn refine_size(&self, dx: &Rational, dy: &Rational) -> ComplexInterval {
         let mut r = self.clone();
         while r.dx() >= *dx || r.dy() >= *dy {
+            // (one step first: it says that there is one root)
             r = r.refine();
+            if let Some(small) = r.r.narrow(&r.f1, dx, dy) {
+                r.r = Arc::new(small);
+            }
         }
         r
     }
