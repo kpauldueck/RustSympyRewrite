@@ -762,8 +762,8 @@ fn double(e: &El) -> Option<(f64, bool)> {
     fits.then_some((x, is_float))
 }
 
-/// The columns and numbers of a row.
-type Doubles = Vec<(usize, f64)>;
+/// A row: the columns, the numbers, and which are `Float`s.
+type Doubles = Vec<(usize, f64, bool)>;
 
 /// The rows of a matrix of [`double`]s, and whether all are `Float`s.
 fn doubles(a: &Map) -> Option<(Vec<Doubles>, bool)> {
@@ -774,7 +774,7 @@ fn doubles(a: &Map) -> Option<(Vec<Doubles>, bool)> {
         for (j, e) in row.iter() {
             let (x, is_float) = double(e)?;
             all &= is_float;
-            out.push((*j, x));
+            out.push((*j, x, is_float));
         }
         rows.push(out);
     }
@@ -786,10 +786,9 @@ fn doubles(a: &Map) -> Option<(Vec<Doubles>, bool)> {
 /// even one of two, in both.)
 fn matmul_doubles(a: &Map, b: &Map, o: usize) -> Option<Map> {
     let ((a_rows, a_floats), (b_rows, b_floats)) = (doubles(a)?, doubles(b)?);
-    // (what is no product with a Float would be an Integer)
-    if !a_floats && !b_floats {
-        return None;
-    }
+    // products of integers are Integers, and so are their sums
+    let mixed = !a_floats && !b_floats;
+    let is_exact = |x: f64| x.abs() < 9e15;
     let place: PyDict<usize, usize> = b.keys().copied().zip(0..).collect();
     let mut out = Map::new();
     for ((i, ai), mut entries) in a.iter().zip(a_rows) {
@@ -800,10 +799,23 @@ fn matmul_doubles(a: &Map, b: &Map, o: usize) -> Option<Map> {
         // the columns in the order in which they get something
         let mut order = Vec::with_capacity(o);
         let mut seen = vec![false; o];
-        for (r, x) in entries {
+        let mut is_float = vec![!mixed; o];
+        for (r, x, x_float) in entries {
             debug_assert!(ai.contains_key(&r));
-            for (j, y) in &b_rows[*place.get(&r)?] {
-                sums[*j] += x * y;
+            for (j, y, y_float) in &b_rows[*place.get(&r)?] {
+                let product = x * y;
+                if mixed && product != 0.0 {
+                    let float = x_float || *y_float;
+                    // (a sum of Floats that is 0 is the Integer)
+                    is_float[*j] = float || is_float[*j] && sums[*j] != 0.0;
+                    if !float && !is_exact(product) {
+                        return None;
+                    }
+                }
+                sums[*j] += product;
+                if !is_float[*j] && !is_exact(sums[*j]) {
+                    return None;
+                }
                 if !std::mem::replace(&mut seen[*j], true) {
                     order.push(*j);
                 }
@@ -811,7 +823,9 @@ fn matmul_doubles(a: &Map, b: &Map, o: usize) -> Option<Map> {
         }
         let mut ci = Row::new();
         for j in order {
-            if sums[j] != 0.0 {
+            if sums[j] != 0.0 && !is_float[j] {
+                ci.insert(j, El::Ex(wrap(&crate::expr::Expr::integer(sums[j] as i64))));
+            } else if sums[j] != 0.0 {
                 let m = rsympy_mpf::from_float(sums[j], 53, rsympy_mpf::Rnd::Nearest);
                 ci.insert(j, El::Ex(wrap(&crate::numbers::float_new(m, 53, true))));
             }
@@ -1401,11 +1415,12 @@ pub(crate) mod tests {
         let mut done = 0;
         for round in 0..200 {
             let mut entry = |floats: bool| {
+                let floats = floats && round % 3 > 0;
                 let n = random(2001) as i64 - 1000;
                 match random(8) {
                     0 => None,
                     1 => Some(crate::numbers::float_new(rsympy_mpf::FZERO, 53, false)),
-                    2 if !floats => Some(crate::expr::Expr::integer(n | 1)),
+                    2..=5 if !floats => Some(crate::expr::Expr::integer(n | 1)),
                     // (halves, whose sums are often 0 or 1)
                     3 | 4 => Some(crate::evalf::evalf(
                         &crate::expr::Expr::rational(n % 4 * 2 + 1, 2),
