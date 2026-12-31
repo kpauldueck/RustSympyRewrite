@@ -32,7 +32,7 @@ def lines():
         out += ["", f"/// `{name}`.",
                 f"pub(crate) const {name.upper()}: &str = {text(getattr(crypto, name))};"]
     out += ["", "/// `morse_char`: (code, character).",
-            "pub(crate) const MORSE_CHAR: &[(&str, &str)] = &["]
+            "pub(crate) static MORSE_CHAR: &[(&str, &str)] = &["]
     out += [f"    ({text(k)}, {text(v)})," for k, v in crypto.morse_char.items()]
     # (encode_morse adds " " to char_morse; nothing has called it here)
     assert crypto.char_morse == {v: k for k, v in crypto.morse_char.items()}

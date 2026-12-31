@@ -1,5 +1,6 @@
 //! `sympy.concrete.gosper`: Gosper's algorithm for hypergeometric summation.
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 use rsympy_poly::{Dom, PolyRing};
 
@@ -50,7 +51,7 @@ fn normal(p: &Poly, q: &Poly, n: &Expr, dom: &Dom) -> (Poly, Poly, Poly) {
         .iter()
         .filter_map(|(r, _)| r.as_int().filter(|r| !r.is_negative()).cloned())
         .collect();
-    roots.sort();
+    roots.in_order();
     for i in roots {
         let i = i
             .as_i64()

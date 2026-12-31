@@ -223,7 +223,7 @@ pub fn of_words(words: &[u64]) -> UBig {
 }
 
 /// The number with these words, of which the last is not zero.
-pub(crate) fn from_words<const R: usize>(words: &[u64]) -> Int {
+pub fn from_words<const R: usize>(words: &[u64]) -> Int {
     match words {
         [w] => return Int::from(*w),
         [low, high] => {
@@ -243,6 +243,41 @@ pub(crate) fn from_words<const R: usize>(words: &[u64]) -> Int {
     let word = |i: usize| (words[i / per] >> (i % per * Word::BITS as usize)) as Word;
     let own: Vec<Word> = (0..words.len() * per).map(word).collect();
     Int::from_ubig(UBig::from_words(&own))
+}
+
+/// `|n| * 2**exp` in fixed point: the whole part, and a fraction of `N` words
+/// of which the lowest comes first. What does not fit is cut off; `None` if
+/// the whole part is too long.
+pub fn fraction<const N: usize>(n: &Int, exp: i64) -> Option<(u64, [u64; N])> {
+    if Word::BITS != 64 {
+        return None;
+    }
+    let small = [n.as_i64().map_or(0, i64::unsigned_abs)];
+    let big = n.words();
+    let word = |i: i64| {
+        let i = usize::try_from(i).ok()?;
+        if big.is_empty() {
+            small.get(i).copied()
+        } else {
+            big.get(i).map(|w| u128::from(*w) as u64)
+        }
+    };
+    // the 64 bits of `n` from the bit `at` on
+    let bits = |at: i64| {
+        let (i, bit) = (at.div_euclid(64), at.rem_euclid(64));
+        let low = word(i).unwrap_or(0) >> bit;
+        if bit == 0 {
+            low
+        } else {
+            low | word(i + 1).unwrap_or(0) << (64 - bit)
+        }
+    };
+    let least = exp.checked_neg()?.checked_sub(64 * N as i64)?;
+    if n.bit_length() as i64 > least.checked_add(64 * N as i64 + 64)? {
+        return None;
+    }
+    let words = std::array::from_fn(|i| bits(least + 64 * i as i64));
+    Some((bits(least + 64 * N as i64), words))
 }
 
 /// The words that `|n|` takes.

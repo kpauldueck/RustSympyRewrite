@@ -689,6 +689,14 @@ impl RootOf {
         part(root.re()) + s::imaginary_unit() * part(root.im())
     }
 
+    /// `eval_approx(n, return_mpmath=True)`: the root as mpmath has it, an
+    /// mpf or an mpc.
+    pub fn eval_approx_mpmath(&self, n: i64) -> ctx::Value {
+        let prec = dps_to_prec(n);
+        let root = ctx::workprec(prec, || pynum::attempt(|| self.find_root().value()));
+        root.unwrap_or_else(|e| crate::error::raise_ctx(e))
+    }
+
     fn find_root(&self) -> N {
         // mpf(str(q))
         let mpf = |q: &Rational| pynum::nearest(q.numer(), q.denom());

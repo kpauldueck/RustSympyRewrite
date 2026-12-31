@@ -5,6 +5,7 @@
 //! [`equation`] the classes, [`transform`] the changes of variables, and
 //! this one `diophantine` and the `diop_*` functions.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_core::add;
@@ -383,7 +384,7 @@ fn multiset_permutations(m: &[V]) -> Vec<Vec<V>> {
     if m.iter().any(|i| i.int().is_none()) {
         not_ported("multiset_permutations of other objects than integers");
     }
-    m.sort_by(|a, b| a.int().cmp(&b.int()));
+    m.in_order_by(|a, b| a.int().cmp(&b.int()));
     let mut groups: Vec<(V, usize)> = vec![];
     for i in m {
         match groups.last_mut() {

@@ -6,6 +6,7 @@ use crate::functions::piecewise::{piecewise, piecewise_fold, piecewise_with};
 use crate::numbers::number_int;
 use crate::ops;
 use crate::symbol::dummy;
+use rsympy_num::InOrder;
 
 /// `_ivl(cond, x)`: the bounds `(a, b)` of `(a <= x) & (x <= b)`.
 fn ivl(cond: &Expr, x: &Expr) -> (Expr, Expr) {
@@ -214,7 +215,7 @@ pub fn interpolating_spline(d: &Expr, x: &Expr, xs: &[Expr], ys: &[Expr]) -> Exp
     }
     // Sorting the intervals
     // ival contains the end-points of each interval
-    intervals.sort_by(|c, d| {
+    intervals.in_order_by(|c, d| {
         let ((a, b), (a2, b2)) = (ivl(c, x), ivl(d, x));
         let less = |p: &Expr, q: &Expr| ops::lt(p, q).truthy();
         if less(&a, &a2) || a == a2 && less(&b, &b2) {

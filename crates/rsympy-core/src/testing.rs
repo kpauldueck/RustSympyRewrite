@@ -20,6 +20,7 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
+use rsympy_num::InOrder;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
@@ -677,7 +678,9 @@ impl Parser<'_> {
                             let step = v.get(2).copied().unwrap_or(1);
                             return Val::Obj(Obj::PyRange(v[0], v[1], step));
                         }
-                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix")
+                        name @ ("MutableDenseMatrix"
+                        | "MutableSparseMatrix"
+                        | "MutableRepMatrix")
                             if self.peek() == Some(b'(') =>
                         {
                             let args = self.args();
@@ -2689,7 +2692,7 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
         .map(|(k, v)| (k.as_str(), None, v.as_str()))
         .collect();
     keywords.extend(u.methods.iter().map(|(k, f)| (&**k, Some(f), "")));
-    keywords.sort_by_key(|(k, ..)| *k);
+    keywords.in_order_by_key(|(k, ..)| *k);
     for (k, f, text) in keywords {
         out.push_str(&format!(", {k}={text}"));
         if let Some(f) = f {
@@ -2709,7 +2712,7 @@ fn write_wild_data(out: &mut String, w: &WildData) {
                 Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
                 Pattern::Undef(u) => write_undef(out, u),
                 Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
-                Pattern::Never => out.push_str("Never"),
+                Pattern::Never | Pattern::Python(_) => out.push_str("Never"),
             }
             out.push_str(", ");
         }
@@ -2780,12 +2783,12 @@ pub fn number_objects(text: &str) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// Strings printed by SymPy 1.14's `srepr(e, order='none')`.
-    const SAMPLES: &[&str] = &[
+    static SAMPLES: &[&str] = &[
         "Integer(0)",
         "Integer(-1)",
         "Integer(123456789012345678901234567890)",
@@ -2821,15 +2824,13 @@ mod tests {
         "EmptySet",
     ];
 
-    #[test]
-    fn round_trips() {
+    pub(crate) fn round_trips() {
         for &s in SAMPLES {
             assert_eq!(encode(&parse(s)), s);
         }
     }
 
-    #[test]
-    fn builds_raw_nodes() {
+    pub(crate) fn builds_raw_nodes() {
         let e = parse("Add(Integer(1), Integer(1))");
         assert!(e.is_Add());
         assert_eq!(e.args().len(), 2);
@@ -2839,8 +2840,7 @@ mod tests {
         assert_eq!(parse("Rational(1, 2)").cls(), C::Half);
     }
 
-    #[test]
-    fn function_assumptions() {
+    pub(crate) fn function_assumptions() {
         let e = parse("Function('g', real=True)(Symbol('x'))");
         assert_eq!(e.is_real(), Some(true));
         assert_eq!(e.is_commutative(), Some(true));

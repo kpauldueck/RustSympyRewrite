@@ -762,7 +762,7 @@ pub const AIRY_APGD: [f64; 10] = [
 ];
 
 /// `igam_asymp_coeff_d` (cephes `igam_asymp_coeff.h`).
-pub const IGAM_ASYMP_COEFF_D: [[f64; 25]; 25] = [
+pub static IGAM_ASYMP_COEFF_D: [[f64; 25]; 25] = [
     [
         -0.3333333333333333,
         0.08333333333333333,

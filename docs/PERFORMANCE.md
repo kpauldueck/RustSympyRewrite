@@ -42,6 +42,12 @@ subtree that need not run.
   words with the rounding of `mpmath`, for loops that stay at one precision.
   `polyroots`, behind `nroots`, runs on it, and starts again with the general
   numbers if one does not fit.
+- **cos, sin and tan** (`rsympy-mpf/trig.rs`), three times as fast from the
+  24th call at a precision on. mpmath's last bits depend on each of its steps,
+  its rounded result hardly ever. So this takes a shorter way to the number
+  (tables of angles, short series), adds the most that mpmath can be wrong by,
+  and gives the result only if everything in between rounds to it. If not,
+  mpmath's own way decides. The same trick would do for exp, log and atan.
 - **PSLQ** (`rsympy-mpf/identification.rs`), behind `nsimplify` and `equals`:
   up to 50 digits it runs on `limbs::Fixed`, and starts again with `Int`s if
   something does not fit.
@@ -135,6 +141,41 @@ the tables at each start, which takes as long as the rest of the start and
 - Tried without gain: `lto = "thin"` runs 3% fewer instructions, within the
   noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
   address space.
+
+## Size of a program
+
+The example `ask` has 60.9 MB without symbols (24 MB with gzip): 43 MB of code,
+8 MB for unwinding, 9.5 MB of tables and texts. The code is a long tail: the
+largest function is 0.2% of it.
+
+- A `const` that is a table or a text is copied into every part of the program
+  that uses it; a `static` is there once. One text of 450 KB was there three
+  times. New tables should be `static`.
+- A derived `Debug` is copied with its tables too, so `ClassId` has its own.
+- Each `sort_by` with a closure of its own is 8 KB. `rsympy_num::InOrder` sorts
+  the same way (stable) with one shared function; std's sorts stay where the
+  time counts.
+- Applications can trade 5 to 25% of the speed for another 12 MB:
+  [API.md](API.md), "What it costs".
+- Tried without gain: programs without physics, statistics, tensors, geometry
+  and so on in the tables of areas (2 MB, as everything can call everything);
+  the linker's `--icf=all` (0.5 MB); `codegen-units = 1` (more than 8 GB for
+  the compiler).
+
+## Time to build
+
+All but ten seconds of a build are rsympy-core. Of its 350 seconds in a release
+build on 4 CPUs, 100 are the front end on one of them, and 130 are ThinLTO: each
+part of the crate is optimized once more, knowing the others.
+
+- `lto = "off"` saves 100 seconds, for programs that are 10% slower. So tests
+  are built that way (`[profile.dev]`), and nothing that is measured.
+- Crates of their own for parts of the core would let the front end use more
+  CPUs, but 202 of the 212 modules depend on each other in a circle: an
+  expression can hold any object, and every class is known to the printers and
+  to the comparison.
+- What a test program costs is mostly the linking of the whole library: one
+  program per crate, not per file.
 
 ## Memory of polynomials
 

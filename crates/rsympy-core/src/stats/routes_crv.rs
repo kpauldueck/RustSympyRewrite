@@ -37,7 +37,7 @@ pub(crate) type Constructor = (&'static str, C, &'static [&'static str], &'stati
 
 /// The constructors of `crv_types` (`Wald` is `GaussianInverse`).
 #[rustfmt::skip]
-const CONSTRUCTORS: &[Constructor] = &[
+static CONSTRUCTORS: &[Constructor] = &[
     ("Arcsin", C::ArcsinDistribution, &["a", "b"], &[Default::Int(0), Default::Int(1)]),
     ("Benini", C::BeniniDistribution, &["alpha", "beta", "sigma"], &[]),
     ("Beta", C::BetaDistribution, &["alpha", "beta"], &[]),

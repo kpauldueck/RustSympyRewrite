@@ -21,9 +21,9 @@ use crate::error::{ErrorKind, not_ported, raise};
 /// The version that is copied.
 const VERSION: &str = "1.18.1";
 
-const SPARSE: &str = include_str!("sparse.py");
-const STATS: &str = include_str!("stats.py");
-const NUMERIC: &str = include_str!("numeric.py");
+static SPARSE: &str = include_str!("sparse.py");
+static STATS: &str = include_str!("stats.py");
+static NUMERIC: &str = include_str!("numeric.py");
 
 thread_local! {
     static ON: Cell<bool> = const { Cell::new(false) };
@@ -131,7 +131,7 @@ pub(super) fn jn_zeros(n: Obj, k: Obj) -> Option<Obj> {
 }
 
 /// (the part of SymPy's function that is for this method)
-const JN_ZEROS: &str = "
+static JN_ZEROS: &str = "
 from math import pi
 
 def _jn_zeros(n, k):

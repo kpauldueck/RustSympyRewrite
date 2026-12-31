@@ -199,7 +199,7 @@ fn family(name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// The polynomials of `f_polys()`: the number of generators, and each
 /// term as `coefficient:exponents`.
-const F_POLYS: [(usize, &str); 7] = [
+static F_POLYS: [(usize, &str); 7] = [
     (
         3,
         "\

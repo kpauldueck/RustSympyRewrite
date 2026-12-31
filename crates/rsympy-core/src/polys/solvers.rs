@@ -1,6 +1,7 @@
 //! `sympy.polys.solvers`: linear systems over a field, with the sparse
 //! elimination of `sympy.polys.matrices.sdm`.
 
+use rsympy_num::InOrder;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -159,7 +160,7 @@ pub fn sdm_irref(rows: Vec<Row>, k: &Dom) -> Rref {
 /// [`sdm_irref`] as SymPy does it.
 fn with_fractions(rows: Vec<Row>, k: &Dom) -> Rref {
     let mut todo: Vec<Row> = rows.into_iter().filter(|r| !r.is_empty()).collect();
-    todo.sort_by_key(|r| *r.keys().next().expect("a nonzero row"));
+    todo.in_order_by_key(|r| *r.keys().next().expect("a nonzero row"));
     let mut done: BTreeMap<usize, Row> = BTreeMap::new();
     let mut reduced: BTreeSet<usize> = BTreeSet::new();
     while let Some(mut row) = todo.pop() {
@@ -364,7 +365,7 @@ pub(crate) fn solve_lin_rows(
         return Some((0..n).zip(values).collect());
     }
     let mut order: Vec<usize> = (0..pivots.len()).collect();
-    order.sort_by_key(|i| {
+    order.in_order_by_key(|i| {
         let c = comp[pivots[*i]];
         (comp.iter().position(|d| *d == c), pivots[*i])
     });
@@ -380,15 +381,14 @@ pub(crate) fn solve_lin_rows(
     Some(solved.collect())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use rsympy_num::Int;
     use rsympy_poly::{Obj, el::Name, orderings::Order};
 
     /// The reduced form is the same with and without fractions.
-    #[test]
-    fn two_ways() {
+    pub(crate) fn two_ways() {
         let mut seed = 7_u64;
         let mut next = |n: u64| {
             seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);

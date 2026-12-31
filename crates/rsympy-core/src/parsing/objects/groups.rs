@@ -276,9 +276,18 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
         Some(_) => vec![point(alpha)],
         None => usizes(alpha),
     };
+    // (these points stay the objects that were given)
+    let given: Vec<Obj> = match index(alpha) {
+        Some(_) => vec![alpha.clone()],
+        None => items(alpha),
+    };
+    let own = |x: usize| {
+        let at = start.iter().position(|&s| s == x);
+        at.map_or_else(|| point_obj(x), |i| given[i].clone())
+    };
     if start.len() == 1 || action == "union" {
         let mut orb = start.clone();
-        let mut used: HashSet<usize> = start.into_iter().collect();
+        let mut used: HashSet<usize> = start.iter().copied().collect();
         let mut k = 0;
         while k < orb.len() {
             for g in gens {
@@ -296,7 +305,7 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
         if orb.iter().any(|&x| x >= degree) {
             raise(ErrorKind::IndexError, "list index out of range");
         }
-        return point_set(orb);
+        return Obj::set(orb.iter().map(|&x| own(x)).collect());
     }
     let sets = match action.as_str() {
         "tuples" => false,
@@ -310,7 +319,7 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
         }
         v
     };
-    let mut orb = vec![norm(start)];
+    let mut orb = vec![norm(start.clone())];
     let mut used: HashSet<Vec<usize>> = orb.iter().cloned().collect();
     let mut k = 0;
     while k < orb.len() {
@@ -322,16 +331,17 @@ fn orbit(degree: usize, gens: &[P], alpha: &Obj, action: Option<Obj>) -> Obj {
         }
         k += 1;
     }
-    let tuple = |v: &Vec<usize>| {
+    let tuple = |(i, v): (usize, &Vec<usize>)| {
         let mut v = v.clone();
         if sets {
             // tuple(frozenset(...))
             let s: crate::combinatorics::pyset::PySet<usize> = v.into_iter().collect();
             v = s.to_vec();
         }
-        Obj::tuple(v.iter().map(|&x| point_obj(x)).collect())
+        let point = |&x: &usize| if i == 0 { own(x) } else { point_obj(x) };
+        Obj::tuple(v.iter().map(point).collect())
     };
-    Obj::set(orb.iter().map(tuple).collect())
+    Obj::set(orb.iter().enumerate().map(tuple).collect())
 }
 
 fn transversal_answer(t: &Transversal, pairs: bool, af: bool, slp: bool) -> Obj {
@@ -381,6 +391,9 @@ pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
     Some(match name {
         "args" => Obj::tuple(i.args()),
         "generators" | "_generators" => ps_obj(&g.gens),
+        "degree" | "_degree" if g.degree_sympy.get() => {
+            expr(Expr::integer(Int::from(g.degree as i64)))
+        }
         "degree" | "_degree" => point_obj(g.degree),
         "_r" => point_obj(g.gens.len()),
         "is_group" => Obj::Bool(true),
@@ -1004,7 +1017,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("named_groups", "AbelianGroup") => {
             let n: Vec<usize> = a.pos.iter().map(|o| size(Some(o.clone()))).collect();
-            obj(&named::abelian_group(&n))
+            let g = named::abelian_group(&n);
+            if a.pos.iter().any(|n| matches!(n, Obj::Expr(_))) {
+                g.degree_sympy.set(true);
+                g.order_sympy.set(true);
+            }
+            obj(&g)
         }
         ("named_groups", "RubikGroup") => {
             let [n] = a.bind(["n"], 1);
@@ -1033,14 +1051,27 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("named_groups", _) => {
             let [n] = a.bind(["n"], 1);
+            let sympy = matches!(n, Some(Obj::Expr(_)));
             let n = size(n);
-            obj(&match f {
+            let g = match f {
                 "SymmetricGroup" => named::symmetric_group(n),
                 "AlternatingGroup" => named::alternating_group(n),
                 "CyclicGroup" => named::cyclic_group(n),
                 "DihedralGroup" => named::dihedral_group(n),
                 _ => not_ported(format!("the function {name}")),
-            })
+            };
+            // (these keep the number as it was given, but not the small ones)
+            let kept = match f {
+                "AlternatingGroup" | "DihedralGroup" => n > 2,
+                _ => true,
+            };
+            if sympy && kept {
+                g.degree_sympy.set(true);
+                if matches!(f, "CyclicGroup" | "DihedralGroup") {
+                    g.order_sympy.set(true);
+                }
+            }
+            obj(&g)
         }
         ("group_constructs", "DirectProduct") => {
             let groups: Vec<Group> = a.pos.iter().map(group).collect();

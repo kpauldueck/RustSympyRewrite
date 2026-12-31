@@ -8337,7 +8337,7 @@ pub(crate) static POOL: Pool = Pool {
 };
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.
-pub(crate) const PRECEDENCE_BY_NAME: &[(&str, Precedence)] = &[
+pub(crate) static PRECEDENCE_BY_NAME: &[(&str, Precedence)] = &[
     ("Integer", Precedence::Integer),
     ("Mul", Precedence::Mul),
     ("Rational", Precedence::Rational),
@@ -8371,7 +8371,7 @@ pub(crate) const PRECEDENCE_BY_NAME: &[(&str, Precedence)] = &[
 ];
 
 /// `PRECEDENCE_TRADITIONAL`.
-pub(crate) const PRECEDENCE_TRADITIONAL: &[(&str, i32)] = &[
+pub(crate) static PRECEDENCE_TRADITIONAL: &[(&str, i32)] = &[
     ("Lambda", 1),
     ("Xor", 10),
     ("Or", 20),
@@ -8409,13 +8409,13 @@ pub(crate) const PRECEDENCE_TRADITIONAL: &[(&str, i32)] = &[
 ];
 
 /// `accepted_latex_functions`.
-pub(crate) const ACCEPTED_LATEX_FUNCTIONS: &[&str] = &[
+pub(crate) static ACCEPTED_LATEX_FUNCTIONS: &[&str] = &[
     "arcsin", "arccos", "arctan", "sin", "cos", "tan", "sinh", "cosh", "tanh", "sqrt", "ln", "log",
     "sec", "csc", "cot", "coth", "re", "im", "frac", "root", "arg",
 ];
 
 /// `tex_greek_dictionary`.
-pub(crate) const TEX_GREEK_DICTIONARY: &[(&str, &str)] = &[
+pub(crate) static TEX_GREEK_DICTIONARY: &[(&str, &str)] = &[
     ("Alpha", "\\mathrm{A}"),
     ("Beta", "\\mathrm{B}"),
     ("Gamma", "\\Gamma"),
@@ -8455,20 +8455,20 @@ pub(crate) const TEX_GREEK_DICTIONARY: &[(&str, &str)] = &[
 ];
 
 /// `greek_letters_set`, sorted.
-pub(crate) const GREEK_LETTERS: &[&str] = &[
+pub(crate) static GREEK_LETTERS: &[&str] = &[
     "alpha", "beta", "chi", "delta", "epsilon", "eta", "gamma", "iota", "kappa", "lambda", "mu",
     "nu", "omega", "omicron", "phi", "pi", "psi", "rho", "sigma", "tau", "theta", "upsilon", "xi",
     "zeta",
 ];
 
 /// `other_symbols`, sorted.
-pub(crate) const OTHER_SYMBOLS: &[&str] = &[
+pub(crate) static OTHER_SYMBOLS: &[&str] = &[
     "aleph", "beth", "daleth", "ell", "eth", "gimel", "hbar", "hslash", "mho", "wp",
 ];
 
 /// `modifier_dict` in the order `translate` tries it: the modifier and what it puts
 /// before and after the name.
-pub(crate) const MODIFIERS: &[(&str, &str, &str)] = &[
+pub(crate) static MODIFIERS: &[(&str, &str, &str)] = &[
     ("mathring", "\\mathring{", "}"),
     ("ddddot", "\\ddddot{", "}"),
     ("dddot", "\\dddot{", "}"),
@@ -8496,7 +8496,7 @@ pub(crate) const MODIFIERS: &[(&str, &str, &str)] = &[
 ];
 
 /// Code points matching `\d` (`str.isdecimal`).
-pub(crate) const PY_DECIMAL: &[(u32, u32)] = &[
+pub(crate) static PY_DECIMAL: &[(u32, u32)] = &[
     (48, 57),
     (1632, 1641),
     (1776, 1785),
@@ -8564,7 +8564,7 @@ pub(crate) const PY_DECIMAL: &[(u32, u32)] = &[
 ];
 
 /// Code points matching `[^\W\d_]` (`str.isalnum` but not `str.isdecimal`).
-pub(crate) const PY_WORD_NOT_DECIMAL: &[(u32, u32)] = &[
+pub(crate) static PY_WORD_NOT_DECIMAL: &[(u32, u32)] = &[
     (65, 90),
     (97, 122),
     (170, 170),

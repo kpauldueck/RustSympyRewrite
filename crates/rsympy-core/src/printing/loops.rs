@@ -10,6 +10,7 @@ use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::tensor::{Key, Terms, get_contraction_structure, get_indices, same_set};
+use rsympy_num::InOrder;
 
 /// `idx.lower` and `idx.upper`; `None` without a range.
 fn bounds(i: &Expr) -> Option<(&Expr, &Expr)> {
@@ -125,7 +126,7 @@ impl CodePrinter {
                 .sum()
         };
         let mut scored: Vec<(i64, Expr)> = indices.iter().map(|i| (score(i), i.clone())).collect();
-        scored.sort_by_key(|x| x.0);
+        scored.in_order_by_key(|x| x.0);
         if !ordered && scored.windows(2).any(|w| w[0].0 == w[1].0) {
             not_ported("loops over a set of indices: Python's set order");
         }

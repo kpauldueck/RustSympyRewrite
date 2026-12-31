@@ -113,6 +113,11 @@ pub fn builtin(name: &str) -> Option<&'static NsEntry> {
     find(BUILTINS, name)
 }
 
+/// `vars(builtins)`.
+pub(crate) fn builtins() -> &'static [NsEntry] {
+    BUILTINS
+}
+
 /// The default namespace's object called `name`, as an [`Obj`].
 pub fn default_global_obj(name: &str) -> Option<Obj> {
     default_global(name).map(Obj::from_entry)

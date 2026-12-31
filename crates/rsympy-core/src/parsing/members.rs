@@ -1,6 +1,7 @@
 //! `hasattr(o, name)`: what the classes of SymPy and of Python define
 //! ([`MEMBERS`]), and what an object has of its own.
 
+use rsympy_num::InOrder;
 use std::any::Any;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -543,7 +544,7 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
             let Obj::Dict(facts) = facts else { return None };
             let facts = facts.borrow();
             let mut facts: Vec<_> = facts.iter().collect();
-            facts.sort_by_key(|(k, _)| match k {
+            facts.in_order_by_key(|(k, _)| match k {
                 Obj::Str(s) => s.to_string(),
                 _ => String::new(),
             });
@@ -927,13 +928,12 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
     Some(names.into_iter().collect())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// A name is found in the text as it is in the map.
-    #[test]
-    fn names_in_the_text() {
+    pub(crate) fn names_in_the_text() {
         let same = |a: Option<(Row, &str)>, b: Option<(Row, &str)>| match (a, b) {
             (Some((r, m)), Some((s, n))) => std::ptr::eq(r, s) && m == n,
             (a, b) => a.is_none() && b.is_none(),

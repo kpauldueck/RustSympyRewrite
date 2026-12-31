@@ -6,6 +6,7 @@
 //! is an [`Obj::Expr`]. [`super::eval`] and [`super::dispatch`] hand every
 //! operation on one of them to this module.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -190,6 +191,7 @@ pub(super) fn matrix_class(target: &str) -> Option<MatClass> {
         "sympy.matrices.immutable.ImmutableDenseMatrix" => MatClass::ImmutableDense,
         "sympy.matrices.sparse.MutableSparseMatrix" => MatClass::Sparse,
         "sympy.matrices.immutable.ImmutableSparseMatrix" => MatClass::ImmutableSparse,
+        "sympy.matrices.repmatrix.MutableRepMatrix" => MatClass::Rep,
         _ => return None,
     })
 }
@@ -208,18 +210,21 @@ pub(super) fn class_obj(cls: MatClass) -> Obj {
 /// where the ordinary rules apply.
 pub(super) fn isinstance(o: &Obj, class: &NsEntry) -> Option<bool> {
     let m = matrix(o);
-    if let Some(cls) = matrix_class(class.target) {
-        return Some(m.is_some_and(|m| m.cls == cls));
+    match matrix_class(class.target) {
+        // (the two mutable ones are derived from it)
+        Some(MatClass::Rep) => return Some(m.is_some_and(|m| m.cls.is_mutable())),
+        Some(cls) => return Some(m.is_some_and(|m| m.cls == cls)),
+        None => {}
     }
+    let dense = m.as_ref().is_some_and(|m| m.cls != MatClass::Rep);
     let sparse = m.as_ref().map(|m| m.cls.is_sparse());
     let mutable = m.as_ref().map(|m| m.cls.is_mutable());
     Some(match class.target {
         "sympy.matrices.matrixbase.MatrixBase" | "sympy.matrices.repmatrix.RepMatrix" => {
             m.is_some()
         }
-        "sympy.matrices.dense.DenseMatrix" => sparse == Some(false),
+        "sympy.matrices.dense.DenseMatrix" => dense && sparse == Some(false),
         "sympy.matrices.sparse.SparseRepMatrix" => sparse == Some(true),
-        "sympy.matrices.repmatrix.MutableRepMatrix" => mutable == Some(true),
         "sympy.matrices.immutable.ImmutableRepMatrix" => mutable == Some(false),
         "sympy.printing.defaults.Printable" => not_ported("isinstance with Printable"),
         "collections.abc.Hashable" => {
@@ -1537,8 +1542,25 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         Kind::FloorDiv => "floordiv",
         _ => type_error("unsupported operand type(s) for a matrix"),
     };
+    for (o, other) in [(a, &y), (b, &x)] {
+        // (a matrix expression sympifies the other)
+        if let (Obj::Matrix(m), Operand::Expr(e)) = (o, other)
+            && m.borrow().cls == MatClass::Rep
+            && operators::is_symbolic(e)
+        {
+            eval::convert(o);
+        }
+    }
     // Python tries `a.__mul__(3)` first for a number too
     result(operators::binary_operands(name, &x, &y))
+}
+
+/// What the methods of `MatrixBase` do that both derived classes define.
+fn only_dense_or_sparse() -> ! {
+    raise(
+        ErrorKind::NotImplementedError,
+        "This function is implemented in DenseMatrix or SparseMatrix",
+    )
 }
 
 fn result(o: Operand) -> Obj {
@@ -1640,6 +1662,7 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
         || SPARSE.contains(&name) && !cls.is_sparse()
         || name == "_mat" && cls.is_sparse()
         || name == "rewrite" && cls.is_mutable()
+        || name == "as_immutable" && cls == MatClass::Rep
 }
 
 /// The dotted name of the class.
@@ -1649,6 +1672,7 @@ fn class_path(cls: MatClass) -> &'static str {
         MatClass::ImmutableDense => "sympy.matrices.immutable.ImmutableDenseMatrix",
         MatClass::Sparse => "sympy.matrices.sparse.MutableSparseMatrix",
         MatClass::ImmutableSparse => "sympy.matrices.immutable.ImmutableSparseMatrix",
+        MatClass::Rep => "sympy.matrices.repmatrix.MutableRepMatrix",
     }
 }
 
@@ -1699,13 +1723,14 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "cols" => size(m, m.cols()),
         "shape" => Obj::tuple(vec![size(m, m.rows()), size(m, m.cols())]),
         "_op_priority" => Obj::Float(op_priority(m.cls)),
+        "_class_priority" => Obj::Int(m.cls.priority().into()),
         "is_square" => Obj::Bool(m.is_square()),
         "is_Matrix" => Obj::Bool(true),
         "is_MatrixExpr" => {
             // DenseMatrix says False; the sparse classes do not, and
             // MatrixExpr says True
             match m.cls {
-                MatClass::Sparse => return None,
+                MatClass::Sparse | MatClass::Rep => return None,
                 MatClass::ImmutableSparse => Obj::Bool(true),
                 _ => Obj::Bool(false),
             }
@@ -1747,7 +1772,7 @@ fn row_list(m: &Mat) -> Obj {
 
 fn col_list(m: &Mat) -> Obj {
     let mut v = m.row_list();
-    v.sort_by_key(|(i, j, _)| (*j, *i));
+    v.in_order_by_key(|(i, j, _)| (*j, *i));
     triples(v)
 }
 
@@ -1772,7 +1797,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 121] = [
+static METHODS: [&str; 121] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",
@@ -2539,6 +2564,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             } else {
                 m.cols()
             };
+            if m.rows() == 0 || m.cols() == 0 {
+                return Obj::None;
+            }
             let (i, j) = (a2idx(&required(i), n), a2idx(&required(j), n));
             let mut m = mutable().borrow_mut();
             if name == "row_swap" {
@@ -2560,6 +2588,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 // (self[i, j] is a MatrixElement)
                 type_error(format!("'{}' object is not callable", type_name(&f)));
             }
+            if n == 0 {
+                return Obj::None; // (no entry is asked for)
+            }
             let i = a2idx(&i, lines);
             for k in 0..n {
                 let (r, c) = if by_row { (i, k) } else { (k, i) };
@@ -2572,6 +2603,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "zip_row_op" => {
             let [i, k, f] = args.bind(["i", "k", "f"], 3);
             let n = m.rows();
+            if m.cols() == 0 {
+                return Obj::None;
+            }
             let (i, k) = (a2idx(&required(i), n), a2idx(&required(k), n));
             let f = required(f);
             for j in 0..m.cols() {
@@ -2583,6 +2617,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "row_mult" => {
             let [i, factor] = args.bind(["i", "factor"], 2);
+            if m.cols() == 0 {
+                return Obj::None;
+            }
             let (i, k) = (
                 a2idx(&required(i), m.rows()),
                 sympify_strict(&required(factor)),
@@ -2596,6 +2633,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "row_add" => {
             let [a, b, k] = args.bind(["s", "t", "k"], 3);
+            if m.cols() == 0 {
+                return Obj::None;
+            }
             let (a, b) = (a2idx(&required(a), m.rows()), a2idx(&required(b), m.rows()));
             let k = sympify_strict(&required(k));
             let mut m = mutable().borrow_mut();
@@ -2894,6 +2934,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             let part = |c| m.applyfunc(&mut |e| crate::functions::call(c, vec![e.clone()]));
             pair((part(C::Re), part(C::Im)))
         }
+        "diff" if m.cls == MatClass::Rep => {
+            super::eval::convert(o);
+            unreachable!("it is no expression")
+        }
         "diff" => {
             let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
             let is_list = |o: &Obj| matches!(o, Obj::List(_));
@@ -3089,9 +3133,27 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             pair(m.rank_decomposition_with(&more::iszero(z), &more::simplify_function(simplify)))
         }
         // ----- inverses
+        "cholesky"
+        | "LDLdecomposition"
+        | "lower_triangular_solve"
+        | "upper_triangular_solve"
+        | "cholesky_solve"
+        | "LDLsolve"
+        | "inverse_CH"
+        | "inverse_LDL"
+            if m.cls == MatClass::Rep =>
+        {
+            only_dense_or_sparse()
+        }
+        "QRdecomposition" | "QRsolve" | "inverse_QR" if m.cls == MatClass::Rep => {
+            not_ported(format!("{name} of a MutableRepMatrix"))
+        }
         "inv" => {
             let [method, z, blocks] = args.bind(["method", "iszerofunc", "try_block_diag"], 0);
             let method = given(method).map(|x| method_name(Some(x), ""));
+            if m.cls == MatClass::Rep && matches!(method.as_deref(), Some("CH" | "LDL")) {
+                only_dense_or_sparse();
+            }
             let blocks = blocks.is_some_and(|v| v.truthy());
             wrap(match more::zero_function(z) {
                 None => m.inv(method.as_deref(), blocks),

@@ -2,9 +2,7 @@
 //! (`sympy.discrete`, `sympy.series.sequences`, `.fourier` and `.formal`; see
 //! `oracle/gen_diff_sequences.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::discrete::{convolutions, recurrences, transforms};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::series::formal::{self, compute, product};

@@ -4,6 +4,7 @@
 use rsympy_mpf::ctx;
 use rsympy_mpf::polynomials::polyroots;
 use rsympy_mpf::pynum::{self, N};
+use rsympy_num::InOrder;
 use rsympy_num::{Int, Rational};
 use rsympy_poly::rootisolation as iso;
 use rsympy_poly::{Dom, El};
@@ -281,7 +282,7 @@ impl Poly {
                         let kind = N::from(i64::from(im.truthy()));
                         [kind, r.re(), im.abs(), N::from(sign)]
                     };
-                    roots.sort_by(|a, b| {
+                    roots.in_order_by(|a, b| {
                         let (a, b) = (key(a), key(b));
                         let differ = a.iter().zip(&b).find(|(a, b)| a != b);
                         match differ {
@@ -333,15 +334,14 @@ pub fn real_roots(f: &Expr) -> Vec<Expr> {
     p.real_roots(true)
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::polys::rootoftools::{RootOfOptions, rootof};
     use crate::symbol::symbol;
 
     /// The value at a root, computed at once and step by step.
-    #[test]
-    fn value_at_a_root() {
+    pub(crate) fn value_at_a_root() {
         let x = symbol("x");
         let e = |s: &str| crate::parsing::sympify_text(s);
         let mut seed = 5_u64;

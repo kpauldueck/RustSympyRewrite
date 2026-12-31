@@ -6,6 +6,7 @@
 //! defines, and what a SymPy base class would have to do is
 //! `NotPortedYet`.
 
+use rsympy_num::InOrder;
 use std::cell::{Cell, OnceCell, RefCell, RefMut};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
@@ -137,6 +138,51 @@ impl Seen {
         }
     }
 
+    /// Shows `f` what [`Self::attribute`] found before.
+    #[inline]
+    pub(super) fn look(&self, o: &Obj, name: &'static str, f: &mut dyn FnMut(&Obj)) -> bool {
+        let Obj::Inst(i) = o else { return false };
+        let ObjClass::Python(class) = &i.class else {
+            return false;
+        };
+        self.knows(class)
+            && matches!(*self.what.borrow(), Kept::Free)
+            && i.look(name, self.place.get(), f)
+    }
+
+    /// `a op b` for two objects of one class of Python code that has a
+    /// function for it.
+    pub(super) fn operator(&self, op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+        let (Obj::Inst(x), Obj::Inst(y)) = (a, b) else {
+            return None;
+        };
+        let (ObjClass::Python(class), ObjClass::Python(other)) = (&x.class, &y.class) else {
+            return None;
+        };
+        if !Rc::ptr_eq(class, other) || op == Kind::Pow {
+            return None;
+        }
+        if !self.knows(class) {
+            let what = match find(class, special_names(op).0, None) {
+                Found::Own(Obj::Lambda(f)) if class.known().only_object => Kept::Method(f),
+                _ => Kept::Other,
+            };
+            self.learn(class, what);
+        }
+        let f = match &*self.what.borrow() {
+            Kept::Method(f) => f.clone(),
+            _ => return None,
+        };
+        let v = eval::call(&Obj::Lambda(f), vec![a.clone(), b.clone()], vec![]);
+        if !matches!(&v, Obj::Entry(e) if e.target.contains("NotImplemented")) {
+            return Some(v);
+        }
+        match special(b, special_names(op).1, vec![a.clone()]) {
+            None => eval::unsupported(op, a, b),
+            v => v,
+        }
+    }
+
     /// [`own_method`].
     pub(super) fn method(&self, o: &Obj, name: &str) -> Option<Rc<super::Function>> {
         let Obj::Inst(i) = o else { return None };
@@ -157,7 +203,7 @@ impl Seen {
     }
 
     /// `o.name = v`, if that only puts it into the object; or gives `v` back.
-    pub(super) fn set(&self, o: &Obj, name: &str, v: Obj) -> Result<(), Obj> {
+    pub(super) fn set(&self, o: &Obj, name: &'static str, v: Obj) -> Result<(), Obj> {
         let Obj::Inst(i) = o else { return Err(v) };
         let ObjClass::Python(class) = &i.class else {
             return Err(v);
@@ -170,7 +216,7 @@ impl Seen {
             drop(known);
             self.learn(class, Kept::Stored);
         }
-        i.set(name, v);
+        i.set_near(name, v, &self.place);
         Ok(())
     }
 }
@@ -1308,6 +1354,18 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
     None
 }
 
+/// The function `name` of the class of `o`, if a class of Python code has it.
+/// (What the class derives from outside of it does not count.)
+pub(in crate::parsing) fn own_function(o: &Obj, name: &str) -> Option<Obj> {
+    let c = class_of(o)?;
+    c.own(name).or_else(|| {
+        c.inherited().iter().find_map(|x| match x {
+            Obj::Run(p) => p.class()?.own(name),
+            _ => None,
+        })
+    })
+}
+
 /// A class attribute as `obj.name` gives it.
 pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     if let Some(v) = described(&v, me, class) {
@@ -1771,7 +1829,7 @@ fn check_abstract(c: &Rc<PyClass>) {
         }
     }
     if !missing.is_empty() {
-        missing.sort();
+        missing.in_order();
         type_error(format!(
             "Can't instantiate abstract class {} without an implementation for abstract method{} {}",
             c.name,
@@ -2064,6 +2122,11 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" | "abc.ABC" => Obj::None,
+        "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr"
+            if args.pos.is_empty() && args.kw.is_empty() =>
+        {
+            Obj::None
+        }
         _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         // (its own __init__ takes them)
         "collections.abc.MutableSet" | "_thread._local" => Obj::None,
@@ -2310,8 +2373,8 @@ pub(super) fn only_init(c: &Rc<PyClass>) -> Option<Rc<super::Function>> {
 }
 
 /// `object.__new__(class)`
-pub(super) fn empty(class: &Obj) -> Obj {
-    Obj::Inst(Instance::of(class.clone(), Obj::None, vec![]))
+pub(super) fn empty(class: &Rc<PyClass>) -> Obj {
+    Obj::Inst(Instance::empty(class))
 }
 
 thread_local! {
@@ -2431,7 +2494,7 @@ pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
     (ours || class_of(o).is_some() || node() || of_class()).then(|| is_instance(o, class))
 }
 
-pub(super) fn is_instance(o: &Obj, class: &Obj) -> bool {
+pub(in crate::parsing) fn is_instance(o: &Obj, class: &Obj) -> bool {
     if let Obj::Expr(e) = o {
         return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
     }
@@ -2734,6 +2797,9 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return Some(v);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return binop(op, &a, b);
+    }
     let (left, right) = special_names(op);
     if values::goes_first(a, b, right)
         && let Some(v) = special(b, right, vec![a.clone()])
@@ -2826,6 +2892,25 @@ fn is_expr(c: &Rc<PyClass>) -> bool {
     })
 }
 
+/// What the reflected operator of `b` gets for `a`, if that is one of numpy's
+/// numbers: its operators put both into arrays, `b` as the one item of its own.
+fn numpy_item(a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = class_of(b)?;
+    let item = crate::parsing::numpy::item_of(a)?;
+    let array = [
+        "__len__",
+        "__array__",
+        "__array_ufunc__",
+        "__array_priority__",
+        "__array_interface__",
+        "__array_struct__",
+        "__buffer__",
+        "__getattr__",
+    ];
+    let has = |n: &&str| !matches!(find(&c, n, None), Found::Nothing);
+    (values::value(b).is_none() && !c.is_basic() && !array.iter().any(has)).then_some(item)
+}
+
 /// The number or SymPy object that `o`'s own operators make of `other`;
 /// `None` if they return `NotImplemented`.
 fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
@@ -2866,6 +2951,10 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) => {
             matches!(find(&c, "__index__", None), Found::Nothing)
         }
+        // (they take what has one of these)
+        o if matches!(type_name(o).as_ref(), "mpf" | "mpc") => ["_mpf_", "_mpc_", "_mpmath_"]
+            .iter()
+            .all(|n| matches!(find(&c, n, None), Found::Nothing)),
         _ => false,
     };
     if !refuses {
@@ -2954,6 +3043,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return same(a, b);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return eq(&a, b);
+    }
     if let Some(v) = matrices::eq_reflected(a, b) {
         return Some(v);
     }
@@ -3026,6 +3118,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(a) = numpy_item(a, b) {
+        return order(op, &a, b);
     }
     if let Some(v) = super::nodes::order(op, a, b) {
         return Some(v);

@@ -1,7 +1,10 @@
 //! Python code run statement by statement, as `./ci.sh direct` does it: what
 //! the replayed calls of SymPy's tests cannot show.
 
+use std::time::{Duration, Instant};
+
 use rsympy::core::parsing::pyrun::Session;
+use rsympy::run_within;
 
 /// What the statements print; each is one that must not fail.
 fn printed(code: &[&str]) -> String {
@@ -89,6 +92,20 @@ fn roots_of_a_system_are_listed_as_sympy_does() {
     assert_eq!(text, "[3, 4, 0, 1, 2]\n[2, 3, 4, 5, 0, 1]\n");
 }
 
+/// `vring` puts its letters into the names of its caller; a text has none.
+#[test]
+fn letters_of_a_ring_do_not_outlive_a_reset() {
+    rsympy::raw::install();
+    rsympy::raw::sympify_str_with("vring('x,y', ZZ, lex)", Default::default());
+    rsympy::core::ctx::reset();
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x))",
+    ]);
+    assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
+}
+
 #[test]
 fn names_made_outside_do_not_reach_a_session() {
     rsympy::raw::install();
@@ -105,16 +122,90 @@ fn names_made_outside_do_not_reach_a_session() {
     assert_eq!(text, "Symbol\nz\n");
 }
 
-/// `vring` puts its letters into the names of its caller; a text has none.
+/// Nothing long is cut off without a word.
 #[test]
-fn letters_of_a_ring_do_not_outlive_a_reset() {
-    rsympy::raw::install();
-    rsympy::raw::sympify_str_with("vring('x,y', ZZ, lex)", Default::default());
-    rsympy::core::ctx::reset();
+fn long_ranges_and_iterators_are_whole() {
     let text = printed(&[
-        "from sympy import Symbol",
-        "x = Symbol('x')",
-        "print(type(x))",
+        "from sympy import *",
+        "from sympy.ntheory.residue_ntheory import sqrt_mod_iter",
+        "print(sum(range(3000000)), len(list(range(600000))), max(range(700000)))",
+        "print(len(range(10**12)), next(iter(range(5, 10**12))))",
+        "print(len(range(7, 0, -2)), len(range(0, 7, 3)), len(range(3, 3)), range(10**12)[-1])",
+        "print(sum(i for i in range(600000)))",
+        "print(len(list(sqrt_mod_iter(0, 10**10))))",
+        "print(len(list(Range(3000).__iter__())), len(list(PowerSet(FiniteSet(*range(11))).__iter__())))",
+        "it = S.Naturals.__iter__()",
+        "print([next(it) for i in range(1100)][-1])",
     ]);
-    assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
+    assert_eq!(
+        text,
+        "4499998500000 600000 699999\n1000000000000 5\n4 3 0 999999999999\n179999700000\n100000\n3000 2048\n1100\n"
+    );
+}
+
+/// Python code without any expression of SymPy ends in time too.
+#[test]
+fn endless_code_sees_the_time_limit() {
+    rsympy::raw::install();
+    for code in [
+        "while True: pass",
+        "for i in count(): pass",
+        "list(zip(count(), count()))",
+        "while f(1): x = 1",
+        "[0 for i in range(10**12) if i < 0]",
+        "sum(i for i in range(10**12))",
+        "any(g())",
+        "h(40)",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(Duration::from_millis(200), move || {
+            let mut session = Session::default();
+            // (an error, not the end of the program)
+            session
+                .run("def e(n): return e(n + 1)")
+                .expect("a definition");
+            assert!(session.run("e(0)").is_err());
+            for made in [
+                "from itertools import count",
+                "def f(x):\n    return x",
+                "def g():\n    while True:\n        yield 0",
+                "def h(n):\n    return n if n < 2 else h(n - 1) + h(n - 2)",
+            ] {
+                session.run(made).expect("a definition");
+            }
+            match session.run(code) {
+                Ok(_) => panic!("it has no end"),
+                Err(e) => Err(e.into()),
+            }
+        });
+        // (a fast computer lists as many items as are allowed before that)
+        let listed = code.starts_with("list(")
+            && matches!(&got, Err(rsympy::Error::NotPorted(why)) if why.contains("long generator"));
+        assert!(
+            listed || matches!(got, Err(rsympy::Error::TimeLimit)),
+            "{code}: {got:?}"
+        );
+        // (after 50 ms more the caller would give up on the thread)
+        println!("{code}: {:?}", start.elapsed());
+    }
+}
+
+/// What sessions of a homework program found (`oracle/homework.py`).
+#[test]
+fn own_printers_functions_of_functions_and_infinities() {
+    let text = printed(&[
+        "from sympy import *",
+        "from sympy.printing.latex import LatexPrinter",
+        "x = Symbol('x')",
+        "class P(LatexPrinter):\n    def _print_Mul(self, e):\n        return '<' + super()._print_Mul(e) + '>'\n    def _print_NumberSymbol(self, e):\n        return 'N'",
+        "print(P().doprint(2*x + pi*x/3 + sin(3*x)**2))",
+        "for f in (sin, log, Abs):\n    try:\n        print(cos(f))\n    except TypeError:\n        print('TypeError')",
+        "print(nsimplify(Mul(2, Mul(oo, E, evaluate=False), evaluate=False), rational=True))",
+        "print(nsimplify(Eq(x, 1/Mul(2, oo, evaluate=False), evaluate=False), rational=True))",
+        "print(nsolve(Eq(log(x, E, evaluate=False), 2.5), x, 1))",
+    ]);
+    assert_eq!(
+        text,
+        "<\\frac{\\pi x}{3}> + <2 x> + \\sin^{2}{\\left(<3 x> \\right)}\nTypeError\nTypeError\nTypeError\noo\nEq(x, 0)\n12.1824939607035\n"
+    );
 }

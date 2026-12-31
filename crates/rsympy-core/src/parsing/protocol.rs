@@ -65,7 +65,7 @@ impl ObjectArea {
 }
 
 /// The areas; the first whose `prefix` fits is asked.
-const AREAS: &[&ObjectArea] = &[
+static AREAS: &[&ObjectArea] = &[
     &crate::pyclasses::ELLIPTIC_CURVE,
     &crate::physics::biomechanics::OBJECTS,
     &crate::physics::continuum_mechanics::OBJECTS,
@@ -424,6 +424,13 @@ pub(super) fn class_attribute(class: &Obj, path: &str, name: &str) -> Option<Obj
 pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
     if let super::instance::ObjClass::Python(_) = &obj.class {
         return super::pyrun::classes::set_attribute(&Obj::Inst(obj.clone()), name, value);
+    }
+    if obj.is(crate::physics::biomechanics::COLLECTION) {
+        // (a frozen dataclass)
+        super::pyrun::raise_python(
+            "dataclasses.FrozenInstanceError",
+            &format!("cannot assign to field '{name}'"),
+        );
     }
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
         owner_area(owner)

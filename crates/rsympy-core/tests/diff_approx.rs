@@ -3,9 +3,7 @@
 //! `equals`, `_random`, and the rewriting of delta and singularity
 //! functions; see `oracle/gen_diff_approx.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::{HintValue, Hints, complexes};
 use rsympy_core::nsimplify::{
     NsimplifyOptions, RationalConversion, Tolerance, nsimplify, real_to_rational,

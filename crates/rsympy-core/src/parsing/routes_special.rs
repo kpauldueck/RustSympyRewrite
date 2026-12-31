@@ -3,6 +3,7 @@
 //! functions that are no classes (`E1`, `Ynm_c`, `jn_zeros`, ...), and the
 //! attributes of these classes.
 
+use rsympy_num::InOrder;
 use std::cmp::Ordering;
 
 use crate::compare::{SortKey, default_sort_key, key_lt, nodes};
@@ -57,7 +58,7 @@ fn python_ordered(o: &Obj) -> Vec<Expr> {
             (count, default_sort_key(&e, None), e)
         })
         .collect();
-    v.sort_by(|(m, a, _), (n, b, _)| {
+    v.in_order_by(|(m, a, _), (n, b, _)| {
         m.total_cmp(n).then_with(|| {
             if key_lt(a, b) {
                 Ordering::Less

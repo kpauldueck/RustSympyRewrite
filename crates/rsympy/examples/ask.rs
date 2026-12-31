@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use rsympy::core::error::SympyError;
-use rsympy::core::parsing::pyrun::Session;
+use rsympy::core::parsing::pyrun::{Ready, Session, make_ready};
 use rsympy::core::parsing::{Obj, import_from, instance, namespace, object_at};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
@@ -267,6 +267,12 @@ fn on_threads(limit: u64) {
 /// An answer for each line, on a stack of so many bytes.
 fn answers(stack: usize, limit: Option<Duration>) {
     rsympy::core::limit_stack(stack);
+    // (to compare the two ways that the interpreter runs code)
+    match std::env::var("RSYMPY_CODE_READY").as_deref() {
+        Ok("never") => make_ready(Ready::Never),
+        Ok("always") => make_ready(Ready::Always),
+        _ => {}
+    }
     let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
     for line in std::io::stdin().lines() {
         let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");

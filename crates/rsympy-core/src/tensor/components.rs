@@ -1,6 +1,7 @@
 //! `replace_with_arrays`: the components of tensor expressions, from arrays
 //! for the tensors in them (`_extract_data` and what it uses).
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use super::array::arrayop::{derive_by_array, permutedims, tensorcontraction, tensorproduct};
@@ -239,7 +240,7 @@ fn extract_mul(t: &Expr, d: &Arrays) -> Data {
         value_error("not enough values to unpack (expected 2, got 0)");
     }
     let (_, mut free, dummy_data) = indices_to_free_dum(&indices);
-    free.sort_by_key(|x| x.1);
+    free.in_order_by_key(|x| x.1);
     let data = contract_dum(&arrays, &dummy_data_to_dum(&dummy_data));
     (
         free.into_iter().map(|x| x.0).collect(),

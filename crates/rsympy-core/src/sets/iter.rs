@@ -3,6 +3,7 @@
 //! `sympy.utilities.iterables`.
 
 use rsympy_num::HashSet;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -201,7 +202,7 @@ fn intersection_iter(args: Vec<Expr>) -> Items {
             None => others.push(c.clone()),
         }
     }
-    finite.sort_by(|a, b| a.0.cmp(&b.0));
+    finite.in_order_by(|a, b| a.0.cmp(&b.0));
     let none = candidates.is_empty();
     let mut order = finite.into_iter().map(|(_, c)| c).chain(others);
     let completed = Rc::new(RefCell::new(false));

@@ -10,6 +10,7 @@
 //! recursion does the same work again and again; [`Cache`] is that cache.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -32,12 +33,13 @@ use crate::series::protocol;
 use crate::symbol::{dummy, wild_with};
 
 /// The results of the three functions SymPy decorates with `@cacheit`, by
-/// their arguments `(e, x)`.
+/// their arguments `(e, x)`, and those of `Order.contains`.
 #[derive(Default)]
 struct Cache {
     sign: HashMap<(Expr, Expr), Sign>,
     limitinf: HashMap<(Expr, Expr), Expr>,
     mrv_leadterm: HashMap<(Expr, Expr), (Expr, Expr)>,
+    contains: HashMap<(Expr, Expr), Option<bool>>,
 }
 
 /// How many results a map keeps (SymPy's `SYMPY_CACHE_SIZE`).
@@ -50,6 +52,15 @@ thread_local! {
 /// Forgets the cached results (`clear_cache()`).
 pub(crate) fn clear_cache() {
     CACHE.with(|c| *c.borrow_mut() = Cache::default());
+}
+
+/// `o.contains(e)`, which `f` works out.
+pub(crate) fn cached_contains(
+    o: &Expr,
+    e: &Expr,
+    f: impl FnOnce() -> Option<bool>,
+) -> Option<bool> {
+    cached(|c| &mut c.contains, o, e, f)
 }
 
 /// `f(e, x)` through one of the maps of [`Cache`]. The results depend on
@@ -642,7 +653,7 @@ pub fn rewrite(e: &Expr, omega: &SubsSet, x: &Expr, wsym: &Expr) -> (Expr, Expr)
         .collect();
     let mut keyed: Vec<_> = heights(&items, rewrites).into_iter().zip(items).collect();
     // sort(key=ht, reverse=True) keeps the order of equal items
-    keyed.sort_by(|a, b| b.0.cmp(&a.0));
+    keyed.in_order_by(|a, b| b.0.cmp(&a.0));
     let omega: Vec<(Expr, Expr)> = keyed.into_iter().map(|(_, item)| item).collect();
 
     // make sure we know the sign of each exp() term; after the loop,

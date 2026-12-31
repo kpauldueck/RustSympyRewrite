@@ -2,12 +2,10 @@
 //! (`sympy.tensor.tensor` and `sympy.tensor.toperators`; see
 //! `oracle/gen_diff_tensor.py`) through the names SymPy has for everything.
 
-mod common;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::parsing::dispatch;
 use rsympy_core::parsing::pyobj::Obj;
 

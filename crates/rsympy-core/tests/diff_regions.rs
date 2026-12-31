@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_regions.json`
 //! (the regions of `sympy.vector`; see `oracle/gen_diff_regions.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::vector::parametricregion::Param;
 use rsympy_core::vector::{implicitregion, integrals, parametricregion};

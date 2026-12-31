@@ -5,6 +5,7 @@
 //! product of powers of the variables, with exponents free of them) needs
 //! neither, and `leading_monomial` and `exponents` say so at once.
 
+use rsympy_num::InOrder;
 use rsympy_num::Rational;
 
 use crate::add::add;
@@ -528,6 +529,17 @@ fn limit_is_nonzero(ratio: &Expr, symbol: &Expr, point: &Expr, all: &[Expr]) -> 
 /// `o.contains(expr)`: whether `expr` is in `O(...)`; `None` when that
 /// cannot be told (for example when they have different symbols).
 pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
+    // two powers are compared faster than looked up
+    if let [_, args] = o.args()
+        && !expr.is_Order()
+        && let Some(rv) = contains_power(o.arg(0), args.arg(0), args.arg(1), expr)
+    {
+        return Some(rv);
+    }
+    crate::series::gruntz::cached_contains(o, expr, || contains_uncached(o, expr))
+}
+
+fn contains_uncached(o: &Expr, expr: &Expr) -> Option<bool> {
     if expr.is_zero() == Some(true) {
         return Some(true);
     }
@@ -637,7 +649,7 @@ fn growth(e: &Expr, x: &Expr) -> Option<(Rational, i64)> {
         // one term outgrows the others (if two were alike, they could cancel)
         let all: Option<Vec<_>> = e.args().iter().map(|a| growth(a, x)).collect();
         let mut all = all?;
-        all.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+        all.in_order_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
         return (all[0] != all[1]).then(|| all.swap_remove(0));
     }
     if e.is_Pow() {

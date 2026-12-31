@@ -11,6 +11,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::order::order_at;
 use crate::symbol::dummy;
+use rsympy_num::InOrder;
 
 use super::expr::{as_leading_term, get_o, remove_o, series};
 use super::gruntz::{mrv, rewrite};
@@ -138,7 +139,7 @@ fn expand_leading(
             (crate::rounding::expr_int(&expo), t, coeff, expo)
         })
         .collect();
-    terms.sort_by(|a, b| a.0.cmp(&b.0));
+    terms.in_order_by(|a, b| a.0.cmp(&b.0));
     let mut s = s::zero();
     let mut has_ord = false;
 

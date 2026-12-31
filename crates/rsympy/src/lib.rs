@@ -15,13 +15,16 @@
 //!
 //! - **Reading**: [`parse`], [`parse_latex`], and [`Parser`] for texts of
 //!   strangers, implicit multiplication, exact decimals and units.
-//! - **Calculating**: the functions here, [`functions`], [`sets`], [`units`]
-//!   and [`Matrix`]. [`call`] reaches everything else of SymPy by its name.
+//! - **Calculating**: the functions here, [`functions`], [`sets`], [`units`],
+//!   [`geometry`], [`stats`] and [`Matrix`]. [`call`] reaches everything else of SymPy by its name.
 //! - **Expressions**: an [`Expr`] is cheap to clone, can go to other threads
 //!   and has the operators `+ - * /`, with integers too; `x.pow(&y)` and
 //!   `x.powi(2)` are powers, never `^`. `==` compares how expressions are
 //!   built; [`equivalent`] compares what they mean.
-//! - **Writing**: `to_string()` gives SymPy's `str`; [`latex`], [`pretty`].
+//!   `args()`, `class_name()`, `free_symbols()`, `has(&part)` and `preorder()`
+//!   look inside, [`rewrite`] changes parts.
+//! - **Writing**: `to_string()` gives SymPy's `str`; [`latex`],
+//!   [`Latex`] for one's own way of writing, [`pretty`].
 //!
 //! # Errors and time
 //!
@@ -62,13 +65,18 @@ pub use rsympy_num as num;
 pub use rsympy_solvers as solvers;
 
 pub mod functions;
+pub mod geometry;
 pub mod raw;
 pub mod sets;
+pub mod stats;
 pub mod units;
 
 mod calc;
 mod error;
+mod explain;
+mod latex;
 mod matrix;
+mod names;
 mod read;
 mod solve;
 mod value;
@@ -76,12 +84,13 @@ mod worker;
 
 pub use calc::*;
 pub use error::{Error, Result};
+pub use latex::{Inner, Latex};
 pub use matrix::Matrix;
 pub use read::{LatexBackend, Parser, SCHOOL_NAMES, evaluate, parse, parse_latex};
 pub use rsympy_core::{ErrorKind, Expr, Fact};
 pub use solve::{
-    Solution, dsolve, eq, ge, gt, le, lt, ne, nroots, nsolve, real_roots, solve, solve_system,
-    solveset,
+    Solution, dsolve, eq, ge, gt, le, lt, ne, nroots, nsolve, nsolve_system, real_roots, rsolve,
+    solve, solve_system, solveset,
 };
 pub use value::{Value, attribute, call, call_method, call_with, operate};
 pub use worker::{run, run_within, set_time_limit, time_limit};

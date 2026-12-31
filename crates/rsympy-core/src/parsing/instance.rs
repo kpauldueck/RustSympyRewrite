@@ -22,6 +22,7 @@
 //! state lasts for one event (until [`reset`]), since a number means the same
 //! object in all of its texts.
 
+use rsympy_num::InOrder;
 use rsympy_num::{HashMap, HashSet};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -231,6 +232,20 @@ impl Instance {
         Instance::raw(class, base, attributes, false)
     }
 
+    /// `object.__new__(c)` for a class of Python code that derives from
+    /// nothing else. (No expression can hold its number, for
+    /// [`Self::by_id`].)
+    pub(super) fn empty(c: &Rc<pyrun::classes::PyClass>) -> Rc<Instance> {
+        Rc::new(Instance {
+            id: next_id(),
+            class: ObjClass::Python(c.clone()),
+            base: RefCell::new(Obj::None),
+            attributes: RefCell::default(),
+            plain: false,
+            cache: OnceCell::new(),
+        })
+    }
+
     fn raw(
         class: ObjClass,
         base: Obj,
@@ -324,6 +339,46 @@ impl Instance {
         let at = attributes.iter().position(|(k, _)| *k == name)?;
         place.set(at);
         Some(attributes[at].1.clone())
+    }
+
+    /// Shows `f` the attribute, if it is at this place.
+    #[inline]
+    pub(super) fn look(&self, name: &'static str, place: usize, f: &mut dyn FnMut(&Obj)) -> bool {
+        match self.attributes.borrow().get(place) {
+            Some((k, v)) if std::ptr::eq(*k, name) => {
+                f(v);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// [`Self::set`] for a name from [`pyrun::code::id`] and an attribute that
+    /// was at this place the last time.
+    pub(super) fn set_near(&self, name: &'static str, value: Obj, place: &Cell<usize>) {
+        let mut attributes = self.attributes.borrow_mut();
+        let at = place.get();
+        let near = attributes
+            .get(at)
+            .is_some_and(|(k, _)| std::ptr::eq(*k, name));
+        let at = match near {
+            true => Some(at),
+            false => attributes.iter().position(|(k, _)| std::ptr::eq(*k, name)),
+        };
+        let old = match at {
+            Some(at) => {
+                place.set(at);
+                std::mem::replace(&mut attributes[at].1, value)
+            }
+            None => {
+                place.set(attributes.len());
+                attributes.push((name, value));
+                return;
+            }
+        };
+        // (what it was may look at the object when it goes)
+        drop(attributes);
+        drop(old);
     }
 
     /// `self.name` for an attribute the object itself holds; an
@@ -792,7 +847,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             let source = f.source.as_deref().expect("it was compiled from it");
             out.push_str(&format!("Lambda_({}, {{", super::pyrepr::str_repr(source)));
             let mut names = f.captured();
-            names.sort_by(|a, b| a.0.cmp(&b.0));
+            names.in_order_by(|a, b| a.0.cmp(&b.0));
             separated(out, &names, |out, (k, v)| {
                 out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
                 match v {
@@ -869,7 +924,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
 
 fn write_set(out: &mut String, name: &str, items: &PySet) {
     let mut items: Vec<(String, &Obj)> = items.iter().map(|x| (anonymous(x), x)).collect();
-    items.sort_by(|a, b| a.0.cmp(&b.0));
+    items.in_order_by(|a, b| a.0.cmp(&b.0));
     out.push_str(name);
     out.push_str("([");
     separated(out, &items, |out, (_, x)| write(out, x));
@@ -1076,7 +1131,7 @@ fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
     }
     out.push_str("), {");
     let mut attrs = c.attributes.borrow().clone();
-    attrs.sort_by(|a, b| a.0.cmp(&b.0));
+    attrs.in_order_by(|a, b| a.0.cmp(&b.0));
     separated(out, &attrs, |out, (k, v)| {
         out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
         write(out, v);

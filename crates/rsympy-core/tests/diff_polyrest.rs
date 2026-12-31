@@ -2,9 +2,7 @@
 //! (Groebner bases, algebraic roots, `ratsimpmodprime`, quintics; see
 //! `oracle/gen_diff_polyrest.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::dispatch::object;
 use rsympy_core::parsing::pyrepr::float_repr;

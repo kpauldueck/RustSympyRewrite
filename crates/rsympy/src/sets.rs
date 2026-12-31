@@ -63,3 +63,35 @@ pub fn continuous_domain(
     let args = vec![e.into().into(), x.into().into(), domain.into().into()];
     call_expr("calculus.util.continuous_domain", args, vec![])
 }
+
+/// Where the function of `x` has a pole or no value, as far as SymPy sees.
+///
+/// ```
+/// use rsympy::{parse, sets::singularities, symbol};
+///
+/// let found = singularities(parse("1/(x**2 - 1)")?, symbol("x"))?;
+/// assert_eq!(found.to_string(), "{-1, 1}");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn singularities(e: impl Into<Expr>, x: impl Into<Expr>) -> Result<Expr> {
+    call_expr(
+        "singularities",
+        vec![e.into().into(), x.into().into()],
+        vec![],
+    )
+}
+
+macro_rules! of_two {
+    ($($(#[$doc:meta])* $name:ident $class:literal;)*) => {$(
+        $(#[$doc])*
+        pub fn $name(a: impl Into<Expr>, b: impl Into<Expr>) -> Result<Expr> {
+            call_expr($class, vec![a.into().into(), b.into().into()], vec![])
+        }
+    )*};
+}
+of_two! {
+    union "Union";
+    intersection "Intersection";
+    /// What is in the first set and not in the second.
+    complement "Complement";
+}

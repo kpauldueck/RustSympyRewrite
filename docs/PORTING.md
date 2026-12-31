@@ -171,13 +171,20 @@ nobody writes expected values by hand.
   `ctx::reset()` in Rust). Don't put `Dummy` objects in outputs (their
   indices are random in SymPy).
 - The Rust side is `crates/rsympy-core/tests/diff_<area>.rs`, using
-  `tests/common/mod.rs` to load the file and compare outcomes. A wrong
+  `crate::common` (`tests/common/mod.rs`) to load the file and compare
+  outcomes. All these files are one program, `tests/all.rs`, which needs a line
+  for a new one (`cargo test -p rsympy-core --test all diff_<area>::`). A wrong
   answer (wrong value, wrong exception, Rust panic) always fails.
   `common::run` also fails on `NotPortedYet`; `common::run_partial(area, n,
   ...)` allows at most `n` vectors to reach unported code. That count only
   ever goes down: lower it when your port makes vectors pass (the test
   prints the new count with `--nocapture`), never raise it to hide a
   regression.
+
+- A unit test inside rsympy-core is a `pub(crate) fn` in a
+  `#[cfg(debug_assertions)] pub(crate) mod tests`, with a line in
+  `src/unit_tests.rs`. A `#[test]` there would make cargo build the whole crate
+  twice, so `tests/unit.rs` refuses it. The other crates have usual tests.
 
 ## SymPy's own tests
 
@@ -382,9 +389,15 @@ namespace of `from sympy import *`; its kind `domains` takes polynomials over
 ZZ, QQ, GF(p), algebraic fields and rings. `oracle/fuzz_objects.py SEED N
 [KIND ...]` makes sessions of several statements with elements of rings and
 fields, domain matrices, number fields, shapes, transfer functions, beams,
-optics and quantities. Both print only what differs, and ask again with other
+optics and quantities. `oracle/homework.py SEED N [KIND ...]` makes the sessions
+of a homework program: it reads what a student typed as text or LaTeX, checks
+it against the expected answer, solves, differentiates, integrates and prints.
+`oracle/homework_api.py SEED N [KIND ...]` does the same through the functions
+of the crate `rsympy` (`examples/api_lines`, set in `RSYMPY_API`), also with
+nonsense, and reports crashes and what runs past its time limit.
+All of them print only what differs, and ask again with other
 hash seeds first. They take the release build of `examples/ask` from
-`RSYMPY_ASK`; both files say how to start them. Take a new seed each time.
+`RSYMPY_ASK`; the files say how to start them. Take a new seed each time.
 
 ## The source of SymPy's own tests
 

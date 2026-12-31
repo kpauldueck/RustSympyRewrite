@@ -5,15 +5,12 @@
 //! `RSYMPY_DIFF_TEXT=...` replays only the problems that contain the text and
 //! prints how long each took.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::parsing::ext::DefaultDict;
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::polys::domains::algebraic_field;
@@ -149,7 +146,7 @@ fn solvers_misc() {
 fn replay() {
     rsympy_solvers::install();
     let only = std::env::var("RSYMPY_DIFF_TEXT").ok();
-    common::run_partial("solvers_misc", NOT_PORTED, |v: &Vector| {
+    crate::common::run_partial("solvers_misc", NOT_PORTED, |v: &Vector| {
         let problem = v.param_str("text");
         if only.as_ref().is_some_and(|t| !problem.contains(t.as_str())) {
             return v.expected();

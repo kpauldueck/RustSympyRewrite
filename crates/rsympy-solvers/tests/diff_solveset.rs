@@ -1,13 +1,10 @@
 //! `oracle/diff/core_solveset.json`: `solveset` and `decompogen` against
 //! SymPy's answers.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::matrices::{Mat, MatClass};
 use rsympy_core::parsing::{Obj, dispatch, matobj};
 use rsympy_core::polys::poly::Poly;
@@ -185,7 +182,7 @@ fn solveset() {
 fn replay() {
     rsympy_solvers::install();
     let (answered, waiting) = (Cell::new(0), Cell::new(0));
-    common::run("solveset", |v| {
+    crate::common::run("solveset", |v| {
         match catch(|| answer(v)).map(|o| numbered(&text(&o))) {
             Ok(t) => {
                 answered.set(answered.get() + 1);

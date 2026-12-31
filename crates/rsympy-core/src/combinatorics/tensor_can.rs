@@ -1,6 +1,7 @@
 //! `combinatorics.tensor_can`: the canonical form of a tensor monomial
 //! under its slot and dummy symmetries.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use super::group::{self as gr, Group, P, Transversal};
@@ -88,7 +89,7 @@ pub fn transversal2coset(size: usize, base: &[usize], tr: &[Vec<Af>]) -> Vec<Vec
         .map(|i| {
             if base.contains(&i) {
                 let mut t = next.next().unwrap_or_else(|| index_error()).clone();
-                t.sort();
+                t.in_order();
                 t
             } else {
                 id.clone()
@@ -198,7 +199,7 @@ pub fn double_coset_can_rep(
                 next.push((s1, d1, h1));
             }
         }
-        next.sort_by(|a, b| a.2.cmp(&b.2));
+        next.in_order_by(|a, b| a.2.cmp(&b.2));
         let mut prev = vec![0; size];
         while let Some((s, d, h)) = next.pop() {
             if h[..n] == prev[..n] {
@@ -623,7 +624,7 @@ pub fn canonicalize_naive(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Opti
 /// `testutil.graph_certificate(gr)`: `gr` gives each vertex its neighbours.
 pub fn graph_certificate(graph: &[(usize, Vec<usize>)]) -> Option<Af> {
     let mut items = graph.to_vec();
-    items.sort_by_key(|x| std::cmp::Reverse(x.1.len()));
+    items.in_order_by_key(|x| std::cmp::Reverse(x.1.len()));
     let pvert = pm::invert(&items.iter().map(|x| x.0).collect::<Vec<_>>());
     let num: usize = items.iter().map(|x| x.1.len()).sum();
     let mut vertices: Vec<Vec<usize>> = vec![vec![]; items.len()];

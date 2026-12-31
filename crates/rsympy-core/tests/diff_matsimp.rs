@@ -2,11 +2,7 @@
 //! (`cse`, `_cse_diff`, `nc_simplify`, `simplify`, ... of matrices; see
 //! `oracle/gen_diff_matsimp.py`).
 
-mod common;
-#[path = "common/matrices.rs"]
-mod matrices;
-
-use common::run_partial;
+use crate::common::run_partial;
 use rsympy_core::parsing::{Obj, dispatch};
 
 /// `FUNCTIONS` in the generator.
@@ -28,6 +24,6 @@ fn matsimp_matches_sympy() {
     };
     run_partial("matsimp", 0, |v| {
         let names: Vec<(&str, Obj)> = FUNCTIONS.into_iter().map(function).collect();
-        matrices::answer(v, &[("f", "Function('f')")], &names)
+        crate::matrices::answer(v, &[("f", "Function('f')")], &names)
     });
 }

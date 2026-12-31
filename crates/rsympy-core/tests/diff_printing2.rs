@@ -3,12 +3,8 @@
 //! objects, printer objects and classes derived from them; see
 //! `oracle/gen_diff_printing2.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::pyrun::function;
 use rsympy_core::parsing::{Obj, dispatch, namespace, parse_expr_with};
 

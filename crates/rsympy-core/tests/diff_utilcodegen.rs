@@ -2,15 +2,11 @@
 //! (`sympy.utilities.codegen` and `sympy.utilities.autowrap`; see
 //! `oracle/gen_diff_utilcodegen.py`). Each vector is a small program.
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use common::{Value, Vector, run_partial};
-use route::to_value;
+use crate::common::{Value, Vector, run_partial};
+use crate::route::to_value;
 use rsympy_core::parsing::instance::Inst;
 use rsympy_core::parsing::stringio::StringIO;
 use rsympy_core::parsing::{Obj, dispatch};

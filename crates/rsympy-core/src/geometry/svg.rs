@@ -39,7 +39,7 @@ pub(crate) fn svg(e: &Expr, width: &str, color: &str) -> String {
     )
 }
 
-const TOP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg"
+static TOP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg"
             xmlns:xlink="http://www.w3.org/1999/xlink"
             width="{1}" height="{2}" viewBox="{0}"
             preserveAspectRatio="xMinYMin meet">

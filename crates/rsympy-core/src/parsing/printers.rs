@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::matrices::MatClass;
 use crate::names::print_names;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
@@ -309,7 +310,7 @@ pub(super) fn class_of(p: &PrinterObj) -> Obj {
 
 /// Methods that the printers' own methods call: their callers here would not
 /// notice another definition.
-const CALLED: &[&str] = &[
+static CALLED: &[&str] = &[
     "_print_Add",
     "_print_ArraySymbol",
     "_print_Atom",
@@ -357,12 +358,32 @@ const CALLED: &[&str] = &[
     "_print_tuple",
 ];
 
+/// Those of [`CALLED`] that methods of LatexPrinter call, but for
+/// `_print_Add`, `_print_Mul` and `_print_Symbol`, whose callers ask the
+/// derived class.
+const CALLED_IN_LATEX: &[&str] = &[
+    "_print_Cycle",
+    "_print_DMP",
+    "_print_Equivalent",
+    "_print_Implies",
+    "_print_LogOp",
+    "_print_Morphism",
+    "_print_NamedMorphism",
+    "_print_UnifiedTransform",
+    "_print_betainc",
+    "_print_dict",
+    "_print_matrix_contents",
+    "_print_set",
+    "_print_tuple",
+];
+
 /// Whether methods of the class call `self.<name>` for a name of [`CALLED`].
 fn is_called(class: &str, name: &str) -> bool {
     match class {
         REPR => false,
         // (LaTeX and pretty: for a MatrixSymbol, which asks for it)
-        STR | STR_REPR | LATEX | PRETTY => name != "_print_Symbol",
+        STR | STR_REPR | PRETTY => name != "_print_Symbol",
+        LATEX => CALLED_IN_LATEX.contains(&name),
         // (only _print_Zero with the setting 'sympy_integers' calls the first,
         // and _print_Pow looks for the second)
         _ if is_c(class) => !matches!(name, "_print_Integer" | "_print_Float"),
@@ -1023,6 +1044,13 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             let P::Expr(x) = expr(&mut args) else {
                 not_ported(format!("{name} of this object"));
             };
+            if let Engine::Latex(e) = &e
+                && name == "_print_Mul"
+                && x.is_Pow()
+            {
+                // (_print_Pow leaves 1/x to it)
+                return Obj::str(&e.print_Mul(&x));
+            }
             // (these do not count a level)
             let own = found_name(p.class, &names_of(&P::Expr(x.clone())));
             if own.as_deref() != Some(name) {
@@ -1164,6 +1192,9 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
             "RepMatrix",
             "MatrixBase",
         ]),
+        P::Matrix(m) if m.cls == MatClass::Rep => {
+            list(&["MutableRepMatrix", "RepMatrix", "MatrixBase"])
+        }
         P::Matrix(m) => list(&[
             m.cls.name(),
             "DenseMatrix",
@@ -1257,11 +1288,23 @@ impl Custom {
         level: usize,
         running: Option<Rc<CodePrinter>>,
     ) -> Obj {
+        self.call_with(method, args, vec![], level, running)
+    }
+
+    /// The same with keywords.
+    fn call_with(
+        &self,
+        method: &str,
+        args: Vec<Obj>,
+        kw: Vec<(String, Obj)>,
+        level: usize,
+        running: Option<Rc<CodePrinter>>,
+    ) -> Obj {
         let p = &self.0;
         let before = p.level.replace(level);
         let ran = p.running.replace(running);
         let me = Obj::Printer(p.clone());
-        let v = crate::error::catch(|| dispatch::method(&me, method, args, vec![]));
+        let v = crate::error::catch(|| dispatch::method(&me, method, args, kw));
         p.level.set(before);
         p.running.replace(ran);
         v.unwrap_or_else(|e| crate::error::reraise(e))
@@ -1275,11 +1318,22 @@ impl Custom {
         level: usize,
         running: Option<Rc<CodePrinter>>,
     ) -> Option<Obj> {
+        self.print_with(o, vec![], level, running)
+    }
+
+    /// `self._print(o, **kw)`, likewise.
+    pub(crate) fn print_with(
+        &self,
+        o: &P,
+        kw: Vec<(String, Obj)>,
+        level: usize,
+        running: Option<Rc<CodePrinter>>,
+    ) -> Option<Obj> {
         let c = self.0.python.as_ref()?;
         for name in names_of(o) {
             let method = format!("_print_{name}");
             if classes::own_attribute(c, &method).is_some() {
-                return Some(self.call(&method, vec![py_from_obj(o)], level, running));
+                return Some(self.call_with(&method, vec![py_from_obj(o)], kw, level, running));
             }
             if member(self.0.class, &method).is_some() {
                 return None;

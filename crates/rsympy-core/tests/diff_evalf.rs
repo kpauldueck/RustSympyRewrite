@@ -2,9 +2,7 @@
 //! (numerical evaluation, number conversions, `expand` and
 //! `as_real_imag`; see `oracle/gen_diff_evalf.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::evalf::{Chop, EvalfOptions, Mpm};
 use rsympy_core::{Expr, evalf, expand, ops, relational, rounding};
 use rsympy_mpf::Mpf;

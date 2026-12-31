@@ -1,12 +1,9 @@
 //! `oracle/gen_diff_ode_single.py`: what each solver class of
 //! `sympy.solvers.ode.single` matches, and its unsimplified solutions.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
 use std::rc::Rc;
 
-use common::Value;
+use crate::common::Value;
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::testing;
 use rsympy_solvers::ode::single::{SingleODEProblem, solver_map, solver_obj};
@@ -35,7 +32,7 @@ fn matches_and_solutions() {
     let not_ported =
         std::env::var("RSYMPY_ODE_UNPORTED").map_or(0, |n| n.parse().expect("a count"));
     rsympy_solvers::install();
-    common::run_partial("ode_single", not_ported, |v| {
+    crate::common::run_partial("ode_single", not_ported, |v| {
         if v.op == "besselsimp" {
             let f = dispatch::object("sympy.simplify.simplify.besselsimp", false);
             let Obj::Expr(e) = dispatch::call(&f, vec![Obj::Expr(v.expr(0))], vec![]) else {

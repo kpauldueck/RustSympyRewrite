@@ -42,6 +42,15 @@ pub enum Pattern {
     /// A class of which no expression is an instance (`str`, or the type of
     /// a Python function).
     Never,
+    /// A class of Python code.
+    Python(PythonClass),
+}
+
+/// A class of Python code: a number of its own, and `isinstance` with it.
+#[derive(Clone, Copy)]
+pub struct PythonClass {
+    pub id: u64,
+    pub isinstance: fn(u64, &Expr) -> bool,
 }
 
 impl std::fmt::Debug for Pattern {
@@ -52,6 +61,7 @@ impl std::fmt::Debug for Pattern {
             Pattern::Class(c) => write!(f, "Class({c:?})"),
             Pattern::Undef(u) => write!(f, "Undef({})", u.name),
             Pattern::Never => write!(f, "Never"),
+            Pattern::Python(c) => write!(f, "Python({})", c.id),
         }
     }
 }
@@ -64,6 +74,7 @@ impl PartialEq for Pattern {
             (Pattern::Class(a), Pattern::Class(b)) => a == b,
             (Pattern::Undef(a), Pattern::Undef(b)) => a == b,
             (Pattern::Never, Pattern::Never) => true,
+            (Pattern::Python(a), Pattern::Python(b)) => a.id == b.id,
             _ => false,
         }
     }
@@ -78,7 +89,7 @@ impl std::hash::Hash for Pattern {
             Pattern::Tag(t) => (*t as u8).hash(state),
             Pattern::Class(c) => c.hash(state),
             Pattern::Undef(u) => u.hash(state),
-            Pattern::Never => {}
+            Pattern::Never | Pattern::Python(_) => {}
         }
     }
 }
@@ -105,6 +116,7 @@ impl Pattern {
             Pattern::Tag(t) => e.is_a(*t),
             Pattern::Undef(u) => e.is_cls(C::AppliedUndef) && e.undef_data() == Some(u),
             Pattern::Class(c) => isinstance_class(e, *c),
+            Pattern::Python(c) => (c.isinstance)(c.id, e),
         }
     }
 }

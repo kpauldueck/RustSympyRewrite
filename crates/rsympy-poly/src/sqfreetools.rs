@@ -71,11 +71,44 @@ pub fn dup_sqf_p(f: &[El], k: &Dom) -> bool {
     f.is_empty() || dup_gcd(f, &dup_diff(f, 1, k), k).len() <= 1
 }
 
+/// The polynomial with the part of each coefficient that belongs to the
+/// power i (0 or 1) of the primitive element.
+fn half(f: &[El], u: usize, i: usize, dom: &Dom) -> Dmp {
+    if u > 0 {
+        let all = f.iter().map(|c| El::List(half(c.list(), u - 1, i, dom)));
+        return dmp_strip(all.collect(), u);
+    }
+    let one = |c: &El| match c {
+        El::Alg(c) => c
+            .len()
+            .checked_sub(i + 1)
+            .map_or_else(|| dom.zero(), |at| c[at].clone()),
+        _ => unreachable!("no number of the field"),
+    };
+    dup_strip(f.iter().map(one).collect())
+}
+
 /// `dmp_norm(f, u, K)`: the norm of f in `K.dom[X]`.
 pub fn dmp_norm(f: &[El], u: usize, k: &Dom) -> Dmp {
     need_algebraic(k);
     let dom = k.dom();
-    let g = dmp_raise(&alg_modulus(k), u + 1, 0);
+    let modulus = alg_modulus(k);
+    if matches!(k, Dom::Alg(_))
+        && let [one, b, c] = &modulus[..]
+        && dom.is_one(one)
+    {
+        // the product of y*r + z for both roots r of x**2 + b*x + c
+        let part = |i| half(f, u, i, &dom);
+        let (y, z) = (part(1), part(0));
+        let mut out = dmp_sqr(&z, u, &dom);
+        if b.truthy() {
+            let mixed = dmp_mul_ground(&dmp_mul(&y, &z, u, &dom), b, u, &dom);
+            out = dmp_sub(&out, &mixed, u, &dom);
+        }
+        let last = dmp_mul_ground(&dmp_sqr(&y, u, &dom), c, u, &dom);
+        return dmp_add(&out, &last, u, &dom);
+    }
+    let g = dmp_raise(&modulus, u + 1, 0);
     let (h, _) = dmp_inject(f, u, k, true);
     dmp_resultant(&g, &h, u + 1, &dom).into_list()
 }
@@ -279,4 +312,48 @@ pub fn dup_gff_list(f: &[El], k: &Dom) -> FactorList {
         found.insert(0, (f, 1));
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use rsympy_num::{Int, Rational};
+
+    use super::*;
+    use crate::factortools::number_field;
+
+    #[test]
+    fn norms_like_resultants() {
+        let mut s = 0x7777_1234_5678_9abcu64;
+        let mut dice = |n: u64| {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s % n
+        };
+        let rat = |n: i64, d: i64| El::Rat(Rational::new(Int::from(n), Int::from(d)).unwrap());
+        let field = |m: [i64; 3]| number_field(m.iter().map(|&c| rat(c, 1)).collect());
+        let fields = [
+            field([1, 0, 1]),
+            field([1, 0, -2]),
+            field([1, -1, 1]),
+            field([1, 3, 1]),
+        ];
+        for round in 0..200 {
+            let k = &fields[round % 4];
+            let mut number = || {
+                let mut c = || rat(dice(7) as i64 - 3, 1 + dice(3) as i64);
+                El::Alg(dup_strip(vec![c(), c()]))
+            };
+            let mut rows = vec![];
+            for _ in 0..3 {
+                rows.push(El::List(dup_strip((0..3).map(|_| number()).collect())));
+            }
+            let f = dmp_strip(rows, 1);
+            let dom = k.dom();
+            let g = dmp_raise(&alg_modulus(k), 2, 0);
+            let (h, _) = dmp_inject(&f, 1, k, true);
+            let plain = dmp_resultant(&g, &h, 2, &dom).into_list();
+            assert_eq!(dmp_norm(&f, 1, k), plain, "{f:?}");
+        }
+    }
 }

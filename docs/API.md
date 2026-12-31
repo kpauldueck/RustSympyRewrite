@@ -6,7 +6,9 @@ SymPy's own tests check. The layer adds what those lack for a Rust program:
 errors as values, time limits, a stack that is large enough, and types.
 
 `cargo doc -p rsympy --open` shows the functions with examples;
-[`examples/homework.rs`](../crates/rsympy/examples/homework.rs) marks homework.
+[`examples/homework.rs`](../crates/rsympy/examples/homework.rs) marks answers,
+[`examples/steps.rs`](../crates/rsympy/examples/steps.rs) finds the first wrong
+line of a worked solution and draws a curve.
 
 ```rust
 use rsympy::{Parser, equivalent, latex, parse, set_time_limit};
@@ -34,9 +36,12 @@ A program outside the workspace, written with the functions as they were:
 ## Decisions
 
 **Errors.** One type. Its variants are what a caller does something different
-about: `Unreadable` and `NotAllowed` (tell who wrote the text), `Raised`
+about: `Unreadable` and `NotAllowed` (tell who wrote the text: the first says `the
+bracket ( is not closed` and at which character, not SymPy's `TokenError`,
+which it keeps in a field), `Raised`
 (SymPy's exception, with its kind), `TimeLimit`, `NotPorted`, `OtherKind` (the
-answer is a list where an expression is expected) and `Bug`.
+answer is a list where an expression is expected) and `Bug`. A text that holds
+no single expression (`1, 2`) is `Unreadable`.
 
 **Where calculations run.** Each calling thread gets one helper thread with a
 large stack, started by its first call and ended with it. Rust cannot enlarge
@@ -72,10 +77,24 @@ anything is evaluated, and makes the variables symbols even where SymPy means
 something else by `E`, `I`, `S`, `N`, `O` or `Q`. It is the switch for
 untrusted text; `evaluate` and `parse` can call all of SymPy, only no files.
 
+**Functions, not methods.** `Expr` has methods with SymPy's names (`e.subs`,
+`e.diff`). They are the engine's own: they panic where SymPy raises, and see no
+time limit. An application uses `subs(&e, ...)?`. The documentation of `Expr`
+lists the methods that are safe.
+
 **Expressions keep their operators.** `&x + 1` gives an `Expr`, not a
 `Result`, as formulas would be unreadable otherwise. Operators and
 `to_string()` run in the calling thread without the safety net. For what comes
-from strangers and is large, use `run(|| ...)` and `text(e)`.
+from strangers, use `run(|| ...)` and `text(e)`.
+
+> **A typed text can be an equation.** `y = x` in LaTeX is an `Eq`, and `a - b`
+> with it panics in the application, as it is a `TypeError` in Python.
+> `equivalent(a, b)` is safe. Around operators, `run` makes it an `Error`:
+>
+> ```rust
+> let answer = Parser::new().only(["x", "y"]).parse_latex("y = x")?;
+> let difference = run(move || Ok(&answer - &right)); // Err(Raised { .. })
+> ```
 
 **No methods on `Expr`.** `Expr` belongs to `rsympy-core`, whose methods of
 the same names (`subs`, `diff`, `expand`) raise. So the API has functions, in
@@ -84,15 +103,75 @@ the order of SymPy's arguments.
 **`rsympy::raw`** has the functions without the net, as they were, for the
 tests of this repository and for speed.
 
+## From SymPy to rsympy
+
+What the homework application calls in SymPy today or plans to, by its audit
+of October 2026. [`tests/app.rs`](../crates/rsympy/tests/app.rs) does all of
+it with the API alone and compares with SymPy's answers.
+
+| In Python | In Rust |
+|---|---|
+| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
+| `parse_latex(t)`; `strict=True` | `parse_latex(t)`; `.strict()`, which `.only` includes: without it SymPy reads `x + 1)` as `x + 1` |
+| `parse_expr(t, ... implicit_multiplication_application)` | `Parser::new().implicit_multiplication().parse(t)` |
+| `parse_expr(t, evaluate=False)` | `.as_written()` |
+| `local_dict={"x": Symbol("x", positive=True)}` | `.name("x", symbol_with("x", &[(Fact::Positive, true)])?)` |
+| own checks before parsing: allowed symbols, unknown commands | `.only(["x", "y"])`, which also refuses `\Delta x`, `\overline{AB}` and `\frac{dy}{dx}` |
+| `Eq(parse_expr(left), parse_expr(right))` after `t.split("=")` | `.parse_equation(t)` and `.parse_latex_equation(t)` give the two sides |
+| `simplify(a - b) == 0`; `a.equals(b)` | `equivalent(a, b)?`; `equals(a, b)?` |
+| `simplify`, `expand`, `factor`, `trigsimp`, `expand_trig`, `expand_log`, `numer`, `denom`, `gcd`, `count_ops`, `solve`, `solveset`, `nsolve`, `rsolve`, `limit`, `summation`, `real_roots`, `nroots` | functions of the same name; `solve(..., dict=True)` is `solve_system` |
+| `sympy.simplify.fu.fu` | `fu(e)?` |
+| `e.subs(x, 3)`, `e.subs({...})` | `subs(&e, &x, 3)?`, `subs_all(&e, &pairs)?` |
+| `Float` to `Rational` | `exact(e)?`, or `.exact_decimals()` while reading |
+| `e.free_symbols`, `e.has(p)`, `preorder_traversal(e)` | `e.free_symbols()`, `e.has(&p)`, `e.preorder()` |
+| `isinstance(e, Pow)`, `e.args`, `rel.lhs` | `e.class_name() == "Pow"`, `e.args()`, `rel.arg(0)` |
+| `e.replace(...)`, building a tree again | `rewrite(e, \|part\| ...)?` |
+| `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
+| `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
+| `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
+| `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |
+| `singularities`, `continuous_domain`, `Interval`, `FiniteSet`, `Union` | `sets::{singularities, continuous_domain, interval, finite, union}` |
+| `latex(e, ln_notation=True)` | `latex_with(e, [("ln_notation", true.into())])?` |
+| a class derived from `LatexPrinter` and one from `Function`, for `\log_{2}` | `rewrite`, `apply` and `Latex::new().print("logbase", ...)`: the example of `Latex` is this case |
+| `srepr(e)` | `srepr(e)?` |
+| `Matrix`: `det`, `inv`, `*`, `**`, `.T`, `eigenvects`, `applyfunc` | `Matrix`: `det`, `inverse`, `mul`, `pow`, `transpose`, `eigenvectors`, `map` |
+| `Point`, `Line`, `Circle`, `Triangle`, `Polygon` and their measures | `geometry::{point, line, circle, triangle, polygon, distance, angle, incenter, ...}` |
+| `convert_to(q, [m, s])` and a parser for `12 m/s` | `units::convert_to`, `units::amount`, and the reader in its example |
+| `Die`, `FiniteRV`, `P`, `E`, `variance`, `density` of `sympy.stats` | `stats::{die, finite, probability, probability_given, expectation, variance, distribution, ...}` |
+| `circle.tangent_lines(p)`, `line.equation()`, `triangle.medians`, `.altitudes`, `.bisectors()` | functions of the same name in `geometry` |
+| what else a class has | `call_method(circle, "random_point", [])`, `attribute(circle, "vradius")` |
+| `sympy.physics.vector`: components, `magnitude`, `dot` | `Matrix::column([...])` with `norm` and `dot`; a `ReferenceFrame` cannot leave its call |
+| the process pool that kills a submission after 5 s | `set_time_limit(Some(Duration::from_secs(5)))` |
+
+## What SymPy misreads
+
+SymPy's readers of LaTeX take apart what a course writes as one name. That
+stays so by default; the application says what it means instead.
+[`tests/misreadings.rs`](../crates/rsympy/tests/misreadings.rs) has a test for
+each line of the audit's list.
+
+| Typed | SymPy reads | `Parser` can |
+|---|---|---|
+| `\Delta x`, `v_{0x}`, `a_{n-1}` | `Delta*x`, `v_{0*x}`, `a_{n - 1}` | `.name(r"\Delta x", symbol("Delta_x"))`, or `.only([r"\Delta x"])` for a symbol called as it is written |
+| `\overline{AB}`, `AB`, `\frac{dy}{dx}` | a conjugate, `A*B`, a derivative | the same; not declared, `.only` refuses them |
+| `\vec{v}`, `\angle ABC`, `\mathrm{m/s}` | variables `vec`, `angle`, `mathrm` | the same; `.only` refuses the command by its name |
+| `30^{\circ}` | `30**circ` | `.degrees()`, for `\degree` and `°` too |
+| `2\pi`, `e^x` | variables `pi` and `e` | `.only` reads `\pi` as the number; `.name("e", e())` |
+| `x + 1)`, `3 \cdot` | `x + 1`, `3` | `.strict()`, part of `.only` |
+| `3.2×10^4`, `45\%` | an error | an error that names the sign |
+
+`.only` with these goes through before SymPy sees the text, so a name can't
+fall apart into factors. A power is of the whole name: `\Delta x^2` is the
+square of `\Delta x`.
+
 ## Not here
 
 - Policy of an application: which form of an answer counts, how decimals are
   rounded. `equivalent` is the usual `simplify(a - b) == 0`, no more.
-- A subclass of `LatexPrinter`, which SymPy's users write to print logarithms
-  with a base, for example. `latex_with` has all of SymPy's settings.
 - Objects that are neither expressions nor Python's own (rings, domains,
-  iterators, objects of Python classes): `Value::Other` only shows them. Do the whole
-  calculation in one `evaluate`.
+  iterators, frames of `physics.vector`, objects of Python classes):
+  `Value::Other` only shows them. Do the whole calculation in one `evaluate`,
+  which knows what `from sympy import *` gives.
 
 ## What it costs
 
@@ -113,14 +192,27 @@ tables.
 (One link-time optimized unit, `lto = "fat"` with `codegen-units = 1`, was
 stopped after 25 minutes in `rsympy-core` alone. It does not pay.)
 
-An application where size matters more than a quarter of the speed puts this
-into its `Cargo.toml`; `strip` is worth it in any case:
+An application where size matters more puts this into its `Cargo.toml`; `strip`
+is worth it in any case. It favours size in the packages with much code that
+seldom runs, and leaves the arithmetic and the polynomials at full speed:
 
 ```toml
 [profile.release]
 strip = true
+
+[profile.release.package.rsympy-core]
+opt-level = "s"
+[profile.release.package.rsympy-solvers]
+opt-level = "s"
+[profile.release.package.rsympy]
 opt-level = "s"
 ```
+
+Measured with the example `ask`, once the program no longer held tables and
+sorting code several times ([PERFORMANCE.md](PERFORMANCE.md)): 48.8 MB (19 MB
+with gzip) instead of 60.9 MB (24 MB). The 59 heavy problems are 22.6 times as
+fast as SymPy instead of 24.2 times, five short ones take 10 to 30% longer.
+Our own builds stay at full speed.
 
 ### What fills the program
 

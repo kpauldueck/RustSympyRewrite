@@ -9,9 +9,11 @@
 mod earley;
 mod forest;
 mod generated_lark;
+mod grammar;
 mod regex;
 mod transformer;
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -19,6 +21,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args};
 use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::classes;
 pub use forest::{Node, Tree};
 use generated_lark::{MATRIX_DELIMS, TERMINALS};
 pub use transformer::Value;
@@ -70,7 +73,7 @@ pub fn check_matrix_delimiters(latex_str: &str) {
             spans.extend(found.into_iter().map(|at| (at, i, is_end)));
         }
     }
-    spans.sort_by_key(|&(at, ..)| at);
+    spans.in_order_by_key(|&(at, ..)| at);
     for pair in spans.chunks(2) {
         let (at, kind, is_end) = pair[0];
         let wrong = if is_end {
@@ -91,12 +94,16 @@ pub fn check_matrix_delimiters(latex_str: &str) {
 
 /// `Lark.parse(s)` with the grammar of SymPy's parser.
 pub fn parse_tree(s: &str) -> Node {
-    forest::Builder::new(&earley::parse(s)).tree()
+    tree_of(s, &grammar::Changes::default())
+}
+
+fn tree_of(s: &str, changes: &grammar::Changes) -> Node {
+    forest::Builder::new(&earley::parse(s, changes)).tree()
 }
 
 /// `parse_latex_lark(s)`.
 pub fn parse_latex_lark(s: &str) -> Value {
-    transformer::transform(&parse_tree(s))
+    transformer::transform(&parse_tree(s), None)
 }
 
 /// `parse_latex_lark(s)` as an object of the evaluator.
@@ -112,7 +119,111 @@ fn object(v: &Value) -> Obj {
             data,
             children: children.iter().map(object).collect(),
         })),
-        Value::Token(_) => not_ported("a lark.Token as an object"),
+        Value::Token(t) => token_object(t),
+    }
+}
+
+/// `lark.Token(type, value)`.
+fn token_object(t: &Token) -> Obj {
+    let class = dispatch::object("lark.lexer.Token", true);
+    dispatch::call(&class, vec![Obj::str(t.kind()), Obj::str(&t.text)], vec![])
+}
+
+const PARSER: &str = "sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser";
+const TRANSFORMER: &str = "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr";
+
+/// `LarkLaTeXParser(...)` with a grammar or a transformer of its own.
+struct Parser {
+    changes: grammar::Changes,
+    transformer: Option<Obj>,
+}
+
+/// The names of `lark.Transformer` that decide what is called.
+const HOW: &[&str] = &[
+    "transform",
+    "_transform_tree",
+    "_transform_children",
+    "_call_userfunc",
+    "_call_userfunc_token",
+];
+
+impl Parser {
+    fn new(mut args: Args) -> Parser {
+        let names = [
+            "print_debug_output",
+            "transform",
+            "grammar_file",
+            "transformer",
+        ];
+        let given = args.bind(names, 0);
+        let [debug, transform, file, transformer] =
+            given.map(|o| o.filter(|o| !matches!(o, Obj::None)));
+        if debug.is_some_and(|o| o.truthy()) || transform.is_some_and(|o| !o.truthy()) {
+            not_ported("LarkLaTeXParser that prints or gives the tree");
+        }
+        let changes = file.map_or_else(grammar::Changes::default, |file| {
+            let path = dispatch::object("pathlib.Path", true);
+            let path = dispatch::call(&path, vec![file], vec![]);
+            match dispatch::method(&path, "read_text", vec![], vec![]) {
+                Obj::Str(text) => grammar::Changes::of(&text),
+                _ => unreachable!("a str"),
+            }
+        });
+        let transformer = transformer
+            .filter(|t| !matches!(t, Obj::Entry(e) if e.target == TRANSFORMER))
+            .map(|class| dispatch::call(&class, vec![], vec![]));
+        if let Some(t) = &transformer {
+            // (what a class without a callback calls by name is Lark's)
+            let odd = |name: &&str| classes::own_function(t, name).is_some();
+            let ours = matches!(t, Obj::Inst(_))
+                && classes::is_instance(t, &dispatch::object(TRANSFORMER, true));
+            if !ours || HOW.iter().any(odd) {
+                not_ported("a LaTeX transformer that is not derived from SymPy's");
+            }
+        }
+        Parser {
+            changes,
+            transformer,
+        }
+    }
+}
+
+impl PyObject for Parser {
+    fn class(&self) -> &'static str {
+        PARSER
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of a LarkLaTeXParser")
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        let Obj::Py(o) = other else { return false };
+        (o.as_any().downcast_ref::<Parser>()).is_some_and(|o| std::ptr::eq(o, self))
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn method(&self, name: &str, mut args: Args) -> Obj {
+        if name != "doparse" {
+            not_ported(format!("LarkLaTeXParser.{name}"));
+        }
+        let [s] = args.bind(["s"], 1);
+        let Some(Obj::Str(s)) = s else {
+            not_ported("parsing LaTeX that is no str");
+        };
+        let tree = tree_of(&s, &self.changes);
+        object(&transformer::transform(&tree, self.transformer.as_ref()))
+    }
+
+    fn attribute(&self, name: &str) -> Option<Obj> {
+        not_ported(format!("LarkLaTeXParser.{name}"))
     }
 }
 
@@ -123,9 +234,58 @@ struct LarkTree {
     children: Vec<Obj>,
 }
 
+/// The class of [`LarkTree`].
+pub(crate) const TREE: &str = "lark.tree.Tree";
+
+/// What a `lark.Tree` has, besides what every object has.
+const MEMBERS: [&str; 17] = [
+    "_meta",
+    "_pretty",
+    "_pretty_label",
+    "_rich",
+    "children",
+    "copy",
+    "data",
+    "expand_kids_by_data",
+    "find_data",
+    "find_pred",
+    "find_token",
+    "iter_subtrees",
+    "iter_subtrees_topdown",
+    "meta",
+    "pretty",
+    "scan_values",
+    "set",
+];
+
+/// The AttributeError for a name that no `lark.Tree` has.
+fn check_member(name: &str) {
+    if !name.starts_with("__") && !MEMBERS.contains(&name) {
+        let what = format!("'Tree' object has no attribute '{name}'");
+        raise(ErrorKind::AttributeError, what);
+    }
+}
+
 impl PyObject for LarkTree {
     fn class(&self) -> &'static str {
-        "lark.tree.Tree"
+        TREE
+    }
+
+    fn method(&self, name: &str, _: Args) -> Obj {
+        check_member(name);
+        not_ported(format!("the method {name} of a {TREE}"))
+    }
+
+    fn length(&self) -> usize {
+        raise(ErrorKind::TypeError, "object of type 'Tree' has no len()")
+    }
+
+    fn iterate(&self) -> Vec<Obj> {
+        raise(ErrorKind::TypeError, "'Tree' object is not iterable")
+    }
+
+    fn subscript(&self, _: &Obj) -> Obj {
+        raise(ErrorKind::TypeError, "'Tree' object is not subscriptable")
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -172,7 +332,10 @@ impl PyObject for LarkTree {
         match name {
             "data" => Some(Obj::str(self.data)),
             "children" => Some(Obj::list(self.children.clone())),
-            _ => None,
+            _ => {
+                check_member(name);
+                None
+            }
         }
     }
 }
@@ -197,6 +360,7 @@ pub(crate) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 false,
             ))
         }
+        PARSER => Ok(Obj::Py(Rc::new(Parser::new(args)))),
         "sympy.parsing.latex.check_matrix_delimiters" => {
             let [s] = args.bind(["latex_str"], 1);
             check_matrix_delimiters(&text(s));

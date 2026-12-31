@@ -2,6 +2,7 @@
 //! the order of generators.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 
 use rsympy_num::Int;
 use rsympy_poly::Monom;
@@ -62,7 +63,7 @@ pub fn sort_gens(gens: &[Expr], opt: &Options) -> Vec<Expr> {
         (order, name.to_string(), index)
     };
     let mut v: Vec<_> = gens.iter().map(|g| (key(g), g.clone())).collect();
-    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v.in_order_by(|a, b| a.0.cmp(&b.0));
     v.into_iter().map(|(_, g)| g).collect()
 }
 
@@ -393,14 +394,13 @@ pub fn unify_gens(f: &[Expr], g: &[Expr]) -> Vec<Expr> {
     ))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// The sum put together directly has the args of the evaluated one, in
     /// their order.
-    #[test]
-    fn sums_of_terms() {
+    pub(crate) fn sums_of_terms() {
         let mut s = 0x1234_5678_9abc_def1u64;
         let mut dice = |n: u64| {
             s ^= s << 13;

@@ -53,6 +53,17 @@ pub(crate) fn is_number(i: &Instance) -> bool {
     WRITTEN.iter().any(|(_, p)| i.is(p))
 }
 
+/// `int(x)` of an `mpf`.
+pub(crate) fn whole(i: &Instance) -> Option<Int> {
+    let x = (i.path() == MPF).then(|| raw_mpf(&i.base()))?;
+    Some(rsympy_mpf::to_int(&x, None).unwrap_or_else(|_| {
+        raise(
+            crate::error::ErrorKind::ValueError,
+            "cannot convert inf or nan to int",
+        )
+    }))
+}
+
 /// The text of such an object.
 pub(crate) fn text(i: &Instance) -> Option<String> {
     let path = i.path();
@@ -453,7 +464,7 @@ pub(crate) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 /// `bool(i)`.
-pub(super) fn truthy(i: &Instance) -> Option<bool> {
+pub(crate) fn truthy(i: &Instance) -> Option<bool> {
     let v = match i.path() {
         MPF => Value::Mpf(raw_mpf(&i.base())),
         MPC => {

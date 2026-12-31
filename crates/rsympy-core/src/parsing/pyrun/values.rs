@@ -1,5 +1,5 @@
 //! Classes that Python code derives from classes whose objects are values
-//! here: `tuple`, `list`, `dict`, `float`, `Tuple`, `Permutation`, `ImmutableDenseMatrix`.
+//! here: `tuple`, `list`, `dict`, `float`, `str`, `Tuple`, `Permutation`, `ImmutableDenseMatrix`.
 //!
 //! The object is an [`Instance`]; what it inherits is asked of the plain
 //! value it stands for. SymPy makes a new `Permutation` or matrix with the
@@ -28,12 +28,22 @@ const TUPLE: &str = "builtins.tuple";
 const LIST: &str = "builtins.list";
 const DICT: &str = "builtins.dict";
 const FLOAT: &str = "builtins.float";
+const STR: &str = "builtins.str";
 const SYMPY_TUPLE: &str = "sympy.core.containers.Tuple";
 const PERMUTATION: &str = "sympy.combinatorics.permutations.Permutation";
 const MATRIX: &str = "sympy.matrices.immutable.ImmutableDenseMatrix";
 
 /// The classes that objects here can derive from.
-const TARGETS: [&str; 7] = [TUPLE, LIST, DICT, FLOAT, SYMPY_TUPLE, PERMUTATION, MATRIX];
+const TARGETS: [&str; 8] = [
+    TUPLE,
+    LIST,
+    DICT,
+    FLOAT,
+    STR,
+    SYMPY_TUPLE,
+    PERMUTATION,
+    MATRIX,
+];
 
 /// The classes that have nothing but what `object` has.
 pub(super) const EMPTY: [&str; 2] = [
@@ -94,7 +104,7 @@ pub(super) fn plain_has(target: &str, name: &str) -> Option<bool> {
             "is_integer",
             "real",
         ],
-        LIST | DICT => {
+        LIST | DICT | STR => {
             let not_here = [
                 "__class_getitem__",
                 "__getattribute__",
@@ -121,7 +131,7 @@ pub fn value(o: &Obj) -> Option<Obj> {
     };
     let call = |args: Vec<Obj>| eval::call(&dispatch::object(target, true), args, vec![]);
     Some(match target {
-        TUPLE | LIST | DICT | FLOAT => i.base(),
+        TUPLE | LIST | DICT | FLOAT | STR => i.base(),
         PERMUTATION => call(vec![i.get("_array_form")]),
         MATRIX => {
             let args = i.args();

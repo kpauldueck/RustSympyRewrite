@@ -1,5 +1,6 @@
 //! `sympy.ntheory.elliptic_curve`.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -207,7 +208,7 @@ fn rational_solutions(obj: &Rc<Inst>, y: &Obj) -> Vec<Obj> {
             roots.push(x);
         }
     }
-    roots.sort_by(|a, b| match (a.as_rational(), b.as_rational()) {
+    roots.in_order_by(|a, b| match (a.as_rational(), b.as_rational()) {
         (Some(a), Some(b)) => a.cmp(&b),
         _ => not_ported("a root that is not rational"),
     });

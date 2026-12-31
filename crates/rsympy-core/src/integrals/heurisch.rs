@@ -46,7 +46,7 @@ use crate::traversal::iterfreeargs;
 use super::rationaltools::collect_i;
 
 mod linear;
-mod modular;
+pub(crate) mod modular;
 mod sparse;
 
 /// Expressions that stand for others, in the order `subs` takes them.
@@ -1462,10 +1462,9 @@ fn find_non_syms(e: &Expr, syms: &HashSet<Expr>, out: &mut Vec<Expr>) -> bool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn second_try_with_the_symbols_of_the_first() {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    pub(crate) fn second_try_with_the_symbols_of_the_first() {
         for s in ["integrate(cos(x)/x, x)", "integrate(tan(1/x), x)"] {
             let e = crate::sympify::sympify_str(s, true);
             assert!(!e.is_zero().unwrap_or(false), "{s}");

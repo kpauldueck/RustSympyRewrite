@@ -14,6 +14,7 @@ use crate::numbers::{num_prec, s};
 use crate::ops;
 use crate::polyhooks;
 use crate::traversal::{Keys, preorder_traversal};
+use rsympy_num::InOrder;
 
 use super::pipeline::simplify;
 use super::stages;
@@ -421,7 +422,7 @@ fn zero_by_surds(diff: &Expr) -> Option<bool> {
         .filter(|s| s.arg(0).is_Integer())
         .collect();
     // it seems to work better to try big ones first
-    surds.sort_by_key(|x| std::cmp::Reverse(x.arg(0).p()));
+    surds.in_order_by_key(|x| std::cmp::Reverse(x.arg(0).p()));
     let is_zero = |e: Expr| simplify(&e) == s::zero();
     for surd in &surds {
         // simplify is False here -- this expression has already

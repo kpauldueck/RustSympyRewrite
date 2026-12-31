@@ -4,7 +4,7 @@ sympy.polys.polymatrix: small programs, as in gen_diff_agca.py.
 
 By hand, for a throwaway comparison with other programs:
     ... gen_diff_algnum.py --seed 7 --times 10 --out /tmp/a.json
-    RSYMPY_ALGNUM=/tmp/a.json cargo test -p rsympy-core --test diff_agca
+    RSYMPY_ALGNUM=/tmp/a.json cargo test -p rsympy-core --test all diff_agca::
 """
 
 import pathlib

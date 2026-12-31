@@ -1022,7 +1022,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
 ];
 
 /// `_xobj_unicode`.
-pub(crate) const XOBJ_UNICODE: &[(&str, XObj)] = &[
+pub(crate) static XOBJ_UNICODE: &[(&str, XObj)] = &[
     (
         "(",
         XObj {
@@ -1296,7 +1296,7 @@ pub(crate) const XOBJ_UNICODE: &[(&str, XObj)] = &[
 ];
 
 /// `_xobj_ascii`.
-pub(crate) const XOBJ_ASCII: &[(&str, XObj)] = &[
+pub(crate) static XOBJ_ASCII: &[(&str, XObj)] = &[
     (
         "(",
         XObj {
@@ -1440,7 +1440,7 @@ pub(crate) const XOBJ_ASCII: &[(&str, XObj)] = &[
 ];
 
 /// `_xsym`: ASCII and Unicode.
-pub(crate) const XSYM: &[(&str, &str, &str)] = &[
+pub(crate) static XSYM: &[(&str, &str, &str)] = &[
     ("==", "=", "="),
     ("<", "<", "<"),
     (">", ">", ">"),
@@ -1460,7 +1460,7 @@ pub(crate) const XSYM: &[(&str, &str, &str)] = &[
 ];
 
 /// `atoms_table`.
-pub(crate) const ATOMS: &[(&str, &str)] = &[
+pub(crate) static ATOMS: &[(&str, &str)] = &[
     ("Exp1", "\u{212f}"),
     ("Pi", "\u{3c0}"),
     ("Infinity", "\u{221e}"),
@@ -1511,7 +1511,7 @@ pub(crate) const ATOMS: &[(&str, &str)] = &[
 ];
 
 /// `greek_unicode`.
-pub(crate) const GREEK: &[(&str, &str)] = &[
+pub(crate) static GREEK: &[(&str, &str)] = &[
     ("alpha", "\u{3b1}"),
     ("beta", "\u{3b2}"),
     ("gamma", "\u{3b3}"),
@@ -1566,7 +1566,7 @@ pub(crate) const GREEK: &[(&str, &str)] = &[
 ];
 
 /// `greek_bold_unicode`.
-pub(crate) const GREEK_BOLD: &[(&str, &str)] = &[
+pub(crate) static GREEK_BOLD: &[(&str, &str)] = &[
     ("alpha", "\u{3b1}"),
     ("beta", "\u{3b2}"),
     ("gamma", "\u{3b3}"),
@@ -1621,7 +1621,7 @@ pub(crate) const GREEK_BOLD: &[(&str, &str)] = &[
 ];
 
 /// `bold_unicode`.
-pub(crate) const BOLD: &[(&str, &str)] = &[
+pub(crate) static BOLD: &[(&str, &str)] = &[
     ("a", "\u{1d41a}"),
     ("b", "\u{1d41b}"),
     ("c", "\u{1d41c}"),
@@ -1677,7 +1677,7 @@ pub(crate) const BOLD: &[(&str, &str)] = &[
 ];
 
 /// `sub`.
-pub(crate) const SUB: &[(&str, &str)] = &[
+pub(crate) static SUB: &[(&str, &str)] = &[
     ("a", "\u{2090}"),
     ("e", "\u{2091}"),
     ("i", "\u{1d62}"),
@@ -1717,7 +1717,7 @@ pub(crate) const SUB: &[(&str, &str)] = &[
 ];
 
 /// `sup`.
-pub(crate) const SUP: &[(&str, &str)] = &[
+pub(crate) static SUP: &[(&str, &str)] = &[
     ("i", "\u{2071}"),
     ("n", "\u{207f}"),
     ("0", "\u{2070}"),
@@ -1738,7 +1738,7 @@ pub(crate) const SUP: &[(&str, &str)] = &[
 ];
 
 /// `modifier_dict` in the order `pretty_symbol` tries it.
-pub(crate) const MODIFIERS: &[(&str, Modifier)] = &[
+pub(crate) static MODIFIERS: &[(&str, Modifier)] = &[
     ("mathring", Modifier::Accent("\u{30a}")),
     ("ddddot", Modifier::Accent("\u{20dc}")),
     ("dddot", Modifier::Accent("\u{20db}")),
@@ -1761,19 +1761,19 @@ pub(crate) const MODIFIERS: &[(&str, Modifier)] = &[
 ];
 
 /// The square root sign, `root[2]`.
-pub(crate) const ROOT: &[&str] = &["\u{221a}"];
+pub(crate) static ROOT: &[&str] = &["\u{221a}"];
 
 /// `_remove_combining`: characters without a width.
-pub(crate) const COMBINING: &[(u32, u32)] = &[(768, 878), (8400, 8431)];
+pub(crate) static COMBINING: &[(u32, u32)] = &[(768, 878), (8400, 8431)];
 
 /// `annotated(letter)`, ASCII.
-pub(crate) const ANNOTATED_ASCII: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
+pub(crate) static ANNOTATED_ASCII: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
     ("F", (3, 0, 3, 0, " _\u{a}|_\u{a}|\u{a}")),
     ("G", (3, 0, 3, 1, " __\u{a}/__\u{a}\\_|")),
 ];
 
 /// `annotated(letter)`, Unicode.
-pub(crate) const ANNOTATED_UNICODE: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
+pub(crate) static ANNOTATED_UNICODE: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
     (
         "F",
         (

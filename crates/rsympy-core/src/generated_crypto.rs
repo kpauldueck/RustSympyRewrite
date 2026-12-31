@@ -13,7 +13,7 @@ pub(crate) const BIFID6: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 pub(crate) const BIFID10: &str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!\u{22}#$%&'()*+,-./:;<=>?@[\u{5c}]^_`{|}~ \u{9}\u{a}\u{d}\u{b}\u{c}";
 
 /// `morse_char`: (code, character).
-pub(crate) const MORSE_CHAR: &[(&str, &str)] = &[
+pub(crate) static MORSE_CHAR: &[(&str, &str)] = &[
     (".-", "A"),
     ("-...", "B"),
     ("-.-.", "C"),

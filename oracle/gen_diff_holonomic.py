@@ -8,7 +8,7 @@ are read back from their texts, as Rust reads them.
 
 By hand, for a throwaway comparison with other arguments:
     ... gen_diff_holonomic.py --seed 7 --times 10 --out /tmp/x.json
-    RSYMPY_HOLONOMIC=/tmp/x.json cargo test -p rsympy-core --test diff_holonomic
+    RSYMPY_HOLONOMIC=/tmp/x.json cargo test -p rsympy-core --test all diff_holonomic::
 """
 
 import argparse

@@ -2,9 +2,7 @@
 //! (`Poly`, the polytools functions, domains and rings; see
 //! `oracle/gen_diff_polys.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::dispatch::object;
 use rsympy_core::parsing::pyrepr::float_repr;

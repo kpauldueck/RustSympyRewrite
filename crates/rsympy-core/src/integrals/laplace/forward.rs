@@ -1,5 +1,6 @@
 //! `_laplace_transform` and what it calls.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use crate::add::add;
@@ -720,7 +721,7 @@ fn trig_ltex(mut xm: Vec<Pole>, sv: &Expr) -> (Expr, Expr) {
                 // The three additional poles have now been used; to pop them
                 // easily we have to do it from the back.
                 let mut indices = [i, r, p];
-                indices.sort_by(|a, b| b.cmp(a));
+                indices.in_order_by(|a, b| b.cmp(a));
                 for i in indices {
                     xm.remove(i);
                 }

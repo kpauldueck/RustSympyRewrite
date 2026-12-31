@@ -32,7 +32,7 @@ struct Part {
 }
 
 #[rustfmt::skip]
-const PARTS: &[Part] = &[
+static PARTS: &[Part] = &[
     Part {
         name: "_MinimalMatrix",
         properties: &["shape"],

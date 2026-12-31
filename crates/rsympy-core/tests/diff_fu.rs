@@ -3,9 +3,7 @@
 //! `numbers.comp`; see
 //! `oracle/gen_diff_fu.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::epathtools::EPath;
 use rsympy_core::fu::{self, PowerLimit};
 use rsympy_core::numbers::float_from_f64;

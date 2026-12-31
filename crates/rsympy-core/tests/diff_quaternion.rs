@@ -2,9 +2,7 @@
 //! `oracle/diff/core_quaternion.json` (`sympy.algebras.quaternion`; see
 //! `oracle/gen_diff_quaternion.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, parse_expr_with};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};

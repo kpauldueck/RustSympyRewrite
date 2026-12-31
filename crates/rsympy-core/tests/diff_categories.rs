@@ -1,11 +1,9 @@
 //! Replays `oracle/diff/core_categories.json`
 //! (`oracle/gen_diff_categories.py`).
 
-mod common;
-
 use std::rc::Rc;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::categories::baseclasses::{
     Given, composite_morphism, diagram, identity_morphism, named_morphism, object,
 };
@@ -191,7 +189,7 @@ fn arrow(v: &Vector) -> Value {
 
 #[test]
 fn categories_match_sympy() {
-    common::run("categories", |v| match v.op.as_str() {
+    crate::common::run("categories", |v| match v.op.as_str() {
         "grid" => grid(&case(v)),
         "draw" => draw(v),
         "print" => printed(v),

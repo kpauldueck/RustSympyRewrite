@@ -2,9 +2,7 @@
 //! (short programs over `sympy.physics`, run by `parsing::pyrun`; see
 //! `oracle/gen_diff_physics.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::pyrun::function;
 use rsympy_core::parsing::{Obj, dispatch};

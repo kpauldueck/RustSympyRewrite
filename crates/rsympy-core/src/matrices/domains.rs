@@ -2,6 +2,7 @@
 //! found for their entries: `to_DM`, `charpoly`, `det` with "domain-ge",
 //! `inv` with "DM" and "DMNC", and `sympy.matrices.normalforms`.
 
+use rsympy_num::InOrder;
 use rsympy_poly::{Dom as K, El};
 
 use super::{Dom, Mat, MatClass, Sdm, non_invertible, non_square, simp};
@@ -38,7 +39,7 @@ impl Mat {
         // (`todod` goes by rows and leaves out what is false, as 0.0)
         let mut dok = self.todok();
         dok.retain(|(_, e)| super::sdm::nonzero(e));
-        dok.sort_by_key(|(at, _)| *at);
+        dok.in_order_by_key(|(at, _)| *at);
         let (at, items): (Vec<_>, Vec<_>) = dok.into_iter().unzip();
         let (k, items) = construct_domain(&items, opts);
         let mut map = Map::new();

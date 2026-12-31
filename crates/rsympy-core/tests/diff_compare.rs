@@ -2,11 +2,9 @@
 //! (canonical orderings, sort keys, `list.sort`, atom printing; see
 //! `oracle/gen_diff_compare.py`).
 
-mod common;
-
 use std::cmp::Ordering;
 
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::compare::{self, SortKey};
 use rsympy_core::error::{ErrorKind, catch, raise, reraise};
 use rsympy_core::exprtools::decompose_power;

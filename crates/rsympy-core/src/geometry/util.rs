@@ -95,7 +95,7 @@ fn args_lt(a: &Expr, b: &Expr) -> bool {
     }
 }
 
-/// `p.sort(key=lambda x: x.args)`, where a `TypeError` becomes a
+/// `p.in_order(key=lambda x: x.args)`, where a `TypeError` becomes a
 /// `ValueError`.
 fn sort_points(p: &mut Vec<Expr>) {
     let sorted = catch_kind(ErrorKind::TypeError, || {

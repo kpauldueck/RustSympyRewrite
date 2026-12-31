@@ -787,42 +787,53 @@ pub fn reraise(err: SympyError) -> ! {
 /// [`SympyError`] instead of unwinding. Other panics (bugs) keep unwinding.
 pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
     install_quiet_hook();
-    match panic::catch_unwind(AssertUnwindSafe(f)) {
-        Ok(v) => Ok(v),
-        Err(payload) => match payload.downcast::<SympyError>() {
-            Ok(err) => Err(*err),
-            // mpmath's exponents are unbounded, rsympy-mpf's are not
-            Err(other) if other.is::<rsympy_mpf::ExponentRange>() => Err(SympyError {
-                kind: ErrorKind::NotPortedYet,
-                message: "a number of more than 8 GB".to_string(),
-            }),
-            Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
-                Ok(e) => Err(SympyError {
-                    kind: ErrorKind::of_poly(e.kind),
-                    message: e.message,
-                }),
-                Err(other) => panic::resume_unwind(other),
-            },
+    panic::catch_unwind(AssertUnwindSafe(f)).map_err(raised)
+}
+
+/// The error that unwound to here. (Apart from [`catch`], of which there is a
+/// copy for each call.)
+#[cold]
+#[inline(never)]
+fn raised(payload: Box<dyn std::any::Any + Send>) -> SympyError {
+    let other = match payload.downcast::<SympyError>() {
+        Ok(err) => return *err,
+        Err(other) => other,
+    };
+    // mpmath's exponents are unbounded, rsympy-mpf's are not
+    if other.is::<rsympy_mpf::ExponentRange>() {
+        return SympyError {
+            kind: ErrorKind::NotPortedYet,
+            message: "a number of more than 8 GB".to_string(),
+        };
+    }
+    match other.downcast::<rsympy_poly::error::PolyError>() {
+        Ok(e) => SympyError {
+            kind: ErrorKind::of_poly(e.kind),
+            message: e.message,
         },
+        Err(other) => panic::resume_unwind(other),
     }
 }
 
 /// `try: f() except (kinds): ...`: the error if it is of one of these
 /// classes; any other keeps unwinding.
 pub fn catch_any<T>(kinds: &[ErrorKind], f: impl FnOnce() -> T) -> SympyResult<T> {
-    match catch(f) {
-        Err(e) if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) => reraise(e),
-        r => r,
+    catch(f).map_err(|e| of_kinds(e, kinds))
+}
+
+/// The error, if it is of one of these classes.
+#[cold]
+#[inline(never)]
+fn of_kinds(e: SympyError, kinds: &[ErrorKind]) -> SympyError {
+    if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) {
+        reraise(e);
     }
+    e
 }
 
 /// `try: f() except kind: ...`: catches only `kind` (and its subclasses).
 pub fn catch_kind<T>(kind: ErrorKind, f: impl FnOnce() -> T) -> Option<T> {
-    match catch(f) {
-        Ok(v) => Some(v),
-        Err(e) if e.kind.is_subclass_of(kind) => None,
-        Err(e) => reraise(e),
-    }
+    catch(f).map_err(|e| drop(of_kinds(e, &[kind]))).ok()
 }
 
 /// Raised errors are control flow, so they must not print a panic message.

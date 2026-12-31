@@ -136,12 +136,11 @@ fn floats(v: &[f64]) -> Vec<String> {
         .collect()
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::NdArray;
 
-    #[test]
-    fn like_numpy() {
+    pub(crate) fn like_numpy() {
         const NAN: f64 = f64::NAN;
         const INF: f64 = f64::INFINITY;
         for (a, text) in [
