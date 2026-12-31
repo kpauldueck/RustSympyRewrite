@@ -44,7 +44,7 @@ fig, ax = plt.subplots()
 SCRIPTS = pathlib.Path(__file__).with_name("matplotlib_scripts.txt")
 
 
-def run(script):
+def run(number, script):
     """Its statements, each with what `repr` gives where that is a value."""
     matplotlib.pyplot.close("all")
     scope = {}
@@ -59,7 +59,7 @@ def run(script):
         else:
             exec(code, scope)
         statements.append([code, shown])
-    return {"code": statements, "log": matplotlib_log.log(scope["fig"])}
+    return {"number": number, "code": statements, "log": matplotlib_log.log(scope["fig"])}
 
 
 def main():
@@ -68,7 +68,7 @@ def main():
 
     warnings.simplefilter("ignore")
     scripts = [s.strip("\n") for s in SCRIPTS.read_text().split("\n---\n")]
-    cases = [run(s) for s in scripts if s]
+    cases = [run(i, s) for i, s in enumerate(scripts) if s]
     text = ",\n".join(json.dumps(c, ensure_ascii=False) for c in cases)
     OUT.write_text(f'{{"before": {json.dumps(BEFORE.strip().splitlines())}, "cases": [\n{text}\n]}}\n')
     print(len(cases), "scripts,", sum(len(c["log"]) for c in cases), "lines")

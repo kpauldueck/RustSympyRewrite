@@ -28,9 +28,7 @@ impl Drawing {
         };
         for op in &self.ops {
             match op {
-                Op::Text {
-                    color, clip, ..
-                } => {
+                Op::Text { color, clip, .. } => {
                     let lines = down(&op.text_outline().expect("a text"), self.height);
                     out.fill(&lines, *color, *clip, true);
                 }
@@ -92,7 +90,11 @@ fn down(path: &Path, height: f64) -> Lines {
         for part in line.split(|p| !good(p)).filter(|p| !p.is_empty()) {
             // (far away is as good as further away)
             let end = |x: f64| x.clamp(-1e6, 1e6);
-            out.push(part.iter().map(|p| [end(p[0]), end(height - p[1])]).collect());
+            out.push(
+                part.iter()
+                    .map(|p| [end(p[0]), end(height - p[1])])
+                    .collect(),
+            );
         }
     }
     out
@@ -134,7 +136,11 @@ impl Cover {
             return;
         }
         let rows = self.cells.len() / (self.width + 1);
-        let (sign, a, b) = if a[1] < b[1] { (1.0, a, b) } else { (-1.0, b, a) };
+        let (sign, a, b) = if a[1] < b[1] {
+            (1.0, a, b)
+        } else {
+            (-1.0, b, a)
+        };
         let slope = (b[0] - a[0]) / (b[1] - a[1]);
         let last = self.width as f64;
         let first_row = a[1].max(0.0) as usize;
@@ -341,7 +347,11 @@ struct Side<'a> {
 
 fn outline(line: &[Point], closed: bool, s: &Stroke, out: &mut Lines) {
     let half = s.width / 2.0;
-    let line = if closed { &line[..line.len() - 1] } else { line };
+    let line = if closed {
+        &line[..line.len() - 1]
+    } else {
+        line
+    };
     let back: Vec<Point> = line.iter().rev().copied().collect();
     let n = line.len();
     if closed && n > 2 {

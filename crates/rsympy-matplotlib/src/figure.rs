@@ -100,9 +100,11 @@ impl Figure {
     pub fn draw(&self, dpi: f64) -> Drawing {
         let page = self.page(dpi);
         let whole = Bbox::new(0.0, 0.0, page.width, page.height);
-        let mut ops = vec![background(
-            Path::unit_rectangle().transformed(whole.transform_to()),
-        )];
+        let mut paper = background(Path::unit_rectangle().transformed(whole.transform_to()));
+        if let crate::draw::Op::Path { smooth, .. } = &mut paper {
+            *smooth = false;
+        }
+        let mut ops = vec![paper];
         for a in &self.axes {
             a.borrow_mut().draw(page, &mut ops);
         }

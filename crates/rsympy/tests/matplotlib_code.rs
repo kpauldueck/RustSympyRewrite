@@ -39,6 +39,13 @@ fn run(before: &[&str], case: &Value) -> Result<Vec<String>, SympyError> {
             ));
         }
     }
+    // (to look at them, or for `oracle/matplotlib_pictures.py`)
+    if let Ok(to) = std::env::var("PICTURES") {
+        let n = case["number"].as_u64().expect("a number");
+        for ending in ["png", "svg"] {
+            session.run(&format!("fig.savefig('{to}/{n}.{ending}')"))?;
+        }
+    }
     let (_, log) = session.run("print('\\0'.join(plt._tool('log', fig)))")?;
     let got: Vec<&str> = log.trim_end_matches('\n').split('\0').collect();
     let want = strings(&case["log"]);

@@ -296,6 +296,8 @@ impl Path {
         let mut out = Vec::with_capacity(self.points.len());
         let finite = |p: &Point| p[0].is_finite() && p[1].is_finite();
         let mut broken = false;
+        // where the last part began, and whether a point was left out since
+        let (mut start, mut split) = ([f64::NAN; 2], false);
         let mut i = 0;
         while i < self.points.len() {
             let n = match self.codes[i] {
@@ -306,12 +308,21 @@ impl Path {
             let Some(points) = self.points.get(i..i + n) else {
                 break;
             };
+            if self.codes[i] == Code::Move {
+                (start, split) = (points[0], false);
+            }
             if self.codes[i] == Code::Close {
                 if !broken {
-                    out.push(Piece::Close);
+                    // (as `PathNanRemover` does it)
+                    out.push(if split && finite(&start) {
+                        Piece::Line(start)
+                    } else {
+                        Piece::Close
+                    });
                 }
             } else if !points.iter().all(finite) {
                 broken = true;
+                split = true;
             } else if broken || self.codes[i] == Code::Move {
                 out.push(Piece::Move(points[n - 1]));
                 broken = false;

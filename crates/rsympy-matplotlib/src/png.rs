@@ -179,12 +179,7 @@ impl Image {
         let channels = if opaque(self) && opaque(other) { 3 } else { 4 };
         let mut sum = 0u64;
         let mut out = self.clone();
-        for ((a, b), o) in self
-            .pixels
-            .iter()
-            .zip(&other.pixels)
-            .zip(&mut out.pixels)
-        {
+        for ((a, b), o) in self.pixels.iter().zip(&other.pixels).zip(&mut out.pixels) {
             for k in 0..channels {
                 let d = u32::from(a[k].abs_diff(b[k]));
                 sum += u64::from(d * d);

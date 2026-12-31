@@ -9,9 +9,10 @@ use rsympy_matplotlib::axes::{Artist, Axes, Grid, Position, Shared, Side, Spec};
 use rsympy_matplotlib::color::{self, Colormap, Rgba};
 use rsympy_matplotlib::figure::Figure;
 use rsympy_matplotlib::geom::Path;
+use rsympy_matplotlib::legend;
 use rsympy_matplotlib::marker;
+use rsympy_matplotlib::raster::Image;
 use rsympy_matplotlib::text::{Frame, HAlign, Text, VAlign};
-use rsympy_matplotlib::{draw::Drawing, legend};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::Args;
@@ -875,6 +876,10 @@ pub(super) fn tool(args: Args) -> Obj {
                 None => Obj::None,
             }
         }
+        "compare" => {
+            let path = |i: usize| string(&args.pos[i]);
+            compare([path(1), path(2), path(4)], float(&args.pos[3]))
+        }
         _ => not_ported(name),
     }
 }
@@ -1110,11 +1115,86 @@ fn figure_method(f: &Shared<Figure>, name: &str, mut args: Args) -> Obj {
     }
 }
 
+/// Reads or writes a file.
+fn file<T>(path: &str, result: std::io::Result<T>) -> T {
+    result.unwrap_or_else(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => raise(
+            ErrorKind::FileNotFoundError,
+            format!(
+                "[Errno 2] No such file or directory: {}",
+                pyrun::text(&Obj::str(path), "repr")
+            ),
+        ),
+        _ => not_ported(format!("OSError: {e}")),
+    })
+}
+
 /// `savefig(path, format=, dpi=)`.
 fn save(f: &Shared<Figure>, mut args: Args) -> Obj {
-    let _: Drawing = f.borrow().draw(100.0);
-    let [_to] = first(&mut args, ["fname"], 1);
-    not_ported("savefig")
+    args.name = "savefig".into();
+    let format = args.take("format").filter(|o| !is_none(o));
+    let dpi = args.take("dpi").filter(|o| !is_none(o));
+    let dpi = dpi.filter(|o| !matches!(o, Obj::Str(s) if &**s == "figure"));
+    if let Some((k, _)) = args.kw.iter().find(|(k, _)| k != "fname") {
+        not_ported(format!("savefig({k}=...)"));
+    }
+    let [to] = first(&mut args, ["fname"], 1).map(Option::unwrap);
+    let mut path = string(&to);
+    if path.starts_with('<') {
+        not_ported("savefig into an open file");
+    }
+    let name = std::path::Path::new(&path);
+    let ending = name.extension().map(|e| e.to_string_lossy().to_string());
+    let kind = format
+        .map(|o| string(&o))
+        .or_else(|| ending.clone().filter(|e| !e.is_empty()));
+    if ending.is_none_or(|e| e.is_empty()) {
+        let kind = kind.as_deref().unwrap_or("png");
+        path = format!("{}.{kind}", path.trim_end_matches('.'));
+    }
+    let kind = kind.unwrap_or("png".into()).to_lowercase();
+    let f = f.borrow();
+    let data = match &*kind {
+        "png" => {
+            let dpi = dpi.map_or(f.dpi, |o| float(&o));
+            f.draw(dpi).png(dpi)
+        }
+        "svg" => f.draw(72.0).svg().into_bytes(),
+        "eps" | "jpeg" | "jpg" | "pdf" | "pgf" | "ps" | "raw" | "rgba" | "svgz" | "tif"
+        | "tiff" | "webp" | "gif" | "avif" => not_ported(format!("savefig as {kind}")),
+        _ => value_error(format!(
+            "Format {} is not supported (supported formats: avif, eps, gif, jpeg, jpg, pdf, pgf, png, ps, raw, rgba, svg, svgz, tif, tiff, webp)",
+            pyrun::text(&Obj::str(&kind), "repr")
+        )),
+    };
+    file(&path, std::fs::write(&path, data));
+    Obj::None
+}
+
+/// `compare_images`: the shapes of two pictures, how far they are apart, and
+/// the difference in a file of its own.
+fn compare(paths: [String; 3], tol: f64) -> Obj {
+    let read = |path: &str| {
+        Image::read(&file(path, std::fs::read(path)))
+            .unwrap_or_else(|| not_ported(format!("the picture {path}")))
+    };
+    let (a, b) = (read(&paths[0]), read(&paths[1]));
+    let shape = |i: &Image| {
+        let n = if i.is_opaque() { 3 } else { 4 };
+        let shape = [i.height, i.width, n].map(|n| Obj::Int((n as i64).into()));
+        Obj::tuple(shape.to_vec())
+    };
+    let shapes = [shape(&a), shape(&b)];
+    let mut rms = f64::NAN;
+    if (a.height, a.width, a.is_opaque()) == (b.height, b.width, b.is_opaque()) {
+        let (far, difference) = a.difference(&b);
+        rms = far;
+        if rms > tol {
+            file(&paths[2], std::fs::write(&paths[2], difference.png(72.0)));
+        }
+    }
+    let [a, b] = shapes;
+    Obj::tuple(vec![a, b, np_float(rms)])
 }
 
 /// `Legend.codes`, or a number.

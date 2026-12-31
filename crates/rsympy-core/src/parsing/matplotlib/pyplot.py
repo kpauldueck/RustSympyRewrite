@@ -1,6 +1,7 @@
 # `matplotlib.pyplot` and `matplotlib.gridspec`, as far as they only put
 # other things together. (_figures: the open ones, the active one last)
 
+import os
 import warnings
 from matplotlib.pyplot import _tool
 
@@ -179,8 +180,30 @@ class SubplotSpec:
     def __hash__(self):
         return hash(self._key())
 
-def compare_images(expected, actual, tol, in_decorator=False):
-    return _tool('compare', expected, actual, tol)
-
-class art3d:
+class ImageComparisonFailure(AssertionError):
     pass
+
+
+def compare_images(expected, actual, tol, in_decorator=False):
+    actual, expected = str(actual), str(expected)
+    if not os.path.exists(actual):
+        raise Exception(f"Output image {actual} does not exist.")
+    if not os.path.exists(expected):
+        raise OSError(f'Baseline image {expected!r} does not exist.')
+    base, ext = os.path.splitext(actual)
+    diff = f'{base}-failed-diff{ext}'
+    first, second, rms = _tool('compare', expected, actual, tol, diff)
+    if first != second:
+        raise ImageComparisonFailure(
+            f"Image sizes do not match expected size: {first} "
+            f"actual size {second}")
+    if rms <= tol:
+        return None
+    if in_decorator:
+        return dict(rms=rms, expected=expected, actual=actual, diff=diff, tol=tol)
+    return '\n  '.join(['Error: Image files did not match.',
+                        f'RMS Value: {rms}',
+                        f'Expected:  \n    {expected}',
+                        f'Actual:    \n    {actual}',
+                        f'Difference:\n    {diff}',
+                        f'Tolerance: \n    {tol}'])

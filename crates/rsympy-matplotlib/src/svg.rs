@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 use crate::color::Rgba;
 use crate::draw::{Cap, Drawing, Join, Op, Stroke};
-use crate::geom::{Bbox, Code, Path};
+use crate::geom::{Bbox, Path, Piece, Point};
 
 fn number(x: f64) -> String {
     format!("{}", (x * 1000.0).round() / 1000.0 + 0.0)
@@ -20,35 +20,21 @@ fn color(c: Rgba, name: &str, out: &mut String) {
 
 fn shape(path: &Path, height: f64) -> String {
     let mut out = String::new();
-    // (what is no number is left out: the line begins again after it)
-    let mut broken = false;
-    let mut left = 0;
-    for ([x, y], c) in path.points.iter().zip(&path.codes) {
-        if *c == Code::Close {
-            out.push('Z');
-            continue;
+    let mut add = |letter: char, points: &[Point]| {
+        out.push(letter);
+        for (i, [x, y]) in points.iter().enumerate() {
+            let gap = if i == 0 { "" } else { " " };
+            let _ = write!(out, "{gap}{} {}", number(*x), number(height - y));
         }
-        if !x.is_finite() || !y.is_finite() {
-            broken = true;
-            continue;
+    };
+    for piece in path.pieces() {
+        match piece {
+            Piece::Move(p) => add('M', &[p]),
+            Piece::Line(p) => add('L', &[p]),
+            Piece::Curve3(a, p) => add('Q', &[a, p]),
+            Piece::Curve4(a, b, p) => add('C', &[a, b, p]),
+            Piece::Close => add('Z', &[]),
         }
-        // (a curve has its letter once, before all of its points)
-        let letter = match c {
-            _ if broken => "M",
-            Code::Curve3 | Code::Curve4 if left > 0 => " ",
-            Code::Move => "M",
-            Code::Curve3 => "Q",
-            Code::Curve4 => "C",
-            _ => "L",
-        };
-        left = match (c, left) {
-            (Code::Curve3 | Code::Curve4, n) if n > 0 => n - 1,
-            (Code::Curve3, _) => 1,
-            (Code::Curve4, _) => 2,
-            _ => 0,
-        };
-        broken = false;
-        let _ = write!(out, "{letter}{} {}", number(*x), number(height - y));
     }
     out
 }
