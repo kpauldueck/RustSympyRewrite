@@ -91,6 +91,7 @@ pub(crate) fn clear() {
     let old = (TABLE.take(), MATCHES.take());
     drop(old);
     crate::evalf::clear();
+    rsympy_poly::factor_memo::clear();
     PAUSED.set(false);
 }
 
@@ -145,6 +146,13 @@ pub(crate) enum Call {
     New(ClassId),
     /// `cancel(e)`.
     Cancel,
+    /// `factor(e)`.
+    Factor,
+    /// `factor_terms(e, ...)`, with the four flags as bits.
+    FactorTerms(u8),
+    /// The two parts of `e.as_content_primitive(...)`, with its two flags.
+    Content(u8),
+    Primitive(u8),
     /// `EX.simplify(e)`.
     ExSimplify,
     /// `e.expand()`.
@@ -166,6 +174,10 @@ impl Call {
             Call::Expand => 3 << 16,
             Call::ExpandMul => 4 << 16,
             Call::Complex => 5 << 16,
+            Call::Factor => 6 << 16,
+            Call::FactorTerms(flags) => 7 << 16 | u32::from(flags),
+            Call::Content(flags) => 8 << 16 | u32::from(flags),
+            Call::Primitive(flags) => 9 << 16 | u32::from(flags),
         };
         what << 5 | flags()
     }
@@ -194,6 +206,61 @@ pub(crate) fn of_one(what: Call, e: &Expr, make: impl FnOnce(&Expr) -> Expr) -> 
         return make(e);
     }
     of_these(what, std::slice::from_ref(e), || make(e))
+}
+
+/// Whether something is below the args of the args of e, so that walking
+/// through it again would cost more than looking it up.
+pub(crate) fn is_deep(e: &Expr) -> bool {
+    let inner = |e: &Expr| e.args().iter().any(|a| !a.args().is_empty());
+    e.args().iter().any(inner)
+}
+
+/// The two parts of the value of `make(e)`, kept as the two calls `what`.
+pub(crate) fn pair_of_one(
+    what: (Call, Call),
+    e: &Expr,
+    make: impl FnOnce(&Expr) -> (Expr, Expr),
+) -> (Expr, Expr) {
+    let (first, second) = match find(what.0, std::slice::from_ref(e)) {
+        Found::Uncached => return make(e),
+        Found::Value(a) => match find(what.1, std::slice::from_ref(e)) {
+            Found::Value(b) => return (a, b),
+            Found::Uncached => return make(e),
+            Found::Missing(second) => (None, second),
+        },
+        Found::Missing(first) => match find(what.1, std::slice::from_ref(e)) {
+            Found::Missing(second) => (Some(first), second),
+            _ => return make(e),
+        },
+    };
+    let mut a = None;
+    let b = keep(second, || {
+        let parts = make(e);
+        a = Some(parts.0);
+        parts.1
+    });
+    let a = a.expect("made");
+    if let Some(first) = first {
+        keep(first, || a.clone());
+    }
+    (a, b)
+}
+
+/// [`of_one`], kept only if `may` says so after `make`.
+pub(crate) fn of_one_if(
+    what: Call,
+    e: &Expr,
+    make: impl FnOnce(&Expr) -> Expr,
+    may: impl FnOnce() -> bool,
+) -> Expr {
+    if e.args().is_empty() {
+        return make(e);
+    }
+    match find(what, std::slice::from_ref(e)) {
+        Found::Value(value) => value,
+        Found::Uncached => make(e),
+        Found::Missing(key) => keep_if(key, || make(e), may),
+    }
 }
 
 /// `expr.match(pattern, old=old)`. The rules of integration and of equations
@@ -326,11 +393,19 @@ fn find(what: Call, args: &[Expr]) -> Found {
     }
 }
 
-fn keep(Key { hash, call, args }: Key, make: impl FnOnce() -> Expr) -> Expr {
+fn keep(key: Key, make: impl FnOnce() -> Expr) -> Expr {
+    keep_if(key, make, || true)
+}
+
+fn keep_if(
+    Key { hash, call, args }: Key,
+    make: impl FnOnce() -> Expr,
+    may: impl FnOnce() -> bool,
+) -> Expr {
     let dummies = crate::ctx::dummy_count();
     let value = make();
     // (one that has Dummies of its own gets new ones each time)
-    if dummies != crate::ctx::dummy_count() || PAUSED.get() {
+    if dummies != crate::ctx::dummy_count() || PAUSED.get() || !may() {
         return value;
     }
     let entry = Entry {

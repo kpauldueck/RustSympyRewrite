@@ -22,7 +22,10 @@ impl Random {
         match seed {
             None | Some(Obj::None) => Random::Shared,
             Some(Obj::Int(seed)) => {
-                with_nt(|nt| nt.rng.seed(seed));
+                with_nt(|nt| {
+                    nt.rng.seed(seed);
+                    nt.seeded = true;
+                });
                 Random::Shared
             }
             Some(o @ (Obj::List(_) | Obj::Tuple(_))) => {

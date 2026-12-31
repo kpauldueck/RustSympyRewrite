@@ -1668,6 +1668,16 @@ struct FactorTerms {
 impl FactorTerms {
     /// `do(expr)`.
     fn run(&self, expr: &Expr) -> Expr {
+        use crate::memo::{self, Call};
+        if !memo::is_deep(expr) {
+            return self.make(expr);
+        }
+        let flags = [self.radical, self.clear, self.fraction, self.sign];
+        let bits = flags.iter().fold(0, |n, f| n << 1 | u8::from(*f));
+        memo::of_one(Call::FactorTerms(bits), expr, |e| self.make(e))
+    }
+
+    fn make(&self, expr: &Expr) -> Expr {
         // (no ported atom or Expr is `iterable`, and a non-Expr Basic takes
         // the args branch below either way)
         if expr.is_Atom() {
