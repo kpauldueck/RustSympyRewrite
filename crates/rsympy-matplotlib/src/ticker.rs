@@ -119,6 +119,7 @@ impl MaxN {
             ticks = (0..)
                 .map(|i| low + f64::from(i))
                 .take_while(|x| *x < high + 1.0)
+                .inspect(|_| rsympy_num::limit::tick())
                 .map(|x| x * step + best)
                 .collect();
             let there = ticks.iter().filter(|t| **t <= hi && **t >= lo).count();
@@ -327,6 +328,7 @@ pub fn log_ticks(view: (f64, f64), minpos: f64, tick_space: usize, minor: bool) 
         (0..)
             .map(|i| emin + offset - stride + i * stride)
             .take_while(|d| *d < emax + stride + 1)
+            .inspect(|_| rsympy_num::limit::tick())
             .collect()
     };
     if !minor {

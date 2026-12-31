@@ -50,7 +50,7 @@ fn eval_sum_hyper_(f: &Expr, i: &Expr, a: &Expr) -> Option<(Expr, Expr)> {
                 unreachable!("of degree 1")
             };
             c = c * m.powi(mul);
-            ps.extend(std::iter::repeat_n(
+            ps.extend(rsympy_num::limit::repeated(
                 n / m,
                 usize::try_from(mul).unwrap_or(0),
             ));

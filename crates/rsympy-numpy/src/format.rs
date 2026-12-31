@@ -139,7 +139,10 @@ fn floats(t: DType, v: &[f64], plus: bool) -> Vec<String> {
 fn words<O: Object>(t: DType, items: &Buf<O>) -> Vec<String> {
     let same_width = |words: Vec<String>| {
         let width = words.iter().map(String::len).max().unwrap_or(0);
-        words.iter().map(|w| format!("{w:>width$}")).collect()
+        words
+            .iter()
+            .map(|w| rsympy_num::rjust(w, width, ' '))
+            .collect()
     };
     match items {
         Buf::Float(v) => floats(t, v, false),

@@ -84,7 +84,7 @@ impl Int {
         match small {
             Some(s) => Int(Repr::Small(s)),
             None => {
-                crate::limit::tick();
+                crate::limit::made(v.as_sign_words().1.len());
                 Int(Repr::Big(v))
             }
         }
@@ -736,8 +736,24 @@ fn pow_mod_big(base: &Int, exp: &Int, m: &Int) -> Int {
     use dashu_int::fast_div::ConstDivisor;
     let ring = ConstDivisor::new(m.to_ubig_abs());
     let b = ring.reduce(base.to_ubig_abs());
-    let e = exp.to_ubig_abs();
-    Int::from_ubig(b.pow(&e).residue())
+    if m.bit_length() < 1 << 12 || exp.bit_length() < 1 << 6 {
+        return Int::from_ubig(b.pow(&exp.to_ubig_abs()).residue());
+    }
+    // four bits at a time, with a look at the clock between them
+    let mut powers = vec![ring.reduce(1u8)];
+    for i in 1..16 {
+        powers.push(&powers[i - 1] * &b);
+    }
+    let mut result = powers[0].clone();
+    for i in (0..exp.bit_length().div_ceil(4)).rev() {
+        crate::limit::check();
+        for _ in 0..4 {
+            result = result.sqr();
+        }
+        let digit = (0..4).filter(|j| exp.bit(4 * i + j)).map(|j| 1 << j);
+        result *= &powers[digit.sum::<usize>()];
+    }
+    Int::from_ubig(result.residue())
 }
 
 impl Default for Int {

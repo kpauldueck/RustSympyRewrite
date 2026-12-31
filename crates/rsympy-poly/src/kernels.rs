@@ -275,6 +275,7 @@ impl<'a> Made<'a> {
 
 /// `out += a * b`, for polynomials in one variable.
 pub(crate) fn add_product<'a, W: Word>(mut a: &'a [W], mut b: &'a [W], out: &mut [W]) {
+    rsympy_num::limit::tick();
     if a.len() < b.len() {
         (a, b) = (b, a);
     }

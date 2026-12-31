@@ -281,6 +281,7 @@ pub(crate) fn layout(f: &Font, text: &str, size: f64) -> Vec<Placed> {
     let mut before = None;
     text.chars()
         .map(|c| {
+            rsympy_num::limit::tick();
             let c = c as u32;
             if let Some(b) = before {
                 x += f.kerning(b, c, size);

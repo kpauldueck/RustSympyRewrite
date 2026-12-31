@@ -83,7 +83,7 @@ pub fn numeral(n: &Int, size: i64) -> String {
         .expect("10**half > 0");
     let ad = numeral(&a, half);
     let bd = numeral(&b, half);
-    format!("{ad}{bd:0>width$}", width = half as usize)
+    ad + &rsympy_num::rjust(&bd, half as usize, '0')
 }
 
 /// Python's `int ** 0.5` (and other float powers) for a non-negative int.
@@ -181,6 +181,8 @@ pub fn ifib(n: &Int) -> Int {
         // (-1)**(-n+1) * ifib(-n)
         return if (&m + 1).is_odd() { -f } else { f };
     }
+    // (F(n) has about 0.694*n bits)
+    rsympy_num::limit::room(n.as_usize().unwrap_or(usize::MAX) / 12);
     // F(k) and F(k + 1) for the first bits `k` of `n`: a square of each and
     // one product for every bit (mpmath's loop has up to seven products)
     let (mut a, mut b) = (Int::ZERO, Int::ONE);

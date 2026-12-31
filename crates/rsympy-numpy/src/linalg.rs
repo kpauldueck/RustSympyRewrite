@@ -1,6 +1,8 @@
 //! `numpy.linalg` for matrices of floats and complex numbers: elimination
 //! with the largest pivot in the column, as LAPACK's `getrf` does it.
 
+use rsympy_num::limit;
+
 use crate::cmath::{self, C};
 use crate::reduce::divide;
 use crate::ufunc::complex_abs;
@@ -75,6 +77,7 @@ fn factor<T: Number>(a: &mut [T], n: usize) -> (Vec<usize>, bool, bool) {
         }
         let inverse = T::ONE.over(a[k * n + k]);
         for i in k + 1..n {
+            limit::tick();
             // (times the reciprocal, as in OpenBLAS)
             let f = a[i * n + k].times(inverse);
             a[i * n + k] = f;
@@ -98,6 +101,7 @@ fn solved<T: Number>(mut a: Vec<T>, n: usize, b: &[T], m: usize) -> Result<Vec<T
     }
     for c in 0..m {
         for i in 0..n {
+            limit::tick();
             for k in 0..i {
                 x[i * m + c] = x[i * m + c].minus(a[i * n + k].times(x[k * m + c]));
             }
@@ -296,6 +300,7 @@ fn singular_values(mut columns: Vec<Vec<C>>) -> Vec<f64> {
         let mut turned = false;
         for p in 0..n {
             for q in p + 1..n {
+                limit::tick();
                 let square = |v: &[C]| v.iter().map(|z| z.0 * z.0 + z.1 * z.1).sum::<f64>();
                 let (alpha, beta) = (square(&columns[p]), square(&columns[q]));
                 let g = columns[p]
@@ -352,6 +357,7 @@ pub fn cholesky<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
         let d = d.sqrt();
         a[j * n + j] = d;
         for i in j + 1..n {
+            limit::tick();
             let dot: f64 = (0..j).map(|k| a[i * n + k] * a[j * n + k]).sum();
             a[i * n + j] = (a[i * n + j] - dot) / d;
             a[j * n + i] = 0.0;
@@ -386,6 +392,7 @@ pub fn eigvals<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
     };
     // rows i and j become c*i + s*j and c*j - conj(s)*i
     let rows = |h: &mut [C], i: usize, j: usize, (c, s): (f64, C)| {
+        limit::tick();
         for k in 0..n {
             let (x, y) = (h[i * n + k], h[j * n + k]);
             let (sy, sx) = (cmath::mul(s, y), cmath::mul(conj(s), x));
@@ -394,6 +401,7 @@ pub fn eigvals<O: Object>(a: &NdArray<O>) -> Result<NdArray<O>> {
         }
     };
     let columns = |h: &mut [C], i: usize, j: usize, (c, s): (f64, C)| {
+        limit::tick();
         for k in 0..n {
             let (x, y) = (h[k * n + i], h[k * n + j]);
             let (sy, sx) = (cmath::mul(conj(s), y), cmath::mul(s, x));

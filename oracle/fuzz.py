@@ -1854,10 +1854,10 @@ def session(steps):
                 try:
                     tree = ast.parse(code)
                     if len(tree.body) == 1 and isinstance(tree.body[0], ast.Expr):
-                        value = eval(compile(ast.Expression(tree.body[0].value), "<doc>", "eval"), names)
+                        value = eval(compile(ast.Expression(tree.body[0].value), "<doc>/doctest.py", "eval"), names)
                         made = {} if value is None else texts_of(value)
                     else:
-                        exec(compile(tree, "<doc>", "exec"), names)
+                        exec(compile(tree, "<doc>/doctest.py", "exec"), names)
                 except TooLong:
                     raise
                 # (`Failed` of an installed pytest is no `Exception`)

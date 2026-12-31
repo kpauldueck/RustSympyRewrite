@@ -698,7 +698,7 @@ fn matches_expand_pows(arg_list: &[Expr]) -> Vec<Expr> {
                     "cannot fit 'Integer' into an index-sized integer",
                 ),
             };
-            new_args.extend(std::iter::repeat_n(arg.arg(0).clone(), n as usize));
+            new_args.extend(rsympy_num::limit::repeated(arg.arg(0).clone(), n as usize));
         } else {
             new_args.push(arg.clone());
         }

@@ -546,6 +546,11 @@ impl Matcher<'_> {
 
     /// Whether `node` matches at `i` so that `then` takes the rest.
     fn go(&self, node: &Node, i: usize, spans: &mut Spans, then: Then) -> bool {
+        rsympy_num::limit::tick();
+        // (Python's own does this without recursion)
+        if crate::stack::is_full() {
+            not_ported("a pattern that repeats a group so often");
+        }
         let next = self.text.get(i).copied();
         match node {
             Node::Char(c) => next.is_some_and(|n| self.same(*c, n)) && then(i + 1, spans),

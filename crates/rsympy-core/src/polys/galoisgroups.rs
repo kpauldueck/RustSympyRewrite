@@ -548,7 +548,7 @@ fn assertion() -> ! {
 pub fn degree_4_lookup(t: &[El], max_tries: i64) -> Name {
     let (t, r) = squarefree_resolvent(t, 0, max_tries);
     let mut degrees: Vec<usize> = (dup_factor_list(&r, ZZ).1.iter())
-        .flat_map(|(f, e)| std::iter::repeat_n(f.len() - 1, *e as usize))
+        .flat_map(|(f, e)| rsympy_num::limit::repeated(f.len() - 1, *e as usize))
         .collect();
     degrees.sort_unstable();
     match degrees[..] {

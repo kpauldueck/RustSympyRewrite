@@ -233,9 +233,9 @@ fn rule_gamma(expr: &Expr, mut level: u8, as_comb: bool) -> Expr {
             // [..]*e
             let n = int(&e).max(0) as usize;
             if is_gamma(&b) {
-                gammas[side].extend(std::iter::repeat_n(b.arg(0).clone(), n));
+                gammas[side].extend(rsympy_num::limit::repeated(b.arg(0).clone(), n));
             } else {
-                others[side].extend(std::iter::repeat_n(b, n));
+                others[side].extend(rsympy_num::limit::repeated(b, n));
             }
         } else {
             others[side].push(p);

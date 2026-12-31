@@ -1634,6 +1634,7 @@ impl MonomialOrder {
 /// `InverseOrder`'s `inv` and `_parse_order`'s `neg`: negates every int,
 /// recursing into tuples.
 fn negate(k: &SortKey) -> SortKey {
+    rsympy_num::limit::tick();
     match k {
         SortKey::Tuple(v) => tup(v.iter().map(negate).collect::<Rc<[_]>>()),
         SortKey::Int(i) => SortKey::Int(checked(i.checked_neg())),

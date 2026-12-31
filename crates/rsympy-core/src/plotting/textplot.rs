@@ -21,6 +21,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
                 Some(_) => not_ported("a plot of this size"),
             };
             let (w, h) = (size(w, 55), size(h, 21));
+            rsympy_num::limit::room(w.saturating_mul(h).saturating_mul(4));
             let (expr, a, b) = (V(expr?), V(a?), V(b?));
             if path.ends_with(".textplot") {
                 textplot(&expr, &a, &b, w, h);

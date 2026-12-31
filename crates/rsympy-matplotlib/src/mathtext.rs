@@ -872,7 +872,13 @@ struct Parser<'a> {
     states: Vec<State>,
     /// `_needs_space_after_subsuper`.
     space_after: bool,
+    /// How many formulas stand around this one.
+    depth: usize,
 }
+
+/// More formulas in one another than this are not read. In Python the
+/// recursion ends before: with 30 roots.
+const DEEPEST: usize = 100;
 
 /// What stands between `\left` and `\right`.
 enum Middle {
@@ -1067,6 +1073,17 @@ impl<'a> Parser<'a> {
 
     /// Something that can have a subscript.
     fn placeable(&mut self) -> Res<Option<Node>> {
+        rsympy_num::limit::tick();
+        if self.depth == DEEPEST {
+            return fail("maximum recursion depth exceeded");
+        }
+        self.depth += 1;
+        let got = self.any_placeable();
+        self.depth -= 1;
+        got
+    }
+
+    fn any_placeable(&mut self) -> Res<Option<Node>> {
         self.skip_white();
         let loc = self.at;
         let Some(first) = self.rest().chars().next() else {
@@ -1792,6 +1809,7 @@ pub fn parse(s: &str, size: f64, dpi: f64) -> Res<Formula> {
             let text = piece.replace(r"\$", "$");
             let chars: Res<Vec<Node>> = (text.chars())
                 .map(|c| {
+                    rsympy_num::limit::tick();
                     Ok(node(Kind::Char(CharNode::new(
                         &c.to_string(),
                         &base,
@@ -1808,6 +1826,7 @@ pub fn parse(s: &str, size: f64, dpi: f64) -> Res<Formula> {
                 at: 0,
                 states: vec![state],
                 space_after: false,
+                depth: 0,
             };
             let items = p.tokens()?;
             p.skip_white();

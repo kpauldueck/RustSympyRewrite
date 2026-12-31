@@ -1140,6 +1140,7 @@ fn file<T>(path: &str, result: std::io::Result<T>) -> T {
 
 /// `savefig(path, format=, dpi=)`.
 fn save(f: &Shared<Figure>, mut args: Args) -> Obj {
+    crate::ctx::need_files();
     args.name = "savefig".into();
     let format = args.take("format").filter(|o| !is_none(o));
     let dpi = args.take("dpi").filter(|o| !is_none(o));
@@ -1176,7 +1177,6 @@ fn save(f: &Shared<Figure>, mut args: Args) -> Obj {
             pyrun::text(&Obj::str(&kind), "repr")
         )),
     };
-    crate::ctx::need_files();
     file(&path, std::fs::write(&path, data));
     Obj::None
 }

@@ -985,7 +985,7 @@ fn repeated(p: &Int, e: i64) -> impl Iterator<Item = Obj> {
     } else {
         expr(Expr::rational(Int::ONE, p.clone()))
     };
-    std::iter::repeat_n(o, e.unsigned_abs() as usize)
+    rsympy_num::limit::repeated(o, e.unsigned_abs() as usize)
 }
 
 /// Adds `e` to the exponent of `p`.

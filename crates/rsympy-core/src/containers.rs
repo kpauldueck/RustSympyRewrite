@@ -105,8 +105,9 @@ pub fn tuple_mul(t: &Expr, other: &Expr) -> Expr {
                 )
             })
     };
+    rsympy_num::limit::room_of::<Expr>(t.args().len().saturating_mul(n));
     tuple(
-        std::iter::repeat_n(t.args(), n)
+        std::iter::repeat_n(t.args(), if t.args().is_empty() { 0 } else { n })
             .flatten()
             .cloned()
             .collect(),

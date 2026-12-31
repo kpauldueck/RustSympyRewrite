@@ -93,7 +93,7 @@ impl StrPrinter {
                 let r: Vec<String> = r
                     .iter()
                     .zip(&width)
-                    .map(|(c, w)| format!("{c:>w$}"))
+                    .map(|(c, w)| rsympy_num::rjust(c, *w, ' '))
                     .collect();
                 format!("[{}]", r.join(", "))
             })
