@@ -3,6 +3,9 @@
 //! to standard form (`_rewrite_saxena`, `_rewrite_inversion`) and
 //! integrating those (`_int0oo_1`, `_int0oo`, `_int_inversion`).
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
+
 use super::Cond;
 use super::condsimp::my_unpolarify;
 use super::drive::meijerint_definite_4;
@@ -24,6 +27,7 @@ use crate::generated::ClassId as C;
 use crate::integrals::hooks;
 use crate::integrals::transforms::{inverse_mellin_transform, mellin_transform};
 use crate::matching::Repl;
+use crate::memo::same;
 use crate::numbers::s;
 use crate::ops;
 use crate::simplify::gammasimp::gammasimp;
@@ -244,7 +248,55 @@ pub fn rewrite_single(f: &Expr, x: &Expr, recursive: bool) -> Option<Single> {
     if !recursive {
         return None;
     }
-    recursive_mellin(f, x)
+    if crate::memo::paused() {
+        return recursive_mellin(f, x);
+    }
+    // (`sin(x)**12` leads to every smaller power by many ways)
+    let flags = crate::memo::flags();
+    let known = REWRITTEN.with_borrow(|kept| {
+        let this = |k: &&Rewritten| k.flags == flags && same(&k.f, f) && same(&k.x, x);
+        kept.iter().find(this).map(|k| k.found.clone())
+    });
+    if let Some(found) = known {
+        return found;
+    }
+    let found = recursive_mellin(f, x);
+    if !crate::memo::paused() {
+        REWRITTEN.with_borrow_mut(|kept| {
+            if kept.len() == REWRITTEN_MOST {
+                kept.pop_front();
+            }
+            kept.push_back(Rewritten {
+                f: f.clone(),
+                x: x.clone(),
+                flags,
+                found: found.clone(),
+            });
+        });
+    }
+    found
+}
+
+/// The most answers of the recursive way that are kept.
+const REWRITTEN_MOST: usize = 128;
+
+/// An answer of `recursive_mellin`, as SymPy's `@cacheit` keeps it.
+struct Rewritten {
+    f: Expr,
+    x: Expr,
+    flags: u32,
+    found: Option<Single>,
+}
+
+thread_local! {
+    /// The oldest first.
+    static REWRITTEN: RefCell<VecDeque<Rewritten>> = const { RefCell::new(VecDeque::new()) };
+}
+
+/// Forgets them, as `clear_cache()` does.
+pub(crate) fn clear() {
+    let old = REWRITTEN.take();
+    drop(old);
 }
 
 /// The part of `_rewrite_single` that uses the lookup table.
