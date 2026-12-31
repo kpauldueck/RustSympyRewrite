@@ -364,6 +364,11 @@ pub fn reduced(f: &Expr, g: &Expr) -> Option<(Vec<Expr>, Expr)> {
 /// `minimal_polynomial(e).is_Symbol`, so `e` is 0; `None` for
 /// `NotAlgebraic` and `NotImplementedError`.
 pub fn minimal_polynomial_is_symbol(e: &Expr) -> Option<bool> {
+    crate::polys::zero_test::is_zero(e).or_else(|| minimal_polynomial_says(e))
+}
+
+/// The same without the short way.
+pub(crate) fn minimal_polynomial_says(e: &Expr) -> Option<bool> {
     let x = crate::symbol::dummy(Some("x"), &[]);
     let kinds = [ErrorKind::NotAlgebraic, ErrorKind::NotImplementedError];
     let found = catch_any(&kinds, || {
