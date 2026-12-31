@@ -37,7 +37,7 @@ fn code_with_scipy_prints_what_python_prints() {
 }
 
 fn replay(file: &str, install: fn(bool)) {
-    rsympy::install();
+    rsympy::raw::install();
     let path = format!("{}/../../oracle/diff/{file}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).expect("the vectors");
     let vectors: Value = serde_json::from_str(&text).expect("JSON");

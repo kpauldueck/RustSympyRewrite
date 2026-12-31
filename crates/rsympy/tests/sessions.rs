@@ -2,11 +2,10 @@
 //! the replayed calls of SymPy's tests cannot show.
 
 use rsympy::core::parsing::pyrun::Session;
-use rsympy::{SympifyOptions, sympify_str_with};
 
 /// What the statements print; each is one that must not fail.
 fn printed(code: &[&str]) -> String {
-    rsympy::install();
+    rsympy::raw::install();
     let mut session = Session::default();
     let mut out = String::new();
     for statement in code {
@@ -64,7 +63,7 @@ fn enum_members_and_decorated_functions_keep_their_names() {
 #[test]
 fn the_order_of_a_set_can_be_left_open() {
     let code = "S = {Symbol('a'), Symbol('b')}\nprint(S.pop() in (Symbol('a'), Symbol('b')))";
-    rsympy::install();
+    rsympy::raw::install();
     let run = || {
         let mut session = Session::default();
         session.import_all();
@@ -92,9 +91,9 @@ fn roots_of_a_system_are_listed_as_sympy_does() {
 
 #[test]
 fn names_made_outside_do_not_reach_a_session() {
-    rsympy::install();
+    rsympy::raw::install();
     // (`vring` binds x where it's called, which is no session)
-    sympify_str_with("vring('x', ZZ, lex)", SympifyOptions::default());
+    rsympy::raw::sympify_str_with("vring('x', ZZ, lex)", Default::default());
     let text = printed(&[
         "from sympy import Symbol",
         "x = Symbol('x')",
@@ -104,4 +103,18 @@ fn names_made_outside_do_not_reach_a_session() {
         "print(z)",
     ]);
     assert_eq!(text, "Symbol\nz\n");
+}
+
+/// `vring` puts its letters into the names of its caller; a text has none.
+#[test]
+fn letters_of_a_ring_do_not_outlive_a_reset() {
+    rsympy::raw::install();
+    rsympy::raw::sympify_str_with("vring('x,y', ZZ, lex)", Default::default());
+    rsympy::core::ctx::reset();
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x))",
+    ]);
+    assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
 }

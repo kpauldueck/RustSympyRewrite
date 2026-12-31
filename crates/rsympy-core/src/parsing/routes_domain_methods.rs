@@ -662,6 +662,16 @@ pub(super) fn attribute_of(k: &Dom, name: &str) -> Option<Obj> {
             let q = binop(Kind::Div, &unit(k), &Obj::Int(n));
             return Some(q);
         }
+        // A class made for each modulus; here the domain's constructor, under
+        // the other name (a method under its own name is taken for an
+        // attribute that is missing).
+        ("tp" | "dtype", Dom::FF(_)) => {
+            let other = if name == "tp" { "dtype" } else { "tp" };
+            Obj::Method(std::rc::Rc::new((
+                Obj::Domain(k.clone()),
+                other.to_string(),
+            )))
+        }
         ("tp", _) => match k {
             Dom::ZZ => class("builtins.int"),
             Dom::QQ => class("sympy.external.pythonmpq.PythonMPQ"),
@@ -703,6 +713,18 @@ pub(super) fn construct(target: &str, args: &Args) -> Option<Obj> {
         "gaussiandomains.GaussianIntegerRing" => Dom::ZZI,
         "gaussiandomains.GaussianRationalField" => Dom::QQI,
         "expressionrawdomain.ExpressionRawDomain" => domains::exraw_domain(),
+        "mpelements.MPContext" => return Some(super::mpcontext::MpContext::construct(args)),
+        "modularinteger.ModularIntegerFactory" => {
+            // ModularIntegerFactory(_mod, _dom, _sym, parent)
+            let (Some(Obj::Int(m)), Some(sym), true) =
+                (args.pos.first(), args.pos.get(2), args.kw.is_empty())
+            else {
+                not_ported("ModularIntegerFactory with these arguments");
+            };
+            let sym = !matches!(sym, Obj::Bool(false));
+            let k = Dom::gf(m.clone(), sym);
+            return attribute_of(&k, "tp");
+        }
         _ => return None,
     };
     if !args.pos.is_empty() || !args.kw.is_empty() {
@@ -710,3 +732,22 @@ pub(super) fn construct(target: &str, args: &Args) -> Option<Obj> {
     }
     Some(Obj::Domain(k))
 }
+
+/// The `__name__` of the class `FF(n).tp`, if the object is that class.
+pub(crate) fn ff_class_name(o: &Obj) -> Option<String> {
+    match o {
+        Obj::Method(m)
+            if matches!(m.1.as_str(), "tp" | "dtype")
+                && let Obj::Domain(Dom::FF(f)) = &m.0 =>
+        {
+            let sym = if f.symmetric { "Symmetric" } else { "" };
+            Some(format!("{sym}ModularIntegerMod{}", f.modulus))
+        }
+        _ => None,
+    }
+}
+
+/// `str()` and `repr()` of that class: its `__qualname__` is that of the class
+/// statement in `ModularIntegerFactory`.
+pub(crate) const FF_CLASS_TEXT: &str =
+    "<class 'sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls'>";

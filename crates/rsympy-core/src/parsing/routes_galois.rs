@@ -157,3 +157,82 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         _ => Err(args),
     }
 }
+
+const RESOLVENT: &str = "sympy.polys.numberfields.galois_resolvents.Resolvent";
+
+/// Whether `o.name(...)` is a method of a `Resolvent` (Python code
+/// otherwise) that is computed here.
+pub(crate) fn is_native(o: &Obj, name: &str) -> bool {
+    matches!(o, Obj::Inst(i) if super::instance::type_path(i) == RESOLVENT)
+        && matches!(name, "eval_for_poly" | "round_roots_to_integers_for_poly")
+}
+
+/// `o.name(...)`, if [`is_native`].
+pub(crate) fn native_method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
+    is_native(o, name).then(|| resolvent_method(o, name, args.clone()))
+}
+
+/// The methods of a `Resolvent` that SymPy computes with mpmath's numbers,
+/// from exact approximations of the roots.
+fn resolvent_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
+    let attr = |n: &str| super::eval::getattr(obj, n);
+    let xs: Vec<crate::expr::Expr> = match attr("X") {
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
+        _ => not_ported("a resolvent with these variables"),
+    };
+    let f = sympify_expr(&attr("F"));
+    let p = Poly::from_expr(&f, &Options::with_gens(&xs));
+    let f: Vec<Vec<usize>> = (p.terms(None).into_iter())
+        .map(|(m, _)| {
+            (m.iter().enumerate())
+                .flat_map(|(k, e)| std::iter::repeat_n(k, *e as usize))
+                .collect()
+        })
+        .collect();
+    let s: Vec<Vec<usize>> = match attr("s") {
+        Obj::List(l) => (l.borrow().iter())
+            .map(|o| match o {
+                Obj::Expr(e) => e.permutation().map(<[usize]>::to_vec),
+                _ => None,
+            })
+            .collect::<Option<_>>()
+            .unwrap_or_else(|| not_ported("a resolvent with these permutations")),
+        _ => not_ported("a resolvent with these permutations"),
+    };
+    let r = gg::Resolvent0::new(f, s);
+    fn unsure<T>() -> T {
+        not_ported("rounding these roots of a resolvent as SymPy does")
+    }
+    let poly = |t: Option<Obj>| match t.expect("required") {
+        Obj::Expr(e) => match Poly::of(&e) {
+            Some(p) if p.is_univariate() && p.dom().is_zz() => p.clone(),
+            _ => not_ported("a resolvent for a polynomial that is not over ZZ"),
+        },
+        _ => not_ported("a resolvent for this object"),
+    };
+    let zz = |a: &El| Obj::Int(a.as_int().clone());
+    match name {
+        "eval_for_poly" => {
+            let [t, find] = args.bind(["T", "find_integer_root"], 1);
+            let find = find.is_some_and(|f| f.truthy());
+            let (coeffs, root) = r.eval_for_poly(&poly(t), find).unwrap_or_else(unsure);
+            let coeffs = Obj::list(coeffs.iter().map(zz).collect());
+            let (a, i) = match root {
+                Some((a, i)) => (zz(&a), Obj::Int((i as i64).into())),
+                None => (Obj::None, Obj::None),
+            };
+            Obj::tuple(vec![coeffs, a, i])
+        }
+        _ => {
+            let [t] = args.bind(["T"], 1);
+            let roots = r
+                .round_roots_to_integers_for_poly(&poly(t))
+                .unwrap_or_else(unsure);
+            let items = roots
+                .iter()
+                .map(|(i, a)| (Obj::Int((*i as i64).into()), zz(a)));
+            Obj::dict(items.collect())
+        }
+    }
+}

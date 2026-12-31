@@ -81,6 +81,8 @@ pub(crate) fn reset() {
     nodes::forget_postprocessors();
     multidispatch::reset();
     predicates::reset();
+    // (what a text outside of a session left, such as the letters of `vring`)
+    INJECTED.take();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
