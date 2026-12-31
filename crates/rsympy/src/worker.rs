@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use rsympy_core::{catch, ctx};
 use rsympy_num::clock::Instant;
-use rsympy_num::limit::{TimeUp, Total};
+use rsympy_num::limit::{Held, TimeUp, Total};
 
 use crate::error::{Error, Result};
 
@@ -27,6 +27,7 @@ thread_local! {
     static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
     static MEMORY_LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
     static TOTAL_LIMIT: Cell<Option<Total>> = const { Cell::new(None) };
+    static CALL_LIMIT: Cell<Option<Held>> = const { Cell::new(None) };
 }
 
 /// From now on, calls from this thread end after `limit` with
@@ -76,7 +77,9 @@ pub fn set_memory_limit(limit: Option<usize>) {
 /// crate [`cap`](https://docs.rs/cap) that takes one line.
 ///
 /// It is looked at as often as the clock, so a little more can be in use for a
-/// moment. What other threads use counts as well.
+/// moment. What other threads use counts as well, and they all change one
+/// counter, which takes time when several calculate: a server should rather
+/// use [`set_call_memory_limit`].
 ///
 /// ```
 /// use std::alloc::System;
@@ -94,6 +97,35 @@ pub fn set_memory_limit(limit: Option<usize>) {
 /// ```
 pub fn set_total_memory_limit(limit: Option<usize>, used: fn() -> usize) {
     TOTAL_LIMIT.set(limit.map(|most| (most, used)));
+}
+
+/// From now on, a call from this thread ends with a `MemoryError` when it
+/// holds more than so many bytes, whatever other threads use. `count` says how
+/// many bytes the thread that asks has got and not given back; it may be less
+/// than 0, as only what is added during the call matters. The crate
+/// [`alloc-metrics`](https://docs.rs/alloc-metrics) counts that for each thread
+/// (with `default-features = false, features = ["thread"]`: its other counter
+/// is one for all threads, and slow).
+///
+/// So all calls together use at most this limit times the number of threads,
+/// and a call that needs much does not end those of others.
+///
+/// ```ignore
+/// use std::alloc::System;
+/// use alloc_metrics::{MetricAlloc, thread_metrics};
+/// use rsympy::{Error, ErrorKind, evaluate, set_call_memory_limit};
+///
+/// #[global_allocator]
+/// static MEMORY: MetricAlloc<System> = MetricAlloc::new(System);
+///
+/// fn main() {
+///     set_call_memory_limit(Some(200 << 20), || thread_metrics().allocated_bytes);
+///     let got = evaluate("str(['a'*10**6]*10**6)");
+///     assert!(matches!(got, Err(Error::Raised { kind: ErrorKind::MemoryError, .. })));
+/// }
+/// ```
+pub fn set_call_memory_limit(limit: Option<usize>, count: fn() -> isize) {
+    CALL_LIMIT.set(limit.map(|most| (isize::try_from(most).unwrap_or(isize::MAX), count)));
 }
 
 /// Runs `f` as one call: the time limit of this thread holds for all of it,
@@ -133,15 +165,17 @@ fn run_for<T: Send + 'static>(
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
     let memory = MEMORY_LIMIT.get().map(|n| n as u64);
-    let total = TOTAL_LIMIT.get();
+    let (total, held) = (TOTAL_LIMIT.get(), CALL_LIMIT.get());
     place::run(deadline, move || {
         fresh();
         rsympy_num::limit::set_memory(memory);
         rsympy_num::limit::set_total(total);
+        rsympy_num::limit::set_held(held);
         rsympy_core::set_deadline(deadline);
         let got = guarded(f);
         rsympy_core::set_deadline(None);
         rsympy_num::limit::set_total(None);
+        rsympy_num::limit::set_held(None);
         got
     })
 }
