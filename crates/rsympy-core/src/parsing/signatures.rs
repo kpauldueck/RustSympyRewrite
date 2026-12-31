@@ -7,6 +7,7 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 use rsympy_num::HashMap;
 
 use crate::generated::ClassId;
+use crate::places::{Places, places};
 
 use super::eval::{Args, type_error};
 use super::generated_signatures::SIGNATURES;
@@ -235,17 +236,20 @@ fn distance(a: &[u8], b: &[u8]) -> usize {
 
 /// The parameters of the function with this path.
 fn signature(path: &str) -> Option<&'static Signature> {
-    /// Those that were asked for, by their row.
-    static KNOWN: LazyLock<Mutex<HashMap<usize, &'static Signature>>> =
+    /// Those that were asked for. (A map of all would cost the first call of
+    /// each process 1.6 ms.)
+    static PARSED: LazyLock<Mutex<HashMap<usize, &'static Signature>>> =
         LazyLock::new(Mutex::default);
-    let i = SIGNATURES.binary_search_by(|(k, _)| (*k).cmp(path)).ok()?;
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    let new = || {
-        let (path, text) = SIGNATURES[i];
+    let at = PLACES.find(path, |i| SIGNATURES[i].0)?;
+    let mut parsed = PARSED.lock().unwrap_or_else(PoisonError::into_inner);
+    Some(parsed.entry(at).or_insert_with(|| {
+        let (path, text) = SIGNATURES[at];
         Box::leak(Box::new(Signature::new(path, text)))
-    };
-    Some(known.entry(i).or_insert_with(|| new()))
+    }))
 }
+
+#[allow(long_running_const_eval)]
+static PLACES: Places<16384> = places!(16384; i < SIGNATURES.len() => SIGNATURES[i].0);
 
 /// The parameters of the method `name` of a class.
 fn of_method(class: &str, name: &str) -> Option<&'static Signature> {

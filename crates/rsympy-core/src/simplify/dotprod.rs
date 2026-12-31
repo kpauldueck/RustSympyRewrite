@@ -4,7 +4,7 @@
 use rsympy_num::Int;
 
 use crate::expr::Expr;
-use crate::exprtools::fraction;
+use crate::exprtools::{fraction, letters_on_top};
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
 use crate::mul::as_two_terms;
@@ -34,6 +34,12 @@ fn count_ops_alg(expr: &Expr) -> (isize, bool) {
                 } else {
                     ops::neg(&a)
                 };
+            }
+            if letters_on_top(&a) == Some(true) {
+                // (what `fraction` gives is not an Integer, over 1)
+                ops += a.args().len() as isize - 1;
+                args.extend(a.args().iter().cloned());
+                continue;
             }
             let (n, d) = fraction(&a, false);
             if n.is_Integer() {
