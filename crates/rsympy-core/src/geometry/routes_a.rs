@@ -333,7 +333,16 @@ fn coordinate(o: &Obj) -> Expr {
 }
 
 fn new_point(cls: C, mut args: Args) -> Obj {
-    let dim = given(args.take("dim")).map(|d| small(&d, "Point with a dim") as usize);
+    let dim = given(args.take("dim")).map(|d| small(&d, "Point with a dim"));
+    let dim = match dim {
+        // (no coordinates and a negative dim: `(S.Zero,)*dim` is empty)
+        Some(d) if d < 0 && args.pos.is_empty() => raise(
+            ErrorKind::ValueError,
+            "Point requires 2 or more coordinates or keyword `dim` > 1.",
+        ),
+        Some(d) if d < 0 => not_ported("a Point with a negative dim"),
+        d => d.map(|d| d as usize),
+    };
     let evaluate = args.take("evaluate").map(|e| e.truthy());
     let on_morph = match args.take("on_morph") {
         None => OnMorph::Ignore,
