@@ -721,6 +721,11 @@ thread_local! {
     static LAST: RefCell<Last> = RefCell::default();
 }
 
+/// Forgets the last search, whose text can be large.
+pub(super) fn forget() {
+    LAST.take();
+}
+
 impl Last {
     fn regex(&mut self, pattern: &Rc<str>, flags: i64) -> Rc<Regex> {
         let known = |(p, f, _): &(Rc<str>, i64, Rc<Regex>)| *f == flags && p == pattern;
