@@ -1,9 +1,7 @@
 //! Series methods of `Expr` and arithmetic with `Order` terms against SymPy
 //! (vectors from oracle/gen_diff_series.py).
 
-mod common;
-
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::Expr;
 use rsympy_core::functions::Hints;
 use rsympy_core::series::protocol as sp;
@@ -30,7 +28,7 @@ fn pair((a, b): (Expr, Expr)) -> Value {
 
 #[test]
 fn series() {
-    common::run_partial("series", WAITING, |v| {
+    crate::common::run_partial("series", WAITING, |v| {
         let e = v.expr(0);
         let zero = Expr::integer(0);
         Value::Expr(match v.op.as_str() {

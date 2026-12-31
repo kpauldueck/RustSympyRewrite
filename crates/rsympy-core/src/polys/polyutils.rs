@@ -394,14 +394,13 @@ pub fn unify_gens(f: &[Expr], g: &[Expr]) -> Vec<Expr> {
     ))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// The sum put together directly has the args of the evaluated one, in
     /// their order.
-    #[test]
-    fn sums_of_terms() {
+    pub(crate) fn sums_of_terms() {
         let mut s = 0x1234_5678_9abc_def1u64;
         let mut dice = |n: u64| {
             s ^= s << 13;

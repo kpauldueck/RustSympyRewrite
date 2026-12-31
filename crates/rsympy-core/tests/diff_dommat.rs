@@ -3,9 +3,7 @@
 //! `sympy.matrices` computes with polynomials; see
 //! `oracle/gen_diff_dommat.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::domainmatrix::{self, MatrixObj, Wrapper};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};

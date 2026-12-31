@@ -1,8 +1,6 @@
 //! `sympy.simplify.hyperexpand` against SymPy (oracle/gen_diff_hyperexpand.py).
 
-mod common;
-
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::py::PyDict;
 use rsympy_core::simplify::hyperexpand::formula::{
     Formula, FormulaCollection, Match, MeijerFormulaCollection, detect_3113, detect_uppergamma,
@@ -212,7 +210,7 @@ fn entry_index(c: &FormulaCollection, key: &HyperFunction) -> usize {
 #[test]
 fn vectors() {
     // these need simplify or residue
-    common::run_partial("hyperexpand", 0, |v| {
+    crate::common::run_partial("hyperexpand", 0, |v| {
         let a = |i: usize| &v.args[i];
         match v.op.as_str() {
             "mod1" => Value::Expr(mod1(&v.expr(0))),

@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_array.json`
 //! (`sympy.tensor.array`; see `oracle/gen_diff_array.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::functions::undefined_function;
 use rsympy_core::parsing::{Obj, parse_expr_with};

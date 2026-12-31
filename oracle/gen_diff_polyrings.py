@@ -7,7 +7,7 @@ the order of a Python set.
 
 By hand, for a throwaway comparison with other arguments:
     ... gen_diff_polyrings.py --seed 7 --times 10 --out /tmp/x.json
-    RSYMPY_POLYRINGS=/tmp/x.json cargo test -p rsympy-core --test diff_polyrings
+    RSYMPY_POLYRINGS=/tmp/x.json cargo test -p rsympy-core --test all diff_polyrings::
 """
 
 import argparse

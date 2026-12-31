@@ -171,13 +171,20 @@ nobody writes expected values by hand.
   `ctx::reset()` in Rust). Don't put `Dummy` objects in outputs (their
   indices are random in SymPy).
 - The Rust side is `crates/rsympy-core/tests/diff_<area>.rs`, using
-  `tests/common/mod.rs` to load the file and compare outcomes. A wrong
+  `crate::common` (`tests/common/mod.rs`) to load the file and compare
+  outcomes. All these files are one program, `tests/all.rs`, which needs a line
+  for a new one (`cargo test -p rsympy-core --test all diff_<area>::`). A wrong
   answer (wrong value, wrong exception, Rust panic) always fails.
   `common::run` also fails on `NotPortedYet`; `common::run_partial(area, n,
   ...)` allows at most `n` vectors to reach unported code. That count only
   ever goes down: lower it when your port makes vectors pass (the test
   prints the new count with `--nocapture`), never raise it to hide a
   regression.
+
+- A unit test inside rsympy-core is a `pub(crate) fn` in a
+  `#[cfg(debug_assertions)] pub(crate) mod tests`, with a line in
+  `src/unit_tests.rs`. A `#[test]` there would make cargo build the whole crate
+  twice, so `tests/unit.rs` refuses it. The other crates have usual tests.
 
 ## SymPy's own tests
 

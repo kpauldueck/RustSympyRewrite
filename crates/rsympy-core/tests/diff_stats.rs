@@ -3,11 +3,9 @@
 //!
 //! A vector is a Python expression for the evaluator.
 
-mod common;
-
 use std::cell::RefCell;
 
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::eval::{compile_eval_str, eval_expr};
 use rsympy_core::parsing::namespace::Namespace;
 use rsympy_core::parsing::pyobj::Obj;

@@ -2,9 +2,7 @@
 //! `oracle/diff/core_codegen.json` (`sympy.codegen`; see
 //! `oracle/gen_diff_codegen.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::codegen::approximations::SeriesApprox;
 use rsympy_core::codegen::rewriting::{self, Optimization};
 use rsympy_core::error::not_ported;

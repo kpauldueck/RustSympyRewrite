@@ -1171,12 +1171,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::{FOUND, MODULES, OBJECTS, SOURCES, helpers, is_method_name};
 
-    #[test]
-    fn names_of_methods() {
+    pub(crate) fn names_of_methods() {
         let functions = [SOURCES, OBJECTS].map(|s| s.split("\ndef ").skip(1));
         let before = |f: &'static str| f.split('(').next().unwrap();
         let functions = functions.into_iter().flatten().map(before);
@@ -1186,8 +1185,7 @@ mod tests {
         assert!(!is_method_name("") && !is_method_name("subs_"));
     }
 
-    #[test]
-    fn helpers_of_every_module() {
+    pub(crate) fn helpers_of_every_module() {
         let mut parts = SOURCES.split("\n#: ").map(|p| p.trim_start_matches("#: "));
         assert_eq!(parts.clone().count(), MODULES.len());
         assert!(parts.clone().is_sorted_by_key(|p| p.lines().next()));

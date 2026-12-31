@@ -568,8 +568,8 @@ fn fourier_constant(e: &Expr) -> Option<Expr> {
     (is_zero(an) && is_zero(bn)).then(|| a0.clone())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::str::sstr;
     use crate::error::{ErrorKind, catch};
     use crate::expr::Expr;
@@ -577,8 +577,7 @@ mod tests {
     // Checked against SymPy 1.14 on CPython 3.13: str() of an Integer or
     // Rational with a part over 4300 digits raises ValueError; 4300 digits
     // (plus a sign) print.
-    #[test]
-    fn int_max_str_digits() {
+    pub(crate) fn int_max_str_digits() {
         let ten = Int::from(10);
         let big = |k: u64| ten.pow(k);
         let ok = Expr::integer(big(4300) - Int::from(1));

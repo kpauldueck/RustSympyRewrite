@@ -3,9 +3,7 @@
 //! `deltaintegrate`, the evaluation of integrals and the Chebyshev rules; see
 //! `oracle/gen_diff_integrals.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::concrete::Limit;
 use rsympy_core::evalf::evalf;

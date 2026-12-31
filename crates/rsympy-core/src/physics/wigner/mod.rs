@@ -550,16 +550,15 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     fn texts(rows: &[Vec<Expr>]) -> Vec<String> {
         rows.concat().iter().map(Expr::to_string).collect()
     }
 
-    #[test]
-    fn symbols() {
+    pub(crate) fn symbols() {
         let n = |v: [i64; 6]| v.map(Expr::integer);
         assert_eq!(
             wigner_3j(&n([2, 6, 4, 0, 0, 0])).to_string(),
@@ -581,8 +580,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn rotation() {
+    pub(crate) fn rotation() {
         let d = wigner_d_entries(1, &Obj::Expr(s::pi() / 2));
         let half = "sqrt(2)/2";
         assert_eq!(texts(&d), [half, half, "-sqrt(2)/2", half]);

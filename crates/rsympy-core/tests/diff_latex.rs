@@ -1,15 +1,13 @@
 //! `oracle/diff/core_latex.json`: `sympy.parsing.latex.parse_latex` with its
 //! default backend, the messages of its errors included.
 
-mod common;
-
-use common::Value;
+use crate::common::Value;
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::{ErrorKind, catch, error, testing};
 
 #[test]
 fn latex() {
-    common::run("latex", |v| {
+    crate::common::run("latex", |v| {
         let Value::Bool(strict) = v.args[1] else {
             panic!("strict is a bool");
         };

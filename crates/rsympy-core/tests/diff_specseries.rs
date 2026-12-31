@@ -2,9 +2,7 @@
 //! `oracle/diff/core_specseries.json`, the series methods of the special
 //! functions and `besselsimp` (see `oracle/gen_diff_specseries.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::functions::{HintValue, Hints, head};
 use rsympy_core::rewrite::rewrite;
 use rsympy_core::series::{meromorphic::is_meromorphic, protocol};

@@ -399,15 +399,14 @@ pub(crate) fn dotprodsimp(f: &Expr) -> Option<Expr> {
     (f.fraction && f.num.d.len() + f.den.d.len() >= enough).then(|| f.as_expr())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::polys::polytools::cancel_with;
     use crate::{ops, symbol::symbol};
 
     /// The same as by way of `factor_terms`.
-    #[test]
-    fn like_expressions() {
+    pub(crate) fn like_expressions() {
         let gens = ["z", "x", "a", "b"].map(symbol);
         let mut seed = 7_u64;
         let mut next = |n: usize| {
@@ -454,8 +453,7 @@ mod tests {
     }
 
     /// Entries as in an elimination: the same as step by step.
-    #[test]
-    fn large_entries_as_step_by_step() {
+    pub(crate) fn large_entries_as_step_by_step() {
         let gens = ["z", "x", "a", "b", "c"].map(symbol);
         let mut seed = 11_u64;
         let mut next = |n: usize| {

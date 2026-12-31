@@ -5,11 +5,9 @@
 //! Expressions travel as `enc` text. In results the Dummies are numbered
 //! in the order they appear, since SymPy gives them random indices.
 
-mod common;
-
 use std::collections::HashMap;
 
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::basic::{self, SubsArgs};
 use rsympy_core::compare::sorted_default;
 use rsympy_core::concrete::{self, Limit};

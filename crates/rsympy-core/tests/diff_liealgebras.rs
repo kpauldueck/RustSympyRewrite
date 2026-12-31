@@ -1,9 +1,7 @@
 //! Replays `oracle/diff/core_liealgebras.json`
 //! (`oracle/gen_diff_liealgebras.py`).
 
-mod common;
-
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::liealgebras::cartan_type::{CartanType, Count, cartan_type_str};
 use rsympy_core::liealgebras::weyl_group::{self, ElementOrder, GroupOrder, Matrix};
 use rsympy_core::liealgebras::{Coef, Root, root_system};
@@ -131,7 +129,7 @@ fn call(v: &Vector) -> Value {
 
 #[test]
 fn liealgebras_match_sympy() {
-    common::run("liealgebras", |v| match v.op.as_str() {
+    crate::common::run("liealgebras", |v| match v.op.as_str() {
         "new" => cartan_type_str(v.str(0)).map_or(Value::None, |t| {
             Value::List(vec![text(t.series.letter()), int(t.n)])
         }),

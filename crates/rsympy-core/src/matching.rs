@@ -1079,8 +1079,8 @@ pub fn count(expr: &Expr, query: &ReplaceQuery<'_>) -> usize {
         .count()
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::error::catch;
     use crate::testing::parse;
@@ -1089,8 +1089,7 @@ mod tests {
     /// answer here (see the module docs). In SymPy 1.14,
     /// `(b*y + 2*x*y + y).match(x*y*P + x*Q)`, with `Q` excluding `x`,
     /// gives `None` or a match depending on the seed.
-    #[test]
-    fn hash_seed_dependent_matches_are_refused() {
+    pub(crate) fn hash_seed_dependent_matches_are_refused() {
         let expr = parse(
             "Add(Symbol('y'), Mul(Symbol('b'), Symbol('y')), \
              Mul(Integer(2), Symbol('x'), Symbol('y')))",

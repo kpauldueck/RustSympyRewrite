@@ -156,7 +156,10 @@ def main():
                 lines.append("* " + " ".join(module.__all__))
             lines.append(" ".join(r for r, constant in rows if not constant))
             lines += [r for r, constant in rows if constant]
-    OUT.write_text("\n".join(lines) + "\n")
+    # (some values are places on the disk: the same ones whoever makes the table)
+    here = str(pathlib.Path(sympy.__file__).parent.parent)
+    text = "\n".join(lines) + "\n"
+    OUT.write_text(text.replace(here, "/home/claude/venv/lib/python3.13/site-packages"))
 
 
 if __name__ == "__main__":

@@ -5,9 +5,7 @@
 //!
 //! The calls go through the evaluator's names, as SymPy's own tests do.
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::dispatch;
 use rsympy_core::parsing::pyobj::Obj;
 use rsympy_core::py::PyDict;

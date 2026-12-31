@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 rsympy-num = { path = "../rsympy-num" }
@@ -19,6 +20,17 @@ rsympy-mpf = { path = "../rsympy-mpf" }
 [dev-dependencies]
 rsympy-solvers = { path = "../rsympy-solvers" }
 serde_json = "1"
+
+# (src/unit_tests.rs says why)
+[lib]
+test = false
+
+# One program for all tests in tests/, see there.
+[[test]]
+name = "all"
+
+[[test]]
+name = "unit"
 
 [lints]
 workspace = true

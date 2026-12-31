@@ -538,12 +538,11 @@ fn dump_value(v: &V, out: &mut String, depth: usize) {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn dumps_like_python() {
+    pub(crate) fn dumps_like_python() {
         let call = node(
             Kind::Call,
             vec![

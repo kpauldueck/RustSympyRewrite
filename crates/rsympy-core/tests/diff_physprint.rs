@@ -3,9 +3,7 @@
 //! print; see `oracle/gen_diff_physprint.py`). The code runs as in
 //! `examples/ask.rs` of the crate `rsympy`.
 
-mod common;
-
-use common::{Value, run};
+use crate::common::{Value, run};
 use rsympy_core::ErrorKind;
 use rsympy_core::ctx::{capture_output, with_adjoint_is_dagger};
 use rsympy_core::error::{catch, reraise};

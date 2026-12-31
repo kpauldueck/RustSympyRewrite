@@ -291,12 +291,11 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     }
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn products() {
+    pub(crate) fn products() {
         let [x, y, z] = [1, 2, 3].map(|i| pauli(i, "sigma"));
         assert_eq!(mul(&x, &y), s::imaginary_unit() * &z);
         assert_eq!(mul(&y, &x), s::imaginary_unit() * -1 * &z);

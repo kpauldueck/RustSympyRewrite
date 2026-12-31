@@ -198,12 +198,11 @@ fn escape_brackets(token: &str) -> String {
     characters.into_iter().collect()
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn simple_stream() {
+    pub(crate) fn simple_stream() {
         let t = generate_tokens("2x");
         assert_eq!(
             t,

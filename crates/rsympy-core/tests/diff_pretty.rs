@@ -1,12 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_pretty.json`
 //! (`sympy.pretty`; see `oracle/gen_diff_pretty.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::testing;

@@ -5,7 +5,7 @@ pring, matrices).
 The same kind of vectors as gen_diff_combi.py, whose tools it uses, and with
 the same options for a throwaway comparison:
     ... gen_diff_units.py --seed 7 --times 10 --out /tmp/x.json
-    RSYMPY_COMBI=/tmp/x.json cargo test -p rsympy-core --test diff_combi
+    RSYMPY_COMBI=/tmp/x.json cargo test -p rsympy-core --test all diff_combi::
 """
 
 import argparse
