@@ -3,12 +3,8 @@
 //! %-formatting, and code printers as objects; see
 //! `oracle/gen_diff_indexed.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::{self, Obj, dispatch};
 use rsympy_core::testing;
 

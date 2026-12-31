@@ -2,12 +2,8 @@
 //! `oracle/diff/core_numeric.json` (functions made by `lambdify`, and the data
 //! series of `sympy.plotting`; see `oracle/gen_diff_numeric.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::instance::Inst;

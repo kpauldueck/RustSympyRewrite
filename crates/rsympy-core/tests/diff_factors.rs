@@ -2,9 +2,7 @@
 //! `oracle/diff/core_factors.json` (`DFT`, the factorizations, `MatrixSolve`
 //! and the known facts of assumptions; see `oracle/gen_diff_factors.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};

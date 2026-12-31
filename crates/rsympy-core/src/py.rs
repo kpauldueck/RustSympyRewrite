@@ -413,12 +413,11 @@ pub fn repr_str(s: &str) -> String {
     crate::parsing::pyrepr::str_repr(s)
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn int_set_iterates_like_cpython() {
+    pub(crate) fn int_set_iterates_like_cpython() {
         let mk = |v: &[i64]| -> PyIntSet { v.iter().map(|&k| rsympy_num::Int::small(k)).collect() };
         let order = |s: &PyIntSet| s.iter().map(|k| k.as_i64().unwrap()).collect::<Vec<_>>();
         // list(set([...])) and list(set(a) & set(b)) in CPython 3.13
@@ -448,8 +447,7 @@ mod tests {
         assert!(a.contains(&rsympy_num::Int::small(21)) && !a.contains(&rsympy_num::Int::small(3)));
     }
 
-    #[test]
-    fn repr_matches_python() {
+    pub(crate) fn repr_matches_python() {
         assert_eq!(repr_str("x"), "'x'");
         assert_eq!(repr_str("it's"), "\"it's\"");
         assert_eq!(repr_str("'\""), "'\\'\"'");

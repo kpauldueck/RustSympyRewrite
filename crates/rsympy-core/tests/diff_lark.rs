@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_lark.json`
 //! (`sympy.parsing.latex.lark`; see `oracle/gen_diff_lark.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::ctx;
 use rsympy_core::parsing::frontends::lark::{self, Value as Parsed};
 use rsympy_core::testing;

@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_calculus.json`
 //! (`sympy.calculus`; see `oracle/gen_diff_calculus.py`).
 
-mod common;
-
-use common::{Value, Vector, load_answers, run};
+use crate::common::{Value, Vector, load_answers, run};
 use rsympy_core::calculus::{euler, finite_diff, singularities, util};
 use rsympy_core::derivative::Points;
 use rsympy_core::polyhooks::with_answers;

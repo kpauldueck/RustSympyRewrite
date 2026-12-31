@@ -928,13 +928,12 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
     Some(names.into_iter().collect())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     /// A name is found in the text as it is in the map.
-    #[test]
-    fn names_in_the_text() {
+    pub(crate) fn names_in_the_text() {
         let same = |a: Option<(Row, &str)>, b: Option<(Row, &str)>| match (a, b) {
             (Some((r, m)), Some((s, n))) => std::ptr::eq(r, s) && m == n,
             (a, b) => a.is_none() && b.is_none(),

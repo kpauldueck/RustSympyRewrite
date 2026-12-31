@@ -578,15 +578,14 @@ pub(crate) fn pretty(p: &PrettyPrinter, e: &Expr) -> Option<Pict> {
     AREAS.iter().find_map(|r| (r.pretty)(p, e))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::error::catch;
 
     /// No other area answers for the functions of the modules that `callable`
     /// names.
-    #[test]
-    fn callable_names_every_area() {
+    pub(crate) fn callable_names_every_area() {
         let test = || {
             let functions = super::super::generated_signatures::SIGNATURES.iter();
             let classes = crate::generated::CLASSES.iter().map(|c| c.path);

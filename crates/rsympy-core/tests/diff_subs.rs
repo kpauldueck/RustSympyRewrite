@@ -4,9 +4,7 @@
 //! `is_polynomial` and `is_rational_function`; see
 //! `oracle/gen_diff_subs.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::basic::{self, Pattern, SubsArgs};
 use rsympy_core::binding;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};

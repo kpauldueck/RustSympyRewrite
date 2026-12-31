@@ -2,9 +2,7 @@
 //! (`ratint` and its parts, `heurisch` with its options and
 //! `heurisch_wrapper`; see `oracle/gen_diff_rational.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::compare::ordered;
 use rsympy_core::integrals::heurisch::{

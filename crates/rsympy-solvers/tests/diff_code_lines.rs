@@ -1,10 +1,7 @@
 //! Replays oracle/diff/core_code_lines.json (oracle/gen_diff_code_lines.py):
 //! everyday lines of code, read by `sympify`, in SymPy's four texts.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
-use common::Value;
+use crate::common::Value;
 use rsympy_core::error::not_ported;
 use rsympy_core::parsing::{Obj, dispatch, instance};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};
@@ -70,7 +67,7 @@ fn answer(code: &str) -> Value {
 
 #[test]
 fn code_lines() {
-    common::run("code_lines", |v| match v.op.as_str() {
+    crate::common::run("code_lines", |v| match v.op.as_str() {
         "ask" => answer(v.str(0)),
         _ => v.unknown_op(),
     });

@@ -2,9 +2,7 @@
 //! `oracle/diff/core_geometry.json` (`sympy.geometry`'s entity.py, point.py,
 //! line.py, plane.py and util.py; see `oracle/gen_diff_geometry.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, parse_expr_with};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};

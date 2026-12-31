@@ -1,12 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_plotting.json`
 //! (`sympy.plotting`; see `oracle/gen_diff_plotting.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::{Obj, dispatch, instance};
 use rsympy_core::testing;
 

@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_rde.json`
 //! (see `oracle/gen_diff_rde.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::Expr;
 use rsympy_core::integrals::prde::{self, PolyMatrix};
 use rsympy_core::integrals::rde::{self, Frac, Num, Solution};

@@ -833,16 +833,15 @@ pub(super) fn expand(template: &str, whole: &str, groups: &[String]) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
     fn found(pattern: &str, flags: i64, text: &str) -> Option<Spans> {
         Regex::new(pattern, flags).spans(text, 0, 0)
     }
 
-    #[test]
-    fn as_python() {
+    pub(crate) fn as_python() {
         assert_eq!(found("a+?b", 0, "xaab"), Some(vec![Some((1, 4))]));
         assert_eq!(
             found(r"(\d+)(\.)?\d*[eE]-?\d+", 0, "x 12.5e-3"),

@@ -2,9 +2,7 @@
 //! `oracle/diff/core_polydocs.json` (sympy.polys as its docstrings use it,
 //! in all four printers; see `oracle/gen_diff_polydocs.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::{Obj, dispatch, instance};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};
 use rsympy_core::printing::obj_from_py;

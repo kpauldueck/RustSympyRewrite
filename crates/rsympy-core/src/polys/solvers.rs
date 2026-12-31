@@ -381,15 +381,14 @@ pub(crate) fn solve_lin_rows(
     Some(solved.collect())
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use rsympy_num::Int;
     use rsympy_poly::{Obj, el::Name, orderings::Order};
 
     /// The reduced form is the same with and without fractions.
-    #[test]
-    fn two_ways() {
+    pub(crate) fn two_ways() {
         let mut seed = 7_u64;
         let mut next = |n: u64| {
             seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);

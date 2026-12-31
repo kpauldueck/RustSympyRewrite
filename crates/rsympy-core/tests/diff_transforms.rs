@@ -3,9 +3,7 @@
 //! and what the other integral transforms do without integrating; see
 //! `oracle/gen_diff_transforms.py`).
 
-mod common;
-
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::integrals::laplace;
 use rsympy_core::integrals::transforms::{Answer, as_integral, gammas, none_sentinel};
 use rsympy_core::printing::latex::latex;

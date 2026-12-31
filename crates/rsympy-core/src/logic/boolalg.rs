@@ -2252,13 +2252,12 @@ pub fn gateinputcount(expr: &Expr) -> usize {
     0
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
     use crate::symbol::symbol;
 
-    #[test]
-    fn combinations_follow_itertools() {
+    pub(crate) fn combinations_follow_itertools() {
         assert_eq!(
             combinations(4, 2),
             vec![
@@ -2274,8 +2273,7 @@ mod tests {
         assert!(combinations(2, 3).is_empty());
     }
 
-    #[test]
-    fn lattice_basics() {
+    pub(crate) fn lattice_basics() {
         let x = symbol("x");
         let y = symbol("y");
         assert_eq!(and(vec![x.clone(), s::true_()]), x);

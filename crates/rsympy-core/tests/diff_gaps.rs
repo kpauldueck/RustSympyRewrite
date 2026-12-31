@@ -2,9 +2,7 @@
 //! (radsimp, sqrtdenest, cse, fu, sums and products, ordinals, AccumBounds;
 //! see `oracle/gen_diff_gaps.py`) through the routes by name.
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::dispatch;
 use rsympy_core::parsing::pyobj::Obj;
 

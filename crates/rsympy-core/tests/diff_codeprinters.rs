@@ -3,11 +3,7 @@
 //! and the other printers of program code; see
 //! `oracle/gen_diff_codeprinters.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::printing::obj_from_py;
 
@@ -23,7 +19,7 @@ fn target(name: &str) -> String {
 /// The answer with `human=False` has sets; the vectors sort them by `str`.
 fn sorted(o: Obj) -> Value {
     let Obj::Tuple(v) = &o else {
-        return route::to_value(&o);
+        return crate::route::to_value(&o);
     };
     let sort = |o: &Obj| {
         let Obj::Set(v) = o else { panic!("no set") };
@@ -33,9 +29,13 @@ fn sorted(o: Obj) -> Value {
             o => obj_from_py(o).to_string(),
         };
         v.sort_by_cached_key(key);
-        Value::List(v.iter().map(route::to_value).collect())
+        Value::List(v.iter().map(crate::route::to_value).collect())
     };
-    Value::Tuple(vec![sort(&v[0]), sort(&v[1]), route::to_value(&v[2])])
+    Value::Tuple(vec![
+        sort(&v[0]),
+        sort(&v[1]),
+        crate::route::to_value(&v[2]),
+    ])
 }
 
 fn replay(v: &Vector) -> Value {
@@ -45,11 +45,14 @@ fn replay(v: &Vector) -> Value {
     let mut settings: Vec<(String, Obj)> = settings
         .iter()
         .map(|(k, x)| match k {
-            Value::Str(k) => (k.clone(), route::to_obj(x)),
+            Value::Str(k) => (k.clone(), crate::route::to_obj(x)),
             k => panic!("{k:?} as a setting"),
         })
         .collect();
-    let (e, to) = (route::to_obj(&v.args[0]), route::to_obj(&v.args[2]));
+    let (e, to) = (
+        crate::route::to_obj(&v.args[0]),
+        crate::route::to_obj(&v.args[2]),
+    );
     sorted(if v.op.ends_with("Printer") {
         rsympy_core::parsing::doprint(&v.op, &e, &to, settings)
     } else {

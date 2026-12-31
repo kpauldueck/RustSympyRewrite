@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_arith.json`
 //! (Add, Mul and Pow; see `oracle/gen_diff_arith.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::{Expr, add, ctx, mul, ops, power};
 
 fn pair((a, b): (Expr, Expr)) -> Value {

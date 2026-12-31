@@ -2,12 +2,8 @@
 //! (utilities, logic, assumptions, tensor, calculus, unify and codegen; see
 //! `oracle/gen_diff_util.py`).
 
-mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, Vector, run_partial};
-use route::{to_obj, to_value};
+use crate::common::{Value, Vector, run_partial};
+use crate::route::{to_obj, to_value};
 use rsympy_core::parsing::{Obj, dispatch};
 
 fn replay(v: &Vector) -> Value {

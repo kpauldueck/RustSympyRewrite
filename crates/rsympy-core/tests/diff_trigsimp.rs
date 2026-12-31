@@ -3,9 +3,7 @@
 //! `trigsimp_groebner`; see `oracle/gen_diff_trigsimp.py`). The calls of
 //! `groebner` and `ratsimpmodprime` give the answers recorded there.
 
-mod common;
-
-use common::{Value, Vector, load_answers, run};
+use crate::common::{Value, Vector, load_answers, run};
 use rsympy_core::polyhooks::with_answers;
 use rsympy_core::trigsimp::{
     GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions, exptrigsimp, futrig,

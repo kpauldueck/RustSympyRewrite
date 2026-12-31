@@ -720,12 +720,11 @@ fn hint_modulo(f: &Field, rows: &[Vec<(usize, Rational)>], unknowns: usize) -> O
     Some(Hint::Needed(needed, used))
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
     use super::*;
 
-    #[test]
-    fn roots_modulo_a_prime() {
+    pub(crate) fn roots_modulo_a_prime() {
         for (order, q) in [(8, 2), (24, 2), (24, 3), (24, 6), (40, 5)] {
             let f = Field::after(order, (1 << 58) / order);
             assert_eq!(f.mul(f.i(), f.i()), f.neg(f.one));
@@ -739,8 +738,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn systems_with_and_without_a_solution() {
+    pub(crate) fn systems_with_and_without_a_solution() {
         let e = |t: &str| crate::sympify::sympify_str(t, true);
         let all = |l: &[&str]| l.iter().map(|t| e(t)).collect::<Vec<_>>();
         // x' = 1, y' = y (y = exp(x)); a is a parameter
@@ -770,8 +768,7 @@ mod tests {
         assert!(solved("y/(y + a)", "1", &["y + a"], &[]));
     }
 
-    #[test]
-    fn hints_for_rational_systems() {
+    pub(crate) fn hints_for_rational_systems() {
         let q = |n: i64| Rational::from(n);
         // a + 2*b = 5, b + c = 0: c is free, so b = 0
         let rows = [
