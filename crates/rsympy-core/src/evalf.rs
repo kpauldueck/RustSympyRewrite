@@ -1840,8 +1840,8 @@ fn float_at(x: &Expr, point: &Point, prec: i64) -> Option<Expr> {
         C::Symbol | C::Dummy if *x == point.symbol => {
             float_new(numbers::mpf_norm(&point.value, prec), prec, true)
         }
-        C::Add => all(s::zero(), |a, b| ops::add(a, b))?,
-        C::Mul => all(s::one(), |a, b| ops::mul(a, b))?,
+        C::Add => all(s::zero(), ops::add)?,
+        C::Mul => all(s::one(), ops::mul)?,
         _ => return None,
     };
     v.is_cls(C::Float).then_some(v)
