@@ -279,6 +279,50 @@ it called none falsely right or wrong. A wrong answer takes about 0.4 ms more
 (99%: 3 ms); a right one that `equivalent` sees costs nothing in this order. Only
 real values count, where both have one: with `SameValues(0)` nothing is known.
 
+## Is SymPy's answer right?
+
+rsympy answers as SymPy does, mistakes included. `rsympy::check` puts numbers into
+a question and its answer, with an arithmetic of its own that uses none of the
+rules that found the answer. It never changes one:
+
+```rust
+use rsympy::check::{self, Verdict};
+use rsympy::{integrate, parse, symbol};
+
+let (e, x) = (parse("sqrt(x**2 + 1)/x")?, symbol("x"));
+let answer = integrate(&e, &x)?;
+match check::antiderivative(&e, &x, &answer)? {
+    Verdict::Agrees { .. } => println!("{answer}"),
+    // SymPy is wrong here, for negative x: don't show it, ask a person
+    Verdict::Contradicted(d) => println!("at {:?}: {} not {}", d.at, d.expected, d.found),
+    _ => println!("{answer} (not checked)"),
+}
+# Ok::<(), rsympy::Error>(())
+```
+
+| Question | Check | What it does |
+|---|---|---|
+| `integrate(e, x)` | `check::antiderivative` | derives the answer |
+| `integrate_between` | `check::integral` | integrates numerically, twice |
+| `diff` | `check::derivative` | derives the question |
+| `solve` | `check::solutions` | puts each root into the equation; does not see that one is missing |
+| `limit` | `check::limit` | goes near, to 1e-40 |
+| `summation` | `check::sum` | adds; infinite sums with an extrapolation |
+| `simplify`, `factor`, ... | `compare` | see above |
+
+`Agrees` is no proof: it means 8 digits or more at up to six places. `CannotTell`
+says why: an integral that SymPy left as it is, a function that has no numbers
+here, a limit that is reached too slowly.
+
+Of 40,000 random problems (`oracle/check_problems.py SEED N | check`, the example
+[`check.rs`](../crates/rsympy/examples/check.rs)), 83% agreed, 15% could not be told
+and 28 were contradicted, all of them integrals that SymPy 1.14 gets wrong in the
+same way. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
+be told; what passed were constants added to antiderivatives, which is right, and
+numbers added to infinity or to more than 1e8. A check of a root, a derivative or
+an antiderivative takes less than a millisecond (99%: 5 ms), of a definite
+integral or a sum 1 ms (99%: 25 ms).
+
 ## What one submit costs
 
 [`oracle/submit_time.py`](../oracle/submit_time.py) marks answers as the

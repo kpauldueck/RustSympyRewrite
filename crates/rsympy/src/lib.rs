@@ -75,6 +75,7 @@ pub use rsympy_num as num;
 #[doc(hidden)]
 pub use rsympy_solvers as solvers;
 
+pub mod check;
 pub mod functions;
 pub mod geometry;
 #[doc(hidden)]

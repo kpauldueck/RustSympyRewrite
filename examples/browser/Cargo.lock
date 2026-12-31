@@ -79,8 +79,11 @@ name = "rsympy"
 version = "0.0.0"
 dependencies = [
  "rsympy-core",
+ "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-numpy",
+ "rsympy-scipy",
  "rsympy-solvers",
 ]
 
