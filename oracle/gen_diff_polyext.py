@@ -11,7 +11,7 @@ is the result.
 
 By hand, for a throwaway comparison with other arguments:
     ... gen_diff_polyext.py --seed 7 --times 10 --out /tmp/x.json
-    RSYMPY_POLYEXT=/tmp/x.json cargo test -p rsympy-core --test diff_polyext
+    RSYMPY_POLYEXT=/tmp/x.json cargo test -p rsympy-core --test all diff_polyext::
 """
 
 import argparse

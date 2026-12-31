@@ -3,10 +3,7 @@
 
 #![allow(clippy::mutable_key_type)]
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::{catch, containers, testing};
 use rsympy_ntheory::NtCtx;
@@ -171,5 +168,5 @@ fn replay(v: &Vector) -> Value {
 #[test]
 fn dioph() {
     rsympy_solvers::install();
-    common::run_partial("dioph", 0, replay);
+    crate::common::run_partial("dioph", 0, replay);
 }

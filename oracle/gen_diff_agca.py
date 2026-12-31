@@ -10,7 +10,7 @@ exception} or null for what is not compared.
 
 By hand, for a throwaway comparison with other programs:
     ... gen_diff_agca.py --seed 7 --times 10 --out /tmp/a.json
-    RSYMPY_AGCA=/tmp/a.json cargo test -p rsympy-core --test diff_agca
+    RSYMPY_AGCA=/tmp/a.json cargo test -p rsympy-core --test all diff_agca::
 """
 
 import argparse

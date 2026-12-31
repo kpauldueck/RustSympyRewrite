@@ -1,9 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_numbers.json`
 //! (number arithmetic and assumptions; see `oracle/gen_diff_numbers.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::{Fact, ops};
 
 #[test]

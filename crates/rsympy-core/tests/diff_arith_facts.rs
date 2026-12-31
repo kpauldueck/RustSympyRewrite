@@ -2,9 +2,7 @@
 //! `oracle/diff/core_arith_facts.json` (the assumptions of Add, Mul and Pow;
 //! see `oracle/gen_diff_arith_facts.py`).
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::Fact;
 
 #[test]

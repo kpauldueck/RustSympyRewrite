@@ -2,12 +2,10 @@
 //! (`oracle/gen_diff_strategies.py`): `sympy.strategies` and
 //! `sympy.unify`, with the rules that the generator names.
 
-mod common;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::py::PyDict;
 use rsympy_core::strategies::branch::{self, BRule, brule};
 use rsympy_core::strategies::tree::{self, Tree};
@@ -760,5 +758,5 @@ fn answer(v: &Vector) -> Value {
 
 #[test]
 fn strategies_match_sympy() {
-    common::run("strategies", answer);
+    crate::common::run("strategies", answer);
 }

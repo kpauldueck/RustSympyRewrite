@@ -1,9 +1,7 @@
 //! `oracle/diff/core_antlr.json`: whole trees and error messages of SymPy's
 //! LaTeX and Autolev parsers.
 
-mod common;
-
-use common::Value;
+use crate::common::Value;
 use rsympy_core::parsing::frontends::antlr::{Ctx, Language, Node, Token, parse};
 
 fn token(t: &Option<Token>) -> String {
@@ -36,7 +34,7 @@ fn show(c: &Ctx) -> String {
 
 #[test]
 fn antlr() {
-    common::run("antlr", |v| {
+    crate::common::run("antlr", |v| {
         let lang = match v.str(0) {
             "latex" => Language::Latex,
             _ => Language::Autolev,

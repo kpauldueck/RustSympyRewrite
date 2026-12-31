@@ -2,9 +2,7 @@
 //! (`Min`, `Max`, `Rem`, the roots, `Piecewise` and the Boolean functions;
 //! see `oracle/gen_diff_piece.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::basic::SubsArgs;
 use rsympy_core::evalf::{self, EvalfOptions};
 use rsympy_core::functions::{self, FunctionClass, Hints, head_of, misc, piecewise};

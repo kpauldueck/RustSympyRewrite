@@ -3,9 +3,7 @@
 //! high-school and early-college exercises (`oracle/gen_diff_student.py`).
 //! The answer is compared as an expression, and as `str` and `latex` text.
 
-mod common;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::Obj;
 use rsympy_core::printing::{latex::latex, str::sstr};
 use rsympy_core::sympify::{SympifyOptions, sympify_str_with};

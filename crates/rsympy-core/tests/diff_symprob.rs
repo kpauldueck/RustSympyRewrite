@@ -2,9 +2,7 @@
 //! (symbolic probabilities and `variance_prop`; see
 //! `oracle/gen_diff_symprob.py`).
 
-mod common;
-
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::parsing::{Obj, dispatch};
 
 fn dispatch_vector(v: &Vector) -> Value {

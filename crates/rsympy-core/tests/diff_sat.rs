@@ -2,9 +2,7 @@
 //! (`sympy.logic.algorithms`, `satisfiable`, `satask`, `lra_satask`,
 //! `refine` and the order of Python's sets; see `oracle/gen_diff_sat.py`).
 
-mod common;
-
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::assumptions::cnf::{Clause, Cnf};
 use rsympy_core::assumptions::{lra_satask::lra_satask_in, refine::refine, satask::satask_in};
 use rsympy_core::error::not_ported;

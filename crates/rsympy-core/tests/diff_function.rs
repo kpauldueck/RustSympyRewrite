@@ -1,11 +1,9 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_function.json`
 //! (the function framework and `Mod`; see `oracle/gen_diff_function.py`).
 
-mod common;
-
 use std::sync::Arc;
 
-use common::{Value, Vector, run_partial};
+use crate::common::{Value, Vector, run_partial};
 use rsympy_core::expr::UndefData;
 use rsympy_core::functions::{
     self, FunctionClass, Head, Hints, NargsArg, application, head, head_of, lambda,

@@ -1,13 +1,10 @@
 //! `oracle/gen_diff_systems.py`: calls of the functions of
 //! `sympy.solvers`' simplex, inequalities, polysys and recurr.
 
-#[path = "../../rsympy-core/tests/common/mod.rs"]
-mod common;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector};
+use crate::common::{Value, Vector};
 use rsympy_core::ClassId;
 use rsympy_core::basic::{Pattern, atoms};
 use rsympy_core::parsing::{Obj, dispatch};
@@ -90,17 +87,17 @@ fn call(v: &Vector) -> Value {
 #[test]
 fn simplex() {
     rsympy_solvers::install();
-    common::run_partial("simplex", 0, call);
+    crate::common::run_partial("simplex", 0, call);
 }
 
 #[test]
 fn systems() {
     rsympy_solvers::install();
-    common::run_partial("systems", 0, call);
+    crate::common::run_partial("systems", 0, call);
 }
 
 #[test]
 fn combsimp() {
     rsympy_solvers::install();
-    common::run_partial("combsimp", 0, call);
+    crate::common::run_partial("combsimp", 0, call);
 }

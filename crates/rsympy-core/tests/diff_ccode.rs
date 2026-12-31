@@ -2,12 +2,8 @@
 //! (the printers of C, C++, Fortran, Rust, R, GLSL and JavaScript, their
 //! settings and objects; see `oracle/gen_diff_ccode.py`).
 
-mod common;
 #[allow(dead_code)]
-#[path = "common/route.rs"]
-mod route;
-
-use common::{Value, run_partial};
+use crate::common::{Value, run_partial};
 use rsympy_core::parsing::pyrun::function;
 use rsympy_core::parsing::{Obj, dispatch, namespace};
 use rsympy_core::printing::obj_from_py;
@@ -71,7 +67,7 @@ fn value(o: &Obj) -> Value {
             let pairs = d.borrow();
             Value::Dict(pairs.iter().map(|(k, v)| (value(k), value(v))).collect())
         }
-        o => route::to_value(o),
+        o => crate::route::to_value(o),
     }
 }
 

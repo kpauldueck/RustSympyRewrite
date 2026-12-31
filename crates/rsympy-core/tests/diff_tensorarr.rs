@@ -1,9 +1,7 @@
 //! Replays oracle/diff/core_tensorarr.json: `replace_with_arrays` of
 //! `sympy.tensor.tensor` (see `oracle/gen_diff_tensorarr.py`).
 
-mod common;
-
-use common::{Value, Vector, run};
+use crate::common::{Value, Vector, run};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::pyobj::Obj;
 use rsympy_core::tensor::array::NDimArray;
