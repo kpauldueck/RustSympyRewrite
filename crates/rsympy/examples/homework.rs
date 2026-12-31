@@ -8,9 +8,9 @@
 use std::time::Duration;
 
 use rsympy::{
-    Error, Matrix, Parser, Result, diff, eq, equivalent, factor, integrate,
-    integrate_between, latex, limit, parse, set_time_limit, sets, solve, solve_system, solveset,
-    symbols, to_f64, units,
+    Error, Matrix, Parser, Result, diff, eq, equivalent, factor, integrate, integrate_between,
+    latex, limit, parse, set_time_limit, sets, solve, solve_system, solveset, symbols, to_f64,
+    units,
 };
 
 /// What the student is told.

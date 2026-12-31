@@ -294,10 +294,7 @@ impl Parser {
                     other => format!("{other:?}"),
                 };
                 return Err(Error::Unreadable {
-                    reason: format!(
-                        "it can be read in {} ways, such as {a} and {b}",
-                        ways.len()
-                    ),
+                    reason: format!("it can be read in {} ways, such as {a} and {b}", ways.len()),
                     at: None,
                     sympy: tree,
                 });
