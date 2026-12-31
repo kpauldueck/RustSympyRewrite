@@ -2751,6 +2751,9 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return Some(v);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return binop(op, &a, b);
+    }
     let (left, right) = special_names(op);
     if values::goes_first(a, b, right)
         && let Some(v) = special(b, right, vec![a.clone()])
@@ -2841,6 +2844,25 @@ fn is_expr(c: &Rc<PyClass>) -> bool {
         }
         _ => false,
     })
+}
+
+/// What the reflected operator of `b` gets for `a`, if that is one of numpy's
+/// numbers: its operators put both into arrays, `b` as the one item of its own.
+fn numpy_item(a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = class_of(b)?;
+    let item = crate::parsing::numpy::item_of(a)?;
+    let array = [
+        "__len__",
+        "__array__",
+        "__array_ufunc__",
+        "__array_priority__",
+        "__array_interface__",
+        "__array_struct__",
+        "__buffer__",
+        "__getattr__",
+    ];
+    let has = |n: &&str| !matches!(find(&c, n, None), Found::Nothing);
+    (values::value(b).is_none() && !c.is_basic() && !array.iter().any(has)).then_some(item)
 }
 
 /// The number or SymPy object that `o`'s own operators make of `other`;
@@ -2975,6 +2997,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return same(a, b);
     }
+    if let Some(a) = numpy_item(a, b) {
+        return eq(&a, b);
+    }
     if let Some(v) = matrices::eq_reflected(a, b) {
         return Some(v);
     }
@@ -3047,6 +3072,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(a) = numpy_item(a, b) {
+        return order(op, &a, b);
     }
     if let Some(v) = super::nodes::order(op, a, b) {
         return Some(v);

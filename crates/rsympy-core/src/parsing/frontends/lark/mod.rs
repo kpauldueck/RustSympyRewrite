@@ -176,7 +176,7 @@ impl Parser {
             let odd = |name: &&str| classes::own_function(t, name).is_some();
             let ours = matches!(t, Obj::Inst(_))
                 && classes::is_instance(t, &dispatch::object(TRANSFORMER, true));
-            if !ours || HOW.iter().any(|n| odd(n)) {
+            if !ours || HOW.iter().any(odd) {
                 not_ported("a LaTeX transformer that is not derived from SymPy's");
             }
         }
