@@ -189,11 +189,13 @@ impl Reader {
 
     fn pow(&self, f: Fraction, n: i64) -> Option<Fraction> {
         let times = u32::try_from(n.unsigned_abs()).ok()?;
-        self.power
-            .set(self.power.get().saturating_mul(times.max(1)));
         let single = |p: &PolyElem| p.is_monomial() || p.is_ground();
-        if n.abs() > POWER && !(single(&f.num) && f.den.iter().all(|(d, _)| single(d))) {
-            return None;
+        if !(single(&f.num) && f.den.iter().all(|(d, _)| single(d))) {
+            if n.abs() > POWER {
+                return None;
+            }
+            self.power
+                .set(self.power.get().saturating_mul(times.max(1)));
         }
         let ground = |c: &Int| self.ring.ground_new(El::Int(c.clone()));
         if n >= 0 {
@@ -461,7 +463,7 @@ mod tests {
             (seed >> 33) as usize % n
         };
         let mut done = 0;
-        for _ in 0..150 {
+        for round in 0..600 {
             let mut sum = |terms: usize| {
                 let term = |next: &mut dyn FnMut(usize) -> usize| {
                     let c = Expr::integer(next(9) as i64 - 4);
@@ -472,7 +474,7 @@ mod tests {
                 })
             };
             let (p, q) = (sum(3), sum(2));
-            let mut fraction = |den: &Expr| ops::div(&sum(9), den);
+            let mut fraction = |den: &Expr| ops::div(&sum(round % 10), den);
             let e = ops::sub(
                 &ops::mul(&fraction(&p), &fraction(&q)),
                 &ops::mul(&fraction(&q), &fraction(&p)),
@@ -484,6 +486,6 @@ mod tests {
                 done += 1;
             }
         }
-        assert!(done > 50, "{done}");
+        assert!(done > 200, "{done}");
     }
 }
