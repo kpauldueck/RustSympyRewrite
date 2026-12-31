@@ -12,6 +12,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
+    ("polys::polyfuncs::tests::through_points_as_by_lagrange", crate::polys::polyfuncs::tests::through_points_as_by_lagrange),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),
     ("facts::tests::positive_implies_the_usual", crate::facts::tests::positive_implies_the_usual),
     ("facts::tests::merge_replaces_none_with_a_value", crate::facts::tests::merge_replaces_none_with_a_value),
