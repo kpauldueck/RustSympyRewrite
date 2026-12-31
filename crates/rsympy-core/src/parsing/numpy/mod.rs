@@ -31,7 +31,7 @@ use crate::expr::Expr;
 use array::Array;
 pub(crate) use array::given;
 pub(super) use array::{asarray, flat, object, to_obj};
-pub(crate) use item::Item;
+pub(crate) use item::{Item, item_of};
 
 type Nd = np::NdArray<Item>;
 

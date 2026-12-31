@@ -202,7 +202,7 @@ enum Node {
     Or(Vec<Node>),
 }
 
-pub(super) struct Regex {
+pub(in crate::parsing) struct Regex {
     root: Node,
     pub groups: usize,
     pub names: Vec<(String, usize)>,

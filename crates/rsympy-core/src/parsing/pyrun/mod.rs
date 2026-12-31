@@ -29,6 +29,7 @@ mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
 mod regex;
+pub(in crate::parsing) use regex::Regex;
 mod steps;
 pub(crate) mod values;
 pub(super) mod warns;
@@ -3220,7 +3221,10 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
             old.clone()
         }
         (Obj::Set(_), _) => eval::binop(op, old, &v),
-        (Obj::Inst(_), _) if crate::parsing::numpy::class_of(old).is_some() => {
+        (Obj::Inst(i), _)
+            if crate::parsing::numpy::class_of(old).is_some()
+                || crate::parsing::core::mpnum::is_number(i) =>
+        {
             eval::binop(op, old, &v)
         }
         (Obj::Dict(_), Kind::BitOr) if matches!(v, Obj::Dict(_)) => {
@@ -3392,6 +3396,19 @@ fn generator_exit() -> SympyError {
     };
     RAISED.set(Some((error.clone(), object)));
     error
+}
+
+/// `raise path(message)`, an exception that is Python source here.
+pub(super) fn raise_python(path: &str, message: &str) -> ! {
+    let made = eval::call(
+        &dispatch::object(path, false),
+        vec![Obj::str(message)],
+        vec![],
+    );
+    match &made {
+        Obj::Inst(i) => raise_object(i),
+        _ => unreachable!("an exception"),
+    }
 }
 
 fn raise_object(i: &Rc<Instance>) -> ! {

@@ -114,8 +114,24 @@ fn unpack<const N: usize>(value: &Value) -> [Value; N] {
         .unwrap_or_else(|_| raise(ErrorKind::ValueError, "wrong number of values to unpack"))
 }
 
+/// The transformer to use: an object of a class derived from
+/// `TransformToSymPyExpr`, whose own callbacks come first.
+pub(super) type Own<'a> = Option<&'a Obj>;
+
+/// Calls the callback `name` of `own`, if its class has one.
+fn call_own(own: Own, name: &str, arg: impl FnOnce() -> Obj) -> Option<Value> {
+    let own = own?;
+    let f = crate::parsing::pyrun::classes::own_function(own, name)?;
+    let made = crate::parsing::dispatch::call(&f, vec![own.clone(), arg()], vec![]);
+    Some(match made {
+        Obj::Tuple(items) => Tuple(items.iter().cloned().map(Value::Obj).collect()),
+        Obj::Inst(_) => not_ported("a Lark callback that returns such an object"),
+        o => Value::Obj(o),
+    })
+}
+
 /// `TransformToSymPyExpr().transform(tree)`.
-pub(super) fn transform(tree: &Node) -> Value {
+pub(super) fn transform(tree: &Node, own: Own) -> Value {
     let mut names = [HashSet::default(), HashSet::default()];
     symbol_tokens(tree, &mut names);
     if !names[0].is_disjoint(&names[1]) {
@@ -123,7 +139,7 @@ pub(super) fn transform(tree: &Node) -> Value {
         // \mathit{x} + x is no 2*x.
         not_ported("two symbols with the same name from different lark.Tokens");
     }
-    visit(tree)
+    visit(tree, own)
 }
 
 /// The names of the symbols made from the tokens of the two types that
@@ -149,12 +165,25 @@ fn symbol_tokens(node: &Node, names: &mut [HashSet<std::rc::Rc<str>>; 2]) {
 
 /// `_transform_tree` and `_call_userfunc`: an exception in a callback becomes
 /// a `VisitError`.
-fn visit(node: &Node) -> Value {
+fn visit(node: &Node, own: Own) -> Value {
     let result = match node {
-        Node::Token(t) => catch(|| call_token(t)),
+        Node::Token(t) => catch(|| {
+            call_own(own, t.kind(), || super::token_object(t)).unwrap_or_else(|| call_token(t))
+        }),
         Node::Tree(t) => {
-            let children = t.children.borrow().iter().map(visit).collect::<Vec<_>>();
-            catch(|| call_rule(t.data, children))
+            let children = t
+                .children
+                .borrow()
+                .iter()
+                .map(|c| visit(c, own))
+                .collect::<Vec<_>>();
+            catch(|| {
+                let all = || Obj::list(children.iter().map(super::object).collect());
+                match call_own(own, t.data, all) {
+                    Some(v) => v,
+                    None => call_rule(t.data, children),
+                }
+            })
         }
     };
     result.unwrap_or_else(|e| match e.kind {

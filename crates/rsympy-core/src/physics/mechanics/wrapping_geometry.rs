@@ -155,7 +155,7 @@ fn sphere_geodesic_length(obj: &Rc<Inst>, point_1: &Obj, point_2: &Obj) -> Obj {
     let me = Obj::Inst(obj.clone());
     for point in [point_1, point_2] {
         if !method1(&me, "point_on_surface", point).truthy() {
-            not_on_surface(obj, point);
+            not_on_surface(obj, "sphere", point);
         }
     }
     let center = getattr(obj, "point");
@@ -165,16 +165,26 @@ fn sphere_geodesic_length(obj: &Rc<Inst>, point_1: &Obj, point_2: &Obj) -> Obj {
     dispatch::binary("*", &getattr(obj, "radius"), &central_angle)
 }
 
-/// The `ValueError` for a point away from the surface. Its text shows the
-/// point's distance, which may raise something else first.
-fn not_on_surface(obj: &Rc<Inst>, point: &Obj) -> ! {
-    let _ = method0(
-        &method1(point, "pos_from", &getattr(obj, "point")),
-        "magnitude",
-    );
+/// The `ValueError` for a point away from the surface of a `shape`.
+fn not_on_surface(obj: &Rc<Inst>, shape: &str, point: &Obj) -> ! {
+    let text = |o: &Obj| match py::call_global("str", vec![o.clone()]) {
+        Obj::Str(s) => s.to_string(),
+        _ => unreachable!("str() gives a string"),
+    };
+    let center = getattr(obj, "point");
+    let distance = method0(&method1(point, "pos_from", &center), "magnitude");
+    let axis = match shape {
+        "cylinder" => format!(" and axis {}", text(&getattr(obj, "axis"))),
+        _ => String::new(),
+    };
     value_error(format!(
-        "Geodesic length cannot be calculated as a point does not lie on the surface of a {}.",
-        obj.class.name()
+        "Geodesic length cannot be calculated as point {} with radius {} from the {shape}'s \
+         center {} does not lie on the surface of {} with radius {}{axis}.",
+        text(point),
+        text(&distance),
+        text(&center),
+        text(&Obj::Inst(obj.clone())),
+        text(&getattr(obj, "radius")),
     ))
 }
 
@@ -214,7 +224,7 @@ fn cylinder_geodesic_length(obj: &Rc<Inst>, point_1: &Obj, point_2: &Obj) -> Obj
     let me = Obj::Inst(obj.clone());
     for point in [point_1, point_2] {
         if !method1(&me, "point_on_surface", point).truthy() {
-            not_on_surface(obj, point);
+            not_on_surface(obj, "cylinder", point);
         }
     }
     let (center, axis) = (getattr(obj, "point"), getattr(obj, "axis"));
