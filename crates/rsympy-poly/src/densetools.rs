@@ -148,7 +148,10 @@ pub fn dmp_eval(f: &[El], a: &El, u: usize, k: &Dom) -> Dmp {
     }
     let mut result = f[0].list().clone();
     for c in &f[1..] {
-        result = dmp_add(&dmp_mul_ground(&result, a, v, k), c.list(), v, k);
+        if !(matches!(k, Dom::ZZ | Dom::QQ) && k.is_one(a)) {
+            result = dmp_mul_ground(&result, a, v, k);
+        }
+        result = dmp_add_to(result, c.list(), v, k);
     }
     result
 }
