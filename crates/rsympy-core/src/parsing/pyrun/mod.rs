@@ -86,6 +86,7 @@ pub(crate) fn reset() {
     predicates::reset();
     // (what a text outside of a session left, such as the letters of `vring`)
     INJECTED.take();
+    regex::forget();
     free_scopes();
 }
 
