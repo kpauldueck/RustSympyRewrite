@@ -683,12 +683,12 @@ fn int_of_text(text: &str) -> Obj {
     Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
 }
 
-/// `int(text)` raises an error for more than 4300 digits.
+/// `int(text)` raises an error for more than 4300 digits (letters in base 36).
 pub(crate) fn too_many_digits(text: &str) {
     if text.len() <= 4300 {
         return;
     }
-    let n = text.bytes().filter(u8::is_ascii_digit).count();
+    let n = text.bytes().filter(u8::is_ascii_alphanumeric).count();
     if n > 4300 {
         raise(
             ErrorKind::ValueError,
