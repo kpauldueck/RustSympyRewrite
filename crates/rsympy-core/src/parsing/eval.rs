@@ -3114,7 +3114,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(error) => error,
     };
+    // (what depends on the order of a set stays without an answer)
     if error.kind == ErrorKind::NotPortedYet
+        && !["order of", "set order", "on hashes"]
+            .iter()
+            .any(|w| error.message.contains(w))
         && let Some(f) = super::pyrun::library::rest(e.target)
     {
         return call(&f, again.0, again.1);

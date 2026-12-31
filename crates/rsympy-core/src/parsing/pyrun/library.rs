@@ -537,7 +537,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
 
 /// Whether [`rest`] may have something for this function.
 pub(in crate::parsing) fn may_have_rest(target: &str) -> bool {
-    const OF: [&str; 9] = [
+    const OF: [&str; 11] = [
         "codegen.ast.aug_assign",
         "crypto.crypto.",
         "logic.algorithms.dpll.",
@@ -545,7 +545,9 @@ pub(in crate::parsing) fn may_have_rest(target: &str) -> bool {
         "logic.inference.pl_true",
         "plotting.plot.check_arguments",
         "plotting.utils._check_arguments",
-        "utilities.iterables.",
+        "utilities.iterables._partition",
+        "utilities.iterables.reshape",
+        "utilities.iterables.take",
         "utilities.misc.",
     ];
     let path = target.strip_prefix("sympy.");

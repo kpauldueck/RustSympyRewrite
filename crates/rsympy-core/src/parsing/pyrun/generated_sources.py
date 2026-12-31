@@ -3578,13 +3578,11 @@ from sympy.logic.boolalg import And
 from sympy.logic.boolalg import Boolean
 from sympy.logic.boolalg import BooleanFunction
 from sympy.logic.boolalg import BooleanGates
+from sympy.logic.boolalg import Not
+from sympy.logic.boolalg import Or
 from sympy.logic.boolalg import Xor
 from sympy.logic.boolalg import _convert_to_varsANF
-from sympy.logic.boolalg import _convert_to_varsPOS
-from sympy.logic.boolalg import _convert_to_varsSOP
-from sympy.logic.boolalg import _rem_redundancy
-from sympy.logic.boolalg import _simplified_pairs
-from sympy.logic.boolalg import _sop_form
+from collections import defaultdict as defaultdict
 from sympy.logic.boolalg import false
 from sympy.utilities.iterables import ibin as ibin
 from sympy.logic.boolalg import is_literal
@@ -3602,6 +3600,115 @@ def truth_table(expr, variables, input=True):
             yield (list(term), value)
         else:
             yield value
+def _check_pair(minterm1, minterm2):
+    index = -1
+    for x, i in enumerate(minterm1):
+        if i != minterm2[x]:
+            if index == -1:
+                index = x
+            else:
+                return -1
+    return index
+def _convert_to_varsSOP(minterm, variables):
+    temp = [variables[n] if val == 1 else Not(variables[n]) for n, val in enumerate(minterm) if val != 3]
+    return And(*temp)
+def _convert_to_varsPOS(maxterm, variables):
+    temp = [variables[n] if val == 0 else Not(variables[n]) for n, val in enumerate(maxterm) if val != 3]
+    return Or(*temp)
+def _simplified_pairs(terms):
+    if not terms:
+        return []
+    simplified_terms = []
+    todo = list(range(len(terms)))
+    termdict = defaultdict(list)
+    for n, term in enumerate(terms):
+        ones = sum((1 for t in term if t == 1))
+        termdict[ones].append(n)
+    variables = len(terms[0])
+    for k in range(variables):
+        for i in termdict[k]:
+            for j in termdict[k + 1]:
+                index = _check_pair(terms[i], terms[j])
+                if index != -1:
+                    todo[i] = todo[j] = None
+                    newterm = terms[i][:]
+                    newterm[index] = 3
+                    if newterm not in simplified_terms:
+                        simplified_terms.append(newterm)
+    if simplified_terms:
+        simplified_terms = _simplified_pairs(simplified_terms)
+    simplified_terms.extend([terms[i] for i in todo if i is not None])
+    return simplified_terms
+def _rem_redundancy(l1, terms):
+    if not terms:
+        return []
+    nterms = len(terms)
+    nl1 = len(l1)
+    dommatrix = [[0] * nl1 for n in range(nterms)]
+    colcount = [0] * nl1
+    rowcount = [0] * nterms
+    for primei, prime in enumerate(l1):
+        for termi, term in enumerate(terms):
+            if all((t == 3 or t == mt for t, mt in zip(prime, term))):
+                dommatrix[termi][primei] = 1
+                colcount[primei] += 1
+                rowcount[termi] += 1
+    anythingchanged = True
+    while anythingchanged:
+        anythingchanged = False
+        for rowi in range(nterms):
+            if rowcount[rowi]:
+                row = dommatrix[rowi]
+                for row2i in range(nterms):
+                    if rowi != row2i and rowcount[rowi] and (rowcount[rowi] <= rowcount[row2i]):
+                        row2 = dommatrix[row2i]
+                        if all((row2[n] >= row[n] for n in range(nl1))):
+                            rowcount[row2i] = 0
+                            anythingchanged = True
+                            for primei, prime in enumerate(row2):
+                                if prime:
+                                    dommatrix[row2i][primei] = 0
+                                    colcount[primei] -= 1
+        colcache = {}
+        for coli in range(nl1):
+            if colcount[coli]:
+                if coli in colcache:
+                    col = colcache[coli]
+                else:
+                    col = [dommatrix[i][coli] for i in range(nterms)]
+                    colcache[coli] = col
+                for col2i in range(nl1):
+                    if coli != col2i and colcount[col2i] and (colcount[coli] >= colcount[col2i]):
+                        if col2i in colcache:
+                            col2 = colcache[col2i]
+                        else:
+                            col2 = [dommatrix[i][col2i] for i in range(nterms)]
+                            colcache[col2i] = col2
+                        if all((col[n] >= col2[n] for n in range(nterms))):
+                            colcount[col2i] = 0
+                            anythingchanged = True
+                            for termi, term in enumerate(col2):
+                                if term and dommatrix[termi][col2i]:
+                                    dommatrix[termi][col2i] = 0
+                                    rowcount[termi] -= 1
+        if not anythingchanged:
+            maxterms = 0
+            bestcolidx = -1
+            for coli in range(nl1):
+                s = colcount[coli]
+                if s > maxterms:
+                    bestcolidx = coli
+                    maxterms = s
+            if bestcolidx != -1 and maxterms > 1:
+                for primei, prime in enumerate(l1):
+                    if primei != bestcolidx:
+                        for termi, term in enumerate(colcache[bestcolidx]):
+                            if term and dommatrix[termi][primei]:
+                                dommatrix[termi][primei] = 0
+                                anythingchanged = True
+                                rowcount[termi] -= 1
+                                colcount[primei] -= 1
+    return [l1[i] for i in range(nl1) if colcount[i]]
 def _input_to_binlist(inputlist, variables):
     binlist = []
     bits = len(variables)
@@ -3633,6 +3740,10 @@ def SOPform(variables, minterms, dontcares=None):
         if d in minterms:
             raise ValueError('%s in minterms is also in dontcares' % d)
     return _sop_form(variables, minterms, dontcares)
+def _sop_form(variables, minterms, dontcares):
+    new = _simplified_pairs(minterms + dontcares)
+    essential = _rem_redundancy(new, minterms)
+    return Or(*[_convert_to_varsSOP(x, variables) for x in essential])
 def POSform(variables, minterms, dontcares=None):
     if not minterms:
         return false
@@ -4852,12 +4963,37 @@ def SurfaceBaseSeries__get_color_array(self):
         return c * np.ones(min(self.nb_of_points_u, self.nb_of_points_v))
 #: sympy.plotting.utils#rest
 from sympy.logic.boolalg import BooleanFunction as BooleanFunction
+from sympy.core.symbol import Dummy as Dummy
 from sympy.core.expr import Expr as Expr
 from sympy.core.relational import Relational as Relational
 from sympy.core.containers import Tuple as Tuple
-from sympy.plotting.utils import _create_ranges
+from sympy.plotting.utils import _get_free_symbols
 from sympy.plotting.utils import _is_range
 from sympy.plotting.utils import _unpack_args
+def _create_ranges(exprs, ranges, npar, label='', params=None):
+    get_default_range = lambda symbol: Tuple(symbol, -10, 10)
+    free_symbols = _get_free_symbols(exprs)
+    if params is not None:
+        free_symbols = free_symbols.difference(params.keys())
+    if len(free_symbols) > npar:
+        raise ValueError('Too many free symbols.\n' + 'Expected {} free symbols.\n'.format(npar) + 'Received {}: {}'.format(len(free_symbols), free_symbols))
+    if len(ranges) > npar:
+        raise ValueError('Too many ranges. Received %s, expected %s' % (len(ranges), npar))
+    rfs = set().union([r[0] for r in ranges])
+    if len(rfs) != len(ranges):
+        raise ValueError('Multiple ranges with the same symbol')
+    if len(ranges) < npar:
+        symbols = free_symbols.difference(rfs)
+        if symbols != set():
+            for s in symbols:
+                ranges.append(get_default_range(s))
+        for i in range(npar - len(ranges)):
+            ranges.append(get_default_range(Dummy()))
+    if len(free_symbols) == npar:
+        rfs = set().union([r[0] for r in ranges])
+        if len(free_symbols.difference(rfs)) > 0:
+            raise ValueError('Incompatible free symbols of the expressions with the ranges.\n' + 'Free symbols in the expressions: {}\n'.format(free_symbols) + 'Free symbols in the ranges: {}'.format(rfs))
+    return ranges
 def _check_arguments(args, nexpr, npar, **kwargs):
     if not args:
         return []
@@ -8449,23 +8585,7 @@ def interactive_traversal(expr):
     from sympy.interactive.traversal import interactive_traversal as _interactive_traversal
     return _interactive_traversal(expr)
 #: sympy.utilities.iterables#rest
-from sympy.utilities.enumerative import MultisetPartitionTraverser as MultisetPartitionTraverser
-from sympy.utilities.iterables import _set_partitions
-from sympy.utilities.misc import as_int as as_int
-from itertools import chain as chain
-from itertools import combinations as combinations
-from itertools import combinations_with_replacement as combinations_with_replacement
 from sympy.utilities.iterables import flatten
-from sympy.utilities.iterables import group
-from sympy.utilities.iterables import has_variety
-from sympy.utilities.enumerative import list_visitor as list_visitor
-from sympy.utilities.iterables import multiset
-from sympy.utilities.enumerative import multiset_partitions_taocp as multiset_partitions_taocp
-from sympy.utilities.iterables import multiset_permutations
-from sympy.utilities.iterables import ordered
-from itertools import permutations as permutations
-from itertools import product as product
-from sympy.utilities.iterables import sequence_partitions
 def reshape(seq, how):
     m = sum(flatten(how))
     n, rem = divmod(len(seq), m)
@@ -8487,26 +8607,6 @@ def reshape(seq, how):
                 i += n
         rv[k] = container(_rv)
     return type(seq)(rv)
-def variations(seq, n, repetition=False):
-    if not repetition:
-        seq = tuple(seq)
-        if len(seq) < n:
-            return iter(())
-        return permutations(seq, n)
-    elif n == 0:
-        return iter(((),))
-    else:
-        return product(seq, repeat=n)
-def subsets(seq, k=None, repetition=False):
-    if k is None:
-        if not repetition:
-            return chain.from_iterable((combinations(seq, k) for k in range(len(seq) + 1)))
-        else:
-            return chain.from_iterable((combinations_with_replacement(seq, k) for k in range(len(seq) + 1)))
-    elif not repetition:
-        return combinations(seq, k)
-    else:
-        return combinations_with_replacement(seq, k)
 def take(iter, n):
     return [value for _, value in zip(range(n), iter)]
 def _partition(seq, vector, m=None):
@@ -8518,197 +8618,6 @@ def _partition(seq, vector, m=None):
     for i, v in enumerate(vector):
         p[v].append(seq[i])
     return p
-def multiset_partitions(multiset, m=None):
-    if isinstance(multiset, int):
-        n = multiset
-        if m and m > n:
-            return
-        multiset = list(range(n))
-        if m == 1:
-            yield [multiset[:]]
-            return
-        for nc, q in _set_partitions(n):
-            if m is None or nc == m:
-                rv = [[] for i in range(nc)]
-                for i in range(n):
-                    rv[q[i]].append(multiset[i])
-                yield rv
-        return
-    if len(multiset) == 1 and isinstance(multiset, str):
-        multiset = [multiset]
-    if not has_variety(multiset):
-        n = len(multiset)
-        if m and m > n:
-            return
-        if m == 1:
-            yield [multiset[:]]
-            return
-        x = multiset[:1]
-        for size, p in partitions(n, m, size=True):
-            if m is None or size == m:
-                rv = []
-                for k in sorted(p):
-                    rv.extend([x * k] * p[k])
-                yield rv
-    else:
-        from sympy.core.sorting import ordered
-        multiset = list(ordered(multiset))
-        n = len(multiset)
-        if m and m > n:
-            return
-        if m == 1:
-            yield [multiset[:]]
-            return
-        elements, multiplicities = zip(*group(multiset, False))
-        if len(elements) < len(multiset):
-            if m:
-                mpt = MultisetPartitionTraverser()
-                for state in mpt.enum_range(multiplicities, m - 1, m):
-                    yield list_visitor(state, elements)
-            else:
-                for state in multiset_partitions_taocp(multiplicities):
-                    yield list_visitor(state, elements)
-        else:
-            for nc, q in _set_partitions(n):
-                if m is None or nc == m:
-                    rv = [[] for i in range(nc)]
-                    for i in range(n):
-                        rv[q[i]].append(i)
-                    yield [[multiset[j] for j in i] for i in rv]
-def partitions(n, m=None, k=None, size=False):
-    if n <= 0 or (m is not None and m < 1) or (k is not None and k < 1) or (m and k and (m * k < n)):
-        if size:
-            yield (0, {})
-        else:
-            yield {}
-        return
-    if m is None:
-        m = n
-    else:
-        m = min(m, n)
-    k = min(k or n, n)
-    n, m, k = (as_int(n), as_int(m), as_int(k))
-    q, r = divmod(n, k)
-    ms = {k: q}
-    keys = [k]
-    if r:
-        ms[r] = 1
-        keys.append(r)
-    room = m - q - bool(r)
-    if size:
-        yield (sum(ms.values()), ms.copy())
-    else:
-        yield ms.copy()
-    while keys != [1]:
-        if keys[-1] == 1:
-            del keys[-1]
-            reuse = ms.pop(1)
-            room += reuse
-        else:
-            reuse = 0
-        while 1:
-            i = keys[-1]
-            newcount = ms[i] = ms[i] - 1
-            reuse += i
-            if newcount == 0:
-                del keys[-1], ms[i]
-            room += 1
-            i -= 1
-            q, r = divmod(reuse, i)
-            need = q + bool(r)
-            if need > room:
-                if not keys:
-                    return
-                continue
-            ms[i] = q
-            keys.append(i)
-            if r:
-                ms[r] = 1
-                keys.append(r)
-            break
-        room -= need
-        if size:
-            yield (sum(ms.values()), ms.copy())
-        else:
-            yield ms.copy()
-def binary_partitions(n):
-    from math import ceil, log2
-    power = int(2 ** ceil(log2(n)))
-    acc = 0
-    partition = []
-    while power:
-        if acc + power <= n:
-            partition.append(power)
-            acc += power
-        power >>= 1
-    last_num = len(partition) - 1 - (n & 1)
-    while last_num >= 0:
-        yield partition
-        if partition[last_num] == 2:
-            partition[last_num] = 1
-            partition.append(1)
-            last_num -= 1
-            continue
-        partition.append(1)
-        partition[last_num] >>= 1
-        x = partition[last_num + 1] = partition[last_num]
-        last_num += 1
-        while x > 1:
-            if x <= len(partition) - last_num - 1:
-                del partition[-x + 1:]
-                last_num += 1
-                partition[last_num] = x
-            else:
-                x >>= 1
-    yield ([1] * n)
-def generate_oriented_forest(n):
-    P = list(range(-1, n))
-    while True:
-        yield P[1:]
-        if P[n] > 0:
-            P[n] = P[P[n]]
-        else:
-            for p in range(n - 1, 0, -1):
-                if P[p] != 0:
-                    target = P[p] - 1
-                    for q in range(p - 1, 0, -1):
-                        if P[q] == target:
-                            break
-                    offset = p - q
-                    for i in range(p, n + 1):
-                        P[i] = P[i - offset]
-                    break
-            else:
-                break
-def kbins(l, k, ordered=None):
-    if ordered is None:
-        yield from sequence_partitions(l, k)
-    elif ordered == 11:
-        for pl in multiset_permutations(l):
-            pl = list(pl)
-            yield from sequence_partitions(pl, k)
-    elif ordered == 0:
-        yield from multiset_partitions(l, k)
-    elif ordered == 10:
-        for p in multiset_partitions(l, k):
-            for perm in permutations(p):
-                yield list(perm)
-    elif ordered == 1:
-        for kgot, p in partitions(len(l), k, size=True):
-            if kgot != k:
-                continue
-            for li in multiset_permutations(l):
-                rv = []
-                i = j = 0
-                li = list(li)
-                for size, multiplicity in sorted(p.items()):
-                    for m in range(multiplicity):
-                        j = i + size
-                        rv.append(li[i:j])
-                        i = j
-                yield rv
-    else:
-        raise ValueError('ordered must be one of 00, 01, 10 or 11, not %s' % ordered)
 #: sympy.utilities.magic
 def pollute(names, objects):
     from inspect import currentframe

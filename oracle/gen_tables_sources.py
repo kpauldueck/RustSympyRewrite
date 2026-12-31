@@ -76,7 +76,9 @@ HELPERS = {
     "sympy.logic.algorithms.dpll#rest":
         "dpll_int_repr find_pure_symbol_int_repr find_unit_clause_int_repr pl_true_int_repr unit_propagate_int_repr",
     "sympy.logic.boolalg#rest":
-        "ANFform POSform SOPform _input_to_binlist anf_coeffs bool_maxterm bool_minterm bool_monomial gateinputcount truth_table",
+        "ANFform POSform SOPform _check_pair _convert_to_varsPOS _convert_to_varsSOP _input_to_binlist "
+        "_rem_redundancy _simplified_pairs _sop_form anf_coeffs bool_maxterm bool_minterm bool_monomial "
+        "gateinputcount truth_table",
     "sympy.logic.inference#rest": "pl_true",
     "sympy.logic.utilities.dimacs": "load_file",
     "sympy.matrices.dense": "list2numpy matrix2numpy symarray",
@@ -105,7 +107,7 @@ HELPERS = {
     "sympy.physics.quantum.shor": "period_find shor",
     "sympy.physics.secondquant": "KeyPrinter",
     "sympy.plotting.plot#rest": "check_arguments",
-    "sympy.plotting.utils#rest": "_check_arguments",
+    "sympy.plotting.utils#rest": "_check_arguments _create_ranges",
     "sympy.plotting.series": "IntervalMathPrinter _adaptive_eval flat",
     "sympy.polys.compatibility": "IPolys",
     "sympy.polys.densebasic": "dmp_slice dmp_slice_in",
@@ -159,9 +161,7 @@ HELPERS = {
     "sympy.tensor.tensor": "get_postprocessor",
     "sympy.utilities.decorator": "doctest_depends_on",
     "sympy.utilities.iterables": "interactive_traversal",
-    "sympy.utilities.iterables#rest":
-        "_partition binary_partitions generate_oriented_forest kbins multiset_partitions partitions reshape "
-        "subsets take variations",
+    "sympy.utilities.iterables#rest": "_partition reshape take",
     "sympy.utilities.magic": "pollute",
     "sympy.utilities.misc#rest": "replace translate",
     "sympy.utilities.matchpy_connector": "ReplacementInfo Wildcard",
