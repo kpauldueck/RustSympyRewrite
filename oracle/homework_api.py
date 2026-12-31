@@ -51,7 +51,7 @@ class Missing(Exception):
 
 
 def read(text, o):
-    names = {n: sympy.Symbol(n) for n in o.get("only") or []}
+    names = {n: sympy.Symbol(n) for n in o.get("only") or []} | ({"e": sympy.E} if o.get("e") else {})
     evaluate = not o.get("as_written")
     if not o.get("implicit"):
         return sympy.sympify(text, locals=names, rational=bool(o.get("exact")), evaluate=evaluate)
@@ -60,13 +60,37 @@ def read(text, o):
     return parse_expr(text.replace("\n", ""), local_dict=names, transformations=tuple(steps), evaluate=evaluate)
 
 
+def brackets(text):
+    """What a strict `Parser` does before SymPy: no `\\left`, `\\right`."""
+    depth, bars, out = 0, 0, []
+    for m in re.finditer(r"\\(left|right)(?![a-zA-Z])(\s*\|)?|\\([lr])vert(?![a-zA-Z])", text):
+        bar = bool(m[2] or m[3])
+        if bar and (m[1] == "left" or m[3] == "l"):
+            depth, new = depth + 1, "(|"
+        elif bar:
+            if depth == 0:
+                continue
+            depth, new = depth - 1, "|)"
+        else:
+            new = " "
+        out.append((m.span(), new, bar))
+    for (i, j), new, bar in reversed(out):
+        if not bar or depth == 0:
+            text = text[:i] + new + text[j:]
+    return text
+
+
 def read_latex(text, o):
     # (`Parser::only` is strict)
+    if o.get("only") is not None and not o.get("lark"):
+        text = brackets(text)
     e = parse_latex(text, backend="lark") if o.get("lark") else parse_latex(text, strict=o.get("only") is not None)
     if o.get("exact"):
         e = sympy.nsimplify(e, rational=True)
     # (`Parser::only` takes \\pi for the number, not for a variable)
     pi = {sympy.Symbol("pi"): sympy.pi} if o.get("only") is not None and isinstance(e, sympy.Basic) else {}
+    if o.get("e") and isinstance(e, sympy.Basic):
+        pi[sympy.Symbol("e")] = sympy.E
     return e.xreplace(pi) if pi else e
 
 
@@ -209,7 +233,7 @@ SIGNS = "0123456789xyzab+-*/^()=.,<>|\\{}[]_'\"!%&#@$:;?~` \t\n×÷−–·²³�
 
 class Questions(homework.Homework):
     def options(self):
-        return {"implicit": self.chance(.8), "exact": self.chance(.4), "as_written": self.chance(.08), "only": SCHOOL if self.chance(.9) else None}
+        return {"implicit": self.chance(.8), "exact": self.chance(.4), "as_written": self.chance(.08), "e": self.chance(.8), "only": SCHOOL if self.chance(.9) else None}
 
     def reading(self, pair, typed=False):
         """The step that reads a formula."""
@@ -218,7 +242,7 @@ class Questions(homework.Homework):
             text, latex = self.typo(text), self.typo(latex)
         o = self.options()
         if self.chance(.35):
-            return ["read_latex", latex, {"lark": self.chance(.6), "exact": o["exact"], "only": o["only"]}]
+            return ["read_latex", latex, {"lark": self.chance(.4), "exact": o["exact"], "e": o["e"], "only": o["only"]}]
         if not typed:
             o["implicit"] = True
         return ["read", text, o]

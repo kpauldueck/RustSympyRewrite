@@ -19,7 +19,7 @@ import sys
 
 import homework_api as api
 
-READ = {"implicit": True, "only": ["x", "y", "a", "b", "t"]}
+READ = {"implicit": True, "e": True, "only": ["x", "y", "a", "b", "t"]}
 A, B = {"at": 0}, {"at": 1}
 
 IDENTITIES = [
@@ -77,6 +77,7 @@ def main():
         at = lambda p: total[min(len(total) - 1, int(p * len(total)))]
         stopped = sum(any("time" in a for a, _ in g) for g in got)
         print(f"{kind}: {len(got)} submits, half below {at(.5):.1f} ms, 90% {at(.9):.1f}, 99% {at(.99):.1f}, 99.9% {at(.999):.1f}, longest {total[-1]:.1f}; {stopped} over the limit of {limit} ms")
+        print(f"   {sum('e' not in g[0][0] for g in got)} typed texts and {sum('e' not in g[1][0] for g in got)} keys refused")
         steps = collections.defaultdict(float)
         for s, g in zip(submits, got):
             for (name, *_), (_, ms) in zip(s, g):

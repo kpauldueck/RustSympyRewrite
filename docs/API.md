@@ -159,6 +159,7 @@ each line of the audit's list.
 | `30^{\circ}` | `30**circ` | `.degrees()`, for `\degree` and `°` too |
 | `2\pi`, `e^x` | variables `pi` and `e` | `.only` reads `\pi` as the number; `.name("e", e())` |
 | `x + 1)`, `3 \cdot` | `x + 1`, `3` | `.strict()`, part of `.only` |
+| `\left(x + 1\right)^2`, `\left\|x\right\|` | an error: the first only with `strict=True`, the second always (Lark reads both) | `.strict()` and `.only` read them as `(x + 1)^2` and `(\|x\|)` |
 | `3.2×10^4`, `45\%` | an error | an error that names the sign |
 
 `.only` with these goes through before SymPy sees the text, so a name can't
@@ -171,14 +172,15 @@ square of `\Delta x`.
 homework application does: read the typed LaTeX and the key, `equivalent`,
 `expand` both, `factor`, `nsimplify`, `numer`, `denom`, `gcd`, a value at a
 place, `latex`; an equation by one side and by the quotient. One thread, release
-build. Each number is a whole submit of 10 to 14 calls, not one call.
+build. Each number is a whole submit of 10 to 15 calls, not one call.
 
 | Answers | Half below | 99% below | 99.9% below | Longest |
 |---|---|---|---|---|
-| @O |
-| @H |
+| 20,000 of a course, a fifth mistyped | 2.1 ms | 9.4 ms | 18.8 ms | 53 ms |
+| 20,000 of three functions each, and identities of trigonometry | 1.9 ms | 8.4 ms | 9.6 ms | 17 ms |
 
-The longest single calls: @C.
+The longest single calls: `equivalent` 50 ms, `simplify` 17 ms, reading 15 ms,
+all others below 3 ms.
 
 **The limit for a submit is 500 ms, around all of its calls:**
 
@@ -195,8 +197,8 @@ let marked = run_within(Duration::from_millis(500), move || {
 })?;
 ```
 
-That is more than 20 times the longest honest submit, so there is room for a
-slow and busy server, and short enough that a request can wait for it.
+That is 9 times the longest of 40,000 honest submits and 50 times what 99 of 100
+need, so there is room for a slow and busy server, and it is short enough that a request can wait for it.
 `set_time_limit` alone is not enough here: it holds for each call, and a hostile
 answer like `(x + y + a + b + 1)^{60}` uses it up in `equivalent`, in `expand`
 and again in `gcd`. With `Error::TimeLimit` the application says "too long to

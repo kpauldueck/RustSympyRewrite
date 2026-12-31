@@ -65,6 +65,9 @@ assert_eq!(named.parse("x_1 + e")?.to_string(), "x_1 + E");
 let named = Parser::new().name("x_{1}", symbol("x_1"));
 assert_eq!(named.parse_latex("x_{1}")?.to_string(), "x_1");
 
+// parse_latex(r"\left|x - 2\right|", backend="lark")
+assert_eq!(typed.parse_latex(r"\left|x - 2\right|")?.to_string(), "Abs(x - 2)");
+
 assert!(typed.parse("x + z").is_err());
 assert!(typed.parse_latex(r"\Delta x").is_err());
 assert!(typed.parse_latex(r"\overline{AB}").is_err());

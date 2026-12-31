@@ -90,6 +90,9 @@ impl Steps {
                 if on("lark") {
                     reader = reader.latex_backend(LatexBackend::Lark);
                 }
+                if on("e") {
+                    reader = reader.name("e", functions::e());
+                }
                 if let Some(v) = o["only"].as_array() {
                     reader = reader.only(v.iter().filter_map(Json::as_str));
                 }
