@@ -1950,8 +1950,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         _ if [a, b].into_iter().any(super::members::is_held) => {
             not_ported("whether the attribute of a class is this object")
         }
-        _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
+        // (also a class of Rust and the same class run from its source)
         _ if super::pyrun::same_class(a, b) => true,
+        _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ => not_ported("whether two equal Python objects are the same object"),
     }
 }

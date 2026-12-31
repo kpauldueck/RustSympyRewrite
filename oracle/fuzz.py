@@ -42,6 +42,7 @@ ROOT = pathlib.Path(__file__).parent.parent
 TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
 ASK = pathlib.Path(os.environ.get("RSYMPY_ASK", TARGET / "release" / "examples" / "ask"))
 LIM = float(os.environ.get("LIM", "1.5"))
+SLOW = {"cos_257(": 40}  # these get more seconds, as every call of them is slow
 JOBS = os.cpu_count() or 1
 TEXTS = ("repr", "str", "latex", "pretty")
 
@@ -1510,6 +1511,10 @@ def texts_of(a):
     return out
 
 
+def limit(code):
+    return next((seconds for part, seconds in SLOW.items() if part in code), LIM)
+
+
 def answer(code):
     import sympy
     from exprenc import fresh_state
@@ -1517,7 +1522,7 @@ def answer(code):
     Numpy.show_to(code)
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
-    signal.setitimer(signal.ITIMER_REAL, LIM)
+    signal.setitimer(signal.ITIMER_REAL, limit(code))
     try:
         try:
             *imports, code = code.split("\n")
@@ -1538,6 +1543,7 @@ def session(steps):
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
     names, out = {"__name__": "__main__"}, []
+    seconds = limit(json.dumps(steps))
     try:
         for kind, code, *value in steps:
             if kind in ("value", "missing"):  # (its name, how `ask.rs` reads it, where it is)
@@ -1554,7 +1560,7 @@ def session(steps):
                     names[name] = value
                 continue
             printed, value, made = io.StringIO(), None, {}
-            signal.setitimer(signal.ITIMER_REAL, 2 * LIM)
+            signal.setitimer(signal.ITIMER_REAL, 2 * seconds)
             with contextlib.redirect_stdout(printed):
                 try:
                     tree = ast.parse(code)

@@ -161,6 +161,18 @@ fn joint_dist(obj: &Obj) -> Option<&Expr> {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name == "cdf"
+        && let Some(d) = joint_dist(obj).filter(|d| d.is_a(Tag::JointDistribution))
+    {
+        let [other] = args.bind(["other"], 1);
+        let other = other.expect("required");
+        if !matches!(other, Obj::Dict(_)) {
+            raise(ErrorKind::ValueError, "the argument should be of type dict");
+        }
+        // (`domain` asks for the `symbols` of the distribution)
+        let text = format!("'{}' object has no attribute 'domain'", d.class_name());
+        raise(ErrorKind::AttributeError, text);
+    }
     if let Some(ps) = joint_space(obj) {
         match name {
             "marginal_distribution" => {

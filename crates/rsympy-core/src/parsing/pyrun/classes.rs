@@ -1724,6 +1724,11 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             functions::set_prime(v);
         }
         o if name == "data" && crate::tensor::data::set(o, &v) => {}
+        // (`set_metric` with the metric that it has)
+        Obj::Expr(e)
+            if e.is_cls(C::TensorIndexType)
+                && name == "_metric"
+                && eval::getattr(o, "metric").as_expr() == v.as_expr() => {}
         // (it has slots)
         Obj::Expr(e) if e.is_cls(C::Basic) => raise(
             ErrorKind::AttributeError,
