@@ -26,6 +26,7 @@ A program outside the workspace, written with the functions as they were:
 |---|---|
 | SymPy's exceptions unwound into the caller, so `parse("2 x")` ended the program unless it was wrapped in `catch` | Every function gives `Result<_, rsympy::Error>`, and a panic inside is `Error::Bug` |
 | `9**9**9`, `factorial(10**9)` or `expand((a+b+c+d+e)**200)` ran for minutes, and `10**(10**10)` panicked | `set_time_limit`, `run_within`: `Error::TimeLimit` |
+| `'a'*10**12` or `zeros(10**5)` ended the program, as Rust does when there is no memory | `Error::Raised` with SymPy's `MemoryError`; `set_memory_limit` |
 | `open('/etc/passwd').read()` as a student's answer read the file | No text reaches files; `Parser::only` lets nothing but plain formulas through |
 | Deep expressions overflowed the stack of an ordinary thread, which ends the program | Calculations run on a stack of 256 MB, and what is too deep even for it is an error |
 | `factor`, `solve`, `integrate` had no Rust function; `dispatch::object("sympy.factor")` was "not ported", its full module path worked | Functions with SymPy's names; `call(name, ...)` for the rest |
@@ -54,12 +55,46 @@ within a call (`run`) changes no thread.
 (`rsympy_num::limit::tick`) in the recursion check that nearly every function
 of the core has, in products of large numbers and in products of polynomials.
 Without a limit this costs one comparison: 80
-short problems take as long as before (less than 1% apart). A number of more than 2^28 bits is
+short problems take as long as before (less than 1% apart). A number of more than 2^26 bits is
 refused under a limit, as one product of it cannot be stopped. If a
 calculation does not look at the clock within 50 ms after its end, the caller
 gets `TimeLimit` anyway and the next call another helper thread; the old one
 ends with the step that it is in. The limit belongs to the calling thread and
 holds for each call.
+
+**Memory limits.** Rust ends the whole program when it gets no memory, and
+that cannot be caught. So everything whose size a text can choose asks first
+(`rsympy_num::limit::room`), and too much is Python's `MemoryError`: more than
+512 MB in one block under a time limit, more than 16 GB without one, or what
+`set_memory_limit` says.
+
+That is a limit for each block and not for their sum. In a release build the
+worst text of an audit filled 2 GB within half a second and more than 11 GB
+within 5 seconds. Two things help, and a server that calculates for strangers
+should have both:
+
+- `set_total_memory_limit(Some(bytes), used)` ends a call with a `MemoryError`
+  when the whole program uses more. `used` is a function that counts, because
+  only the application chooses the allocator. The crate `cap` (MIT or Apache)
+  does it without `unsafe` in the application:
+
+  ```rust
+  #[global_allocator]
+  static MEMORY: cap::Cap<std::alloc::System> =
+      cap::Cap::new(std::alloc::System, usize::MAX);
+
+  rsympy::set_total_memory_limit(Some(1 << 30), || MEMORY.allocated());
+  ```
+
+  It is looked at together with the clock. With 1 GB, no text of the audit got
+  above 1.4 GB. Give `cap` itself no limit: it would end the program.
+  Counting costs less than the 5% that two runs differ anyway (eight short
+  problems, one thread).
+- A process of its own with a limit of the operating system (`ulimit -v`, a
+  container), for what nobody thought of.
+
+NumPy, SciPy and Matplotlib keep both limits when they are switched on, and
+reach no files either. `crates/rsympy/tests/limits.rs` has a text for each kind.
 
 **Same call, same answer.** SymPy keeps state: caches, counters, settings that
 a text can change. Each call starts as a new Python process would, so an
@@ -106,12 +141,13 @@ tests of this repository and for speed.
 ## From SymPy to rsympy
 
 What the homework application calls in SymPy today or plans to, by its audit
-of October 2026. [`tests/app.rs`](../crates/rsympy/tests/app.rs) does all of
+of October 2026. [MOVING.md](MOVING.md) goes through its files call by call,
+with both lines as code. [`tests/app.rs`](../crates/rsympy/tests/app.rs) does all of
 it with the API alone and compares with SymPy's answers.
 
 | In Python | In Rust |
 |---|---|
-| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
+| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. It keeps what was typed (`\sqrt{50}`), so take `doit(e)?` before a check like `factor(e) == e`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
 | `parse_latex(t)`; `strict=True` | `parse_latex(t)`; `.strict()`, which `.only` includes: without it SymPy reads `x + 1)` as `x + 1` |
 | `parse_expr(t, ... implicit_multiplication_application)` | `Parser::new().implicit_multiplication().parse(t)` |
 | `parse_expr(t, evaluate=False)` | `.as_written()` |
@@ -158,11 +194,104 @@ each line of the audit's list.
 | `30^{\circ}` | `30**circ` | `.degrees()`, for `\degree` and `°` too |
 | `2\pi`, `e^x` | variables `pi` and `e` | `.only` reads `\pi` as the number; `.name("e", e())` |
 | `x + 1)`, `3 \cdot` | `x + 1`, `3` | `.strict()`, part of `.only` |
+| `\left(x + 1\right)^2`, `\left\|x\right\|` | an error: the first only with `strict=True`, the second always (Lark reads both) | `.strict()` and `.only` read them as `(x + 1)^2` and `(\|x\|)` |
 | `3.2×10^4`, `45\%` | an error | an error that names the sign |
 
 `.only` with these goes through before SymPy sees the text, so a name can't
 fall apart into factors. A power is of the whole name: `\Delta x^2` is the
 square of `\Delta x`.
+
+## What one submit costs
+
+[`oracle/submit_time.py`](../oracle/submit_time.py) marks answers as the
+homework application does: read the typed LaTeX and the key, `equivalent`,
+`expand` both, `factor`, `nsimplify`, `numer`, `denom`, `gcd`, a value at a
+place, `latex`; an equation by one side and by the quotient. One thread, release
+build. Each number is a whole submit of 10 to 15 calls, not one call.
+
+| Answers | Half below | 99% below | 99.9% below | Longest |
+|---|---|---|---|---|
+| 20,000 of a course, a fifth mistyped | 2.4 ms | 9.5 ms | 20.9 ms | 69 ms |
+| 20,000 of three functions each, and identities of trigonometry | 4.7 ms | 10.7 ms | 19.0 ms | 54 ms |
+
+The longest single calls: `equivalent` 64 ms, `simplify` 38 ms, reading 24 ms.
+The very longest submits are simple answers that take 2 to 5 ms when repeated:
+the machine was busy with something else for a moment.
+
+**The limit for a submit is 500 ms, around all of its calls:**
+
+```rust
+use std::time::Duration;
+use rsympy::{Parser, doit, equivalent, factor, latex, run_within};
+
+let (typed, key) = (r"x^2 + 2x + 1".to_string(), "(x + 1)**2".to_string());
+let marked = run_within(Duration::from_millis(500), move || {
+    let answer = Parser::new().only(["x"]).parse_latex(&typed)?;
+    let right = equivalent(&answer, rsympy::parse(&key)?)?;
+    let worked = doit(&answer)?;
+    Ok((right, factor(&worked)? == worked, latex(&answer)?))
+})?;
+```
+
+That is 7 times the longest of 40,000 honest submits and nearly 50 times what 99
+of 100 need, so there is room for a slow and busy server, and it is short enough
+that a request can wait for it.
+`set_time_limit` alone is not enough here: it holds for each call, and a hostile
+answer like `(x + y + a + b + 1)^{60}` uses it up in `equivalent`, in `expand`
+and again in `gcd`. With `Error::TimeLimit` the application says "too long to
+check" and does not count the attempt; it is no wrong answer. What the
+application does when it makes its questions (figures, statistics, `eigenvects`,
+`integrate`) may have the 5 s of today.
+
+## Several threads
+
+An expression can go to any thread, and any number of threads can call at the
+same time. [`oracle/threads.py`](../oracle/threads.py) compares their answers
+with those of one thread: 100,000 marked answers (1.45 million calls) and 7,000
+whole sessions with matrices, geometry, integrals and statistics (102,000
+calls), by 8 threads on 4 processors. No answer differs, except for the numbers
+of dummies.
+
+| Threads, on 4 processors | One marked answer | Memory of the process |
+|---|---|---|
+| 1 | 4.4 to 4.6 ms | 13 MB |
+| 4 | 0.8 ms | 35 MB |
+| 8 | 0.8 to 1.0 ms | 63 MB |
+| 16 | 1.0 ms | 112 MB |
+| 32 | 1.2 ms | 195 MB |
+
+- A thread that calls costs about 6 MB, its helper and what the allocator keeps
+  for both together. The shared tables are there once.
+- Threads beyond the number of processors gain nothing, and the time limit
+  counts the clock, not the work: with 32 threads on 4 processors each gets an
+  eighth of it.
+- One calculation that runs for 20 s can fill 700 MB, and Linux's allocator
+  keeps much of that for the process. With a limit of 2 s the same questions
+  stayed at 60 MB: the time limit is also what holds the memory.
+- `MALLOC_ARENA_MAX=1`, which some servers set to save memory, makes 4 threads
+  2.4 times slower; `2` makes them 1.6 times slower and saves 18 MB.
+
+## Equations that never end
+
+`solve` ends with `simplify`, as in SymPy. For `log(x, 5) = 10 - 3*x`, which a
+student can type, the solution is found at once, and then `simplify` turns
+`n*log(5)` into `log(5**n)`, with 20 million digits. So where a text of a
+stranger is solved, there is a second attempt:
+
+```rust
+use rsympy::{Expr, Result, eq, parse, solve, solve_unsimplified, symbol, text};
+use std::time::Duration;
+
+fn solutions(equation: &Expr, x: &Expr) -> Result<Vec<String>> {
+    let show = |found: Vec<Expr>| found.iter().map(text).collect();
+    solve(equation, x).and_then(show).or_else(|_| show(solve_unsimplified(equation, x)?))
+}
+
+rsympy::set_time_limit(Some(Duration::from_millis(500)));
+let equation = eq(parse("log(x, 5)")?, parse("10 - 3*x")?)?;
+assert_eq!(solutions(&equation, &symbol("x"))?, ["LambertW(29296875*log(5))/(3*log(5))"]);
+# Ok::<(), rsympy::Error>(())
+```
 
 ## Not here
 
@@ -175,10 +304,43 @@ square of `\Delta x`.
 
 ## What it costs
 
+The first build of a new program that uses rsympy, on 4 processors with nothing
+else running:
+
+| | `cargo build` | with `debug = false` for the packages | `--release` |
+|---|---|---|---|
+| Time | 3.5 min | 2.5 min | 8 min |
+| Memory of all compilers together | 7.2 GB | | 6.2 GB |
+| `target` | 4.7 GB | 0.8 GB | 0.4 GB |
+| The program | 670 MB | 209 MB | 84 MB, stripped 64 MB |
+| Run of a small one | 60 ms | | 21 ms |
+
+So this belongs into its `Cargo.toml`. Panics of the program itself still name
+the line; only the inside of rsympy is without debug information:
+
+```toml
+[profile.dev.package."*"]
+debug = false
+```
+
+Our own `.cargo/config.toml` and profiles are not needed. The compiler needs
+about 5 GB for `rsympy-core` alone, so `cargo build -j 1` helps little on a
+machine with less. By git, cargo loads
+the whole repository, 440 MB on the disk; 284 MB of that are the answers in
+`oracle/diff` that our tests compare with.
+
 `examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
 API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state
-as in a new process); the first call of a program takes 16 ms, as it fills the
-tables.
+as in a new process). The first call of a program takes 0.6 ms and the first
+marked answer 2 ms. After a restart of the machine it is about 20 and 35 ms, because the
+system has to read the used parts of the program from the disk. `warm_up()` at the
+start of the application does that in the background: 1 to 2 ms for the first answer.
+
+A server can run for as long as it likes: after 200,000 different submits the
+process holds 4 to 7 MB of memory of its own, no more than after 30,000, and a
+submit takes as long as at first (`python oracle/bench/server.py`). What stays
+for ever are the names of attributes and exception classes in Python code given to
+`evaluate`: some bytes for each new name.
 
 | | Usual profile | `opt-level = "s"` |
 |---|---|---|

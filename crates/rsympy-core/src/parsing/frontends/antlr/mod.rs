@@ -192,16 +192,10 @@ impl Language {
     /// `parser.<rule>()`, or `None` if a listener raised, and the errors.
     fn run(self, rule: usize, input: &str, raise: bool) -> Outcome {
         self.run_here(rule, input, raise, false).unwrap_or_else(|| {
-            let thread = std::thread::Builder::new().stack_size(STACK_SIZE);
-            let run = || {
+            crate::stack::with_room(STACK_SIZE, || {
                 self.run_here(rule, input, raise, true)
                     .expect("room enough")
-            };
-            let done = std::thread::scope(|scope| {
-                let thread = thread.spawn_scoped(scope, run);
-                thread.expect("cannot start the parser thread").join()
-            });
-            done.unwrap_or_else(|error| std::panic::resume_unwind(error))
+            })
         })
     }
 

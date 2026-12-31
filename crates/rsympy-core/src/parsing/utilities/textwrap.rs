@@ -127,7 +127,8 @@ pub fn fill_indented(text: &str, width: usize, indent: usize) -> String {
     let mut lines: Vec<String> = Vec::new();
     let mut chunks = split(&munge_whitespace(text));
     chunks.reverse();
-    while !chunks.is_empty() {
+    while let Some(last) = chunks.last() {
+        rsympy_num::limit::steps(last.len());
         let mut line: Vec<Vec<char>> = Vec::new();
         let mut len = 0;
         let indent = if lines.is_empty() { 0 } else { indent };

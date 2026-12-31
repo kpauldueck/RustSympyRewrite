@@ -7,6 +7,7 @@
 //! of its own. Here all of them but the last stay on the stack. The
 //! functions give `None` for numbers that are too long.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use dashu_int::{IBig, UBig, Word};
@@ -195,6 +196,32 @@ impl<const R: usize> Words<R> {
     }
 }
 
+/// The words of `n` as 64-bit ones, whatever the size of the machine's.
+#[cfg(target_pointer_width = "64")]
+pub fn words_of(n: &UBig) -> Cow<'_, [u64]> {
+    Cow::Borrowed(n.as_words())
+}
+
+/// The number with these words.
+#[cfg(target_pointer_width = "64")]
+pub fn of_words(words: &[u64]) -> UBig {
+    UBig::from_words(words)
+}
+
+/// The words of `n` as 64-bit ones, whatever the size of the machine's.
+#[cfg(not(target_pointer_width = "64"))]
+pub fn words_of(n: &UBig) -> Cow<'_, [u64]> {
+    let pair = |w: &[Word]| (0..w.len()).fold(0, |a, i| a | u64::from(w[i]) << (32 * i));
+    Cow::Owned(n.as_words().chunks(2).map(pair).collect())
+}
+
+/// The number with these words.
+#[cfg(not(target_pointer_width = "64"))]
+pub fn of_words(words: &[u64]) -> UBig {
+    let halves = words.iter().flat_map(|w| [*w as Word, (w >> 32) as Word]);
+    UBig::from_words(&halves.collect::<Vec<_>>())
+}
+
 /// The number with these words, of which the last is not zero.
 pub fn from_words<const R: usize>(words: &[u64]) -> Int {
     match words {
@@ -222,17 +249,21 @@ pub fn from_words<const R: usize>(words: &[u64]) -> Int {
 /// of which the lowest comes first. What does not fit is cut off; `None` if
 /// the whole part is too long.
 pub fn fraction<const N: usize>(n: &Int, exp: i64) -> Option<(u64, [u64; N])> {
-    if Word::BITS != 64 {
-        return None;
-    }
     let small = [n.as_i64().map_or(0, i64::unsigned_abs)];
     let big = n.words();
     let word = |i: i64| {
         let i = usize::try_from(i).ok()?;
         if big.is_empty() {
             small.get(i).copied()
-        } else {
+        } else if Word::BITS == 64 {
             big.get(i).map(|w| u128::from(*w) as u64)
+        } else {
+            let per = (64 / Word::BITS) as usize;
+            let parts = big.get(i.checked_mul(per)?..)?.iter().take(per);
+            parts
+                .enumerate()
+                .map(|(j, w)| (u128::from(*w) as u64) << (j as u32 * Word::BITS))
+                .reduce(|a, b| a | b)
         }
     };
     // the 64 bits of `n` from the bit `at` on
@@ -908,6 +939,30 @@ mod tests {
             bits: man.bit_length() as i64,
             man,
             exp: (drop + zeros) as i64,
+        }
+    }
+
+    /// Also where a word of a large number has 32 bits.
+    #[test]
+    fn fractions_in_fixed_point() {
+        let mut state = 5;
+        for bits in 0..400 {
+            let n = random(&mut state, bits);
+            for exp in [-420, -340, -256, -200, -65, -64, -33] {
+                let (whole, words) = match fraction::<4>(&n, exp) {
+                    Some(v) => v,
+                    None => {
+                        assert!(n.bit_length() as i64 > 64 - exp);
+                        continue;
+                    }
+                };
+                let mut got = Int::from(whole);
+                for w in words.iter().rev() {
+                    got = &(&got << 64) + &Int::from(*w);
+                }
+                let up = &n << 256;
+                assert_eq!(got, &up >> (-exp) as u64, "{n} {exp}");
+            }
         }
     }
 

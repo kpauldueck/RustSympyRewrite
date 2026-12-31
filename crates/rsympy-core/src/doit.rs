@@ -12,6 +12,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_function::{FUNCTION_INFO, Hook};
 use crate::ops;
 
+#[doc(hidden)]
 impl Expr {
     /// `self.doit(**hints)`.
     pub fn doit(&self, hints: &Hints) -> Expr {

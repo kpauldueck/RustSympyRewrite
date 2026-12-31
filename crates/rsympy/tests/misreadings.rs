@@ -284,3 +284,47 @@ fn signs() -> Result<()> {
     assert!(!equivalent(reader.parse("-0.5")?, reader.parse("0.5")?)?);
     Ok(())
 }
+
+/// What fields for typing formulas write. SymPy's strict reader refuses each
+/// text that begins with `\left(`, and both ways of it refuse `\left|`.
+#[test]
+fn left_and_right() {
+    assert!(Parser::new().parse_latex(r"\left|x\right|").is_err());
+    for (text, read) in [
+        (r"\left(x+1\right)^2", "(x + 1)**2"),
+        (r" \left(12x\right) - \left(3x\right)", "-3*x + 12*x"),
+        (r"\left[x + 1\right]", "x + 1"),
+        (r"3 - \left(x\right)", "3 - x"),
+        (r"\left|x - 2\right|", "Abs(x - 2)"),
+        (r"2\left| x \right|^2", "2*Abs(x)**2"),
+        (r"\left|x-\left|y\right|\right|", "Abs(x - Abs(y))"),
+        (r"\left|x\right|\left|y\right|", "Abs(x)*Abs(y)"),
+        (r"\lvert x\rvert + |y|", "Abs(x) + Abs(y)"),
+        (r"\sqrt{\left|x\right|}", "sqrt(Abs(x))"),
+    ] {
+        assert_eq!(answer(text, &["x", "y"]), read, "{text}");
+    }
+    // what is wrong stays so, at its place in the text
+    let at = |text: &str| match Parser::new().only(["x"]).parse_latex(text) {
+        Err(Error::Unreadable { at, .. }) => at,
+        other => panic!("{text}: {other:?}"),
+    };
+    assert_eq!(at(r"\left(x + 1"), at("     (x + 1"));
+    assert_eq!(
+        at(r"\left(x\right) + + + / 2"),
+        at(r"     (x      ) + + + / 2")
+    );
+    assert!(answer(r"x \leftarrow 3", &["x"]).starts_with("not allowed"));
+    for text in [
+        r"\left|x",
+        r"x\right|",
+        r"\left",
+        r"\left(x\right|",
+        r"\left.x\right|_{0}",
+    ] {
+        assert!(
+            Parser::new().only(["x"]).parse_latex(text).is_err(),
+            "{text}"
+        );
+    }
+}

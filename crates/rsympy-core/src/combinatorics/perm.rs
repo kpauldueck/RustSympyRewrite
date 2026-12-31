@@ -32,6 +32,7 @@ fn at(a: &[usize], i: usize) -> usize {
 }
 
 pub fn identity(n: usize) -> Af {
+    rsympy_num::limit::room_of::<usize>(n);
     (0..n).collect()
 }
 
@@ -528,6 +529,7 @@ pub fn from_inversion_vector(inversion: &[i64]) -> Af {
 /// `Permutation.resize(n)`.
 pub fn resize(a: &[usize], n: usize) -> Af {
     if n >= a.len() {
+        rsympy_num::limit::room_of::<usize>(n);
         let mut a = a.to_vec();
         a.extend(a.len()..n);
         return a;

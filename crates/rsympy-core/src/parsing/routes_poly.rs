@@ -63,7 +63,7 @@ fn factors(v: PolyFactors) -> Obj {
 /// `iterable(rep, exclude=str)`: its items.
 pub(super) fn iterable(o: &Obj) -> Option<Vec<Obj>> {
     let iterates = match o {
-        Obj::Set(_) | Obj::FrozenSet(_) | Obj::Iter(_) | Obj::Dict(_) => true,
+        Obj::Set(_) | Obj::FrozenSet(_) | Obj::Iter(_) | Obj::PyRange(..) | Obj::Dict(_) => true,
         o if super::matobj::is_matrix(o) => true,
         Obj::Expr(e) => {
             matches!(e.class_name(), "FiniteSet" | "EmptySet" | "Dict")

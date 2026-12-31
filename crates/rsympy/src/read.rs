@@ -151,6 +151,7 @@ pub struct Parser {
 }
 
 impl Parser {
+    /// Reads as SymPy does until told otherwise.
     pub fn new() -> Parser {
         Parser::default()
     }
@@ -191,10 +192,15 @@ impl Parser {
     /// beginning. SymPy leaves the rest out without a word, so that it reads
     /// `x + 1)` as `x + 1`, unless `strict=True`.
     ///
+    /// SymPy then also refuses what begins with `\left(`, and always
+    /// `\left|x\right|`. Fields for formulas write both, so they are read here.
+    ///
     /// ```
     /// # use rsympy::{Parser, parse_latex};
     /// assert_eq!(parse_latex(r"x + 3 \cdot")?.to_string(), "x + 3");
     /// assert!(Parser::new().strict().parse_latex(r"x + 3 \cdot").is_err());
+    /// let e = Parser::new().strict().parse_latex(r"\left|x + 3\right|")?;
+    /// assert_eq!(e.to_string(), "Abs(x + 3)");
     /// # Ok::<(), rsympy::Error>(())
     /// ```
     pub fn strict(mut self) -> Parser {
@@ -202,6 +208,7 @@ impl Parser {
         self
     }
 
+    /// Which of SymPy's two readers of LaTeX to take.
     pub fn latex_backend(mut self, backend: LatexBackend) -> Parser {
         self.latex = backend;
         self
@@ -325,7 +332,7 @@ impl Parser {
     /// ```
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
         let (reader, typed) = (self.clone(), self.prepare(text)?);
-        let as_typed = typed.letters.is_empty();
+        let (as_typed, start) = (typed.letters.is_empty(), typed.start);
         let read = run(move || {
             let read = reader.latex_object(&typed.text);
             let ways = readings(&read);
@@ -344,12 +351,17 @@ impl Parser {
             reader.finish_latex(expr_of(&read)?, &typed)
         });
         read.map_err(|e| {
-            e.while_reading(|| {
-                let found = explain::latex(text);
+            let found = explain::latex(text);
+            let by_sympy = found.is_none() && as_typed;
+            let mut e = e.while_reading(|| {
                 // (places in another text than the typed one mislead)
                 let unknown = || Some(("it is no complete formula".into(), None));
                 found.or_else(|| if as_typed { None } else { unknown() })
-            })
+            });
+            if by_sympy && let Error::Unreadable { at: Some(at), .. } = &mut e {
+                *at += start;
+            }
+            e
         })
     }
 
@@ -394,17 +406,23 @@ impl Parser {
     fn latex_object(&self, text: &str) -> Obj {
         let options = match self.latex {
             LatexBackend::Antlr => {
-                let strict = self.strict || self.only.is_some();
-                vec![("strict".to_string(), Obj::Bool(strict))]
+                vec![("strict".to_string(), Obj::Bool(self.is_strict()))]
             }
             LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
         };
         call_objects("parsing.latex.parse_latex", vec![Obj::str(text)], options)
     }
 
+    fn is_strict(&self) -> bool {
+        self.strict || self.only.is_some()
+    }
+
     /// The text as SymPy can read it, with letters for names.
     fn prepare(&self, text: &str) -> Result<Prepared> {
         let mut typed = Prepared::new(text);
+        if self.latex == LatexBackend::Antlr && self.is_strict() {
+            typed.start = typed.brackets();
+        }
         let variables = self.only.iter().flat_map(|(variables, _)| variables);
         let variables = variables
             .filter(|v| !self.names.iter().any(|(n, _)| n == *v))

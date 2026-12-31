@@ -90,6 +90,7 @@ pub fn dup_chebyshevt(n: i64, k: &Dom) -> Dup {
             dup_sub(&shifted(m1, 2, k), m2, k)
         });
     }
+    super::densebasic::room(usize::try_from(n).unwrap_or(usize::MAX));
     // _dup_chebyshevt_prod
     let two = &k.from_i64(2);
     let double = |p: &Dup| {

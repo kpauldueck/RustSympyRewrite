@@ -548,5 +548,11 @@ pub(super) fn items(e: &Expr) -> Vec<Obj> {
             e.class_name()
         ));
     }
+    // (`list` asks for the length first)
+    if e.is_cls(C::Range)
+        && let Some(n) = range::size(e).as_int()
+    {
+        crate::py::repeats(n);
+    }
     iterate(e).collect()
 }

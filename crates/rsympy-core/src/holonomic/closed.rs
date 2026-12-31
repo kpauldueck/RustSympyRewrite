@@ -312,10 +312,10 @@ impl Function {
         for i in &roots {
             let times = multiplicity(i) as usize;
             if i.is_real() == Some(true) {
-                reals.extend(std::iter::repeat_n(i.clone(), times));
+                reals.extend(rsympy_num::limit::repeated(i.clone(), times));
             } else {
                 let (a, b) = i.as_real_imag();
-                compl.extend(std::iter::repeat_n((i.clone(), a, b), times));
+                compl.extend(rsympy_num::limit::repeated((i.clone(), a, b), times));
             }
         }
         py_sort_by(&mut compl, |x, y| less(&x.1, &y.1));
@@ -612,7 +612,7 @@ impl Function {
             for k in ordered(roots.iter().map(|(k, _)| k.clone()).collect()) {
                 let times = roots.iter().find(|(r, _)| *r == k).expect("a root").1;
                 let v = ops::div(&ops::sub(&Expr::integer(i), &k), &Expr::integer(m));
-                out.extend(std::iter::repeat_n(nsimplify(&v), times as usize));
+                out.extend(rsympy_num::limit::repeated(nsimplify(&v), times as usize));
             }
             out
         };

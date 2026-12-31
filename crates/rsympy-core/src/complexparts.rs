@@ -23,6 +23,7 @@ use crate::power::pow;
 /// `ignore` equals the expression.
 pub type RealImag = Option<(Expr, Expr)>;
 
+#[doc(hidden)]
 impl Expr {
     /// `self.as_real_imag()`: `(re, im)`, with complex expansion.
     pub fn as_real_imag(&self) -> (Expr, Expr) {

@@ -8,11 +8,14 @@
 //! [`crate::functions`] (`BUILTIN_EXPANDS`), so the ones of classes that
 //! are not ported raise `NotPortedYet`.
 
+use std::cmp::Ordering;
+
 use rsympy_num::InOrder;
 use rsympy_num::{Int, PyDict};
 
 use crate::add::add;
 use crate::basic::Pattern;
+use crate::compare::compare;
 use crate::error::{ErrorKind, Rounds, not_ported, raise};
 use crate::expand_poly::Powers;
 use crate::expr::Expr;
@@ -203,6 +206,7 @@ fn is_expanded_function(e: &Expr) -> bool {
     }
 }
 
+#[doc(hidden)]
 impl Expr {
     /// `self.expand(deep, **hints)`. The hints `power_base`, `power_exp`,
     /// `mul`, `log`, `multinomial` and `basic` are on unless `hints` turns
@@ -452,8 +456,47 @@ fn expandsums(sums: &[Vec<Expr>]) -> Vec<Expr> {
     add(terms).add_args()
 }
 
+/// Whether `e` is a product that `_eval_expand_mul` takes apart and puts
+/// together again as it was: a number, then symbols, `sin`, `cos` and whole
+/// powers of these, all different and in the order of a product. (Most of the
+/// products that `TR8` and `TR10` multiply out are.)
+fn is_plain_product(e: &Expr) -> bool {
+    if !e.is_cls(C::Mul) || e.args().len() < 2 || !crate::ctx::evaluate() {
+        return false;
+    }
+    let args = e.args();
+    let first = &args[0];
+    let rest = match first.is_Rational() {
+        true if first.p().is_zero() || first.is_cls(C::One) => return false,
+        true => &args[1..],
+        false => args,
+    };
+    let is_base = |x: &Expr| {
+        matches!(x.cls(), C::Symbol | C::Dummy | C::Sin | C::Cos)
+            && !x.has_hooks()
+            && x.is_commutative() == Some(true)
+    };
+    let is_power = |x: &Expr| x.is_Pow() && x.arg(1).is_Integer() && x.arg(1).p() > Int::from(1);
+    let mut bases: Vec<&Expr> = Vec::with_capacity(rest.len());
+    for (i, x) in rest.iter().enumerate() {
+        let b = if is_power(x) { x.arg(0) } else { x };
+        if x.has_hooks()
+            || !is_base(b)
+            || i > 0 && compare(&rest[i - 1], x) != Ordering::Less
+            || bases.contains(&b)
+        {
+            return false;
+        }
+        bases.push(b);
+    }
+    true
+}
+
 /// `Mul._eval_expand_mul(**hints)`.
 pub(crate) fn mul_eval_expand_mul(e: &Expr, hints: &Hints) -> Expr {
+    if is_plain_product(e) {
+        return e.clone();
+    }
     // Handle things like 1/(x*(x + 1)), which are automatically converted
     // to 1/x*1/(x + 1)
     // default matches fraction's default

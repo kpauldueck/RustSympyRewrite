@@ -191,7 +191,7 @@ impl Head for HyperHead {
                     .into_iter()
                     .flat_map(|k| {
                         let n = count(&k);
-                        std::iter::repeat_n(k, n)
+                        rsympy_num::limit::repeated(k, n)
                     })
                     .collect::<Vec<_>>()
             };

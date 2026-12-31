@@ -199,6 +199,7 @@ impl Generator {
     }
 
     fn next_u64(&mut self) -> u64 {
+        rsympy_num::limit::tick();
         match &mut self.bits {
             Bits::Twister { words, .. } => {
                 let high = u64::from(words.next_u32());
@@ -215,6 +216,7 @@ impl Generator {
     }
 
     fn next_u32(&mut self) -> u32 {
+        rsympy_num::limit::tick();
         match &mut self.bits {
             Bits::Twister { words, .. } => words.next_u32(),
             Bits::Pcg { half, .. } => {
@@ -232,6 +234,7 @@ impl Generator {
 
     /// A number in `[0, 1)`.
     pub fn random(&mut self) -> f64 {
+        rsympy_num::limit::tick();
         match &mut self.bits {
             Bits::Twister { words, .. } => words.random(),
             Bits::Pcg { .. } => (self.next_u64() >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0),
@@ -265,6 +268,7 @@ impl Generator {
                 return x;
             }
             loop {
+                rsympy_num::limit::tick();
                 let x1 = 2.0 * words.random() - 1.0;
                 let x2 = 2.0 * words.random() - 1.0;
                 let r2 = x1 * x1 + x2 * x2;
@@ -460,6 +464,7 @@ impl Generator {
         let mut px = first;
         let mut u = self.random();
         while u > px {
+            rsympy_num::limit::tick();
             x += 1;
             if x > bound {
                 x = 0;
@@ -528,9 +533,11 @@ impl Generator {
                 let a = s * (n + 1) as f64;
                 let mut f = 1.0;
                 for i in m + 1..=y {
+                    rsympy_num::limit::tick();
                     f *= a / i as f64 - s;
                 }
                 for i in y + 1..=m {
+                    rsympy_num::limit::tick();
                     f /= a / i as f64 - s;
                 }
                 if v > f {
@@ -1006,7 +1013,7 @@ impl Generator {
         for a in given {
             columns.push(a.broadcast_to(&shape)?.to_floats()?);
         }
-        let n: usize = shape.iter().product();
+        let n = crate::total(&shape, crate::FLOAT64);
         let mut floats = Vec::new();
         let mut ints = Vec::new();
         let mut row = vec![0.0; columns.len()];
@@ -1050,7 +1057,7 @@ impl Generator {
             }));
         }
         let range = (last - low) as u64;
-        let n = shape.iter().product();
+        let n = crate::total(shape, crate::INT64);
         let v = (0..n)
             .map(|_| (low as i64).wrapping_add(self.bounded(range) as i64))
             .collect();
@@ -1078,8 +1085,8 @@ impl Generator {
         if first.iter().sum::<f64>() > 1.0 + 1e-12 {
             return Err(Error::value("sum(pvals[:-1]) > 1.0"));
         }
-        let count: usize = size.iter().product();
-        let mut out = Vec::with_capacity(count * pvals.len());
+        let count = crate::room::product(size);
+        let mut out = Vec::with_capacity(crate::total(&[count, pvals.len()], crate::INT64));
         for _ in 0..count {
             let mut rest = 1.0;
             let mut left = n;
@@ -1111,7 +1118,7 @@ impl Generator {
         } else if alpha.iter().any(|a| *a < 0.0) {
             return Err(Error::value("alpha < 0"));
         }
-        let count: usize = size.iter().product();
+        let count = crate::room::product(size);
         let small = !self.is_legacy()
             && !alpha.is_empty()
             && alpha.iter().copied().fold(f64::NEG_INFINITY, f64::max) < 0.1;
@@ -1120,7 +1127,7 @@ impl Generator {
         for i in (0..alpha.len().saturating_sub(1)).rev() {
             sums[i] += sums[i + 1];
         }
-        let mut out = Vec::with_capacity(count * alpha.len());
+        let mut out = Vec::with_capacity(crate::total(&[count, alpha.len()], crate::FLOAT64));
         for _ in 0..count {
             if small {
                 let mut row = vec![0.0; alpha.len()];
@@ -1174,8 +1181,10 @@ impl Generator {
         if cov.shape()[0] != n {
             return Err(Error::value("mean and cov must have same length"));
         }
-        let count: usize = size.iter().product();
-        let normal: Vec<f64> = (0..count * n).map(|_| self.standard_normal()).collect();
+        let count = crate::room::product(size);
+        let normal: Vec<f64> = (0..crate::total(&[count, n], crate::FLOAT64))
+            .map(|_| self.standard_normal())
+            .collect();
         let (values, vectors) = crate::svd::right(&cov.to_floats()?, n);
         let mean = mean.to_floats()?;
         let mut out = Vec::with_capacity(count * n);

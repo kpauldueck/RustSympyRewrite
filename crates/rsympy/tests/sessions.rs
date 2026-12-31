@@ -190,6 +190,46 @@ fn endless_code_sees_the_time_limit() {
     }
 }
 
+/// Both are 0, but SymPy concludes from two powers of one number in them that
+/// they are not. A proof that they are must not come before that
+/// (`equals_or_expression` in `simplify/constant.rs`).
+#[test]
+fn sums_of_roots_where_sympy_is_wrong() {
+    let power = "expand((cbrt(3) - sqrt(3)*I)**3)**Rational(1, 3) - cbrt(3) + sqrt(3)*I";
+    let long = "(expand((sqrt(5)*I + 2*cbrt(5))**3)**Rational(1, 3) - sqrt(5)*I - 2*cbrt(5))*(2*cbrt(5) + 3)";
+    let text = printed(&[
+        "from sympy import *",
+        // (`equals` looks at values at random points)
+        "from sympy.core.random import seed",
+        "seed(1)",
+        &format!("print(({power}).equals(0))"),
+        &format!("print(({long}).equals(0))"),
+    ]);
+    assert_eq!(text, "False\nFalse\n");
+}
+
+/// These never end in SymPy either: there are infinitely many poles.
+#[test]
+fn a_walk_through_all_poles_is_stopped() {
+    let limit = Duration::from_millis(500);
+    for code in [
+        "is_convex(cot(x), x, domain=Interval(1, 2))",
+        "is_convex(10*tan(2*x), x, domain=Interval(1, 2))",
+        "[limit(cot(x), x, s) for s in singularities(cot(x), x)]",
+    ] {
+        let start = Instant::now();
+        let got: Result<(), _> = run_within(limit, move || {
+            let mut session = Session::default();
+            for made in ["from sympy import *", "x = symbols('x')"] {
+                session.run(made).expect("a definition");
+            }
+            session.run(code).map(|_| ()).map_err(Into::into)
+        });
+        assert_eq!(got, Err(rsympy::Error::TimeLimit), "{code}");
+        assert!(start.elapsed() < 3 * limit, "{code}: {:?}", start.elapsed());
+    }
+}
+
 /// What sessions of a homework program found (`oracle/homework.py`).
 #[test]
 fn own_printers_functions_of_functions_and_infinities() {
@@ -208,4 +248,66 @@ fn own_printers_functions_of_functions_and_infinities() {
         text,
         "<\\frac{\\pi x}{3}> + <2 x> + \\sin^{2}{\\left(<3 x> \\right)}\nTypeError\nTypeError\nTypeError\noo\nEq(x, 0)\n12.1824939607035\n"
     );
+}
+
+#[test]
+fn an_answer_is_whole_or_an_error() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy.abc import *",
+        "from sympy import *",
+        "from sympy.combinatorics import Permutation",
+        "from sympy.functions.combinatorial.numbers import nC, nT",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
+        "print(pi.is_number, gamma(5), I**2)",
+        "A, B, C = symbols('A B C', commutative=False)",
+        "print(factor_nc(x*A**(2**64)*B + y*A**(2**64)*C))",
+        "print(kind(lambda: Permutation(size=2**64)), Permutation(size=3).size)",
+        "print(kind(lambda: (5).to_bytes(-1, 'big')), kind(lambda: (5).to_bytes(3, 'big')))",
+        "print([kind(lambda: Float(t)) for t in ('1e9223372036854775809', '1e-9223372036854775811', '0e99999999999')])",
+        "print(kind(lambda: Float('1e9223372036854775809', '')))",
+        "print(kind(lambda: pretty(Range(-5, 2**63))), pretty(Range(-5, 2**62), use_unicode=False))",
+        "print(kind(lambda: '{:99999999999999999999999}'.format(1)), kind(lambda: [0]*2**64), kind(lambda: 'a' * -2**64))",
+        "print(kind(lambda: int('9'*4301)), int('9'*4300) % 1009, kind(lambda: int('z'*4301, 36)), int('f'*5000, 16) % 1009)",
+        "print(kind(lambda: list(Range(2**64, 10**30))), sorted(set(range(2000000)))[-1])",
+        "print(kind(lambda: nC(Integer(5), 2)), nC(5, Integer(2)), kind(lambda: nT(Integer(10))), nT(10, 3))",
+        "print(Poly(range(1, 4), x))",
+    ]);
+    let lines = [
+        "True 24 -1",
+        "A**18446744073709551616*(x*B + y*C)",
+        "OverflowError 3",
+        "ValueError b'\\x00\\x00\\x05'",
+        "[1.00000000000000e+9223372036854775809, 1.00000000000000e-9223372036854775811, 0.0]",
+        "ValueError",
+        "OverflowError {-5, -4, ..., 4611686018427387903}",
+        "ValueError OverflowError OverflowError",
+        "ValueError 783 ValueError 897",
+        "OverflowError 1999999",
+        "TypeError 10 TypeError 8",
+        "Poly(x**2 + 2*x + 3, x, domain='ZZ')",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
+
+#[test]
+fn what_sympy_never_ends_is_not_cut_short() {
+    rsympy::raw::install();
+    let mut session = Session::default();
+    for statement in [
+        "from sympy import *",
+        "from sympy.physics.quantum.gate import random_circuit",
+        "from sympy.tensor.array.expressions import convert_matrix_to_array",
+        "M = MatrixSymbol('M', 2, 2)",
+    ] {
+        assert!(session.run(statement).is_ok(), "{statement}");
+    }
+    for n in ["2**40", "2**64"] {
+        for call in ["random_circuit(N, 2)", "convert_matrix_to_array(M**(N))"] {
+            let got = session.run(&call.replace('N', n));
+            assert!(got.is_err(), "{call} with {n}: {got:?}");
+        }
+    }
+    // (an empty circuit is the number 1)
+    assert!(session.run("assert random_circuit(-2**64, 2) == 1").is_ok());
 }

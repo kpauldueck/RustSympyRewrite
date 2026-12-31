@@ -336,6 +336,7 @@ fn product(a: &Terms, b: &Terms) -> Terms {
     }
     let mut sum = Sum::with_capacity(a.len() + b.len());
     for (m, c) in a {
+        rsympy_num::limit::steps(b.len());
         for (n, d) in b {
             sum.add(m + n, c * d);
         }

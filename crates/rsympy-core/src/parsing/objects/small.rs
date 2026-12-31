@@ -290,7 +290,7 @@ fn summands(o: &Obj) -> Vec<Int> {
                     if v > 10_000_000 {
                         not_ported("a partition of this length");
                     }
-                    out.extend(std::iter::repeat_n(k, v));
+                    out.extend(rsympy_num::limit::repeated(k, v));
                 }
             }
         }
@@ -311,7 +311,7 @@ fn parts(i: &Instance) -> Vec<i64> {
 
 fn from_counts(d: &BTreeMap<i64, i64>, sum: i64) -> Obj {
     let parts = (d.iter().rev())
-        .flat_map(|(&k, &v)| std::iter::repeat_n(Int::from(k), v.max(0) as usize))
+        .flat_map(|(&k, &v)| rsympy_num::limit::repeated(Int::from(k), v.max(0) as usize))
         .collect();
     new_integer_partition(parts, Some(Int::from(sum)))
 }
@@ -2093,7 +2093,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             parts.in_order_by(|a, b| b.cmp(a));
             Obj::list(ints(parts.into_iter().flat_map(|(k, m)| {
-                std::iter::repeat_n(
+                rsympy_num::limit::repeated(
                     k,
                     m.as_usize().unwrap_or_else(|| not_ported("so many parts")),
                 )

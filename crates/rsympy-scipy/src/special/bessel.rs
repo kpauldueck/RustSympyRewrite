@@ -84,6 +84,7 @@ pub fn spherical_jn(n: i64, x: f64) -> f64 {
     }
     let mut s1 = (s0 - x.cos()) / x;
     for i in 0..n - 1 {
+        rsympy_num::limit::tick();
         let sn = (2 * i + 3) as f64 * s1 / x - s0;
         s0 = s1;
         s1 = sn;
@@ -118,6 +119,7 @@ pub fn spherical_yn(n: i64, x: f64) -> f64 {
     }
     let mut s1 = (s0 - x.sin()) / x;
     for i in 0..n - 1 {
+        rsympy_num::limit::tick();
         let sn = (2 * i + 3) as f64 * s1 / x - s0;
         s0 = s1;
         s1 = sn;
@@ -194,6 +196,7 @@ pub fn airy(x: f64) -> (f64, f64, f64, f64) {
     let (mut f, mut g, mut t) = (1.0, x, 1.0);
     let (mut uf, mut ug, mut k) = (1.0, x, 1.0);
     while t > MACHEP {
+        rsympy_num::limit::tick();
         uf *= z;
         k += 1.0;
         uf /= k;
@@ -217,6 +220,7 @@ pub fn airy(x: f64) -> (f64, f64, f64, f64) {
     uf /= 3.0;
     t = 1.0;
     while t > MACHEP {
+        rsympy_num::limit::tick();
         uf *= z;
         ug /= k;
         k += 1.0;

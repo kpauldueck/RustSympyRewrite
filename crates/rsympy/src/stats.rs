@@ -38,21 +38,26 @@ variables! {
     hypergeometric "stats.Hypergeometric" (total, good, drawn);
     /// At which attempt it succeeds first.
     geometric "stats.Geometric" (p);
+    /// How often something happens that happens `mean` times on average.
     poisson "stats.Poisson" (mean);
+    /// The bell curve.
     normal "stats.Normal" (mean, deviation);
+    /// Any number between the two, each as probable.
     uniform "stats.Uniform" (from, to);
+    /// How long one waits for what happens `rate` times per unit of time.
     exponential "stats.Exponential" (rate);
 }
 
 /// A variable with these values and their probabilities.
 ///
 /// ```
-/// # use rsympy::stats::{expectation, finite, standard_deviation};
+/// # use rsympy::stats::{distribution, expectation, finite, standard_deviation};
 /// use rsympy::rational;
 ///
 /// let x = finite("X", &[(1.into(), rational(1, 4)), (2.into(), rational(3, 4))])?;
 /// assert_eq!(expectation(&x)?.to_string(), "7/4");
-/// assert_eq!(standard_deviation(x)?.to_string(), "sqrt(3)/4");
+/// assert_eq!(standard_deviation(&x)?.to_string(), "sqrt(3)/4");
+/// assert_eq!(distribution(x)?.len(), 2);
 /// # Ok::<(), rsympy::Error>(())
 /// ```
 pub fn finite(name: &str, probabilities: &[(Expr, Expr)]) -> Result<Expr> {
@@ -62,6 +67,14 @@ pub fn finite(name: &str, probabilities: &[(Expr, Expr)]) -> Result<Expr> {
 }
 
 /// The values of a variable that has finitely many, with their probabilities.
+///
+/// ```
+/// # use rsympy::stats::{die, distribution};
+/// let sum = distribution(die("A", 6)? + die("B", 6)?)?;
+/// let seven = sum.iter().find(|(value, _)| *value == 7.into());
+/// assert_eq!(seven.map(|(_, p)| p.to_string()), Some("1/6".into()));
+/// # Ok::<(), rsympy::Error>(())
+/// ```
 pub fn distribution(x: impl Into<Expr>) -> Result<Vec<(Expr, Expr)>> {
     let density = call("stats.density", [x.into().into()])?;
     match density {
@@ -85,8 +98,12 @@ measures! {
     probability_given "stats.P" (condition, given);
     /// The mean.
     expectation "stats.E" (x);
+    /// The mean if `given` is known to be true.
     expectation_given "stats.E" (x, given);
+    /// The mean of the square of the distance to the mean.
     variance "stats.variance" (x);
+    /// The square root of the variance.
     standard_deviation "stats.std" (x);
+    /// How far two variables go up and down together.
     covariance "stats.covariance" (x, y);
 }

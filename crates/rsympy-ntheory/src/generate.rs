@@ -36,6 +36,7 @@ fn extend(n: u64) {
             simple_sieve(r)
         };
         let len = (hi - lo + 1) as usize;
+        rsympy_num::limit::room(len);
         let mut composite = vec![false; len];
         for &p in &base {
             if p * p > hi {
@@ -43,12 +44,14 @@ fn extend(n: u64) {
             }
             let mut start = (lo.div_ceil(p) * p).max(p * p);
             while start <= hi {
+                rsympy_num::limit::tick();
                 composite[(start - lo) as usize] = true;
                 start += p;
             }
         }
         for (i, &c) in composite.iter().enumerate() {
             if !c {
+                rsympy_num::limit::tick();
                 list.push(lo + i as u64);
             }
         }
@@ -57,6 +60,7 @@ fn extend(n: u64) {
 
 fn simple_sieve(n: u64) -> Vec<u64> {
     let n = n as usize;
+    rsympy_num::limit::room(n);
     let mut is = vec![true; n + 1];
     let mut out = Vec::new();
     for i in 2..=n {
@@ -64,6 +68,7 @@ fn simple_sieve(n: u64) -> Vec<u64> {
             out.push(i as u64);
             let mut j = i * i;
             while j <= n {
+                rsympy_num::limit::tick();
                 is[j] = false;
                 j += i;
             }

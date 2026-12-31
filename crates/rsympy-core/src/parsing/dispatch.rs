@@ -424,12 +424,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::PyRange(a, b, c) => {
-            // (all of them or none: a part would give a wrong answer)
-            let (from, to) = if *c > 0 { (*a, *b) } else { (*b, *a) };
-            let span = i128::from(to) - i128::from(from);
-            if span > ENDLESS_RANGE * i128::from(*c).abs() {
-                not_ported("listing the numbers of a long range");
-            }
+            eval::room_for(eval::py_range_len(obj));
             super::pyobj::py_range(*a, *b, *c)
                 .map(|i| Obj::Int(i.into()))
                 .collect()
@@ -489,8 +484,6 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 
 /// So many items that Python would hardly get to the end either.
 const ENDLESS: usize = 2_000_000;
-/// The same for the numbers of a range, which are smaller.
-const ENDLESS_RANGE: i128 = 10_000_000;
 
 /// `hash(o)`, if it is the same in every process.
 fn fixed_hash(o: &Obj) -> Option<u64> {
@@ -525,8 +518,12 @@ pub(super) fn known_set_order(items: &[Obj]) -> Option<Vec<Obj>> {
         return Some(order.into_iter().map(|i| items[i].clone()).collect());
     };
     let set: crate::py::PyIntSet = ints.iter().cloned().collect();
-    let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
-    Some(set.iter().map(|i| items[at(i)].clone()).collect())
+    // (of equal ones, the first)
+    let mut at = std::collections::HashMap::with_capacity(ints.len());
+    for (i, n) in ints.iter().enumerate() {
+        at.entry(n).or_insert(i);
+    }
+    Some(set.iter().map(|n| items[at[n]].clone()).collect())
 }
 
 /// The first items of `for x in obj`, at most `limit`, and whether there

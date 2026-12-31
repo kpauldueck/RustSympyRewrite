@@ -16,13 +16,15 @@
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
 //!
-//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line.
+//! With `RSYMPY_ASK_TIMES=1`, stderr gets the nanoseconds of each line; with
+//! `RSYMPY_ASK_TIMES=steps`, those of each step of a session as it ends, and
+//! `end`.
 
 use std::cell::RefCell;
 use std::panic::AssertUnwindSafe;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rsympy::core::error::SympyError;
 use rsympy::core::parsing::pyrun::{Ready, Session, make_ready};
@@ -151,6 +153,16 @@ fn texts(o: &Obj) -> Json {
     })
 }
 
+/// `f()`, a step of a session.
+fn timed<T>(f: impl FnOnce() -> T) -> T {
+    let start = Instant::now();
+    let v = f();
+    if std::env::var("RSYMPY_ASK_TIMES").is_ok_and(|s| s == "steps") {
+        eprintln!("{}", start.elapsed().as_nanos());
+    }
+    v
+}
+
 fn session(steps: &[Json]) -> Vec<Json> {
     fresh();
     let mut out = vec![];
@@ -186,7 +198,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
                 let (name, object) = import(line);
                 session.bind(name, object);
             }
-            _ => out.push(match attempt(|| session.run(code)) {
+            _ => out.push(timed(|| match attempt(|| session.run(code)) {
                 Err(e) => e,
                 Ok(Err(e)) => failure(&e),
                 Ok(Ok((None | Some(Obj::None), printed))) if printed.is_empty() => Json::Null,
@@ -200,7 +212,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
                     }
                     a
                 }
-            }),
+            })),
         }
     }
     out
@@ -231,8 +243,18 @@ fn answer(code: &str) -> Json {
 fn main() {
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
     std::panic::set_hook(Box::new(|_| {}));
-    let times = std::env::var_os("RSYMPY_ASK_TIMES").is_some();
     rsympy::raw::install();
+    // (WebAssembly has no threads: there the calculation looks at the clock)
+    #[cfg(target_family = "wasm")]
+    answers(rsympy::core::stack_left(), Some(Duration::from_secs(limit)));
+    #[cfg(not(target_family = "wasm"))]
+    on_threads(limit);
+}
+
+/// The answers on a thread with a large stack, while another one looks at the
+/// clock.
+#[cfg(not(target_family = "wasm"))]
+fn on_threads(limit: u64) {
     std::thread::spawn(move || {
         // (the ticks that the line has had)
         let (mut line, mut ticks) = (0, 0);
@@ -249,34 +271,45 @@ fn main() {
     });
     let main = std::thread::Builder::new()
         .stack_size(512 << 20)
-        .spawn(move || {
-            rsympy::core::limit_stack(512 << 20);
-            // (to compare the two ways that the interpreter runs code)
-            match std::env::var("RSYMPY_CODE_READY").as_deref() {
-                Ok("never") => make_ready(Ready::Never),
-                Ok("always") => make_ready(Ready::Always),
-                _ => {}
-            }
-            for line in std::io::stdin().lines() {
-                let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
-                next();
-                let start = std::time::Instant::now();
-                // (these modules rename the class `adjoint`)
-                let dagger = code.to_string().contains("sympy.physics.quantum");
-                let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
-                    // (what the code prints)
-                    ctx::capture_output(|| match &code {
-                        Json::Array(steps) => json!(session(steps)),
-                        code => answer(code.as_str().expect("a string or a list")),
-                    })
-                });
-                LINE.store(0, Ordering::Relaxed);
-                if times {
-                    eprintln!("{}", start.elapsed().as_nanos());
-                }
-                println!("{a}");
-            }
-        })
+        .spawn(|| answers(512 << 20, None))
         .expect("a thread");
     main.join().expect("the thread");
+}
+
+/// An answer for each line, on a stack of so many bytes.
+fn answers(stack: usize, limit: Option<Duration>) {
+    rsympy::core::limit_stack(stack);
+    // (to compare the two ways that the interpreter runs code)
+    match std::env::var("RSYMPY_CODE_READY").as_deref() {
+        Ok("never") => make_ready(Ready::Never),
+        Ok("always") => make_ready(Ready::Always),
+        _ => {}
+    }
+    let times = std::env::var("RSYMPY_ASK_TIMES").ok();
+    for line in std::io::stdin().lines() {
+        let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
+        next();
+        let start = Instant::now();
+        rsympy::core::set_deadline(limit.map(|l| start + l));
+        // (these modules rename the class `adjoint`)
+        let dagger = code.to_string().contains("sympy.physics.quantum");
+        let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
+            // (what the code prints)
+            ctx::capture_output(|| match &code {
+                Json::Array(steps) => json!(session(steps)),
+                code => answer(code.as_str().expect("a string or a list")),
+            })
+        });
+        LINE.store(0, Ordering::Relaxed);
+        if limit.is_some_and(|l| start.elapsed() >= l) {
+            println!("\"timeout\"");
+            std::process::exit(3);
+        }
+        match times.as_deref() {
+            None => {}
+            Some("steps") => eprintln!("end"),
+            Some(_) => eprintln!("{}", start.elapsed().as_nanos()),
+        }
+        println!("{a}");
+    }
 }

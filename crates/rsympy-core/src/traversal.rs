@@ -56,6 +56,7 @@ impl Iterator for IterArgs {
 
     fn next(&mut self) -> Option<Expr> {
         // args = [expr]; for i in args: yield i; args.extend(i.args)
+        rsympy_num::limit::tick();
         let i = self.args.get(self.i)?.clone();
         self.i += 1;
         self.args.extend(i.args().iter().cloned());
@@ -159,6 +160,7 @@ impl Iterator for PreorderTraversal<'_> {
     type Item = Expr;
 
     fn next(&mut self) -> Option<Expr> {
+        rsympy_num::limit::tick();
         if let Some(node) = self.pending.take() {
             if self.skip_flag {
                 self.skip_flag = false;

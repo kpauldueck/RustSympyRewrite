@@ -31,6 +31,7 @@ use crate::expr::{Expr, WildProperty};
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
+use crate::places::{Places, places};
 use crate::polys::rootoftools::{RootOf, RootSum};
 use crate::py::PyDict;
 
@@ -574,6 +575,7 @@ impl MergeState {
 
     /// `merge_at(ms, i)`: merges pending runs `i` and `i + 1`.
     fn merge_at(&mut self, lt: Less, keys: &mut [usize], i: usize) -> SortResult<()> {
+        rsympy_num::limit::steps(self.pending[i].len);
         let mut ssa = self.pending[i].base;
         let mut na = self.pending[i].len;
         let ssb = self.pending[i + 1].base;
@@ -1085,7 +1087,9 @@ static CLASS_RANKS: LazyLock<Vec<usize>> = LazyLock::new(|| {
 
 /// The index of a class name in `ordering_of_classes`.
 fn class_rank(n: &str) -> Option<usize> {
-    ORDERING_OF_CLASSES.iter().position(|c| *c == n)
+    static PLACES: Places<256> =
+        places!(256; i < ORDERING_OF_CLASSES.len() => ORDERING_OF_CLASSES[i]);
+    PLACES.find(n, |i| ORDERING_OF_CLASSES[i])
 }
 
 /// `_cmp_name(a.__class__, b.__class__)`.
@@ -1242,6 +1246,11 @@ pub(crate) fn clear_sort_keys() {
     drop(old);
 }
 
+/// How many keys [`sort_key`] keeps now.
+pub(crate) fn sort_keys_kept() -> usize {
+    KEYS.with_borrow(HashMap::len)
+}
+
 /// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
 /// matter of taste: the key of a sum evaluates its numeric terms, whose
 /// functions sort sums again, so without it the work grows exponentially.
@@ -1289,6 +1298,7 @@ fn same_roots(a: &Expr, b: &Expr) -> bool {
 }
 
 fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    rsympy_num::limit::tick();
     if e.is_cls(C::TypeCast) {
         return sort_key(e.arg(0), order);
     }
@@ -1634,6 +1644,7 @@ impl MonomialOrder {
 /// `InverseOrder`'s `inv` and `_parse_order`'s `neg`: negates every int,
 /// recursing into tuples.
 fn negate(k: &SortKey) -> SortKey {
+    rsympy_num::limit::tick();
     match k {
         SortKey::Tuple(v) => tup(v.iter().map(negate).collect::<Rc<[_]>>()),
         SortKey::Int(i) => SortKey::Int(checked(i.checked_neg())),

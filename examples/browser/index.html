@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>rsympy in a page</title>
+<form>
+  <label>SymPy: <input name="text" size="40" value="integrate(x*sin(x), x)"></label>
+  <button>Calculate</button>
+</form>
+<output></output>
+<script type="module">
+  import { calc } from "./calc.js";
+  window.calc = calc;
+  const [form, output] = [document.forms[0], document.querySelector("output")];
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    output.value = "...";
+    output.value = await calc("evaluated", form.text.value).catch((e) => e.message);
+  };
+</script>
+</html>

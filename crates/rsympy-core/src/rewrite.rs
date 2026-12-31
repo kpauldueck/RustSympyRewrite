@@ -14,6 +14,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::parsing::Obj;
 
+#[doc(hidden)]
 impl Expr {
     /// `self.rewrite(rule)` for a rule named `rule` (`rule.__name__`:
     /// "exp", "cos", "sqrt", "Pow", ...).

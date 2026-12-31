@@ -1086,12 +1086,17 @@ fn builtin_binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         return num_binop(op, x, y, bools, a, b);
     }
     match (op, a, b) {
-        (Kind::Add, Obj::Str(x), Obj::Str(y)) => return Obj::str(&format!("{x}{y}")),
+        (Kind::Add, Obj::Str(x), Obj::Str(y)) => {
+            rsympy_num::limit::room(x.len() + y.len());
+            return Obj::str(&format!("{x}{y}"));
+        }
         (Kind::Add, Obj::Tuple(x), Obj::Tuple(y)) => {
+            room_for(x.len() + y.len());
             return Obj::tuple(x.iter().chain(y.iter()).cloned().collect());
         }
         (Kind::Add, Obj::List(x), Obj::List(y)) => {
             let (x, y) = (x.borrow(), y.borrow());
+            room_for(x.len() + y.len());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
         (Kind::Add, Obj::Bytes(x), Obj::Bytes(y)) => return Obj::Bytes([&**x, y].concat().into()),
@@ -1370,31 +1375,39 @@ fn repeat_sequence(a: &Obj, b: &Obj) -> Option<Obj> {
         return None;
     }
     let n = index(n)?;
+    if n.as_i64().is_none() {
+        raise(
+            ErrorKind::OverflowError,
+            "cannot fit 'int' into an index-sized integer",
+        );
+    }
     let n = if n.is_negative() {
         0
     } else {
-        match n.as_usize() {
-            Some(n) if n <= 1 << 20 => n,
-            _ => not_ported("a very long repeated sequence"),
-        }
+        n.as_usize().unwrap_or(usize::MAX)
     };
     let many = |v: &[Obj]| -> Vec<Obj> {
-        if v.len().saturating_mul(n) > 1 << 24 {
-            not_ported("a very long repeated sequence");
+        room_for(v.len().saturating_mul(n));
+        let mut all = Vec::with_capacity(v.len() * n);
+        if !v.is_empty() {
+            all.extend(v.iter().cycle().take(v.len() * n).cloned());
         }
-        std::iter::repeat_n(v, n).flatten().cloned().collect()
+        all
     };
     Some(match seq {
         Obj::Str(s) => {
-            if s.len().saturating_mul(n) > 1 << 26 {
-                not_ported("a very long repeated sequence");
-            }
-            Obj::str(&s.repeat(n))
+            rsympy_num::limit::room(s.len().saturating_mul(n));
+            Obj::str(&s.repeat(if s.is_empty() { 0 } else { n }))
         }
         Obj::Tuple(t) => Obj::tuple(many(t)),
         Obj::List(l) => Obj::list(many(&l.borrow())),
         _ => not_ported("repeating bytes"),
     })
+}
+
+/// Python's `MemoryError` if a list of `n` items is too long.
+pub(crate) fn room_for(n: usize) {
+    rsympy_num::limit::before_items(n, size_of::<Obj>(), String::new);
 }
 
 fn zero_division(msg: &str) -> ! {
@@ -2944,6 +2957,10 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::List(l) => {
             let l = l.borrow();
             l[pick(l.len())].clone()
+        }
+        Obj::Str(s) if s.is_ascii() => {
+            let i = pick(s.len());
+            Obj::str(&s[i..=i])
         }
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");

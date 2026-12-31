@@ -3,6 +3,9 @@
 //! The classes `Pattern` and `Match` are Python code ([`SOURCE`]); they ask
 //! `re._spans`, which is [`spans`].
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -543,6 +546,11 @@ impl Matcher<'_> {
 
     /// Whether `node` matches at `i` so that `then` takes the rest.
     fn go(&self, node: &Node, i: usize, spans: &mut Spans, then: Then) -> bool {
+        rsympy_num::limit::tick();
+        // (Python's own does this without recursion)
+        if crate::stack::is_full() {
+            not_ported("a pattern that repeats a group so often");
+        }
         let next = self.text.get(i).copied();
         match node {
             Node::Char(c) => next.is_some_and(|n| self.same(*c, n)) && then(i + 1, spans),
@@ -685,8 +693,12 @@ impl Regex {
     /// that begins there, 2 for one that takes all of the rest too.
     pub fn spans(&self, text: &str, from: usize, mode: i64) -> Option<Spans> {
         let text: Vec<char> = text.chars().collect();
+        self.spans_of(&text, from, mode)
+    }
+
+    fn spans_of(&self, text: &[char], from: usize, mode: i64) -> Option<Spans> {
         let m = Matcher {
-            text: &text,
+            text,
             flags: self.flags,
         };
         let last = if mode == 0 { text.len() } else { from };
@@ -701,6 +713,39 @@ impl Regex {
             spans[0] = Some((start, end));
             found.then_some(spans)
         })
+    }
+}
+
+/// The pattern and the text of the last search: `findall` asks for one match
+/// after the other in the same text.
+#[derive(Default)]
+struct Last {
+    regex: Option<(Rc<str>, i64, Regex)>,
+    text: Option<(Rc<str>, Vec<char>)>,
+}
+
+thread_local! {
+    static LAST: RefCell<Last> = RefCell::default();
+}
+
+impl Last {
+    fn spans(
+        &mut self,
+        pattern: &Rc<str>,
+        flags: i64,
+        text: &Rc<str>,
+        from: usize,
+        mode: i64,
+    ) -> Option<Spans> {
+        let known = |(p, f, _): &(Rc<str>, i64, Regex)| p == pattern && *f == flags;
+        if !self.regex.as_ref().is_some_and(known) {
+            self.regex = Some((pattern.clone(), flags, Regex::new(pattern, flags)));
+        }
+        if !(self.text.as_ref()).is_some_and(|(t, _)| Rc::ptr_eq(t, text)) {
+            self.text = Some((text.clone(), text.chars().collect()));
+        }
+        let ((_, _, regex), (_, text)) = (self.regex.as_ref()?, self.text.as_ref()?);
+        regex.spans_of(text, from, mode)
     }
 }
 
@@ -729,7 +774,8 @@ pub(super) fn call(name: &str, args: &[Obj]) -> Option<Obj> {
         }
         ("_spans", [Obj::Str(p), f, Obj::Str(t), at, mode]) => {
             let from = usize::try_from(number(at)?).unwrap_or(0);
-            let found = Regex::new(p, number(f)?).spans(t, from, number(mode)?);
+            let (f, mode) = (number(f)?, number(mode)?);
+            let found = LAST.with_borrow_mut(|last| last.spans(p, f, t, from, mode));
             let pair = |s: Option<(usize, usize)>| match s {
                 Some((a, b)) => Obj::tuple(vec![int(a), int(b)]),
                 None => Obj::tuple(vec![Obj::Int(Int::from(-1)), Obj::Int(Int::from(-1))]),

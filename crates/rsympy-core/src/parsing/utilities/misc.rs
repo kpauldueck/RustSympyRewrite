@@ -301,6 +301,7 @@ pub(super) fn source(name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `find_executable(executable, path=None)` on a POSIX system.
 fn find_executable(executable: &str, path: Option<String>) -> Option<String> {
+    crate::ctx::need_files();
     let file = |p: &str| std::path::Path::new(p).is_file();
     if file(executable) {
         return Some(executable.to_string());
