@@ -382,21 +382,21 @@ pub fn primepi(n: &Int) -> Int {
         for j in (i..=lim).step_by(i) {
             skip[j] = true;
         }
-        let square = (i * i) as u64;
+        let square = i as u64 * i as u64;
         for j in (1..=((n / square).min(lim as u64) as usize)).step_by(2) {
             rsympy_num::limit::tick();
             if skip[j] {
                 continue;
             }
-            let st = i * j;
-            arr2[j] -= if st <= lim {
-                arr2[st] - p
+            let st = i as u64 * j as u64;
+            arr2[j] -= if st <= lim as u64 {
+                arr2[st as usize] - p
             } else {
-                arr1[(n / st as u64) as usize] - p
+                arr1[(n / st) as usize] - p
             };
         }
         rsympy_num::limit::steps(lim);
-        for j in ((i * i).min(lim + 1)..=lim).rev() {
+        for j in (square.min(lim as u64 + 1) as usize..=lim).rev() {
             arr1[j] -= arr1[j / i] - p;
         }
     }

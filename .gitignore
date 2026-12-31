@@ -13,3 +13,6 @@ __pycache__/
 /oracle/.scipy
 # SymPy's documentation, downloaded by oracle/docs_examples.py
 /oracle/.sympy_source
+# made by examples/browser/build.sh
+/examples/browser/pkg
+/examples/browser/target

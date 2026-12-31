@@ -6,7 +6,8 @@
 //! which is the usual case, a tick reads one number of its thread.
 
 use std::cell::Cell;
-use std::time::Instant;
+
+use crate::clock::Instant;
 
 /// What a tick unwinds with after the deadline.
 #[derive(Debug)]

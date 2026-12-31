@@ -1,7 +1,7 @@
 //! `sympy.polys.densetools`: calculus, evaluation, content, composition and
 //! the like for dense recursive polynomials.
 
-use dashu_int::UBig;
+use rsympy_num::limbs::{of_words, words_of};
 use rsympy_num::{Int, Rational};
 
 use crate::densearith::*;
@@ -472,7 +472,8 @@ fn in_limbs(f: &mut [Int], a: i64, words: usize) {
     let mut v = vec![0u64; f.len() * w];
     for (c, out) in f.iter().zip(v.chunks_mut(w)) {
         let mag = c.to_ubig_abs();
-        out[..mag.as_words().len()].copy_from_slice(mag.as_words());
+        let mag = words_of(&mag);
+        out[..mag.len()].copy_from_slice(&mag);
         if c.is_negative() {
             negate(out);
         }
@@ -511,7 +512,7 @@ fn in_limbs(f: &mut [Int], a: i64, words: usize) {
         if negative {
             negate(out);
         }
-        let mag = Int::from_ubig(UBig::from_words(out));
+        let mag = Int::from_ubig(of_words(out));
         *c = if negative { -mag } else { mag };
     }
 }
@@ -822,7 +823,8 @@ mod tests {
         for round in 0..6000 {
             let k = &[Dom::ZZ, Dom::QQ][round % 2];
             let size = [2, 10, 40, 62, 70, 200, 2100][dice.below(7)];
-            let (len, top) = ([3, 9, 30][dice.below(3)], [3, 100, 1 << 33][dice.below(3)]);
+            let large = usize::try_from(1u64 << 33).unwrap_or(usize::MAX);
+            let (len, top) = ([3, 9, 30][dice.below(3)], [3, 100, large][dice.below(3)]);
             let f = dice.dmp(k, 0, len, size, 4);
             let sign = if dice.below(3) == 0 { -1 } else { 1 };
             let a = k.from_i64(sign * (dice.below(top) as i64 - 1));

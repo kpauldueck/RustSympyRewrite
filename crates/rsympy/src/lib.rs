@@ -42,8 +42,20 @@
 //! time limit nor safety net: operators on expressions and `to_string()`.
 //! That is fine for what is not huge; [`run`] puts any code of yours on the
 //! helper thread, and [`text`] is the safe `to_string()`.
+//!
+//! In a browser (`wasm32-unknown-unknown`) calculations run in the calling
+//! thread, which should be a web worker's, and time limits need a clock from
+//! the application: [`set_clock`](num::clock). Rust has to build its standard
+//! library again for errors to unwind there; `docs/PLATFORMS.md` tells how.
 
-#[cfg(all(panic = "abort", not(doc)))]
+#[cfg(all(panic = "abort", target_family = "wasm", not(doc)))]
+compile_error!(
+    "rsympy turns SymPy's exceptions into errors by unwinding, which WebAssembly needs a nightly \
+     Rust for: RUSTFLAGS=-Cpanic=unwind cargo +nightly build -Zbuild-std=std,panic_unwind; \
+     see docs/PLATFORMS.md"
+);
+
+#[cfg(all(panic = "abort", not(target_family = "wasm"), not(doc)))]
 compile_error!(
     "rsympy turns SymPy's exceptions into errors by unwinding: remove `panic = \"abort\"` from the profile"
 );
