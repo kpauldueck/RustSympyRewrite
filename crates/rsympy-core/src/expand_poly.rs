@@ -54,10 +54,10 @@ pub(crate) fn expand(e: &Expr, powers: Powers) -> Option<Expr> {
     };
     match packing.words() {
         ..=2 => packing.expand::<2>(e, of.expanded),
-        ..=4 => packing.expand::<4>(e, of.expanded),
-        ..=8 => packing.expand::<8>(e, of.expanded),
-        ..=16 => packing.expand::<16>(e, of.expanded),
-        ..=32 => packing.expand::<32>(e, of.expanded),
+        3..=4 => packing.expand::<4>(e, of.expanded),
+        5..=8 => packing.expand::<8>(e, of.expanded),
+        9..=16 => packing.expand::<16>(e, of.expanded),
+        17..=32 => packing.expand::<32>(e, of.expanded),
         _ => None,
     }
 }
