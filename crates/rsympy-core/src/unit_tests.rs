@@ -1,8 +1,8 @@
 //! The unit tests of this crate. As `#[test]`s they would make cargo build all of
 //! the crate a second time, only for them: four minutes. So they are plain
-//! functions in debug builds, and `tests/all.rs` runs them. A new one is a
+//! functions in debug builds, and `tests/unit.rs` runs them. A new one is a
 //! `pub(crate) fn` in the `tests` module of its file and a line here; a `#[test]`
-//! would not run (`tests/all.rs` says so).
+//! would not run (`tests/unit.rs` says so).
 
 /// Every unit test with its name.
 #[rustfmt::skip]

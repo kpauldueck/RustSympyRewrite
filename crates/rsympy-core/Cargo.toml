@@ -29,5 +29,8 @@ test = false
 [[test]]
 name = "all"
 
+[[test]]
+name = "unit"
+
 [lints]
 workspace = true
