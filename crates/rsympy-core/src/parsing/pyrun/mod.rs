@@ -1375,7 +1375,8 @@ impl Open {
                 for d in args.children("defaults") {
                     self.node(&d);
                 }
-                self.bound.push(f.locals.iter().map(|l| l.to_string()).collect());
+                self.bound
+                    .push(f.locals.iter().map(|l| l.to_string()).collect());
                 self.node(&node.child("body"));
                 self.bound.pop();
                 return;

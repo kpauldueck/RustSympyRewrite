@@ -183,8 +183,7 @@ impl PyClass {
 
     /// Its `__mro__` behind itself.
     pub(super) fn inherited(self: &Rc<Self>) -> &[Obj] {
-        self.inherited
-            .get_or_init(|| linearized(self).split_off(1))
+        self.inherited.get_or_init(|| linearized(self).split_off(1))
     }
 
     fn known(self: &Rc<Self>) -> &Known {

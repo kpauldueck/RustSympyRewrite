@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use rsympy_core::ClassId as C;
 use rsympy_core::add::add;
 use rsympy_core::basic::{Pattern, SubsArgs, has, subs};
 use rsympy_core::concrete::{Limit, integral};
@@ -21,7 +22,6 @@ use rsympy_core::relational::{equality, lhs, reversed, rhs};
 use rsympy_core::simptools::collect;
 use rsympy_core::subs_node::subs_seq;
 use rsympy_core::symbol::{symbol, wild_with};
-use rsympy_core::ClassId as C;
 
 use crate::deutils::{
     _desolve, _preprocess, DesolveOptions, DesolveResult, Desolved, HintMatch, Hints, Key, Kind,
