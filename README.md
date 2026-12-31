@@ -52,6 +52,8 @@ seconds. A program is 64 MB if it is stripped.
 - [docs/PLATFORMS.md](docs/PLATFORMS.md): Windows, ARM, 32 bits, and browsers.
 - [docs/SCIENCE.md](docs/SCIENCE.md): what works, what is slow and what is not
   there for scientific work.
+- [docs/SYMPY_MISTAKES.md](docs/SYMPY_MISTAKES.md): where SymPy is wrong, how we know,
+  and what fixing it takes.
 - Programs to copy from: [homework.rs](crates/rsympy/examples/homework.rs) marks
   answers, [steps.rs](crates/rsympy/examples/steps.rs) finds the first wrong line
   of a solution, [pendulum.rs](crates/rsympy/examples/pendulum.rs) derives
