@@ -4,6 +4,7 @@
 use rsympy_mpf::ctx;
 use rsympy_mpf::polynomials::polyroots;
 use rsympy_mpf::pynum::{self, N};
+use rsympy_num::InOrder;
 use rsympy_num::{Int, Rational};
 use rsympy_poly::rootisolation as iso;
 use rsympy_poly::{Dom, El};
@@ -281,7 +282,7 @@ impl Poly {
                         let kind = N::from(i64::from(im.truthy()));
                         [kind, r.re(), im.abs(), N::from(sign)]
                     };
-                    roots.sort_by(|a, b| {
+                    roots.in_order_by(|a, b| {
                         let (a, b) = (key(a), key(b));
                         let differ = a.iter().zip(&b).find(|(a, b)| a != b);
                         match differ {

@@ -2,6 +2,7 @@
 //! `polyutils` and their neighbours here; classes with methods in
 //! `routes_poly` (Poly, DMP) and `routes_domains` (domains, rings).
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El, Order};
 
@@ -1087,7 +1088,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             if target == "solvers._solve_lin_sys_component" {
                 // (the rows of all generators, from the last where some are free)
-                found.sort_by_key(|x| x.0);
+                found.in_order_by_key(|x| x.0);
                 if found.len() < ring.ngens() {
                     found.reverse();
                 }

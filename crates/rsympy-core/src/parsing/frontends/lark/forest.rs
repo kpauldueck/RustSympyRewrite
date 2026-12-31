@@ -6,6 +6,7 @@
 //! grammar gives none (the generator checks), which leaves a plain recursion.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
@@ -183,7 +184,7 @@ impl<'a> Builder<'a> {
         let node = &self.forest.nodes[node];
         // `SymbolNode.children`: sorted by `sort_key`
         let mut children = node.children.clone();
-        children.sort_by_key(|&p| RULES[self.forest.packed[p].rule as usize].order);
+        children.in_order_by_key(|&p| RULES[self.forest.packed[p].rule as usize].order);
         let data: Vec<Built> = children.iter().map(|&p| self.packed(p)).collect();
         if let ([one], Label::Dotted(..)) = (&data[..], node.label) {
             return one.clone();

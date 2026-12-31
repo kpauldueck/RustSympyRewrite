@@ -9,7 +9,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval;
 use crate::parsing::pyobj::Obj;
 
-pub(super) const SOURCE: &str = "
+pub(super) static SOURCE: &str = "
 import re
 class Match:
     def __init__(self, re, string, spans, names):
@@ -202,7 +202,7 @@ enum Node {
     Or(Vec<Node>),
 }
 
-pub(super) struct Regex {
+pub(in crate::parsing) struct Regex {
     root: Node,
     pub groups: usize,
     pub names: Vec<(String, usize)>,

@@ -142,6 +142,26 @@ the tables at each start, which takes as long as the rest of the start and
   noise of the clock. `lto = "fat"` with one codegen unit ran out of 14.5 GB of
   address space.
 
+## Size of a program
+
+The example `ask` has 60.9 MB without symbols (24 MB with gzip): 43 MB of code,
+8 MB for unwinding, 9.5 MB of tables and texts. The code is a long tail: the
+largest function is 0.2% of it.
+
+- A `const` that is a table or a text is copied into every part of the program
+  that uses it; a `static` is there once. One text of 450 KB was there three
+  times. New tables should be `static`.
+- A derived `Debug` is copied with its tables too, so `ClassId` has its own.
+- Each `sort_by` with a closure of its own is 8 KB. `rsympy_num::InOrder` sorts
+  the same way (stable) with one shared function; std's sorts stay where the
+  time counts.
+- Applications can trade 5 to 25% of the speed for another 12 MB:
+  [API.md](API.md), "What it costs".
+- Tried without gain: programs without physics, statistics, tensors, geometry
+  and so on in the tables of areas (2 MB, as everything can call everything);
+  the linker's `--icf=all` (0.5 MB); `codegen-units = 1` (more than 8 GB for
+  the compiler).
+
 ## Memory of polynomials
 
 `bench WORKLOAD once` runs the setup and one run and exits without cleaning up.

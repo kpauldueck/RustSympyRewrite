@@ -9,7 +9,7 @@ use crate::parsing::dispatch;
 use crate::parsing::pyobj::{Obj, PyIter};
 
 /// Sorted.
-const GENERATORS: [&str; 74] = [
+static GENERATORS: [&str; 74] = [
     "sympy.combinatorics.generators.alternating",
     "sympy.combinatorics.generators.cyclic",
     "sympy.combinatorics.generators.dihedral",

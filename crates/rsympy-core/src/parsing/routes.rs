@@ -173,7 +173,7 @@ pub(crate) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 31] = [
+static TAGS: [(&str, Tag); 31] = [
     (
         "sympy.matrices.expressions.matexpr.MatrixExpr",
         Tag::MatrixExpr,
@@ -372,6 +372,20 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         return v;
     }
     let e = match class {
+        Obj::Entry(e) if e.target == "types.BuiltinFunctionType" => {
+            return match o {
+                Obj::Entry(f) if f.target.starts_with("builtins.") || f.target == "_io.open" => {
+                    f.kind == NsKind::Callable
+                }
+                Obj::Entry(f) if matches!(f.kind, NsKind::Other | NsKind::Type) => false,
+                Obj::Entry(f) if f.target.starts_with("object:") => false,
+                Obj::Int(_) | Obj::Str(_) | Obj::Bool(_) | Obj::None | Obj::Expr(_) => false,
+                Obj::Lambda(_) | Obj::Ellipsis => false,
+                o => not_ported(format!(
+                    "isinstance of {o:?} with types.BuiltinFunctionType"
+                )),
+            };
+        }
         Obj::UndefFunction(f) => {
             return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
         }
@@ -534,6 +548,14 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
+                    "sympy.tensor.tensor.TensorType" => {
+                        [
+                            "sympy.core.basic.Basic",
+                            "sympy.printing.defaults.Printable",
+                        ]
+                        .contains(&b.target)
+                            || [a.target, "builtins.object"].contains(&b.target)
+                    }
                     // (exceptions and warnings)
                     a if let Some(answer) = error_derives(a, b.target) => answer,
                     _ if let Some(v) = super::pyrun::exception_subclass(cls, class) => v,
@@ -584,6 +606,13 @@ fn fixed(v: &Obj, what: &str) -> Option<i64> {
             None => not_ported(format!("printing with this {what}")),
         },
     }
+}
+
+/// `LatexPrinter(settings)`.
+pub fn latex_printer(options: Vec<(String, Obj)>) -> crate::printing::latex::LatexPrinter {
+    let mut args = Args::new(vec![], options);
+    super::printers::add_globals("LatexPrinter", &mut args);
+    crate::printing::latex::LatexPrinter::new(latex_settings(&mut args))
 }
 
 pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
@@ -735,6 +764,24 @@ fn no_tree(target: &str, repr: String) -> Option<(ErrorKind, String)> {
     Some((ErrorKind::AttributeError, what))
 }
 
+/// The error of `sin(cos)`: a function of the elementary ones with a function
+/// of SymPy itself as its argument.
+fn no_function(target: &str, argument: &NsEntry) -> Option<(ErrorKind, String)> {
+    let class = basic_class(argument)?;
+    let name = target.strip_prefix("sympy.functions.elementary.")?;
+    let name = name.rsplit('.').next()?;
+    let function = CLASSES[class as usize].tags >> Tag::Application as u8 & 1 == 1;
+    let raises = match name {
+        "log" => class != C::Abs,
+        "Abs" | "acos" | "acot" | "acoth" | "asin" | "atan" | "atanh" | "ceiling" | "cos"
+        | "cosh" | "cot" | "coth" | "csc" | "csch" | "floor" | "sec" | "sech" | "sin" | "sinh"
+        | "tan" | "tanh" => true,
+        _ => false,
+    };
+    let what = "bad operand type for unary -: 'FunctionClass'";
+    (function && raises).then(|| (ErrorKind::TypeError, what.to_string()))
+}
+
 /// The error of a function that asks its first argument for an attribute of
 /// expressions, before it is sympified or without that, where this is a
 /// Python object that has no such attribute.
@@ -744,6 +791,9 @@ fn no_expression(target: &str, args: &Args) -> Option<(ErrorKind, String)> {
         && o.class() == super::frontends::lark::TREE
     {
         return no_tree(target, o.repr()?);
+    }
+    if let Obj::Entry(f) = first {
+        return no_function(target, f);
     }
     if !matches!(
         first,
@@ -2156,6 +2206,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Elem(e) if let rsympy_poly::El::Ff(n) = e.1.clone() => Obj::Int(n),
             o => match index(&o) {
                 Some(i) => Obj::Int(i),
+                None if let Obj::Inst(i) = &o
+                    && let Some(v) = super::core::mpnum::whole(i) =>
+                {
+                    Obj::Int(v)
+                }
                 None => not_ported(format!("int() of a {}", type_name(&o))),
             },
         },
@@ -2364,6 +2419,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Bool(true)
             }
+            // (what `deprecated` puts on functions)
+            [o, Obj::Str(name)]
+                if &**name == "_sympy_deprecated_func"
+                    && (matches!(o, Obj::Expr(_) | Obj::Kind(_)) || o.is_type()) =>
+            {
+                Obj::Bool(false)
+            }
+            [o, Obj::Str(name)] => not_ported(format!("hasattr({}, {name})", type_name(o))),
             _ => not_ported("hasattr of this object"),
         },
         "dir" if args.pos.len() == 1 => {

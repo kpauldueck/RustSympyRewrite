@@ -1,5 +1,6 @@
 //! `sympy.printing.smtlib`: `SMTLibPrinter` and `smtlib_code`.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_mpf as mlib;
@@ -823,7 +824,7 @@ pub fn smtlib_code(exprs: &[Obj], options: &Options) -> String {
     }
 
     let mut out: Vec<String> = options.prefix.iter().map(|o| p.print_object(o)).collect();
-    declarations.sort();
+    declarations.in_order();
     out.append(&mut declarations);
     for (e, text) in exprs.iter().zip(asserted) {
         out.push(text.unwrap_or_else(|| p.print_object(&e.whole)));

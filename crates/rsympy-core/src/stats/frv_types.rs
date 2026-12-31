@@ -4,6 +4,7 @@
 //! here that match on its class. The Python `set`s and dicts of ints are of
 //! Integers here ([`python_int_keys`] says which they are).
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::construct::raw;
@@ -210,7 +211,7 @@ pub(crate) fn set_items(d: &Expr) -> Vec<Expr> {
             // (a Python set of two small ints has them by their last bits)
             let slot = |e: &Expr| e.as_int().and_then(Int::as_i64).filter(|i| *i >= 0);
             if v.iter().all(|e| slot(e).is_some()) {
-                v.sort_by_key(|e| slot(e).map(|i| i % 8));
+                v.in_order_by_key(|e| slot(e).map(|i| i % 8));
             }
             v
         }

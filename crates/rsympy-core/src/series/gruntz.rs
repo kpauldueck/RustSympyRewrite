@@ -10,6 +10,7 @@
 //! recursion does the same work again and again; [`Cache`] is that cache.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -642,7 +643,7 @@ pub fn rewrite(e: &Expr, omega: &SubsSet, x: &Expr, wsym: &Expr) -> (Expr, Expr)
         .collect();
     let mut keyed: Vec<_> = heights(&items, rewrites).into_iter().zip(items).collect();
     // sort(key=ht, reverse=True) keeps the order of equal items
-    keyed.sort_by(|a, b| b.0.cmp(&a.0));
+    keyed.in_order_by(|a, b| b.0.cmp(&a.0));
     let omega: Vec<(Expr, Expr)> = keyed.into_iter().map(|(_, item)| item).collect();
 
     // make sure we know the sign of each exp() term; after the loop,

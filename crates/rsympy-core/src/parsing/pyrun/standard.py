@@ -720,6 +720,9 @@ class Random:
     def randrange(self, start, *stop):
         return self._call("randrange", start, *stop)
 
+    def getrandbits(self, k):
+        return self._call("getrandbits", k)
+
 
 class BytesIO:
     def __init__(self, initial_bytes=b""):
@@ -814,6 +817,43 @@ class approx:
             return len(actual) == len(self.expected) and all(
                 [self._near(a, b) for a, b in zip(actual, self.expected)])
         return self._near(actual, self.expected)
+
+
+class _Raises:
+    def __init__(self, expected, match):
+        self.expected, self.match = expected, match
+
+    def __enter__(self):
+        from sympy.testing.pytest import ExceptionInfo
+        self.info = ExceptionInfo(None)
+        return self.info
+
+    def __exit__(self, kind, value, traceback):
+        import re
+        from sympy.testing.pytest import Failed
+        if kind is None:
+            raise Failed("DID NOT RAISE %r" % (self.expected,))
+        if not issubclass(kind, self.expected):
+            return False
+        self.info.value, self.info.type = value, kind
+        if self.match is not None and not re.search(self.match, str(value)):
+            raise AssertionError("Regex pattern did not match.\n  Expected regex: %r\n  Actual message: %r"
+                                 % (self.match, str(value)))
+        return True
+
+
+def raises(expected_exception, *args, match=None, **kwargs):
+    context = _Raises(expected_exception, match)
+    if not args:
+        if kwargs:
+            raise TypeError("Unexpected keyword arguments passed to pytest.raises: "
+                            + ", ".join(sorted(kwargs)))
+        return context
+    if not callable(args[0]):
+        raise TypeError("%r object (type: %s) must be callable" % (args[0], type(args[0])))
+    with context as info:
+        args[0](*args[1:], **kwargs)
+    return info
 
 
 def importorskip(modname, minversion=None, reason=None):
@@ -1210,11 +1250,29 @@ class TemporaryDirectory:
             shutil.rmtree(self.name)
 
 class NamedTemporaryFile:
-    # (only its name: nothing here writes to an open file of bytes)
+    # (it is written at once; nothing here reads from it)
     def __init__(self, mode='w+b', suffix=None, prefix=None, dir=None, delete=True):
         from tempfile import _new_file
         self.name = _new_file(suffix, prefix, dir)
         self.delete = delete
+        self.mode = mode
+
+    def write(self, data):
+        from tempfile import _append
+        if 'b' not in self.mode:
+            _append(self.name, data.encode('utf-8'))
+        elif not isinstance(data, bytes):
+            raise TypeError("a bytes-like object is required, not '%s'" % type(data).__name__)
+        else:
+            _append(self.name, data)
+        return len(data)
+
+    def flush(self):
+        pass
+
+    def __getattr__(self, name):
+        from tempfile import _file_method
+        return _file_method(name)
 
     def close(self):
         import os
@@ -1226,3 +1284,34 @@ class NamedTemporaryFile:
 
     def __exit__(self, exc, value, tb):
         self.close()
+
+class Token(str):
+    # lark.lexer.Token (without its place in the text)
+    def __new__(cls, type, value):
+        self = str.__new__(cls, value)
+        self.type = type
+        self.value = value
+        return self
+
+    def __repr__(self):
+        return 'Token(%r, %r)' % (self.type, self.value)
+
+    def __eq__(self, other):
+        if isinstance(other, Token) and self.type != other.type:
+            return False
+        return self.value == str(other) if isinstance(other, str) else False
+
+    __hash__ = str.__hash__
+
+# os.walk
+def walk(top, topdown=True, onerror=None, followlinks=False):
+    import os
+    dirs, files = [], []
+    for name in os.listdir(top):
+        (dirs if os.path.isdir(os.path.join(top, name)) else files).append(name)
+    if topdown:
+        yield top, dirs, files
+    for name in dirs:
+        yield from walk(os.path.join(top, name), topdown, onerror, followlinks)
+    if not topdown:
+        yield top, dirs, files

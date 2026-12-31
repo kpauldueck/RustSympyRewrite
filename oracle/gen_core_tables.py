@@ -514,12 +514,12 @@ def lines():
     # --- facts ---
     out.append(f"pub const NUM_FACTS: usize = {len(FACTS)};")
     out.append("")
-    out.append("pub const FACT_NAMES: [&str; NUM_FACTS] = [")
+    out.append("pub static FACT_NAMES: [&str; NUM_FACTS] = [")
     out.extend(f'    "{f}",' for f in FACTS)
     out.append("];")
     out.append("")
     out.append("/// Every fact, in `FACT_NAMES` order (sorted, as SymPy's `defined_facts`).")
-    out.append("pub const ALL_FACTS: [Fact; NUM_FACTS] = [")
+    out.append("pub static ALL_FACTS: [Fact; NUM_FACTS] = [")
     out.extend(f"    Fact::{camel(f)}," for f in FACTS)
     out.append("];")
     out.append("")
@@ -539,7 +539,7 @@ def lines():
     # full_implications[(fact, value)] -> (true mask, false mask)
     out.append("/// `full_implications[fact, value]` as (facts implied true, facts implied false),")
     out.append("/// indexed by `2 * fact + value`.")
-    out.append("pub(crate) const FULL_IMPLICATIONS: [(u64, u64); 2 * NUM_FACTS] = [")
+    out.append("pub(crate) static FULL_IMPLICATIONS: [(u64, u64); 2 * NUM_FACTS] = [")
     for f in FACTS:
         for v in (False, True):
             imp = _assume_rules.full_implications.get((f, v), ())
@@ -551,7 +551,7 @@ def lines():
 
     out.append("/// `beta_rules` in SymPy's order: (facts required true, facts required false,")
     out.append("/// implied fact, implied value).")
-    out.append(f"pub(crate) const BETA_RULES: [(u64, u64, Fact, bool); {len(_assume_rules.beta_rules)}] = [")
+    out.append(f"pub(crate) static BETA_RULES: [(u64, u64, Fact, bool); {len(_assume_rules.beta_rules)}] = [")
     for cond, (f, v) in _assume_rules.beta_rules:
         t = mask(k for k, vv in cond if vv)
         fl = mask(k for k, vv in cond if not vv)
@@ -560,7 +560,7 @@ def lines():
     out.append("")
 
     out.append("/// `beta_triggers[fact, value]`, indexed by `2 * fact + value`, sorted.")
-    out.append("pub(crate) const BETA_TRIGGERS: [&[u16]; 2 * NUM_FACTS] = [")
+    out.append("pub(crate) static BETA_TRIGGERS: [&[u16]; 2 * NUM_FACTS] = [")
     for f in FACTS:
         for v in (False, True):
             trig = sorted(_assume_rules.beta_triggers.get((f, v), []))
@@ -570,7 +570,7 @@ def lines():
 
     out.append("/// `prereq[fact]` as a mask. SymPy iterates this set in hash order and then")
     out.append("/// shuffles it; rsympy visits it in fact order (see `assume::ask`).")
-    out.append("pub(crate) const PREREQ: [u64; NUM_FACTS] = [")
+    out.append("pub(crate) static PREREQ: [u64; NUM_FACTS] = [")
     for f in FACTS:
         out.append(f"    {mask(_assume_rules.prereq.get(f, ())):#x}, // {f}")
     out.append("];")
@@ -587,7 +587,7 @@ def lines():
 
     # --- classes ---
     out.append("/// The SymPy classes rsympy models.")
-    out.append("#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]")
+    out.append("#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]")
     out.append("#[repr(u16)]")
     out.append("pub enum ClassId {")
     out.extend(f"    {name} = {i}," for i, (name, _) in enumerate(CLASSES))
@@ -595,12 +595,26 @@ def lines():
     out.append("")
     out.append(f"pub(crate) const NUM_CLASSES: usize = {len(CLASSES)};")
     out.append("")
+    # (one table and one function: a derived `Debug` is copied, with its tables,
+    # into every part of the program that writes a class)
+    out.append("impl std::fmt::Debug for ClassId {")
+    out.append("    #[inline(never)]")
+    out.append("    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {")
+    out.append("        f.write_str(CLASS_IDS[*self as usize])")
+    out.append("    }")
+    out.append("}")
+    out.append("")
+    out.append("/// The name of every `ClassId`, indexed by its value.")
+    out.append("static CLASS_IDS: [&str; NUM_CLASSES] = [")
+    out.extend(f'    "{name}",' for name, _ in CLASSES)
+    out.append("];")
+    out.append("")
     out.append("/// Every `ClassId`, indexed by its value.")
-    out.append("pub(crate) const ALL_CLASSES: [ClassId; NUM_CLASSES] = [")
+    out.append("pub(crate) static ALL_CLASSES: [ClassId; NUM_CLASSES] = [")
     out.extend(f"    ClassId::{name}," for name, _ in CLASSES)
     out.append("];")
     out.append("")
-    out.append("pub(crate) const ORDERING_OF_CLASSES: &[&str] = &[")
+    out.append("pub(crate) static ORDERING_OF_CLASSES: &[&str] = &[")
     out.extend(f'    "{n}",' for n in basic.ordering_of_classes)
     out.append("];")
     out.append("")

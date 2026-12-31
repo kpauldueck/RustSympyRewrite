@@ -32,6 +32,7 @@ mod heugcd;
 pub(crate) mod kernels;
 pub mod matrices;
 mod modgcd;
+mod modmul;
 pub mod modulargcd;
 pub mod monomials;
 pub mod orderings;

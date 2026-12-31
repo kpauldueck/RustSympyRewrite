@@ -6,6 +6,7 @@
 //! Here all of that is as in a Python with `PYTHONHASHSEED=0`; what shows
 //! the order of an `And` directly (`str`, `<`) is not ported.
 
+use rsympy_num::InOrder;
 use std::collections::BTreeSet;
 
 use super::{dict, int, items, required, small, value_error};
@@ -208,7 +209,7 @@ impl PyHash for Rule {
 /// `sorted(set(args), key=hash)`.
 fn joined(args: BTreeSet<Logic>) -> Joined {
     let mut v: Vec<Logic> = args.into_iter().collect();
-    v.sort_by_key(Logic::py_hash);
+    v.in_order_by_key(Logic::py_hash);
     v
 }
 
@@ -539,7 +540,7 @@ impl Prover {
         }
         let sorted = |v: &[Logic]| {
             let mut v = v.to_vec();
-            v.sort_by_key(Logic::text);
+            v.in_order_by_key(Logic::text);
             v
         };
         match (a, b) {
@@ -652,7 +653,7 @@ fn fact_rules(rules: &Obj) -> Obj {
 }
 
 /// The rules of `_generate_assumption_rules()`.
-const ASSUMPTIONS: &str = "\
+static ASSUMPTIONS: &str = "\
 integer        ->  rational
 rational       ->  real
 rational       ->  algebraic
@@ -717,7 +718,7 @@ fn literal_repr((k, v): &Literal) -> String {
 
 fn sorted_literals(o: &Obj) -> Vec<Literal> {
     let mut v: Vec<Literal> = items(o).iter().map(literal).collect();
-    v.sort();
+    v.in_order();
     v
 }
 
@@ -728,7 +729,7 @@ fn sorted_names(v: impl Iterator<Item = Obj>) -> Vec<String> {
             _ => not_ported("a fact that is no name"),
         })
         .collect();
-    v.sort();
+    v.in_order();
     v
 }
 
@@ -739,7 +740,7 @@ fn grouped_beta_rules(rules: &Instance) -> Vec<(Literal, Vec<Literal>, usize)> {
     let mut v: Vec<_> = (rules.iter().map(pair).enumerate())
         .map(|(n, (cond, implied))| (literal(&implied), sorted_literals(&cond), n))
         .collect();
-    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v.in_order_by(|a, b| a.0.cmp(&b.0));
     v
 }
 
@@ -756,7 +757,7 @@ fn grouped_triggers(rules: &Instance) -> Vec<(Literal, Vec<usize>)> {
     let mut v: Vec<_> = (triggers.iter())
         .map(|(k, v)| (literal(k), items(v).iter().map(place).collect()))
         .collect();
-    v.sort();
+    v.in_order();
     v
 }
 

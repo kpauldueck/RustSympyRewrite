@@ -264,6 +264,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::str(&out)
         }
+        ("bytes", [Obj::Bytes(_)]) if plain => args.pos[0].clone(),
+        // (without an encoding it is an error)
+        ("bytes", [Obj::Str(s), ..]) if args.pos.len() + args.kw.len() > 1 => {
+            let s = s.clone();
+            args.pos.remove(0);
+            encode(&s, args)
+        }
+        ("bytes", [Obj::Str(_)]) if plain => type_error("string argument without an encoding"),
         ("bytes", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {
             let byte = |o: Obj| {
                 let i = eval::index(&o).unwrap_or_else(|| {
@@ -290,6 +298,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             "int" => int(0),
             _ => Obj::Float(0.0),
         },
+        ("__import__", [Obj::Str(module)]) => {
+            let module = module.to_string();
+            let from = args.take("fromlist");
+            args.no_more_keywords();
+            // (without `fromlist` it gives the package)
+            match from.is_some_and(|f| f.truthy()) || !module.contains('.') {
+                true => crate::parsing::modules::module(&module),
+                false => not_ported("__import__ of a part of a package"),
+            }
+        }
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
         ("getattr", [o, Obj::Str(n)]) if plain => members::attribute(o, n),
         ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| members::attribute(o, n))
@@ -419,6 +437,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ) if plain => {
             let op = |k| eval::binop(k, a, b);
             Obj::tuple(vec![op(Kind::FloorDiv), op(Kind::Mod)])
+        }
+        ("vars", [o]) if plain && crate::parsing::core::stdlib::is_builtins(o) => {
+            let all = crate::parsing::namespace::builtins().iter();
+            let all = all.map(|e| (Obj::str(e.name), Obj::from_entry(e)));
+            Obj::Dict(Rc::new(RefCell::new(all.collect())))
         }
         ("vars", [o @ Obj::Inst(_)]) if plain => eval::getattr(o, "__dict__"),
         ("iter", [o])

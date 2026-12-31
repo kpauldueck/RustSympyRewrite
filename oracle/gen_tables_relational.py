@@ -85,20 +85,20 @@ def lines():
                              ("EVAL_IS_GE", _eval_is_ge, (sp.Expr, sp.Expr))]:
         labels, rows = table(d, default)
         out.append(f"/// The implementations registered on `{d.name}`, the default first.")
-        out.append(f"pub(crate) const {name}_IMPLS: &[&str] = &[")
+        out.append(f"pub(crate) static {name}_IMPLS: &[&str] = &[")
         out.extend(f'    "{lab}",' for lab in labels)
         out.append("];")
         out.append("")
         out.append(f"/// `{d.name}.dispatch(type(lhs), type(rhs))`: row `lhs as usize`, column")
         out.append(f"/// `rhs as usize` holds the index into `{name}_IMPLS` in base 36 (`-`: no")
         out.append("/// implementation).")
-        out.append(f"pub(crate) const {name}: [&str; NUM_CLASSES] = [")
+        out.append(f"pub(crate) static {name}: [&str; NUM_CLASSES] = [")
         for (cname, _), row in zip(CLASSES, rows):
             out.append(f'    "{row}", // {cname}')
         out.append("];")
         out.append("")
     out.append("/// `(sub, base)`: `sub` is a proper subclass of `base`.")
-    out.append("pub(crate) const PROPER_SUBCLASSES: &[(ClassId, ClassId)] = &[")
+    out.append("pub(crate) static PROPER_SUBCLASSES: &[(ClassId, ClassId)] = &[")
     for a_name, a in CLASSES:
         for b_name, b in CLASSES:
             if a is not b and issubclass(a, b):

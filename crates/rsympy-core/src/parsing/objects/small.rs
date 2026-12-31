@@ -2,6 +2,7 @@
 //! codes, subsets, Gray codes, Schur numbers, polyhedra, and the interface
 //! of `tensor_can`.
 
+use rsympy_num::InOrder;
 use std::collections::BTreeMap;
 
 use rsympy_num::Int;
@@ -295,7 +296,7 @@ fn summands(o: &Obj) -> Vec<Int> {
         }
         None => out.extend(items(o).iter().map(as_int)),
     }
-    out.sort_by(|a, b| b.cmp(a));
+    out.in_order_by(|a, b| b.cmp(a));
     out
 }
 
@@ -2090,7 +2091,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 n = &n - &(&k * &m);
                 parts.push((k, m));
             }
-            parts.sort_by(|a, b| b.cmp(a));
+            parts.in_order_by(|a, b| b.cmp(a));
             Obj::list(ints(parts.into_iter().flat_map(|(k, m)| {
                 std::iter::repeat_n(
                     k,
@@ -2275,7 +2276,7 @@ pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
 const KIND_DISPATCHER: &str = "sympy.core.kind.KindDispatcher";
 
 /// `Mul._kind_dispatcher` once `sympy.vector` is imported.
-const MUL_KINDS: &str = "New_(1, 'sympy.core.kind.KindDispatcher', None, {'name': 'Mul_kind_dispatcher', 'doc': None, 'commutative': True, \
+static MUL_KINDS: &str = "New_(1, 'sympy.core.kind.KindDispatcher', None, {'name': 'Mul_kind_dispatcher', 'doc': None, 'commutative': True, \
     '_dispatcher': New_(2, 'sympy.multipledispatch.dispatcher.Dispatcher', None, {'__name__': 'Mul_kind_dispatcher', 'name': 'Mul_kind_dispatcher', \
     'funcs': {(sympy.core.kind._NumberKind, sympy.matrices.kind.MatrixKind, ): Closure_(3, 'sympy.matrices.kind', 'num_mat_mul', 0, {}), \
     (sympy.matrices.kind.MatrixKind, sympy.core.kind._NumberKind, ): Ref_(3), \

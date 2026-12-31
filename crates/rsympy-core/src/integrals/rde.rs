@@ -3,6 +3,7 @@
 //! See Chapter 6 of "Symbolic Integration I: Transcendental Functions" by
 //! Manuel Bronstein.
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
@@ -210,7 +211,7 @@ pub fn rational_roots(p: &Poly) -> (Vec<Expr>, bool) {
         }
     }
     let all = degree.is_none_or(|n| roots.len() as i64 == n) && coeff.is_Rational();
-    roots.sort_by_key(|r| r.as_rational().expect("a rational root"));
+    roots.in_order_by_key(|r| r.as_rational().expect("a rational root"));
     let roots: Vec<Expr> = roots.iter().map(|r| ops::mul(&coeff, r)).collect();
     (roots.into_iter().filter(Expr::is_Rational).collect(), all)
 }

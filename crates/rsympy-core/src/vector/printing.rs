@@ -10,6 +10,7 @@ use crate::printing::latex::LatexPrinter;
 use crate::printing::precedence::PREC_MUL;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
+use rsympy_num::InOrder;
 
 use super::basisdependent as bd;
 use super::{coordsys, dyadic, point, vector};
@@ -48,7 +49,7 @@ pub(crate) fn sympystr(p: &StrPrinter, e: &Expr) -> Option<String> {
                 .iter()
                 .map(|(system, v)| (system.to_string(), system.clone(), v.clone()))
                 .collect();
-            items.sort_by(|a, b| a.0.cmp(&b.0));
+            items.in_order_by(|a, b| a.0.cmp(&b.0));
             let mut terms = Vec::new();
             for (_, system, vect) in &items {
                 let vect = bd::components(vect);
@@ -78,7 +79,7 @@ pub(crate) fn sorted_components(e: &Expr) -> Vec<(Expr, Expr)> {
         .iter()
         .map(|(k, v)| (k.to_string(), (k.clone(), v.clone())))
         .collect();
-    items.sort_by(|a, b| a.0.cmp(&b.0));
+    items.in_order_by(|a, b| a.0.cmp(&b.0));
     items.into_iter().map(|(_, kv)| kv).collect()
 }
 

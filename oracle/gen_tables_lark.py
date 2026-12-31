@@ -193,6 +193,9 @@ def main():
     for begin, end in latex.MATRIX_DELIMS.items():
         out.append(f"    ({regex(begin)}, {regex(end)}),")
     out += ["];", ""]
+    text_of = pathlib.Path(latex_parser.__file__).with_name("grammar") / "latex.lark"
+    out += ["/// `grammar/latex.lark`: what a grammar that changes it begins with.",
+            f"pub(super) static GRAMMAR: &str = r####\"{text_of.read_text(encoding='utf-8')}\"####;", ""]
     OUT.write_text("\n".join(out))
     subprocess.run(["rustfmt", "--edition", "2024", str(OUT)], check=True)
     print(f"wrote {OUT}")

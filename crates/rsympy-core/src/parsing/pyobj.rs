@@ -235,6 +235,7 @@ impl PyIter {
     /// `next(it)`; `None` at the end.
     #[allow(clippy::should_implement_trait)]
     pub fn next(&self) -> Option<Obj> {
+        rsympy_num::limit::tick();
         self.items.borrow_mut().next()
     }
 }
@@ -294,8 +295,10 @@ impl fmt::Debug for Obj {
 
 /// The items of `range(start, stop, step)`.
 pub(crate) fn py_range(start: i64, stop: i64, step: i64) -> impl Iterator<Item = i64> {
-    std::iter::successors(Some(start), move |i| i.checked_add(step))
-        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
+    std::iter::successors(Some(start), move |i| i.checked_add(step)).take_while(move |i| {
+        rsympy_num::limit::tick();
+        if step > 0 { *i < stop } else { *i > stop }
+    })
 }
 
 impl Obj {
@@ -386,6 +389,7 @@ impl Obj {
             {
                 b
             }
+            Obj::Inst(i) if let Some(b) = super::core::mpnum::truthy(i) => b,
             Obj::Inst(_) => {
                 super::pyrun::classes::truthy(self).unwrap_or_else(|| super::objects::truthy(self))
             }

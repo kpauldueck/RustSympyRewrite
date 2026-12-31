@@ -2,6 +2,7 @@
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::sync::OnceLock;
 
@@ -63,7 +64,7 @@ pub(super) fn dir(module: &Obj) -> Option<Vec<String>> {
         return None;
     }
     let mut names: Vec<String> = known(&path)?.names.keys().map(|n| n.to_string()).collect();
-    names.sort();
+    names.in_order();
     Some(names)
 }
 
@@ -324,7 +325,7 @@ fn kind_of(kind: crate::kind::Kind) -> Obj {
 
 /// The modules that warn as they are imported: the message, the version and
 /// the page.
-const DEPRECATED: [(&str, &str, &str, &str); 7] = [
+static DEPRECATED: [(&str, &str, &str, &str); 7] = [
     (
         "sympy.core.compatibility",
         "The sympy.core.compatibility submodule is deprecated.\n\nThis module was only ever intended for internal use. Some of the functions\nthat were in this module are available from the top-level SymPy namespace,\ni.e.,\n\n    from sympy import ordered, default_sort_key\n\nThe remaining were only intended for internal SymPy use and should not be used\nby user code.",
@@ -399,6 +400,10 @@ fn warn_import(path: &str) {
 pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
         return objects::module("pytest");
+    }
+    // (they are made for antlr4, which is not there)
+    if path.starts_with("sympy.parsing.") && path.contains("._antlr.") {
+        raise(ErrorKind::ModuleNotFoundError, "No module named 'antlr4'");
     }
     if !is_module(path) {
         // (which importing it would run)

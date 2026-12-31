@@ -1,6 +1,7 @@
 //! `sympy.polys.polyroots`: the roots of a univariate polynomial in
 //! radicals.
 
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
@@ -488,7 +489,7 @@ pub fn roots_cyclotomic(f: &Poly, factor: bool) -> Vec<Expr> {
     let h = n / 2;
     let gcd = |i: i64| Int::from(i).gcd(&Int::from(n)).is_one();
     let mut ks: Vec<i64> = (1..=n).filter(|i| gcd(*i)).collect();
-    ks.sort_by_key(|&x| if x <= h { (x, -1) } else { ((x - n).abs(), 1) });
+    ks.in_order_by_key(|&x| if x <= h { (x, -1) } else { ((x - n).abs(), 1) });
     let d = Expr::integer(2) * s::imaginary_unit() * s::pi() / n;
     ks.iter()
         .rev()
@@ -821,7 +822,7 @@ pub fn nsort(roots: &[Expr]) -> (Vec<Expr>, Vec<Expr>) {
             std::cmp::Ordering::Greater
         }
     };
-    keyed.sort_by(|a, b| {
+    keyed.in_order_by(|a, b| {
         let (p, q) = (a.1.truthy(), b.1.truthy());
         (p.cmp(&q))
             .then_with(|| cmp(&a.0, &b.0))

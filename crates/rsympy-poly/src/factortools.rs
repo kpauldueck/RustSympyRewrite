@@ -645,6 +645,8 @@ enum Diophantine {
         m: Dmp,
         /// The products of all F but one.
         b: Vec<Dmp>,
+        /// The same modulo p, if p fits in a word.
+        words: Option<Vec<crate::modmul::Terms>>,
         inner: Box<Diophantine>,
     },
 }
@@ -674,12 +676,20 @@ impl Diophantine {
             .iter()
             .map(|f| dmp_eval_in(f, at, n, u, k).into_list())
             .collect();
+        let b: Vec<Dmp> = f.iter().map(|f| dmp_quo(&e, f, u, k)).collect();
+        let words = (p.as_u64().is_some_and(|m| m > 1 && m < 1 << 62)).then(|| {
+            let m = p.as_u64().expect("just seen");
+            b.iter()
+                .map(|b| crate::modmul::Terms::new(b, u, m))
+                .collect()
+        });
         Diophantine::More {
             pe: El::Int(p.clone()),
             u,
             at: at.clone(),
             m: dmp_nest(El::List(vec![k.one(), k.neg(at)]), n),
-            b: f.iter().map(|f| dmp_quo(&e, f, u, k)).collect(),
+            b,
+            words,
             inner: Box::new(Diophantine::new(&g, head, p, u - 1)),
         }
     }
@@ -702,14 +712,24 @@ impl Diophantine {
                 at,
                 m,
                 b,
+                words,
                 inner,
-            } => (pe, *u, at, m, b, inner),
+            } => (pe, *u, at, m, (b, words), inner),
         };
+        let (b, words) = b;
         let (n, v) = (self.values(), u - 1);
         let up = |s: Vec<Dmp>| -> Vec<Dmp> { s.iter().map(|s| dmp_raise(s, 1, v)).collect() };
         let mut s = up(inner.solve(&dmp_eval_in(c, at, n, u, k).into_list(), d));
         let mut c = c.to_vec();
         let reduce = |c: &mut Dmp, s: &[Dmp]| {
+            if let Some(words) = words {
+                let pairs: Vec<(&[El], &crate::modmul::Terms)> =
+                    s.iter().map(|s| &s[..]).zip(words).collect();
+                if let Some(r) = crate::modmul::sub_mul_trunc(c, &pairs, u, pe.as_int()) {
+                    *c = r;
+                    return;
+                }
+            }
             for (s, b) in s.iter().zip(b) {
                 *c = dmp_sub_mul(c, s, b, u, k);
             }

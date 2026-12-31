@@ -2,6 +2,7 @@
 //! of fractions with the elements `DMF`, and the linear systems over that
 //! field, as far as the holonomic functions use them.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_poly::densebasic::*;
@@ -193,7 +194,7 @@ type Row = std::collections::BTreeMap<usize, Dmf>;
 fn sdm_irref(rows: Vec<Row>) -> Vec<Row> {
     let mut rows: Vec<Row> = rows.into_iter().filter(|r| !r.is_empty()).collect();
     let first = |r: &Row| *r.keys().next().expect("a nonzero row");
-    rows.sort_by_key(first);
+    rows.in_order_by_key(first);
     // the rows seen, by the column of their pivot
     let mut seen: std::collections::BTreeMap<usize, Row> = Default::default();
     /// `a - f*b` but for the column `skip`, which leaves `a`.

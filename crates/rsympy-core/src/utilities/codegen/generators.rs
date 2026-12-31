@@ -1,6 +1,7 @@
 //! `CodeGen` and its subclasses, which turn expressions into `Routine`s and
 //! write those as text.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use crate::containers::tuple;
@@ -211,7 +212,7 @@ fn remove(symbols: &mut Vec<Obj>, symbol: &Obj) {
 /// `sorted(symbols, key=str)` for a set.
 fn by_text(v: Vec<Obj>) -> Vec<Obj> {
     let mut v: Vec<(String, Obj)> = v.into_iter().map(|x| (text_of(&x), x)).collect();
-    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v.in_order_by(|a, b| a.0.cmp(&b.0));
     if v.windows(2).any(|w| w[0].0 == w[1].0) {
         crate::error::needs_set_order("two symbols of one name: Python's set order");
     }
@@ -921,7 +922,7 @@ fn declare_globals(g: &Inst, r: &Inst) -> Vec<String> {
         return vec![];
     }
     let mut names: Vec<String> = globals.iter().map(|x| get_symbol(g, x)).collect();
-    names.sort();
+    names.in_order();
     vec![format!("global {}\n", names.join(" "))]
 }
 
@@ -1197,7 +1198,7 @@ fn dump_f95(g: &Inst, routines: &[Rc<Inst>], prefix: &Obj, layout: Layout) -> St
         let names: Vec<String> = variables(r).iter().map(text_of).collect();
         let distinct = |v: Vec<String>| {
             let mut v = v;
-            v.sort();
+            v.in_order();
             v.dedup();
             v.len()
         };

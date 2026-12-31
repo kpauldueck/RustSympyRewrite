@@ -5,6 +5,7 @@
 //! theirs, as in SymPy.
 
 use super::*;
+use rsympy_num::InOrder;
 use rsympy_poly::Dom;
 
 const CURVE: &str = "sympy.ntheory.elliptic_curve.EllipticCurve";
@@ -383,7 +384,7 @@ fn rational_x(curve: &Instance, y: &Obj) -> Vec<Obj> {
             .and_then(|r| r.as_rational())
             .expect("a rational root")
     };
-    found.sort_by_key(number);
+    found.in_order_by_key(number);
     found
 }
 

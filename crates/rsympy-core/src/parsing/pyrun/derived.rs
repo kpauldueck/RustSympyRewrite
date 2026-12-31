@@ -6,6 +6,7 @@
 //! Python class defines is asked first, as Python would; what no arm here
 //! knows is `NotPortedYet`.
 
+use rsympy_num::InOrder;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -662,7 +663,7 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         if held.len() > 1 {
             not_ported("the order of objects of Python code in a sum");
         }
-        parts.sort_by_key(|o| !matches!(o, Obj::Expr(_)));
+        parts.in_order_by_key(|o| !matches!(o, Obj::Expr(_)));
     }
     let commutes = if cls == C::Pow {
         // (b.is_commutative and e.is_commutative)

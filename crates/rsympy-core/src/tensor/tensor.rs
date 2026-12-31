@@ -5,6 +5,7 @@
 //! SymPy's, they play no part in comparing objects.
 
 use rsympy_num::HashMap;
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -90,7 +91,7 @@ impl IndexStructure {
         index_types: Vec<Expr>,
         indices: Vec<Expr>,
     ) -> IndexStructure {
-        dum.sort_by_key(|x| x.0);
+        dum.in_order_by_key(|x| x.0);
         IndexStructure {
             free,
             dum,
@@ -195,7 +196,7 @@ impl IndexStructure {
         free: &[(Expr, usize)],
         dum: &mut [(usize, usize)],
     ) -> Vec<Expr> {
-        dum.sort_by_key(|x| x.0);
+        dum.in_order_by_key(|x| x.0);
         if indices.len() != free.len() + 2 * dum.len() {
             raise(ErrorKind::AssertionError, "");
         }
@@ -293,7 +294,7 @@ impl IndexStructure {
 
 fn sorted_by_position(free: &[(Expr, usize)]) -> Vec<Expr> {
     let mut v: Vec<_> = free.iter().collect();
-    v.sort_by_key(|x| x.1);
+    v.in_order_by_key(|x| x.1);
     v.into_iter().map(|x| x.0.clone()).collect()
 }
 
@@ -401,7 +402,7 @@ pub fn manager_symbols() -> Vec<Expr> {
 pub fn manager_comm() -> Vec<Vec<(usize, Sym)>> {
     let row = |r: &HashMap<usize, Sym>| {
         let mut v: Vec<(usize, Sym)> = r.iter().map(|(k, c)| (*k, *c)).collect();
-        v.sort_by_key(|x| x.0);
+        v.in_order_by_key(|x| x.0);
         v
     };
     MANAGER.with_borrow(|m| m.comm.iter().map(row).collect())
@@ -920,7 +921,7 @@ pub fn type_types(e: &Expr) -> Vec<Expr> {
             types.push(t.clone());
         }
     }
-    types.sort_by(|a, b| type_name(a).cmp(type_name(b)));
+    types.in_order_by(|a, b| type_name(a).cmp(type_name(b)));
     types
 }
 
@@ -1535,7 +1536,7 @@ pub fn equals(t: &Expr, other: &Expr) -> bool {
                     }
                 });
                 let mut dum = dum(&t);
-                dum.sort();
+                dum.in_order();
                 (coeff(&t), comps, free, dum)
             };
             compar(t) == compar(other)
@@ -1744,7 +1745,7 @@ pub(crate) fn indices_to_free_dum(
             indices.push(index.clone());
         }
     }
-    dummy_data.sort_by_key(|x| x.3);
+    dummy_data.in_order_by_key(|x| x.3);
     let free = free.iter().map(|(i, p)| (i.clone(), p.1)).collect();
     (indices, free, dummy_data)
 }
@@ -2060,7 +2061,7 @@ pub fn sorted_components(t: &Expr) -> Expr {
                 v.push(x.clone());
             }
         }
-        v.sort_by(|a, b| type_name(a).cmp(type_name(b)));
+        v.in_order_by(|a, b| type_name(a).cmp(type_name(b)));
         v
     };
     let n = cv.len().saturating_sub(1);

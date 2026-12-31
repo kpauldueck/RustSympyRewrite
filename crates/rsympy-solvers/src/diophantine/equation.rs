@@ -82,7 +82,7 @@ pub enum Kind {
 const MODULE: &str = "sympy.solvers.diophantine.diophantine.";
 
 /// `all_diop_classes`: kind, class, `name`.
-const CLASSES: [(Kind, &str, &str); 12] = {
+static CLASSES: [(Kind, &str, &str); 12] = {
     macro_rules! class {
         ($kind:ident, $name:literal) => {
             (

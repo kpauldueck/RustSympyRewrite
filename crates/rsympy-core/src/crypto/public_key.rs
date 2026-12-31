@@ -5,6 +5,7 @@
 //! uses too ([`ctx::with_nt`]), so the draws are SymPy's.
 
 use rsympy_ntheory::{FactorOpts, NtError, NtResult};
+use rsympy_num::InOrder;
 use rsympy_num::Int;
 
 use crate::ctx;
@@ -155,7 +156,7 @@ pub fn rsa_key(
     }
     let n: Int = primes.iter().cloned().product();
     let given = primes.iter().map(Int::to_string).collect::<Vec<_>>();
-    primes.sort();
+    primes.in_order();
     let tally = primes.chunk_by(|a, b| a == b).map(|c| (&c[0], c.len()));
     if !multipower && primes.windows(2).any(|w| w[0] == w[1]) {
         // (a list, or a tuple if all were prime)

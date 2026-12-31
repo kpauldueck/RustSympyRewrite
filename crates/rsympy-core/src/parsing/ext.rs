@@ -8,6 +8,7 @@
 //! [`obj_text`] and [`parse_text`] are the text form of such objects and of
 //! what they hold, and [`DefaultDict`] is `collections.defaultdict(int)`.
 
+use rsympy_num::InOrder;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::RwLock;
@@ -201,7 +202,7 @@ pub fn obj_text(o: &Obj, next: &mut u64) -> String {
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
         Obj::Set(v) => {
             let mut items = all(&v.to_vec());
-            items.sort();
+            items.in_order();
             format!("Set_([{}])", items.join(", "))
         }
         Obj::Dict(d) => {

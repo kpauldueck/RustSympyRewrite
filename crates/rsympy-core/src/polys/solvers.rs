@@ -1,6 +1,7 @@
 //! `sympy.polys.solvers`: linear systems over a field, with the sparse
 //! elimination of `sympy.polys.matrices.sdm`.
 
+use rsympy_num::InOrder;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -159,7 +160,7 @@ pub fn sdm_irref(rows: Vec<Row>, k: &Dom) -> Rref {
 /// [`sdm_irref`] as SymPy does it.
 fn with_fractions(rows: Vec<Row>, k: &Dom) -> Rref {
     let mut todo: Vec<Row> = rows.into_iter().filter(|r| !r.is_empty()).collect();
-    todo.sort_by_key(|r| *r.keys().next().expect("a nonzero row"));
+    todo.in_order_by_key(|r| *r.keys().next().expect("a nonzero row"));
     let mut done: BTreeMap<usize, Row> = BTreeMap::new();
     let mut reduced: BTreeSet<usize> = BTreeSet::new();
     while let Some(mut row) = todo.pop() {
@@ -364,7 +365,7 @@ pub(crate) fn solve_lin_rows(
         return Some((0..n).zip(values).collect());
     }
     let mut order: Vec<usize> = (0..pivots.len()).collect();
-    order.sort_by_key(|i| {
+    order.in_order_by_key(|i| {
         let c = comp[pivots[*i]];
         (comp.iter().position(|d| *d == c), pivots[*i])
     });
