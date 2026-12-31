@@ -200,6 +200,8 @@ fn fresh() {
     let dummies = ctx::dummy_count();
     ctx::reset();
     ctx::reset_modules();
+    rsympy_core::parsing::instance::forget();
+    rsympy_core::polys::rootoftools::clear_cache();
     ctx::set_dummy_count(dummies);
     ctx::allow_any_set_order();
     ctx::allow_files(false);

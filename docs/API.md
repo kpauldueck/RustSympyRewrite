@@ -59,7 +59,10 @@ holds for each call.
 **Same call, same answer.** SymPy keeps state: caches, counters, settings that
 a text can change. Each call starts as a new Python process would, so an
 answer depends neither on earlier calls nor on strangers. Only the numbers of
-`Dummy`s go on, so that those of two calls never coincide.
+`Dummy`s go on, so that those of two calls never coincide. Where SymPy's own
+answer changes with Python's hash seed (`integrate(sin(x)*cos(x), x)` can be
+`sin(x)**2/2` or `-cos(x)**2/2`), the API gives one of SymPy's answers, always
+the same; `rsympy::raw` says "not ported" there, to keep the checks honest.
 
 **Reading.** `parse` is `sympify`. A student's answer is something else:
 `Parser` has the options SymPy has for it (implicit multiplication, exact
@@ -151,6 +154,11 @@ does without any change. They would cost a condition at each place where the
 core knows these areas (comparison, printing, the tables of names, `simplify`
 for vectors and quantities), and each combination would have to be built and
 checked. So there are none.
+
+NumPy and SciPy (`rsympy-numpy`, `rsympy-scipy`) add 1 MB, 1% of the program,
+and no work: they are off, as SymPy works without them, until
+`core::parsing::numpy::install(true)` in the thread that calculates. So they
+have no feature either.
 
 The larger step would be a build without the evaluator: `parsing` holds
 Python's language, and every function that is known by name hangs on it. Then

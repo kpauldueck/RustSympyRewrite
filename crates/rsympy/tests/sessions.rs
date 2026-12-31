@@ -88,3 +88,17 @@ fn roots_of_a_system_are_listed_as_sympy_does() {
     ]);
     assert_eq!(text, "[3, 4, 0, 1, 2]\n[2, 3, 4, 5, 0, 1]\n");
 }
+
+/// `vring` puts its letters into the names of its caller; a text has none.
+#[test]
+fn letters_of_a_ring_do_not_outlive_a_reset() {
+    rsympy::raw::install();
+    rsympy::raw::sympify_str_with("vring('x,y', ZZ, lex)", Default::default());
+    rsympy::core::ctx::reset();
+    let text = printed(&[
+        "from sympy import Symbol",
+        "x = Symbol('x')",
+        "print(type(x))",
+    ]);
+    assert_eq!(text, "<class 'sympy.core.symbol.Symbol'>\n");
+}
