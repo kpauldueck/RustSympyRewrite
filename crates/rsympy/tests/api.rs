@@ -346,6 +346,9 @@ fn every_kind_of_answer() {
     assert_eq!(nroots(parse("x**2 + 1").unwrap(), 10).unwrap().len(), 2);
     assert_eq!(to_f64(1).unwrap(), 1.0);
     assert!(pretty(parse("x/2").unwrap()).unwrap().contains('\n'));
+    // SymPy gives sin(2*x + 1)**2/4 or -cos(2*x + 1)**2/4, as its hash seed has it.
+    let either = integrate(parse("sin(2*x + 1)*cos(2*x + 1)").unwrap(), &x);
+    assert!(either.is_ok(), "{either:?}");
     let unsolved = integrate(parse("sin(sin(x))").unwrap(), &x).unwrap();
     assert_eq!(unsolved.to_string(), "Integral(sin(sin(x)), x)");
 }

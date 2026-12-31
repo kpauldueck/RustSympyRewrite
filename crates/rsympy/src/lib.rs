@@ -29,12 +29,20 @@
 //! Some inputs take for ever, in SymPy as here: set a [time
 //! limit](set_time_limit) before working with texts of strangers.
 //!
+//! The profile of the application must not have `panic = "abort"`, as errors
+//! unwind inside.
+//!
 //! Each thread that calls gets one helper thread with a large stack, on which
 //! its calculations run one after the other. Calls from several threads run
 //! at the same time. Two things run in the calling thread and have neither
 //! time limit nor safety net: operators on expressions and `to_string()`.
 //! That is fine for what is not huge; [`run`] puts any code of yours on the
 //! helper thread, and [`text`] is the safe `to_string()`.
+
+#[cfg(all(panic = "abort", not(doc)))]
+compile_error!(
+    "rsympy turns SymPy's exceptions into errors by unwinding: remove `panic = \"abort\"` from the profile"
+);
 
 pub use rsympy_core as core;
 pub use rsympy_ntheory as ntheory;
