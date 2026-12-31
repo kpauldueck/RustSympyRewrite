@@ -2222,7 +2222,12 @@ impl Names for Code {
 
 impl Code {
     fn eval(&mut self, n: &N) -> Obj {
-        match n.borrow().made.expression(n) {
+        let node = n.borrow();
+        let is_loop = matches!(
+            node.kind,
+            Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp
+        );
+        match node.made.expression(n, is_loop) {
             Some(x) => self.value(x),
             None => Evaluator { names: self }.eval(n),
         }

@@ -99,12 +99,12 @@ impl Slot {
 
     /// The expression `n`, whose slot this is, unless it runs for the first
     /// time or has no form here.
-    pub(super) fn expression(&self, n: &N) -> Option<&X> {
+    pub(super) fn expression(&self, n: &N, at_once: bool) -> Option<&X> {
         let make = || match X::of(n) {
             X::Tree(_) => None,
             x => Some(Made::X(x)),
         };
-        match self.get(false, make) {
+        match self.get(at_once, make) {
             Some(Made::X(x)) => Some(x),
             _ => None,
         }
@@ -156,7 +156,7 @@ pub(super) enum X {
     Const(Obj),
     Name(Var),
     /// (whether to try it with small numbers first)
-    Binary(Kind, Cell<bool>, Box<(X, X)>),
+    Binary(Kind, Cell<bool>, Box<(X, X, Seen)>),
     Unary(Kind, Box<X>),
     /// `and` (true) or `or`.
     Logic(bool, Vec<X>),
@@ -274,10 +274,10 @@ impl X {
             },
             Kind::Name => X::Name(Var::of(&node)),
             Kind::BinOp => {
-                let sides = (at(0, "left"), at(2, "right"));
+                let sides = (at(0, "left"), at(2, "right"), Seen::default());
                 let simple = |x: &X| match x {
                     X::Const(o) => small(o).is_some(),
-                    X::Name(_) => true,
+                    X::Name(_) | X::Attribute(..) | X::Item(_) => true,
                     X::Binary(_, simple, _) => simple.get(),
                     _ => false,
                 };
@@ -474,6 +474,30 @@ impl Scope {
         self.far_value(v)
     }
 
+    /// Shows `f` the variable, if there is one that nothing is special about.
+    #[inline]
+    fn look(&self, v: &Var, f: &mut dyn FnMut(&Obj)) -> bool {
+        if let Some((n, o)) = self.names.borrow().list.get(v.own.get() as usize)
+            && std::ptr::eq(*n, v.id)
+        {
+            f(o);
+            return true;
+        }
+        if !self.is_foreign(v)
+            && let Some(i) = self.place(v.id, &v.own)
+        {
+            f(&self.names.borrow().list[i].1);
+            return true;
+        }
+        match self.outer_place(v) {
+            Some((s, Some(i))) => {
+                f(&s.names.borrow().list[i].1);
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn far_value(&self, v: &Var) -> Obj {
         if !self.is_foreign(v)
             && let Some(i) = self.place(v.id, &v.own)
@@ -491,6 +515,26 @@ impl Scope {
 
     /// The value from outside, unless something is special about it.
     fn outer_value(&self, v: &Var) -> Option<Obj> {
+        let s = match self.outer_place(v)? {
+            (s, Some(i)) => return Some(s.names.borrow().list[i].1.clone()),
+            (s, None) => s,
+        };
+        let known = &v.known[usize::from(s.star.get())];
+        if let Some(e) = known.get() {
+            return Some(Obj::Entry(e));
+        }
+        let star = s.star.get() && !matches!(v.id, "max" | "min");
+        let of_sympy = star.then(|| namespace::default_global_obj(v.id)).flatten();
+        let found = of_sympy.or_else(|| namespace::builtin(v.id).map(Obj::from_entry));
+        if let Some(Obj::Entry(e)) = found {
+            known.set(Some(e));
+        }
+        found
+    }
+
+    /// The outer scope that has the variable, and its place there; or the
+    /// outermost one. `None` if something is special about it.
+    fn outer_place(&self, v: &Var) -> Option<(&Scope, Option<usize>)> {
         let mut s = self;
         let mut inlined = self.kind == ScopeKind::Comprehension;
         loop {
@@ -506,7 +550,7 @@ impl Scope {
                 return None;
             }
             let Some(outer) = s.outer.as_deref() else {
-                break;
+                return Some((s, None));
             };
             s = outer;
             // (a class body's names are not seen from its functions)
@@ -514,21 +558,10 @@ impl Scope {
                 && (inlined || s.kind != ScopeKind::Eval)
                 && let Some(i) = s.place(v.id, &v.outer)
             {
-                return Some(s.names.borrow().list[i].1.clone());
+                return Some((s, Some(i)));
             }
             inlined &= s.kind == ScopeKind::Comprehension;
         }
-        let known = &v.known[usize::from(s.star.get())];
-        if let Some(e) = known.get() {
-            return Some(Obj::Entry(e));
-        }
-        let star = s.star.get() && !matches!(v.id, "max" | "min");
-        let of_sympy = star.then(|| namespace::default_global_obj(v.id)).flatten();
-        let found = of_sympy.or_else(|| namespace::builtin(v.id).map(Obj::from_entry));
-        if let Some(Obj::Entry(e)) = found {
-            known.set(Some(e));
-        }
-        found
     }
 }
 
@@ -677,38 +710,70 @@ impl Code {
                 simple.set(v.is_some());
                 v
             }
-            _ => None,
-        }
-    }
-
-    fn small_binary(&self, op: Kind, sides: &(X, X)) -> Option<i64> {
-        whole(op, self.small(&sides.0)?, self.small(&sides.1)?)
-    }
-
-    /// `v[i]`, if the variable holds a list that long.
-    #[inline]
-    fn item_of(&self, v: &Var, i: i64) -> Option<Obj> {
-        let names = self.0.names.borrow();
-        let (n, o) = names.list.get(v.own.get() as usize)?;
-        match o {
-            Obj::List(l) if std::ptr::eq(*n, v.id) => {
-                l.borrow().get(usize::try_from(i).ok()?).map(copy)
+            X::Attribute(..) | X::Item(_) => {
+                let mut v = None;
+                self.look(x, &mut |o| v = small(o));
+                v
             }
             _ => None,
         }
     }
 
+    fn small_binary(&self, op: Kind, sides: &(X, X, Seen)) -> Option<i64> {
+        whole(op, self.small(&sides.0)?, self.small(&sides.1)?)
+    }
+
+    /// Shows `f` the value of `x`, if it is there: a variable, an attribute
+    /// that an object holds, or an item of a list.
+    fn look(&self, x: &X, f: &mut dyn FnMut(&Obj)) -> bool {
+        match x {
+            X::Name(v) => self.0.look(v, f),
+            X::Attribute(of, name) => {
+                let mut found = false;
+                self.look(&of.0, &mut |o| found = of.1.look(o, name, f));
+                found
+            }
+            X::Item(parts) => {
+                let Some(i) = self.small(&parts.1).and_then(|i| usize::try_from(i).ok()) else {
+                    return false;
+                };
+                let mut found = false;
+                self.look(&parts.0, &mut |o| {
+                    if let Obj::List(l) = o
+                        && let Some(v) = l.borrow().get(i)
+                    {
+                        f(v);
+                        found = true;
+                    }
+                });
+                found
+            }
+            _ => false,
+        }
+    }
+
+    /// The value of `x`, if [`Self::look`] finds it.
+    #[inline]
+    fn seen(&self, x: &X) -> Option<Obj> {
+        let mut v = None;
+        self.look(x, &mut |o| v = Some(copy(o)));
+        v
+    }
+
     pub(super) fn value(&mut self, x: &X) -> Obj {
         match x {
-            X::Const(o) => o.clone(),
+            X::Const(o) => copy(o),
             X::Name(v) => self.0.value(v),
             X::Binary(op, _, sides) => {
                 if let Some(v) = self.small(x) {
                     return Obj::Int(Int::from(v));
                 }
-                let (left, right) = &**sides;
+                let (left, right, seen) = &**sides;
                 let a = self.value(left);
                 let b = self.value(right);
+                if let Some(v) = seen.operator(*op, &a, &b) {
+                    return v;
+                }
                 binary(*op, &a, &b)
             }
             X::Unary(Kind::Not, x) => match self.value(x) {
@@ -739,6 +804,9 @@ impl Code {
                 self.value(x)
             }
             X::Attribute(of, name) => {
+                if let Some(v) = self.seen(x) {
+                    return v;
+                }
                 let o = self.value(&of.0);
                 match of.1.attribute(&o, name) {
                     Some(v) => v,
@@ -746,10 +814,7 @@ impl Code {
                 }
             }
             X::Item(parts) => {
-                if let X::Name(v) = &parts.0
-                    && let Some(i) = self.small(&parts.1)
-                    && let Some(v) = self.item_of(v, i)
-                {
+                if let Some(v) = self.seen(x) {
                     return v;
                 }
                 let o = self.value(&parts.0);
@@ -1105,6 +1170,10 @@ impl Code {
                 }
             }
             T::Item(parts, node) => {
+                let v = match self.replace(parts, v) {
+                    Ok(_old) => return,
+                    Err(v) => v,
+                };
                 let o = self.value(&parts.0);
                 let index = self.value(&parts.1);
                 self.put(o, &index, v, None, node);
@@ -1119,6 +1188,26 @@ impl Code {
             }
             T::Tree(n) => self.assign(n, v),
         }
+    }
+
+    /// `x[i] = v` for a list that [`Self::look`] finds: what was there before.
+    /// Or gives `v` back.
+    #[inline]
+    fn replace(&self, x: &(X, X), v: Obj) -> Result<Obj, Obj> {
+        let Some(i) = self.small(&x.1).and_then(|i| usize::try_from(i).ok()) else {
+            return Err(v);
+        };
+        let mut v = Err(v);
+        self.look(&x.0, &mut |o| {
+            if let Obj::List(l) = o
+                && let Ok(mut l) = l.try_borrow_mut()
+                && let Some(place) = l.get_mut(i)
+                && let Err(new) = &mut v
+            {
+                v = Ok(std::mem::replace(place, std::mem::replace(new, Obj::None)));
+            }
+        });
+        v
     }
 
     /// `o[index] = v`, where `o` may be a row that was made from a matrix.
@@ -1175,6 +1264,17 @@ impl Code {
             S::Let(name, x) => {
                 let v = self.value(x);
                 self.set(name, v);
+            }
+            // (no tuple is made)
+            S::Assign(targets, X::Tuple(from))
+                if let [T::Tuple(to)] = &targets[..]
+                    && let ([a, b], [x, y]) = (&to[..], &from[..])
+                    && !matches!(x, X::Star(_))
+                    && !matches!(y, X::Star(_)) =>
+            {
+                let (x, y) = (self.value(x), self.value(y));
+                self.give(a, x);
+                self.give(b, y);
             }
             S::Assign(targets, x) => {
                 let v = self.value(x);

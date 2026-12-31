@@ -137,6 +137,51 @@ impl Seen {
         }
     }
 
+    /// Shows `f` what [`Self::attribute`] found before.
+    #[inline]
+    pub(super) fn look(&self, o: &Obj, name: &'static str, f: &mut dyn FnMut(&Obj)) -> bool {
+        let Obj::Inst(i) = o else { return false };
+        let ObjClass::Python(class) = &i.class else {
+            return false;
+        };
+        self.knows(class)
+            && matches!(*self.what.borrow(), Kept::Free)
+            && i.look(name, self.place.get(), f)
+    }
+
+    /// `a op b` for two objects of one class of Python code that has a
+    /// function for it.
+    pub(super) fn operator(&self, op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+        let (Obj::Inst(x), Obj::Inst(y)) = (a, b) else {
+            return None;
+        };
+        let (ObjClass::Python(class), ObjClass::Python(other)) = (&x.class, &y.class) else {
+            return None;
+        };
+        if !Rc::ptr_eq(class, other) || op == Kind::Pow {
+            return None;
+        }
+        if !self.knows(class) {
+            let what = match find(class, special_names(op).0, None) {
+                Found::Own(Obj::Lambda(f)) if class.known().only_object => Kept::Method(f),
+                _ => Kept::Other,
+            };
+            self.learn(class, what);
+        }
+        let f = match &*self.what.borrow() {
+            Kept::Method(f) => f.clone(),
+            _ => return None,
+        };
+        let v = eval::call(&Obj::Lambda(f), vec![a.clone(), b.clone()], vec![]);
+        if !matches!(&v, Obj::Entry(e) if e.target.contains("NotImplemented")) {
+            return Some(v);
+        }
+        match special(b, special_names(op).1, vec![a.clone()]) {
+            None => eval::unsupported(op, a, b),
+            v => v,
+        }
+    }
+
     /// [`own_method`].
     pub(super) fn method(&self, o: &Obj, name: &str) -> Option<Rc<super::Function>> {
         let Obj::Inst(i) = o else { return None };
@@ -157,7 +202,7 @@ impl Seen {
     }
 
     /// `o.name = v`, if that only puts it into the object; or gives `v` back.
-    pub(super) fn set(&self, o: &Obj, name: &str, v: Obj) -> Result<(), Obj> {
+    pub(super) fn set(&self, o: &Obj, name: &'static str, v: Obj) -> Result<(), Obj> {
         let Obj::Inst(i) = o else { return Err(v) };
         let ObjClass::Python(class) = &i.class else {
             return Err(v);
@@ -170,7 +215,7 @@ impl Seen {
             drop(known);
             self.learn(class, Kept::Stored);
         }
-        i.set(name, v);
+        i.set_near(name, v, &self.place);
         Ok(())
     }
 }
