@@ -48,6 +48,11 @@ impl PyRandom {
         out
     }
 
+    /// Where it is; two of them differ if numbers were taken in between.
+    pub fn position(&self) -> (usize, u32) {
+        (self.mti, self.mt[0])
+    }
+
     /// `seed(a)` for an int `a`: the key is `abs(a)` split into 32-bit
     /// words, least significant first (`[0]` for 0).
     pub fn seed(&mut self, a: &Int) {

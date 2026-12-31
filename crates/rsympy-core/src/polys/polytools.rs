@@ -709,7 +709,19 @@ pub fn factor_with(f: &Expr, opt: &Options) -> Expr {
 
 /// `factor(f)`.
 pub fn factor(f: &Expr) -> Expr {
-    factor_with(f, &Options::default())
+    // (Simplification tries the same rules on the same expression many times,
+    // and each asks for its factors. Wang's algorithm may take numbers from
+    // the generator that all of SymPy shares. They change the way to the
+    // factors only, but if the program has seeded it, the next numbers must
+    // be the ones that it gets in SymPy.)
+    let place = || crate::ctx::with_nt(|nt| nt.rng.position());
+    let first = place();
+    memo::of_one_if(
+        memo::Call::Factor,
+        f,
+        |f| factor_with(f, &Options::default()),
+        || place() == first || !crate::ctx::with_nt(|nt| nt.seeded),
+    )
 }
 
 /// `factor(f, *gens, deep=True, **args)`.

@@ -54,6 +54,9 @@ PROBLEMS = {
     "rref": matrix(12, 13, lambda i, j: (i + 1)**j % 17 + (i == j)) + ".rref()",
     "factorint": "factorint(2**101 - 1)",
     "factor x**60 - 1": "factor(x**60 - 1)",
+    "factor over I": "factor(expand((x**4 + 2*I*x*y + 3)*(x*y**2 - I)*(x**2 + (1 + I)*y**2 + z**2)), gaussian=True)",
+    "peak of a cosecant": "solve(diff(csc(2*x), x), x)",
+    "equals of roots": "(expand((sqrt(2) + 5**(S(1)/3) + 1)**5) - (sqrt(2) + 5**(S(1)/3) + 1)**5).equals(0)",
     "factor in three symbols": "factor(expand((x + y + z)**5*(x*y - z + 1)**4))",
     "groebner": "groebner([x**3 - 2*x*y, x**2*y - 2*y**2 + x, x*z - y**2], x, y, z)",
     "groebner, cyclic 4": "groebner([a + b + c + d, a*b + b*c + c*d + d*a,"

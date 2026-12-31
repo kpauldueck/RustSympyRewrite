@@ -1086,6 +1086,17 @@ impl Expr {
     /// `self.as_content_primitive(radical, clear)`: `(content, primitive)`
     /// with a positive Rational content and `content*primitive == self`.
     pub fn as_content_primitive(&self, radical: bool, clear: bool) -> (Expr, Expr) {
+        use crate::memo::{self, Call};
+        // (`factor_terms` asks at each level, and each goes through all below)
+        if !memo::is_deep(self) {
+            return self.new_content_primitive(radical, clear);
+        }
+        let flags = u8::from(radical) << 1 | u8::from(clear);
+        let calls = (Call::Content(flags), Call::Primitive(flags));
+        memo::pair_of_one(calls, self, |e| e.new_content_primitive(radical, clear))
+    }
+
+    fn new_content_primitive(&self, radical: bool, clear: bool) -> (Expr, Expr) {
         match self.method_owner(Method::AsContentPrimitive) {
             // Basic's stub and Expr's default
             "Basic" | "Expr" => (s::one(), self.clone()),

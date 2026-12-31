@@ -53,6 +53,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("polys::ratfunc::tests::large_entries_as_step_by_step", crate::polys::ratfunc::tests::large_entries_as_step_by_step),
     ("polys::roots::tests::value_at_a_root", crate::polys::roots::tests::value_at_a_root),
     ("polys::solvers::tests::two_ways", crate::polys::solvers::tests::two_ways),
+    ("polys::zero_test::tests::as_the_minimal_polynomial_says", crate::polys::zero_test::tests::as_the_minimal_polynomial_says),
     ("printing::tests::int_max_str_digits", crate::printing::tests::int_max_str_digits),
     ("py::tests::int_set_iterates_like_cpython", crate::py::tests::int_set_iterates_like_cpython),
     ("py::tests::repr_matches_python", crate::py::tests::repr_matches_python),
