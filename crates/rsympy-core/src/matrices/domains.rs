@@ -86,7 +86,7 @@ impl Mat {
         }
         let dm = self.to_dm(None);
         let k = dm.domain().clone();
-        let cp = dm.charpoly();
+        let cp = dm.charpoly_in_any_order();
         let x = uniquely_named_symbol(x, self);
         let p = if k.is_exraw() || simplify.is_some() {
             let simplify = simplify.unwrap_or(&simp::simplify);

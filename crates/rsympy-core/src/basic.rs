@@ -21,7 +21,7 @@ use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
-use crate::traversal::{Keys, iterargs, iterfreeargs, postorder_traversal, preorder_traversal};
+use crate::traversal::{Keys, iterfreeargs, postorder_traversal, preorder_traversal};
 
 // ---------------------------------------------------------------------------
 // patterns and types
@@ -180,51 +180,50 @@ fn has_xfree_patterns(expr: &Expr, s: &[&Pattern]) -> bool {
 
 /// `self._has(iterargs, *patterns)` (`iterfreeargs` when `free`).
 fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
-    let walk = |e: &Expr| -> Box<dyn Iterator<Item = Expr>> {
-        if free {
-            Box::new(iterfreeargs(e))
-        } else {
-            Box::new(iterargs(e))
-        }
+    let any = |hit: &dyn Fn(&Expr) -> bool| {
+        any_part(expr, free, hit).unwrap_or_else(|| iterfreeargs(expr).any(|e| hit(&e)))
     };
-    // separate out types and unhashable objects
-    let types: Vec<&Pattern> = patterns.iter().filter(|p| p.is_type()).collect();
-    let mut p_set: Vec<&Expr> = Vec::new();
-    for p in patterns {
-        if let Pattern::Expr(e) = p
-            && !p_set.contains(&e)
-        {
-            p_set.push(e);
-        }
-    }
-    let known = |i: &Expr| p_set.contains(&i) || types.iter().any(|t| t.isinstance(i));
-    // (without the generator where the order does not matter)
-    fn somewhere(e: &Expr, known: &impl Fn(&Expr) -> bool) -> bool {
-        known(e) || e.args().iter().any(|a| somewhere(a, known))
-    }
-    if free {
-        if walk(expr).any(|i| known(&i)) {
-            return true;
-        }
-    } else if somewhere(expr, &known) {
+    let hit = |i: &Expr| {
+        patterns.iter().any(|p| match p {
+            Pattern::Expr(e) => e.hash_value() == i.hash_value() && e == i,
+            class => class.isinstance(i),
+        })
+    };
+    if any(&hit) {
         return true;
     }
 
     // use matcher if defined, e.g. operations defines
     // matcher that checks for exact subset containment,
     // (x + y + 1).has(x + 1) -> True
-    for i in p_set {
+    patterns.iter().any(|p| match p {
         // types don't have matchers; only AssocOp defines _has_matcher
-        if !i.is_a(Tag::AssocOp) {
-            continue;
+        Pattern::Expr(i) if i.is_a(Tag::AssocOp) => {
+            let class = Pattern::type_of(i);
+            any(&|arg| class.isinstance(arg) && has_matcher(i, arg))
         }
-        if walk(expr).any(|arg| has_matcher(i, &arg)) {
-            return true;
+        _ => false,
+    })
+}
+
+/// Whether `hit` holds for `e` or one of its subexpressions. `None` if `free`
+/// and one of them has bound symbols: [`iterfreeargs`] walks those.
+fn any_part(e: &Expr, free: bool, hit: &dyn Fn(&Expr) -> bool) -> Option<bool> {
+    if hit(e) {
+        return Some(true);
+    }
+    if e.args().is_empty() {
+        return Some(false);
+    }
+    if free && crate::binding::has_bound_symbols(e) {
+        return None;
+    }
+    for a in e.args() {
+        if any_part(a, free, hit)? {
+            return Some(true);
         }
     }
-
-    // no success
-    false
+    Some(false)
 }
 
 /// `_ncsplit(expr)` in `AssocOp._has_matcher`: the commutative args (a
@@ -242,30 +241,16 @@ fn ncsplit(expr: &Expr) -> (HashSet<Expr>, Vec<Expr>) {
     (c, nc)
 }
 
-/// `pattern._has_matcher()(expr)` for an `AssocOp` pattern: whether
-/// `expr` is a node of the same class whose commutative args include the
-/// pattern's and whose non-commutative args contain the pattern's as a
-/// contiguous run.
+/// `pattern._has_matcher()(expr)` for an `AssocOp` pattern and a node of the
+/// same class: whether the commutative args of `expr` include the pattern's
+/// and its non-commutative args contain the pattern's as a contiguous run.
 fn has_matcher(pattern: &Expr, expr: &Expr) -> bool {
-    let (c, nc) = ncsplit(pattern);
-    if Pattern::type_of(pattern).isinstance(expr) {
-        if expr == pattern {
-            return true;
-        }
-        let (c2, nc2) = ncsplit(expr);
-        if c.is_subset(&c2) {
-            if nc.is_empty() {
-                return true;
-            } else if nc.len() <= nc2.len() {
-                for i in 0..nc2.len() - nc.len() + 1 {
-                    if nc2[i..i + nc.len()] == nc[..] {
-                        return true;
-                    }
-                }
-            }
-        }
+    if expr == pattern {
+        return true;
     }
-    false
+    let (c, nc) = ncsplit(pattern);
+    let (c2, nc2) = ncsplit(expr);
+    c.is_subset(&c2) && (nc.is_empty() || nc2.windows(nc.len()).any(|part| part == nc))
 }
 
 // ---------------------------------------------------------------------------

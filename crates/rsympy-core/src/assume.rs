@@ -19,7 +19,7 @@ use std::cell::RefCell;
 
 use crate::expr::Expr;
 use crate::facts::{Fact, Kb, facts_in};
-use crate::generated::{ClassId, PREREQ};
+use crate::generated::{ClassId, NUM_FACTS, PREREQ};
 
 impl Expr {
     /// `self.is_<fact>`.
@@ -93,10 +93,11 @@ static PREREQS: [u64; PREREQ.len()] = PREREQ;
 fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     let handlers = obj.info().handlers;
     let python = obj.python().is_some();
-    let mut to_check = vec![fact];
+    // (each fact is queued once)
+    let mut to_check = [fact; NUM_FACTS];
     let mut queued = fact.bit();
-    let mut i = 0;
-    while i < to_check.len() {
+    let (mut i, mut len) = (0, 1);
+    while i < len {
         let fact_i = to_check[i];
         i += 1;
         if obj.assumptions_kb().contains(fact_i) {
@@ -116,7 +117,10 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
             return Some(v);
         }
         let new = PREREQS[fact_i as usize] & !queued;
-        to_check.extend(facts_in(new));
+        for f in facts_in(new) {
+            to_check[len] = f;
+            len += 1;
+        }
         queued |= new;
     }
     if let Some(v) = obj.assumptions_kb().lookup(fact) {

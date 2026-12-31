@@ -14,11 +14,11 @@
 //! is read from `generated_compare.rs`, which records the method Python's
 //! attribute lookup finds for each class.
 
-use rsympy_num::HashMap;
+use rsympy_num::{FxHasher, HashMap};
 use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -1132,7 +1132,7 @@ pub enum SortKey {
     /// A SymPy Number (the coefficient slot), compared with SymPy's `<`.
     Num(Expr),
     /// (Shared, so that a key with this one in it copies nothing.)
-    Tuple(Rc<Vec<SortKey>>),
+    Tuple(Rc<[SortKey]>),
     /// A Python bool (`as_ordered_terms`' term keys).
     Bool(bool),
     /// A Python float (`as_ordered_terms`' term keys).
@@ -1141,12 +1141,12 @@ pub enum SortKey {
 
 impl SortKey {
     /// `tuple(v)`.
-    pub fn tuple(v: Vec<SortKey>) -> SortKey {
-        SortKey::Tuple(Rc::new(v))
+    pub fn tuple(v: impl Into<Rc<[SortKey]>>) -> SortKey {
+        SortKey::Tuple(v.into())
     }
 }
 
-fn tup(v: Vec<SortKey>) -> SortKey {
+fn tup(v: impl Into<Rc<[SortKey]>>) -> SortKey {
     SortKey::tuple(v)
 }
 
@@ -1204,7 +1204,7 @@ fn class_key_value(e: &Expr) -> SortKey {
 
 fn new_class_key(e: &Expr) -> SortKey {
     let (a, b, n) = class_key(e);
-    tup(vec![
+    tup([
         SortKey::Int(a as i64),
         SortKey::Int(b as i64),
         SortKey::Str(n),
@@ -1212,8 +1212,22 @@ fn new_class_key(e: &Expr) -> SortKey {
 }
 
 /// `S.One.sort_key()`.
+/// An empty tuple.
+const NONE: [SortKey; 0] = [];
+
+/// `(0, ())`.
+fn no_args() -> SortKey {
+    thread_local! {
+        static NO_ARGS: SortKey = tup([SortKey::Int(0), tup(NONE)]);
+    }
+    NO_ARGS.with(SortKey::clone)
+}
+
 fn one_sort_key() -> SortKey {
-    sort_key(&s::one(), None)
+    thread_local! {
+        static ONE: SortKey = new_sort_key(&s::one(), None);
+    }
+    ONE.with(SortKey::clone)
 }
 
 thread_local! {
@@ -1233,6 +1247,9 @@ pub(crate) fn clear_sort_keys() {
 /// functions sort sums again, so without it the work grows exponentially.
 pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     const MOST: usize = 20_000;
+    if e.is_cls(C::One) {
+        return one_sort_key();
+    }
     if order.is_some() || e.args().is_empty() || !crate::ctx::evaluate() {
         return new_sort_key(e, order);
     }
@@ -1277,30 +1294,30 @@ fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     }
     match info(e).sort_key() {
         // Number.sort_key: self.class_key(), (0, ()), (), self
-        "Number.sort_key" => tup(vec![
+        "Number.sort_key" => tup([
             class_key_value(e),
-            tup(vec![SortKey::Int(0), tup(vec![])]),
-            tup(vec![]),
+            no_args(),
+            tup(NONE),
             SortKey::Num(e.clone()),
         ]),
         // Atom.sort_key: self.class_key(), (1, (str(self),)),
         // S.One.sort_key(), S.One
-        "Atom.sort_key" => tup(vec![
+        "Atom.sort_key" => tup([
             class_key_value(e),
-            tup(vec![
+            tup([
                 SortKey::Int(1),
-                tup(vec![SortKey::Str(crate::printing::str::sstr(e))]),
+                tup([SortKey::Str(crate::printing::str::sstr(e))]),
             ]),
             one_sort_key(),
             SortKey::Num(s::one()),
         ]),
         // Symbol.sort_key: self.class_key(), (1, (self.name,)),
         // S.One.sort_key(), S.One
-        "Symbol.sort_key" => tup(vec![
+        "Symbol.sort_key" => tup([
             class_key_value(e),
-            tup(vec![
+            tup([
                 SortKey::Int(1),
-                tup(vec![SortKey::Str(e.name().expect("a name").to_string())]),
+                tup([SortKey::Str(e.name().expect("a name").to_string())]),
             ]),
             one_sort_key(),
             SortKey::Num(s::one()),
@@ -1312,11 +1329,11 @@ fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
             let index = d.dummy_index.expect("a dummy_index");
             let index = i64::try_from(index)
                 .unwrap_or_else(|_| not_ported("Dummy.sort_key: dummy_index beyond i64"));
-            tup(vec![
+            tup([
                 class_key_value(e),
-                tup(vec![
+                tup([
                     SortKey::Int(2),
-                    tup(vec![SortKey::Str(d.name.to_string()), SortKey::Int(index)]),
+                    tup([SortKey::Str(d.name.to_string()), SortKey::Int(index)]),
                 ]),
                 one_sort_key(),
                 SortKey::Num(s::one()),
@@ -1362,9 +1379,9 @@ fn expr_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
         };
         args.iter().map(|a| default_sort_key(a, order)).collect()
     };
-    let args = tup(vec![SortKey::Int(args.len() as i64), tup(args)]);
+    let args = tup([SortKey::Int(args.len() as i64), tup(args)]);
     let exp = sort_key(&exp, order);
-    tup(vec![class_key_value(&expr), args, exp, SortKey::Num(coeff)])
+    tup([class_key_value(&expr), args, exp, SortKey::Num(coeff)])
 }
 
 /// `self._sorted_args`.
@@ -1392,9 +1409,9 @@ pub(crate) fn sorted_args(e: &Expr) -> Vec<Expr> {
 fn basic_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     let args = sorted_args(e);
     let keys: Vec<SortKey> = args.iter().map(|a| sort_key(a, order)).collect();
-    tup(vec![
+    tup([
         class_key_value(e),
-        tup(vec![SortKey::Int(keys.len() as i64), tup(keys)]),
+        tup([SortKey::Int(keys.len() as i64), tup(keys)]),
         one_sort_key(),
         SortKey::Num(s::one()),
     ])
@@ -1594,7 +1611,7 @@ fn checked(v: Option<i64>) -> i64 {
 }
 
 fn ints(m: impl IntoIterator<Item = i64>) -> SortKey {
-    tup(m.into_iter().map(SortKey::Int).collect())
+    tup(m.into_iter().map(SortKey::Int).collect::<Rc<[_]>>())
 }
 
 impl MonomialOrder {
@@ -1604,8 +1621,8 @@ impl MonomialOrder {
         let sum = || checked(m.iter().try_fold(0i64, |a, &b| a.checked_add(b)));
         match self {
             M::Lex => ints(m.iter().copied()),
-            M::GradedLex => tup(vec![SortKey::Int(sum()), ints(m.iter().copied())]),
-            M::ReversedGradedLex => tup(vec![
+            M::GradedLex => tup([SortKey::Int(sum()), ints(m.iter().copied())]),
+            M::ReversedGradedLex => tup([
                 SortKey::Int(sum()),
                 ints(m.iter().rev().map(|x| checked(x.checked_neg()))),
             ]),
@@ -1618,7 +1635,7 @@ impl MonomialOrder {
 /// recursing into tuples.
 fn negate(k: &SortKey) -> SortKey {
     match k {
-        SortKey::Tuple(v) => tup(v.iter().map(negate).collect()),
+        SortKey::Tuple(v) => tup(v.iter().map(negate).collect::<Rc<[_]>>()),
         SortKey::Int(i) => SortKey::Int(checked(i.checked_neg())),
         _ => unreachable!("monomial keys hold ints"),
     }
@@ -1636,12 +1653,16 @@ pub(crate) struct TermData {
 fn term_key(monom_key: &MonomialOrder, order: Option<&str>, t: &TermData) -> SortKey {
     let (re, im) = t.coeff;
     let monom = negate(&monom_key.call(&t.monom));
-    let ncpart = tup(t.ncpart.iter().map(|e| sort_key(e, order)).collect());
-    let coeff = tup(vec![
-        tup(vec![SortKey::Bool(im != 0.0), SortKey::Float(im)]),
-        tup(vec![SortKey::Float(re), SortKey::Float(im)]),
+    let ncpart = tup(t
+        .ncpart
+        .iter()
+        .map(|e| sort_key(e, order))
+        .collect::<Rc<[_]>>());
+    let coeff = tup([
+        tup([SortKey::Bool(im != 0.0), SortKey::Float(im)]),
+        tup([SortKey::Float(re), SortKey::Float(im)]),
     ]);
-    tup(vec![monom, ncpart, coeff])
+    tup([monom, ncpart, coeff])
 }
 
 fn is_number_or_number_symbol(x: &Expr) -> bool {
@@ -1906,7 +1927,7 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
     let mut places: HashMap<u64, Vec<usize>> = HashMap::default();
     for a in seq {
         let k = f(&a);
-        let mut h = DefaultHasher::new();
+        let mut h = FxHasher::default();
         hash_key(&k, &mut h);
         let places = places.entry(h.finish()).or_default();
         match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
@@ -1922,7 +1943,7 @@ fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
 }
 
 /// A hash that is the same for keys that are [`key_eq`].
-fn hash_key(k: &SortKey, h: &mut DefaultHasher) {
+fn hash_key(k: &SortKey, h: &mut FxHasher) {
     // (0.0 and -0.0 are equal)
     let float = |x: f64| (x + 0.0).to_bits();
     match k {
@@ -2015,13 +2036,13 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
 
 /// The sort key of a Python tuple or list of expressions.
 fn sequence_sort_key(name: &str, items: Vec<SortKey>) -> SortKey {
-    tup(vec![
-        tup(vec![
+    tup([
+        tup([
             SortKey::Int(10),
             SortKey::Int(0),
             SortKey::Str(name.to_string()),
         ]),
-        tup(vec![SortKey::Int(items.len() as i64), tup(items)]),
+        tup([SortKey::Int(items.len() as i64), tup(items)]),
         one_sort_key(),
         SortKey::Num(s::one()),
     ])
