@@ -174,6 +174,11 @@ impl From<&[Expr]> for Value {
     }
 }
 
+/// Expressions, or what becomes one, as arguments.
+pub(crate) fn values(items: impl IntoIterator<Item = impl Into<Expr>>) -> Vec<Value> {
+    items.into_iter().map(|e| Value::Expr(e.into())).collect()
+}
+
 /// The function or class with this name: one of `from sympy import *`
 /// (`"solve"`), or of a module of SymPy (`"physics.units.convert_to"`).
 fn named(name: &str) -> Obj {

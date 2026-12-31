@@ -66,7 +66,7 @@ fn worked_solutions() -> Result<Vec<(&'static str, String)>> {
     steps.push(("where negative", latex(below)?));
 
     let system = [&x + &y - 3, &x - &y - 1];
-    for solution in solve_system(&system, &[x.clone(), y.clone()])? {
+    for solution in solve_system(&system, [&x, &y])? {
         let values = solution
             .pairs()
             .iter()
