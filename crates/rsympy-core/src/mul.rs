@@ -611,7 +611,10 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
         if nc_part.iter().any(crate::matrices::expressions::is_matrix) {
             return (vec![coeff], nc_part);
         }
-        if c_part.iter().any(|c| c.is_finite() == Some(false)) {
+        let infinite = |c: &Expr| {
+            !crate::exprtools::is_plain_rational_function(c) && c.is_finite() == Some(false)
+        };
+        if c_part.iter().any(infinite) {
             return nan();
         }
         return (vec![coeff], vec![]);
@@ -1816,6 +1819,9 @@ fn eval_is_odd(e: &Expr) -> Option<bool> {
 
 /// `Mul._eval_is_even`.
 fn eval_is_even(e: &Expr) -> Option<bool> {
+    if crate::exprtools::letters_on_top(e).is_some() {
+        return None; // the numerator is no Integer
+    }
     let (n, d) = crate::exprtools::fraction(e, false);
     if n.is_Integer()
         && n.is_even() == Some(true)

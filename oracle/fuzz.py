@@ -1289,6 +1289,91 @@ class Problems:
         name = self.p(*names)
         return f"{name}({self.arguments(getattr(sympy, name))})"
 
+    # -- larger systems
+
+    def linear_systems(self):
+        """Up to 6 linear equations, with numbers, letters and fractions of them."""
+        n = self.p(2, 3, 3, 4, 4, 5, 6)
+        names = [f"x{i}" for i in range(1, n + 1)]
+        style = self.p("numbers", "letters", "letters", "few", "fractions", "roots")
+        m = n + self.p(0, 0, 0, 0, 1, -1)
+        full = self.p(1, 1, .8, .5)
+
+        def c(i, j):
+            k = str(self.r.randint(-6, 9))
+            if self.r.random() > full:
+                return "0"
+            if style == "letters":
+                return f"a{i}{j}" if n <= 4 else self.p("a", "b", "c", k)
+            if style == "few":
+                return self.p("a", "b", "a + b", "a*b", "a - 1", "a**2", "2*b", k, k, "0")
+            if style == "fractions":
+                return self.p("1/a", "a/b", "1/(a + b)", "b/2", "1/(a - 1)", "a", k, k, "2/3")
+            if style == "roots":
+                return self.p("sqrt(2)", "sqrt(3)", "1 + sqrt(2)", "I", k, k, k, "1/2")
+            return self.p(k, k, k, "1/2", "-3/4")
+        rows = [[c(i, j) for j in range(n + 1)] for i in range(m)]
+        if self.chance(.15):
+            rows[-1] = rows[0]
+        eqs = [" + ".join(f"({a})*{v}" for a, v in zip(row, names)) + f" - ({row[-1]})" for row in rows]
+        system, unknowns = f"[{', '.join(eqs)}]", ", ".join(names)
+        matrix = f"Matrix([{', '.join('[' + ', '.join(row[:-1]) + ']' for row in rows)}])"
+        right = f"Matrix([{', '.join(row[-1] for row in rows)}])"
+        return self.p(
+            f"solve({system}, [{unknowns}])", f"solve({system}, [{unknowns}])", f"solve({system}, [{unknowns}], dict=True)",
+            f"linsolve({system}, [{unknowns}])", f"linsolve({system}, [{unknowns}])", f"linsolve(({matrix}, {right}), [{unknowns}])",
+            f"nonlinsolve({system}, [{unknowns}])", f"solve({system}, [{unknowns}], set=True)",
+            f"{matrix}.gauss_jordan_solve({right})", f"{matrix}.LUsolve({right})" if m >= n else f"{matrix}.nullspace()")
+
+    def poly_systems(self):
+        """2 to 4 polynomial equations, many with solutions that are numbers."""
+        n = self.p(2, 2, 2, 3, 3, 4)
+        names = "xyzt"[:n]
+        at = {v: self.r.randint(-3, 4) for v in names}
+        letters = self.chance(.25)
+
+        def monomial(deg):
+            return "*".join(self.r.choice(names) for _ in range(self.r.randint(1, deg)))
+
+        def equation(deg):
+            terms = [(self.r.choice([1, 1, 2, -1, -3, 4]), monomial(deg)) for _ in range(self.r.randint(2, 3))]
+            left = " + ".join(f"{c}*{m}" for c, m in terms)
+            if letters and self.chance(.5):
+                return f"{left} - {self.p('a', 'b', 'a*b', 'a + 1')}"
+            if self.chance(.75):
+                return f"{left} - ({sum(c * eval(m, {}, at) for c, m in terms)})"
+            return f"{left} - {self.r.randint(-5, 9)}"
+        degrees = [self.p(2, 2, 3)] + [self.p(1, 1, 2) for _ in range(n - 1)]
+        eqs = [equation(d) for d in degrees] + ([equation(1)] if self.chance(.1) else [])
+        if n == 3 and self.chance(.2):
+            eqs = ["x + y + z - 6", "x*y + y*z + z*x - 11", self.p("x*y*z - 6", "x**2 + y**2 + z**2 - 14")]
+        system, unknowns = f"[{', '.join(eqs)}]", ", ".join(names)
+        return self.p(
+            f"solve({system}, [{unknowns}])", f"solve({system}, [{unknowns}])", f"solve({system}, [{unknowns}], dict=True)", f"solve({system})",
+            f"nonlinsolve({system}, [{unknowns}])", f"nonlinsolve({system}, [{unknowns}])", f"solve_poly_system({system}, {unknowns})",
+            f"groebner({system}, {unknowns}, order={self.p('lex', 'grevlex')!r})", f"solve({system}, [{unknowns[:4]}])")
+
+    def letter_odes(self):
+        """Differential equations with letters as coefficients."""
+        y, d, d2 = "f(x)", "f(x).diff(x)", "f(x).diff(x, 2)"
+        a, b, c = (self.p("a", "b", "c", "k", "a + 1", "2*a", "a*b", "k**2", "2", "-1") for _ in range(3))
+        r = self.p("0", "0", "a", "x", "a*x", "exp(b*x)", "sin(k*x)", "cos(x)", "x*exp(x)", "x**2")
+        one = self.p(
+            f"{d} - {a}*{y} - {r}", f"{d} + {a}*x*{y} - {r}", f"x*{d} - {a}*{y} - {r}", f"{d} - {a}*{y}*({b} - {y})",
+            f"{d} - {a}*{y} - {b}*{y}**2", f"{d} - {a}*({b} - {y})", f"{d} - {a}*sqrt({y})", f"{d} - {a}*{y}**2 - {b}", f"(x + {a})*{d} - {y}",
+            f"{d} - ({a}*x + {b}*{y})/x", f"{d} - {a}*{y}/x - {b}*{y}**2")
+        two = self.p(
+            f"{d2} + {a}*{y} - {r}", f"{d2} - {a}*{d} - {r}", f"{d2} + {a}*{d} + {b}*{y}", f"{c}*{d2} + {a}*{d} + {b}*{y} - {r}",
+            f"x**2*{d2} + {a}*x*{d} + {b}*{y}", f"{d2} + k**2*{y} - {self.p('0', 'sin(k*x)', 'cos(a*x)', 'exp(a*x)')}",
+            f"{d2} - 2*{a}*{d} + ({a})**2*{y} - {r}", f"f(x).diff(x, 3) - {a}*{d}")
+        system = self.p(
+            f"[{d} - {a}*{y} - {b}*g(x), g(x).diff(x) - {c}*g(x)], [f(x), g(x)]", f"[{d} - {a}*g(x), g(x).diff(x) + {b}*f(x)], [f(x), g(x)]",
+            f"[{d} - {a}*{y}, g(x).diff(x) - {b}*{y} - {r}], [f(x), g(x)]")
+        ics = self.p("", "", ", ics={f(0): 1}", ", ics={f(0): b}")
+        ics2 = self.p("", "", "", ", ics={f(0): 1, f(x).diff(x).subs(x, 0): c}")
+        return self.p(f"dsolve({one}, {y}{ics})", f"dsolve({one}, {y})", f"dsolve({two}, {y}{ics2})", f"dsolve({two}, {y})", f"dsolve({system})",
+                      f"classify_ode({self.p(one, two)}, {y})", f"checkodesol({one}, dsolve({one}, {y}))")
+
 
 KINDS = {
     "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "domains": 3, "collect": 2,
@@ -1299,6 +1384,7 @@ KINDS = {
     "functions": 5, "matrices": 5,
     "deep": 4,
     "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "large": 4, "homework": 6, "printers": 6, "printers_exotic": 6,
+    "linear_systems": 4, "poly_systems": 4, "letter_odes": 4,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {
