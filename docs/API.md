@@ -111,7 +111,7 @@ it with the API alone and compares with SymPy's answers.
 
 | In Python | In Rust |
 |---|---|
-| `parse_latex(t, backend="lark")` | `Parser::new().latex_backend(LatexBackend::Lark).parse_latex(t)` |
+| `parse_latex(t, backend="lark")` | `parse_latex(t)`, SymPy's usual reader, which in Rust needs no `antlr4`. SymPy's lark reader gives a `Tree` of several meanings for ordinary texts like `\sin(x) + 1`. It is `.latex_backend(LatexBackend::Lark)`, with `.latex_readings(t)` for all its meanings |
 | `parse_latex(t)`; `strict=True` | `parse_latex(t)`; `.strict()`, which `.only` includes: without it SymPy reads `x + 1)` as `x + 1` |
 | `parse_expr(t, ... implicit_multiplication_application)` | `Parser::new().implicit_multiplication().parse(t)` |
 | `parse_expr(t, evaluate=False)` | `.as_written()` |

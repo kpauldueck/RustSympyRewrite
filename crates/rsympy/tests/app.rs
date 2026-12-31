@@ -109,6 +109,10 @@ fn refuses_what_would_be_misread() {
         "sign of a text program": "not allowed here: ×; write * for a product" => {
             Ok(Parser::new().only(["x"]).parse("3 × x").unwrap_err().to_string())
         };
+        "two readings": "cannot read this: it can be read in 2 ways, such as 7*sin(12*x + 12) and 7*sin(12*x) + 12" => {
+            Ok(lark(r"7\sin(12x) + 12").unwrap_err().to_string())
+        };
+        "one reading": "7*sin(12*x) + 12" => Parser::new().parse_latex(r"7\sin(12x) + 12").map(text_of);
         "Delta refused": "true" => refused(r"\Delta x", &["x"]);
         "dy/dx refused": "true" => refused(r"\frac{dy}{dx}", &["x", "y"]);
         "overline refused": "true" => refused(r"\overline{AB}", &["A", "B"]);

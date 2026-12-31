@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use rsympy::{
-    Error, LatexBackend, Matrix, Parser, Result, diff, eq, equivalent, factor, integrate,
+    Error, Matrix, Parser, Result, diff, eq, equivalent, factor, integrate,
     integrate_between, latex, limit, parse, set_time_limit, sets, solve, solve_system, solveset,
     symbols, to_f64, units,
 };
@@ -39,8 +39,7 @@ fn compare(right: &str, answer: &str, variables: &[&str]) -> Result<bool> {
     let reader = Parser::new()
         .only(variables.iter().copied())
         .implicit_multiplication()
-        .exact_decimals()
-        .latex_backend(LatexBackend::Lark);
+        .exact_decimals();
     let answer = if answer.contains('\\') {
         reader.parse_latex(answer)?
     } else {

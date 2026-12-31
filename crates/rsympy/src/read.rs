@@ -1,6 +1,8 @@
 //! Reading what people type.
 
-use rsympy_core::parsing::{Obj, STANDARD_TRANSFORMATIONS, Transformation, parse_expr_with};
+use rsympy_core::parsing::{
+    Obj, STANDARD_TRANSFORMATIONS, Transformation, dispatch, eval, parse_expr_with,
+};
 use rsympy_core::py::PyDict;
 use rsympy_core::symbol::symbol;
 use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
@@ -110,10 +112,13 @@ pub fn evaluate(text: &str) -> Result<Value> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LatexBackend {
-    /// `parse_latex(text)`.
+    /// `parse_latex(text)`. It reads as people do, so take this one if you
+    /// can choose. (In Python it needs the package `antlr4`, here nothing.)
     #[default]
     Antlr,
-    /// `parse_latex(text, backend="lark")`.
+    /// `parse_latex(text, backend="lark")`. It sees two meanings in many
+    /// ordinary texts, such as `\sin(x) + 1` and `\sec(x)^{2}`; see
+    /// [`Parser::latex_readings`].
     Lark,
 }
 
@@ -280,30 +285,81 @@ impl Parser {
     pub fn parse_latex(&self, text: &str) -> Result<Expr> {
         let (reader, typed) = (self.clone(), text.to_string());
         let read = run(move || {
-            let options = match reader.latex {
-                LatexBackend::Antlr => {
-                    let strict = reader.strict || reader.only.is_some();
-                    vec![("strict".to_string(), Obj::Bool(strict))]
-                }
-                LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
-            };
-            let args = vec![Obj::str(&typed)];
-            let mut e = expr_of(&call_objects("parsing.latex.parse_latex", args, options))?;
-            if reader.exact {
-                let options = vec![("rational".to_string(), Obj::Bool(true))];
-                e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
+            let read = reader.latex_object(&typed);
+            let ways = readings(&read);
+            if ways.len() > 1 {
+                let (a, b) = (&ways[0], &ways[1]);
+                let tree = match Value::from_obj(&read) {
+                    Value::Other(text) => text,
+                    other => format!("{other:?}"),
+                };
+                return Err(Error::Unreadable {
+                    reason: format!(
+                        "it can be read in {} ways, such as {a} and {b}",
+                        ways.len()
+                    ),
+                    at: None,
+                    sympy: tree,
+                });
             }
-            reader.check_symbols(&e, true)?;
-            if !reader.names.is_empty() {
-                let mut pairs = PyDict::new();
-                for (name, means) in &reader.names {
-                    pairs.insert(symbol(name), means.clone());
-                }
-                e = e.xreplace(&pairs);
-            }
-            Ok(e)
+            reader.finish_latex(expr_of(&read)?)
         });
         read.map_err(|e| e.while_reading(|| explain::latex(text)))
+    }
+
+    /// Reads LaTeX in every way that SymPy sees. More than one comes only from
+    /// [`LatexBackend::Lark`], which has two for `\sin(x) + 1`; `parse_latex`
+    /// is an error then.
+    ///
+    /// ```
+    /// use rsympy::{LatexBackend, Parser, parse_latex};
+    ///
+    /// let lark = Parser::new().latex_backend(LatexBackend::Lark);
+    /// let ways = lark.latex_readings(r"\sin(x) + 1")?;
+    /// assert_eq!(ways[0].to_string(), "sin(x + 1)");
+    /// assert_eq!(ways[1].to_string(), "sin(x) + 1");
+    /// // The usual reader reads as people do:
+    /// assert_eq!(parse_latex(r"\sin(x) + 1")?.to_string(), "sin(x) + 1");
+    /// # Ok::<(), rsympy::Error>(())
+    /// ```
+    pub fn latex_readings(&self, text: &str) -> Result<Vec<Expr>> {
+        let (reader, typed) = (self.clone(), text.to_string());
+        let read = run(move || {
+            let read = reader.latex_object(&typed);
+            let ways = match readings(&read) {
+                ways if ways.is_empty() => vec![expr_of(&read)?],
+                ways => ways,
+            };
+            ways.into_iter().map(|e| reader.finish_latex(e)).collect()
+        });
+        read.map_err(|e| e.while_reading(|| explain::latex(text)))
+    }
+
+    fn latex_object(&self, text: &str) -> Obj {
+        let options = match self.latex {
+            LatexBackend::Antlr => {
+                let strict = self.strict || self.only.is_some();
+                vec![("strict".to_string(), Obj::Bool(strict))]
+            }
+            LatexBackend::Lark => vec![("backend".to_string(), Obj::str("lark"))],
+        };
+        call_objects("parsing.latex.parse_latex", vec![Obj::str(text)], options)
+    }
+
+    fn finish_latex(&self, mut e: Expr) -> Result<Expr> {
+        if self.exact {
+            let options = vec![("rational".to_string(), Obj::Bool(true))];
+            e = expr_of(&call_objects("nsimplify", vec![Obj::Expr(e)], options))?;
+        }
+        self.check_symbols(&e, true)?;
+        if !self.names.is_empty() {
+            let mut pairs = PyDict::new();
+            for (name, means) in &self.names {
+                pairs.insert(symbol(name), means.clone());
+            }
+            e = e.xreplace(&pairs);
+        }
+        Ok(e)
     }
 
     /// Reads an equation and gives its two sides. [`eq`](crate::eq) makes an
@@ -441,6 +497,22 @@ impl Parser {
         }
         Ok(())
     }
+}
+
+/// The expressions in a `lark.Tree` of readings.
+fn readings(read: &Obj) -> Vec<Expr> {
+    if !matches!(read, Obj::Py(_)) || eval::type_name(read) != "Tree" {
+        return vec![];
+    }
+    let children = dispatch::iterate(&dispatch::attribute(read, "children"));
+    let mut all = Vec::new();
+    for child in &children {
+        match expr_of(child) {
+            Ok(e) => all.push(e),
+            Err(_) => all.extend(readings(child)),
+        }
+    }
+    all
 }
 
 /// Whether LaTeX says this with a sign of its own, whose meaning may not be

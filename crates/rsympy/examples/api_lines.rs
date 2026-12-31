@@ -240,7 +240,7 @@ impl Steps {
 
 fn error(e: Error) -> Json {
     match &e {
-        Error::Unreadable(m) => json!({"unreadable": m}),
+        Error::Unreadable { sympy, .. } => json!({"unreadable": sympy}),
         Error::NotAllowed(m) => json!({"not_allowed": m}),
         Error::Raised { kind, message } => {
             json!({"raised": kind.python_name(), "message": message})
