@@ -15,7 +15,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::{and, or};
 use crate::numbers::{py_eq, s};
 use crate::ops;
-use crate::relational::{equality, is_eq};
+use crate::relational::{equality, is_eq, lt};
 use crate::symbol::dummy;
 
 fn value_error(message: &str) -> ! {
@@ -273,6 +273,12 @@ const OOSLICE: &str = "cannot slice from the end with an infinite value";
 
 /// `self[i]` for a Python int.
 pub fn item(r: &Expr, i: &Int) -> Expr {
+    item_at(r, &Expr::integer(i.clone()))
+}
+
+/// [`item`] for any number or expression: SymPy counts the steps without
+/// asking for a whole number.
+pub fn item_at(r: &Expr, i: &Expr) -> Expr {
     let (start, stop, step) = parts(r);
     if py_eq(start, stop) {
         raise(ErrorKind::IndexError, "Range index out of range");
@@ -280,21 +286,25 @@ pub fn item(r: &Expr, i: &Int) -> Expr {
     if !(integral(r) && yes(steps(r).is_extended_positive())) {
         value_error(SYMBOLIC);
     }
-    if i.is_zero() {
+    if py_eq(i, &s::zero()) {
         if yes(start.is_infinite()) {
             value_error(OOSLICE);
         }
         return start.clone();
     }
-    if *i == -1 {
+    if py_eq(i, &s::negative_one()) {
         if yes(stop.is_infinite()) {
             value_error(OOSLICE);
         }
         return ops::sub(stop, step);
     }
     let n = size(r); // must be known for any other index
-    let from = if i.is_negative() { stop } else { start };
-    let rv = ops::add(from, &ops::mul(&Expr::integer(i.clone()), step));
+    let from = if lt(i, &s::zero()).truthy() {
+        stop
+    } else {
+        start
+    };
+    let rv = ops::add(from, &ops::mul(i, step));
     if yes(rv.is_infinite()) {
         value_error(OOSLICE);
     }

@@ -45,10 +45,18 @@ pub fn linrec(c: &[Expr], init: &[Expr], n: &Int) -> Expr {
 /// `linrec_coeffs(c, n)`.
 pub fn linrec_coeffs(c: &[Expr], n: &Int) -> Vec<Expr> {
     let k = c.len();
-    if k == 0 || n.is_negative() {
-        not_ported("linrec_coeffs without coefficients or for a negative n");
-    }
     // _final_coeffs(n)
+    if n.is_negative() {
+        // [S.Zero]*n + [S.One] + [S.Zero]*(k - n - 1)
+        let zeros = (Int::from(k) - n - 1).as_usize().filter(|z| *z < 1 << 24);
+        let zeros = zeros.unwrap_or_else(|| not_ported("linrec_coeffs for this n"));
+        let mut v = vec![s::one()];
+        v.resize(1 + zeros, s::zero());
+        return v;
+    }
+    if k == 0 {
+        not_ported("linrec_coeffs without coefficients");
+    }
     if let Some(i) = n.as_usize().filter(|i| *i < k) {
         let mut v = vec![s::zero(); k];
         v[i] = s::one();

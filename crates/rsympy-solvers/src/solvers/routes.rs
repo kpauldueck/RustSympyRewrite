@@ -472,14 +472,28 @@ fn route_nsolve(mut args: Args) -> Obj {
             Fs::One(sympify_expr(o))
         }
     };
-    let (f, fargs, x0) = match args.pos.as_slice() {
+    let (f, given_args, x0) = match args.pos.as_slice() {
         [f, x0] => (f, None, x0),
-        [f, fargs, x0] => (f, Some(fs(fargs)), x0),
+        [f, fargs, x0] => (f, Some(fargs), x0),
         pos => raise(
             TypeError,
             format!("nsolve expected 2 or 3 arguments, got {}", pos.len()),
         ),
     };
+    let count = |o: &Obj| is_iterable(o).then(|| items(o).len());
+    let guesses = given_args.and_then(count).zip(count(x0));
+    if let Some((want, got)) = guesses.filter(|(want, got)| want != got) {
+        type_error(format!(
+            "nsolve expected exactly {want} guess vectors, got {got}"
+        ));
+    }
+    if let Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) = f {
+        raise(
+            rsympy_core::ErrorKind::AttributeError,
+            "the function has no attribute 'is_Relational'",
+        );
+    }
+    let fargs = given_args.map(fs);
     let x0 = match x0 {
         Obj::Expr(e) if let Some(v) = iterable_items(e) => X0::Many(exprs(v)),
         o => match python_items(o) {
