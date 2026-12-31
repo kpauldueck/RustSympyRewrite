@@ -563,7 +563,7 @@ pub fn sum_mul_shr<'a>(pairs: impl Iterator<Item = (&'a Int, &'a Int, bool)>, sh
     let len = sum.iter().rposition(|w| *w != 0).map_or(0, |i| i + 1);
     let per = (64 / Word::BITS) as usize;
     let words = (sum[..len].iter())
-        .flat_map(|w| (0..per).map(move |i| (w >> (i * Word::BITS as usize) % 64) as Word))
+        .flat_map(|w| (0..per).map(move |i| (w >> ((i * Word::BITS as usize) % 64)) as Word))
         .collect::<Vec<Word>>();
     let n = Int::from_ubig(UBig::from_words(&words));
     if negative { -n } else { n }
@@ -953,12 +953,12 @@ mod tests {
             let mut number = |k: u64| {
                 let n = random(&mut state, (i * 131 + k * 53) % most + 1);
                 // (also products that end in many zeros)
-                let n = if (i + k) % 7 == 0 {
+                let n = if (i + k).is_multiple_of(7) {
                     n << (shift / 2 + 3)
                 } else {
                     n
                 };
-                if (i ^ k) % 3 == 0 { -n } else { n }
+                if (i ^ k).is_multiple_of(3) { -n } else { n }
             };
             let numbers: Vec<_> = (0..i % 9).map(|k| (number(k), number(k + 20))).collect();
             let sign = |k: usize| k % 2 == 1;

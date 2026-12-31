@@ -111,12 +111,13 @@ impl Quick {
 
     /// The roots, and whether it converged. `None` if a number doesn't fit.
     fn run(&self) -> Option<(Vec<N>, bool)> {
-        match self.prec + 10 {
-            ..=126 => self.steps::<2>(),
-            ..=190 => self.steps::<3>(),
-            ..=254 => self.steps::<4>(),
-            ..=318 => self.steps::<5>(),
-            ..=382 => self.steps::<6>(),
+        // (10 more bits, of at most `Float::BITS`)
+        match (self.prec + 12).div_ceil(64) {
+            0..=2 => self.steps::<2>(),
+            3 => self.steps::<3>(),
+            4 => self.steps::<4>(),
+            5 => self.steps::<5>(),
+            6 => self.steps::<6>(),
             _ => self.steps::<8>(),
         }
     }

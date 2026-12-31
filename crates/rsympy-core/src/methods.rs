@@ -1433,15 +1433,27 @@ impl Expr {
 }
 
 fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>) {
-    if e.is_Symbol() {
-        if seen.insert(e.clone()) {
-            out.push(e.clone());
+    // (`seen` is only filled if there are many)
+    const FEW: usize = 8;
+    let mut add = |s: &Expr| {
+        let new = if out.len() < FEW {
+            !out.iter()
+                .any(|x| x.hash_value() == s.hash_value() && x == s)
+        } else {
+            if seen.is_empty() {
+                seen.extend(out.iter().cloned());
+            }
+            seen.insert(s.clone())
+        };
+        if new {
+            out.push(s.clone());
         }
-        return;
+    };
+    if e.is_Symbol() {
+        return add(e);
     }
     if let Some(syms) = crate::free_symbols::overridden(e) {
-        out.extend(syms.into_iter().filter(|s| seen.insert(s.clone())));
-        return;
+        return syms.iter().for_each(add);
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);
