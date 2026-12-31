@@ -48,7 +48,8 @@ within a call (`run`) changes no thread.
 **Time limits.** Long calculations look at the clock
 (`rsympy_num::limit::tick`) in the recursion check that nearly every function
 of the core has, in products of large numbers and in products of polynomials.
-Without a limit this costs one comparison. A number of more than 2^28 bits is
+Without a limit this costs one comparison: 80
+short problems take as long as before (less than 1% apart). A number of more than 2^28 bits is
 refused under a limit, as one product of it cannot be stopped. If a
 calculation does not look at the clock within 50 ms after its end, the caller
 gets `TimeLimit` anyway and the next call another helper thread; the old one
@@ -92,13 +93,68 @@ tests of this repository and for speed.
 
 ## What it costs
 
-The program `examples/homework.rs` as an application of its own, on 4 CPUs:
+`examples/homework.rs` as an application of its own, on 4 CPUs. A call of the
+API that does nothing takes 0.04 ms (two changes of thread, and SymPy's state
+as in a new process); the first call of a program takes 16 ms, as it fills the
+tables.
 
-| | |
+| | Usual profile | `opt-level = "s"` |
+|---|---|---|
+| Program, stripped (with gzip) | 64 MB (25 MB) | 51 MB (18 MB) |
+| Build from nothing | 6 to 10 min | 8 min |
+| Build after a change of the application | 2 s | 2 s |
+| Read and mark `0.5x + 1/2` | 0.25 ms | 0.37 ms |
+| `solve(x**3 - 3*x + 1, x)` | 1.0 ms | 1.2 ms |
+| `integrate(x**2*exp(x)*sin(x), x)` | 3.6 ms | 4.2 ms |
+
+(One link-time optimized unit, `lto = "fat"` with `codegen-units = 1`, was
+stopped after 25 minutes in `rsympy-core` alone. It does not pay.)
+
+An application where size matters more than a quarter of the speed puts this
+into its `Cargo.toml`; `strip` is worth it in any case:
+
+```toml
+[profile.release]
+strip = true
+opt-level = "s"
+```
+
+### What fills the program
+
+Of the 64 MB:
+
+| | MB |
 |---|---|
-| Release build from nothing | 369 s |
-| Release build after a change of the application only | 1 s |
-| Program, stripped | 64 MB (25 MB with gzip) |
+| Machine code | 44 |
+| What unwinding needs, for exceptions | 8 |
+| Constants, with 1.4 MB of texts: the list of SymPy's modules and names, and the small Python functions that run as copies | 5 |
+| Tables with addresses, and their relocations | 6 |
 
-Not measured yet: the time that a call takes beyond the work itself (two
-changes of thread and the reset of SymPy's state), and the start-up.
+And of the code, by the module that it belongs to:
+
+| | MB |
+|---|---|
+| `parsing`: Python's language for `parse` and `call`, and the table from names to functions | 10 |
+| Functions, expressions, polynomials, integrals, printing, sets, solvers, numbers | 26 |
+| `physics` | 2.7 |
+| `stats`, `tensor`, `geometry`, `plotting`, `holonomic`, `codegen`, `vector`, `categories`, `diffgeom` | 3.9 |
+
+No part of the tests is in it; the linker drops what nothing calls. But a name
+in a text can call every function, so nothing that has a name is dropped.
+
+### Leaving parts out
+
+Cargo features for the areas that a homework application never needs (the last
+two rows and the readers of Autolev, Maxima and Mathematica) would save about
+7 MB of code and 3 MB of what belongs to it: 15%, less than `opt-level = "s"`
+does without any change. They would cost a condition at each place where the
+core knows these areas (comparison, printing, the tables of names, `simplify`
+for vectors and quantities), and each combination would have to be built and
+checked. So there are none.
+
+The larger step would be a build without the evaluator: `parsing` holds
+Python's language, and every function that is known by name hangs on it. Then
+functions could be called directly, and the linker could drop the rest. It
+needs a reader for plain formulas of its own and typed functions in place of
+`call`, as the functions here go by name too, because that is the way the
+tests check.
