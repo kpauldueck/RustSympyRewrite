@@ -355,8 +355,10 @@ pub fn vertices(e: &Expr) -> Vec<Expr> {
     let n = n
         .as_i64()
         .unwrap_or_else(|| not_ported("a RegularPolygon of this size"));
+    rsympy_num::limit::room_of::<Expr>(usize::try_from(n).unwrap_or(0));
     (0..n)
         .map(|k| {
+            rsympy_num::limit::tick();
             let a = Expr::integer(k) * &v + rot;
             point::point2(&(c.arg(0) + &r * &cos(&a)), &(c.arg(1) + &r * &sin(&a)))
         })

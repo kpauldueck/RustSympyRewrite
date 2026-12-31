@@ -3275,8 +3275,6 @@ thread_local! {
     static RAISED: RefCell<Option<(SympyError, Rc<Instance>)>> = const { RefCell::new(None) };
     /// The objects that were raised.
     static RAISED_ONCE: RefCell<Vec<std::rc::Weak<Instance>>> = const { RefCell::new(Vec::new()) };
-    /// The names of the exception classes that Python code defined.
-    static OWN_ERRORS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The object behind this error, if Python code raised one.
@@ -3436,15 +3434,7 @@ fn raise_object(i: &Rc<Instance>) -> ! {
             if !is_exception(&class) {
                 type_error("exceptions must derive from BaseException");
             }
-            ErrorKind::OfPython(OWN_ERRORS.with_borrow_mut(|names| {
-                match names.iter().find(|n| **n == c.name) {
-                    Some(n) => n,
-                    None => {
-                        names.push(c.name.clone().leak());
-                        names[names.len() - 1]
-                    }
-                }
-            }))
+            ErrorKind::OfPython(crate::py::intern(&c.name))
         }
         _ => not_ported("raising an exception of this class"),
     };

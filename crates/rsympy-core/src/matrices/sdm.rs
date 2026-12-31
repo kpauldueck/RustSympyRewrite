@@ -164,6 +164,7 @@ impl Sdm {
     }
 
     pub fn get(&self, i: usize, j: usize) -> Expr {
+        rsympy_num::limit::tick();
         let e = self.rep.map.get(&i).and_then(|r| r.get(&j));
         e.map_or_else(s::zero, |e| self.expr(e))
     }
@@ -204,6 +205,7 @@ impl Sdm {
 
     pub fn to_flat(&self) -> Vec<Expr> {
         let cols = self.cols();
+        rsympy_num::limit::room_of::<Expr>(self.rows().saturating_mul(cols));
         let mut flat = vec![s::zero(); self.rows() * cols];
         for ((i, j), e) in self.items() {
             flat[i * cols + j] = e;
@@ -272,11 +274,13 @@ impl Sdm {
     }
 
     pub fn hstack(&self, other: &Sdm) -> Sdm {
+        rsympy_num::limit::check();
         let [a, b] = self.unify(other);
         Sdm::new(&a.hstack(&[&b]))
     }
 
     pub fn vstack(&self, other: &Sdm) -> Sdm {
+        rsympy_num::limit::check();
         let [a, b] = self.unify(other);
         Sdm::new(&a.vstack(&[&b]))
     }

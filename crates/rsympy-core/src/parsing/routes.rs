@@ -2195,6 +2195,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_digit()) {
                     not_ported("int() of a str that is no plain decimal number");
                 }
+                super::pyrun::methods::too_many_digits(plain);
                 Obj::Int(digits.parse().expect("digits"))
             }
             o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
@@ -2294,6 +2295,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 Obj::Float(x)
             }
+            // (a figure, a set, ...: `Basic` has no `__float__`)
+            Obj::Expr(e) if !e.is_a(Tag::Expr) => type_error(format!(
+                "{name}() argument must be a string or a real number, not '{}'",
+                type_name(&Obj::Expr(e))
+            )),
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {
@@ -2715,12 +2721,17 @@ fn symbols(mut args: Args) -> Obj {
         // itertools.product: the last list varies fastest
         let mut all = vec![String::new()];
         for list in &lists {
+            // (a symbol takes a few hundred bytes)
+            rsympy_num::limit::room_of::<[Obj; 4]>(all.len().saturating_mul(list.len()));
             all = all
                 .iter()
                 .flat_map(|head| list.iter().map(move |t| format!("{head}{t}")))
                 .collect();
         }
-        result.extend(all.iter().map(|n| make(&literal(n), &args.kw)));
+        for n in &all {
+            rsympy_num::limit::tick();
+            result.push(make(&literal(n), &args.kw));
+        }
     }
     if !seq && result.len() <= 1 {
         return result.pop().unwrap_or_else(|| Obj::tuple(vec![]));

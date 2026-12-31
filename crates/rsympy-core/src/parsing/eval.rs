@@ -1379,28 +1379,30 @@ fn repeat_sequence(a: &Obj, b: &Obj) -> Option<Obj> {
     let n = if n.is_negative() {
         0
     } else {
-        match n.as_usize() {
-            Some(n) if n <= 1 << 20 => n,
-            _ => not_ported("a very long repeated sequence"),
-        }
+        n.as_usize().unwrap_or(usize::MAX)
     };
     let many = |v: &[Obj]| -> Vec<Obj> {
-        if v.len().saturating_mul(n) > 1 << 24 {
-            not_ported("a very long repeated sequence");
+        room_for(v.len().saturating_mul(n));
+        let mut all = Vec::with_capacity(v.len() * n);
+        if !v.is_empty() {
+            all.extend(v.iter().cycle().take(v.len() * n).cloned());
         }
-        std::iter::repeat_n(v, n).flatten().cloned().collect()
+        all
     };
     Some(match seq {
         Obj::Str(s) => {
-            if s.len().saturating_mul(n) > 1 << 26 {
-                not_ported("a very long repeated sequence");
-            }
-            Obj::str(&s.repeat(n))
+            rsympy_num::limit::room(s.len().saturating_mul(n));
+            Obj::str(&s.repeat(if s.is_empty() { 0 } else { n }))
         }
         Obj::Tuple(t) => Obj::tuple(many(t)),
         Obj::List(l) => Obj::list(many(&l.borrow())),
         _ => not_ported("repeating bytes"),
     })
+}
+
+/// Python's `MemoryError` if a list of `n` items is too long.
+pub(crate) fn room_for(n: usize) {
+    rsympy_num::limit::before_items(n, size_of::<Obj>(), String::new);
 }
 
 fn zero_division(msg: &str) -> ! {

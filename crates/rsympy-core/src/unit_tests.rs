@@ -29,6 +29,8 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::direct::tests::same_values", crate::parsing::direct::tests::same_values),
     ("parsing::direct::tests::left", crate::parsing::direct::tests::left),
     ("parsing::members::tests::names_in_the_text", crate::parsing::members::tests::names_in_the_text),
+    ("parsing::modules::tests::finds_each_module", crate::parsing::modules::tests::finds_each_module),
+    ("parsing::modules::tests::names_of_sympy_are_those_of_the_table", crate::parsing::modules::tests::names_of_sympy_are_those_of_the_table),
     ("parsing::pyrepr::tests::floats", crate::parsing::pyrepr::tests::floats),
     ("parsing::pyrepr::tests::strs", crate::parsing::pyrepr::tests::strs),
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),

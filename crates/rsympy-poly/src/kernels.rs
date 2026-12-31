@@ -7,6 +7,7 @@
 //! wraps around and comes back), and only the results become elements again.
 
 use dashu_int::UBig;
+use rsympy_num::limbs::{of_words, words_of};
 use rsympy_num::{Int, Rational};
 
 use crate::domain::Dom;
@@ -275,6 +276,7 @@ impl<'a> Made<'a> {
 
 /// `out += a * b`, for polynomials in one variable.
 pub(crate) fn add_product<'a, W: Word>(mut a: &'a [W], mut b: &'a [W], out: &mut [W]) {
+    rsympy_num::limit::tick();
     if a.len() < b.len() {
         (a, b) = (b, a);
     }
@@ -352,7 +354,8 @@ fn pack(c: &[Int], slot: usize) -> (UBig, bool) {
     for (c, out) in c.iter().zip(words.chunks_mut(slot)) {
         let negative = c.is_negative() != minus && !c.is_zero();
         let mag = c.to_ubig_abs();
-        out[..mag.as_words().len()].copy_from_slice(mag.as_words());
+        let mag = words_of(&mag);
+        out[..mag.len()].copy_from_slice(&mag);
         // the two's complement of the value, less what the last one took
         if negative {
             let mut carry = true;
@@ -372,12 +375,12 @@ fn pack(c: &[Int], slot: usize) -> (UBig, bool) {
         }
         borrow = negative || borrow && c.is_zero();
     }
-    (UBig::from_words(&words), minus)
+    (of_words(&words), minus)
 }
 
 /// The coefficients that [`pack`] would make this of.
 fn unpack(n: &UBig, minus: bool, slot: usize, len: usize) -> Vec<Int> {
-    let words = n.as_words();
+    let words = words_of(n);
     let mut borrow = false;
     let mut part = vec![0u64; slot];
     (0..len)
@@ -400,7 +403,7 @@ fn unpack(n: &UBig, minus: bool, slot: usize, len: usize) -> Vec<Int> {
                 (*w, carry) = w.overflowing_add(1);
             }
             borrow = negative;
-            let c = Int::from_ubig(UBig::from_words(&part));
+            let c = Int::from_ubig(of_words(&part));
             if negative != minus { -c } else { c }
         })
         .collect()

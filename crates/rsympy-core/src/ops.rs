@@ -118,6 +118,7 @@ fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
                 format!("{b}: Exponent must be a positive Integer"),
             )
         };
+        rsympy_num::limit::room_of::<Expr>(n);
         return Some(sets::product_set(vec![a.clone(); n]));
     }
     let tuple = |e: &Expr| e.is_cls(C::Tuple);

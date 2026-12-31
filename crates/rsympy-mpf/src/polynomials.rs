@@ -18,11 +18,14 @@ pub fn polyval(coeffs: &[N], x: &N) -> N {
     rest.iter().fold(first.conv(), |p, c| c + x * &p)
 }
 
-/// `ctx.mpc((0.4+0.9j)**n)`, the power as CPython's `c_powu` has it.
+/// `ctx.mpc((0.4+0.9j)**n)`, the power as CPython's `c_powu` has it, or its
+/// `_Py_c_pow` above 100.
 fn start(n: usize) -> N {
     let times = |a: (f64, f64), b: (f64, f64)| (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0);
     if n > 100 {
-        crate::pynum::not_ported("polyroots of a degree over 101");
+        let (re, im) =
+            crate::pyfloat::complex_pow_float(0.4, 0.9, n as f64).expect("less than one");
+        return N::C(re, im).conv().pos();
     }
     let (mut r, mut p) = ((1.0, 0.0), (0.4, 0.9));
     let mut mask = 1;

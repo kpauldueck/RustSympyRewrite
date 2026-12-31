@@ -1456,16 +1456,16 @@ fn primepi_int(n: i64) -> i64 {
             continue;
         }
         let p = arr1[i - 1];
-        let sq = (i * i) as i64;
+        let sq = i as i64 * i as i64;
         for j in 1..=l.min((n / sq) as usize) {
-            let st = i * j;
-            arr2[j] -= if st <= l {
-                arr2[st] - p
+            let st = i as i64 * j as i64;
+            arr2[j] -= if st <= lim {
+                arr2[st as usize] - p
             } else {
-                arr1[(n / st as i64) as usize] - p
+                arr1[(n / st) as usize] - p
             };
         }
-        for j in (i * i..=l).rev() {
+        for j in (sq.min(lim + 1) as usize..=l).rev() {
             arr1[j] -= arr1[j / i] - p;
         }
     }

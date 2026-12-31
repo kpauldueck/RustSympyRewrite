@@ -156,7 +156,7 @@ fn timed(func: &Obj, limit: i64) -> Obj {
     };
     let func = compiled.as_ref().unwrap_or(func);
     let timeit = |number: i64| {
-        let start = std::time::Instant::now();
+        let start = rsympy_num::clock::Instant::now();
         for _ in 0..number {
             dispatch::call(func, vec![], vec![]);
         }

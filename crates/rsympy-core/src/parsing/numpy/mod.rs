@@ -10,7 +10,7 @@
 
 mod array;
 mod dtype;
-mod functions;
+pub(super) mod functions;
 mod item;
 mod random;
 

@@ -290,7 +290,7 @@ impl Crt {
                 used += 1;
             }
         }
-        let x = Int::from_ubig(dashu_int::UBig::from_words(&words[..used]));
+        let x = Int::from_ubig(rsympy_num::limbs::of_words(&words[..used]));
         if &x + &x > self.m { x - &self.m } else { x }
     }
 }

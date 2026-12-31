@@ -67,6 +67,8 @@ pub(super) fn first(nd: &Nd) -> Obj {
 pub(in crate::parsing) fn flat(nd: &Nd, python: bool) -> Vec<Obj> {
     let t = nd.dtype();
     let items = nd.items();
+    // (an object with its number)
+    rsympy_num::limit::before_items(nd.size(), if python { 32 } else { 160 }, String::new);
     (0..nd.size())
         .map(|i| match &*items {
             np::Buf::Object(v) => v[i].0.clone(),
@@ -509,7 +511,16 @@ pub(super) fn sizes(o: &Obj) -> Vec<usize> {
         usize::try_from(n)
             .unwrap_or_else(|_| raise(ErrorKind::ValueError, "negative dimensions are not allowed"))
     };
-    shape(o).into_iter().map(one).collect()
+    let sizes: Vec<usize> = shape(o).into_iter().map(one).collect();
+    // (numpy leaves out the lengths that are 0 here)
+    let all = sizes.iter().filter(|n| **n > 0);
+    if all.fold(8usize, |p, n| p.saturating_mul(*n)) > isize::MAX as usize {
+        raise(
+            ErrorKind::ValueError,
+            "array is too big; `arr.size * arr.dtype.itemsize` is larger than the maximum possible size.",
+        );
+    }
+    sizes
 }
 
 pub(super) fn shape_obj(shape: &[usize]) -> Obj {

@@ -327,9 +327,10 @@ impl Path {
             let steps = |points: &[Point]| {
                 let mut long = 0.0;
                 for w in points.windows(2) {
+                    rsympy_num::limit::tick();
                     long += (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
                 }
-                ((long / 2.0).sqrt().ceil() as usize * 2).clamp(4, 200)
+                ((long / 2.0).sqrt().ceil().min(100.0) as usize * 2).clamp(4, 200)
             };
             match piece {
                 Piece::Line(p) => line.push(p),

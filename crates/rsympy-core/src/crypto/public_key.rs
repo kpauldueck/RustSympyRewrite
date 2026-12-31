@@ -143,7 +143,7 @@ pub fn rsa_key(
             }
             let f = ctx::with_nt(|nt| rsympy_ntheory::factorint(nt, i, &FactorOpts::default()));
             for (p, k) in f.sorted() {
-                new_primes.extend(std::iter::repeat_n(p, k as usize));
+                new_primes.extend(rsympy_num::limit::repeated(p, k as usize));
             }
         }
         primes = new_primes;

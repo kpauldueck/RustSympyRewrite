@@ -77,7 +77,9 @@ fn put(root: &mut [Obj], i: i64, v: Obj) {
 
 /// `n` zeros, and these entries set one after the other.
 fn root(n: i64, entries: &[(i64, i64)]) -> Root {
-    let mut v = vec![int(0); usize::try_from(n).unwrap_or(0)];
+    let n = usize::try_from(n).unwrap_or(0);
+    super::super::eval::room_for(n);
+    let mut v = vec![int(0); n];
     for &(i, x) in entries {
         put(&mut v, i, int(x));
     }
