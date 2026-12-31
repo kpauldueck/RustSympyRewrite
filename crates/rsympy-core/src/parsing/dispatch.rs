@@ -519,8 +519,12 @@ pub(super) fn known_set_order(items: &[Obj]) -> Option<Vec<Obj>> {
         return Some(order.into_iter().map(|i| items[i].clone()).collect());
     };
     let set: crate::py::PyIntSet = ints.iter().cloned().collect();
-    let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
-    Some(set.iter().map(|i| items[at(i)].clone()).collect())
+    // (of equal ones, the first)
+    let mut at = std::collections::HashMap::with_capacity(ints.len());
+    for (i, n) in ints.iter().enumerate() {
+        at.entry(n).or_insert(i);
+    }
+    Some(set.iter().map(|n| items[at[n]].clone()).collect())
 }
 
 /// The first items of `for x in obj`, at most `limit`, and whether there

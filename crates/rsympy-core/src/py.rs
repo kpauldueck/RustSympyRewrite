@@ -457,3 +457,20 @@ mod tests {
         assert_eq!(repr_str("\u{1}\u{a0}α"), "'\\x01\\xa0α'");
     }
 }
+
+/// How many times `[x]*n` repeats its item, or how long `list(range(n))` is:
+/// none for a negative `n`, never fewer than `n` says.
+pub(crate) fn repeats(n: &rsympy_num::Int) -> usize {
+    use crate::error::{ErrorKind, not_ported, raise};
+    if n.is_negative() {
+        return 0;
+    }
+    match n.as_i64() {
+        Some(n) if n < 1 << 27 => n as usize,
+        Some(_) => not_ported("a list of this length"),
+        None => raise(
+            ErrorKind::OverflowError,
+            "cannot fit 'int' into an index-sized integer",
+        ),
+    }
+}

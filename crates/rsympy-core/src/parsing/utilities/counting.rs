@@ -74,7 +74,12 @@ fn value_error(m: &str) -> ! {
     raise(ErrorKind::ValueError, m)
 }
 
-/// `isinstance(o, SYMPY_INTS)`.
+/// `isinstance(o, SYMPY_INTS)`, which an Integer is not.
+fn python_int(o: &Obj) -> Option<Count> {
+    whole(o).filter(|_| !matches!(o, Obj::Expr(_)))
+}
+
+/// An int or an Integer.
 fn whole(o: &Obj) -> Option<Count> {
     match o {
         Obj::Int(i) => Some(Count(i.clone(), false)),
@@ -338,11 +343,11 @@ fn eval_stirling(kind: i64, n: i64, k: i64) -> Int {
 /// `nT(n, k)`.
 fn n_t(n: &Obj, k: Option<Obj>) -> Count {
     let k = k.filter(|k| !matches!(k, Obj::None));
-    if let Some(n) = whole(n) {
+    if let Some(n) = python_int(n) {
         match &k {
             None => return Count::expr(partition(&n.0)),
             Some(k) => {
-                if let Some(k) = whole(k) {
+                if let Some(k) = python_int(k) {
                     let v = crate::parsing::routes_misc::partitions_into(small(&n.0), small(&k.0));
                     return Count::expr(v);
                 }
@@ -553,7 +558,7 @@ fn function(path: &str, args: &mut Args) -> Option<Obj> {
         "nC" => {
             let [n, k, replacement] = args.bind(["n", "k", "replacement"], 1);
             let n = required(n);
-            let items = match whole(&n) {
+            let items = match python_int(&n) {
                 Some(n) => Items::Number(n),
                 None => Items::Multiset(histogram(&n)),
             };

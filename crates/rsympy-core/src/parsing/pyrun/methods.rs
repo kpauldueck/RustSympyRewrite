@@ -678,6 +678,16 @@ fn int_of_text(text: &str) -> Obj {
             ),
         );
     }
+    if digits.len() > 4300 {
+        raise(
+            ErrorKind::ValueError,
+            format!(
+                "Exceeds the limit (4300 digits) for integer string conversion: value has {} \
+                 digits; use sys.set_int_max_str_digits() to increase the limit",
+                digits.len()
+            ),
+        );
+    }
     Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
 }
 
@@ -708,7 +718,8 @@ fn in_base(text: &str, base: i64) -> Option<Int> {
         _ => "",
     };
     let t = t.strip_prefix(mark).unwrap_or(t);
-    if t.is_empty() {
+    // (Python's limit of digits, which bases like 16 do not have)
+    if t.is_empty() || !base.is_power_of_two() && t.len() > 4300 {
         return None;
     }
     let mut n = Int::from(0);
@@ -1098,14 +1109,8 @@ fn number_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         _ => {
             let (length, order) = match args.pos.as_slice() {
                 [] => (1, "big".into()),
-                [Obj::Int(n)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    "big".into(),
-                ),
-                [Obj::Int(n), Obj::Str(order)] => (
-                    usize::try_from(n.as_i64().unwrap_or(-1)).ok().unwrap_or(0),
-                    order.to_string(),
-                ),
+                [Obj::Int(n)] => (byte_count(n), "big".into()),
+                [Obj::Int(n), Obj::Str(order)] => (byte_count(n), order.to_string()),
                 _ => return Err(args),
             };
             if !args.kw.is_empty() || !matches!(&*order, "big" | "little") {
@@ -2197,4 +2202,15 @@ fn format(s: &str, args: &Args) -> Obj {
         }
     }
     Obj::str(&out)
+}
+
+/// The `length` of `int.to_bytes`.
+fn byte_count(n: &Int) -> usize {
+    if n.is_negative() {
+        raise(
+            ErrorKind::ValueError,
+            "length argument must be non-negative",
+        );
+    }
+    crate::py::repeats(n)
 }

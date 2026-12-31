@@ -224,8 +224,7 @@ pub(crate) fn factor_nc_add(e: &Expr) -> Expr {
             }
             let (b, e) = f.as_base_exp();
             if e.is_Integer() {
-                let n = e.p().as_i64().unwrap_or(0).max(0);
-                ncfac.extend((0..n).map(|_| b.clone()));
+                ncfac.extend(std::iter::repeat_n(b, crate::py::repeats(&e.p())));
             } else {
                 ncfac.push(f.clone());
             }

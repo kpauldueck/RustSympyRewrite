@@ -1131,7 +1131,7 @@ class Problems:
         long = lambda: p(1023, 1024, 1025, 4000, 4097, 9999, 10001, 65537, 100001, 500001, 700001)
         i, x = lambda: r.randint(1, 9), "x"
         a, b, c, N, L = z(), z(), z(), n(), long()
-        return p(
+        code = p(
             # numbers
             f"{a}*{b} + {c}", f"Integer({a})*{b} - {c}", f"Integer({a})//{up()}", f"Integer({a}) % {up()}", f"{a} // {up()}, {a} % {up()}", f"divmod(Integer({a}), {up()})",
             f"{a} >> {n()}, {a} << {n()}", f"Integer({a}) & {b}, Integer({a}) | {b}, Integer({a}) ^ {b}", f"~{a}", f"Integer({a}) >> {n()}", f"Integer({a}) << {n()}",
@@ -1157,6 +1157,8 @@ class Problems:
             f"satisfiable(And(*[Or(symbols(f'a{{k}}'), Not(symbols(f'a{{k + 1}}'))) for k in range({p(5, 40, 70)})])) is not False", f"len(list(satisfiable(Or(*symbols('a:{p(3, 6, 9)}')), all_models=True)))", f"simplify_logic(And(*symbols('a:{p(5, 8, 9, 12)}')))", f"len(truth_table_rows)" if 0 else f"len(list(truth_table(Or(*symbols('a:{p(3, 8, 11)}')), symbols('a:{p(3, 8, 11)}'))))",
             f"nsum" if 0 else f"Sum(1/k**2, (k, 1, oo)).evalf({p(15, 50, 100)})", f"Integral(exp(-x**2), (x, 0, {i()})).evalf({p(15, 50, 70)})", f"nsolve(x**{i()} - {up()}, x, {up()})", f"besselj({n()}, {i()}).evalf()", f"polygamma({p(0, 5, 60)}, {i()}).evalf()", f"uppergamma({p(2, 60, 100)}, x).subs(x, 1)", f"expand_func(gamma(x + {n()})).subs(x, 1)", f"gammasimp(gamma(x + {n()})/gamma(x))" , f"rf(x, {n()}).subs(x, 1)", f"combsimp(factorial(k + {i()})/factorial(k))", f"LC(Poly({a}*x**3 + {b}*x))", f"Poly({a}*x**2 + {b}*x + {c}).primitive()", f"terms_gcd({a}*x**{up()} + {b}*x**{up()})",
             f"powsimp(x**{a}*y**{a})", f"powdenest((x**{a})**y)", f"simplify(x**{a}/x**{b})", f"together(1/x**{a} + 1/x**{b})", f"collect({a}*x**{up()} + {b}*x**{up()}, x)", f"Eq(x, {a}).subs(x, {b})", f"{a} < {b}, Integer({a}) >= {b}, {a} == Float({b})", f"abs({a}), sign({a}), -{a}", f"hash({a}), hash(Integer({a}))", f"hash(Rational({a}, {up()}))", f"random_poly(x, 3, 0, 1)" if 0 else f"Float({a}, 5)*Float({b}, 30)", f"latex({a}*x**{b})", f"pretty({a}*x + {b})", f"srepr(Float({a})/3)")
+        # (in statements, a number is a Python int)
+        return f"do from sympy.abc import *\ndo from sympy import *\ndo import itertools\n{code}" if r.random() < .6 else code
 
     def marking(self):
         """An answer that a student typed (right, right in another form, or
@@ -1613,7 +1615,7 @@ def problem(seed, kinds):
             if g.chance(.15):
                 symbol = f"Symbol({name!r}, {g.p(*FACTS)}=True)"
                 code = re.sub(rf"(?<![\w'.]){name}(?![\w'=])", symbol, code)
-    if "\n" not in code:
+    if "\n" not in code or kind == "awkward":
         used = [w for w in dict.fromkeys(re.findall(r"(?<![\w'.])[A-Za-z_]\w*", code)) if w in HOMES]
         code = "".join(home(w) + "\n" for w in used) + code
     return kind, code

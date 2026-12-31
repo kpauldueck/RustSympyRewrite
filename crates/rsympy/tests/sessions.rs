@@ -208,3 +208,43 @@ fn own_printers_functions_of_functions_and_infinities() {
         "<\\frac{\\pi x}{3}> + <2 x> + \\sin^{2}{\\left(<3 x> \\right)}\nTypeError\nTypeError\nTypeError\noo\nEq(x, 0)\n12.1824939607035\n"
     );
 }
+
+#[test]
+fn an_answer_is_whole_or_an_error() {
+    // (what SymPy prints)
+    let text = printed(&[
+        "from sympy.abc import *",
+        "from sympy import *",
+        "from sympy.combinatorics import Permutation",
+        "from sympy.functions.combinatorial.numbers import nC, nT",
+        "def kind(f):\n    try:\n        return f()\n    except Exception as e:\n        return type(e).__name__",
+        "print(pi.is_number, gamma(5), I**2)",
+        "A = Symbol('A', commutative=False)",
+        "print(kind(lambda: factor_nc(A**(2**64)*A)) == 'OverflowError', factor_nc(x*A**2 + y*A**2))",
+        "print(kind(lambda: Permutation(size=2**64)), Permutation(size=3).size)",
+        "print(kind(lambda: (5).to_bytes(-1, 'big')), kind(lambda: (5).to_bytes(3, 'big')))",
+        "print([kind(lambda: Float(t)) for t in ('1e9223372036854775809', '1e-9223372036854775811', '0e99999999999')])",
+        "print(kind(lambda: Float('1e9223372036854775809', '')))",
+        "print(kind(lambda: pretty(Range(-5, 2**63))), pretty(Range(-5, 2**62), use_unicode=False))",
+        "print(kind(lambda: '{:99999999999999999999999}'.format(1)), kind(lambda: [0]*2**64), kind(lambda: 'a' * -2**64))",
+        "print(kind(lambda: int('9'*4301)), int('9'*4300) % 1009, kind(lambda: int('z'*4301, 36)), int('f'*5000, 16) % 1009)",
+        "print(kind(lambda: list(Range(2**64, 10**30))), sorted(set(range(300000)))[-1])",
+        "print(kind(lambda: nC(Integer(5), 2)), nC(5, Integer(2)), kind(lambda: nT(Integer(10))), nT(10, 3))",
+        "print(Poly(range(1, 4), x))",
+    ]);
+    let lines = [
+        "True 24 -1",
+        "False (x + y)*A**2",
+        "OverflowError 3",
+        "ValueError b'\\x00\\x00\\x05'",
+        "[1.00000000000000e+9223372036854775809, 1.00000000000000e-9223372036854775811, 0.0]",
+        "ValueError",
+        "OverflowError {-5, -4, ..., 4611686018427387903}",
+        "ValueError OverflowError OverflowError",
+        "ValueError 783 ValueError 897",
+        "OverflowError 299999",
+        "TypeError 10 TypeError 8",
+        "Poly(x**2 + 2*x + 3, x, domain='ZZ')",
+    ];
+    assert_eq!(text.lines().collect::<Vec<_>>(), lines);
+}
