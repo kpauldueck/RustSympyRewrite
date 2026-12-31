@@ -15,17 +15,27 @@ use crate::worker::run;
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Value {
+    /// Python's `None`.
     None,
+    /// `True` or `False`.
     Bool(bool),
+    /// A Python `int`, of any size.
     Int(Int),
+    /// A Python `float`.
     Float(f64),
+    /// A `str`.
     Text(String),
+    /// An expression of SymPy, a set, a figure, ...
     Expr(Expr),
+    /// A matrix.
     Matrix(Matrix),
+    /// A `list`.
     List(Vec<Value>),
+    /// A `tuple`.
     Tuple(Vec<Value>),
     /// In no special order.
     Set(Vec<Value>),
+    /// A `dict`, in its order.
     Dict(Vec<(Value, Value)>),
     /// Any other object, as Python's `str` shows it. It cannot be given to a
     /// function again; do both calls in one text of [`crate::evaluate`].

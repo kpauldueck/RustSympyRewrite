@@ -41,10 +41,12 @@ impl Matrix {
         Matrix::new(entries.into_iter().map(|e| [e]))
     }
 
+    /// 1 on the diagonal, 0 elsewhere.
     pub fn identity(n: u32) -> Result<Matrix> {
         call("eye", [i64::from(n).into()])?.into_matrix()
     }
 
+    /// 0 everywhere.
     pub fn zeros(rows: u32, columns: u32) -> Result<Matrix> {
         call("zeros", [i64::from(rows).into(), i64::from(columns).into()])?.into_matrix()
     }
@@ -57,10 +59,12 @@ impl Matrix {
         Obj::Matrix(std::rc::Rc::new(std::cell::RefCell::new(self.0)))
     }
 
+    /// How many rows it has.
     pub fn rows(&self) -> usize {
         self.0.rows()
     }
 
+    /// How many columns it has.
     pub fn columns(&self) -> usize {
         self.0.cols()
     }
@@ -100,23 +104,27 @@ impl Matrix {
         operate(self, "**", n)?.into_matrix()
     }
 
+    /// The rows as columns: `M.T`.
     pub fn transpose(&self) -> Result<Matrix> {
         self.call("transpose", [])?.into_matrix()
     }
 
+    /// The determinant. Raises `NonSquareMatrixError` if there is none.
     pub fn det(&self) -> Result<Expr> {
         self.call("det", [])?.into_expr()
     }
 
-    /// Raises `NonInvertibleMatrixError` if there is none.
+    /// `M**-1`. Raises `NonInvertibleMatrixError` if there is none.
     pub fn inverse(&self) -> Result<Matrix> {
         self.call("inv", [])?.into_matrix()
     }
 
+    /// How many of its rows are independent of each other.
     pub fn rank(&self) -> Result<usize> {
         self.call("rank", [])?.into_count()
     }
 
+    /// The sum of the diagonal.
     pub fn trace(&self) -> Result<Expr> {
         self.call("trace", [])?.into_expr()
     }
@@ -214,6 +222,7 @@ fn matrices(v: Value) -> Result<Vec<Matrix>> {
 }
 
 impl Value {
+    /// The matrix that this is.
     pub fn into_matrix(self) -> Result<Matrix> {
         let found = match &self {
             Value::Matrix(m) => Some(&m.0),

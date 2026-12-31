@@ -62,12 +62,14 @@ pub struct Latex {
 pub struct Inner<'a>(&'a LatexPrinter);
 
 impl Inner<'_> {
+    /// The LaTeX of a part.
     pub fn latex(&self, part: &Expr) -> String {
         self.0.print(part)
     }
 }
 
 impl Latex {
+    /// Prints like [`latex`](crate::latex) until told otherwise.
     pub fn new() -> Latex {
         Latex::default()
     }
@@ -90,6 +92,7 @@ impl Latex {
         self
     }
 
+    /// The LaTeX of an expression, a matrix or a list.
     pub fn latex(&self, e: impl Into<Value>) -> Result<String> {
         let (own, e) = (self.clone(), e.into());
         run(move || {
