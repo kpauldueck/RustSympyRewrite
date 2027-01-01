@@ -201,11 +201,16 @@ pub(in crate::parsing) fn call(name: &str, mut args: Args) -> Result<Obj, Args> 
                 _ => {}
             }
             let nd = asarray(&a, None);
-            to_obj(got(if name == "real" {
+            let part = got(if name == "real" {
                 np::real(&nd)
             } else {
                 np::imag(&nd)
-            }))
+            });
+            if super::is_array(&a) {
+                object(part)
+            } else {
+                to_obj(part)
+            }
         }
         "iscomplex" | "isreal" => {
             let [a] = required(args.bind(["x"], 1));
@@ -511,7 +516,8 @@ pub(in crate::parsing) fn call(name: &str, mut args: Args) -> Result<Obj, Args> 
             let [c, x, y] = args.bind(["condition", "x", "y"], 1);
             let c = asarray(&c.expect("required"), None);
             match (x, y) {
-                (Some(x), Some(y)) => to_obj(got(np::choose(&c, &operand(&x), &operand(&y)))),
+                // (an array, of no dimension too)
+                (Some(x), Some(y)) => object(got(np::choose(&c, &operand(&x), &operand(&y)))),
                 (None, None) => Obj::tuple(np::nonzero(&c).into_iter().map(object).collect()),
                 _ => raise(
                     ErrorKind::ValueError,
@@ -529,7 +535,7 @@ pub(in crate::parsing) fn call(name: &str, mut args: Args) -> Result<Obj, Args> 
                 type_error("invalid entry 0 in condlist: should be boolean ndarray");
             }
             let choices: Vec<_> = dispatch::iterate(&choices).iter().map(operand).collect();
-            to_obj(got(np::select(&conditions, &choices, &operand(&default))))
+            object(got(np::select(&conditions, &choices, &operand(&default))))
         }
         "isclose" | "allclose" => {
             let equal_nan = truthy(args.take("equal_nan"), false);

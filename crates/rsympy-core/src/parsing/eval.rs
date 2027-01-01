@@ -1646,7 +1646,10 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
             }
             let r = x.powf(y);
             if r.is_infinite() && x.is_finite() && y.is_finite() {
-                raise(ErrorKind::OverflowError, "Numerical result out of range");
+                raise(
+                    ErrorKind::OverflowError,
+                    "(34, 'Numerical result out of range')",
+                );
             }
             r
         }

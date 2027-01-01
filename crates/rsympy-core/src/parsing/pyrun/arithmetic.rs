@@ -99,6 +99,9 @@ enum Type {
     Float,
     /// A `numpy.float64`.
     Numpy,
+    /// An array of no dimension, which `select` makes of single numbers. What
+    /// numpy works out from it is a `float64` again.
+    Flat,
     /// An array of `float64`.
     Array,
     /// A truth value, 1 or 0.
@@ -631,14 +634,14 @@ impl Arithmetic {
             singles.len() - 1
         };
         // the type of what a step makes of numbers of these types
-        let number = |t: Type| matches!(t, Int | Given | Float | Numpy | Array);
+        let number = |t: Type| matches!(t, Int | Given | Float | Numpy | Flat | Array);
         let both = |a: Type, b: Type| -> Option<Type> {
             if !number(a) || !number(b) {
                 return None;
             }
             Some(match (a, b) {
                 (Array, _) | (_, Array) => Array,
-                (Numpy, _) | (_, Numpy) => Numpy,
+                (Numpy | Flat, _) | (_, Numpy | Flat) => Numpy,
                 (Float, _) | (_, Float) => Float,
                 // (integers of Python's, of any size)
                 _ => return None,
@@ -697,7 +700,7 @@ impl Arithmetic {
                 Node::Numpy(f, a, floats) => {
                     let to = match t(a) {
                         Array => Array,
-                        Float | Numpy => Numpy,
+                        Float | Numpy | Flat => Numpy,
                         Int if *floats => Numpy,
                         _ => return None,
                     };
@@ -711,14 +714,16 @@ impl Arithmetic {
                     (Code::Two(*f), [places[*a], places[*b], one], to)
                 }
                 Node::Abs(a) | Node::Neg(a) => {
-                    if !matches!(t(a), Float | Numpy | Array) {
-                        return None;
-                    }
+                    let to = match t(a) {
+                        Flat => Numpy,
+                        t @ (Float | Numpy | Array) => t,
+                        _ => return None,
+                    };
                     let code = match n {
                         Node::Neg(_) => Code::Neg,
                         _ => Code::One(f64::abs),
                     };
-                    (code, [places[*a], one, one], t(a))
+                    (code, [places[*a], one, one], to)
                 }
                 // (one of them as it is)
                 Node::Max(a, b) | Node::Min(a, b) => {
@@ -748,7 +753,7 @@ impl Arithmetic {
                 Node::Select(pairs, default) => {
                     let all = || pairs.iter().map(|(_, v)| t(v)).chain([t(default)]);
                     if !all().all(number)
-                        || !all().any(|t| matches!(t, Float | Numpy | Array))
+                        || !all().any(|t| matches!(t, Float | Numpy | Flat | Array))
                         || pairs.iter().any(|(c, _)| !matches!(t(c), Truth | Truths))
                     {
                         return None;
@@ -780,7 +785,7 @@ impl Arithmetic {
                             last = Place::Single(to);
                         }
                     }
-                    types.push(if array { Array } else { Numpy });
+                    types.push(if array { Array } else { Flat });
                     places.push(last);
                     continue;
                 }
@@ -857,7 +862,7 @@ fn fits(shape: &Shape, types: &[Type], places: &[Place], results: &mut Vec<At>) 
                 return items.iter().all(|at| t(at) == Type::Array).then_some(());
             }
             (items.iter())
-                .any(|at| matches!(t(at), Type::Float | Type::Numpy))
+                .any(|at| matches!(t(at), Type::Float | Type::Numpy | Type::Flat))
                 .then_some(())
         }
     }
@@ -1187,6 +1192,7 @@ impl Made<'_> {
                     numpy::object(Nd::floats(self.shape.to_vec(), items))
                 }
                 Type::Numpy => numpy::new_float64(self.single(*at)),
+                Type::Flat => numpy::object(Nd::floats(vec![], vec![self.single(*at)])),
                 Type::Float => Obj::Float(self.single(*at)),
                 _ => match self.nodes[*at] {
                     Node::Int(n) => Obj::Int(n.into()),

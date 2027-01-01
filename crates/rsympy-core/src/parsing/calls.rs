@@ -1118,6 +1118,11 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             type_error("not enough arguments for format string")
         };
         used += usize::from(!is_named);
+        // (`float()` and `int()` of an array of no dimension)
+        let v = match conversion {
+            Some('s' | 'r' | 'a') => v,
+            _ => super::numpy::without_dimension(&v).unwrap_or(v),
+        };
         if let Some(c) = conversion.filter(|c| !"sradiuxXoeEfFgGc".contains(*c)) {
             raise(
                 ErrorKind::ValueError,

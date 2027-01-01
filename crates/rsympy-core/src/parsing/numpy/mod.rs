@@ -243,6 +243,10 @@ fn new_member(module: &str, name: &str) -> Option<Obj> {
             "inf" => return float(f64::INFINITY),
             "nan" => return float(f64::NAN),
             "newaxis" => return Some(Obj::None),
+            "True_" | "False_" => {
+                let truth = np::Scalar::Bool(name == "True_");
+                return Some(item::scalar(np::DType::Bool, truth));
+            }
             "__version__" => return Some(Obj::str(VERSION)),
             "float128" => return member(module, "longdouble"),
             "complex256" => return member(module, "clongdouble"),
@@ -422,6 +426,12 @@ pub(super) fn array_of_floats(o: &Obj) -> Option<Nd> {
     (a.dtype() == np::FLOAT64 && a.ndim() > 0).then_some(a)
 }
 
+/// The number in an array of no dimension.
+pub(super) fn without_dimension(o: &Obj) -> Option<Obj> {
+    let a = array_of(o).filter(|a| !a.matrix)?.nd();
+    (a.ndim() == 0).then(|| array::first(&a))
+}
+
 /// The items of an array of `float64` with one dimension.
 pub(super) fn floats_of(o: &Obj) -> Option<Vec<f64>> {
     let a = array_of_floats(o).filter(|a| a.ndim() == 1)?;
@@ -578,6 +588,11 @@ fn builtin(name: &str, args: &Args) -> Option<Obj> {
             None => type_error(format!("object of type '{}' has no len()", type_name(o))),
         }),
         "abs" => call_named("absolute", Args::new(vec![o.clone()], vec![])),
+        "divmod" if args.pos.len() == 2 => Obj::tuple(
+            (["floor_divide", "remainder"].iter())
+                .map(|f| call_named(f, Args::new(args.pos.clone(), vec![])))
+                .collect(),
+        ),
         "float" => item::python(array::to_python(&nd(), np::FLOAT64)),
         "complex" if args.pos.len() == 1 => item::python(array::to_python(&nd(), np::COMPLEX128)),
         "int" if args.pos.len() == 1 => {
