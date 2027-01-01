@@ -1,23 +1,21 @@
 //! Second opinions: is an answer right?
 //!
-//! rsympy answers as SymPy does, and SymPy is sometimes wrong. The functions
-//! here put numbers into the question and into the answer and compare: the
+//! rsympy works as SymPy does, and SymPy is sometimes wrong, also where nobody
+//! has noticed yet. The functions here put numbers into the question and into the answer and compare: the
 //! derivative of an antiderivative with what was integrated, each root with
 //! its equation, an integral with a numeric one. They use none of the rules
 //! that found the answer, only the arithmetic of numbers with many digits, and
 //! never change it.
 //!
 //! ```
-//! use rsympy::check::{self, Verdict};
-//! use rsympy::{integrate, parse, symbol};
+//! use rsympy::{check, integrate, parse, symbol};
 //!
 //! let (e, x) = (parse("sqrt(x**2 + 1)/x")?, symbol("x"));
-//! let answer = integrate(&e, &x)?; // SymPy's, and wrong
-//! let verdict = check::antiderivative(&e, &x, &answer)?;
-//! assert!(verdict.is_contradicted());
+//! let answer = integrate(&e, &x)?;
+//! assert!(check::antiderivative(&e, &x, &answer)?.agrees());
 //!
-//! let right = parse("sqrt(x**2 + 1) - asinh(1/Abs(x))")?;
-//! assert!(check::antiderivative(&e, &x, &right)?.agrees());
+//! let wrong = parse("sqrt(x**2 + 1) - asinh(1/x)")?; // for x < 0
+//! assert!(check::antiderivative(&e, &x, &wrong)?.is_contradicted());
 //! # Ok::<(), rsympy::Error>(())
 //! ```
 //!

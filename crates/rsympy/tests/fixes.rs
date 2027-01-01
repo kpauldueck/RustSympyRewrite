@@ -86,7 +86,7 @@ fn no_solution_is_lost() {
 /// The value of an answer, real and imaginary.
 fn number(call: &str) -> (f64, f64) {
     let of = |part: &str| {
-        let text = ask(&format!("Float({part}({call}))"));
+        let text = ask(&format!("{part}(N({call}))"));
         text.parse().expect("a number")
     };
     (of("re"), of("im"))
