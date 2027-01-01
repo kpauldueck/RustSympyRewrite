@@ -561,6 +561,7 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     }
                     // (exceptions and warnings)
                     a if let Some(answer) = error_derives(a, b.target) => answer,
+                    a if a.starts_with("builtins.") && b.target.starts_with("numpy.") => false,
                     _ if let Some(v) = super::pyrun::exception_subclass(cls, class) => v,
                     _ => super::members::derives(a.target, b.target)
                         .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),

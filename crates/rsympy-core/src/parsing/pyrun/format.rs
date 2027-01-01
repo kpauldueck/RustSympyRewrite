@@ -454,6 +454,9 @@ pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
             ),
         )
     };
+    if let Some(x) = crate::parsing::numpy::python_value(o) {
+        return format(&x, spec);
+    }
     match o {
         Obj::Str(s) => {
             let parsed = Spec::parse(spec, '<', Some('s'));

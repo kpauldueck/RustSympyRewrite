@@ -646,6 +646,13 @@ impl Function {
         self.params.names.len()
     }
 
+    /// The names of the positional parameters; None if there are others.
+    pub(crate) fn positional(&self) -> Option<&[String]> {
+        let p = &self.params;
+        let only = p.vararg.is_none() && p.keyword.is_empty() && p.kwarg.is_none();
+        only.then_some(&p.names[..])
+    }
+
     /// `(name, kind, (default,) or ())` of each parameter, for
     /// `inspect.signature(f)`.
     pub(crate) fn signature(&self) -> Obj {
@@ -3384,6 +3391,9 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
         (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
             not_ported(format!("an operator that changes a {}", type_name(old)))
         }
+        (Obj::Py(_), _) if crate::parsing::numpy::is_array(old) => {
+            crate::parsing::numpy::array::in_place(op, old, &v)
+        }
         _ => eval::binop(op, old, &v),
     }
 }
@@ -3554,7 +3564,12 @@ pub(super) fn raise_python(path: &str, message: &str) -> ! {
         vec![Obj::str(message)],
         vec![],
     );
-    match &made {
+    raise_made(&made)
+}
+
+/// `raise made`.
+pub(super) fn raise_made(made: &Obj) -> ! {
+    match made {
         Obj::Inst(i) => raise_object(i),
         _ => unreachable!("an exception"),
     }

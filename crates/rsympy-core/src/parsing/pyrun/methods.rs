@@ -302,6 +302,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 false => not_ported("__import__ of a part of a package"),
             }
         }
+        ("callable", [o]) if plain && classes::class_of(o).is_some() => {
+            let c = classes::class_of(o).expect("checked");
+            Obj::Bool(o.callable() || classes::own_attribute(&c, "__call__").is_some())
+        }
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
         ("getattr", [o, Obj::Str(n)]) if plain => members::attribute(o, n),
         ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| members::attribute(o, n))
@@ -496,6 +500,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 | Obj::Bytes(_)),
             ],
         ) if plain => iterator(items(o).collect::<Vec<_>>().into_iter().rev()),
+        ("reversed", [o]) if plain && crate::parsing::numpy::is_array(o) => {
+            iterator(dispatch::iterate(o).into_iter().rev())
+        }
         ("reversed", [o]) if plain && crate::parsing::core::views::is_view(o) => {
             iterator(items(o).collect::<Vec<_>>().into_iter().rev())
         }

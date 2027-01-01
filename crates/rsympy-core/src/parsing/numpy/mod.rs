@@ -8,7 +8,7 @@
 //! What has numbers to work out is in [`functions`]; what only puts other
 //! functions together is Python source, `source.py`.
 
-mod array;
+pub(super) mod array;
 mod dtype;
 pub(super) mod functions;
 mod item;
@@ -64,9 +64,13 @@ fn type_error(m: impl Into<String>) -> ! {
 /// The value, or the exception raised.
 pub(super) fn got<T>(r: np::Result<T>) -> T {
     r.unwrap_or_else(|e| {
+        if e.kind == np::ErrorKind::LinAlg {
+            let class = member("numpy.linalg", "LinAlgError").expect("it is in the source");
+            pyrun::raise_made(&dispatch::call(&class, vec![Obj::str(&e.message)], vec![]));
+        }
         let kind = match e.kind {
             np::ErrorKind::Type => ErrorKind::TypeError,
-            // (LinAlgError and AxisError are ValueErrors)
+            // (AxisError is a ValueError)
             np::ErrorKind::Value | np::ErrorKind::LinAlg | np::ErrorKind::Axis => {
                 ErrorKind::ValueError
             }
@@ -89,6 +93,9 @@ pub(super) fn is_module(path: &str) -> bool {
     on() && matches!(
         path,
         "numpy"
+            | "numpy._native"
+            | "numpy._written"
+            | "numpy.exceptions"
             | "numpy.linalg"
             | "numpy.ma"
             | "numpy.random"
@@ -99,6 +106,22 @@ pub(super) fn is_module(path: &str) -> bool {
 }
 
 static SOURCE: &str = include_str!("source.py");
+
+/// `LinAlgError` and others.
+static ERRORS: &str = include_str!("errors.py");
+
+/// Functions of numpy that are Python there: polynomials, slopes.
+static COPIED: &str = include_str!("generated_copied.py");
+
+/// Whether the source defines this function, class or value.
+fn defines(source: &str, name: &str) -> bool {
+    [("def", "("), ("class", "("), ("class", ":"), ("", " =")]
+        .iter()
+        .any(|(kind, end)| {
+            let space = if kind.is_empty() { "" } else { " " };
+            source.contains(&format!("\n{kind}{space}{name}{end}"))
+        })
+}
 
 /// The little of `numpy.ma` that SymPy uses: arrays without masked items.
 const MASKED: &str = include_str!("masked.py");
@@ -120,6 +143,21 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     }
     if module == "numpy.ma" && matches!(name, "array" | "concatenate" | "MaskedArray") {
         return Some(pyrun::glue::defined_in(module, MASKED, name));
+    }
+    if module == "numpy._native" {
+        return Some(dispatch::object(&path, false));
+    }
+    if matches!(
+        &*path,
+        "numpy.linalg.LinAlgError"
+            | "numpy.exceptions.RankWarning"
+            | "numpy._written.UFuncTypeError"
+    ) {
+        return Some(pyrun::glue::defined_in(module, ERRORS, name));
+    }
+    if matches!(module, "numpy._written" | "numpy.exceptions") {
+        let name = source_name(module, name);
+        return defines(SOURCE, &name).then(|| pyrun::glue::defined_in(module, SOURCE, &name));
     }
     let known = names().get(module)?;
     if !name.starts_with("__") && !known.iter().any(|v| v.contains(&name)) {
@@ -152,16 +190,12 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if name.starts_with("__") {
         return None;
     }
-    let written = |kind: &str| {
-        SOURCE.contains(&format!("\n{kind} {}(", source_name(module, name)))
-            || SOURCE.contains(&format!("\n{kind} {}:", source_name(module, name)))
-    };
-    if written("def") || written("class") {
-        return Some(pyrun::glue::defined_in(
-            module,
-            SOURCE,
-            &source_name(module, name),
-        ));
+    let own = source_name(module, name);
+    if defines(SOURCE, &own) {
+        return Some(pyrun::glue::defined_in(module, SOURCE, &own));
+    }
+    if module == "numpy" && defines(COPIED, name) {
+        return Some(pyrun::glue::defined_in(module, COPIED, name));
     }
     Some(dispatch::object(&path, false))
 }
@@ -190,6 +224,19 @@ fn call_named(name: &str, args: Args) -> Obj {
 fn array_of(o: &Obj) -> Option<&Array> {
     match o {
         Obj::Py(p) => p.as_any().downcast_ref(),
+        _ => None,
+    }
+}
+
+/// The number of Python that one of numpy's is.
+pub(super) fn python_value(o: &Obj) -> Option<Obj> {
+    item::numpy_number(o).map(|(_, x)| item::python(x))
+}
+
+/// `operator.index(o)` of one of numpy's whole numbers.
+pub(super) fn whole_number(o: &Obj) -> Option<rsympy_num::Int> {
+    match item::numpy_number(o)? {
+        (t, np::Scalar::Int(n)) if t != np::DType::Bool => Some(n.into()),
         _ => None,
     }
 }
@@ -295,6 +342,15 @@ pub(super) fn truthy(o: &Obj) -> Option<bool> {
 /// Functions of Python's own on arrays and numbers of numpy's.
 fn builtin(name: &str, args: &Args) -> Option<Obj> {
     if name == "issubclass" {
+        if let [a @ Obj::Entry(e), Obj::Tuple(all)] = &args.pos[..]
+            && e.target.starts_with("numpy.")
+        {
+            let one = |b: &Obj| {
+                let f = dispatch::object("builtins.issubclass", false);
+                dispatch::call(&f, vec![a.clone(), b.clone()], vec![]).truthy()
+            };
+            return Some(Obj::Bool(all.iter().any(one)));
+        }
         let [Obj::Entry(a), Obj::Entry(b)] = &args.pos[..] else {
             return None;
         };
