@@ -152,7 +152,7 @@ fn exp_subterms(term: &Expr, symbol: &Expr) -> (Vec<Expr>, Option<Expr>) {
     let n = wild_with("n", vec![], vec![integer], &[]);
     for exp_ in term.find(&ReplaceQuery::Type(Pattern::Class(C::Exp))) {
         let arg = crate::functions::exponential::exp_arg(&exp_).clone();
-        if !arg.free_symbols().contains(symbol) {
+        if !arg.has_free_symbol(symbol) {
             continue;
         }
         match arg.match_(&(&n * symbol)) {

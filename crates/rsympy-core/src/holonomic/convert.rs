@@ -350,7 +350,7 @@ impl Place<'_> {
     /// The function class's own equation, from the table.
     fn by_table(&self, func: &Expr) -> Option<Function> {
         let x = self.x;
-        if !func.free_symbols().contains(x) {
+        if !func.has_free_symbol(x) {
             return None;
         }
         let dx = || derivation(self.domain, x);

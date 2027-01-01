@@ -159,11 +159,43 @@ impl ObjClass {
     /// Looks `name` up along the `__mro__`: the path of the class whose
     /// `__dict__` has it, and what it is.
     pub fn lookup(&self, name: &str) -> Option<(&'static str, Member)> {
-        self.mro().find_map(|p| {
-            let row = class_row(p)?;
-            let i = row.members.binary_search_by(|(n, _)| (*n).cmp(name)).ok()?;
-            Some((p, row.members[i].1))
+        let ObjClass::Known(class) = self else {
+            return found(&self.mro().collect::<Vec<_>>(), name);
+        };
+        let place = {
+            let first = name
+                .bytes()
+                .take(6)
+                .fold(name.len(), |h, b| h * 31 + b as usize);
+            (std::ptr::from_ref(*class).addr() / size_of::<ClassRow>() * 7 + first) % LOOKED_UP
+        };
+        LOOKUPS.with_borrow_mut(|all| {
+            if all.is_empty() {
+                all.resize_with(LOOKED_UP, || None);
+            }
+            if let Some((of, n, member)) = &all[place]
+                && std::ptr::eq(*of, *class)
+                && **n == *name
+            {
+                return *member;
+            }
+            let member = found(class.mro, name);
+            all[place] = Some((class, name.into(), member));
+            member
         })
+    }
+
+    /// Whether this is a class of `sympy.physics.vector` or
+    /// `sympy.physics.mechanics`, not one derived from it in Python code.
+    pub(super) fn is_mechanics(&self) -> bool {
+        let path = match self {
+            ObjClass::Known(r) => r.path,
+            ObjClass::Named(path) => path,
+            _ => return false,
+        };
+        (path.strip_prefix("sympy.physics."))
+            .filter(|p| !p.starts_with("vector.printing."))
+            .is_some_and(|p| p.starts_with("vector.") || p.starts_with("mechanics."))
     }
 
     fn same(&self, other: &ObjClass) -> bool {
@@ -175,6 +207,28 @@ impl ObjClass {
             _ => false,
         }
     }
+}
+
+/// The path of the first of these classes whose `__dict__` has `name`, and
+/// what it is.
+fn found(mro: &[&'static str], name: &str) -> Lookup {
+    mro.iter().find_map(|p| {
+        let row = class_row(p)?;
+        let i = row.members.binary_search_by(|(n, _)| (*n).cmp(name)).ok()?;
+        Some((row.path, row.members[i].1))
+    })
+}
+
+type Lookup = Option<(&'static str, Member)>;
+
+/// How many answers of [`ObjClass::lookup`] are kept.
+const LOOKED_UP: usize = 256;
+
+thread_local! {
+    /// Answers of [`ObjClass::lookup`], each at the place that its class and
+    /// name give. (The table of classes never changes.)
+    static LOOKUPS: RefCell<Vec<Option<(&'static ClassRow, Box<str>, Lookup)>>> =
+        const { RefCell::new(vec![]) };
 }
 
 /// An instance of a Python class.
@@ -286,6 +340,11 @@ impl Instance {
     /// `type(self).__name__`.
     pub fn class_name(&self) -> String {
         self.class.name().to_string()
+    }
+
+    /// Whether Python code defines the class.
+    pub fn is_python(&self) -> bool {
+        matches!(self.class, ObjClass::Python(_))
     }
 
     /// Whether this is the class (not a base of it).

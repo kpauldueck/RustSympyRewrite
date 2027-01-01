@@ -73,7 +73,7 @@ pub fn solve_linear(eqs: &[Expr], symbols: &[Expr], which: Which) -> Solution {
     for group in groups {
         let own: Vec<Expr> = symbols
             .iter()
-            .filter(|x| group.iter().any(|e| e.free_symbols().contains(x)))
+            .filter(|x| group.iter().any(|e| e.has_free_symbol(x)))
             .cloned()
             .collect();
         for (k, v) in solve_component(&group, &own, which).iter() {

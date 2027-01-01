@@ -271,7 +271,7 @@ fn process_conds(conds: &Expr, sd: &Expr, t: &Expr) -> Option<(Expr, Expr)> {
         let mut a_ = s::infinity();
         let mut aux_ = Vec::new();
         for mut d in disjuncts(&c) {
-            if d.is_Relational() && d.arg(1).free_symbols().contains(sd) {
+            if d.is_Relational() && d.arg(1).has_free_symbol(sd) {
                 d = reversed(&d);
             }
             if matches!(d.cls(), C::GreaterThan | C::StrictGreaterThan) {

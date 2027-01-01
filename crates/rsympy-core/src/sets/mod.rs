@@ -1285,11 +1285,7 @@ fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
     // (SymPy takes them in the order of a set)
     let needed: Vec<&(Expr, Expr)> = symsetmap
         .iter()
-        .filter(|(v, _)| {
-            equations
-                .iter()
-                .any(|e| e.free_symbols().contains(&dummy_of(v)))
-        })
+        .filter(|(v, _)| equations.iter().any(|e| e.has_free_symbol(&dummy_of(v))))
         .collect();
     // Use internal multivariate solveset
     let syms: Vec<Expr> = needed.iter().map(|(v, _)| dummy_of(v)).collect();

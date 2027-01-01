@@ -1057,6 +1057,12 @@ impl Expr {
         out
     }
 
+    /// `symbol in self.free_symbols`, without the others.
+    pub(crate) fn has_free_symbol(&self, symbol: &Expr) -> bool {
+        crate::stack::check();
+        finds_free_symbol(self, symbol, &mut Passed::default())
+    }
+
     /// `self.has(pattern)` for an expression pattern: whether `pattern`
     /// occurs as a subtree (for an Add or Mul pattern, also as part of a
     /// node of its class: see [`crate::basic::has`]).
@@ -1503,6 +1509,23 @@ fn collect_free_symbols(
     for a in e.args() {
         collect_free_symbols(a, out, seen, passed);
     }
+}
+
+/// Whether the walk of [`collect_free_symbols`] comes to `symbol`.
+fn finds_free_symbol(e: &Expr, symbol: &Expr, passed: &mut Passed) -> bool {
+    if e.lacks(symbol) {
+        return false;
+    }
+    if e.is_Symbol() {
+        return e == symbol;
+    }
+    if let Some(syms) = crate::free_symbols::overridden(e) {
+        return syms.contains(symbol);
+    }
+    !passed.again(e)
+        && e.args()
+            .iter()
+            .any(|a| finds_free_symbol(a, symbol, passed))
 }
 
 /// Whether one of `symbols` occurs in `e`, if `e` is made of symbols and

@@ -103,7 +103,7 @@ fn wilds(x: &Expr) -> (Expr, Expr) {
     let integer = WildProperty::new("is_Integer", Expr::is_Integer);
     let nonzero = WildProperty::new("nonzero", |k| *k != s::zero());
     let x = x.clone();
-    let constant = WildProperty::new("free_of_x", move |k| !k.free_symbols().contains(&x));
+    let constant = WildProperty::new("free_of_x", move |k| !k.has_free_symbol(&x));
     (
         symbol::wild_with("a", vec![], vec![integer, nonzero], &[]),
         symbol::wild_with("b", vec![], vec![constant], &[]),
@@ -130,7 +130,7 @@ pub fn finite_check(f: &Expr, x: &Expr, l: &Expr) -> Option<Expr> {
         term.as_coeff_mul()
             .1
             .iter()
-            .all(|t| !t.free_symbols().contains(x) || is_harmonic(t))
+            .all(|t| !t.has_free_symbol(x) || is_harmonic(t))
     });
     finite.then_some(expr)
 }
@@ -201,7 +201,7 @@ fn half_width(limits: &Expr) -> Expr {
 pub fn fourier_series(f: &Expr, limits: Limits, finite: bool) -> Expr {
     let limits = process_limits(f, limits);
     let x = limits.arg(0);
-    if !f.free_symbols().contains(x) {
+    if !f.has_free_symbol(x) {
         return f.clone();
     }
     if finite && let Some(e) = finite_check(f, x, &half_width(&limits)) {
@@ -337,7 +337,7 @@ pub fn sigma_approximation(e: &Expr, n: &Expr) -> Expr {
 /// The ValueError for a shift or factor that depends on `x`.
 fn check_independent(e: &Expr, k: &Expr) {
     let x = x(e);
-    if k.free_symbols().contains(x) {
+    if k.has_free_symbol(x) {
         raise(
             ErrorKind::ValueError,
             format!("'{k}' should be independent of {x}"),
@@ -420,7 +420,7 @@ pub(super) fn add(a: &Expr, b: &Expr) -> Expr {
         );
     }
     let function = ops::add(function(a), &function(b).subs(x(b), x(a)));
-    if !function.free_symbols().contains(x(a)) {
+    if !function.has_free_symbol(x(a)) {
         return function;
     }
     let ((a0, an, bn), (b0, cn, dn)) = (coefficients(a), coefficients(b));

@@ -10,6 +10,7 @@
 //! attributes, `a * b` tries `a.__mul__`, then `b.__rmul__` when the first
 //! returns `NotImplemented`, `==` falls back to identity.
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -121,7 +122,31 @@ static AREAS: &[&ObjectArea] = &[
     &super::utilities::OBJECTS,
 ];
 
-fn area(path: &str) -> Option<&'static ObjectArea> {
+fn area(path: &'static str) -> Option<&'static ObjectArea> {
+    let place = (path.as_ptr().addr() + path.len()) % KNOWN;
+    KNOWN_AREAS.with(|all| {
+        if let Some((p, area)) = all[place].get()
+            && std::ptr::eq(p, path)
+        {
+            return area;
+        }
+        let area = find_area(path);
+        all[place].set(Some((path, area)));
+        area
+    })
+}
+
+/// How many answers of [`area`] are kept.
+const KNOWN: usize = 128;
+
+type KnownArea = Cell<Option<(&'static str, Option<&'static ObjectArea>)>>;
+
+thread_local! {
+    /// Answers of [`area`], each at the place that the path's address gives.
+    static KNOWN_AREAS: [KnownArea; KNOWN] = const { [const { Cell::new(None) }; KNOWN] };
+}
+
+fn find_area(path: &str) -> Option<&'static ObjectArea> {
     // ([`super::printers`] has all of these)
     if super::printers::is_printer(path) {
         return None;
@@ -131,7 +156,7 @@ fn area(path: &str) -> Option<&'static ObjectArea> {
 
 /// [`area`] for the class that defines a member: a class of a package can
 /// have a matrix class as its base.
-fn owner_area(path: &str) -> Option<&'static ObjectArea> {
+fn owner_area(path: &'static str) -> Option<&'static ObjectArea> {
     if path.starts_with("sympy.matrices.") {
         return Some(&super::matobj::SUBCLASSES);
     }
@@ -191,7 +216,7 @@ pub fn is_not_implemented(o: &Obj) -> bool {
 /// `cls(*args, **kwargs)` for a class of the table; `None` if it has none
 /// of the kind.
 pub(super) fn call_class(path: &str, mut args: Args) -> Result<Obj, Args> {
-    let Some(row) = class_row(path).filter(|_| area(path).is_some()) else {
+    let Some(row) = class_row(path).filter(|r| area(r.path).is_some()) else {
         return Err(args);
     };
     let class = super::instance::ObjClass::Known(row);
@@ -243,7 +268,7 @@ pub(super) fn call_class(path: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// A function of an area's modules.
 pub(super) fn call_function(path: &str, mut args: Args) -> Result<Obj, Args> {
-    let Some(a) = area(path) else {
+    let Some(a) = find_area(path) else {
         return Err(args);
     };
     if let Some((class, name)) = path.rsplit_once('.')
@@ -395,7 +420,7 @@ pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
     }
 }
 
-fn value(owner: &str, name: &str, m: Member) -> Obj {
+fn value(owner: &'static str, name: &str, m: Member) -> Obj {
     match m {
         Member::None => Obj::None,
         Member::Bool(b) => Obj::Bool(b),
@@ -614,6 +639,17 @@ pub(super) fn equality(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
 /// `a == b` where at least one is an [`Inst`].
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     eq_value(a, b).truthy()
+}
+
+/// `x == y` where both are frames, points or the like of mechanics and no
+/// class says what equal means: whether they are one object.
+pub(super) fn same_object(x: &Rc<Inst>, y: &Rc<Inst>) -> Option<bool> {
+    let bare = |i: &Inst| {
+        i.class.is_mechanics()
+            && i.class.lookup("__eq__").is_none()
+            && matches!(i.base(), Obj::None)
+    };
+    (bare(x) && (Rc::ptr_eq(x, y) || bare(y))).then(|| Rc::ptr_eq(x, y))
 }
 
 /// What `a == b` gives.

@@ -382,10 +382,8 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         }
         // Look for a quick exit if there are symbols that don't appear in
         // expression at all.
-        let free = expr.free_symbols();
         for (v, c) in &variable_count {
-            let vfree = v.free_symbols();
-            if c.is_positive() != Some(true) || vfree.is_empty() {
+            if c.is_positive() != Some(true) || !v.is_Symbol() && v.free_symbols().is_empty() {
                 continue;
             }
             if v.is_a(Tag::MatrixExpr) && cls == C::ArrayDerivative {
@@ -399,10 +397,11 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             } else if v.is_a(Tag::MatrixExpr) {
                 break;
             } else if v.is_Symbol() {
-                !free.contains(v)
+                !expr.has_free_symbol(v)
             } else {
                 // e.g. v is IndexedBase or Matrix
-                !free.iter().any(|x| vfree.contains(x))
+                let vfree = v.free_symbols();
+                !expr.free_symbols().iter().any(|x| vfree.contains(x))
             };
             if absent {
                 if cls == C::ArrayDerivative {
@@ -464,7 +463,7 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             // of all others
             let clashing = !matches!(v.cls(), C::Derivative | C::AppliedUndef);
             old_v = Some(std::mem::replace(&mut v, xi));
-            if !clashing && (expr.lacks(&v) || !expr.free_symbols().contains(&v)) {
+            if !clashing && !expr.has_free_symbol(&v) {
                 return expr.diff(&v); // expr's version of 0
             }
             let old = old_v.as_ref().expect("just set");
@@ -660,7 +659,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
         return false;
     }
     if v.is_Symbol() {
-        return !d.lacks(v) && d.free_symbols().contains(v);
+        return d.has_free_symbol(v);
     }
     if v.is_cls(C::AppliedUndef) {
         let dd = dummy(None, &[]);
@@ -974,7 +973,7 @@ pub(crate) fn boolean_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
     }
     // not implemented, see https://www.encyclopediaofmath.org/
     // index.php/Boolean_differential_calculus
-    if !e.lacks(x) && e.free_symbols().contains(x) {
+    if e.has_free_symbol(x) {
         None
     } else {
         Some(s::zero())
@@ -1000,7 +999,7 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
             !args
                 .iter()
                 .enumerate()
-                .any(|(i, v)| i != ix && v.free_symbols().contains(a))
+                .any(|(i, v)| i != ix && v.has_free_symbol(a))
         };
         if args.len() == 1 || !a.is_Symbol() || alone() {
             return dispatch(e, std::slice::from_ref(a), UNEVALUATED);

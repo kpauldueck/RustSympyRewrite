@@ -71,7 +71,7 @@ fn check_limit([var, inf, sup]: &[Expr; 3]) -> Expr {
             "Lower bound should be inferior to upper bound",
         );
     }
-    if [inf, sup].iter().any(|e| e.free_symbols().contains(var)) {
+    if [inf, sup].iter().any(|e| e.has_free_symbol(var)) {
         raise(
             ErrorKind::ValueError,
             "Variable should not be part of its bounds",

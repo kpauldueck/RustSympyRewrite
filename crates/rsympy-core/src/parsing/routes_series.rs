@@ -211,7 +211,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             let x = optional(x);
             if let Some(x) = &x
-                && !e.free_symbols().contains(x)
+                && !e.has_free_symbol(x)
             {
                 return expr(e.clone());
             }

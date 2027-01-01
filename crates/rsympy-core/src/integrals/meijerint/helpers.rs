@@ -24,7 +24,7 @@ use crate::symbol::{dummy, dummy_with_index, wild_with};
 
 /// `x in e.free_symbols`.
 pub(super) fn has_free(e: &Expr, x: &Expr) -> bool {
-    e.free_symbols().contains(x)
+    e.has_free_symbol(x)
 }
 
 /// `_has(res, *f)`: whether `res` has one of

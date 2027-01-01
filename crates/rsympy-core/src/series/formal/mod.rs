@@ -387,7 +387,7 @@ pub(super) fn add(a: &Expr, b: &Expr) -> Expr {
         check_same_point(a, b);
         let (x, y) = (x(a), x(b));
         let f = ops::add(&function(a), &function(b).subs(y, x));
-        if !f.free_symbols().contains(x) {
+        if !f.has_free_symbol(x) {
             return f;
         }
         let ((ak, xk, ind), (bk, _, jnd)) = (parts(a), parts(b));

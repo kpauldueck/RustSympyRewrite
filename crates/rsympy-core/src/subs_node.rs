@@ -183,7 +183,7 @@ pub fn doit(slf: &Expr, hints: &Hints) -> Expr {
         let d = dummy(None, &[]);
         let contains = |e: &Expr, old: &Expr| {
             let rule = [(old.clone(), d.clone())].into_iter().collect();
-            xreplace(e, &rule).free_symbols().contains(&d)
+            xreplace(e, &rule).has_free_symbol(&d)
         };
         let arg = e.arg(0).clone();
         for (vi, pi) in pairs {
@@ -230,7 +230,7 @@ pub(crate) fn derivative_doit(e: Expr, undone: Vec<(Expr, Expr)>) -> Expr {
     };
     for vc in vcs {
         let (vi, _) = unpack2(&vc);
-        if vi.is_Symbol() && free.contains(&vi) || expr.subs(&vi, &d).free_symbols().contains(&d) {
+        if vi.is_Symbol() && free.contains(&vi) || expr.subs(&vi, &d).has_free_symbol(&d) {
             expr = at(&expr, &vc);
         } else {
             wrt.push(vc);

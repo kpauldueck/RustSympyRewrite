@@ -372,7 +372,7 @@ fn substitute_equalities(eqs: Vec<Expr>, other: Vec<Expr>, opts: &SimplifyOption
         for mut e in single {
             let free = e.free_symbols();
             let x = &free[0];
-            let solved = |e: &Expr| e.arg(0) == x && !e.arg(1).free_symbols().contains(x);
+            let solved = |e: &Expr| e.arg(0) == x && !e.arg(1).has_free_symbol(x);
             if !solved(&e)
                 && !reps.contains_key(x)
                 && let Some(mb) = linear_coeffs(&unevaluated_difference(&e), &free)

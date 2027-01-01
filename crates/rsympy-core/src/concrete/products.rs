@@ -59,7 +59,7 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
 pub fn eval_product(term: &Expr, k: &Expr, a: &Expr, n: &Expr) -> Option<Expr> {
     let product = |f: &Expr| super::product(f, &[Limit::Expr(limit3(k, a, n))]);
     let count = || n - a + 1;
-    if !term.free_symbols().contains(k) {
+    if !term.has_free_symbol(k) {
         if (term - 1).is_zero() == Some(true) {
             return Some(s::one());
         }
