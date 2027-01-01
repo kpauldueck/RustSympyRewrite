@@ -85,8 +85,12 @@ pub(crate) struct Arithmetic {
     parameters: Vec<Parameter>,
     nodes: Vec<Node>,
     result: Shape,
-    programs: RefCell<Vec<(Vec<Type>, Option<Rc<Program>>)>>,
+    programs: RefCell<Vec<Known>>,
 }
+
+/// The types of arguments that were there before, and the steps for them if
+/// there are any.
+type Known = (Vec<Type>, Option<Rc<Program>>);
 
 /// The type of a value.
 #[derive(Clone, Copy, PartialEq, Debug)]
