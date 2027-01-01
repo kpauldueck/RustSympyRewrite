@@ -55,6 +55,10 @@ fn plain_product(args: &[Expr]) -> Option<Expr> {
             || matches!(b.cls(), C::AppliedUndef | C::Sin | C::Cos) && b.is_plain();
         (plain && b.is_commutative() == Some(true)).then_some(b)
     }
+    // (one factor is the product as it stands, also if it is no evaluated one)
+    if args.iter().filter(|a| !a.is_cls(C::One)).count() < 2 {
+        return None;
+    }
     let mut bases: [Option<&Expr>; FACTORS] = [None; FACTORS];
     let mut factors: Vec<Expr> = Vec::with_capacity(args.len() + 3);
     let mut coeff: Option<Expr> = None;
@@ -1998,6 +2002,9 @@ pub(crate) mod tests {
                 assert_eq!(quick.is_commutative(), new.is_commutative());
             }
         }
+        let once = mul_with(vec![s::one(), x], false);
+        assert!(mul(vec![once.clone()]).is_Mul());
+        assert!(mul(vec![s::one(), once]).is_Mul());
         assert!(plain > 50, "only {plain} plain products");
     }
 }
