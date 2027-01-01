@@ -1950,3 +1950,51 @@ fn eval_is_composite(e: &Expr) -> Option<bool> {
     }
     None
 }
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::functions::{call, call_undefined, undefined_function};
+
+    /// Random products by [`plain_product`] and by `Mul.flatten`.
+    pub(crate) fn plain_products_as_by_flatten() {
+        let mut seed = 5_u64;
+        let mut random = move |below: u64| {
+            seed = (seed.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407);
+            ((seed >> 33) % below) as usize
+        };
+        let [x, y, z] = ["x", "y", "z"].map(crate::symbol::symbol);
+        let t = crate::symbol::dummy(Some("t"), &[]);
+        let bases = [
+            x.clone(),
+            z,
+            t.clone(),
+            call_undefined(&undefined_function("q0", &[]), vec![t.clone()]),
+            call_undefined(&undefined_function("q1", &[]), vec![t]),
+            call(C::Sin, vec![x.clone()]),
+            call(C::Cos, vec![ops::add(&x, &y)]),
+            y,
+        ];
+        let mut plain = 0;
+        for _ in 0..400 {
+            let mut factor = || {
+                let n = random(5) as i64;
+                match random(5) {
+                    0 => Expr::rational(n - 2, 1 + random(3) as i64),
+                    1 => ops::pow(&bases[random(8)], &Expr::integer(n - 2)),
+                    _ => bases[random(8)].clone(),
+                }
+            };
+            let product = mul(vec![factor(), factor(), factor()]);
+            let args = vec![factor(), product, factor()];
+            let mut order = None;
+            let new = assoc_new(C::Mul, args.clone(), true, |seq| flatten(seq, &mut order));
+            if let Some(quick) = plain_product(&args) {
+                plain += 1;
+                assert!(crate::basic::is_same(&quick, &new), "{quick} and {new}");
+                assert_eq!(quick.is_commutative(), new.is_commutative());
+            }
+        }
+        assert!(plain > 50, "only {plain} plain products");
+    }
+}

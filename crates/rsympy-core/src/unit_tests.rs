@@ -7,6 +7,7 @@
 /// Every unit test with its name.
 #[rustfmt::skip]
 pub const ALL: &[(&str, fn())] = &[
+    ("basic::tests::marks_leave_nothing_out", crate::basic::tests::marks_leave_nothing_out),
     ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
     ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
     ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
@@ -29,6 +30,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("matrices::detpoly::tests::charpolys", crate::matrices::detpoly::tests::charpolys),
     ("matrices::solvers::tests::by_primes_as_with_fractions", crate::matrices::solvers::tests::by_primes_as_with_fractions),
     ("matrices::reductions::tests::rref_of_rationals", crate::matrices::reductions::tests::rref_of_rationals),
+    ("mul::tests::plain_products_as_by_flatten", crate::mul::tests::plain_products_as_by_flatten),
     ("parsing::areas::tests::callable_names_every_area", crate::parsing::areas::tests::callable_names_every_area),
     ("parsing::ast::tests::dumps_like_python", crate::parsing::ast::tests::dumps_like_python),
     ("parsing::core::pyhash::tests::like_cpython", crate::parsing::core::pyhash::tests::like_cpython),

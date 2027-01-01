@@ -804,3 +804,42 @@ pub fn _xreplace(e: &Expr, rule: &dyn XreplaceRule) -> (Expr, bool) {
     }
     (e.clone(), false)
 }
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::derivative::derivative;
+    use crate::functions::{call_undefined, undefined_function};
+    use crate::ops;
+    use crate::symbol::symbol;
+
+    /// What the marks of [`Expr::cannot_hold`] leave out is not there.
+    pub(crate) fn marks_leave_nothing_out() {
+        let t = symbol("t");
+        let q: Vec<Expr> = (0..90)
+            .map(|i| call_undefined(&undefined_function(&format!("q{i}"), &[]), vec![t.clone()]))
+            .collect();
+        let speed = |i: usize| derivative(&q[i], std::slice::from_ref(&t));
+        let term = |i: usize| ops::mul(&Expr::integer(i as i64 + 2), &ops::mul(&q[i], &speed(i)));
+        let sum = crate::add::add((0..80).map(term).collect());
+        for i in 0..90 {
+            let there = i < 80;
+            assert_eq!(has(&sum, &[Pattern::Expr(q[i].clone())]), there);
+            assert_eq!(has(&sum, &[Pattern::Expr(speed(i))]), there);
+            assert!(!there || !sum.cannot_hold(&q[i]) && !sum.cannot_hold(&speed(i)));
+            let rule: PyDict<Expr, Expr> = [(speed(i), s::zero())].into_iter().collect();
+            assert_eq!(xreplace(&sum, &rule) != sum, there);
+            assert_eq!(sum.subs(&speed(i), &s::zero()) != sum, there);
+        }
+        assert!(term(3).cannot_hold(&speed(4)) || term(5).cannot_hold(&speed(4)));
+        assert!(q[0].lacks_derivatives() && !sum.lacks_derivatives());
+        // a number has no mark: as a key it may be anywhere
+        let root = ops::pow(&Expr::integer(3), &s::half());
+        let rule: PyDict<Expr, Expr> = [(root.clone(), q[0].clone())].into_iter().collect();
+        let deep = ops::pow(
+            &ops::add(&s::one(), &ops::mul(&Expr::integer(5), &root)),
+            &s::half(),
+        );
+        assert!(xreplace(&deep, &rule) != deep);
+    }
+}
