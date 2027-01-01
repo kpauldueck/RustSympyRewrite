@@ -83,12 +83,26 @@ NAMES |= {
 }  # fmt: skip
 
 
+def root_sum(p, e):
+    """RootSum(p, Lambda(t, e)): the sum of e at the roots of p, found numerically."""
+    c = [mp.re(a) for a in mp.taylor(p, 0, 8)]
+    while abs(c[-1]) < 1e-9:
+        c.pop()
+    roots = mp.polyroots(c[::-1], maxsteps=200, extraprec=100)
+    return mp.fsum(e(r) for r in roots)
+
+
 def read(text, **at):
     """The value of an answer's text, with exact whole numbers."""
+    text = re.sub(
+        r"RootSum\((.*?), Lambda\((\w+), ",
+        r"root_sum(lambda \2: \1, (lambda \2: ",
+        text,
+    )
     text = re.sub(r" \+ O\([^()]*(\([^()]*\))*\)$|^O\([^()]*\)$", "", text) or "0"
     text = re.sub(r"(?<![\w.])(\d+)(?![\w.(])", r"mpf(\1)", text)
     at = {k: mp.mpmathify(v) for k, v in at.items()}
-    return mp.mpmathify(eval(text, NAMES | at))
+    return mp.mpmathify(eval(text, NAMES | {"root_sum": root_sum} | at))
 
 
 # --- how the right value is found -------------------------------------------------------------
@@ -247,7 +261,6 @@ MISTAKES = [
                 integrates(lambda x: 1 / (x * root(x * x + 1)), "-0.5"),
             )
         ],
-        fixed=False,
     ),
     M(
         "integral-root-sign",
@@ -270,7 +283,6 @@ MISTAKES = [
                 integrates(lambda x: root(1 - x) * mp.log(4 - x), "-3.3"),
             ),
         ],
-        fixed=False,
     ),
     M(
         "integral-cubic",
@@ -278,7 +290,8 @@ MISTAKES = [
         "integrate(x/(-3*x**3 + 4*x**2 + x + 4), x)",
         integrates(lambda x: x / (-3 * x**3 + 4 * x * x + x + 4), "2.613"),
         "wrong everywhere: of the three logarithms for the cubic only one is there",
-        "",
+        "whether a pair of complex roots belongs to the cubic is read off 15 digits, and "
+        "rounding leaves something like 1e-14 in place of 0",
         [
             (
                 "integrate(1/((-x**2 - x - 2)*(-2*x**3 - x**2 + x + 3)), x)",
@@ -288,7 +301,6 @@ MISTAKES = [
                 ),
             )
         ],
-        fixed=False,
     ),
     M(
         "integral-log-branch",
@@ -307,7 +319,6 @@ MISTAKES = [
                 area(lambda x: mp.log(x) / (x + 4), 1, 4),
             ),
         ],
-        fixed=False,
     ),
     M(
         "integral-definite-root",
@@ -315,7 +326,6 @@ MISTAKES = [
         "integrate(sqrt(5 - x)*log(x), (x, 1, 4))",
         area(lambda x: root(5 - x) * mp.log(x), 1, 2, 3, 4),
         "a negative area under a positive function",
-        fixed=False,
     ),
     M(
         "integral-tangent-jump",
@@ -324,7 +334,16 @@ MISTAKES = [
         area(lambda x: abs(x - 1) / (1 + mp.sin(x)), 1, 2, 3, 4),
         "2*pi*I too much",
         "log(tan(x/2) + 1) is complex behind x = pi, and only the ends are used",
-        fixed=False,
+        [
+            (
+                "integrate(x/(1 + sin(x)), (x, 1, 4))",
+                area(lambda x: x / (1 + mp.sin(x)), 1, 2, 3, 4),
+            ),
+            (
+                "integrate(x/(1 - cos(x)), (x, 1, 4))",
+                area(lambda x: x / (1 - mp.cos(x)), 1, 2, 3, 4),
+            ),
+        ],
     ),
     # Laplace transforms
     M(
@@ -454,7 +473,6 @@ MISTAKES = [
         ),
         "right only for small t",
         "exp(I*b*t/4) is written as (cos(b*t) + I*sin(b*t))**(1/4), which jumps",
-        fixed=False,
     ),
     # differential equations
     M(
@@ -464,14 +482,13 @@ MISTAKES = [
         solves(lambda x, y, dy: x * dy + 2 * y - root(4 - 3 * x), "0.733"),
         "the denominator is x**2 written with 3*x - 4, with a wrong constant; "
         "SymPy's own `checkodesol` says so too",
-        "",
+        "two antiderivatives of one function are mixed that differ by a constant",
         [
             (
                 "dsolve(x*f(x).diff(x) + 4*f(x) - sqrt(2*x + 5), f(x))",
                 solves(lambda x, y, d: x * d + 4 * y - root(2 * x + 5), "0.733"),
             )
         ],
-        fixed=False,
     ),
     # series and residues
     M(
@@ -643,7 +660,7 @@ def ask_rsympy(mistakes, fixes=False):
     env = os.environ | {
         "PYTHONHASHSEED": "0",
         "RSYMPY_ASK_MESSAGES": "1",
-        "RSYMPY_ASK_LIMIT": "20",
+        "RSYMPY_ASK_LIMIT": os.environ.get("RSYMPY_ASK_LIMIT", "20"),
     }
     env |= {"RSYMPY_ASK_FIXES": "1"} if fixes else {}
     got = []
@@ -853,7 +870,11 @@ of `rsympy::raw` start with it off too.
 score must not move. `RSYMPY_ASK_FIXES=1` turns the fixes on in the example `ask`, to compare the
 answers with and without them. `oracle/fixes_random.py SEED N` tries each fix on random cases.
 
-**Left:** `dsolve`, the inverse Laplace transform and the integrals, whose causes lie deeper.
+**How the integrals are fixed.** An antiderivative found with Meijer's G functions is tested before it
+is believed: its slope against the integrand, at ten places. If they differ, other methods get their
+turn, and what they find is tested too. If nothing passes, the integral stays unevaluated. This
+covers integrals with numbers only: with a letter such as `a` in `sqrt(a - x)` there is nothing to
+compare, and the answer stays SymPy's.
 
 ## Misread LaTeX
 

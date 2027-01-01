@@ -19,7 +19,7 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** the answer's slope at x = -0.5, against what was integrated: 2.236068 where -2.236068 is right.
 - **What is wrong:** right for positive x, wrong sign for negative x.
 - **Cause:** the search with Meijer's G functions takes sqrt(x**2) for x.
-- **Fixed:** not yet.
+- **Fixed:** `-asinh(1/sqrt(x**2)) + sqrt(x**2)/sqrt(1 + x**(-2)) + 1/(sqrt(1 + x**(-2))*sqrt(x**2))`.
 - **Also:** `integrate(1/(x*sqrt(x**2 + 1)), x)`
 
 ### integral-root-sign
@@ -30,7 +30,7 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** the answer's slope at x = -2, against what was integrated: 6.3245553 where -6.3245553 is right.
 - **What is wrong:** right for -4/3 < x < 4/3, wrong sign below.
 - **Cause:** the piece for `Abs(x) > 4/3` is meant for x > 4/3 only.
-- **Fixed:** not yet.
+- **Fixed:** `2*(4 - 3*x)**(5/2)/45 - 8*(4 - 3*x)**(3/2)/27`.
 - **Also:** `integrate(exp(3*x + 3)*sqrt(-3*x - 3), x)`, `integrate(sqrt(2 - 3*x)/(5 - 2*x), x)`, `integrate(sqrt(1 - x)*log(4 - x), x)`
 
 ### integral-cubic
@@ -40,8 +40,8 @@ such as which branch `asin` has, are no mistakes.
 - **SymPy:** `-(47/(17244*(719*sqrt(479)/49559256 + 1/2874)**(1/3)) + (719*sqrt(479)/49559256 + 1/2874)**(1/3))*log(x - 107296*(47/(17 ...`
 - **Proof:** the answer's slope at x = 2.613, against what was integrated: -0.16287051 where -0.13332445 is right.
 - **What is wrong:** wrong everywhere: of the three logarithms for the cubic only one is there.
-- **Cause:** not found yet.
-- **Fixed:** not yet.
+- **Cause:** whether a pair of complex roots belongs to the cubic is read off 15 digits, and rounding leaves something like 1e-14 in place of 0.
+- **Fixed:** `-RootSum(5748*_t**3 - 47*_t - 4, Lambda(_t, _t*log(-107296*_t**2/719 - 958*_t/719 + x + 796/2157)))`.
 - **Also:** `integrate(1/((-x**2 - x - 2)*(-2*x**3 - x**2 + x + 3)), x)`
 
 ### integral-log-branch
@@ -52,7 +52,7 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** the area, by quadrature: (2.5908473 + 14.194877j) where 2.5908473 is right.
 - **What is wrong:** a real area comes out complex.
 - **Cause:** the antiderivative jumps where polylog has its cut, and only its ends are used.
-- **Fixed:** not yet.
+- **Fixed:** `polylog(2, -4*pi/5 - 1/5) - log(2)*log(3) - polylog(2, -1/5) + log(2)*log(3 + 2*pi) + log(1 + 4*pi)*log(6/5 + 4*pi/5)`.
 - **Also:** `integrate(log(5*x + 2)/(-3*x - 3), (x, 1, 2))`, `integrate(log(x)/(x + 4), (x, 1, 4))`
 
 ### integral-definite-root
@@ -63,7 +63,7 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** the area, by quadrature: -3.6449907 where 3.6449907 is right.
 - **What is wrong:** a negative area under a positive function.
 - **Cause:** not found yet.
-- **Fixed:** not yet.
+- **Fixed:** `-88/9 - 2*log(4)/3 - 10*sqrt(5)*(-log(2 + sqrt(5)) + log(-2 + sqrt(5)) + I*pi)/3 + 10*sqrt(5)*(-log(1 + sqrt(5)) + log(- ...`.
 
 ### integral-tangent-jump
 
@@ -73,7 +73,8 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** the area, by quadrature: (6.0386747 + 6.2831853j) where 6.0386747 is right.
 - **What is wrong:** 2*pi*I too much.
 - **Cause:** log(tan(x/2) + 1) is complex behind x = pi, and only the ends are used.
-- **Fixed:** not yet.
+- **Fixed:** `-log(1 + tan(2)**2)*tan(2)/(tan(2) + 1) - 1/(tan(1/2) + 1) - 2*log(tan(1/2) + 1)/(tan(1/2) + 1) - tan(1/2)/(tan(1/2) + 1 ...`.
+- **Also:** `integrate(x/(1 + sin(x)), (x, 1, 4))`, `integrate(x/(1 - cos(x)), (x, 1, 4))`
 
 ## Laplace transforms
 
@@ -180,7 +181,7 @@ such as which branch `asin` has, are no mistakes.
 - **Proof:** mpmath's numeric inversion at t = 2.37 (Talbot; Stehfest gives the same): -1.1686513 where 6.438667 is right.
 - **What is wrong:** right only for small t.
 - **Cause:** exp(I*b*t/4) is written as (cos(b*t) + I*sin(b*t))**(1/4), which jumps.
-- **Fixed:** not yet.
+- **Fixed:** `(-8*t*cos(sqrt(15)*t/4)/15 + 32*sqrt(15)*sin(sqrt(15)*t/4)/225)*exp(3*t/4)*Heaviside(t)/2 + (sqrt(15)*t*exp(3*t/4)*sin(s ...`.
 
 ## Differential equations
 
@@ -191,8 +192,8 @@ such as which branch `asin` has, are no mistakes.
 - **SymPy:** `Eq(f(x), (C1 + 6*(4 - 3*x)**(5/2) - 40*(4 - 3*x)**(3/2))/(15*(24*x + (3*x - 4)**2 - 32)))`
 - **Proof:** the answer with C1 = 3/7 put into the equation at x = 0.733: 0 is right: -0.72292976 where 0 is right.
 - **What is wrong:** the denominator is x**2 written with 3*x - 4, with a wrong constant; SymPy's own `checkodesol` says so too.
-- **Cause:** not found yet.
-- **Fixed:** not yet.
+- **Cause:** two antiderivatives of one function are mixed that differ by a constant.
+- **Fixed:** `Eq(f(x), C1/x**2 + 2*sqrt(4 - 3*x)/5 - 8*sqrt(4 - 3*x)/(45*x) - 64*sqrt(4 - 3*x)/(135*x**2))`.
 - **Also:** `dsolve(x*f(x).diff(x) + 4*f(x) - sqrt(2*x + 5), f(x))`
 
 ## Series and residues
@@ -378,7 +379,11 @@ of `rsympy::raw` start with it off too.
 score must not move. `RSYMPY_ASK_FIXES=1` turns the fixes on in the example `ask`, to compare the
 answers with and without them. `oracle/fixes_random.py SEED N` tries each fix on random cases.
 
-**Left:** `dsolve`, the inverse Laplace transform and the integrals, whose causes lie deeper.
+**How the integrals are fixed.** An antiderivative found with Meijer's G functions is tested before it
+is believed: its slope against the integrand, at ten places. If they differ, other methods get their
+turn, and what they find is tested too. If nothing passes, the integral stays unevaluated. This
+covers integrals with numbers only: with a letter such as `a` in `sqrt(a - x)` there is nothing to
+compare, and the answer stays SymPy's.
 
 ## Misread LaTeX
 

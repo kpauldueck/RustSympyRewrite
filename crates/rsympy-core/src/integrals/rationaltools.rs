@@ -341,6 +341,7 @@ pub fn log_to_real(h: &Poly, q: &Poly, x: &Expr, t: &Expr) -> Option<Expr> {
     let r = poly_in(&resultant(&c, &d, &v), &u);
     let r_u = get_real_roots(&r)?;
     let mut result = s::zero();
+    let mut found = 0; // the roots of q
 
     for r_u in r_u.keys() {
         let at = rule(&[(&u, r_u)]);
@@ -379,6 +380,7 @@ pub fn log_to_real(h: &Poly, q: &Poly, x: &Expr, t: &Expr) -> Option<Expr> {
             if !py_eq(&chopped, &s::zero()) {
                 continue;
             }
+            found += 2;
             let a = poly_in(&a.xreplace(&at), x);
             let b = poly_in(&b.xreplace(&at), x);
             let ab = a.pow(2).add(&b.pow(2)).as_expr();
@@ -391,6 +393,15 @@ pub fn log_to_real(h: &Poly, q: &Poly, x: &Expr, t: &Expr) -> Option<Expr> {
     }
 
     let r_q = get_real_roots(q)?;
+    found += r_q.len() as i64;
+    if rsympy_num::fixes::on()
+        && q.as_expr().free_symbols().iter().all(|x| x == t)
+        && q.degree(0) != Some(found)
+    {
+        // `chopped` above was not quite 0 for a root, or 0 for none, and the
+        // logarithm of that root is missing: the sum over all roots is right
+        return None;
+    }
     for r in r_q.keys() {
         let h = h.as_expr().subs(t, r);
         result = ops::add(&result, &ops::mul(r, &log(&h)));

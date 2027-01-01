@@ -455,6 +455,73 @@ fn expand_(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>) -> Option<Invers
     None
 }
 
+/// The inverse transform of `(l*s + m)/(c*(s**2 + p*s + q)**k)` with numbers for
+/// the letters, `k` from 2 on. (Not in SymPy: with
+/// [`rsympy_num::fixes`] on, its own answer is compared with this one.)
+///
+/// With `S = s + a`, `a = p/2`, `B = q - a**2` the factor `exp(-a*t)` stands for
+/// the shift, and `i_k`, `j_k` for the transforms of `1/(S**2 + B)**k` and
+/// `S/(S**2 + B)**k`. A derivative by `S` is a factor `-t`, so
+/// `j_k = t*i_(k-1)/(2*(k - 1))`; a factor `S` is a derivative by `t`, so
+/// `i_(k-1) = j_k' + B*i_k`.
+fn quadratic_power(term: &Expr, sv: &Expr, t: &Expr) -> Option<Expr> {
+    let (n, d) = term.as_numer_denom();
+    let (c, d) = d.as_independent(&[Pattern::Expr(sv.clone())], Some(false));
+    if !d.is_Pow() || !term.free_symbols().iter().all(|v| v == sv) {
+        return None;
+    }
+    let k = d
+        .arg(1)
+        .as_int()?
+        .as_i64()
+        .filter(|k| (2..=6).contains(k))?;
+    let dc = hooks::all_coeffs(d.arg(0), sv)?;
+    let nc = hooks::all_coeffs(&n, sv)?;
+    let [d0, d1, d2] = &dc[..] else { return None };
+    let (l, m) = match &nc[..] {
+        [m] => (s::zero(), m.clone()),
+        [l, m] => (l.clone(), m.clone()),
+        _ => return None,
+    };
+    let a = d1 / d0 / 2;
+    let big_b = hooks::simplify(&(d2 / d0 - a.powi(2)), true);
+    let (even, odd, sign) = match big_b.is_positive() {
+        Some(true) => (C::Cos, C::Sin, 1),
+        _ if yes(big_b.is_negative()) => (C::Cosh, C::Sinh, -1),
+        _ => return None,
+    };
+    let w = (Expr::integer(sign) * &big_b).pow(&s::half());
+    // i_k = u*odd(w*t) + v*even(w*t), and the derivative of even has -sign
+    let (mut u, mut v) = (s::one() / &w, s::zero());
+    let (mut ju, mut jv) = (s::zero(), s::zero());
+    let tidy = |e: Expr| expand_mul(&e, true);
+    for k in 2..=k {
+        let f = t / (2 * (k - 1));
+        (ju, jv) = (tidy(&f * &u), tidy(&f * &v));
+        let du = ju.diff(t) - Expr::integer(sign) * &w * &jv;
+        let dv = jv.diff(t) + &w * &ju;
+        (u, v) = (tidy((u - du) / &big_b), tidy((v - dv) / &big_b));
+    }
+    let m = m - &a * &l;
+    let wave = |u: Expr, v: Expr| u * call(odd, vec![&w * t]) + v * call(even, vec![&w * t]);
+    let sum = wave(&l * ju + &m * u, l * jv + m * v);
+    Some(heaviside(t.clone()) * exp(&(-a * t)) * sum / (c * d0.powi(k)))
+}
+
+/// Whether two functions of `t` have different values, tried at a few places.
+fn differ(f: &Expr, g: &Expr, t: &Expr) -> bool {
+    let value = |e: &Expr, at: &Expr| {
+        crate::error::catch(|| crate::rounding::py_complex(&e.subs(t, at))).ok()
+    };
+    [(7, 10), (19, 10), (43, 10)].iter().any(|(p, q)| {
+        let at = Expr::rational(*p, *q);
+        match (value(f, &at), value(g, &at)) {
+            (Some(f), Some(g)) => (f.0 - g.0).hypot(f.1 - g.1) > 1e-8 * (g.0.abs() + 1e-3),
+            _ => false,
+        }
+    })
+}
+
 /// `_inverse_laplace_rational(fn, s, t, plane, simplify=simplify)`.
 fn rational(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>, simplify: bool) -> Inverse {
     let x_ = symbol("x_");
@@ -516,7 +583,14 @@ fn rational(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>, simplify: bool)
                 terms_t.push(step() * r);
             }
             _ => {
-                let (ft, cond) = inverse_laplace_transform_(&term, sv, t, plane, simplify, false);
+                let (mut ft, cond) =
+                    inverse_laplace_transform_(&term, sv, t, plane, simplify, false);
+                if rsympy_num::fixes::on()
+                    && let Some(right) = quadratic_power(&term, sv, t)
+                    && differ(&ft, &right, t)
+                {
+                    ft = right;
+                }
                 terms_t.push(ft);
                 conditions.push(cond);
             }

@@ -28,7 +28,7 @@ use crate::series::formal;
 use crate::symbol::{dummy, wild_with};
 
 use super::interval::{eval_interval, piecewise_eval_integral, piecewise_integrate};
-use super::{needs, risch};
+use super::{checked, needs, risch};
 
 /// The keywords of `integrate` and `Integral.doit` that choose a method.
 #[derive(Clone, Debug, Default)]
@@ -775,6 +775,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
         }
 
         let mut h = None;
+        let mut wrong = None; // (only looked for with fixes on)
         if !special {
             // g(x) = Mul(trig)
             let found = super::trigonometry::trigintegrate(&g, x, conds)
@@ -816,6 +817,9 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
                 super::meijerint::meijerint_indefinite(&g, x)
             })
             .flatten();
+            if rsympy_num::fixes::on() {
+                wrong = h.take_if(|h| checked::is_wrong(h, &g, x));
+            }
             if let Some(h) = h {
                 parts.push(ops::mul(&coeff, &h));
                 continue;
@@ -862,10 +866,19 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
                 }
                 (!result.has_integral()).then_some(result)
             });
+            let result = result.map(|r| {
+                // (what takes the place of a wrong answer is tested as well)
+                r.filter(|r| wrong.is_none() || checked::is_right(r, &g, x))
+            });
             if let Some(Some(result)) = result {
                 parts.push(ops::mul(&coeff, &result));
                 continue;
             }
+        }
+
+        if let Some(h) = wrong.and_then(|h| checked::mended(&h, &g, x)) {
+            parts.push(ops::mul(&coeff, &h));
+            continue;
         }
 
         // if we failed maybe it was because we had
