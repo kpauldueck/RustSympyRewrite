@@ -474,7 +474,16 @@ impl Scope {
         {
             return Some(at);
         }
-        let at = names.place(id)?;
+        let at = match names.place(id) {
+            Some(at) => at,
+            None => {
+                drop(names);
+                if !self.define(id) {
+                    return None;
+                }
+                self.names.borrow().place(id)?
+            }
+        };
         last.set(at as u32);
         Some(at)
     }

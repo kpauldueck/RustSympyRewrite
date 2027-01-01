@@ -43,6 +43,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::pyrepr::tests::floats", crate::parsing::pyrepr::tests::floats),
     ("parsing::pyrepr::tests::strs", crate::parsing::pyrepr::tests::strs),
     ("parsing::parser::tests::shortcuts_change_nothing", crate::parsing::parser::tests::shortcuts_change_nothing),
+    ("parsing::pyrun::glue::tests::parts_make_the_whole", crate::parsing::pyrun::glue::tests::parts_make_the_whole),
     ("parsing::pyrun::arithmetic::tests::steps_as_the_interpreter", crate::parsing::pyrun::arithmetic::tests::steps_as_the_interpreter),
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),
     ("parsing::pyrun::library::tests::helpers_of_every_module", crate::parsing::pyrun::library::tests::helpers_of_every_module),

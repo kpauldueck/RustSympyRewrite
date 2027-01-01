@@ -1791,22 +1791,29 @@ pub(crate) mod tests {
         }
     }
 
+    fn files(at: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        if at.is_dir() {
+            for e in std::fs::read_dir(at).expect("a directory") {
+                files(&e.expect("an entry").path(), found);
+            }
+        } else if at.extension().is_some_and(|e| e == "py") {
+            found.push(at.to_path_buf());
+        }
+    }
+
+    /// The files of Python code in this crate.
+    pub(crate) fn files_of_python() -> Vec<std::path::PathBuf> {
+        let mut found = vec![];
+        let here = concat!(env!("CARGO_MANIFEST_DIR"), "/src/parsing");
+        files(here.as_ref(), &mut found);
+        found
+    }
+
     /// The shortcuts of the generated rules change no tree and no error:
     /// every file of Python in this crate, its lines one by one, and lines
     /// with a part taken out. (More files: `PYTHON_FILES=path:path`.)
     pub(crate) fn shortcuts_change_nothing() {
-        fn files(at: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
-            if at.is_dir() {
-                for e in std::fs::read_dir(at).expect("a directory") {
-                    files(&e.expect("an entry").path(), found);
-                }
-            } else if at.extension().is_some_and(|e| e == "py") {
-                found.push(at.to_path_buf());
-            }
-        }
-        let mut found = vec![];
-        let here = concat!(env!("CARGO_MANIFEST_DIR"), "/src/parsing");
-        files(here.as_ref(), &mut found);
+        let mut found = files_of_python();
         let more = std::env::var("PYTHON_FILES").unwrap_or_default();
         for f in more.split(':').filter(|f| !f.is_empty()) {
             files(f.as_ref(), &mut found);

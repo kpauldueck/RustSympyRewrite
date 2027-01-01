@@ -287,6 +287,7 @@ impl PyClass {
     /// What the bodies of the methods look up outside of the class.
     pub fn later(&self) -> Vec<(String, Obj)> {
         let first = self.source.as_ref().map_or(&[][..], |s| &s.1);
+        self.outer.define_all();
         let names = self.outer.names.borrow();
         names
             .list
