@@ -151,7 +151,7 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
     }
     let diff = ops::sub(&a, &b);
     let zero = s::zero();
-    if !diff.free_symbols().contains(&x) {
+    if !diff.has_free_symbol(&x) {
         // period == S.Zero
         let c = new_rel(expr.cls(), &diff, &zero);
         return if c.is_cls(C::BooleanTrue) {

@@ -8,11 +8,13 @@ use std::rc::Rc;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::matrices::Mat;
+use crate::matrices::operators::{Operand, binary_operands};
 use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::matobj::{matrix, wrap};
+use crate::parsing::matobj::{matrix as given, matrix, wrap};
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::functions::find_dynamicsymbols;
@@ -45,7 +47,18 @@ pub(crate) fn check_vector(o: &Obj) {
 
 /// `vector.args`.
 pub(crate) fn parts(o: &Obj) -> Vec<Part> {
-    let args = V(o.attr("args"));
+    // (straight from the object: no class has another `args`)
+    let args = V(match o {
+        Obj::Inst(i) if i.is(VECTOR) => i.attr("args"),
+        o => o.attr("args"),
+    });
+    if let Obj::List(l) = &args.0 {
+        let part = |p: &Obj| match p {
+            Obj::Tuple(t) => (V(t[0].clone()), V(t[1].clone())),
+            p => (v(p.clone()).at(0), v(p.clone()).at(1)),
+        };
+        return l.borrow().iter().map(part).collect();
+    }
     args.items().iter().map(|p| (p.at(0), p.at(1))).collect()
 }
 
@@ -170,14 +183,39 @@ fn eq(a: &Obj, b: &Obj) -> bool {
     frame.items().iter().all(same)
 }
 
+/// `(m2.T * f2.dcm(f1) * m1)[0]`.
+fn dot_numbers((m2, f2): (&V, &V), (m1, f1): (&V, &V)) -> V {
+    let turn = super::frame::dcm_of(f2, f1);
+    let (Some(a), Some(d), Some(b)) = (given(&m2.0), given(&turn.0), given(&m1.0)) else {
+        return (m2.attr("T") * turn * m1).at(0);
+    };
+    let times = |x: Mat, y: Mat| {
+        let (x, y) = (Operand::Mat(x), Operand::Mat(y));
+        match binary_operands("mul", &x, &y) {
+            Operand::Mat(m) => m,
+            Operand::Expr(_) => unreachable!("a product of matrices"),
+        }
+    };
+    let row = a.transpose();
+    // (one turn that changes nothing; `0*oo` would)
+    let zero = s::zero();
+    let plain = |e: Expr| crate::ops::mul(&zero, &e) == zero;
+    let same = row.cls == d.cls && row.cols() == 3 && d.is_identity();
+    let turned = if same && (0..3).all(|i| plain(row.get(0, i))) {
+        row
+    } else {
+        times(row, d)
+    };
+    v(times(turned, b).nth(0))
+}
+
 /// `a.dot(b)` for two Vectors.
 fn dot_vectors(a: &Obj, b: &Obj) -> V {
     let mut out = v(s::zero());
     let others = parts(b);
     for (m1, f1) in parts(a) {
         for (m2, f2) in &others {
-            let product = m2.attr("T") * f2.m("dcm", args![f1]) * &m1;
-            out = out + product.at(0);
+            out = out + dot_numbers((m2, f2), (&m1, &f1));
         }
     }
     out

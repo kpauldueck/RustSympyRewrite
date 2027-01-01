@@ -1810,6 +1810,11 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
     if super::shortcuts::is_simple(a) && super::shortcuts::is_simple(b) {
         return simple_eq(a, b);
     }
+    if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
+        && let Some(v) = super::protocol::same_object(x, y)
+    {
+        return v;
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }

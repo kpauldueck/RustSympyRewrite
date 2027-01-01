@@ -255,11 +255,24 @@ grows too fast, or with `--compare` where rsympy wins least. What that led to:
 - Long sums grow in place (`long_sum.rs`): a loop `total += term` and a text
   `a + b + c ...` made every partial sum anew. A text of 4,000 terms: 3.8 s and
   1.2 GB before, 0.02 s and 2 MB now.
-- Every node knows which symbols may be in it (`Expr::lacks`, 32 bits by the
-  symbols' hashes; a node is 80 bytes at most as before). `subs`, `has` and `diff` skip the parts
-  without the symbol. Only what holds nothing but its args has them; for all
-  else every bit is set. A new class with an `_eval_subs` that acts although
-  the symbol is absent must be left out in `OF_ARGS`, as `cot` is.
+- Every node knows which symbols, undefined functions and derivatives may be in
+  it (`Node::symbols`, 64 bits by their hashes; a node is 88 bytes at most, for
+  which `malloc` gives the same block as for 80). A part that is in a node has
+  its bits in the node's. So `subs`, `has`, `xreplace` and `diff` skip what
+  lacks the symbol (`Expr::lacks`) or any other part (`Expr::cannot_hold`).
+  Only what holds nothing but its args has such bits; for all else every bit is
+  set. A new class with an `_eval_subs` that acts although the symbol is absent
+  must be left out in `OF_ARGS`, as `cot` is. A number has no bit: as the thing
+  to look for it may be anywhere.
+- The derivative of a sum is taken of the terms that may have the variable
+  (`derivative::terms_with`).
+- A product of symbols, functions and their powers, each once, needs no
+  `Mul.flatten` (`mul::plain_product`).
+- `Vector.dot` multiplies the matrices themselves, not through the evaluator,
+  and the frames, points and bodies of `sympy.physics` are asked for their
+  attributes first, not last (`ObjClass::is_mechanics`). A pendulum of 24 links
+  on a cart (Lagrange: without the cart): Kane 1.17 s before, 0.69 s now;
+  `linearize` 2.8 and 1.45 s; Lagrange 2.3 and 0.8 s.
 - `as_ordered_terms` keeps the exponents of a term without the zeros: a sum of
   2,000 symbols needed 4 million of them.
 - Ranks, determinants, `rref`, `inv`, `LUsolve` and `LDLsolve` of rational

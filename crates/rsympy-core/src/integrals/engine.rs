@@ -570,7 +570,7 @@ fn continuous_atan(mut antideriv: Expr) -> Expr {
                 let x1 = dummy(Some("x1"), &[]);
                 // The coefficient of `tan` should be constant
                 let coeff = atan_arg.subs(&part, &x1).diff(&x1);
-                if coeff.free_symbols().contains(&x1) {
+                if coeff.has_free_symbol(&x1) {
                     continue;
                 }
                 let mut a = part.arg(0).clone();

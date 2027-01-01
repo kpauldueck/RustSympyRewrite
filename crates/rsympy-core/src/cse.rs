@@ -153,7 +153,7 @@ pub fn reps_toposort(r: &[Replacement]) -> Vec<Replacement> {
     let mut edges = Vec::new();
     for (c1, (k1, _)) in r.iter().enumerate() {
         for (c2, (_, v2)) in r.iter().enumerate() {
-            if v2.free_symbols().contains(k1) {
+            if v2.has_free_symbol(k1) {
                 edges.push((c1, c2));
             }
         }
@@ -323,7 +323,7 @@ impl CseNode {
     /// `symbol in self.free_symbols`.
     fn has_free_symbol(&self, symbol: &Expr) -> bool {
         match self {
-            CseNode::Basic(e) => e.free_symbols().contains(symbol),
+            CseNode::Basic(e) => e.has_free_symbol(symbol),
             CseNode::Unevaluated(u) => u.args.iter().any(|a| a.has_free_symbol(symbol)),
         }
     }

@@ -36,7 +36,78 @@ pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
     }
 }
 
+/// The most factors that [`plain_product`] looks at.
+const FACTORS: usize = 12;
+
+/// `Mul(*args)` where nothing comes together but the coefficients: the
+/// factors are Rationals, symbols, undefined functions, sines and cosines,
+/// integer powers of these and products of all these, each base once.
+fn plain_product(args: &[Expr]) -> Option<Expr> {
+    fn base(e: &Expr) -> Option<&Expr> {
+        let b = match e.cls() {
+            // (not those that only `evaluate=False` leaves)
+            C::Pow if e.arg(1).is_Integer() && !matches!(e.arg(1).cls(), C::Zero | C::One) => {
+                e.arg(0)
+            }
+            _ => e,
+        };
+        let plain = b.is_plain_symbol()
+            || matches!(b.cls(), C::AppliedUndef | C::Sin | C::Cos) && b.is_plain();
+        (plain && b.is_commutative() == Some(true)).then_some(b)
+    }
+    // (one factor is the product as it stands, also if it is no evaluated one)
+    if args.iter().filter(|a| !a.is_cls(C::One)).count() < 2 {
+        return None;
+    }
+    let mut bases: [Option<&Expr>; FACTORS] = [None; FACTORS];
+    let mut factors: Vec<Expr> = Vec::with_capacity(args.len() + 3);
+    let mut coeff: Option<Expr> = None;
+    for arg in args {
+        let parts = if arg.is_cls(C::Mul) {
+            arg.args()
+        } else {
+            std::slice::from_ref(arg)
+        };
+        for e in parts {
+            if e.is_Rational() {
+                coeff = Some(match &coeff {
+                    None => e.clone(),
+                    Some(c) => crate::numbers::mul(c, e),
+                });
+                continue;
+            }
+            let b = base(e)?;
+            let n = factors.len();
+            let same =
+                |c: &Option<&Expr>| c.is_some_and(|c| c.hash_value() == b.hash_value() && c == b);
+            if n == FACTORS || bases[..n].iter().any(same) {
+                return None;
+            }
+            bases[n] = Some(b);
+            factors.push(e.clone());
+        }
+    }
+    if factors.is_empty() || coeff.as_ref().is_some_and(|c| !c.truthy()) {
+        return None;
+    }
+    crate::compare::sort_args(&mut factors);
+    if let Some(c) = coeff.filter(|c| !c.is_cls(C::One)) {
+        factors.insert(0, c);
+    }
+    Some(crate::construct::assoc_from_args(
+        C::Mul,
+        factors,
+        Some(Some(true)),
+    ))
+}
+
 fn new_mul(args: Vec<Expr>, evaluate: bool) -> Expr {
+    if evaluate
+        && crate::ctx::evaluate()
+        && let Some(product) = plain_product(&args)
+    {
+        return product;
+    }
     let mut order_symbols = None;
     let obj = assoc_new(C::Mul, args, evaluate, |seq| {
         flatten(seq, &mut order_symbols)
@@ -1885,4 +1956,55 @@ fn eval_is_composite(e: &Expr) -> Option<bool> {
         return Some(true);
     }
     None
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::functions::{call, call_undefined, undefined_function};
+
+    /// Random products by [`plain_product`] and by `Mul.flatten`.
+    pub(crate) fn plain_products_as_by_flatten() {
+        let mut seed = 5_u64;
+        let mut random = move |below: u64| {
+            seed = (seed.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407);
+            ((seed >> 33) % below) as usize
+        };
+        let [x, y, z] = ["x", "y", "z"].map(crate::symbol::symbol);
+        let t = crate::symbol::dummy(Some("t"), &[]);
+        let bases = [
+            x.clone(),
+            z,
+            t.clone(),
+            call_undefined(&undefined_function("q0", &[]), vec![t.clone()]),
+            call_undefined(&undefined_function("q1", &[]), vec![t]),
+            call(C::Sin, vec![x.clone()]),
+            call(C::Cos, vec![ops::add(&x, &y)]),
+            y,
+        ];
+        let mut plain = 0;
+        for _ in 0..400 {
+            let mut factor = || {
+                let n = random(5) as i64;
+                match random(5) {
+                    0 => Expr::rational(n - 2, 1 + random(3) as i64),
+                    1 => ops::pow(&bases[random(8)], &Expr::integer(n - 2)),
+                    _ => bases[random(8)].clone(),
+                }
+            };
+            let product = mul(vec![factor(), factor(), factor()]);
+            let args = vec![factor(), product, factor()];
+            let mut order = None;
+            let new = assoc_new(C::Mul, args.clone(), true, |seq| flatten(seq, &mut order));
+            if let Some(quick) = plain_product(&args) {
+                plain += 1;
+                assert!(crate::basic::is_same(&quick, &new), "{quick} and {new}");
+                assert_eq!(quick.is_commutative(), new.is_commutative());
+            }
+        }
+        let once = mul_with(vec![s::one(), x], false);
+        assert!(mul(vec![once.clone()]).is_Mul());
+        assert!(mul(vec![s::one(), once]).is_Mul());
+        assert!(plain > 50, "only {plain} plain products");
+    }
 }

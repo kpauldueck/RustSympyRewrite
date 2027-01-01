@@ -386,7 +386,7 @@ pub fn sqrt_symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
     let y = crate::symbol::dummy(Some("y"), &[(Fact::Positive, true)]);
     let new = ops::div(&ops::sub(&square(&y), &ra), &rb);
     let newa = a.subs(&sqrt(&rr), &new);
-    if !newa.free_symbols().contains(&y) {
+    if !newa.has_free_symbol(&y) {
         // Poly(newa, y) has the degree 0
         return None;
     }
@@ -432,7 +432,7 @@ fn quadratic_coeffs(e: &Expr, y: &Expr) -> Option<[Expr; 3]> {
                 // (a negative or symbolic power is no polynomial)
                 let n = factor.arg(1).as_int()?;
                 degree += usize::try_from(n.as_i64()?).ok()?;
-            } else if factor.free_symbols().contains(y) {
+            } else if factor.has_free_symbol(y) {
                 return None;
             } else {
                 factors.push(factor);

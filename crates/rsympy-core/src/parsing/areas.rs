@@ -393,6 +393,11 @@ fn check_expr(e: &Expr, name: &str) {
 /// the objects of Python code; asking the others first takes longer than a
 /// short method.)
 fn areas(obj: &Obj) -> impl Iterator<Item = &'static Area> {
+    static STANDARD: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
+    // (`protocol` has the members of these)
+    if matches!(obj, Obj::Inst(i) if i.class.is_mechanics()) {
+        return None.into_iter().chain(STANDARD.iter().copied());
+    }
     let script = match obj {
         Obj::Run(_) => true,
         Obj::Inst(i) => matches!(i.class(), Obj::Run(_)),
@@ -401,7 +406,6 @@ fn areas(obj: &Obj) -> impl Iterator<Item = &'static Area> {
     };
     // (the packages have nothing to say about these)
     let standard = matches!(obj, Obj::Inst(i) if i.path().starts_with("collections."));
-    static STANDARD: [&Area; 2] = [&super::core::AREA, &super::pyrun::AREA];
     let first = script.then_some(&super::pyrun::AREA);
     let others = if standard { &STANDARD } else { AREAS };
     first.into_iter().chain(others.iter().copied())

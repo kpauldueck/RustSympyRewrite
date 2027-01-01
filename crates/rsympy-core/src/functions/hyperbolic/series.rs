@@ -115,8 +115,8 @@ pub(super) fn leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr)
         C::Sech => return own_leading_term(&(s::one() / cosh(e.arg(0))), x, logx, cdir),
         C::Tanh | C::Coth => {
             let arg = leading(e.arg(0), x);
-            let vanishes = arg.free_symbols().contains(x)
-                && contains(&big_o(&s::one(), x), &arg) == Some(true);
+            let vanishes =
+                arg.has_free_symbol(x) && contains(&big_o(&s::one(), x), &arg) == Some(true);
             return match (vanishes, cls == C::Tanh) {
                 (true, true) => arg,
                 (true, false) => s::one() / arg,

@@ -178,7 +178,7 @@ fn handle_irel(p: &Expr, x: &Expr, handler: &dyn Fn(&Expr) -> Expr) -> Option<Ex
     let irel: Vec<Expr> = crate::compare::ordered(
         p.atoms_where(|e| e.is_a(Tag::Relational))
             .into_iter()
-            .filter(|r| !r.free_symbols().contains(x))
+            .filter(|r| !r.has_free_symbol(x))
             .collect::<Vec<_>>(),
     );
     if irel.is_empty() {

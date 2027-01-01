@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use crate::compare::{SortKey, default_sort_key, nodes, ordered_with};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Expr, UndefData};
+use crate::expr::{AnyOf, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
@@ -181,7 +181,7 @@ fn has_xfree_patterns(expr: &Expr, s: &[&Pattern]) -> bool {
 /// `self._has(iterargs, *patterns)` (`iterfreeargs` when `free`).
 fn has_with(expr: &Expr, patterns: &[Pattern], free: bool) -> bool {
     if let [Pattern::Expr(p)] = patterns
-        && expr.lacks(p)
+        && expr.cannot_hold(p)
     {
         return false;
     }
@@ -309,6 +309,22 @@ pub fn is_same(a: &Expr, b: &Expr) -> bool {
     // the last pair is the trees themselves
     if !node_same(a, b) {
         return false;
+    }
+    // (args in pairs, as long as both have as many)
+    fn same_args(a: &Expr, b: &Expr) -> Option<bool> {
+        let (x, y) = (a.args(), b.args());
+        if x.len() != y.len() {
+            return None;
+        }
+        for (x, y) in x.iter().zip(y) {
+            if !x.ptr_eq(y) && !(node_same(x, y) && same_args(x, y)?) {
+                return Some(false);
+            }
+        }
+        Some(true)
+    }
+    if let Some(same) = same_args(a, b) {
+        return same;
     }
     let pa = postorder_traversal(a, Keys::None);
     let pb = postorder_traversal(b, Keys::None);
@@ -522,7 +538,7 @@ pub fn _subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 /// `subs`) reaches the fallback of every node below, but not the `_subs`
 /// calls an `_eval_subs` makes itself.
 pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
-    if e.lacks(old) {
+    if e.untouched(old) {
         return e.clone();
     }
     // `_subs` is cached. That shows only where what it makes has a Dummy of
@@ -571,7 +587,7 @@ fn subs_uncached(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
 /// `fallback(self, old, new)` in `Basic._subs`: try to replace `old` with
 /// `new` in any of `self`'s arguments.
 fn fallback(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
-    let sub = |a: &Expr| (!a.lacks(old)).then(|| subs_hint(a, old, new, hack2));
+    let sub = |a: &Expr| (!a.untouched(old)).then(|| subs_hint(a, old, new, hack2));
     fallback_some(e, &sub, hack2)
 }
 
@@ -715,7 +731,8 @@ pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
     if rule.is_empty() {
         return expr.clone();
     }
-    let new = xreplace_shared(expr, rule, &mut HashMap::default());
+    let any = AnyOf::of(rule.keys());
+    let new = xreplace_shared(expr, rule, any, &mut HashMap::default());
     new.unwrap_or_else(|| expr.clone())
 }
 
@@ -725,8 +742,12 @@ pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
 fn xreplace_shared(
     e: &Expr,
     rule: &PyDict<Expr, Expr>,
+    any: AnyOf,
     known: &mut HashMap<usize, Option<Expr>>,
 ) -> Option<Expr> {
+    if e.cannot_hold_any(any) {
+        return None;
+    }
     if let Some(v) = rule.get(e) {
         return Some(v.clone());
     }
@@ -741,7 +762,7 @@ fn xreplace_shared(
     let dummies = crate::ctx::dummy_count();
     let mut args: Option<Vec<Expr>> = None;
     for (i, a) in all.iter().enumerate() {
-        if let Some(new) = xreplace_shared(a, rule, known) {
+        if let Some(new) = xreplace_shared(a, rule, any, known) {
             args.get_or_insert_with(|| all.to_vec())[i] = new;
         }
     }
@@ -782,4 +803,43 @@ pub fn _xreplace(e: &Expr, rule: &dyn XreplaceRule) -> (Expr, bool) {
         }
     }
     (e.clone(), false)
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::derivative::derivative;
+    use crate::functions::{call_undefined, undefined_function};
+    use crate::ops;
+    use crate::symbol::symbol;
+
+    /// What the marks of [`Expr::cannot_hold`] leave out is not there.
+    pub(crate) fn marks_leave_nothing_out() {
+        let t = symbol("t");
+        let q: Vec<Expr> = (0..90)
+            .map(|i| call_undefined(&undefined_function(&format!("q{i}"), &[]), vec![t.clone()]))
+            .collect();
+        let speed = |i: usize| derivative(&q[i], std::slice::from_ref(&t));
+        let term = |i: usize| ops::mul(&Expr::integer(i as i64 + 2), &ops::mul(&q[i], &speed(i)));
+        let sum = crate::add::add((0..80).map(term).collect());
+        for (i, of) in q.iter().enumerate() {
+            let there = i < 80;
+            assert_eq!(has(&sum, &[Pattern::Expr(of.clone())]), there);
+            assert_eq!(has(&sum, &[Pattern::Expr(speed(i))]), there);
+            assert!(!there || !sum.cannot_hold(of) && !sum.cannot_hold(&speed(i)));
+            let rule: PyDict<Expr, Expr> = [(speed(i), s::zero())].into_iter().collect();
+            assert_eq!(xreplace(&sum, &rule) != sum, there);
+            assert_eq!(sum.subs(&speed(i), &s::zero()) != sum, there);
+        }
+        assert!(term(3).cannot_hold(&speed(4)) || term(5).cannot_hold(&speed(4)));
+        assert!(q[0].lacks_derivatives() && !sum.lacks_derivatives());
+        // a number has no mark: as a key it may be anywhere
+        let root = ops::pow(&Expr::integer(3), &s::half());
+        let rule: PyDict<Expr, Expr> = [(root.clone(), q[0].clone())].into_iter().collect();
+        let deep = ops::pow(
+            &ops::add(&s::one(), &ops::mul(&Expr::integer(5), &root)),
+            &s::half(),
+        );
+        assert!(xreplace(&deep, &rule) != deep);
+    }
 }

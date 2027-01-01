@@ -49,7 +49,7 @@ pub fn nseries(e: &Expr, x: &Expr, n: impl TermCount, logx: Option<&Expr>, cdir:
     if !e.is_a(Tag::Expr) {
         no_method(e, "nseries");
     }
-    if !e.free_symbols().contains(x) {
+    if !e.has_free_symbol(x) {
         return e.clone();
     }
     eval_nseries(e, x, n, logx, cdir)

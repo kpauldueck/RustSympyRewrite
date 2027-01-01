@@ -72,7 +72,7 @@ pub(super) fn erf_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &E
     if cls == C::Erfc {
         return if at_zero { s::one() } else { func(e, &arg0) };
     }
-    if at_zero && arg.free_symbols().contains(x) {
+    if at_zero && arg.has_free_symbol(x) {
         return int(2) * arg / sqrt(&s::pi());
     }
     if cls == C::Erf || yes(arg0.is_finite()) {

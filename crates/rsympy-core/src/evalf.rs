@@ -1458,7 +1458,7 @@ pub(crate) fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad
     let (mut xlow, mut xhigh) = (xlow.clone(), xhigh.clone());
     if xlow == xhigh {
         (xlow, xhigh) = (s::zero(), s::zero());
-    } else if !func.free_symbols().contains(x) {
+    } else if !func.has_free_symbol(x) {
         // only the difference in limits matters in this case
         // so if there is a symbol in common that will cancel
         // out when taking the difference, then use that

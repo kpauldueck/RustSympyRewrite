@@ -392,7 +392,7 @@ pub fn periodicity(f: &Expr, symbol: &Expr, check: bool) -> Option<Expr> {
         None => {}
     }
     f = simplify(&f);
-    if !f.free_symbols().contains(symbol) {
+    if !f.has_free_symbol(symbol) {
         return Some(s::zero());
     }
 
@@ -471,7 +471,7 @@ pub fn periodicity(f: &Expr, symbol: &Expr, check: bool) -> Option<Expr> {
         } else if is_yes(a.is_polynomial(std::slice::from_ref(symbol)))
             // check if 'f' is linear in 'symbol'
             && degree(a, symbol) == 1
-            && !n.free_symbols().contains(symbol)
+            && !n.has_free_symbol(symbol)
         {
             period = Some(call(C::Abs, vec![ops::div(n, &a.diff(symbol))]));
         }

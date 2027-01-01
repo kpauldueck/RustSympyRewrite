@@ -229,7 +229,7 @@ pub(super) fn eval_as_leading_term(slf: &Expr, x: &Expr, logx: Option<&Expr>) ->
         .collect();
     if args
         .iter()
-        .any(|a| a.free_symbols().contains(x) && contains(&o, a) == Some(true))
+        .any(|a| a.has_free_symbol(x) && contains(&o, a) == Some(true))
     {
         // Whereas x and any finite number are contained in O(1, x),
         // expressions like 1/x are not. If any arg simplified to a

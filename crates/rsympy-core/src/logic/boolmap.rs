@@ -61,7 +61,7 @@ impl Head for BoolHead {
             let at = |v: Expr| e.subs(x, &v);
             let cond = crate::relational::equality(&at(s::zero()), &at(s::one()));
             Some(piecewise(vec![(s::zero(), cond), (s::one(), s::true_())]))
-        } else if e.free_symbols().contains(x) {
+        } else if e.has_free_symbol(x) {
             // not implemented
             None
         } else {
