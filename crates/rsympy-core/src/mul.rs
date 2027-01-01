@@ -36,7 +36,74 @@ pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
     }
 }
 
+/// The most factors that [`plain_product`] looks at.
+const FACTORS: usize = 12;
+
+/// `Mul(*args)` where nothing comes together but the coefficients: the
+/// factors are Rationals, symbols, undefined functions, sines and cosines,
+/// integer powers of these and products of all these, each base once.
+fn plain_product(args: &[Expr]) -> Option<Expr> {
+    fn base(e: &Expr) -> Option<&Expr> {
+        let b = match e.cls() {
+            // (not those that only `evaluate=False` leaves)
+            C::Pow if e.arg(1).is_Integer() && !matches!(e.arg(1).cls(), C::Zero | C::One) => {
+                e.arg(0)
+            }
+            _ => e,
+        };
+        let plain = b.is_plain_symbol()
+            || matches!(b.cls(), C::AppliedUndef | C::Sin | C::Cos) && b.is_plain();
+        (plain && b.is_commutative() == Some(true)).then_some(b)
+    }
+    let mut bases: [Option<&Expr>; FACTORS] = [None; FACTORS];
+    let mut factors: Vec<Expr> = Vec::with_capacity(args.len() + 3);
+    let mut coeff: Option<Expr> = None;
+    for arg in args {
+        let parts = if arg.is_cls(C::Mul) {
+            arg.args()
+        } else {
+            std::slice::from_ref(arg)
+        };
+        for e in parts {
+            if e.is_Rational() {
+                coeff = Some(match &coeff {
+                    None => e.clone(),
+                    Some(c) => crate::numbers::mul(c, e),
+                });
+                continue;
+            }
+            let b = base(e)?;
+            let n = factors.len();
+            let same =
+                |c: &Option<&Expr>| c.is_some_and(|c| c.hash_value() == b.hash_value() && c == b);
+            if n == FACTORS || bases[..n].iter().any(same) {
+                return None;
+            }
+            bases[n] = Some(b);
+            factors.push(e.clone());
+        }
+    }
+    if factors.is_empty() || coeff.as_ref().is_some_and(|c| !c.truthy()) {
+        return None;
+    }
+    crate::compare::sort_args(&mut factors);
+    if let Some(c) = coeff.filter(|c| !c.is_cls(C::One)) {
+        factors.insert(0, c);
+    }
+    Some(crate::construct::assoc_from_args(
+        C::Mul,
+        factors,
+        Some(Some(true)),
+    ))
+}
+
 fn new_mul(args: Vec<Expr>, evaluate: bool) -> Expr {
+    if evaluate
+        && crate::ctx::evaluate()
+        && let Some(product) = plain_product(&args)
+    {
+        return product;
+    }
     let mut order_symbols = None;
     let obj = assoc_new(C::Mul, args, evaluate, |seq| {
         flatten(seq, &mut order_symbols)

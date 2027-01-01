@@ -740,21 +740,32 @@ impl Expr {
         }))
     }
 
+    /// Whether this is a `Symbol` or `Dummy` that holds nothing else.
+    #[inline]
+    pub(crate) fn is_plain_symbol(&self) -> bool {
+        matches!(&self.0.data, Data::Sym(s) if s.extra.is_none() && s.wild.is_none())
+    }
+
+    /// Whether the expression is made of numbers, plain symbols and the
+    /// core's functions, sums, products and powers alone.
+    #[inline]
+    pub(crate) fn is_plain(&self) -> bool {
+        self.0.symbols != u64::MAX
+    }
+
     /// Whether the plain symbol `symbol` surely is nowhere in the
     /// expression, nor in anything it holds besides its args. (`false` says
     /// nothing, also for all that are no plain symbols.)
     #[inline]
     pub(crate) fn lacks(&self, symbol: &Expr) -> bool {
-        self.0.symbols != u64::MAX
-            && matches!(&symbol.0.data, Data::Sym(s) if s.extra.is_none() && s.wild.is_none())
-            && self.0.symbols & symbol.0.symbols == 0
+        self.is_plain() && symbol.is_plain_symbol() && self.0.symbols & symbol.0.symbols == 0
     }
 
     /// Whether `part` surely is no part of the expression, nor of anything
     /// it holds besides its args. (`false` says nothing.)
     #[inline]
     pub(crate) fn cannot_hold(&self, part: &Expr) -> bool {
-        self.0.symbols != u64::MAX && part.0.symbols & !self.0.symbols != 0
+        self.is_plain() && part.0.symbols & !self.0.symbols != 0
     }
 
     /// [`Self::lacks`] for substitution of an applied undefined function or a
@@ -763,14 +774,14 @@ impl Expr {
     pub(crate) fn untouched(&self, old: &Expr) -> bool {
         self.lacks(old)
             || matches!(old.0.cls, ClassId::AppliedUndef | ClassId::Derivative)
-                && old.0.symbols != u64::MAX
+                && old.is_plain()
                 && self.cannot_hold(old)
     }
 
     /// Whether surely no `Derivative` is in the expression.
     #[inline]
     pub(crate) fn lacks_derivatives(&self) -> bool {
-        self.0.symbols != u64::MAX && self.0.symbols & DERIVATIVE_BIT == 0
+        self.is_plain() && self.0.symbols & DERIVATIVE_BIT == 0
     }
 
     /// Whether the expression surely has none of the parts that `any` is
