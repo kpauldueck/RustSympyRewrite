@@ -21,7 +21,7 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, raise};
 
-use super::ast::{Const, FieldKind, Kind, N, ONode, OV, from_owned};
+use super::ast::{Const, FieldKind, Kind, N, ONode, OV, V, from_owned};
 use super::generated_grammar::{KEYWORDS, SOFT_KEYWORDS};
 use super::lexer::{self as tok, Done, Input, Lexer};
 use super::pyrepr::nfkc_unchanged;
@@ -256,14 +256,31 @@ pub(super) struct Tok {
     lineno: i32,
     end_lineno: i32,
     metadata: Option<String>,
-    /// `(rule, node, end mark)`, oldest first.
-    memo: Vec<(i32, Option<Val>, usize)>,
+    /// The newest of its entries in [`Parser::memo`], or [`NO_MEMO`].
+    memo: u32,
+    /// The `Name` it is, once it was asked for.
+    name: Option<Val>,
+}
+
+/// The length of `continue` and `nonlocal`.
+const LONGEST_KEYWORD: usize = 8;
+
+const NO_MEMO: u32 = u32::MAX;
+
+/// What a rule gave at a token.
+struct Memo {
+    rule: i32,
+    /// The next older one of the same token.
+    older: u32,
+    node: Option<Val>,
+    end: usize,
 }
 
 /// `Parser`.
 pub(super) struct Parser {
     lx: Lexer,
     pub(super) toks: Vec<Tok>,
+    memo: Vec<Memo>,
     pub(super) mark: usize,
     pub(super) level: usize,
     /// [`MAXSTACK`] or [`INLINE_MAXSTACK`].
@@ -274,6 +291,8 @@ pub(super) struct Parser {
     /// The pending exception (`PyErr_Occurred()`).
     pub(super) err: Option<Fail>,
     pub(super) call_invalid_rules: bool,
+    /// Whether the shortcuts of `gen_rs.py` are left out: in the second pass.
+    pub(super) every_rule: bool,
     /// `flags & PyPARSE_BARRY_AS_BDFL`.
     barry_as_bdfl: bool,
     /// `_PyRuntime.parser.dummy_name`: a `Name` with an empty `id`.
@@ -289,6 +308,7 @@ impl Parser {
         Parser {
             lx: Lexer::new(text, Input::Str { exec_input }),
             toks: Vec::new(),
+            memo: Vec::new(),
             mark: 0,
             level: 0,
             max_level,
@@ -296,6 +316,7 @@ impl Parser {
             error_indicator: false,
             err: None,
             call_invalid_rules: false,
+            every_rule: false,
             barry_as_bdfl: false,
             dummy_name: new_node(
                 Kind::Name,
@@ -321,19 +342,37 @@ impl Parser {
     }
 
     pub(super) fn insert_memo(&mut self, mark: usize, rule: i32, node: Option<Val>) {
-        let end = self.mark;
-        self.toks[mark].memo.push((rule, node, end));
+        let memo = Memo {
+            rule,
+            older: self.toks[mark].memo,
+            node,
+            end: self.mark,
+        };
+        self.toks[mark].memo = self.memo.len() as u32;
+        self.memo.push(memo);
+    }
+
+    /// The place of what a rule gave at a token.
+    fn find_memo(&self, mark: usize, rule: i32) -> Option<usize> {
+        let mut at = self.toks[mark].memo;
+        while at != NO_MEMO {
+            let m = &self.memo[at as usize];
+            if m.rule == rule {
+                return Some(at as usize);
+            }
+            at = m.older;
+        }
+        None
     }
 
     pub(super) fn update_memo(&mut self, mark: usize, rule: i32, node: Option<Val>) {
-        let end = self.mark;
-        let memo = &mut self.toks[mark].memo;
-        match memo.iter_mut().rev().find(|m| m.0 == rule) {
-            Some(m) => {
-                m.1 = node;
-                m.2 = end;
+        match self.find_memo(mark, rule) {
+            Some(at) => {
+                let m = &mut self.memo[at];
+                m.node = node;
+                m.end = self.mark;
             }
-            None => memo.push((rule, node, end)),
+            None => self.insert_memo(mark, rule, node),
         }
     }
 
@@ -344,11 +383,18 @@ impl Parser {
             self.error_indicator = true;
             return Some(None);
         }
-        let memo = &self.toks[self.mark].memo;
-        let (_, node, end) = memo.iter().rev().find(|m| m.0 == rule)?;
-        let node = node.clone();
-        self.mark = *end;
-        Some(node)
+        let m = &self.memo[self.find_memo(self.mark, rule)?];
+        self.mark = m.end;
+        Some(m.node.clone())
+    }
+
+    /// Whether the next token has one of these types (a bit for each).
+    pub(super) fn starts_with(&mut self, types: &[u64]) -> bool {
+        let Some(typ) = self.peek() else {
+            return false;
+        };
+        let word = types.get(typ as usize / 64);
+        word.is_some_and(|w| w >> (typ % 64) & 1 == 1)
     }
 
     /// `_PyPegen_fill_token` and `initialize_token`.
@@ -358,7 +404,9 @@ impl Parser {
         if typ == tok::NAME {
             // _get_keyword_or_name_type
             let text = self.lx.text(t.span);
-            if let Some((_, k)) = KEYWORDS.iter().find(|(s, _)| s.as_bytes() == text) {
+            if text.len() <= LONGEST_KEYWORD
+                && let Some((_, k)) = KEYWORDS.iter().find(|(s, _)| s.as_bytes() == text)
+            {
                 typ = *k;
             }
         }
@@ -370,7 +418,8 @@ impl Parser {
             lineno: t.lineno,
             end_lineno: t.end_lineno,
             metadata: t.metadata,
-            memo: Vec::new(),
+            memo: NO_MEMO,
+            name: None,
         });
         if typ == tok::ERRORTOKEN {
             self.tokenizer_error();
@@ -482,9 +531,15 @@ impl Parser {
     }
 
     fn name_from_token(&mut self, t: usize) -> Option<Val> {
+        // (many rules try the same one)
+        if let Some(name) = &self.toks[t].name {
+            return Some(name.clone());
+        }
         let bytes = self.text(t).to_vec();
         let id = self.new_identifier(&bytes)?;
-        Some(new_node(Kind::Name, vec![id, Val::Kind(Kind::Load)]))
+        let name = new_node(Kind::Name, vec![id, Val::Kind(Kind::Load)]);
+        self.toks[t].name = Some(name.clone());
+        Some(name)
     }
 
     pub(super) fn name_token(&mut self) -> Option<Val> {
@@ -520,10 +575,11 @@ impl Parser {
     /// `reset_parser_state_for_error_pass`.
     fn reset_for_error_pass(&mut self) {
         for t in &mut self.toks {
-            t.memo.clear();
+            t.memo = NO_MEMO;
         }
         self.mark = 0;
         self.call_invalid_rules = true;
+        self.every_rule = true;
     }
 
     /// `_PyPegen_parse`.
@@ -1620,6 +1676,58 @@ fn to_owned_value(fk: FieldKind, v: &Val, depth: usize) -> Result<OV, Fail> {
     })
 }
 
+/// `from_owned(to_owned_node(v, depth)?)`, for a tree of this thread.
+fn to_node(v: &Val, depth: usize) -> Result<N, Fail> {
+    if depth > MAX_TREE_DEPTH {
+        return Err(TOO_DEEP);
+    }
+    let n = match v {
+        Val::Kind(kind) => return Ok(super::ast::node(*kind, Vec::new())),
+        Val::Node(n) => n,
+        other => panic!("not a node: {other:?}"),
+    };
+    let mut chain = vec![];
+    let mut first = &**n;
+    while first.kind == Kind::BinOp
+        && let Val::Node(left) = &first.fields[0]
+    {
+        chain.push(first);
+        first = left;
+    }
+    if chain.len() > MAX_CHAIN {
+        return Err(TOO_DEEP);
+    }
+    let fields = |n: &PNode, left: Option<N>| {
+        let mut made = Vec::with_capacity(n.fields.len());
+        let skip = usize::from(left.is_some());
+        made.extend(left.map(V::Node));
+        for ((_, fk), v) in n.kind.fields().iter().zip(&n.fields).skip(skip) {
+            made.push(to_value(*fk, v, depth + 1)?);
+        }
+        Ok(super::ast::node(n.kind, made))
+    };
+    let mut done = fields(first, None)?;
+    for n in chain.into_iter().rev() {
+        done = fields(n, Some(done))?;
+    }
+    Ok(done)
+}
+
+fn to_value(fk: FieldKind, v: &Val, depth: usize) -> Result<V, Fail> {
+    Ok(match (fk, v) {
+        (FieldKind::Nodes | FieldKind::Idents, v) => {
+            let items = v.items().iter();
+            let items = items.map(|i| to_value(FieldKind::OptNode, i, depth));
+            V::List(items.collect::<Result<_, _>>()?)
+        }
+        (_, Val::Null) => V::None,
+        (_, Val::Str(s)) => V::Str(Rc::from(&**s)),
+        (_, Val::Int(i)) => V::Int(*i),
+        (_, Val::Const(c)) => V::Const(c.clone()),
+        (_, v) => V::Node(to_node(v, depth)?),
+    })
+}
+
 /// Runs the parser and returns the tree's Python nodes, or raises.
 fn parse(text: &str, start: Start) -> N {
     let mut p = Parser::new(text, start, INLINE_MAXSTACK);
@@ -1629,11 +1737,12 @@ fn parse(text: &str, start: Start) -> N {
             let mut p = Parser::new(text, start, MAXSTACK);
             p.run(start).and_then(|v| to_owned_node(&v, 0))
         })
+        .map(from_owned)
     } else {
-        result.and_then(|v| to_owned_node(&v, 0))
+        result.and_then(|v| to_node(&v, 0))
     };
     match result {
-        Ok(tree) => from_owned(tree),
+        Ok(tree) => tree,
         Err(Fail::Py(kind, msg)) => raise(kind, msg),
         Err(Fail::NotPorted(what)) => crate::error::not_ported(what),
     }
@@ -1665,4 +1774,71 @@ pub(super) fn parse_eval_fully(s: &str) -> N {
     check_source(s);
     // builtin_eval_impl skips leading spaces and tabs.
     parse(s.trim_start_matches([' ', '\t']), Start::Eval)
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// The tree, or the error's class and text, with or without the shortcuts.
+    fn read(text: &str, start: Start, short: bool) -> String {
+        let mut p = Parser::new(text, start, MAXSTACK);
+        p.every_rule = !short;
+        let r = p.run(start);
+        match r.and_then(|v| to_node(&v, 0)) {
+            Ok(n) => format!("{n:?}"),
+            Err(e) => format!("{e:?}"),
+        }
+    }
+
+    /// The shortcuts of the generated rules change no tree and no error:
+    /// every file of Python in this crate, its lines one by one, and lines
+    /// with a part taken out. (More files: `PYTHON_FILES=path:path`.)
+    pub(crate) fn shortcuts_change_nothing() {
+        fn files(at: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+            if at.is_dir() {
+                for e in std::fs::read_dir(at).expect("a directory") {
+                    files(&e.expect("an entry").path(), found);
+                }
+            } else if at.extension().is_some_and(|e| e == "py") {
+                found.push(at.to_path_buf());
+            }
+        }
+        let mut found = vec![];
+        let here = concat!(env!("CARGO_MANIFEST_DIR"), "/src/parsing");
+        files(here.as_ref(), &mut found);
+        let more = std::env::var("PYTHON_FILES").unwrap_or_default();
+        for f in more.split(':').filter(|f| !f.is_empty()) {
+            files(f.as_ref(), &mut found);
+        }
+        assert!(found.len() > 20);
+        let same = |text: &str, start: Start| {
+            assert_eq!(read(text, start, true), read(text, start, false), "{text}");
+        };
+        let mut n = 0usize;
+        for f in found {
+            let text = std::fs::read_to_string(&f).expect("a file");
+            if text.len() < 200_000 {
+                same(&text, Start::File);
+            }
+            for line in text.lines().map(str::trim) {
+                n += 1;
+                // (one line of five as it is, one with a part taken out)
+                let cuts: Vec<usize> = line.char_indices().map(|(i, _)| i).collect();
+                if n % 5 > 1 || cuts.len() < 2 {
+                    continue;
+                }
+                let line = match n % 5 {
+                    0 => line.to_string(),
+                    _ => {
+                        let from = cuts[n * 7 % cuts.len()];
+                        let to = cuts[(n * 7 % cuts.len() + 1 + n % 4).min(cuts.len() - 1)];
+                        format!("{}{}", &line[..from], &line[to.max(from)..])
+                    }
+                };
+                same(&line, Start::File);
+                same(&line, Start::Eval);
+            }
+        }
+    }
 }
