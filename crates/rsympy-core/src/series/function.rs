@@ -57,6 +57,10 @@ pub(crate) fn eval_nseries(
     _cdir: &Expr,
 ) -> Expr {
     let zero = s::zero();
+    if *n == zero && matches!(slf.cls(), C::Coth | C::Csch) && rsympy_num::fixes::on() {
+        // (with no terms at all SymPy loses the pole)
+        return eval_nseries(slf, x, &s::one(), logx, _cdir);
+    }
     let args = slf.args();
     // (TupleArg.limit and TupleArg.as_leading_term, of hyper's parameters)
     let each = |t: &Expr, f: &dyn Fn(&Expr) -> Expr| match t.cls() {

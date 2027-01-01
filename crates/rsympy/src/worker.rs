@@ -24,10 +24,37 @@ use crate::error::{Error, Result};
 thread_local! {
     /// Whether this is a thread that calculates, or a call is running in it.
     static IS_WORKER: Cell<bool> = const { Cell::new(false) };
+    static LIKE_SYMPY: Cell<bool> = const { Cell::new(false) };
     static TIME_LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
     static MEMORY_LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
     static TOTAL_LIMIT: Cell<Option<Total>> = const { Cell::new(None) };
     static CALL_LIMIT: Cell<Option<Held>> = const { Cell::new(None) };
+}
+
+/// Whether calls from this thread answer exactly like SymPy 1.14, with its
+/// mistakes. `false`, as it is at first: where SymPy is known and proved to be
+/// wrong, the answer is the right one. `docs/SYMPY_MISTAKES.md` lists these
+/// places; everything else is as in SymPy either way.
+///
+/// It is meant for comparisons with SymPy. Set it before the first
+/// calculation: an expression keeps what was found out about it earlier.
+///
+/// ```
+/// use rsympy::{evaluate, set_like_sympy};
+///
+/// let sum = "resultant(x + 1, x**3 + 2, x)";
+/// assert_eq!(evaluate(sum)?.into_expr()?.to_string(), "1");
+/// set_like_sympy(true);
+/// assert_eq!(evaluate(sum)?.into_expr()?.to_string(), "-1");
+/// # Ok::<(), rsympy::Error>(())
+/// ```
+pub fn set_like_sympy(like_sympy: bool) {
+    LIKE_SYMPY.set(like_sympy);
+}
+
+/// Whether calls from this thread answer exactly like SymPy, with its mistakes.
+pub fn like_sympy() -> bool {
+    LIKE_SYMPY.get()
 }
 
 /// From now on, calls from this thread end after `limit` with
@@ -165,9 +192,11 @@ fn run_for<T: Send + 'static>(
     // (a limit that the clock cannot tell is none)
     let deadline = limit.and_then(|l| Instant::now().checked_add(l));
     let memory = MEMORY_LIMIT.get().map(|n| n as u64);
+    let fixes = !LIKE_SYMPY.get();
     let (total, held) = (TOTAL_LIMIT.get(), CALL_LIMIT.get());
     place::run(deadline, move || {
         fresh();
+        ctx::set_fixes(fixes);
         rsympy_num::limit::set_memory(memory);
         rsympy_num::limit::set_total(total);
         rsympy_num::limit::set_held(held);

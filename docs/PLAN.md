@@ -22,9 +22,11 @@
    - printed strings and LaTeX;
    - Float digits;
    - which exceptions are raised;
-   - SymPy's bugs.
+   - SymPy's bugs (since 2026-12-31 with the exception below).
 
    There are no student-friendly departures and no second "strict" mode. What the homework app does on top of SymPy stays in the app, as it does today; see "The app's own logic".
+
+   **Changed with Paul, 2026-12-31:** SymPy's mistakes get fixed once a fix is proved. The fixes are on by default in the Rust API, and one switch (`rsympy::set_like_sympy`) brings back SymPy's exact behaviour. Every comparison with SymPy runs with them off. The list and the rules are in [SYMPY_MISTAKES.md](SYMPY_MISTAKES.md).
 
 **Settled by this plan (reversible, but everything else assumes them):**
 
@@ -213,7 +215,7 @@ There are three layers, built in this order.
   - **`unstable`:** SymPy's own answer depends on hash order, random streams or history.
   - **`unportable`:** the behaviour needs a Python interpreter, or CPython itself.
 
-  There is no category for "rsympy is better than SymPy".
+  There is no category for "rsympy is better than SymPy": these tests run with the fixes off.
 - **Enforced by review:** only a human may add a divergence or lower a baseline. Both files have CODEOWNERS entries, which bind once branch protection requires code-owner review.
 
 **Benchmarks.**

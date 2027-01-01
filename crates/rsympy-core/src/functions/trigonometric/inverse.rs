@@ -509,7 +509,14 @@ fn asec_eval(arg: &Expr) -> Option<Expr> {
     }
     // asec(x) + acsc(x) = pi/2; SymPy drops the sign of asec(-csc(x)): its
     // `if minus:` branch lacks the `return`
-    angle(narg, C::Csc).map(|_| half_pi - one_arg(C::Acsc, narg))
+    angle(narg, C::Csc).map(|_| {
+        let other = one_arg(C::Acsc, narg);
+        if minus && rsympy_num::fixes::on() {
+            half_pi + other
+        } else {
+            half_pi - other
+        }
+    })
 }
 
 /// `acsc.eval(arg)`.

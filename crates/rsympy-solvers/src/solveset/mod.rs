@@ -335,7 +335,14 @@ fn solve_trig(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
         // solve by change of variable
         let y = dummy(Some("y"), &[]);
         let f_cov = f.subs(trig_expr, &y);
-        let sol_cov = solveset(&f_cov, Some(&y), domain);
+        // (SymPy looks for the value of the function in the domain of its
+        // argument: for sin(x) between 0 and 2*pi it finds no -1/2)
+        let sol_cov = if rsympy_num::fixes::on() && sets::is_subset(domain, &reals()) == Some(true)
+        {
+            solveset(&f_cov, Some(&y), &reals())
+        } else {
+            solveset(&f_cov, Some(&y), domain)
+        };
         if is_finite_set(&sol_cov) {
             return union(
                 sol_cov

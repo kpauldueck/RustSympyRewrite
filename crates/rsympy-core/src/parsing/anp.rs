@@ -222,7 +222,7 @@ pub(super) fn anp_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         if as_anp(x).is_some()
             && let Some(d) = ring(y)
         {
-            if first && op == Kind::Sub && !y.truthy() {
+            if first && op == Kind::Sub && !y.truthy() && !rsympy_num::fixes::on() {
                 // (converted to a rational number first)
                 type_error("bad operand type for unary -: 'list'");
             }
@@ -257,7 +257,7 @@ pub(super) fn anp_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
             Kind::Add => dup_add(&f, &rational(b)?, k),
             Kind::Sub => {
                 let c = rational(b)?;
-                if c.is_empty() {
+                if c.is_empty() && !rsympy_num::fixes::on() {
                     // (as `DMP::sub_ground`)
                     type_error("bad operand type for unary -: 'list'");
                 }

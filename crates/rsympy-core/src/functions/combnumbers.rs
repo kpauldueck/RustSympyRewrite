@@ -432,6 +432,9 @@ thread_local! {
 /// Float can bring here; `n % 6` of 3 or 5 is a `KeyError`).
 fn bernoulli_number(n: i64) -> Rational {
     let q = |v: Int| Rational::from_int(v);
+    if n > 1 && n % 2 == 1 && rsympy_num::fixes::on() {
+        return q(Int::ZERO);
+    }
     let case = n.rem_euclid(6);
     let highest = BERNOULLI.with(|b| b.borrow().1.get(&case).copied());
     let Some(highest) = highest else {

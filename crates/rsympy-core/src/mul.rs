@@ -1921,6 +1921,9 @@ fn eval_is_even(e: &Expr) -> Option<bool> {
         return None; // the numerator is no Integer
     }
     let (n, d) = crate::exprtools::fraction(e, false);
+    if n.cls() == C::Zero && rsympy_num::fixes::on() {
+        return None; // (0 has every power of 2 in it, not none)
+    }
     if n.is_Integer()
         && n.is_even() == Some(true)
         // if minimal power of 2 in den vs num is not

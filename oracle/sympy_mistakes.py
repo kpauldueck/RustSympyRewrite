@@ -20,6 +20,7 @@ import re
 import signal
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import mpmath as mp
@@ -77,7 +78,7 @@ NAMES = {
 }
 NAMES |= {
     "E": mp.e, "I": mp.mpc(0, 1), "Abs": abs, "Ei": mp.ei, "Si": mp.si, "Piecewise": piecewise,
-    "mpf": mp.mpf, "besselj": mp.besselj, "meijerg": mp.meijerg, "uppergamma": mp.gammainc,
+    "mpf": mp.mpf, "sinc": mp.sinc, "expint": mp.expint, "besselj": mp.besselj, "meijerg": mp.meijerg, "uppergamma": mp.gammainc,
     "Heaviside": lambda x: mp.mpf(x > 0), "EulerGamma": mp.euler,
 }  # fmt: skip
 
@@ -131,6 +132,13 @@ def residue(e, radius=0.5):
     return value(
         lambda: mp.quad(around, turn) / (2 * mp.pi), "the integral round a small circle"
     )
+
+
+def leads(e, x="1e-7"):
+    """The leading term of a series at 0 with a pole there: times x, near 0."""
+    x = mp.mpf(x)
+    judge = lambda text: (mp.nint(e(x) * x), mp.nint(read(text, x=x) * x))
+    return judge, "the function times x near 0"
 
 
 def roots_counted(f, low, high):
@@ -213,6 +221,8 @@ class Mistake:
     """Other calls that go wrong in the same way, each with its own judge."""
     before: list = field(default_factory=list)
     """Lines to run first."""
+    fixed: bool = True
+    """Whether rsympy gives the right answer if it may."""
 
 
 def root(q):
@@ -237,6 +247,7 @@ MISTAKES = [
                 integrates(lambda x: 1 / (x * root(x * x + 1)), "-0.5"),
             )
         ],
+        fixed=False,
     ),
     M(
         "integral-root-sign",
@@ -259,6 +270,7 @@ MISTAKES = [
                 integrates(lambda x: root(1 - x) * mp.log(4 - x), "-3.3"),
             ),
         ],
+        fixed=False,
     ),
     M(
         "integral-cubic",
@@ -276,6 +288,7 @@ MISTAKES = [
                 ),
             )
         ],
+        fixed=False,
     ),
     M(
         "integral-log-branch",
@@ -294,6 +307,7 @@ MISTAKES = [
                 area(lambda x: mp.log(x) / (x + 4), 1, 4),
             ),
         ],
+        fixed=False,
     ),
     M(
         "integral-definite-root",
@@ -301,6 +315,7 @@ MISTAKES = [
         "integrate(sqrt(5 - x)*log(x), (x, 1, 4))",
         area(lambda x: root(5 - x) * mp.log(x), 1, 2, 3, 4),
         "a negative area under a positive function",
+        fixed=False,
     ),
     M(
         "integral-tangent-jump",
@@ -309,6 +324,7 @@ MISTAKES = [
         area(lambda x: abs(x - 1) / (1 + mp.sin(x)), 1, 2, 3, 4),
         "2*pi*I too much",
         "log(tan(x/2) + 1) is complex behind x = pi, and only the ends are used",
+        fixed=False,
     ),
     # Laplace transforms
     M(
@@ -414,6 +430,16 @@ MISTAKES = [
         ),
         "wrong sign",
         "the slope at the root is taken without its absolute value",
+        [
+            (
+                "laplace_transform(DiracDelta(4 - 2*x)*sin(x), x, s, noconds=True)",
+                value(
+                    lambda: mp.exp(-2 * mp.mpf("2.7")) * mp.sin(2) / 2,
+                    "directly",
+                    s="2.7",
+                ),
+            )
+        ],
     ),
     M(
         "inverse-laplace-roots",
@@ -428,6 +454,7 @@ MISTAKES = [
         ),
         "right only for small t",
         "exp(I*b*t/4) is written as (cos(b*t) + I*sin(b*t))**(1/4), which jumps",
+        fixed=False,
     ),
     # differential equations
     M(
@@ -444,6 +471,7 @@ MISTAKES = [
                 solves(lambda x, y, d: x * d + 4 * y - root(2 * x + 5), "0.733"),
             )
         ],
+        fixed=False,
     ),
     # series and residues
     M(
@@ -465,10 +493,7 @@ MISTAKES = [
         "series-coth",
         "Series and residues",
         "series(coth(x**2)*atan(2*x), x, 0, 1)",
-        value(
-            lambda: mp.coth(mp.mpf("1e-8")) * mp.atan(mp.mpf("2e-4")) * mp.mpf("1e-4"),
-            "the function times x near 0, where 2/x leads",
-        ),
+        leads(lambda x: mp.coth(x * x) * mp.atan(2 * x)),
         "O(x) says that it goes to 0, but it is 2/x near 0",
         "the lost pole of coth, as above",
     ),
@@ -564,7 +589,7 @@ MISTAKES = [
         "poly-minus-zero",
         "Errors where there is an answer",
         "Poly(x + 1, x).sub_ground(0)",
-        fails("TypeError", "x + 1", "p - 0 is p"),
+        fails("TypeError", "Poly(x + 1, x, domain='ZZ')", "p - 0 is p"),
         "",
         "`dmp_ground(0, -1)` is a list",
     ),
@@ -610,27 +635,35 @@ PRELUDE = [
 ]
 
 
-def ask_rsympy(mistakes):
-    given = "".join(
+def ask_rsympy(mistakes, fixes=False):
+    given = [
         json.dumps([["run", line] for line in [*PRELUDE, *m.before, m.call]]) + "\n"
         for m in mistakes
-    )
-    env = os.environ | {"PYTHONHASHSEED": "0", "RSYMPY_ASK_MESSAGES": "1"}
-    out = subprocess.run(
-        [ASK], input=given, capture_output=True, text=True, env=env, check=False
-    )
+    ]
+    env = os.environ | {
+        "PYTHONHASHSEED": "0",
+        "RSYMPY_ASK_MESSAGES": "1",
+        "RSYMPY_ASK_LIMIT": "20",
+    }
+    env |= {"RSYMPY_ASK_FIXES": "1"} if fixes else {}
     got = []
-    for line in out.stdout.splitlines():
-        o = json.loads(line)
-        o = o[-1] if isinstance(o, list) else o
-        if isinstance(o, dict):
-            got.append(
-                o.get("str")
-                or o.get("error")
-                or "not ported: " + o.get("unported", str(o))
-            )
-        else:
+    while len(got) < len(given):
+        rest = "".join(given[len(got) :])
+        out = subprocess.run(
+            [ASK], input=rest, capture_output=True, text=True, env=env, check=False
+        )
+        lines = [json.loads(line) for line in out.stdout.splitlines()]
+        for o in lines:
+            o = o[-1] if isinstance(o, list) else o
+            if isinstance(o, dict):
+                o = (
+                    o.get("str")
+                    or o.get("error")
+                    or "not ported: " + o.get("unported", str(o))
+                )
             got.append(str(o))
+        if len(got) < len(given) and lines[-1:] != ["timeout"]:
+            got.append("the process ended")
     return got
 
 
@@ -731,6 +764,22 @@ def verdict(m, text):
     return off > 1e-6 * max(abs(right), abs(found), mp.mpf("1e-6")), right, found
 
 
+def repaired(m, text, main_one):
+    """Whether the answer with the fixes on is what it should be."""
+    if "Errors" in main_one.area:
+        right = m.judge[0](text)[0]
+        good = text == right or right == "an error" and text.startswith("TypeError")
+        good = good or right == "the eigenvectors" and "Error" not in text
+    else:
+        try:
+            good = verdict(m, text)[0] is False
+        except Exception:  # noqa: BLE001
+            good = False
+    if good != main_one.fixed:
+        print(f"{'':26} {'REPAIRED?' if good else 'NOT REPAIRED'}: {text[:200]}")
+    return good == main_one.fixed
+
+
 def main():
     write = "--write" in sys.argv
     chosen = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -742,9 +791,11 @@ def main():
                 M(f"  also {k + 1}", "", c, judge, "")
                 for k, (c, judge) in enumerate(m.also)
             ]
-    theirs, ours = ask_sympy(todo), ask_rsympy(todo)
-    rows, gone = [], 0
-    for m, a, b in zip(todo, theirs, ours, strict=True):
+    with ThreadPoolExecutor() as at_once:
+        ours, new = (at_once.submit(ask_rsympy, todo, fixes) for fixes in (False, True))
+        theirs, ours, new = ask_sympy(todo), ours.result(), new.result()
+    rows, gone, main_one = [], 0, None
+    for m, a, b, c in zip(todo, theirs, ours, new, strict=True):
         try:
             wrong, right, found = verdict(m, a)
         except Exception as e:  # noqa: BLE001
@@ -752,11 +803,13 @@ def main():
         same = a.split(":")[0] == b.split(":")[0] if "Error" in a else a == b
         says = "the same" if same else b
         gone += not wrong
+        main_one = m if m.area else main_one
         state = {True: "wrong", False: "RIGHT NOW?", None: "NO VERDICT"}[wrong]
         print(f"{m.name:26} {state:10} right {show(right):>26}  SymPy {show(found):>26}  "
               f"rsympy {says[:120]}")  # fmt: skip
+        gone += not repaired(m, c, main_one)
         if m.area:
-            rows.append((m, a, right, found, says))
+            rows.append((m, a, right, found, says, c))
     gone += check_rows()
     print(f"{len(rows)} mistakes ({len(todo)} calls), {gone} problems with the proofs")
     if write and not chosen:
@@ -766,9 +819,10 @@ def main():
 
 HEAD = """# Mistakes of SymPy
 
-Where SymPy 1.14 gives a wrong answer, and rsympy the same one on purpose. Written by
-`oracle/sympy_mistakes.py --write`: change it there. Run without `--write`, the script asks both
-programs again and repeats each proof.
+Where SymPy 1.14 gives a wrong answer. rsympy gives the right one to those marked **Fixed**, unless
+`rsympy::set_like_sympy(true)` asks for SymPy's. Written by `oracle/sympy_mistakes.py --write`:
+change it there. Run without `--write`, the script asks both programs again, with the fixes off and
+on, and repeats each proof.
 
 A mistake is on this list only if a calculation without SymPy shows it: quadrature, a sum, a product
 or a definition, in mpmath or plain Python. The answer's text is read by mpmath too. Conventions,
@@ -778,11 +832,11 @@ such as which branch `asin` has, are no mistakes.
 
 TAIL = """## Fixing them
 
-Not begun: no answer of the library has changed. Whether fixes are on by default is not decided.
-
 **One switch for a whole calculation.** Mistakes feed each other (a wrong resultant can end in a
-wrong integral), so either all fixes are on or none is. The tables that remember earlier answers
-(`memo.rs`) must keep the two apart.
+wrong integral), so either all fixes are on or none is. They are on by default (Paul, 2026-12-31);
+`rsympy::set_like_sympy(true)` turns them off for the calls of a thread. In the code a fix stands
+behind `rsympy_num::fixes::on()`, which is off in everything that compares with SymPy. The functions
+of `rsympy::raw` start with it off too.
 
 **When a fix may go in:**
 
@@ -796,11 +850,10 @@ wrong integral), so either all fixes are on or none is. The tables that remember
 5. In doubt it stays out, and the answer stays as SymPy gives it.
 
 **The comparison with SymPy** (`suite`, `direct`, `docs`, `api`) always runs with fixes off, and its
-score must not move. With fixes on it runs a second time, and may differ only where a fix says so.
+score must not move. `RSYMPY_ASK_FIXES=1` turns the fixes on in the example `ask`, to compare the
+answers with and without them. `oracle/fixes_random.py SEED N` tries each fix on random cases.
 
-**Order:** the Laplace table (the right rows are above), `asec`, `resultant`, residues of `coth` and
-`csch`, `Polygon.distance`, `marginal_distribution` and the errors, which are single slips; then
-`solveset`, which matters for homework; then `dsolve` and the integrals, whose causes lie deeper.
+**Left:** `dsolve`, the inverse Laplace transform and the integrals, whose causes lie deeper.
 
 ## Misread LaTeX
 
@@ -829,7 +882,7 @@ does not follow it there.
 def document(rows):
     code = lambda t: "`" + (t if len(t) < 130 else t[:120] + " ...") + "`"
     out, area = [HEAD], None
-    for m, answer, right, found, says in rows:
+    for m, answer, right, found, says, new in rows:
         if m.area != area:
             area = m.area
             out.append(f"## {area}\n\n")
@@ -845,6 +898,8 @@ def document(rows):
         if m.say:
             out.append(f"- **What is wrong:** {m.say}.\n")
         out.append(f"- **Cause:** {m.cause or 'not found yet'}.\n")
+        new = new.partition(":")[0] if "Error" in new else new
+        out.append(f"- **Fixed:** {code(new) if m.fixed else 'not yet'}.\n")
         if m.also:
             out.append(f"- **Also:** {', '.join(code(c) for c, _ in m.also)}\n")
         out.append("\n")

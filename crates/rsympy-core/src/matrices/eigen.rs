@@ -336,7 +336,7 @@ impl Mat {
                 true,
             );
             v.scalar_div(&g.0.as_expr()).applyfunc(&mut |e| {
-                if o.simpfunc.is_some() {
+                if o.simpfunc.is_some() && !rsympy_num::fixes::on() {
                     // SymPy only binds the name when `simplify` is no function
                     raise(
                         ErrorKind::NameError,

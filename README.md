@@ -2,8 +2,9 @@
 
 [SymPy](https://www.sympy.org) 1.14 rewritten in Rust: it reads formulas,
 simplifies, solves, differentiates, integrates, compares answers and prints
-LaTeX. The aim is the same answer as SymPy to every question, mistakes included.
-It needs no Python. It is about 16 times as fast as SymPy on short random
+LaTeX. The aim is the same answer as SymPy to every question, except where SymPy
+is [proved to be wrong](docs/SYMPY_MISTAKES.md); one switch brings its mistakes
+back. It needs no Python. It is about 16 times as fast as SymPy on short random
 problems and 25 times on heavy ones ([how that was measured](docs/PERFORMANCE.md)).
 
 ```rust
