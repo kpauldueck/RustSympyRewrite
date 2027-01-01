@@ -327,8 +327,22 @@ fn comparable(a: &Expr, b: &Expr) -> bool {
         .all(Expr::is_comparable)
 }
 
+/// Whether one of two intervals between rational numbers ends before the
+/// other starts. (Among hundreds of intervals nearly every pair does.)
+fn far_apart(a: &Expr, b: &Expr) -> bool {
+    let before = |a: &Expr, b: &Expr| {
+        let ends = end(a).as_rational().zip(start(b).as_rational());
+        ends.is_some_and(|(e, s)| e < s)
+    };
+    let rational = |a: &Expr| start(a).is_Rational() && end(a).is_Rational();
+    crate::ctx::evaluate() && rational(a) && rational(b) && (before(a, b) || before(b, a))
+}
+
 /// `union_sets(Interval, Interval)`.
 fn union_intervals(a: &Expr, b: &Expr) -> Option<Expr> {
+    if far_apart(a, b) {
+        return None;
+    }
     if !comparable(a, b) {
         return None;
     }
@@ -488,6 +502,9 @@ fn intersect_intervals(a: &Expr, b: &Expr) -> Option<Expr> {
     // handle (-oo, oo)
     if *a == reals() {
         return Some(b.clone());
+    }
+    if far_apart(a, b) {
+        return Some(s::empty_set());
     }
     // We can't intersect [0,3] with [x,6] -- we don't know if x>0 or x<0
     if !comparable(a, b) {

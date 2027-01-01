@@ -219,6 +219,32 @@ pub fn dmp_add(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
     if n == m { dmp_strip(h, u) } else { h }
 }
 
+/// [`dmp_add`] that keeps the parts of `f`.
+pub(crate) fn dmp_add_to(mut f: Dmp, g: &[El], u: usize, k: &Dom) -> Dmp {
+    if dmp_zero_p(&f, u) {
+        return g.to_vec();
+    }
+    if dmp_zero_p(g, u) {
+        return f;
+    }
+    let (n, m) = (f.len(), g.len());
+    let g = if m > n {
+        f.splice(..0, g[..m - n].iter().cloned());
+        &g[m - n..]
+    } else {
+        g
+    };
+    let from = f.len() - g.len();
+    for (a, b) in f[from..].iter_mut().zip(g) {
+        if let (El::List(l), true) = (&mut *a, u > 0) {
+            *l = dmp_add_to(std::mem::take(l), b.list(), u - 1, k);
+        } else {
+            *a = el_add(a, b, u, k);
+        }
+    }
+    if n == m { dmp_strip(f, u) } else { f }
+}
+
 pub fn dup_add(f: &[El], g: &[El], k: &Dom) -> Dup {
     dmp_add(f, g, 0, k)
 }

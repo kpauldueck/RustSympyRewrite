@@ -276,6 +276,14 @@ grows too fast, or with `--compare` where rsympy wins least. What that led to:
 - Determinants with letters are put together from minors where these are few,
   because most entries are 0 or because there are many letters
   (`detpoly.rs`): 9 x 9 with letters on the diagonal takes 0.8 ms, SymPy 5.7 s.
+- `det(x - A)` goes the same way (`detpoly::charpoly`), but only for `Matrix`:
+  a `DomainMatrix` shows the order of the terms in each coefficient, and that
+  is another one.
+- `expand` keeps monomials of up to 32 words (`expand_poly.rs`), so up to 2,048
+  symbols: a cube of 160 symbols took 1,252 MB and 4.6 s, now 180 MB and 0.7 s.
+- `interpolate` through rational points uses divided differences: 160 points
+  5 s before, 0.05 s now.
+- Sums of fractions take the gcds of their parts, not that of the result.
 - Products of matrices of decimal numbers with 15 digits are done by the
   processor's own numbers, which round in the same way (`matmul_doubles`).
 - The tree of `a + b + c ...` in Python code is as high as it is long. What
