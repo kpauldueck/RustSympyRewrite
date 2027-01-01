@@ -432,6 +432,14 @@ pub(super) fn without_dimension(o: &Obj) -> Option<Obj> {
     (a.ndim() == 0).then(|| array::first(&a))
 }
 
+/// The real number of Python that one of numpy's is, or the one in an array of
+/// no dimension.
+pub(super) fn as_python(o: &Obj) -> Option<Obj> {
+    let item = without_dimension(o);
+    let real = |o: &Obj| python_value(o).filter(|o| !matches!(o, Obj::Complex(..)));
+    real(item.as_ref().unwrap_or(o)).or(item)
+}
+
 /// The items of an array of `float64` with one dimension.
 pub(super) fn floats_of(o: &Obj) -> Option<Vec<f64>> {
     let a = array_of_floats(o).filter(|a| a.ndim() == 1)?;

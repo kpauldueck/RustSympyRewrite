@@ -409,6 +409,20 @@ callable(np.poly1d([1, 2]))
 np.float64(2.5) + [1, 2]
 [10, 20, 30][np.int64(1)]
 np.arange(10)[np.array([True]*5 + [False]*5)]
+np.select([True], [2.0]), np.select([np.True_, np.less(1, 2)], [2.0, 1.0], default=np.nan), np.where(True, 1.0, 2.0)
+b = np.where(True, 1.0, 2.0); b + 1, -b, abs(b), np.sin(b), 2.0*b, b.shape, b.T, b.real, b.astype(int), np.array([b, 1.0]), float(b), b*(1 + 2j)
+lambdify(x, Piecewise((x, x < 1), (1, True)))(0.5), lambdify(x, 2*Piecewise((x, x < 1), (1, True)))(0.5), lambdify(x, [Piecewise((x, x < 1), (1, True)), x])(0.5)
+(1 + 2j)*np.float64(2), (1 + 2j) + np.float64(2), (1 + 2j)/np.float64(2), (1 + 2j) - np.float64(2), (1 + 2j)**np.float64(2), (1 + 2j) == np.float64(2)
+np.float64(2)*(1 + 2j), (1 + 2j)*np.int64(2), (1 + 2j)*np.float32(2), np.float64(2) - (1 + 2j)
+divmod(np.array([5.0, 7.0]), 2), divmod(np.float64(5), 2)
+"%.2f %d %g %s" % (np.float64(2), np.int64(3), f[0], f[0]), "%.1f" % np.array(2.0), "%5.1e|%x" % (np.float32(2), np.int64(255))
+"%(a).1f %(b)d" % {"a": np.float64(2), "b": np.float64(-2.7)}
+"%d" % np.float64("nan")
+f"{np.array(2.0):.2f} {f[0]:8.3f} {np.int64(3):04d} {f}", "{:.2f}".format(np.array(2.0))
+f"{f:.2f}"
+"%.2f" % f
+np.True_, np.False_, np.asarray(np.True_).dtype
+10.0**np.float64(2), 2.0**2000.5
 """
 
 

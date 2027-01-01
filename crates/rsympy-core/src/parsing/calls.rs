@@ -1118,10 +1118,13 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             type_error("not enough arguments for format string")
         };
         used += usize::from(!is_named);
-        // (`float()` and `int()` of an array of no dimension)
+        // (`float()` and `int()` of numpy's numbers)
         let v = match conversion {
             Some('s' | 'r' | 'a') => v,
-            _ => super::numpy::without_dimension(&v).unwrap_or(v),
+            _ if super::numpy::as_python(&v).is_none() && super::numpy::is_array(&v) => {
+                type_error("only 0-dimensional arrays can be converted to Python scalars")
+            }
+            _ => super::numpy::as_python(&v).unwrap_or(v),
         };
         if let Some(c) = conversion.filter(|c| !"sradiuxXoeEfFgGc".contains(*c)) {
             raise(
