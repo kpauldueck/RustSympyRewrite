@@ -221,13 +221,16 @@ fn found(mro: &[&'static str], name: &str) -> Lookup {
 
 type Lookup = Option<(&'static str, Member)>;
 
+/// A class, a name and what [`ObjClass::lookup`] says of them.
+type LookedUp = (&'static ClassRow, Box<str>, Lookup);
+
 /// How many answers of [`ObjClass::lookup`] are kept.
 const LOOKED_UP: usize = 256;
 
 thread_local! {
     /// Answers of [`ObjClass::lookup`], each at the place that its class and
     /// name give. (The table of classes never changes.)
-    static LOOKUPS: RefCell<Vec<Option<(&'static ClassRow, Box<str>, Lookup)>>> =
+    static LOOKUPS: RefCell<Vec<Option<LookedUp>>> =
         const { RefCell::new(vec![]) };
 }
 

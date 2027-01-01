@@ -141,6 +141,13 @@ fn not_scalar(e: &Expr) -> bool {
 /// (the count of the one before it) or a Tuple `(variable, count)`. With no
 /// variables, `e`'s only free symbol.
 pub fn diff(e: &Expr, variables: &[Expr]) -> Expr {
+    // (most parts of a long expression do not have the symbol)
+    if let [v] = variables
+        && e.lacks(v)
+        && e.is_a(Tag::Expr)
+    {
+        return s::zero();
+    }
     diff_with(e, variables, EVALUATED)
 }
 
@@ -515,7 +522,12 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 
     // what we have so far can be made canonical
     if has_derivative(&expr) {
-        expr = crate::matching::replace_where(&expr, &|x| is_derivative(x), &canonical);
+        expr = crate::matching::replace_where_in(
+            &expr,
+            &|x| !x.lacks_derivatives(),
+            &is_derivative,
+            &canonical,
+        );
     }
 
     if !unhandled.is_empty() {
@@ -543,7 +555,10 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 /// Whether a part of `e` is a Derivative.
 fn has_derivative(e: &Expr) -> bool {
     fn walk(e: &Expr, passed: &mut Passed) -> bool {
-        is_derivative(e) || !passed.again(e) && e.args().iter().any(|a| walk(a, passed))
+        is_derivative(e)
+            || !e.lacks_derivatives()
+                && !passed.again(e)
+                && e.args().iter().any(|a| walk(a, passed))
     }
     walk(e, &mut Passed::default())
 }
@@ -555,7 +570,7 @@ fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {
 /// `e.xreplace({v: D}).has(D)` for a new Dummy `D`.
 fn contains_node(e: &Expr, v: &Expr) -> bool {
     let d = dummy(None, &[]);
-    has(&xreplace(e, &rule(v, &d)), &[Pattern::Expr(d)])
+    !e.cannot_hold(v) && has(&xreplace(e, &rule(v, &d)), &[Pattern::Expr(d)])
 }
 
 /// `(variable, count)` of each of `d.variable_count`.

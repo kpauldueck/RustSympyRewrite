@@ -1519,6 +1519,14 @@ fn finds_free_symbol(e: &Expr, symbol: &Expr, passed: &mut Passed) -> bool {
     if e.is_Symbol() {
         return e == symbol;
     }
+    if e.is_cls(C::Derivative) {
+        // the function's, and those of symbolic counts
+        let (of, counts) = (e.arg(0), &e.args()[1..]);
+        return finds_free_symbol(of, symbol, passed)
+            || counts
+                .iter()
+                .any(|c| finds_free_symbol(c.arg(1), symbol, passed));
+    }
     if let Some(syms) = crate::free_symbols::overridden(e) {
         return syms.contains(symbol);
     }

@@ -137,7 +137,7 @@ pub fn condsimp_node(cond: &Expr) -> Expr {
 fn apply_rule(cond: &Expr, fro: &Expr, to: &Expr) -> Option<Expr> {
     let is_and = |e: &Expr| e.is_cls(C::And);
     let args = cond.args();
-    let num = usize::from(fro.arg(0).has_free_symbol(&*R));
+    let num = usize::from(fro.arg(0).has_free_symbol(&R));
     for (n, arg1) in args.iter().enumerate() {
         let Some(m) = arg1.match_(fro.arg(num)).filter(|m| !m.is_empty()) else {
             continue;
