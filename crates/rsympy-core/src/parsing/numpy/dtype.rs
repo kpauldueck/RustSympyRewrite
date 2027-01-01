@@ -73,6 +73,18 @@ impl PyObject for Type {
         false
     }
 
+    fn method(&self, name: &str, args: Args) -> Obj {
+        match name {
+            // `dtype.type(x)`
+            "type" => dispatch::call(
+                &dispatch::object(item::path_of(self.0), true),
+                args.pos,
+                args.kw,
+            ),
+            _ => not_ported(format!("the method {name} of a numpy.dtype")),
+        }
+    }
+
     fn attribute(&self, name: &str) -> Option<Obj> {
         Some(match name {
             "name" => Obj::str(self.0.name()),

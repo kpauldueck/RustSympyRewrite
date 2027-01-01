@@ -69,7 +69,8 @@ What rsympy cannot do yet is an `Error::NotPorted`, never a guess.
 - Of SymPy's own 12,482 tests, 11,156 pass and none gives a wrong answer; 33 are
   not ported. The others cannot be compared: they need packages that are not
   there, or Python itself, or SymPy expects them to fail.
-- NumPy, SciPy and Matplotlib: only what SymPy uses.
+- NumPy, SciPy and Matplotlib: what SymPy uses, and SciPy's common solvers, fitting
+  and minimizers ([docs/SCIENCE.md](docs/SCIENCE.md)).
 - Compiling the code that SymPy generates (`autowrap`), and windows with plots.
 
 ## Check it

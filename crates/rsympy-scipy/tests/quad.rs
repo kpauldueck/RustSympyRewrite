@@ -2,7 +2,7 @@
 //! (oracle/gen_diff_scipy_quad.py).
 
 use rsympy_scipy::integrate::{Interval, quad};
-use rsympy_scipy::optimize::brentq;
+use rsympy_scipy::optimize::{Method, root};
 use serde_json::Value;
 
 fn number(v: &Value) -> f64 {
@@ -40,7 +40,8 @@ fn scipys_integrals_and_roots() {
         let mut f = function(v[0].as_str().unwrap());
         let (a, b) = (number(&v[1]), number(&v[2]));
         let (alike, got) = if v.len() == 4 {
-            let r = brentq(&mut f, a, b, 2e-12, 4.0 * f64::EPSILON, 100).ok();
+            let r = root(Method::Brentq, &mut f, a, b, 2e-12, 4.0 * f64::EPSILON, 100);
+            let r = r.filter(|r| r.converged).map(|r| r.x);
             (r == v[3].as_f64(), format!("{r:?}"))
         } else {
             let limit = v[3].as_u64().unwrap() as usize;

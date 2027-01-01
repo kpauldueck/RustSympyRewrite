@@ -197,6 +197,7 @@ it with the API alone and compares with SymPy's answers.
 | `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
 | `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
 | `lambdify([x, y], [f, g])` for a simulation or a fit | `lambdify([&x, &y], [&f, &g])?` gives a function of `f64`s, `eval(&[1.0, 2.0])` |
+| `solve_ivp`, `odeint`, `fsolve`, `curve_fit`, `minimize`, `brentq`, `quad` of SciPy | `rsympy::scipy`, see [SCIENCE.md](SCIENCE.md) |
 | a program with frames and bodies of `sympy.physics.mechanics` | `python(program, "the result")?` runs it as it is, without Python |
 | `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
 | `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |

@@ -195,3 +195,100 @@ fn code_for_other_programs() {
     assert_eq!(code("julia_code"), "sqrt(x) .* y .^ 2");
     assert_eq!(code("fcode"), "      sqrt(x)*y**2");
 }
+
+/// The functions of `rsympy::scipy` and the same in Python, which
+/// `oracle/diff/scipy_code.json` compares with SciPy.
+#[test]
+fn rust_and_python_solve_alike() {
+    use rsympy::{python, scipy};
+    let python = |code: &str| -> Vec<f64> {
+        let before = "
+import numpy as np
+from scipy.integrate import odeint, quad
+from scipy.optimize import brentq, curve_fit, fsolve, minimize
+";
+        let wanted = format!("[float(v) for v in np.ravel({code})]");
+        let all = python(before, &wanted).unwrap().into_items().unwrap();
+        let text = |v: rsympy::Value| v.into_expr().unwrap().to_string();
+        all.into_iter().map(|v| text(v).parse().unwrap()).collect()
+    };
+    let same = |ours: &[f64], code: &str| {
+        let theirs = python(code);
+        assert_eq!(ours.len(), theirs.len(), "{code}");
+        for (x, y) in ours.iter().zip(&theirs) {
+            assert!((x - y).abs() <= 1e-13 * y.abs().max(1.0), "{x} {y}: {code}");
+        }
+    };
+
+    let pendulum = |_: f64, y: &[f64], dy: &mut [f64]| {
+        dy[0] = y[1];
+        dy[1] = -0.25 * y[1] - 5.0 * y[0].sin();
+    };
+    let states = scipy::odeint(pendulum, &[3.0, 0.0], &[0.0, 0.0, 1.0, 5.0]).unwrap();
+    same(
+        &states.concat(),
+        "odeint(lambda y, t: [y[1], -0.25*y[1] - 5*np.sin(y[0])], [3, 0], [0, 0, 1, 5])",
+    );
+    let back = scipy::odeint(|t, _, dy| dy[0] = t, &[1.0], &[2.0, 0.0]).unwrap();
+    same(&back.concat(), "odeint(lambda y, t: t, 1, [2, 0])");
+    let blows_up = scipy::odeint(|_, y, dy| dy[0] = y[0] * y[0], &[1.0], &[0.0, 2.0]);
+    assert!(blows_up.is_err());
+    assert!(
+        scipy::odeint(pendulum, &[3.0, 0.0], &[])
+            .unwrap()
+            .is_empty()
+    );
+
+    let circle = |v: &[f64], out: &mut [f64]| {
+        out[0] = v[0] * v[0] + v[1] * v[1] - 4.0;
+        out[1] = v[0] - v[1];
+    };
+    same(
+        &scipy::fsolve(circle, &[1.0, 0.5]).unwrap(),
+        "fsolve(lambda v: [v[0]*v[0] + v[1]*v[1] - 4, v[0] - v[1]], [1, 0.5])",
+    );
+    let none = scipy::fsolve(|v, out| out[0] = v[0] * v[0] + 1.0, &[1.0]);
+    assert_eq!(none.unwrap_err().python_name(), Some("RuntimeError"));
+
+    let (x, y) = ([0.0, 1.0, 2.0, 3.0, 4.0], [5.1, 3.1, 1.8, 1.2, 0.6]);
+    let fit = scipy::curve_fit(|t, p| p[0] * (-p[1] * t).exp() + p[2], &x, &y, &[1.0; 3]);
+    let fit = fit.unwrap();
+    let call = "curve_fit(lambda t, a, b, c: a*np.exp(-b*t) + c, [0., 1, 2, 3, 4], \
+                [5.1, 3.1, 1.8, 1.2, 0.6])";
+    same(&fit.parameters, &format!("{call}[0]"));
+    same(&fit.covariance.concat(), &format!("{call}[1]"));
+    let exact = scipy::curve_fit(|t, p| p[0] * t + p[1], &x[..2], &y[..2], &[1.0; 2]);
+    assert!(exact.unwrap().covariance[0][0].is_infinite());
+    assert!(scipy::curve_fit(|t: f64, p| p[0] * t, &x, &y[..2], &[1.0]).is_err());
+    assert!(scipy::curve_fit(|t: f64, _| t, &x[..1], &y[..1], &[1.0; 2]).is_err());
+
+    let valley = |v: &[f64], g: &mut [f64]| {
+        let a = v[1] - v[0] * v[0];
+        (g[0], g[1]) = (-400.0 * v[0] * a - 2.0 * (1.0 - v[0]), 200.0 * a);
+        100.0 * a * a + (1.0 - v[0]) * (1.0 - v[0])
+    };
+    let python = "minimize(lambda v: (100*(v[1] - v[0]*v[0])*(v[1] - v[0]*v[0]) + (1 - v[0])*(1 - v[0]), \
+                  [-400*v[0]*(v[1] - v[0]*v[0]) - 2*(1 - v[0]), 200*(v[1] - v[0]*v[0])]), \
+                  [-1.2, 1], jac=True, method='L-BFGS-B'";
+    let free = scipy::minimize(valley, &[-1.2, 1.0], &[]).unwrap();
+    assert!(free.converged);
+    same(&free.x, &format!("{python}).x"));
+    same(&[free.iterations as f64], &format!("{python}).nit"));
+    let bounds = [(f64::NEG_INFINITY, 0.5), (0.0, 2.0)];
+    let bound = scipy::minimize(valley, &[-1.2, 1.0], &bounds).unwrap();
+    same(
+        &bound.x,
+        &format!("{python}, bounds=[(None, 0.5), (0, 2)]).x"),
+    );
+    assert!(scipy::minimize(valley, &[-1.2, 1.0], &[(1.0, 0.0), (0.0, 2.0)]).is_err());
+    assert!(scipy::minimize(valley, &[-1.2, 1.0], &[(0.0, 1.0)]).is_err());
+
+    let root = scipy::brentq(|x| x * x * x - 2.0, 0.0, 2.0).unwrap();
+    same(&[root], "brentq(lambda x: x*x*x - 2, 0, 2)");
+    assert!(scipy::brentq(|x| x * x + 2.0, 0.0, 2.0).is_err());
+    assert!(scipy::brentq(|_| f64::NAN, 0.0, 2.0).is_err());
+
+    let (value, error) = scipy::quad(|x| x.sqrt(), 2.0, 0.0).unwrap();
+    same(&[value, error], "quad(lambda x: np.sqrt(x), 2, 0)");
+    assert!(scipy::quad(|x| 1.0 / x, 0.0, 1.0).is_err());
+}

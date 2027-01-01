@@ -19,11 +19,12 @@ import warnings
 os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V3 X86_V4 AVX512_ICL AVX512_SPR"
 
 try:
-    import numpy  # noqa: F401
+    import numpy
 except ImportError:
     print("numpy is not here: the vectors stay as they are")
     sys.exit(0)
 
+SHOWN = numpy.get_printoptions()
 OUT = pathlib.Path(__file__).with_name("diff") / "numpy_code.json"
 BEFORE = """
 import numpy as np
@@ -279,12 +280,142 @@ from mpmath import mp; mp.im(mp.sqrt(np.complex128(-1-0j))), mp.exp(np.float64(1
 from mpmath import mp; mp.mpf(np.int32(3))
 from mpmath import mp; mp.mpf(np.float32(0.1))
 from mpmath import mp; mp.fsum([np.float64(0.5), 1]), mp.findroot(mp.cos, np.float64(1.5))
+b = a; b += 1; a
+b = a[0]; b *= 2; a
+b = np.array([1, 2]); b += 0.5; b
+b = np.array([1.5, 2]); c = b; c -= 1; (b, c is b)
+b = np.array([1, 2]); b /= 2; b
+b = np.array([5, 7]); b //= 2; b
+b = np.array([5, 7]); b %= 4; b
+b = np.array([5, 7]); b **= 2; b
+b = np.array([1.0, 2.0]); b[0] += 3; b
+b = np.array([1.0, 2.0]); b += [1, 2, 3]; b
+np.arange(6).reshape((2, 3), order='F')
+np.arange(6).reshape(2, 3).ravel(order='F')
+np.arange(6).reshape(2, 3).flatten('F')
+np.reshape(np.arange(6), (3, -1), order='F')
+np.gradient([1, 4, 9, 16])
+np.gradient([1, 4, 9, 16], 2)
+np.gradient([1., 4, 9, 16], [0, 1, 3, 4])
+np.gradient(np.arange(6.).reshape(2, 3))
+np.gradient(np.arange(9.).reshape(3, 3)**2, axis=1, edge_order=2)
+np.gradient([1, 2], edge_order=3)
+np.polyfit([0, 1, 2], [1, 3, 5], 1).round(8)
+np.polyfit([0, 1, 2, 3], [1, 3, 5, 9], 2).round(8)
+np.polyfit([0, 1, 2, 3, 4], [1, 3, 5, 9, 12], 1, cov=True)[1].round(8)
+np.polyfit([0, 1, 2], [1, 3], 1)
+np.polyfit([0, 1, 2], [1, 3, 5], -1)
+np.polyval([1, 2, 3], 2)
+np.polyval(np.poly1d([1, 2]), np.poly1d([1, 1]))
+np.polyder([1, 2, 3])
+np.polyint([3, 2, 1])
+np.polymul([1, 2], [1, 3])
+np.polyadd([1, 2], [1, 3, 4])
+np.polysub([1, 2], [1, 3, 4])
+np.polydiv([1, 5, 6], [1, 2])
+np.poly([1, 2])
+np.roots([1, -3, 2])
+np.roots([0, 0])
+np.poly1d([1, -2, 3])
+print(np.poly1d([1, -2, 3])); 1
+np.poly1d([1, 2], True)
+np.poly1d([1, 2])(3)
+np.poly1d([1, 2])*np.poly1d([1, 1]) + 1
+np.poly1d([1, 2])**2
+(np.poly1d([1, 2, 3]).order, np.poly1d([1, 2, 3]).coeffs, np.poly1d([1, 2, 3])[0])
+np.poly1d([1, 2, 3]).deriv()
+np.poly1d([2, 3]).integ(k=1)
+np.poly1d([1, 2]) == np.poly1d([1, 2])
+np.interp(2.5, [1, 2, 3], [3, 2, 0])
+np.interp([0, 1, 1.5, 2.72, 3.14], [1, 2, 3], [3, 2, 0])
+np.interp([0, 5], [1, 2, 3], [3, 2, 0], left=-1, right=9)
+np.interp([-180, 365], [0, 180], [5, 7], period=360)
+np.average([1, 2, 3])
+np.average([1, 2, 3], weights=[3, 1, 1])
+np.average([[1, 2], [3, 4]], axis=0, weights=[1, 3], returned=True)
+np.average([1, 2], weights=[1, -1])
+np.cov([1, 2, 4], [3, 1, 0])
+np.cov([[1, 2, 4], [3, 1, 0]], ddof=0)
+np.cov([1, 2, 4])
+np.corrcoef([1, 2, 4], [3, 1, 0]).round(12)
+np.diff([1, 4, 9])
+np.diff([1, 4, 9], n=2)
+np.diff([[1, 4], [9, 7]], axis=0)
+np.diff([1, 4, 9], prepend=0)
+np.diff(5)
+np.vander([1, 2, 3])
+np.vander([1, 2, 3], 2, increasing=True)
+np.trim_zeros([0, 0, 1, 2, 0])
+np.trim_zeros([0, 0, 1, 2, 0], 'f')
+np.convolve([1, 2, 3], [0, 1, 0.5])
+np.convolve([1, 2, 3], [0, 1, 0.5], 'same')
+np.convolve([1, 2, 3], [0, 1, 0.5], 'valid')
+np.searchsorted([1, 2, 3, 5], 3)
+np.searchsorted([1, 2, 3, 5], [0, 3, 9], side='right')
+np.unique([3, 1, 2, 1])
+np.unique([3, 1, 2, 1], return_index=True, return_counts=True)
+np.unique([3, 1, 2, 1], return_inverse=True)[1]
+np.argwhere([[0, 1], [2, 0]])
+np.cumprod([1, 2, 3])
+np.cumsum([[1, 2], [3, 4]], axis=1)
+np.append([1, 2], [[3, 4]])
+np.append([[1, 2]], [[3, 4]], axis=0)
+np.column_stack(([1, 2], [3, 4]))
+np.tri(3)
+np.tril([[1, 2], [3, 4]])
+np.triu([[1, 2], [3, 4]], 1)
+np.flip([1, 2, 3])
+np.flip([[1, 2], [3, 4]], axis=1)
+np.mgrid[0:2, 0:3]
+np.ogrid[0:2, 0:3]
+np.mgrid[0:1:3j]
+np.nextafter(1, 2)
+np.frexp([1.5, 8])
+np.asarray_chkfinite([1, np.inf])
+np.iterable(3), np.iterable([1])
+np.issubdtype(np.float64, np.floating)
+np.issubdtype(int, np.floating)
+np.iscomplexobj([1j]), np.isrealobj(a)
+np.promote_types('i4', 'f4')
+np.result_type(np.int32, 1.0)
+np.result_type(np.float32, 1.0)
+np.result_type([1, 2], 3.0)
+np.repeat([[1, 2], [3, 4]], 2, axis=0)
+np.repeat([1, 2], 2)
+np.take([[1, 2], [3, 4]], [1, 0], axis=1)
+np.broadcast_to([1, 2], (2, 2), subok=True)
+np.linalg.lstsq([[0, 1], [1, 1], [2, 1]], [1, 3, 5])[0].round(10)
+np.linalg.lstsq([[0, 1], [1, 1], [2, 1]], [1, 3, 5.5])[1:3]
+np.linalg.norm([[1, 2], [3, 4]], 'fro')
+np.linalg.norm([[1, 2], [3, 4]], 1)
+np.linalg.norm([[1, 2], [3, 4]], np.inf)
+np.linalg.norm([3, 4], np.inf)
+np.linalg.norm([3, 4], 1)
+np.linalg.norm([3, 4, 0], 0)
+np.linalg.norm([[3, 4], [6, 8]], axis=1)
+np.linalg.norm([3, 4], 3)
+np.linalg.norm([3, 4], 'fro')
+np.linalg.inv([[1, 2], [2, 4]])
+np.array([1, None], dtype=float)
+np.set_printoptions(precision=3); np.array([1/3, 2/3])
+np.set_printoptions(suppress=True); np.array([1e-10, 1.0])
+np.set_printoptions(threshold=5); np.arange(20)
+np.set_printoptions(linewidth=20); np.arange(12)
+np.set_printoptions(nonsense=3)
+np.set_printoptions(precision=3); np.get_printoptions()['precision']
+with np.printoptions(precision=2): print(np.array([1/3])); np.array([1/3])
+str(np.array([[1.123456789]]))
+callable(np.poly1d([1, 2]))
+np.float64(2.5) + [1, 2]
+[10, 20, 30][np.int64(1)]
+np.arange(10)[np.array([True]*5 + [False]*5)]
 """
 
 
 def answers(before_all, line):
     """What the last expression of the line gives."""
     scope = {}
+    numpy.set_printoptions(**SHOWN)
     exec(before_all, scope)
     *before, last = line.split("; ")
     try:

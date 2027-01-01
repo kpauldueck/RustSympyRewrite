@@ -39,9 +39,11 @@ fn kind(class: &Obj) -> Option<ErrorKind> {
     // (a class of Python code's counts as the class of Python's that it is
     // made from)
     if matches!(class, Obj::Run(_)) {
-        let user = dispatch::object("builtins.UserWarning", true);
-        if super::classes::issubclass(class, &user) {
-            return Some(ErrorKind::UserWarning);
+        for name in ["UserWarning", "RuntimeWarning", "DeprecationWarning"] {
+            let base = dispatch::object(crate::py::intern(&format!("builtins.{name}")), true);
+            if super::classes::issubclass(class, &base) {
+                return ErrorKind::from_python_name(name);
+            }
         }
     }
     let Obj::Entry(e) = class else {

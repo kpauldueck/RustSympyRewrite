@@ -33,6 +33,18 @@ fn operator(name: &str, args: Args) -> Result<Obj, Args> {
         "is_" => "is",
         "is_not" => "is not",
         "invert" => "~",
+        "index" if args.kw.is_empty() => {
+            let [a] = &args.pos[..] else {
+                eval::type_error("operator.index() takes exactly one argument");
+            };
+            let one = super::numpy::functions::integer(a);
+            return Ok(Obj::Int(one.unwrap_or_else(|| {
+                eval::type_error(format!(
+                    "'{}' object cannot be interpreted as an integer",
+                    eval::type_name(a)
+                ))
+            })));
+        }
         _ => return Err(args),
     };
     Ok(match (args.pos.as_slice(), name) {

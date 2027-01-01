@@ -1,22 +1,25 @@
 //! SciPy for the Python code that rsympy runs: `special` on the functions of
-//! `rsympy_scipy`, and `sparse`, `stats`, `integrate` and `optimize` as far as
-//! SymPy uses them, which are Python source on top of rsympy's numpy.
+//! `rsympy_scipy`; `sparse` and `stats` as far as SymPy uses them, which are
+//! Python source on top of rsympy's numpy; and the solvers of `integrate` and
+//! `optimize`, whose own Python code (in `copied`) runs on the engines of
+//! `rsympy_scipy` that `native` hands it.
 //!
 //! The package is absent, as in the recordings of SymPy's tests, until
 //! [`install`] is called.
 
+mod copied;
+pub(super) mod native;
 mod special;
 
 use std::cell::Cell;
 
 use rsympy_scipy::integrate::{Interval, quad};
-use rsympy_scipy::optimize::{NoRoot, brentq};
 
 use super::areas::Area;
 use super::eval::Args;
 use super::pyobj::Obj;
 use super::{dispatch, numpy, objects, pyrun};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::not_ported;
 
 /// The version that is copied.
 const VERSION: &str = "1.18.1";
@@ -60,7 +63,18 @@ pub(super) fn is_module(path: &str) -> bool {
             | "scipy.special"
             | "scipy.stats"
             | "scipy.version"
-    )
+            | "scipy._native"
+    ) || copied_source(path).is_some()
+}
+
+/// The source of a copied file, by the module `scipy._copied.name`.
+fn copied_source(module: &str) -> Option<&'static str> {
+    let file = module.strip_prefix("scipy._copied.")?;
+    if file == "shared" {
+        return Some(copied::SHARED);
+    }
+    let known = copied::SOURCES.iter().find(|(name, ..)| *name == file);
+    known.map(|(_, _, source, _)| *source)
 }
 
 /// `module.name`.
@@ -69,8 +83,14 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if is_module(&path) {
         return Some(objects::module(&path));
     }
+    if let Some(source) = copied_source(module) {
+        return Some(pyrun::glue::defined_in(module, source, name));
+    }
+    if module == "scipy._native" {
+        return Some(dispatch::object(&path, false));
+    }
     // (what the Python source here calls)
-    if matches!(name, "_quad" | "_brentq" | "_not_ported") {
+    if matches!(name, "_quad" | "_not_ported") {
         return Some(dispatch::object(&path, false));
     }
     if matches!(&*path, "scipy.__version__" | "scipy.version.version") {
@@ -80,13 +100,21 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if name.starts_with("__") || !known.iter().any(|v| v.contains(&name)) {
         return None;
     }
+    let copy = |(_, home, _, names): &&copied::Source| *home == module && names.contains(&name);
+    if let Some((file, _, source, _)) = copied::SOURCES.iter().find(copy) {
+        let module = format!("scipy._copied.{file}");
+        return Some(pyrun::glue::defined_in(&module, source, name));
+    }
     let source = match module {
         "scipy.constants" => {
-            return Some(Obj::Float(match name {
-                "pi" => std::f64::consts::PI,
-                "golden" | "golden_ratio" => (1.0 + 5f64.sqrt()) / 2.0,
-                _ => not_ported(path),
-            }));
+            let value = include_str!("copied/generated_constants.txt")
+                .lines()
+                .find_map(|line| line.strip_prefix(name)?.strip_prefix(' '));
+            return Some(match value {
+                Some(v) if v.contains(['.', 'e']) => Obj::Float(v.parse().expect("a float")),
+                Some(v) => Obj::Int(v.parse().expect("an int")),
+                None => not_ported(path),
+            });
         }
         "scipy.sparse" | "scipy.sparse.linalg" => SPARSE,
         "scipy.stats" => STATS,
@@ -184,6 +212,9 @@ fn value(f: &Obj, x: f64, more: &[Obj]) -> f64 {
 }
 
 fn call(target: &str, args: Args) -> Obj {
+    if let Some(name) = target.strip_prefix("scipy._native.") {
+        return native::call(name, args);
+    }
     if target.ends_with("._not_ported") {
         not_ported(format!("scipy: {:?}", args.pos));
     }
@@ -210,35 +241,6 @@ fn call(target: &str, args: Args) -> Obj {
                 Obj::Int((r.evaluations as i64).into()),
                 Obj::Int(i64::from(r.ier).into()),
             ])
-        }
-        // (func, a, b, args, xtol, rtol, maxiter)
-        "scipy.optimize._brentq" => {
-            let more = dispatch::iterate(&args.pos[3]);
-            let mut f = |x| {
-                let y = value(&args.pos[0], x, &more);
-                if y.is_nan() {
-                    raise(
-                        ErrorKind::ValueError,
-                        format!(
-                            "The function value at x={} is NaN; solver cannot continue.",
-                            pyrun::text(&Obj::Float(x), "str")
-                        ),
-                    );
-                }
-                y
-            };
-            let iterations = count(6).unwrap_or(0);
-            match brentq(&mut f, float(1), float(2), float(4), float(5), iterations) {
-                Ok(x) => Obj::Float(x),
-                Err(NoRoot::SameSign) => raise(
-                    ErrorKind::ValueError,
-                    "f(a) and f(b) must have different signs",
-                ),
-                Err(NoRoot::NoConvergence) => raise(
-                    ErrorKind::RuntimeError,
-                    format!("Failed to converge after {iterations} iterations."),
-                ),
-            }
         }
         _ => match target.strip_prefix("scipy.special.") {
             Some(name) => special::call(name, args),

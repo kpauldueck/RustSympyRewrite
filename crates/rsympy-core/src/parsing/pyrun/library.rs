@@ -1013,6 +1013,7 @@ pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
         Obj::Set(v) => Obj::set(v.to_vec()),
         Obj::Array(a) => Obj::Array(Rc::new(RefCell::new(a.borrow().clone()))),
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => pickle::copied(o, &part),
+        o if crate::parsing::numpy::is_array(o) => dispatch::method(o, "copy", vec![], vec![]),
         // (it cannot change)
         Obj::Expr(_)
         | Obj::Int(_)

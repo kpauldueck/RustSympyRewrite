@@ -294,6 +294,7 @@ pub fn reset() {
     set_mp_prec(None);
     crate::parsing::mpcontext::reset();
     seterr(false);
+    rsympy_numpy::set_settings(rsympy_numpy::SETTINGS);
     crate::memo::clear();
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
