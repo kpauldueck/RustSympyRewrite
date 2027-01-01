@@ -706,6 +706,11 @@ fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
         }
         ("abs", [Obj::Float(x)]) => Some(Obj::Float(x.abs())),
         ("float", [Obj::Float(x)]) => Some(Obj::Float(*x)),
+        ("abs" | "float", [o])
+            if let Some(v) = crate::parsing::numpy::builtin_on_float(name, o) =>
+        {
+            Some(v)
+        }
         // (the first one stays, unless the second one is less)
         ("min", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y < x { *y } else { *x })),
         ("max", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y > x { *y } else { *x })),
@@ -1042,6 +1047,35 @@ impl Code {
         let (of, func) = match &c.func {
             Called::Method(x, name, seen) => {
                 let o = self.value(x);
+                if let Obj::Inst(i) = &o
+                    && i.is(objects::MODULE)
+                    && i.find(name).is_none()
+                    && let Some(f) = crate::parsing::numpy::of_module(&o, name)
+                {
+                    return self.of_numpy(c, &f);
+                }
+                if let Obj::Py(p) = &o
+                    && crate::parsing::numpy::is_method(&o, name)
+                {
+                    let (pos, kw) = self.given(c);
+                    let name = name.to_string();
+                    return p.method(&name.clone(), Args { name, pos, kw });
+                }
+                if !c.plain
+                    && let Some(f) = seen.method(&o, name)
+                {
+                    let (mut args, kwargs) = self.given(c);
+                    args.insert(0, o);
+                    return eval::call(&Obj::Lambda(f), args, kwargs);
+                }
+                // (a function that the object itself holds)
+                if let Some(Obj::Lambda(f)) = classes::held(&o, name) {
+                    if c.plain {
+                        return self.run(&f, None, &c.args);
+                    }
+                    let (args, kwargs) = self.given(c);
+                    return eval::call(&Obj::Lambda(f), args, kwargs);
+                }
                 if c.plain {
                     if let Obj::List(l) = &o
                         && let [x] = &c.args[..]
@@ -1080,13 +1114,6 @@ impl Code {
                             }
                         };
                     }
-                    if let Obj::Inst(i) = &o
-                        && i.is(objects::MODULE)
-                        && i.find(name).is_none()
-                        && let Some(f) = crate::parsing::numpy::of_module(&o, name)
-                    {
-                        return self.of_numpy(c, &f, name, o);
-                    }
                     if methods::is_plain(&o, name) {
                         let args = Args {
                             name: name.to_string(),
@@ -1113,6 +1140,10 @@ impl Code {
                 let f = self.value(x);
                 match &f {
                     Obj::Lambda(f) if c.plain => return self.run(f, None, &c.args),
+                    Obj::Lambda(_) => {
+                        let (args, kwargs) = self.given(c);
+                        return eval::call(&f, args, kwargs);
+                    }
                     Obj::Entry(e) if c.plain && e.target.starts_with("builtins.") => {
                         let mut args = self.values(&c.args);
                         if let Some(v) = builtin(e, &mut args) {
@@ -1158,15 +1189,16 @@ impl Code {
     }
 
     /// `numpy.name(*args)`, `f` the function.
-    fn of_numpy(&mut self, c: &Call, f: &Obj, name: &str, module: Obj) -> Obj {
-        let args = self.values(&c.args);
+    fn of_numpy(&mut self, c: &Call, f: &Obj) -> Obj {
+        let (args, kwargs) = self.given(c);
         if let Obj::Entry(e) = f
+            && c.plain
             && let Some(on) = crate::parsing::numpy::on_floats(e.target)
             && let Some(v) = crate::parsing::numpy::call_on_floats(on, &args)
         {
             return v;
         }
-        self.whole_call(c, Some((module, name.to_string())), None, Some(args))
+        eval::call(f, args, kwargs)
     }
 
     /// A method of a `deque` without `maxlen`.

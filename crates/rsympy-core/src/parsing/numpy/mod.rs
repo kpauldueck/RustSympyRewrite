@@ -415,6 +415,39 @@ pub(super) fn len(o: &Obj) -> Option<usize> {
     array_of(o)?.first_length()
 }
 
+/// `-x` of a `float64`.
+#[inline]
+pub(super) fn negative(o: &Obj) -> Option<Obj> {
+    Some(item::new_float64(-item::float64(o)?))
+}
+
+/// `name` for [`functions::call`], if this is a function of the module
+/// `numpy` itself.
+#[inline]
+pub(super) fn function_at(e: &super::namespace::NsEntry) -> Option<&'static str> {
+    let name = e.target.strip_prefix("numpy.")?;
+    let here = e.kind != super::namespace::NsKind::Type && !name.contains('.');
+    (here && on()).then_some(name)
+}
+
+/// Whether `o.name(...)` is a method of an array, which nothing else has a
+/// say in.
+#[inline]
+pub(super) fn is_method(o: &Obj, name: &str) -> bool {
+    array_of(o).is_some() && array::is_method(name)
+}
+
+/// `float(x)` and `abs(x)` of a `float64`.
+#[inline]
+pub(super) fn builtin_on_float(name: &str, o: &Obj) -> Option<Obj> {
+    let x = item::float64(o)?;
+    Some(match name {
+        "float" => Obj::Float(x),
+        "abs" => item::new_float64(x.abs()),
+        _ => return None,
+    })
+}
+
 /// The function on Python's floats that the function of numpy's at this path
 /// is for a `float64`.
 #[inline]
@@ -497,12 +530,10 @@ fn builtin(name: &str, args: &Args) -> Option<Obj> {
     if !matches!(o, Obj::Py(_) | Obj::Inst(_) | Obj::Entry(_)) {
         return None;
     }
-    if let Some(x) = item::float64(o) {
-        match (name, args.pos.len()) {
-            ("float", 1) => return Some(Obj::Float(x)),
-            ("abs", 1) => return Some(item::new_float64(x.abs())),
-            _ => {}
-        }
+    if args.pos.len() == 1
+        && let Some(v) = builtin_on_float(name, o)
+    {
+        return Some(v);
     }
     if name == "len"
         && let Some(n) = len(o)

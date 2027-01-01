@@ -65,7 +65,7 @@ fn required<const N: usize>(v: [Option<Obj>; N]) -> [Obj; N] {
 
 /// `numpy.name(*args)`, `name` with its module's (`linalg.norm`); gives the
 /// arguments back for what is not there.
-pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
+pub(in crate::parsing) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     if np::is_ufunc(name) && name != "matmul" {
         return Ok(ufunc(name, args));
     }

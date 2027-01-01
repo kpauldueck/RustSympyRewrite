@@ -1428,6 +1428,17 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
     )
 }
 
+/// What an object of a class of Python code holds itself under this name, if
+/// its class has nothing of the name.
+pub(super) fn held(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Inst(i) = o else { return None };
+    let ObjClass::Python(class) = &i.class else {
+        return None;
+    };
+    let v = i.find(name).filter(|_| !name.starts_with("__"))?;
+    matches!(find(class, name, None), Found::Nothing).then_some(v)
+}
+
 /// What [`attribute`] gives for the two most common cases, an attribute of
 /// the object itself and a function of its class.
 pub(in crate::parsing) fn plain_attribute(o: &Obj, name: &str) -> Option<Obj> {

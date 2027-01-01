@@ -675,6 +675,11 @@ pub(super) const ATTRIBUTES: [&str; 13] = [
     "__array_priority__",
 ];
 
+pub(super) fn is_method(name: &str) -> bool {
+    // (`__iter__()` is an iterator, which the interpreter makes)
+    !name.starts_with("__") && METHODS.contains(&name)
+}
+
 pub(super) fn has(name: &str, is_matrix: bool) -> bool {
     METHODS.contains(&name)
         || ATTRIBUTES.contains(&name)

@@ -1659,6 +1659,11 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
+    if op == Kind::USub
+        && let Some(v) = super::numpy::negative(a)
+    {
+        return v;
+    }
     if !super::shortcuts::is_simple(a)
         && let Some(v) = areas::unary(op, a)
     {
@@ -3252,6 +3257,14 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let Obj::Entry(e) = func else {
         return call_native(func, pos, kw);
     };
+    if let Some(name) = super::numpy::function_at(e) {
+        let args = Args {
+            name: type_name(func),
+            pos,
+            kw,
+        };
+        return super::numpy::functions::call(name, args).unwrap_or_else(|_| not_ported(e.target));
+    }
     if let Some((_, at, name)) = SYMBOL_NOT_STR.iter().find(|(t, ..)| *t == e.target)
         && (matches!(pos.get(*at), Some(Obj::Str(_)))
             || kw
