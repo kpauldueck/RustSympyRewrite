@@ -2805,6 +2805,14 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if let Some(a) = numpy_item(a, b) {
         return binop(op, &a, b);
     }
+    if crate::parsing::numpy::item_of(a).is_some()
+        && let Some(c) = class_of(b)
+        && !matches!(find(&c, "__array__", None), Found::Nothing)
+        && matches!(find(&c, "__array_ufunc__", None), Found::Nothing)
+        && matches!(find(&c, "__array_priority__", None), Found::Nothing)
+    {
+        return crate::parsing::numpy::array::binop_as_arrays(op, a, b);
+    }
     let (left, right) = special_names(op);
     if values::goes_first(a, b, right)
         && let Some(v) = special(b, right, vec![a.clone()])

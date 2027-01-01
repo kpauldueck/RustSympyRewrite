@@ -144,17 +144,17 @@ pub fn apply<O: Object>(name: &str, args: &[Operand<O>]) -> Result<NdArray<O>> {
             let kind = kernel_type(name, common)?;
             let size = crate::total(&shape, kind);
             let give = |a: &Operand<O>| -> Result<Buf<O>> {
+                let from = a.array.dtype();
+                if a.python && kind.is_integer() && from.is_integer() {
+                    // (this has to fit)
+                    let n = a.array.number(0).expect("a number");
+                    return Ok(Buf::of(kind, vec![kind.cast(n, true)?; size.min(1)]));
+                }
                 let items = if a.array.size() == size || a.array.size() == 1 && size > 0 {
                     a.array.to_buf()
                 } else {
                     a.array.broadcast_to(&shape)?.to_buf()
                 };
-                let from = a.array.dtype();
-                if a.python && kind.is_integer() && from.is_integer() {
-                    // (this has to fit)
-                    let n = items.number(from, 0).expect("a number");
-                    return Ok(Buf::of(kind, vec![kind.cast(n, true)?]));
-                }
                 items.cast(from, kind)
             };
             if COMPARISONS.contains(&name)
