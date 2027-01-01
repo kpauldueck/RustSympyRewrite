@@ -379,6 +379,13 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 
     let evaluate = options.evaluate;
     if evaluate {
+        if cls == C::Derivative
+            && let [(v, c)] = variable_count.as_slice()
+            && c.is_cls(C::One)
+            && let Some(part) = terms_with(&expr, v)
+        {
+            expr = part;
+        }
         if is_derivative(&expr) {
             expr = canonical(&expr);
         }
@@ -408,7 +415,7 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             } else {
                 // e.g. v is IndexedBase or Matrix
                 let vfree = v.free_symbols();
-                !expr.free_symbols().iter().any(|x| vfree.contains(x))
+                !vfree.iter().any(|x| expr.has_free_symbol(x))
             };
             if absent {
                 if cls == C::ArrayDerivative {
@@ -552,6 +559,23 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
     expr
 }
 
+/// The terms of a sum that may have `v` in them, if that leaves some out: the
+/// others are constants for a first derivative. (At least two terms, so that
+/// it stays a sum.)
+fn terms_with(e: &Expr, v: &Expr) -> Option<Expr> {
+    if !e.is_cls(C::Add) || !e.is_plain() || e.args().len() < 4 {
+        return None;
+    }
+    let all = e.args();
+    let mut some: Vec<Expr> = all.iter().filter(|a| !a.cannot_hold(v)).cloned().collect();
+    if some.len() + 1 >= all.len() {
+        return None;
+    }
+    let constants = all.iter().filter(|a| a.cannot_hold(v));
+    some.extend(constants.take(2_usize.saturating_sub(some.len())).cloned());
+    Some(crate::add::new_rawargs(e, some))
+}
+
 /// Whether a part of `e` is a Derivative.
 fn has_derivative(e: &Expr) -> bool {
     fn walk(e: &Expr, passed: &mut Passed) -> bool {
@@ -606,6 +630,14 @@ pub fn derivative_count(d: &Expr) -> Expr {
 
 /// `d.canonical`: the variables in canonical order.
 pub fn canonical(d: &Expr) -> Expr {
+    // (one variable has one order)
+    if let [of, by] = d.args()
+        && d.is_cls(C::Derivative)
+        && of.is_cls(C::AppliedUndef)
+        && matches!(by.args(), [v, n] if v.is_plain_symbol() && n.is_Integer())
+    {
+        return d.clone();
+    }
     let vc: Vec<Expr> = sort_variable_count(variable_count(d))
         .iter()
         .map(|(v, c)| pair(v, c))
@@ -1407,4 +1439,36 @@ pub(crate) fn sorted_set(v: &[Expr]) -> Vec<Expr> {
     }
     py_sort_by(&mut keyed, |a, b| !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0));
     keyed.into_iter().map(|(_, e)| e).collect()
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::functions::{call_undefined, undefined_function};
+    use crate::symbol::symbol;
+
+    /// The derivative of a sum by the terms with the variable is that of each
+    /// term, summed.
+    pub(crate) fn sums_term_by_term() {
+        let (t, a) = (symbol("t"), symbol("a"));
+        let q =
+            |i: usize| call_undefined(&undefined_function(&format!("q{i}"), &[]), vec![t.clone()]);
+        let term = |i: usize| {
+            let (x, y) = (q(i), q(i + 1));
+            let speed = derivative(&x, std::slice::from_ref(&t));
+            let turn = call(C::Sin, vec![ops::sub(&x, &y)]);
+            ops::mul(&ops::add(&speed, &ops::mul(&a, &y)), &turn)
+        };
+        let sum = crate::add::add((0..30).map(term).collect());
+        let by = |i: usize| [q(i), derivative(&q(i), std::slice::from_ref(&t))];
+        for v in (0..32)
+            .step_by(5)
+            .flat_map(by)
+            .chain([t.clone(), a.clone()])
+        {
+            let whole = sum.diff(&v);
+            let parts = crate::add::add(sum.args().iter().map(|x| x.diff(&v)).collect());
+            assert!(basic::is_same(&whole, &parts), "{whole} and {parts}");
+        }
+    }
 }

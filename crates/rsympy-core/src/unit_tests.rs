@@ -9,6 +9,7 @@
 pub const ALL: &[(&str, fn())] = &[
     ("basic::tests::marks_leave_nothing_out", crate::basic::tests::marks_leave_nothing_out),
     ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
+    ("derivative::tests::sums_term_by_term", crate::derivative::tests::sums_term_by_term),
     ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
     ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),

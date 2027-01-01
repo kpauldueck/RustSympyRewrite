@@ -822,11 +822,11 @@ pub(crate) mod tests {
         let speed = |i: usize| derivative(&q[i], std::slice::from_ref(&t));
         let term = |i: usize| ops::mul(&Expr::integer(i as i64 + 2), &ops::mul(&q[i], &speed(i)));
         let sum = crate::add::add((0..80).map(term).collect());
-        for i in 0..90 {
+        for (i, of) in q.iter().enumerate() {
             let there = i < 80;
-            assert_eq!(has(&sum, &[Pattern::Expr(q[i].clone())]), there);
+            assert_eq!(has(&sum, &[Pattern::Expr(of.clone())]), there);
             assert_eq!(has(&sum, &[Pattern::Expr(speed(i))]), there);
-            assert!(!there || !sum.cannot_hold(&q[i]) && !sum.cannot_hold(&speed(i)));
+            assert!(!there || !sum.cannot_hold(of) && !sum.cannot_hold(&speed(i)));
             let rule: PyDict<Expr, Expr> = [(speed(i), s::zero())].into_iter().collect();
             assert_eq!(xreplace(&sum, &rule) != sum, there);
             assert_eq!(sum.subs(&speed(i), &s::zero()) != sum, there);
