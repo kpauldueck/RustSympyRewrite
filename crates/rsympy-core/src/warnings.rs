@@ -6,6 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, raise};
+use crate::parsing::pyobj::Obj;
 
 /// A warning that was given.
 #[derive(Clone, Debug)]
@@ -17,6 +18,9 @@ pub struct Warning {
     /// Whether it names the code that SymPy's user wrote as its source
     /// (`stacklevel`).
     pub of_user: bool,
+    /// The object, where its class is one that Python code made; `category`
+    /// is then the class of Python's that it is made from.
+    pub(crate) object: Option<Obj>,
 }
 
 /// What to do with a warning.
@@ -66,6 +70,7 @@ pub fn warn(category: ErrorKind, message: impl Into<String>) {
         category,
         message: Some(message.into()),
         of_user: true,
+        object: None,
     });
 }
 
@@ -81,6 +86,7 @@ pub fn give(warning: Warning) {
         .find(|f| (f.1)(&warning))
         .map_or(Action::Show, |f| f.0);
     match action {
+        Action::Error if let Some(o) = &warning.object => crate::parsing::pyrun::raise_made(o),
         Action::Error => raise(warning.category, warning.message.unwrap_or_default()),
         Action::Ignore => {}
         Action::Show => {

@@ -10,6 +10,7 @@ Run with a Python that has numpy, or nothing is written. (numpy's own fast
 versions of functions are switched off: see `gen_diff_numpy.py`.)
 """
 
+import ast
 import json
 import os
 import pathlib
@@ -271,6 +272,11 @@ np.isscalar(1.5), np.isscalar(np.float64(1)), np.isscalar(a), np.isscalar(x)
 np.random.seed(0); np.random.random(2)
 np.random.seed(0); np.random.rand(2, 2), np.random.randn(2), np.random.randint(0, 10, 3), np.random.uniform(-1, 1)
 np.random.default_rng(5).normal(size=2), np.random.default_rng(5).random()
+str(np.random.default_rng(5)), str(np.random.RandomState(5)), f'{np.random.default_rng(5)}'
+from numpy import *; (sum([[1, 2], [3, 4]], axis=0), max([1, 2]), abs(-3), min([[1, 2], [0, 5]], 1), round(2.567, 1), linspace(0, 1, 3)*pi)
+from numpy.linalg import *; (norm([3, 4]), round(det([[1, 2], [3, 4]]), 9))
+from numpy import *; nosuch
+import numpy.nosuch
 diff(x**2, x).subs(x, f[0])
 np.testing.assert_allclose([1.0], [1.0 + 1e-9])
 np.testing.assert_allclose([1.0], [1.1])
@@ -429,7 +435,7 @@ def answers(before_all, line):
 def write(path, before, code):
     warnings.simplefilter("ignore")
     lines = code.strip().split("\n")
-    out = {"before": before.strip().split("\n"), "code": [[line.split("; "), answers(before, line)] for line in lines]}
+    out = {"before": [ast.get_source_segment(before, s) for s in ast.parse(before).body], "code": [[line.split("; "), answers(before, line)] for line in lines]}
     rows = ",\n".join(json.dumps(row) for row in out["code"])
     path.write_text('{"before": ' + json.dumps(out["before"]) + ',\n"code": [\n' + rows + "\n]}\n")
 

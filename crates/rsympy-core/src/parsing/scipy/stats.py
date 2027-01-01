@@ -11,6 +11,11 @@ def _state(seed):
         return np.random.RandomState(seed)
     return seed
 
+# What a distribution has in SciPy.
+_METHODS = ('cdf', 'entropy', 'expect', 'fit', 'fit_loc_scale', 'freeze', 'interval', 'isf', 'logcdf', 'logpdf',
+            'logpmf', 'logsf', 'mean', 'median', 'moment', 'nnlf', 'pdf', 'pmf', 'ppf', 'sf', 'stats', 'std',
+            'support', 'var')
+
 class _rv:
     shapes = ()
     discrete = False
@@ -43,6 +48,12 @@ class _rv:
                 len(missing), 's' if len(missing) > 1 else '', ' and '.join(repr(n) for n in missing)))
         return ([values[n] for n in self.shapes], values.get('loc', 0), values.get('scale', 1),
                 values.get('size'))
+
+    def __getattr__(self, name):
+        if name.startswith('_') or name not in _METHODS:
+            raise AttributeError(f"'{self.name}_gen' object has no attribute '{name}'")
+        from scipy.stats import _not_ported
+        _not_ported(f'scipy.stats.{self.name}.{name}')
 
     def rvs(self, *args, **kwds):
         import numpy as np

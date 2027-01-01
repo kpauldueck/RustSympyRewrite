@@ -38,6 +38,15 @@ b = sparse.csc_matrix([[0, 1.5], [2, 0]])
 c = sparse.coo_matrix([[1j, 0], [0, 1]])
 f = np.array([1.5, 2.0, 0.25])
 r = np.random.RandomState(7)
+import warnings
+def heard(f, *filters):
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        for kind, category in filters:
+            warnings.simplefilter(kind, category)
+        got = f()
+    return got, [(v.category.__name__, str(v.message)) for v in w]
+grow = lambda **kw: integrate.odeint(lambda u, t: u**2, 1.0, [0, 0.5, 2, 3], **kw)
 """
 
 # (the last digits of the functions that scipy takes from AMOS and Boost can
@@ -358,6 +367,27 @@ scipy.constants.find('boltzmann')
 scipy.constants.convert_temperature([-40, 40], 'Celsius', 'Kelvin')
 scipy.constants.convert_temperature(1, 'Nope', 'Kelvin')
 (scipy.constants.h, scipy.constants.k, scipy.constants.N_A, scipy.constants.g, scipy.constants.eV, scipy.constants.mile)
+r = heard(grow); (np.round(r[0][:2], 5), r[1])
+r = heard(lambda: grow(full_output=True)); (r[0][1]['message'], r[0][1]['nst'][:2], r[1])
+heard(lambda: grow()[:2].round(5), ('ignore', integrate.ODEintWarning))[1]
+heard(lambda: grow()[:2].round(5), ('ignore', UserWarning))[1]
+heard(lambda: grow()[:2].round(5), ('ignore', Warning))[1]
+heard(grow, ('error', integrate.ODEintWarning))
+heard(lambda: warnings.warn('a', optimize.OptimizeWarning), ('ignore', integrate.ODEintWarning))[1]
+heard(lambda: warnings.warn('a', optimize.OptimizeWarning), ('ignore', UserWarning))[1]
+heard(lambda: warnings.warn('a'), ('ignore', optimize.OptimizeWarning))[1]
+heard(lambda: warnings.warn('a', Warning))[1]
+heard(lambda: warnings.warn('a', Warning), ('error', Warning))
+heard(lambda: warnings.warn(integrate.ODEintWarning('b')))[1]
+heard(lambda: warnings.warn('a', ValueError))
+(issubclass(integrate.ODEintWarning, Warning), issubclass(integrate.ODEintWarning, UserWarning))
+isinstance(integrate.ODEintWarning('b'), Warning), isinstance(UserWarning('b'), Warning), isinstance(ValueError('b'), Exception)
+from scipy.optimize import *; (brentq(lambda v: v - 1, 0, 3), np.round(fsolve(lambda v: v - 2, 1.0), 6))
+from scipy.integrate import *; (trapezoid([1, 2, 4]), quad(lambda v: v, 0, 1)[0])
+from scipy.constants import *; (c, h, N_A, mile, value('electron mass'))
+from scipy.special import *; (gamma(5), np.round(erf(0.5), 9))
+import scipy.nosuch
+scipy.stats.norm.nosuch
 """
 
 if __name__ == "__main__":

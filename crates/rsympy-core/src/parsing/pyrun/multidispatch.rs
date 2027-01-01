@@ -374,6 +374,7 @@ pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
                 category: ErrorKind::AmbiguityWarning,
                 message: None,
                 of_user: true,
+                object: None,
             });
             Obj::None
         }

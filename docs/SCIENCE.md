@@ -81,6 +81,9 @@ written again in Rust and compared with SciPy's numbers, steps and evaluations.
   function the 8th digit of its slope, so a long search can end a few steps
   earlier or later, as SciPy itself does on another computer. With `jac=` the
   results agree to about 13 digits.
+- **When `odeint` gives up** it warns (`ODEintWarning`) and returns the rows so
+  far, as in SciPy. The rows that it never reached are `nan` here; SciPy leaves
+  whatever the memory held there.
 - SciPy's mistakes are copied too. `min_step` of `LSODA` and `hmin` of `odeint`
   do nothing: its compiled code reads the number and forgets it.
 
