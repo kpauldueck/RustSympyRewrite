@@ -43,9 +43,9 @@ thread_local! {
 /// use rsympy::{evaluate, set_like_sympy};
 ///
 /// let sum = "resultant(x + 1, x**3 + 2, x)";
-/// assert_eq!(evaluate(sum)?.to_string(), "1");
+/// assert_eq!(evaluate(sum)?.into_expr()?.to_string(), "1");
 /// set_like_sympy(true);
-/// assert_eq!(evaluate(sum)?.to_string(), "-1");
+/// assert_eq!(evaluate(sum)?.into_expr()?.to_string(), "-1");
 /// # Ok::<(), rsympy::Error>(())
 /// ```
 pub fn set_like_sympy(like_sympy: bool) {

@@ -31,7 +31,8 @@ const FIXED: &[(&str, &str, &str)] = &[
 ];
 
 fn ask(call: &str) -> String {
-    evaluate(call).expect("an answer").to_string()
+    let answer = evaluate(call).and_then(|v| v.into_expr());
+    answer.expect("an answer").to_string()
 }
 
 #[test]
@@ -69,5 +70,5 @@ fn no_solution_is_lost() {
     let parse = |text: &str| rsympy::parse(text).expect("a formula");
     let turn = parse("Interval.Ropen(0, 2*pi)");
     let found = solveset(parse("2*cos(x)**2 + cos(x) - 1"), symbol("x"), turn);
-    assert_eq!(found.expect("a set").to_string(), "{pi, pi/3, 5*pi/3}");
+    assert_eq!(found.expect("a set").to_string(), "{pi/3, pi, 5*pi/3}");
 }
