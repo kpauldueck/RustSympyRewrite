@@ -206,7 +206,14 @@ impl PyObject for Random {
     }
 
     fn text(&self) -> String {
-        not_ported("the text of a numpy generator")
+        match self.0.borrow().is_legacy() {
+            true => "RandomState(MT19937)".to_string(),
+            false => "Generator(PCG64)".to_string(),
+        }
+    }
+
+    fn repr(&self) -> Option<String> {
+        Some(format!("{} at 0x7F0000000000", self.text()))
     }
 
     fn eq(&self, other: &Obj) -> bool {

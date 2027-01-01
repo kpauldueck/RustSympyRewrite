@@ -212,6 +212,7 @@ pub fn warn_deprecated() {
         category: crate::error::ErrorKind::SymPyDeprecationWarning,
         message: None,
         of_user: true,
+        object: None,
     });
 }
 

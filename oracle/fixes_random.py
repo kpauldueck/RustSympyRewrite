@@ -13,7 +13,7 @@ import random
 import sys
 
 import sympy_mistakes as known
-from sympy_mistakes import distance, laplace, residue, value
+from sympy_mistakes import area, distance, integrates, laplace, residue, solves, value
 
 mp, mpf = known.mp, known.mpf
 mp.mp.dps = 20
@@ -85,6 +85,18 @@ def delta():
         inside, at, slope = f"{sign}*(x**2-{b * b})", mpf(b), 2 * b
     call = f"laplace_transform(DiracDelta({inside})*{e}, x, s, noconds=True)"
     return call, value(lambda: mp.exp(-s * at) * f(at) / slope, "", s=s)
+
+
+def close_to_whole():
+    """floor and ceiling of numbers that are nearly whole."""
+    n, k, sign = nonzero(5000), whole(4, 15), pick([1, -1])
+    name, f = pick([("floor", mp.floor), ("ceiling", mp.ceil)])
+    text, c = pick([("pi", mp.pi), ("sqrt(2)", mp.sqrt(2)), ("sqrt(7)", mp.sqrt(7))])
+    near = (n * c + sign * mpf(10) ** -k) / c
+    return (
+        f"{name}(({n}*{text} + ({sign})*S(1)/10**{k})/{text})",
+        value(lambda: f(near), "mpmath"),
+    )
 
 
 def inverse_secant():
@@ -233,9 +245,205 @@ def pole():
     )
 
 
+def real_place(f, *places):
+    """One of the places where f is real, a random one else."""
+    for _ in range(50):
+        x = pick(places) if places else mpf(whole(-400, 400)) / 97
+        try:
+            y = f(x)
+        except (ZeroDivisionError, ValueError):
+            continue
+        if abs(mp.im(y)) < 1e-15 and 1e-6 < abs(y) < 1e6:
+            return mp.nstr(x, 15)
+    return "0.3"
+
+
+def sloped(text, f):
+    return f"integrate({text}, x)", integrates(f, real_place(f))
+
+
+def nonzero(n):
+    return pick([-1, 1]) * whole(1, n)
+
+
+def polynomial(degree):
+    c = [nonzero(5), *(whole(-5, 5) for _ in range(degree))]
+    text = "+".join(f"({a})*x**{degree - k}" for k, a in enumerate(c))
+    return f"({text})", lambda x: mp.polyval(c, x)
+
+
+def cubic():
+    (p, f), (q, g), (r, h) = (
+        polynomial(whole(0, 2)),
+        polynomial(3),
+        pick([("1", lambda x: 1), polynomial(2)]),
+    )
+    return sloped(f"{p}/({q}*{r})", lambda x: f(x) / (g(x) * h(x)))
+
+
+def root_of_square():
+    (a, b), n, m = small(), whole(-4, 3), pick([-3, -1, 1, 3])
+    return sloped(
+        f"x**{n}*({a}*x**2+{b})**(S({m})/2)",
+        lambda x: x**n * (a * x * x + b) ** (mpf(m) / 2),
+    )
+
+
+def root_of_line():
+    a, b, c, d = nonzero(5), whole(-5, 5), nonzero(5), whole(-5, 5)
+    line, root = f"({a}*x+{b})", lambda x: mp.sqrt(a * x + mpf(b))
+    other, g = pick(
+        [
+            (f"x**{(n := whole(1, 3))}", lambda x: x**n),
+            (f"log({c}*x+{d})", lambda x: mp.log(c * x + mpf(d))),
+            (f"exp({a}*x+{b})", lambda x: mp.exp(a * x + b)),
+            (f"1/({c}*x+{d})", lambda x: 1 / (c * x + mpf(d))),
+        ]
+    )
+    return sloped(f"sqrt{line}*{other}", lambda x: root(x) * g(x))
+
+
+def ends(f):
+    low = whole(-3, 4)
+    high = low + whole(1, 4)
+    halves = [mpf(k) / 2 for k in range(2 * low, 2 * high + 1)]
+    return f"(x, {low}, {high})", area(f, *halves), low, high
+
+
+def far_numbers():
+    """Numbers up to 100: the pieces of an answer change far out."""
+    a, b, n = nonzero(3), whole(-100, 100), whole(1, 3)
+    c, d = pick([1, 1, 2]), whole(-100, 100)
+    line = lambda x: a * x + mpf(b)
+    text, f = pick(
+        [
+            (f"x**{n}*sqrt({a}*x+{b})", lambda x: x**n * mp.sqrt(line(x))),
+            (f"x**{n}/sqrt({a}*x+{b})", lambda x: x**n / mp.sqrt(line(x))),
+            (f"x*({a}*x+{b})**(-S(1)/3)", lambda x: x * line(x) ** (-mpf(1) / 3)),
+            (
+                f"sqrt({a}*x+{b})/({c}*x+{d})",
+                lambda x: mp.sqrt(line(x)) / (c * x + mpf(d)),
+            ),
+            (
+                f"sqrt({a}*x+{b})*log({c}*x+{d})",
+                lambda x: mp.sqrt(line(x)) * mp.log(c * x + mpf(d)),
+            ),
+            (f"sqrt(x**2+{b * b + 1})/x", lambda x: mp.sqrt(x * x + b * b + 1) / x),
+        ]
+    )
+    if pick([0, 1]):
+        return f"integrate({text}, x)", integrates(
+            f, real_place(f, *(mpf(k) * 1.0137 for k in range(-250, 251, 7)))
+        )
+    low = whole(-120, 90)
+    high = low + whole(5, 60)
+    try:
+        inside = [f(low + (high - low) * mpf(k) / 200) for k in range(201)]
+    except ZeroDivisionError:
+        return far_numbers()
+    if any(abs(mp.im(y)) > 0 or abs(y) > 1e7 for y in inside):
+        return far_numbers()
+    pieces = [low + (high - low) * mpf(k) / 8 for k in range(9)]
+    return f"integrate({text}, (x, {low}, {high}))", area(f, *pieces)
+
+
+def faint_tangent():
+    """As area_of_tangent, over more poles and with a small or large factor."""
+    size, c = pick([1, 1000, 10**5]), whole(-5, 5)
+    over = pick([True, False])
+    low = whole(-3, 2)
+    high = low + whole(2, 12)
+    if pick([0, 1]):
+        f = lambda x: 1 / (mpf(3) + 2 * mp.sin(x))
+        text = "1/(3+2*sin(x))"
+    else:
+        low = pick([-3, 1, 2]) if c else 1
+        low, high = (-2, 3) if low < 0 else (low, pick([4, 5, 6]))
+        f = lambda x: (
+            (x - c) / (1 - mp.cos(x)) if low > 0 else (x - c) / (1 + mp.cos(x))
+        )
+        text = f"(x-({c}))/(1{'-' if low > 0 else '+'}cos(x))"
+    g = lambda x: f(x) / size if over else f(x) * size
+    halves = [mpf(k) / 2 for k in range(2 * low, 2 * high + 1)]
+    return f"integrate({text}{'/' if over else '*'}{size}, (x, {low}, {high}))", area(
+        g, *halves
+    )
+
+
+def log_over_line():
+    a, b, c, d = whole(1, 5), whole(0, 5), nonzero(5), whole(-5, 5)
+    f = lambda x: mp.log(a * x + mpf(b)) / (c * x + mpf(d))
+    limits, judge, low, high = ends(f)
+    if a * low + b < 0 or low <= -mpf(d) / c <= high:
+        return log_over_line()
+    return f"integrate(log({a}*x+{b})/({c}*x+{d}), {limits})", judge
+
+
+def area_of_root():
+    a, b, c, d = nonzero(3), whole(-9, 9), whole(1, 5), whole(0, 5)
+    f = lambda x: mp.sqrt(a * x + mpf(b)) * mp.log(c * x + mpf(d))
+    limits, judge, low, high = ends(f)
+    if min(a * low + b, a * high + b, c * low + d) < 0:
+        return area_of_root()
+    return f"integrate(sqrt({a}*x+{b})*log({c}*x+{d}), {limits})", judge
+
+
+def area_of_tangent():
+    c, sign = whole(-2, 4), pick([1, -1])
+    name, trig = pick([("sin", mp.sin), ("cos", mp.cos)])
+    bars, size = pick([("", lambda x: x), ("Abs", abs)])
+    f = lambda x: size(x - c) / (1 + sign * trig(x))
+    limits, judge, low, high = ends(f)
+    if (
+        min(1 + sign * trig(low + (high - low) * mpf(k) / 400) for k in range(401))
+        < 0.005
+    ):
+        return area_of_tangent()
+    return f"integrate({bars}(x-({c}))/(1+({sign})*{name}(x)), {limits})", judge
+
+
+def inverse_of_square():
+    (a, b, c), k = (whole(1, 4), whole(-4, 4), nonzero(5)), pick([2, 2, 2, 3])
+    l, m = whole(-3, 3), nonzero(4)
+    t = pick([0.6, 1.9, 2.9])
+    poles = lambda s: (l * s + m) / (a * s * s + b * s + c) ** k
+    return (
+        f"inverse_laplace_transform(({l}*x+{m})/({a}*x**2+{b}*x+{c})**{k}, x, t)",
+        value(
+            lambda: (
+                mp.re(
+                    mp.quad(
+                        lambda u: (
+                            poles(7 * mp.expj(u))
+                            * mp.exp(7 * mp.expj(u) * t)
+                            * 7
+                            * mp.expj(u)
+                        ),
+                        [k * mp.pi / 12 for k in range(25)],
+                    )
+                )
+                / (2 * mp.pi)
+            ),
+            "the integral round all poles",
+            t=t,
+        ),
+    )
+
+
+def equation_with_root():
+    a, b, n = nonzero(5), whole(1, 6), whole(1, 4)
+    x = mpf(whole(5, 95)) / 100 * (mpf(b) / abs(a))
+    return (
+        f"dsolve(x*f(x).diff(x) + {n}*f(x) - sqrt({a}*x + {b}), f(x))",
+        solves(lambda x, y, dy: x * dy + n * y - mp.sqrt(a * x + b), x),
+    )
+
+
 CASES = [
+    cubic, root_of_square, root_of_line, far_numbers, faint_tangent, log_over_line, area_of_root, area_of_tangent,
+    inverse_of_square, equation_with_root,
     shifted_inverse, three_halves, shifted_power, power_over_sum, gauss, logarithm, bessel, delta,
-    inverse_secant, resultant, periodic, polygons, bernoulli, normal, pole,
+    inverse_secant, close_to_whole, resultant, periodic, polygons, bernoulli, normal, pole,
 ]  # fmt: skip
 
 

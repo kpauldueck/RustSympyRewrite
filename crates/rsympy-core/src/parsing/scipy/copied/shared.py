@@ -646,6 +646,10 @@ class _odepack:
                 lenrw, leniw = _odepack.lengths(n, solver.mused == 2, band, mxordn or 12, mxords or 5)
             yout[k] = y
             k += 1
+        # (SciPy leaves what the memory held in the rows that it did not reach)
+        yout[k:] = np.nan
+        for array in floats.values():
+            array[max(k - 1, 0):] = np.nan
         if not full_output:
             return yout, istate
         floats.update({name: ints[name] for name in ('nst', 'nfe', 'nje', 'nqu')})

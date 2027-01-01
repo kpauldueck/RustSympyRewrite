@@ -2958,7 +2958,7 @@ impl Code {
                         }
                         "*" => {
                             for name in modules::star(module) {
-                                self.0.set(name, modules::import_from(module, name));
+                                self.0.set(name, modules::star_name(module, name));
                             }
                         }
                         name => {
@@ -3528,6 +3528,7 @@ fn changes_itself(o: &Obj, op: Kind) -> bool {
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
     match o {
+        Obj::Entry(e) if e.target == "builtins.Warning" => Some(ErrorKind::OfPython("Warning")),
         Obj::Entry(e) => ErrorKind::from_python_name(e.target.rsplit('.').next()?),
         _ => None,
     }
@@ -3681,7 +3682,7 @@ pub(super) fn raise_python(path: &str, message: &str) -> ! {
 }
 
 /// `raise made`.
-pub(super) fn raise_made(made: &Obj) -> ! {
+pub(crate) fn raise_made(made: &Obj) -> ! {
     match made {
         Obj::Inst(i) => raise_object(i),
         _ => unreachable!("an exception"),
@@ -3817,6 +3818,9 @@ fn is_catch_all(class: &Obj) -> bool {
 fn is_caught_kind(raised: ErrorKind, class: &Obj) -> bool {
     if is_catch_all(class) {
         return true;
+    }
+    if matches!(class, Obj::Entry(c) if c.target == "builtins.Warning") {
+        return warns::is_warning(raised.python_name());
     }
     if let Obj::Entry(c) = class
         && matches!(

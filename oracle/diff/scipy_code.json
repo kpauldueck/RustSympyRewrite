@@ -1,4 +1,4 @@
-{"before": ["import numpy as np", "import scipy", "import scipy.stats", "from sympy import *", "from sympy.abc import x, y, z, n", "from sympy.stats import *", "from scipy import sparse, special, integrate, optimize", "a = sparse.csr_matrix([[1, 2], [0, 4]])", "b = sparse.csc_matrix([[0, 1.5], [2, 0]])", "c = sparse.coo_matrix([[1j, 0], [0, 1]])", "f = np.array([1.5, 2.0, 0.25])", "r = np.random.RandomState(7)"],
+{"before": ["import numpy as np", "import scipy", "import scipy.stats", "from sympy import *", "from sympy.abc import x, y, z, n", "from sympy.stats import *", "from scipy import sparse, special, integrate, optimize", "a = sparse.csr_matrix([[1, 2], [0, 4]])", "b = sparse.csc_matrix([[0, 1.5], [2, 0]])", "c = sparse.coo_matrix([[1j, 0], [0, 1]])", "f = np.array([1.5, 2.0, 0.25])", "r = np.random.RandomState(7)", "import warnings", "def heard(f, *filters):\n    with warnings.catch_warnings(record=True) as w:\n        warnings.simplefilter('always')\n        for kind, category in filters:\n            warnings.simplefilter(kind, category)\n        got = f()\n    return got, [(v.category.__name__, str(v.message)) for v in w]", "grow = lambda **kw: integrate.odeint(lambda u, t: u**2, 1.0, [0, 0.5, 2, 3], **kw)"],
 "code": [
 [["scipy.__version__"], "'1.18.1'"],
 [["scipy.version.version"], "'1.18.1'"],
@@ -314,5 +314,26 @@
 [["scipy.constants.find('boltzmann')"], "['Boltzmann constant', 'Boltzmann constant in Hz/K', 'Boltzmann constant in eV/K', 'Boltzmann constant in inverse meter per kelvin', 'Stefan-Boltzmann constant']"],
 [["scipy.constants.convert_temperature([-40, 40], 'Celsius', 'Kelvin')"], "array([233.15, 313.15])"],
 [["scipy.constants.convert_temperature(1, 'Nope', 'Kelvin')"], {"error": "NotImplementedError"}],
-[["(scipy.constants.h, scipy.constants.k, scipy.constants.N_A, scipy.constants.g, scipy.constants.eV, scipy.constants.mile)"], "(6.62607015e-34, 1.380649e-23, 6.02214076e+23, 9.80665, 1.602176634e-19, 1609.3439999999998)"]
+[["(scipy.constants.h, scipy.constants.k, scipy.constants.N_A, scipy.constants.g, scipy.constants.eV, scipy.constants.mile)"], "(6.62607015e-34, 1.380649e-23, 6.02214076e+23, 9.80665, 1.602176634e-19, 1609.3439999999998)"],
+[["r = heard(grow)", "(np.round(r[0][:2], 5), r[1])"], "(array([[1.],\n       [2.]]), [('ODEintWarning', 'Excess work done on this call (perhaps wrong Dfun type). Run with full_output = 1 to get quantitative information.')])"],
+[["r = heard(lambda: grow(full_output=True))", "(r[0][1]['message'], r[0][1]['nst'][:2], r[1])"], "('Excess work done on this call (perhaps wrong Dfun type).', array([ 30, 530], dtype=int32), [('ODEintWarning', 'Excess work done on this call (perhaps wrong Dfun type). Run with full_output = 1 to get quantitative information.')])"],
+[["heard(lambda: grow()[:2].round(5), ('ignore', integrate.ODEintWarning))[1]"], "[]"],
+[["heard(lambda: grow()[:2].round(5), ('ignore', UserWarning))[1]"], "[('ODEintWarning', 'Excess work done on this call (perhaps wrong Dfun type). Run with full_output = 1 to get quantitative information.')]"],
+[["heard(lambda: grow()[:2].round(5), ('ignore', Warning))[1]"], "[]"],
+[["heard(grow, ('error', integrate.ODEintWarning))"], {"error": "ODEintWarning"}],
+[["heard(lambda: warnings.warn('a', optimize.OptimizeWarning), ('ignore', integrate.ODEintWarning))[1]"], "[('OptimizeWarning', 'a')]"],
+[["heard(lambda: warnings.warn('a', optimize.OptimizeWarning), ('ignore', UserWarning))[1]"], "[]"],
+[["heard(lambda: warnings.warn('a'), ('ignore', optimize.OptimizeWarning))[1]"], "[('UserWarning', 'a')]"],
+[["heard(lambda: warnings.warn('a', Warning))[1]"], "[('Warning', 'a')]"],
+[["heard(lambda: warnings.warn('a', Warning), ('error', Warning))"], {"error": "Warning"}],
+[["heard(lambda: warnings.warn(integrate.ODEintWarning('b')))[1]"], "[('ODEintWarning', 'b')]"],
+[["heard(lambda: warnings.warn('a', ValueError))"], {"error": "TypeError"}],
+[["(issubclass(integrate.ODEintWarning, Warning), issubclass(integrate.ODEintWarning, UserWarning))"], "(True, False)"],
+[["isinstance(integrate.ODEintWarning('b'), Warning), isinstance(UserWarning('b'), Warning), isinstance(ValueError('b'), Exception)"], "(True, True, True)"],
+[["from scipy.optimize import *", "(brentq(lambda v: v - 1, 0, 3), np.round(fsolve(lambda v: v - 2, 1.0), 6))"], "(1.0, array([2.]))"],
+[["from scipy.integrate import *", "(trapezoid([1, 2, 4]), quad(lambda v: v, 0, 1)[0])"], "(np.float64(4.5), 0.5)"],
+[["from scipy.constants import *", "(c, h, N_A, mile, value('electron mass'))"], "(299792458.0, 6.62607015e-34, 6.02214076e+23, 1609.3439999999998, 9.1093837139e-31)"],
+[["from scipy.special import *", "(gamma(5), np.round(erf(0.5), 9))"], "(np.float64(24.0), np.float64(0.520499878))"],
+[["import scipy.nosuch"], {"error": "SyntaxError"}],
+[["scipy.stats.norm.nosuch"], {"error": "AttributeError"}]
 ]}

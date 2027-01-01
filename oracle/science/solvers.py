@@ -375,3 +375,27 @@ least_squares(lambda q: mm(T, *q) - V, [1, 1], bounds=(2, 1))
 least_squares(lambda q: mm(T, *q) - V, [1, 1], method='lm', loss='huber')
 leastsq(lambda q: mm(T, *q) - V, [1, 1], Dfun=lambda q: np.array([T/(q[1] + T), -q[0]*T/(q[1] + T)**2]), col_deriv=True)
 leastsq(lambda q: q[0]*q[1] - 1, [1, 1])
+
+# %% solvers that give up
+import warnings
+import numpy as np
+from scipy.integrate import *
+from scipy.optimize import *
+def blow_up(y, t): return y**2
+def heard(f):
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        got = f()
+    return got, [(v.category.__name__, str(v.message)) for v in w]
+heard(lambda: odeint(blow_up, 1.0, [0, 0.5, 2, 3])[:2])
+def stiff(y, t): return [-300*(y[0] - np.cos(t)), y[0] - y[1]]
+def short():
+    y, info = odeint(stiff, [1, 2], np.linspace(0, 3, 5), mxstep=30, full_output=True)
+    return y[:2], info['message'], info['nst'][0], info['hu'][0]
+heard(short)
+heard(lambda: solve_ivp(lambda t, y: y**2, (0, 2), [1.0]).message)
+heard(lambda: curve_fit(lambda x, a, b: a + b, [1, 2, 3], [1, 2, 3])[1])
+heard(lambda: fsolve(lambda x: x**2 + 1, 1.0)[0] < 9)
+with warnings.catch_warnings():
+    warnings.simplefilter('error', ODEintWarning)
+    odeint(blow_up, 1.0, [0, 0.5, 2, 3])

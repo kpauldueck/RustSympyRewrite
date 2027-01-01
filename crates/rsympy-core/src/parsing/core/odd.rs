@@ -172,6 +172,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                                 "mpmath version is too old to use ({least} or newer required)"
                             )),
                             of_user: true,
+                            object: None,
                         });
                         false
                     }

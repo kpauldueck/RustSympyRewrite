@@ -402,6 +402,14 @@ pub(super) fn module(path: &str) -> Obj {
             return m;
         }
         let package = path.split('.').next().expect("a name");
+        // (a part of SciPy or NumPy that is there, but not here)
+        if let Some((parent, name)) = path.rsplit_once('.')
+            && numpy::on()
+            && numpy::is_module(package)
+            && !numpy::lacks(parent, name)
+        {
+            not_ported(format!("importing {path}"));
+        }
         if path.starts_with("sympy.")
             || super::pyrun::glue::OTHERS.contains(&package)
             || matches!(package, "pymc" | "pymc3")
@@ -445,7 +453,10 @@ pub fn object_at(path: &str, is_class: bool) -> Obj {
 /// The names that `from module import *` gives.
 pub(super) fn star(module: &str) -> Vec<&'static str> {
     if numpy::is_module(module) {
-        not_ported(format!("from {module} import *"));
+        let Some([all, _]) = numpy::names().get(module) else {
+            not_ported(format!("from {module} import *"));
+        };
+        return all.clone();
     }
     let Some(m) = known(module) else {
         self::module(module);
@@ -461,6 +472,16 @@ pub(super) fn star(module: &str) -> Vec<&'static str> {
             names
         }
     }
+}
+
+/// The value of a name that `from module import *` gives.
+pub(super) fn star_name(module: &str, name: &str) -> Obj {
+    if !numpy::is_module(module) {
+        return import_from(module, name);
+    }
+    // (what is not ported says so when it is used)
+    let found = crate::error::catch(|| member(module, name)).ok().flatten();
+    found.unwrap_or_else(|| dispatch::object(&format!("{module}.{name}"), false))
 }
 
 /// `m.name` for a module object.

@@ -388,7 +388,7 @@ pub(super) fn text(o: &Obj, repr: bool) -> Option<String> {
         });
     }
     if let Obj::Py(p) = o
-        && p.class() == "numpy.dtype"
+        && (p.class() == "numpy.dtype" || p.class().starts_with("numpy.random."))
         && !repr
     {
         return Some(p.text());

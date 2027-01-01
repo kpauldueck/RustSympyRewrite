@@ -419,7 +419,10 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of {}", e.target))
             }
             (_, Obj::Expr(_)) => false,
-            (_, Obj::Inst(i)) => i.is_instance(e.target),
+            (_, Obj::Inst(i)) => {
+                let error = super::pyrun::exception_subclass(&i.class(), class);
+                error.unwrap_or_else(|| i.is_instance(e.target))
+            }
             (name, o) => type_name(o) == name,
         };
     }

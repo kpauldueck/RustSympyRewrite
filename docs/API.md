@@ -297,7 +297,7 @@ let (e, x) = (parse("sqrt(x**2 + 1)/x")?, symbol("x"));
 let answer = integrate(&e, &x)?;
 match check::antiderivative(&e, &x, &answer)? {
     Verdict::Agrees { .. } => println!("{answer}"),
-    // SymPy is wrong here, for negative x: don't show it, ask a person
+    // (like SymPy, it was wrong here for negative x:) don't show it, ask a person
     Verdict::Contradicted(d) => println!("at {:?}: {} not {}", d.at, d.expected, d.found),
     _ => println!("{answer} (not checked)"),
 }
@@ -321,7 +321,7 @@ here, a limit that is reached too slowly.
 Of 40,000 random problems (`oracle/check_problems.py SEED N | check`, the example
 [`check.rs`](../crates/rsympy/examples/check.rs)), 83% agreed, 15% could not be told
 and 28 were contradicted, all of them integrals that SymPy 1.14 gets wrong in the
-same way. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
+same way. Since those are fixed, none of 20,000 was. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
 be told; what passed were constants added to antiderivatives, which is right, and
 numbers added to infinity or to more than 1e8. A check of a root, a derivative or
 an antiderivative takes less than a millisecond (99%: 5 ms), of a definite
