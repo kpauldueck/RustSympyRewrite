@@ -3,8 +3,8 @@
 
 use rsympy::check::{self, Verdict};
 use rsympy::{
-    Error, Expr, Fact, Side, integrate, integrate_between, parse, set_time_limit, solve, symbol,
-    symbol_with,
+    Error, Expr, Fact, Side, integrate, integrate_between, parse, set_like_sympy, set_time_limit,
+    solve, symbol, symbol_with,
 };
 
 fn p(text: &str) -> Expr {
@@ -38,26 +38,31 @@ fn same(a: impl Into<Expr>, b: impl Into<Expr>) -> rsympy::Result<Verdict> {
     check::sum(a, symbol("nth"), 1, 1, b)
 }
 
-/// SymPy 1.14 gives these, and so does rsympy. When SymPy's mistakes are no
-/// longer followed, these tests go.
+/// SymPy 1.14 gives wrong integrals here, and so does rsympy when it is asked to
+/// be like SymPy.
 #[test]
 fn wrong_integrals_of_sympy() {
-    for e in [
-        "sqrt(x**2 + 1)/x",
-        "exp(4 - x)*sqrt(4 - x)",
-        "1/((-x**2 - x - 2)*(-2*x**3 - x**2 + x + 3))",
-    ] {
-        contradicted(
-            e,
-            check::antiderivative(p(e), x(), integrate(p(e), x()).unwrap()),
-        );
-    }
-    for (e, from, to) in [
-        ("log(4*x + 2)/(x + 3)", "0", "2*pi"),
-        ("log(5*x + 2)/(-3*x - 3)", "1", "2"),
-    ] {
-        let answer = integrate_between(p(e), x(), p(from), p(to)).unwrap();
-        contradicted(e, check::integral(p(e), x(), p(from), p(to), answer));
+    for like_sympy in [true, false] {
+        set_like_sympy(like_sympy);
+        let judge = if like_sympy { contradicted } else { agrees };
+        for e in [
+            "sqrt(x**2 + 1)/x",
+            "exp(4 - x)*sqrt(4 - x)",
+            "1/((-x**2 - x - 2)*(-2*x**3 - x**2 + x + 3))",
+        ] {
+            let answer = integrate(p(e), x()).unwrap();
+            // (the right one is a RootSum, which is not known to `check`)
+            let sum = answer.to_string().contains("RootSum");
+            let judge = if sum { unclear } else { judge };
+            judge(e, check::antiderivative(p(e), x(), answer));
+        }
+        for (e, from, to) in [
+            ("log(4*x + 2)/(x + 3)", "0", "2*pi"),
+            ("log(5*x + 2)/(-3*x - 3)", "1", "2"),
+        ] {
+            let answer = integrate_between(p(e), x(), p(from), p(to)).unwrap();
+            judge(e, check::integral(p(e), x(), p(from), p(to), answer));
+        }
     }
 }
 

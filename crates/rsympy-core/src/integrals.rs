@@ -2,6 +2,7 @@
 //! (Its construction and substitution are in `concrete`, with those of the
 //! other `ExprWithLimits`.)
 
+pub mod checked;
 pub mod deltafunctions;
 pub mod engine;
 pub mod heurisch;

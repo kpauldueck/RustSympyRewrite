@@ -16,6 +16,7 @@ const FIXED: &[(&str, &str, &str)] = &[
         "exp(-2*s)/4",
     ),
     ("resultant(x + 1, x**3 + 2, x)", "-1", "1"),
+    ("floor((7*pi - S(1)/10**9)/pi)", "7", "6"),
     ("asec(-csc(S(1)/5))", "-1/5 + pi/2", "1/5 + pi/2"),
     ("residue(coth(x), x, 0)", "0", "1"),
     (
@@ -27,6 +28,16 @@ const FIXED: &[(&str, &str, &str)] = &[
         "Polygon((2, -4), (5, 0), (5, 5)).distance(Polygon((11, -1), (9, 4), (13, -3)))",
         "sqrt(17)",
         "4",
+    ),
+    (
+        "integrate(1/(x*sqrt(x**2 + 1)), x)",
+        "-asinh(1/x)",
+        "-asinh(1/sqrt(x**2))",
+    ),
+    (
+        "integrate(exp(3*x + 3)*sqrt(-3*x - 3), x)",
+        "sqrt(3)*I*sqrt(x + 1)*exp(3*x + 3)/3 - sqrt(pi)*erf(sqrt(3)*I*sqrt(x + 1))/6",
+        "sqrt(-3*x - 3)*exp(3*x + 3)/3 + sqrt(pi)*erfc(sqrt(-3*x - 3))/6",
     ),
 ];
 
@@ -71,4 +82,54 @@ fn no_solution_is_lost() {
     let turn = parse("Interval.Ropen(0, 2*pi)");
     let found = solveset(parse("2*cos(x)**2 + cos(x) - 1"), symbol("x"), turn);
     assert_eq!(found.expect("a set").to_string(), "{pi/3, pi, 5*pi/3}");
+}
+
+/// The value of an answer, real and imaginary.
+fn number(call: &str) -> (f64, f64) {
+    let of = |part: &str| {
+        let text = ask(&format!("{part}(N({call}))"));
+        text.parse().expect("a number")
+    };
+    (of("re"), of("im"))
+}
+
+/// Areas that SymPy gets wrong, by quadrature.
+#[test]
+fn areas_are_right() {
+    for (call, right) in [
+        ("integrate(x/(1 + sin(x)), (x, 1, 4))", 9.019789658537),
+        (
+            "integrate(Abs(x - 1)/(1 + sin(x)), (x, 1, 4))",
+            6.038674726695,
+        ),
+        ("integrate(log(x)/(x + 4), (x, 1, 4))", 0.374339292),
+        ("integrate(sqrt(5 - x)*log(x), (x, 1, 4))", 3.644990680),
+        ("integrate(x*sqrt(40 - x), (x, -60, 0))", -16031.810270010),
+        ("integrate(x**2*exp(-x**4), (x, -1, 1))", 0.453391944451),
+    ] {
+        let (re, im) = number(call);
+        assert!(
+            (re - right).abs() < 1e-7 && im.abs() < 1e-7,
+            "{call}: {re}, {im}"
+        );
+        set_like_sympy(true);
+        let (re, im) = number(call);
+        assert!(
+            (re - right).hypot(im) > 1e-3,
+            "{call}, like SymPy: {re}, {im}"
+        );
+        set_like_sympy(false);
+    }
+}
+
+#[test]
+fn right_answers_stay() {
+    // an antiderivative with a value at 0 keeps it
+    assert_eq!(ask("integrate(x**2*exp(-x**4), x).subs(x, 0)"), "0");
+    // many poles of a tangent, over none of which the antiderivative jumps
+    let (re, im) = number("integrate(1/(2 + cos(x)), (x, 0, 10000))");
+    assert!(
+        (re - 5773.629128884).abs() < 1e-6 && im == 0.0,
+        "{re}, {im}"
+    );
 }
