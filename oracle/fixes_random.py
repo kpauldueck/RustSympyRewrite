@@ -87,6 +87,18 @@ def delta():
     return call, value(lambda: mp.exp(-s * at) * f(at) / slope, "", s=s)
 
 
+def close_to_whole():
+    """floor and ceiling of numbers that are nearly whole."""
+    n, k, sign = nonzero(5000), whole(4, 15), pick([1, -1])
+    name, f = pick([("floor", mp.floor), ("ceiling", mp.ceil)])
+    text, c = pick([("pi", mp.pi), ("sqrt(2)", mp.sqrt(2)), ("sqrt(7)", mp.sqrt(7))])
+    near = (n * c + sign * mpf(10) ** -k) / c
+    return (
+        f"{name}(({n}*{text} + ({sign})*S(1)/10**{k})/{text})",
+        value(lambda: f(near), "mpmath"),
+    )
+
+
 def inverse_secant():
     top, below = pick([-1, 1]) * whole(1, 7), whole(8, 14)
     minus, name = pick(["", "-"]), pick(["csc", "sec"])
@@ -298,6 +310,66 @@ def ends(f):
     return f"(x, {low}, {high})", area(f, *halves), low, high
 
 
+def far_numbers():
+    """Numbers up to 100: the pieces of an answer change far out."""
+    a, b, n = nonzero(3), whole(-100, 100), whole(1, 3)
+    c, d = pick([1, 1, 2]), whole(-100, 100)
+    line = lambda x: a * x + mpf(b)
+    text, f = pick(
+        [
+            (f"x**{n}*sqrt({a}*x+{b})", lambda x: x**n * mp.sqrt(line(x))),
+            (f"x**{n}/sqrt({a}*x+{b})", lambda x: x**n / mp.sqrt(line(x))),
+            (f"x*({a}*x+{b})**(-S(1)/3)", lambda x: x * line(x) ** (-mpf(1) / 3)),
+            (
+                f"sqrt({a}*x+{b})/({c}*x+{d})",
+                lambda x: mp.sqrt(line(x)) / (c * x + mpf(d)),
+            ),
+            (
+                f"sqrt({a}*x+{b})*log({c}*x+{d})",
+                lambda x: mp.sqrt(line(x)) * mp.log(c * x + mpf(d)),
+            ),
+            (f"sqrt(x**2+{b * b + 1})/x", lambda x: mp.sqrt(x * x + b * b + 1) / x),
+        ]
+    )
+    if pick([0, 1]):
+        return f"integrate({text}, x)", integrates(
+            f, real_place(f, *(mpf(k) * 1.0137 for k in range(-250, 251, 7)))
+        )
+    low = whole(-120, 90)
+    high = low + whole(5, 60)
+    try:
+        inside = [f(low + (high - low) * mpf(k) / 200) for k in range(201)]
+    except ZeroDivisionError:
+        return far_numbers()
+    if any(abs(mp.im(y)) > 0 or abs(y) > 1e7 for y in inside):
+        return far_numbers()
+    pieces = [low + (high - low) * mpf(k) / 8 for k in range(9)]
+    return f"integrate({text}, (x, {low}, {high}))", area(f, *pieces)
+
+
+def faint_tangent():
+    """As area_of_tangent, over more poles and with a small or large factor."""
+    size, c = pick([1, 1000, 10**5]), whole(-5, 5)
+    over = pick([True, False])
+    low = whole(-3, 2)
+    high = low + whole(2, 12)
+    if pick([0, 1]):
+        f = lambda x: 1 / (mpf(3) + 2 * mp.sin(x))
+        text = "1/(3+2*sin(x))"
+    else:
+        low = pick([-3, 1, 2]) if c else 1
+        low, high = (-2, 3) if low < 0 else (low, pick([4, 5, 6]))
+        f = lambda x: (
+            (x - c) / (1 - mp.cos(x)) if low > 0 else (x - c) / (1 + mp.cos(x))
+        )
+        text = f"(x-({c}))/(1{'-' if low > 0 else '+'}cos(x))"
+    g = lambda x: f(x) / size if over else f(x) * size
+    halves = [mpf(k) / 2 for k in range(2 * low, 2 * high + 1)]
+    return f"integrate({text}{'/' if over else '*'}{size}, (x, {low}, {high}))", area(
+        g, *halves
+    )
+
+
 def log_over_line():
     a, b, c, d = whole(1, 5), whole(0, 5), nonzero(5), whole(-5, 5)
     f = lambda x: mp.log(a * x + mpf(b)) / (c * x + mpf(d))
@@ -368,10 +440,10 @@ def equation_with_root():
 
 
 CASES = [
-    cubic, root_of_square, root_of_line, log_over_line, area_of_root, area_of_tangent,
+    cubic, root_of_square, root_of_line, far_numbers, faint_tangent, log_over_line, area_of_root, area_of_tangent,
     inverse_of_square, equation_with_root,
     shifted_inverse, three_halves, shifted_power, power_over_sum, gauss, logarithm, bessel, delta,
-    inverse_secant, resultant, periodic, polygons, bernoulli, normal, pole,
+    inverse_secant, close_to_whole, resultant, periodic, polygons, bernoulli, normal, pole,
 ]  # fmt: skip
 
 

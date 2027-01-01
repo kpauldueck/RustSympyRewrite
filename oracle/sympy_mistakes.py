@@ -562,6 +562,36 @@ MISTAKES = [
         ],
     ),
     M(
+        "floor-near-integer",
+        "Algebra",
+        "floor((7*pi - S(1)/10**9)/pi)",
+        value(
+            lambda: mp.floor((7 * mp.pi - mpf(10) ** -9) / mp.pi),
+            "mpmath's floor, at 20 digits",
+        ),
+        "a number just below 7 is rounded to 7 first",
+        "`get_integer_part` evaluates it again with as many bits as are needed behind the point, "
+        "and forgets those before it",
+        [
+            (
+                "ceiling((99*sqrt(2) + S(1)/10**10)/sqrt(2))",
+                value(lambda: mp.ceil(99 + mpf(10) ** -10 / mp.sqrt(2)), "directly"),
+            ),
+            (
+                "integrate(1/(2 + cos(x)), x).subs(x, 199*pi - S(1)/10**9) - "
+                "integrate(1/(2 + cos(x)), x).subs(x, 0)",
+                value(
+                    lambda: (
+                        mp.quad(lambda x: 1 / (2 + mp.cos(x)), [0, 1, 2, 3, mp.pi])
+                        * 199
+                        - mpf(10) ** -9
+                    ),
+                    "the area from 0",
+                ),
+            ),
+        ],
+    ),
+    M(
         "even-zero",
         "Algebra",
         "Mul(Symbol('p', integer=True), 0, evaluate=False).is_even",
@@ -871,10 +901,24 @@ score must not move. `RSYMPY_ASK_FIXES=1` turns the fixes on in the example `ask
 answers with and without them. `oracle/fixes_random.py SEED N` tries each fix on random cases.
 
 **How the integrals are fixed.** An antiderivative found with Meijer's G functions is tested before it
-is believed: its slope against the integrand, at ten places. If they differ, other methods get their
+is believed: its slope against the integrand, at ten places and on every piece of it. If they differ, other methods get their
 turn, and what they find is tested too. If nothing passes, the integral stays unevaluated. This
 covers integrals with numbers only: with a letter such as `a` in `sqrt(a - x)` there is nothing to
 compare, and the answer stays SymPy's.
+
+## SymPy's tests that fail with the fixes on
+
+`RSYMPY_ASK_FIXES=1 python oracle/direct.py` runs the source of SymPy's tests with the fixes on. These
+five fail, and no others should:
+
+- `integrals/tests/test_laplace.py`, `test_laplace_transform`: expects the wrong `-b*exp(-a*s)*Ei(-a*s)`
+  for `b/(t + a)` (laplace-shifted-inverse).
+- `test_pr_23583`, in `test_integrals.py` and `test_meijerint.py`: its comment says itself that the
+  expected integral of `1/sqrt((x - I)**2 - 1)` is wrong. Ours is a logarithm with the right slope.
+- `test_beam.py`, `test_variable_moment`: the same deflection, written with
+  `SingularityFunction(x, 4, 0)` instead of a `meijerg`.
+- `solvers/ode/tests/test_single.py`, `test_Liouville_ODE` (`liouville_08`): contains the integral of
+  `exp(-x**3/3)`, which SymPy has on a wrong branch for negative x. Ours has two pieces.
 
 ## Misread LaTeX
 

@@ -16,6 +16,7 @@ const FIXED: &[(&str, &str, &str)] = &[
         "exp(-2*s)/4",
     ),
     ("resultant(x + 1, x**3 + 2, x)", "-1", "1"),
+    ("floor((7*pi - S(1)/10**9)/pi)", "7", "6"),
     ("asec(-csc(S(1)/5))", "-1/5 + pi/2", "1/5 + pi/2"),
     ("residue(coth(x), x, 0)", "0", "1"),
     (
@@ -103,6 +104,8 @@ fn areas_are_right() {
         ),
         ("integrate(log(x)/(x + 4), (x, 1, 4))", 0.374339292),
         ("integrate(sqrt(5 - x)*log(x), (x, 1, 4))", 3.644990680),
+        ("integrate(x*sqrt(40 - x), (x, -60, 0))", -16031.810270010),
+        ("integrate(x**2*exp(-x**4), (x, -1, 1))", 0.453391944451),
     ] {
         let (re, im) = number(call);
         assert!(
@@ -117,4 +120,16 @@ fn areas_are_right() {
         );
         set_like_sympy(false);
     }
+}
+
+#[test]
+fn right_answers_stay() {
+    // an antiderivative with a value at 0 keeps it
+    assert_eq!(ask("integrate(x**2*exp(-x**4), x).subs(x, 0)"), "0");
+    // many poles of a tangent, over none of which the antiderivative jumps
+    let (re, im) = number("integrate(1/(2 + cos(x)), (x, 0, 10000))");
+    assert!(
+        (re - 5773.629128884).abs() < 1e-6 && im == 0.0,
+        "{re}, {im}"
+    );
 }

@@ -6,21 +6,21 @@
 //! negative `x`, or everywhere. Its derivative at a few points tells.
 
 use crate::basic::is_illegal;
-use crate::error::catch;
+use crate::error::{ErrorKind, catch, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::piecewise::piecewise;
 use crate::functions::{call, log};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::power::pow;
 use crate::rounding::py_complex;
 use crate::symbol::dummy;
 
-use super::{meijerint, needs};
+use super::{hooks, meijerint, needs};
 
-/// Where the derivative is compared, each with its negative too.
+/// Where the derivative is compared in any case, each with its negative too.
 const POINTS: [(i64, i64); 5] = [(37, 100), (131, 100), (269, 100), (471, 100), (1123, 100)];
 
 /// The value of a number, `None` if it has none.
@@ -34,6 +34,97 @@ fn value_at(e: &Expr, x: &Expr, at: &Expr) -> Option<(f64, f64)> {
     value(&catch(|| e.subs(x, at)).ok()?)
 }
 
+/// The real roots of a polynomial of degree 1 or 2.
+fn roots(coeffs: &[f64]) -> Vec<f64> {
+    match *coeffs {
+        [a, b] if a != 0.0 => vec![-b / a],
+        [a, b, c] if a != 0.0 => {
+            let d = b * b - 4.0 * a * c;
+            if d < 0.0 {
+                return Vec::new();
+            }
+            let q = -0.5 * (b + d.sqrt().copysign(b));
+            let small = if q == 0.0 { 0.0 } else { c / q };
+            vec![q / a, small]
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The coefficients of a polynomial with real numbers, and nothing for
+/// everything else.
+fn coeffs(e: &Expr, x: &Expr) -> Vec<f64> {
+    let found = catch(|| hooks::all_coeffs(e, x)).ok().flatten();
+    let real = |c: &Expr| value(c).filter(|c| c.1 == 0.0).map(|c| c.0);
+    found
+        .and_then(|c| c.iter().map(real).collect())
+        .unwrap_or_default()
+}
+
+/// The places where `h` or `g` may go over to another piece or another branch:
+/// 0 and where a root, a logarithm or an `Abs` has the argument 0, or the sides
+/// of a condition are equal; each with its negative.
+fn borders(h: &Expr, g: &Expr, x: &Expr) -> Vec<f64> {
+    // where a quotient of polynomials is 0 or has a pole
+    let ends = |e: &Expr, x: &Expr| -> Vec<Vec<f64>> {
+        let (n, d) = hooks::together(e).as_numer_denom();
+        vec![coeffs(&n, x), coeffs(&d, x)]
+    };
+    let size = dummy(Some("size"), &[(Fact::Positive, true)]);
+    let mut found = vec![0.0];
+    for e in [h, g] {
+        for a in e.atoms_where(|a| a.has(x)) {
+            let whole = |e: &Expr| e.is_integer() == Some(true);
+            if a.is_a(Tag::Relational) {
+                let sides = ops::sub(a.arg(0), a.arg(1));
+                let sizes = sides.atoms_where(|a| a.is_cls(C::Abs) && a.has(x));
+                if sizes.is_empty() {
+                    found.extend(ends(&sides, x).iter().flat_map(|c| roots(c)));
+                }
+                for abs in sizes {
+                    // Abs(line) = at
+                    let line = coeffs(abs.arg(0), x);
+                    let [a, b] = line[..] else { continue };
+                    let sides = sides.subs(&abs, &size);
+                    for at in ends(&sides, &size).iter().flat_map(|c| roots(c)) {
+                        found.extend(roots(&[a, b - at]));
+                        found.extend(roots(&[a, b + at]));
+                    }
+                }
+            } else if matches!(a.cls(), C::Log | C::Abs) || a.is_Pow() && !whole(a.arg(1)) {
+                found.extend(ends(a.arg(0), x).iter().flat_map(|c| roots(c)));
+            }
+        }
+    }
+    found.retain(|v| v.is_finite() && v.abs() < 1e12);
+    let mirrored: Vec<f64> = found.iter().map(|v| -v).collect();
+    found.extend(mirrored);
+    found.sort_by(f64::total_cmp);
+    found.dedup_by(|a, b| (*a - *b).abs() <= 1e-9 * (a.abs() + b.abs()));
+    found
+}
+
+/// Real numbers on every piece of `h` and `g`, and [`POINTS`].
+fn places(h: &Expr, g: &Expr, x: &Expr) -> Vec<Expr> {
+    let borders = catch(|| borders(h, g, x)).unwrap_or_default();
+    let mut inside: Vec<f64> = borders
+        .windows(2)
+        .map(|w| w[0] + 0.43 * (w[1] - w[0]))
+        .collect();
+    if let [low, .., high] = borders[..] {
+        inside.extend([1.37 * low, 1.37 * high]);
+    }
+    let exact = |v: f64| {
+        // (five digits of it)
+        let scale = 10_i64.pow((4 - v.abs().log10().floor() as i64).clamp(0, 12) as u32);
+        Expr::rational((v * scale as f64).round() as i64, scale)
+    };
+    let fixed = POINTS
+        .iter()
+        .flat_map(|(p, q)| [1, -1].map(|sign| Expr::rational(sign * p, *q)));
+    fixed.chain(inside.into_iter().map(exact)).collect()
+}
+
 /// Whether the derivative of `h` is `g` at some real `x`, `None` for each place
 /// where `h` has none. Where `g` is real somewhere, only such places count.
 /// Empty if they tell nothing, such as with other symbols around.
@@ -45,19 +136,18 @@ fn slopes(h: &Expr, g: &Expr, x: &Expr) -> Vec<Option<bool>> {
     let Ok(slope) = catch(|| h.diff(x)) else {
         return Vec::new();
     };
-    let mut places: Vec<(Expr, (f64, f64))> = Vec::new();
-    for (p, q) in POINTS {
-        for sign in [1, -1] {
-            let possible = match sign {
-                1 => x.is_extended_negative() != Some(true),
-                _ => x.is_extended_nonnegative() != Some(true),
-            };
-            let at = Expr::rational(sign * p, q);
-            if possible && let Some(g) = value_at(g, x, &at) {
-                places.push((at, g));
-            }
+    let possible = |at: &Expr| {
+        if at.is_positive() == Some(true) {
+            x.is_extended_negative() != Some(true)
+        } else {
+            x.is_extended_nonnegative() != Some(true)
         }
-    }
+    };
+    let mut places: Vec<(Expr, (f64, f64))> = places(h, g, x)
+        .into_iter()
+        .filter(possible)
+        .filter_map(|at| value_at(g, x, &at).map(|g| (at, g)))
+        .collect();
     let size = |z: (f64, f64)| z.0.hypot(z.1);
     let real = |z: (f64, f64)| z.1.abs() <= 1e-12 * size(z);
     if places.iter().any(|(_, g)| real(*g)) {
@@ -134,7 +224,7 @@ fn from_zero(h: &Expr, g: &Expr, x: &Expr) -> Option<Expr> {
 }
 
 /// For odd `g`, `h(|x|)`; for even `g`, the same with the sign of `x`. `|x|` is
-/// written as `sqrt(x**2)`, which has a derivative.
+/// written as `sqrt(x**2)`, which has a derivative, or as two pieces.
 fn by_symmetry(h: &Expr, g: &Expr, x: &Expr) -> Option<Expr> {
     let size = pow(&x.powi(2), &s::half());
     let mirrored = g.subs(x, &ops::neg(x));
@@ -142,7 +232,12 @@ fn by_symmetry(h: &Expr, g: &Expr, x: &Expr) -> Option<Expr> {
         return Some(h.subs(x, &size));
     }
     if needs::simplify(&(&mirrored - g)) == s::zero() {
-        return Some(&size / x * from_zero(h, g, x)?.subs(x, &size));
+        if at_zero(g, x).is_none() {
+            return Some(&size / x * h.subs(x, &size));
+        }
+        // (`sqrt(x**2)/x` has no value at 0)
+        let h = from_zero(h, g, x)?;
+        return Some(two_halves(h.clone(), &h, x));
     }
     None
 }
@@ -156,25 +251,39 @@ fn by_halves(h: &Expr, g: &Expr, x: &Expr) -> Option<Expr> {
     let mirrored = g.subs(x, &ops::neg(x));
     let other = meijerint::meijerint_indefinite(&mirrored, x)?;
     let right = from_zero(h, g, x)?;
-    let left = ops::neg(&from_zero(&other, &mirrored, x)?.subs(x, &ops::neg(x)));
-    Some(piecewise(vec![
-        (right, ops::ge(x, &s::zero())),
-        (left, s::true_()),
-    ]))
+    Some(two_halves(right, &from_zero(&other, &mirrored, x)?, x))
+}
+
+/// `right`, and for negative `x` the negative of `mirrored` at `-x`.
+fn two_halves(right: Expr, mirrored: &Expr, x: &Expr) -> Expr {
+    let left = ops::neg(&mirrored.subs(x, &ops::neg(x)));
+    piecewise(vec![(right, ops::ge(x, &s::zero())), (left, s::true_())])
 }
 
 /// Whether `e` jumps at `at` or has no bound there, as its values beside it
 /// show. (`false` if it has no values there, such as with other symbols.)
 fn breaks(e: &Expr, x: &Expr, at: &Expr) -> bool {
     let near = |n: i64| value_at(e, x, &(at + Expr::rational(1, n)));
-    let places = [1_000_000_000, -1_000_000_000, 1_000_000, -1_000_000];
-    let found: Vec<_> = places.into_iter().filter_map(near).collect();
-    let [r, l, far_r, far_l] = found[..] else {
+    let beside = |sign: i64| {
+        let places = [1_000_000_000, 1_000_000, 1_000];
+        let found: Vec<_> = places.iter().filter_map(|n| near(sign * n)).collect();
+        <[(f64, f64); 3]>::try_from(found).ok()
+    };
+    let (Some(r), Some(l)) = (beside(1), beside(-1)) else {
         return false;
     };
     let off = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
-    off(r, l) > 1e-3 || off(r, far_r) > 1.0 || off(l, far_l) > 1.0
+    // (so much is rounding)
+    let least = 1e-12 * (r[0].0.hypot(r[0].1) + l[0].0.hypot(l[0].1));
+    // a limit: each step nearer changes less than the one before. A logarithm
+    // changes as much each time
+    let unbounded = |v: [(f64, f64); 3]| off(v[0], v[1]) > least + 0.9 * off(v[1], v[2]);
+    off(r[0], l[0]) > least + off(r[0], r[1]) + off(l[0], l[1]) || unbounded(r) || unbounded(l)
 }
+
+/// With more poles of a `tan` than this, which all count, an integral stays
+/// unevaluated.
+const MOST_POLES: i64 = 1_000;
 
 /// Where SymPy's list of singularities between two numbers leaves one out:
 /// the poles of every `tan` and `cot` in `e`, as `log(tan(x/2) + 1)` goes from
@@ -206,11 +315,17 @@ pub fn hidden_jumps(e: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Vec<Expr> {
             continue;
         };
         let (p, q) = (p.min(q).floor() as i64, p.max(q).ceil() as i64);
-        if q.saturating_sub(p) > 1_000 {
-            crate::error::not_ported("an integral over this many poles of a tangent");
+        let pole = |k: i64| (&first + s::pi() * k - &shift) / &slope;
+        if q.saturating_sub(p) > MOST_POLES {
+            // a few tell for all, as they repeat
+            let step = (q - p) / 16;
+            if (1..16).any(|i| breaks(e, x, &pole(p + i * step))) {
+                raise(ErrorKind::NotImplementedError, "too many poles");
+            }
+            continue;
         }
         for k in p..=q {
-            let at = (&first + s::pi() * k - &shift) / &slope;
+            let at = pole(k);
             if !found.contains(&at) && inside(&at) && breaks(e, x, &at) {
                 found.push(at);
             }

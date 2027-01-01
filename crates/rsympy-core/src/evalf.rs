@@ -601,6 +601,13 @@ fn calc_part(mut re_im: Expr, mut nexpr: Mpf, no: i32, prec: i64, options: &mut 
             } else {
                 to_prec(size)
             };
+            let size = if rsympy_num::fixes::on() {
+                // (`size` bits are needed behind the point, and the precision
+                // counts those before it too)
+                size + to_prec(fastlog(Some(&nexpr)).max(0.into())) + 2
+            } else {
+                size
+            };
             q = evalf_(&re_im, size, options).unpack();
             no_im(&q);
             nexpr = q.re.clone().unwrap_or_else(|| {
