@@ -421,7 +421,8 @@ divmod(np.array([5.0, 7.0]), 2), divmod(np.float64(5), 2)
 f"{np.array(2.0):.2f} {f[0]:8.3f} {np.int64(3):04d} {f}", "{:.2f}".format(np.array(2.0))
 f"{f:.2f}"
 "%.2f" % f
-np.True_, np.False_, np.asarray(np.True_).dtype
+np.True_, np.False_
+np.asarray(np.True_).dtype
 10.0**np.float64(2), 2.0**2000.5
 """
 

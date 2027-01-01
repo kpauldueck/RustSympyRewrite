@@ -384,6 +384,7 @@
 [["f\"{np.array(2.0):.2f} {f[0]:8.3f} {np.int64(3):04d} {f}\", \"{:.2f}\".format(np.array(2.0))"], "('2.00    1.500 0003 [ 1.5  -2.    0.25]', '2.00')"],
 [["f\"{f:.2f}\""], {"error": "TypeError"}],
 [["\"%.2f\" % f"], {"error": "TypeError"}],
-[["np.True_, np.False_, np.asarray(np.True_).dtype"], "(np.True_, np.False_, dtype('bool'))"],
+[["np.True_, np.False_"], "(np.True_, np.False_)"],
+[["np.asarray(np.True_).dtype"], "dtype('bool')"],
 [["10.0**np.float64(2), 2.0**2000.5"], {"error": "OverflowError"}]
 ]}
