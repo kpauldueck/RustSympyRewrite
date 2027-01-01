@@ -93,7 +93,7 @@ written again in Rust and compared with SciPy's numbers, steps and evaluations.
   deflection of a `Beam` with a distributed load does not end on either side.
   Set a time limit.
 - Simulations in a script (`solve_ivp` and so on) run SciPy's own Python code,
-  which takes about twice as long here as in Python. The functions that
+  which takes two to four times as long here as in Python. The functions that
   `lambdify` makes are faster than in Python. In Rust, `lambdify` of this crate
   has no Python code in between at all.
 - Thousands of digits of `gamma` and `zeta`: 0.4 s for 1,000 digits.
