@@ -150,6 +150,19 @@ fn items_of(a: &Nd) -> Vec<Obj> {
     }
 }
 
+/// The numbers of a list or tuple of floats.
+fn all_floats(o: &Obj) -> Option<Vec<f64>> {
+    let all = |v: &[Obj]| -> Option<Vec<f64>> {
+        item::any_float(v.first()?)?;
+        v.iter().map(item::any_float).collect()
+    };
+    match o {
+        Obj::List(v) => all(&v.borrow()),
+        Obj::Tuple(v) => all(v),
+        _ => None,
+    }
+}
+
 /// `numpy.asarray(o, dtype)`.
 pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
     if let Some(a) = given(o) {
@@ -157,6 +170,11 @@ pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
             Some(t) => got(a.as_type(t)),
             None => a,
         };
+    }
+    if matches!(to, None | Some(np::FLOAT64))
+        && let Some(v) = all_floats(o)
+    {
+        return NdArray::floats(vec![v.len()], v);
     }
     if let Some((t, x)) = item::number(o)
         && to != Some(DType::Object)
@@ -925,6 +943,19 @@ fn tolist(nd: &Nd) -> Obj {
 }
 
 impl Array {
+    /// The length, if it has a dimension.
+    pub(super) fn first_length(&self) -> Option<usize> {
+        self.nd.borrow().shape().first().copied()
+    }
+
+    /// Item `i` of an array of `float64` with one dimension.
+    pub(super) fn float_at(&self, i: i64) -> Option<f64> {
+        if self.matrix {
+            return None;
+        }
+        self.nd.borrow().float_at(i)
+    }
+
     /// The array, which shares its numbers.
     pub(super) fn nd(&self) -> Nd {
         self.nd.borrow().clone()

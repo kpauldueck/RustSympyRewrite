@@ -886,3 +886,30 @@ pub fn reduce_items<O: Object>(name: &str, items: Vec<Operand<O>>) -> Result<NdA
     }
     Ok(total.array)
 }
+
+/// A function on numbers that are all `float64`.
+#[derive(Clone, Copy)]
+pub enum OnFloats {
+    One(fn(f64) -> f64),
+    Two(fn(f64, f64) -> f64),
+}
+
+/// The function of this name on `float64`, if it gives one: the same that
+/// [`apply`] uses for an array.
+pub fn on_floats(name: &str) -> Option<OnFloats> {
+    let name = canonical(name);
+    if let Some(f) = real_function(name) {
+        return Some(OnFloats::One(f));
+    }
+    Some(match name {
+        "add" => OnFloats::Two(|x, y| x + y),
+        "subtract" => OnFloats::Two(|x, y| x - y),
+        "multiply" => OnFloats::Two(|x, y| x * y),
+        "divide" => OnFloats::Two(|x, y| x / y),
+        "absolute" => OnFloats::One(f64::abs),
+        "power" | "maximum" | "minimum" | "arctan2" | "hypot" => {
+            OnFloats::Two(float_function(name).ok()?)
+        }
+        _ => return None,
+    })
+}

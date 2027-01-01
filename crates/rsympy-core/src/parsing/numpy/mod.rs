@@ -14,11 +14,11 @@ pub(super) mod functions;
 mod item;
 mod random;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use rsympy_num::HashMap;
+use rsympy_num::{HashMap, HashSet};
 use rsympy_numpy as np;
 
 use super::areas::Area;
@@ -113,14 +113,48 @@ static ERRORS: &str = include_str!("errors.py");
 /// Functions of numpy that are Python there: polynomials, slopes.
 static COPIED: &str = include_str!("generated_copied.py");
 
-/// Whether the source defines this function, class or value.
-fn defines(source: &str, name: &str) -> bool {
-    [("def", "("), ("class", "("), ("class", ":"), ("", " =")]
-        .iter()
-        .any(|(kind, end)| {
-            let space = if kind.is_empty() { "" } else { " " };
-            source.contains(&format!("\n{kind}{space}{name}{end}"))
-        })
+/// The functions, classes and values that a source defines.
+struct Defined {
+    source: &'static str,
+    names: OnceLock<HashSet<&'static str>>,
+}
+
+static IN_SOURCE: Defined = Defined::new(SOURCE);
+static IN_COPIED: Defined = Defined::new(COPIED);
+
+impl Defined {
+    const fn new(source: &'static str) -> Defined {
+        Defined {
+            source,
+            names: OnceLock::new(),
+        }
+    }
+
+    fn has(&self, name: &str) -> bool {
+        let names = self.names.get_or_init(|| {
+            let name = |line: &'static str| {
+                let end = |line: &'static str, ends: &[char]| line.find(ends).map(|i| &line[..i]);
+                if let Some(rest) = line.strip_prefix("def ") {
+                    return end(rest, &['(']);
+                }
+                if let Some(rest) = line.strip_prefix("class ") {
+                    return end(rest, &['(', ':']);
+                }
+                let (name, _) = line.split_once(" =")?;
+                name.chars()
+                    .all(|c| c.is_alphanumeric() || c == '_')
+                    .then_some(name)
+            };
+            self.source.lines().filter_map(name).collect()
+        });
+        names.contains(name)
+    }
+}
+
+thread_local! {
+    /// What [`member`] gave for the functions and classes of numpy, which are
+    /// entries of a table.
+    static FOUND: RefCell<HashMap<Box<str>, Obj>> = RefCell::default();
 }
 
 /// The little of `numpy.ma` that SymPy uses: arrays without masked items.
@@ -134,6 +168,40 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     if module.starts_with("matplotlib") || module.starts_with("mpl_toolkits") {
         return matplotlib::member(module, name);
     }
+    if module == "numpy"
+        && let Some(o) = found(name)
+    {
+        return Some(o);
+    }
+    let o = new_member(module, name);
+    if module == "numpy"
+        && let Some(o @ Obj::Entry(_)) = &o
+        && on()
+    {
+        FOUND.with(|f| f.borrow_mut().insert(name.into(), o.clone()));
+    }
+    o
+}
+
+/// The function `name` of the module `numpy`, if it was asked for before.
+#[inline]
+pub(super) fn of_module(module: &Obj, name: &str) -> Option<Obj> {
+    if !on() || objects::module_name(module).as_deref() != Some("numpy") {
+        return None;
+    }
+    found(name)
+}
+
+/// A function or class of `numpy` that was asked for before.
+#[inline]
+fn found(name: &str) -> Option<Obj> {
+    if !on() {
+        return None;
+    }
+    FOUND.with(|f| f.borrow().get(name).cloned())
+}
+
+fn new_member(module: &str, name: &str) -> Option<Obj> {
     let path = format!("{module}.{name}");
     if is_module(&path) {
         return Some(objects::module(&path));
@@ -157,7 +225,9 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     }
     if matches!(module, "numpy._written" | "numpy.exceptions") {
         let name = source_name(module, name);
-        return defines(SOURCE, &name).then(|| pyrun::glue::defined_in(module, SOURCE, &name));
+        return IN_SOURCE
+            .has(&name)
+            .then(|| pyrun::glue::defined_in(module, SOURCE, &name));
     }
     let known = names().get(module)?;
     if !name.starts_with("__") && !known.iter().any(|v| v.contains(&name)) {
@@ -191,10 +261,10 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
         return None;
     }
     let own = source_name(module, name);
-    if defines(SOURCE, &own) {
+    if IN_SOURCE.has(&own) {
         return Some(pyrun::glue::defined_in(module, SOURCE, &own));
     }
-    if module == "numpy" && defines(COPIED, name) {
+    if module == "numpy" && IN_COPIED.has(name) {
         return Some(pyrun::glue::defined_in(module, COPIED, name));
     }
     Some(dispatch::object(&path, false))
@@ -339,6 +409,66 @@ pub(super) fn truthy(o: &Obj) -> Option<bool> {
     }
 }
 
+/// `len(a)` of an array that has one.
+#[inline]
+pub(super) fn len(o: &Obj) -> Option<usize> {
+    array_of(o)?.first_length()
+}
+
+/// The function on Python's floats that the function of numpy's at this path
+/// is for a `float64`.
+#[inline]
+pub(super) fn on_floats(target: &str) -> Option<np::OnFloats> {
+    np::on_floats(target.strip_prefix("numpy.")?)
+}
+
+/// `f(*args)` if each argument is a float of Python's or numpy's.
+pub(super) fn call_on_floats(f: np::OnFloats, args: &[Obj]) -> Option<Obj> {
+    let x = match (f, args) {
+        (np::OnFloats::One(f), [x]) => f(item::any_float(x)?),
+        (np::OnFloats::Two(f), [x, y]) => f(item::any_float(x)?, item::any_float(y)?),
+        _ => return None,
+    };
+    Some(item::new_float64(x))
+}
+
+/// `a op b`, `a` or `b` a `float64` and the other one of Python's numbers or
+/// a `float64` too.
+#[inline]
+pub(super) fn quick_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if !matches!(a, Obj::Inst(_)) && !matches!(b, Obj::Inst(_)) || !on() {
+        return None;
+    }
+    let (x, y) = item::two_floats(a, b)?;
+    let r = match op {
+        Kind::Add => x + y,
+        Kind::Sub => x - y,
+        Kind::Mult => x * y,
+        Kind::Div => x / y,
+        Kind::Pow if y == 2.0 => x * x,
+        Kind::Pow => x.powf(y),
+        _ => {
+            let r = match op {
+                Kind::Eq => x == y,
+                Kind::NotEq => x != y,
+                Kind::Lt => x < y,
+                Kind::LtE => x <= y,
+                Kind::Gt => x > y,
+                Kind::GtE => x >= y,
+                _ => return None,
+            };
+            return Some(item::scalar(np::DType::Bool, np::Scalar::Bool(r)));
+        }
+    };
+    Some(item::new_float64(r))
+}
+
+/// `a[i]` of an array of `float64` with one dimension.
+#[inline]
+pub(super) fn quick_item(a: &Obj, i: i64) -> Option<Obj> {
+    Some(item::new_float64(array_of(a)?.float_at(i)?))
+}
+
 /// Functions of Python's own on arrays and numbers of numpy's.
 fn builtin(name: &str, args: &Args) -> Option<Obj> {
     if name == "issubclass" {
@@ -362,6 +492,22 @@ fn builtin(name: &str, args: &Args) -> Option<Obj> {
     let o = args.pos.first()?;
     if name == "type" && args.pos.len() == 1 {
         return Some(dispatch::object(class_of(o)?, true));
+    }
+    // (nothing else here is about other objects)
+    if !matches!(o, Obj::Py(_) | Obj::Inst(_) | Obj::Entry(_)) {
+        return None;
+    }
+    if let Some(x) = item::float64(o) {
+        match (name, args.pos.len()) {
+            ("float", 1) => return Some(Obj::Float(x)),
+            ("abs", 1) => return Some(item::new_float64(x.abs())),
+            _ => {}
+        }
+    }
+    if name == "len"
+        && let Some(n) = len(o)
+    {
+        return Some(Obj::Int(n.into()));
     }
     if name == "hasattr" {
         class_of(o)?;
@@ -662,9 +808,13 @@ pub(super) fn lambdify_name(name: &str) -> Option<Obj> {
         "Abs" => return Some(dispatch::object("builtins.abs", false)),
         _ => {}
     }
-    let from = |module: &str| {
-        let there = names()[module][0].contains(&name);
+    static PUBLIC: OnceLock<[HashSet<&'static str>; 2]> = OnceLock::new();
+    let [linalg, numpy] = PUBLIC.get_or_init(|| {
+        ["numpy.linalg", "numpy"].map(|module| names()[module][0].iter().copied().collect())
+    });
+    let from = |module: &str, names: &HashSet<&str>| {
+        let there = names.contains(name);
         there.then(|| member(module, name)).flatten()
     };
-    from("numpy.linalg").or_else(|| from("numpy"))
+    from("numpy.linalg", linalg).or_else(|| from("numpy", numpy))
 }

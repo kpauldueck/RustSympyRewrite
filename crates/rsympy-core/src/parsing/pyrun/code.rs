@@ -700,10 +700,15 @@ fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
                 Obj::Dict(d) => d.borrow().len(),
                 Obj::Set(s) => s.len(),
                 Obj::Str(s) => Obj::ascii_len(s)?,
-                _ => return None,
+                o => crate::parsing::numpy::len(o)?,
             };
             Some(Obj::Int(Int::from(n as i64)))
         }
+        ("abs", [Obj::Float(x)]) => Some(Obj::Float(x.abs())),
+        ("float", [Obj::Float(x)]) => Some(Obj::Float(*x)),
+        // (the first one stays, unless the second one is less)
+        ("min", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y < x { *y } else { *x })),
+        ("max", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y > x { *y } else { *x })),
         ("abs", [o]) => Some(Obj::Int(Int::from(small(o)?.checked_abs()?))),
         ("range", [n]) => Some(Obj::PyRange(0, small(n)?, 1)),
         ("range", [a, b]) => Some(Obj::PyRange(small(a)?, small(b)?, 1)),
@@ -1075,6 +1080,13 @@ impl Code {
                             }
                         };
                     }
+                    if let Obj::Inst(i) = &o
+                        && i.is(objects::MODULE)
+                        && i.find(name).is_none()
+                        && let Some(f) = crate::parsing::numpy::of_module(&o, name)
+                    {
+                        return self.of_numpy(c, &f, name, o);
+                    }
                     if methods::is_plain(&o, name) {
                         let args = Args {
                             name: name.to_string(),
@@ -1119,6 +1131,16 @@ impl Code {
                             Err(args) => self.whole_call(c, None, Some(f), Some(args)),
                         };
                     }
+                    Obj::Entry(e)
+                        if c.plain
+                            && let Some(on) = crate::parsing::numpy::on_floats(e.target) =>
+                    {
+                        let args = self.values(&c.args);
+                        return match crate::parsing::numpy::call_on_floats(on, &args) {
+                            Some(v) => v,
+                            None => self.whole_call(c, None, Some(f), Some(args)),
+                        };
+                    }
                     Obj::Run(p)
                         if c.plain
                             && let Some(class) = p.class()
@@ -1133,6 +1155,18 @@ impl Code {
             }
         };
         self.whole_call(c, of, func, None)
+    }
+
+    /// `numpy.name(*args)`, `f` the function.
+    fn of_numpy(&mut self, c: &Call, f: &Obj, name: &str, module: Obj) -> Obj {
+        let args = self.values(&c.args);
+        if let Obj::Entry(e) = f
+            && let Some(on) = crate::parsing::numpy::on_floats(e.target)
+            && let Some(v) = crate::parsing::numpy::call_on_floats(on, &args)
+        {
+            return v;
+        }
+        self.whole_call(c, Some((module, name.to_string())), None, Some(args))
     }
 
     /// A method of a `deque` without `maxlen`.

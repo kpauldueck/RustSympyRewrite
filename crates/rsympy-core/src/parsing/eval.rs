@@ -1041,6 +1041,9 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
     }
+    if let Some(v) = super::numpy::quick_binop(op, a, b) {
+        return v;
+    }
     if let Some(v) = super::core::views::set_operation(op, a, b) {
         return v;
     }
@@ -1710,6 +1713,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::numpy::quick_binop(op, a, b) {
+        return v;
+    }
     if super::numpy::on()
         && let Some(v) = super::numpy::compare(op, a, b)
     {
@@ -2996,7 +3002,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }),
             _ => None,
         };
-        if let Some(v) = found {
+        if let Some(v) = found.or_else(|| super::numpy::quick_item(obj, i)) {
             return v;
         }
     }

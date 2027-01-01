@@ -284,6 +284,32 @@ impl Instance {
         Instance::raw(ObjClass::of_path(path), Obj::tuple(args), vec![], true)
     }
 
+    /// A number of numpy's: `path(x)`. (No expression holds the number of
+    /// this object, for [`Self::by_id`].)
+    pub fn number(path: &'static str, x: Obj) -> Rc<Instance> {
+        Rc::new(Instance {
+            id: next_id(),
+            class: ObjClass::Named(path),
+            base: RefCell::new(Obj::tuple(vec![x])),
+            attributes: RefCell::default(),
+            plain: true,
+            cache: OnceCell::new(),
+        })
+    }
+
+    /// `x`, if this is `path(x)`.
+    #[inline]
+    pub fn only_argument(&self, path: &'static str) -> Option<Obj> {
+        match &self.class {
+            ObjClass::Named(p) if std::ptr::eq(*p, path) || *p == path => {}
+            _ => return None,
+        }
+        match &*self.base.borrow() {
+            Obj::Tuple(t) if let [x] = &t[..] => Some(x.clone()),
+            _ => None,
+        }
+    }
+
     fn with(class: ObjClass, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
         let attributes = attributes.into_iter().map(|(k, v)| (id(k), v)).collect();
         Instance::raw(class, base, attributes, false)

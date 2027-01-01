@@ -40,7 +40,8 @@ pub use reduce::*;
 pub use room::total;
 pub use scalar::{NoObject, Object, Scalar};
 pub use ufunc::{
-    Operand, apply, apply_scalars, is_ufunc, number_of_arguments, outer, reduce_items,
+    OnFloats, Operand, apply, apply_scalars, is_ufunc, number_of_arguments, on_floats, outer,
+    reduce_items,
 };
 
 /// The class of Python's exceptions that numpy raises.
