@@ -81,7 +81,7 @@ enum Parameter {
     Many(usize),
 }
 
-pub(super) struct Arithmetic {
+pub(crate) struct Arithmetic {
     parameters: Vec<Parameter>,
     nodes: Vec<Node>,
     result: Shape,
@@ -1206,5 +1206,118 @@ impl Made<'_> {
                 numpy::object(Nd::floats(outer.clone(), all))
             }
         }
+    }
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::parsing::{eval, pyrun};
+
+    /// The steps give what the interpreter gives.
+    pub(crate) fn steps_as_the_interpreter() {
+        numpy::install(true);
+        let bodies = [
+            ("x, y", "    return [x**2, (1/3)*y*sin(x), pi*x, 5, x]"),
+            (
+                "x, y",
+                "    x0 = x + y\n    return [sin(x0)**2 + cos(x0)**3, exp(-x0)]",
+            ),
+            (
+                "_d, y",
+                "    [x, z] = _d\n    return array([[x, y*z], [1, 0]])",
+            ),
+            ("x, y", "    return array([[x + y, x*y], [x/y, x - 2]])"),
+            (
+                "x, y",
+                "    return select([less(x, 1),less(y, 3),True], [x,x**2,0], default=nan)",
+            ),
+            (
+                "x, y",
+                "    return x**(1/3) + sqrt(x) + abs(x) + arctan2(x, 2) + floor(y) + x**(-2.0)",
+            ),
+            (
+                "x, y",
+                "    return sqrt(2)*x/y + sign(y)*maximum(x, 1) - 2**3*x",
+            ),
+            (
+                "x, y",
+                "    return (x + y, msin(x)*mexp(y)/mlog(x, 2), max(x, y))",
+            ),
+            (
+                "x, y",
+                "    return ((x) if (x < 1) else (x**2) if (y > 3) else (y))",
+            ),
+        ];
+        let names = [
+            ("sin", "numpy.sin"),
+            ("cos", "numpy.cos"),
+            ("exp", "numpy.exp"),
+            ("sqrt", "numpy.sqrt"),
+            ("floor", "numpy.floor"),
+            ("sign", "numpy.sign"),
+            ("maximum", "numpy.maximum"),
+            ("arctan2", "numpy.arctan2"),
+            ("less", "numpy.less"),
+            ("select", "numpy.select"),
+            ("array", "numpy.array"),
+            ("msin", "math.sin"),
+            ("mexp", "math.exp"),
+            ("mlog", "math.log"),
+        ];
+        let long = |f: fn(f64) -> f64| {
+            let all = (0..600).map(|i| f(f64::from(i))).collect();
+            numpy::object(Nd::floats(vec![600], all))
+        };
+        let numbers = [
+            Obj::Float(0.75),
+            Obj::Float(-2.5),
+            Obj::Float(0.0),
+            Obj::Int(3.into()),
+            numpy::new_float64(1.25),
+            numpy::new_float64(-0.5),
+            numpy::new_float64(1e300),
+            long(|i| i / 7.0),
+            long(|i| 4.0 - i),
+            numpy::object(Nd::floats(vec![2], vec![0.5, 2.0])),
+            Obj::tuple(vec![Obj::Float(0.5), Obj::Float(1.5)]),
+            Obj::None,
+        ];
+        let mut used = 0;
+        for (parameters, body) in bodies {
+            let source = format!("def f({parameters}):\n{body}\n");
+            let known = || {
+                let entry = |(k, v): &(&str, &str)| {
+                    (k.to_string(), crate::parsing::dispatch::object(v, false))
+                };
+                let mut all: Vec<_> = names.iter().map(entry).collect();
+                all.push(("pi".to_string(), Obj::Float(std::f64::consts::PI)));
+                all.push(("nan".to_string(), Obj::Float(f64::NAN)));
+                all
+            };
+            let [quick, plain] = [(); 2].map(|()| pyrun::function(&source, known()));
+            quick.of_numbers();
+            for x in &numbers {
+                for y in &numbers {
+                    let args = vec![x.clone(), y.clone()];
+                    used += usize::from(quick.by_arithmetic(&args).is_some());
+                    let [a, b] = [&quick, &plain].map(|f| {
+                        let v = crate::error::catch(|| {
+                            eval::call(&Obj::Lambda(f.clone()), args.clone(), vec![])
+                        });
+                        match v {
+                            Ok(v) => match &v {
+                                Obj::Py(p) => format!("{} {}", eval::type_name(&v), p.text()),
+                                v => pyrun::text(v, "repr"),
+                            },
+                            Err(e) => format!("{:?} {}", e.kind, e.message),
+                        }
+                    });
+                    assert_eq!(a, b, "{source}");
+                }
+            }
+        }
+        numpy::install(false);
+        assert!(used > 300, "only {used}");
     }
 }

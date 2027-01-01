@@ -11,7 +11,7 @@
 //! `with` and what else is missing raise `NotPortedYet` when they are
 //! reached, as every operation does that has no route.
 
-mod arithmetic;
+pub(crate) mod arithmetic;
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(in crate::parsing) mod code;

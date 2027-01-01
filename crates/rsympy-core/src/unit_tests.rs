@@ -42,6 +42,7 @@ pub const ALL: &[(&str, fn())] = &[
     ("parsing::modules::tests::names_of_sympy_are_those_of_the_table", crate::parsing::modules::tests::names_of_sympy_are_those_of_the_table),
     ("parsing::pyrepr::tests::floats", crate::parsing::pyrepr::tests::floats),
     ("parsing::pyrepr::tests::strs", crate::parsing::pyrepr::tests::strs),
+    ("parsing::pyrun::arithmetic::tests::steps_as_the_interpreter", crate::parsing::pyrun::arithmetic::tests::steps_as_the_interpreter),
     ("parsing::pyrun::library::tests::names_of_methods", crate::parsing::pyrun::library::tests::names_of_methods),
     ("parsing::pyrun::library::tests::helpers_of_every_module", crate::parsing::pyrun::library::tests::helpers_of_every_module),
     ("parsing::pyrun::regex::tests::as_python", crate::parsing::pyrun::regex::tests::as_python),
