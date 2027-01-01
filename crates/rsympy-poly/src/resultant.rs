@@ -267,6 +267,7 @@ pub(crate) fn resultant(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<El> {
     }
     // (SymPy orders them by degree, and does not count what that does to
     // the sign)
+    let negate = crate::euclidtools::swap_negates(f.len() as i64 - 1, g.len() as i64 - 1);
     let (f, g) = if f.len() < g.len() { (g, f) } else { (f, g) };
     let (f, g) = (Factor::new(f, u)?, Factor::new(g, u)?);
     let (n, m) = (f.degree(), g.degree());
@@ -314,6 +315,12 @@ pub(crate) fn resultant(f: &[El], g: &[El], u: usize, k: &Dom) -> Option<El> {
             values.into_iter().map(el).collect()
         }
     };
+    if negate {
+        values
+            .iter_mut()
+            .flatten()
+            .for_each(|value| *value = k.neg(value));
+    }
     Some(if u == 0 {
         values[0].take().unwrap_or_else(|| k.zero())
     } else {

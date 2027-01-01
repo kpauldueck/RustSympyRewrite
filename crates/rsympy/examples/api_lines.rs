@@ -381,6 +381,7 @@ fn error(e: Error) -> Json {
 
 /// The answers to one line.
 fn answer(line: &str) -> String {
+    rsympy::set_like_sympy(true); // (the answers are compared with SymPy's)
     let steps: Vec<Vec<Json>> = serde_json::from_str(line).expect("steps");
     let (mut got, mut shown) = (Steps(vec![]), vec![]);
     for step in &steps {

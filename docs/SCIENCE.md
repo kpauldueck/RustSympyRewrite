@@ -10,7 +10,8 @@ function of SciPy or NumPy that is not there, one is a mistake of SymPy's
 SymPy took 116 s, rsympy 4.6 s; no statement took rsympy more than 0.4 s.
 
 This says that the answers are SymPy's. It does not say that SymPy is right:
-where SymPy has a mistake, rsympy has the same one.
+where SymPy has a mistake, rsympy has the same one here. Outside of comparisons
+it gives the right answer to those [known and fixed](SYMPY_MISTAKES.md).
 
 ## What works
 

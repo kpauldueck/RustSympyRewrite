@@ -215,7 +215,21 @@ pub fn dmp_prs_resultant(f: &[El], g: &[El], u: usize, k: &Dom) -> (El, Vec<Dmp>
     if dmp_degree(&r[r.len() - 1], u) > 0 {
         return (zero_below(u, k), r);
     }
-    (s.pop().expect("two scalars or more"), r)
+    let last = s.pop().expect("two scalars or more");
+    if swap_negates(dmp_degree(f, u), dmp_degree(g, u)) {
+        let last = match last {
+            El::List(c) if u > 0 => El::List(dmp_neg(&c, u - 1, k)),
+            c => k.neg(&c),
+        };
+        return (last, r);
+    }
+    (last, r)
+}
+
+/// Whether the resultant changes its sign when polynomials of degrees `n < m`
+/// are exchanged, which SymPy does without counting it (`rsympy_num::fixes`).
+pub(crate) fn swap_negates(n: i64, m: i64) -> bool {
+    n < m && n % 2 == 1 && m % 2 == 1 && rsympy_num::fixes::on()
 }
 
 /// `dmp_zz_modular_resultant(f, g, p, u, K)`.

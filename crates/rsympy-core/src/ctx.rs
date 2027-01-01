@@ -330,6 +330,18 @@ pub fn trim() {
     }
 }
 
+/// Whether SymPy's mistakes are repaired on this thread
+/// (`docs/SYMPY_MISTAKES.md`). Forgets the answers that were kept if that
+/// changes; an expression that exists already keeps what it knows of itself.
+pub fn set_fixes(on: bool) {
+    if rsympy_num::fixes::on() != on {
+        let dummies = dummy_count();
+        reset();
+        set_dummy_count(dummies);
+        rsympy_num::fixes::set(on);
+    }
+}
+
 /// Undoes what earlier calls changed in SymPy's modules and classes, which
 /// [`reset`] keeps as `fresh_state()` does: the scale factors and unit
 /// systems of `sympy.physics.units`. As in a new process.

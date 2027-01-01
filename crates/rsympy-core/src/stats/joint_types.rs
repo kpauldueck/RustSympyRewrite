@@ -564,6 +564,10 @@ fn normal_marginal(d: &Expr, indices: &[Expr], sym: &Expr) -> Expr {
         if indices.contains(&int(i as i64)) {
             continue;
         }
+        if rsympy_num::fixes::on() {
+            rows.retain(|row| *row != i);
+            continue;
+        }
         if i >= rows.len() {
             raise(ErrorKind::IndexError, "Index out of range");
         }

@@ -281,7 +281,10 @@ real values count, where both have one: with `SameValues(0)` nothing is known.
 
 ## Is SymPy's answer right?
 
-rsympy answers as SymPy does, mistakes included. `rsympy::check` puts numbers into
+Where SymPy is known to be wrong and a fix is proved, rsympy gives the right
+answer ([the list](SYMPY_MISTAKES.md)). `set_like_sympy(true)`, before the first
+calculation, gives SymPy's own answers instead, for comparisons with it. Mistakes
+that nobody has found or fixed yet are still there. `rsympy::check` puts numbers into
 a question and its answer, with an arithmetic of its own that uses none of the
 rules that found the answer. It never changes one:
 

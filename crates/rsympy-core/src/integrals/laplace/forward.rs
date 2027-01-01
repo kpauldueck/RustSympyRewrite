@@ -31,6 +31,8 @@ use crate::symbol::{dummy, dummy_with_index, wild};
 use super::super::engine::{IntegrateHints, integrate};
 use super::super::transforms::{has_undefined_of, key_less, replace_re, simplify_};
 use super::super::{hooks, pyexpr};
+use rsympy_num::fixes;
+
 use super::rules::LAPLACE_RULES;
 use super::{Transform, is, laplace, wild_without};
 
@@ -413,7 +415,7 @@ fn apply_simple_rules(f: &Expr, t: &Expr, sv: &Expr) -> Option<Transform> {
                     "'int' object has no attribute 'xreplace'",
                 );
             }
-            let s_dom = pyexpr::expr(rule.s_dom, &vars);
+            let s_dom = pyexpr::expr(rule.s_dom(), &vars);
             let plane = pyexpr::expr(rule.plane, &vars);
             return Some((
                 s_dom.xreplace(&ma).subs(&built.s, sv),
@@ -519,7 +521,9 @@ fn rule_delta(f: &Expr, t: &Expr, sv: &Expr) -> Option<Transform> {
             if d == zero {
                 return None;
             }
-            return everywhere(n / d / b);
+            // (SymPy forgets that DiracDelta(-x) is DiracDelta(x))
+            let width = if fixes::on() { abs(b) } else { b.clone() };
+            return everywhere(n / d / width);
         }
         return everywhere(zero);
     }
@@ -530,8 +534,14 @@ fn rule_delta(f: &Expr, t: &Expr, sv: &Expr) -> Option<Transform> {
             let mut terms = Vec::new();
             for (x, _) in &ro {
                 if im(x) == zero && ops::ge(&re(x), &zero).truthy() {
-                    // (SymPy puts s, not x, for t in the other factor)
-                    terms.push(exp(&(-x * sv)) * z.subs(t, sv) / slope.subs(t, x));
+                    // (SymPy puts s, not x, for t in the other factor, and
+                    // takes the slope with its sign)
+                    let (at, width) = if fixes::on() {
+                        (x, abs(&slope.subs(t, x)))
+                    } else {
+                        (sv, slope.subs(t, x))
+                    };
+                    terms.push(exp(&(-x * sv)) * z.subs(t, at) / width);
                 }
             }
             return everywhere(add(terms));

@@ -285,6 +285,7 @@ fn answers(stack: usize, limit: Option<Duration>) {
         Ok("always") => make_ready(Ready::Always),
         _ => {}
     }
+    ctx::set_fixes(std::env::var_os("RSYMPY_ASK_FIXES").is_some());
     let times = std::env::var("RSYMPY_ASK_TIMES").ok();
     for line in std::io::stdin().lines() {
         let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");

@@ -11,6 +11,11 @@ errors, same quirks. When SymPy has a bug, port the bug. When you are not
 sure what SymPy does, run it (see "The oracle environment") instead of
 reasoning about it.
 
+A proved mistake can then be fixed behind `rsympy_num::fixes::on()`, with an
+entry in [SYMPY_MISTAKES.md](SYMPY_MISTAKES.md), which has the rules. Code under
+it must leave SymPy's answer as it is when it is off, as it is in all
+comparisons with SymPy.
+
 ## Porting a function
 
 1. **Read the SymPy source first**, from the pinned install:

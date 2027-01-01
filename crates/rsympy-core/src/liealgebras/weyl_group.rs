@@ -216,6 +216,17 @@ pub fn matrix_form(t: &CartanType, weylelt: &str) -> Matrix {
                 ),
             },
             Series::E => match a {
+                1 if rsympy_num::fixes::on() => {
+                    // the reflection of the root (1, -1, ..., -1, 1)/2
+                    let sign = |i: usize| if i == 0 || i == 7 { 1 } else { -1 };
+                    let mut mat = eye(8);
+                    for (i, row) in mat.iter_mut().enumerate() {
+                        for (j, at) in row.iter_mut().enumerate() {
+                            *at = rat(if i == j { 3 } else { -sign(i) * sign(j) }, 4);
+                        }
+                    }
+                    mat
+                }
                 1 => over(
                     4,
                     [

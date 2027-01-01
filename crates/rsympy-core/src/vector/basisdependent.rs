@@ -430,6 +430,9 @@ pub(crate) fn binary(op: &str, a: &Expr, b: &Expr) -> Option<Expr> {
         }
         "sub" => add(f, vec![a.clone(), ops::neg(b)]),
         "mul" => mul(f, vec![a.clone(), b.clone()]),
+        "truediv" if reflected && rsympy_num::fixes::on() => {
+            raise(ErrorKind::TypeError, "Cannot divide by a vector")
+        }
         "truediv" if reflected => {
             not_ported("the TypeError object that dividing by a vector returns")
         }
