@@ -1802,7 +1802,7 @@ pub(crate) mod tests {
     }
 
     /// The files of Python code in this crate.
-    pub(crate) fn files_of_python() -> Vec<std::path::PathBuf> {
+    pub(in crate::parsing) fn files_of_python() -> Vec<std::path::PathBuf> {
         let mut found = vec![];
         let here = concat!(env!("CARGO_MANIFEST_DIR"), "/src/parsing");
         files(here.as_ref(), &mut found);
