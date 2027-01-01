@@ -777,7 +777,7 @@ impl Expr {
     /// made for.
     #[inline]
     pub(crate) fn cannot_hold_any(&self, any: AnyOf) -> bool {
-        self.0.symbols != u64::MAX && self.0.symbols & any.0 == 0
+        any.0 != u64::MAX && self.0.symbols & any.0 == 0
     }
 
     #[doc(hidden)]
