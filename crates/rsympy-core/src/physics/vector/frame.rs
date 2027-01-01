@@ -285,6 +285,15 @@ pub(super) fn get(d: &V, key: &Obj) -> Option<V> {
     crate::parsing::protocol::dict_get(d.0.as_dict(), key).map(V)
 }
 
+/// `frame.dcm(otherframe)`, without the way through the evaluator for a
+/// `ReferenceFrame`.
+pub(super) fn dcm_of(frame: &V, otherframe: &V) -> V {
+    match &frame.0 {
+        Obj::Inst(i) if i.class.path() == FRAME && !i.is_python() => dcm(i, otherframe),
+        _ => frame.m("dcm", args![otherframe]),
+    }
+}
+
 /// `self.dcm(otherframe)`.
 fn dcm(this: &Rc<Inst>, otherframe: &V) -> V {
     check_frame(&otherframe.0);

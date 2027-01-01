@@ -141,6 +141,13 @@ fn not_scalar(e: &Expr) -> bool {
 /// (the count of the one before it) or a Tuple `(variable, count)`. With no
 /// variables, `e`'s only free symbol.
 pub fn diff(e: &Expr, variables: &[Expr]) -> Expr {
+    // (most parts of a long expression do not have the symbol)
+    if let [v] = variables
+        && e.lacks(v)
+        && e.is_a(Tag::Expr)
+    {
+        return s::zero();
+    }
     diff_with(e, variables, EVALUATED)
 }
 
@@ -372,6 +379,13 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 
     let evaluate = options.evaluate;
     if evaluate {
+        if cls == C::Derivative
+            && let [(v, c)] = variable_count.as_slice()
+            && c.is_cls(C::One)
+            && let Some(part) = terms_with(&expr, v)
+        {
+            expr = part;
+        }
         if is_derivative(&expr) {
             expr = canonical(&expr);
         }
@@ -382,10 +396,8 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         }
         // Look for a quick exit if there are symbols that don't appear in
         // expression at all.
-        let free = expr.free_symbols();
         for (v, c) in &variable_count {
-            let vfree = v.free_symbols();
-            if c.is_positive() != Some(true) || vfree.is_empty() {
+            if c.is_positive() != Some(true) || !v.is_Symbol() && v.free_symbols().is_empty() {
                 continue;
             }
             if v.is_a(Tag::MatrixExpr) && cls == C::ArrayDerivative {
@@ -399,10 +411,11 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             } else if v.is_a(Tag::MatrixExpr) {
                 break;
             } else if v.is_Symbol() {
-                !free.contains(v)
+                !expr.has_free_symbol(v)
             } else {
                 // e.g. v is IndexedBase or Matrix
-                !free.iter().any(|x| vfree.contains(x))
+                let vfree = v.free_symbols();
+                !vfree.iter().any(|x| expr.has_free_symbol(x))
             };
             if absent {
                 if cls == C::ArrayDerivative {
@@ -464,7 +477,7 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             // of all others
             let clashing = !matches!(v.cls(), C::Derivative | C::AppliedUndef);
             old_v = Some(std::mem::replace(&mut v, xi));
-            if !clashing && (expr.lacks(&v) || !expr.free_symbols().contains(&v)) {
+            if !clashing && !expr.has_free_symbol(&v) {
                 return expr.diff(&v); // expr's version of 0
             }
             let old = old_v.as_ref().expect("just set");
@@ -516,7 +529,12 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
 
     // what we have so far can be made canonical
     if has_derivative(&expr) {
-        expr = crate::matching::replace_where(&expr, &|x| is_derivative(x), &canonical);
+        expr = crate::matching::replace_where_in(
+            &expr,
+            &|x| !x.lacks_derivatives(),
+            &is_derivative,
+            &canonical,
+        );
     }
 
     if !unhandled.is_empty() {
@@ -541,10 +559,30 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
     expr
 }
 
+/// The terms of a sum that may have `v` in them, if that leaves some out: the
+/// others are constants for a first derivative. (At least two terms, so that
+/// it stays a sum.)
+fn terms_with(e: &Expr, v: &Expr) -> Option<Expr> {
+    if !e.is_cls(C::Add) || !e.is_plain() || e.args().len() < 4 {
+        return None;
+    }
+    let all = e.args();
+    let mut some: Vec<Expr> = all.iter().filter(|a| !a.cannot_hold(v)).cloned().collect();
+    if some.len() + 1 >= all.len() {
+        return None;
+    }
+    let constants = all.iter().filter(|a| a.cannot_hold(v));
+    some.extend(constants.take(2_usize.saturating_sub(some.len())).cloned());
+    Some(crate::add::new_rawargs(e, some))
+}
+
 /// Whether a part of `e` is a Derivative.
 fn has_derivative(e: &Expr) -> bool {
     fn walk(e: &Expr, passed: &mut Passed) -> bool {
-        is_derivative(e) || !passed.again(e) && e.args().iter().any(|a| walk(a, passed))
+        is_derivative(e)
+            || !e.lacks_derivatives()
+                && !passed.again(e)
+                && e.args().iter().any(|a| walk(a, passed))
     }
     walk(e, &mut Passed::default())
 }
@@ -556,7 +594,7 @@ fn rule(k: &Expr, v: &Expr) -> PyDict<Expr, Expr> {
 /// `e.xreplace({v: D}).has(D)` for a new Dummy `D`.
 fn contains_node(e: &Expr, v: &Expr) -> bool {
     let d = dummy(None, &[]);
-    has(&xreplace(e, &rule(v, &d)), &[Pattern::Expr(d)])
+    !e.cannot_hold(v) && has(&xreplace(e, &rule(v, &d)), &[Pattern::Expr(d)])
 }
 
 /// `(variable, count)` of each of `d.variable_count`.
@@ -592,6 +630,14 @@ pub fn derivative_count(d: &Expr) -> Expr {
 
 /// `d.canonical`: the variables in canonical order.
 pub fn canonical(d: &Expr) -> Expr {
+    // (one variable has one order)
+    if let [of, by] = d.args()
+        && d.is_cls(C::Derivative)
+        && of.is_cls(C::AppliedUndef)
+        && matches!(by.args(), [v, n] if v.is_plain_symbol() && n.is_Integer())
+    {
+        return d.clone();
+    }
     let vc: Vec<Expr> = sort_variable_count(variable_count(d))
         .iter()
         .map(|(v, c)| pair(v, c))
@@ -660,7 +706,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
         return false;
     }
     if v.is_Symbol() {
-        return !d.lacks(v) && d.free_symbols().contains(v);
+        return d.has_free_symbol(v);
     }
     if v.is_cls(C::AppliedUndef) {
         let dd = dummy(None, &[]);
@@ -974,7 +1020,7 @@ pub(crate) fn boolean_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
     }
     // not implemented, see https://www.encyclopediaofmath.org/
     // index.php/Boolean_differential_calculus
-    if !e.lacks(x) && e.free_symbols().contains(x) {
+    if e.has_free_symbol(x) {
         None
     } else {
         Some(s::zero())
@@ -1000,7 +1046,7 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
             !args
                 .iter()
                 .enumerate()
-                .any(|(i, v)| i != ix && v.free_symbols().contains(a))
+                .any(|(i, v)| i != ix && v.has_free_symbol(a))
         };
         if args.len() == 1 || !a.is_Symbol() || alone() {
             return dispatch(e, std::slice::from_ref(a), UNEVALUATED);
@@ -1393,4 +1439,36 @@ pub(crate) fn sorted_set(v: &[Expr]) -> Vec<Expr> {
     }
     py_sort_by(&mut keyed, |a, b| !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0));
     keyed.into_iter().map(|(_, e)| e).collect()
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::functions::{call_undefined, undefined_function};
+    use crate::symbol::symbol;
+
+    /// The derivative of a sum by the terms with the variable is that of each
+    /// term, summed.
+    pub(crate) fn sums_term_by_term() {
+        let (t, a) = (symbol("t"), symbol("a"));
+        let q =
+            |i: usize| call_undefined(&undefined_function(&format!("q{i}"), &[]), vec![t.clone()]);
+        let term = |i: usize| {
+            let (x, y) = (q(i), q(i + 1));
+            let speed = derivative(&x, std::slice::from_ref(&t));
+            let turn = call(C::Sin, vec![ops::sub(&x, &y)]);
+            ops::mul(&ops::add(&speed, &ops::mul(&a, &y)), &turn)
+        };
+        let sum = crate::add::add((0..30).map(term).collect());
+        let by = |i: usize| [q(i), derivative(&q(i), std::slice::from_ref(&t))];
+        for v in (0..32)
+            .step_by(5)
+            .flat_map(by)
+            .chain([t.clone(), a.clone()])
+        {
+            let whole = sum.diff(&v);
+            let parts = crate::add::add(sum.args().iter().map(|x| x.diff(&v)).collect());
+            assert!(basic::is_same(&whole, &parts), "{whole} and {parts}");
+        }
+    }
 }

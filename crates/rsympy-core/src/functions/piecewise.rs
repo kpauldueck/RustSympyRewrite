@@ -718,7 +718,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     // make self canonical wrt Relationals
     let keys = p.atoms_where(|e| e.is_a(Tag::Relational));
     // (a condition not involving sym gives up, whichever order they come in)
-    if keys.iter().any(|r| !r.free_symbols().contains(sym)) {
+    if keys.iter().any(|r| !r.has_free_symbol(sym)) {
         return None;
     }
     // (raises a TypeError for a symbol that is not real: only where asked)
@@ -734,8 +734,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
             crate::solver_calls::solve_inequality(&r, sym, false)
         });
         let mut rv = solved?;
-        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
-        {
+        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).has_free_symbol(sym)) {
             return None; // Unable to solve relational
         }
         match rv.cls() {

@@ -218,7 +218,13 @@ pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
     {
         not_ported("an array of strings");
     }
-    let numbers: Option<Vec<(DType, Scalar)>> = level.iter().map(item::number).collect();
+    // (`float(None)` is an error, but in an array it is a nan)
+    let to_float = matches!(to, Some(DType::Float(_)));
+    let number = |o: &Obj| match o {
+        Obj::None if to_float => Some((np::FLOAT64, Scalar::Float(f64::NAN))),
+        o => item::number(o),
+    };
+    let numbers: Option<Vec<(DType, Scalar)>> = level.iter().map(number).collect();
     match (numbers, to) {
         (Some(v), to) if to != Some(DType::Object) => {
             let t = to.unwrap_or_else(|| {
@@ -246,7 +252,7 @@ pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
 }
 
 /// `(2, 3)`, `(2,)`.
-pub(super) fn shape_text(shape: &[usize]) -> String {
+pub(in crate::parsing) fn shape_text(shape: &[usize]) -> String {
     match shape {
         [n] => format!("({n},)"),
         v => {
@@ -299,6 +305,12 @@ fn function_of(op: Kind) -> Option<&'static str> {
     })
 }
 
+/// `a op b` of what numpy makes arrays of.
+pub(in crate::parsing) fn binop_as_arrays(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let name = function_of(op)?;
+    Some(to_obj(got(np::apply(name, &[operand(a), operand(b)]))))
+}
+
 /// `a op b` with an array or a number of numpy's, where numpy works it out.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let name = function_of(op)?;
@@ -318,6 +330,11 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
                     eval::binop(op, &a, &b)
                 }
             });
+        }
+        let list = |o: &Obj| matches!(o, Obj::List(_) | Obj::Tuple(_));
+        let ours = |o: &Obj| item::numpy_number(o).is_some();
+        if ours(a) && list(b) || list(a) && ours(b) {
+            return binop_as_arrays(op, a, b);
         }
         // two numbers; one of numpy's next to a SymPy object is Python's
         let numbers = item::number(a).is_some() && item::number(b).is_some();
@@ -720,16 +737,19 @@ pub(super) fn method(nd: &Nd, is_matrix: bool, name: &str, mut args: Args) -> Ob
             let t = dtype::of(&t.expect("required")).unwrap_or(np::FLOAT64);
             again(got(nd.astype(t)))
         }
-        "flatten" => object(nd.ravel().copy()),
-        "ravel" => object(nd.ravel()),
+        "flatten" | "ravel" => {
+            let [order] = args.bind(["order"], 0);
+            let flat = got(reshaped(nd, &[-1], order));
+            object(if name == "flatten" { flat.copy() } else { flat })
+        }
         "reshape" => {
-            args.take("order");
+            let order = args.take("order");
             args.no_more_keywords();
             let to = match &args.pos[..] {
                 [one] => shape(one),
                 many => many.iter().map(small).collect(),
             };
-            let r = got(nd.reshape(&to));
+            let r = got(reshaped(nd, &to, order));
             if is_matrix { matrix(&r) } else { object(r) }
         }
         "transpose" => {
@@ -838,6 +858,62 @@ pub(super) fn to_python(nd: &Nd, t: DType) -> Scalar {
         }
         _ => got(np::Object::to_scalar(&Item(o), t)),
     }
+}
+
+/// `nd.reshape(to, order=order)`.
+pub(super) fn reshaped(nd: &Nd, to: &[isize], order: Option<Obj>) -> np::Result<Nd> {
+    match order {
+        None | Some(Obj::None) => nd.reshape(to),
+        // (here every array is in C's order, but for views)
+        Some(Obj::Str(s)) if matches!(&*s, "C" | "A" | "K") => nd.reshape(to),
+        // the first index changes fastest
+        Some(Obj::Str(s)) if &*s == "F" => {
+            let back: Vec<isize> = to.iter().rev().copied().collect();
+            Ok(nd.t().reshape(&back)?.t())
+        }
+        _ => raise(
+            ErrorKind::ValueError,
+            "order must be one of 'C', 'F', 'A', or 'K'",
+        ),
+    }
+}
+
+/// `a op= b` for an array: its numbers change, so all its views do.
+pub(in crate::parsing) fn in_place(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    let r = eval::binop(op, a, b);
+    let (Some(old), Some(new)) = (given(a), given(&r)) else {
+        return r;
+    };
+    let rank = |t: DType| "buifcO".find(t.kind()).unwrap_or(0);
+    if rank(new.dtype()) > rank(old.dtype()).max(2)
+        || old.dtype() == DType::Bool && rank(new.dtype()) > 0
+    {
+        let message = format!(
+            "Cannot cast ufunc '{}' output from dtype('{}') to dtype('{}') with casting rule 'same_kind'",
+            function_of(op).unwrap_or("matmul"),
+            new.dtype().name(),
+            old.dtype().name()
+        );
+        let class = super::member("numpy._written", "UFuncTypeError").expect("it is in the source");
+        crate::parsing::pyrun::raise_made(&dispatch::call(
+            &class,
+            vec![Obj::str(&message)],
+            vec![],
+        ));
+    }
+    if old.shape() != new.shape() {
+        raise(
+            ErrorKind::ValueError,
+            format!(
+                "non-broadcastable output operand with shape {} doesn't match the broadcast shape {}",
+                shape_text(old.shape()),
+                shape_text(new.shape())
+            ),
+        );
+    }
+    let new = got(new.astype(old.dtype()));
+    got(old.set(&[np::Index::Ellipsis], &new));
+    a.clone()
 }
 
 fn tolist(nd: &Nd) -> Obj {

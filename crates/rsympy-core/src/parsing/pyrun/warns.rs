@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, type_error, type_name};
+use crate::parsing::eval::{self, Args, type_error, type_name};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::utilities::textwrap;
@@ -34,14 +34,29 @@ pub(in crate::parsing) fn is_warning(class: &str) -> bool {
     class.ends_with("Warning")
 }
 
+/// Whether the class is made from this one of Python's.
+fn derives_from(class: &Obj, name: &str) -> bool {
+    let base = dispatch::object(crate::py::intern(&format!("builtins.{name}")), true);
+    class.is_type() && super::classes::issubclass(class, &base)
+}
+
+fn is_warning_class(class: &Obj) -> bool {
+    derives_from(class, "Warning")
+}
+
 /// The kind of a class of warnings; `None` for `Warning` itself.
 fn kind(class: &Obj) -> Option<ErrorKind> {
     // (a class of Python code's counts as the class of Python's that it is
     // made from)
     if matches!(class, Obj::Run(_)) {
-        let user = dispatch::object("builtins.UserWarning", true);
-        if super::classes::issubclass(class, &user) {
-            return Some(ErrorKind::UserWarning);
+        let from = |name| derives_from(class, name);
+        for name in ["UserWarning", "RuntimeWarning", "DeprecationWarning"] {
+            if from(name) {
+                return ErrorKind::from_python_name(name);
+            }
+        }
+        if is_warning_class(class) {
+            return None;
         }
     }
     let Obj::Entry(e) = class else {
@@ -63,8 +78,42 @@ fn kind(class: &Obj) -> Option<ErrorKind> {
     }
 }
 
+/// The test for warnings of a class (all without one).
+fn of_class(class: Option<&Obj>) -> Rc<dyn Fn(&Warning) -> bool> {
+    let Some(class) = class.cloned() else {
+        return Rc::new(|_| true);
+    };
+    let kind = kind(&class);
+    let made = matches!(class, Obj::Run(_));
+    Rc::new(move |w| match &w.object {
+        Some(Obj::Inst(i)) => super::classes::issubclass(&i.class(), &class),
+        _ => !made && kind.is_none_or(|k| w.category.is_subclass_of(k)),
+    })
+}
+
+/// The warning that is an object of a class that Python code made, or of
+/// `Warning` itself.
+fn made(object: Obj, of_user: bool) -> Warning {
+    let Obj::Inst(i) = &object else {
+        not_ported("a warning of this class");
+    };
+    let message = match i.args().first() {
+        Some(Obj::Str(s)) => Some(s.to_string()),
+        _ => None,
+    };
+    Warning {
+        category: kind(&i.class()).unwrap_or(ErrorKind::OfPython("Warning")),
+        message,
+        of_user,
+        object: Some(object),
+    }
+}
+
 /// The object that is the warning.
 fn object(w: &Warning) -> Obj {
+    if let Some(o) = &w.object {
+        return o.clone();
+    }
     let given = |m: &String| match w.category {
         ErrorKind::NonInvertibleCipherWarning => {
             Obj::str(m.strip_prefix("\n\t").unwrap_or(m.as_str()))
@@ -77,13 +126,14 @@ fn object(w: &Warning) -> Obj {
 
 /// `warnings.WarningMessage`.
 fn record(w: &Warning) -> Obj {
+    let class = match &w.object {
+        Some(Obj::Inst(i)) => i.class(),
+        _ => dispatch::object(&path(w.category), true),
+    };
     Obj::Inst(Instance::new(
         "warnings.WarningMessage",
         Obj::None,
-        vec![
-            ("message", object(w)),
-            ("category", dispatch::object(&path(w.category), true)),
-        ],
+        vec![("message", object(w)), ("category", class)],
     ))
 }
 
@@ -105,7 +155,7 @@ pub(super) enum Manager {
     /// `catch_warnings(record=...)`, with the list that takes them.
     Catch(Option<Rc<RefCell<Vec<Obj>>>>),
     /// `ignore_warnings(category)`.
-    Ignore(Option<ErrorKind>),
+    Ignore(Rc<dyn Fn(&Warning) -> bool>),
     /// `warns(category, match=..., test_stacklevel=...)`.
     Warns {
         category: Obj,
@@ -123,7 +173,7 @@ impl Manager {
             }
             "sympy.utilities.exceptions.ignore_warnings" => {
                 let [class] = args.bind(["warningcls"], 1);
-                return Some(Manager::Ignore(kind(&class.expect("required"))));
+                return Some(Manager::Ignore(of_class(class.as_ref())));
             }
             "sympy.testing.pytest.warns" => {
                 let pattern = match args.take("match") {
@@ -170,13 +220,14 @@ impl Manager {
                 let listener = move |w: &Warning| list.borrow_mut().push(record(w));
                 warnings::catch(Some(Rc::new(listener)), body)
             }
-            Manager::Ignore(category) => {
+            Manager::Ignore(of_class) => {
+                let ignored = of_class.clone();
                 let answer = warnings::catch(Some(listener), || {
-                    warnings::filter(Action::Show, category, |_| true);
+                    warnings::filter(Action::Show, None, move |w| ignored(w));
                     body()
                 });
                 for w in found.take() {
-                    if category.is_some_and(|c| !w.category.is_subclass_of(c)) {
+                    if !of_class(&w) {
                         warnings::give(w);
                     }
                 }
@@ -188,9 +239,10 @@ impl Manager {
                 stacklevel,
             } => {
                 let class = kind(&category);
+                let wanted = of_class(Some(&category));
                 let answer = warnings::catch(Some(listener), || {
                     warnings::filter(Action::Error, None, |_| true);
-                    warnings::filter(Action::Show, class, |_| true);
+                    warnings::filter(Action::Show, None, move |w| wanted(w));
                     body()
                 });
                 let failed = |text: String| raise(ErrorKind::Failed, text);
@@ -256,6 +308,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [message, category] = args.bind(["message", "category"], 1);
             let message = message.expect("required");
             let warning = match &message {
+                Obj::Inst(i)
+                    if matches!(i.class(), Obj::Run(_)) && is_warning_class(&i.class())
+                        || i.is("builtins.Warning") =>
+                {
+                    made(message.clone(), of_user)
+                }
                 Obj::Inst(i) if is_warning(i.path()) => Warning {
                     category: kind(&dispatch::object(i.path(), true))
                         .unwrap_or(ErrorKind::UserWarning),
@@ -265,36 +323,56 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         _ => None,
                     },
                     of_user,
+                    object: None,
                 },
-                message => Warning {
-                    category: match category.filter(|c| !matches!(c, Obj::None)) {
-                        None => ErrorKind::UserWarning,
-                        Some(c) => {
-                            kind(&c).unwrap_or_else(|| not_ported("warnings of the class Warning"))
+                message => {
+                    let class = category.filter(|c| !matches!(c, Obj::None));
+                    let known = class.as_ref().map(kind);
+                    match (class, known) {
+                        (Some(c), _) if matches!(c, Obj::Run(_)) => {
+                            made(eval::call(&c, vec![message.clone()], vec![]), of_user)
                         }
-                    },
-                    message: Some(text(message)),
-                    of_user,
-                },
+                        (Some(_), Some(None)) => made(
+                            Obj::Inst(Instance::new(
+                                "builtins.Warning",
+                                Obj::tuple(vec![message.clone()]),
+                                vec![],
+                            )),
+                            of_user,
+                        ),
+                        (_, known) => Warning {
+                            category: known.flatten().unwrap_or(ErrorKind::UserWarning),
+                            message: match message {
+                                Obj::Str(s) => Some(s.to_string()),
+                                _ => not_ported("a warning whose message is no text"),
+                            },
+                            of_user,
+                            object: None,
+                        },
+                    }
+                }
             };
             warnings::give(warning);
         }
         "warnings.simplefilter" => {
             let [shown, category] = args.bind(["action", "category"], 1);
-            let category = category.as_ref().and_then(kind);
-            warnings::filter(action(&shown.expect("required")), category, |_| true);
+            let of_class = of_class(category.as_ref());
+            warnings::filter(action(&shown.expect("required")), None, move |w| {
+                of_class(w)
+            });
         }
         "warnings.filterwarnings" => {
             let [shown, message, category] = args.bind(["action", "message", "category"], 1);
-            let category = category.as_ref().and_then(kind);
+            let of_class = of_class(category.as_ref());
             let pattern = message.map_or(String::new(), |m| text(&m));
             let shown = action(&shown.expect("required"));
-            warnings::filter(shown, category, move |w| {
-                pattern.is_empty()
-                    || match &w.message {
-                        Some(m) => starts_with(&pattern, m),
-                        None => not_ported("the text of this warning"),
-                    }
+            warnings::filter(shown, None, move |w| {
+                of_class(w)
+                    && (pattern.is_empty()
+                        || match &w.message {
+                            Some(m) => starts_with(&pattern, m),
+                            None => not_ported("the text of this warning"),
+                        })
             });
         }
         "warnings.resetwarnings" => {
@@ -333,6 +411,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     message.trim()
                 )),
                 of_user,
+                object: None,
             });
         }
         _ => return Err(args),

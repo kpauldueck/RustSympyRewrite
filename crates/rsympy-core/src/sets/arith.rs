@@ -420,7 +420,7 @@ fn range_image(f: &Expr, slf: &Expr) -> Option<Expr> {
     }
     let x = first_variable(f);
     // handle f that is linear in f's variable
-    if !expr.free_symbols().contains(&x) || expr.diff(&x).free_symbols().contains(&x) {
+    if !expr.has_free_symbol(&x) || expr.diff(&x).has_free_symbol(&x) {
         return None;
     }
     let step = slf.arg(2);

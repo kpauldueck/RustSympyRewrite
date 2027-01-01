@@ -9,6 +9,7 @@
 //! hints leave alone matters.
 
 use std::cmp::Ordering;
+use std::hash::{Hash, Hasher};
 
 use rsympy_num::{HashMap, Rational};
 
@@ -19,6 +20,8 @@ use crate::numbers::s;
 
 /// The highest power of a sum that is multiplied out here.
 const MOST: i64 = 256;
+/// More symbols do not fit the longest [`Monomial`].
+const MOST_SYMBOLS: usize = 32 * 64;
 
 /// Which powers the hints multiply out.
 #[derive(Clone, Copy, PartialEq)]
@@ -39,22 +42,24 @@ pub(crate) fn expand(e: &Expr, powers: Powers) -> Option<Expr> {
     }
     let mut scan = Scan {
         symbols: Vec::new(),
+        places: HashMap::default(),
         powers,
     };
     let of = scan.degree(e)?;
     let bits = i64::BITS - of.degree.leading_zeros();
-    if bits as usize * scan.symbols.len() > 128 {
-        return None;
-    }
     let packing = Packing {
         symbols: scan.symbols,
+        places: scan.places,
         bits,
     };
-    let terms = packing.terms(e)?;
-    if of.expanded {
-        return Some(e.clone());
+    match packing.words() {
+        ..=2 => packing.expand::<2>(e, of.expanded),
+        3..=4 => packing.expand::<4>(e, of.expanded),
+        5..=8 => packing.expand::<8>(e, of.expanded),
+        9..=16 => packing.expand::<16>(e, of.expanded),
+        17..=32 => packing.expand::<32>(e, of.expanded),
+        _ => None,
     }
-    Some(packing.sum(terms))
 }
 
 struct Degree {
@@ -66,6 +71,7 @@ struct Degree {
 
 struct Scan {
     symbols: Vec<Expr>,
+    places: HashMap<Expr, usize>,
     powers: Powers,
 }
 
@@ -101,10 +107,11 @@ impl Scan {
             });
         }
         if is_symbol(e) {
-            if !self.symbols.contains(e) {
-                if self.symbols.len() == 64 {
+            if !self.places.contains_key(e) {
+                if self.symbols.len() == MOST_SYMBOLS {
                     return None;
                 }
+                self.places.insert(e.clone(), self.symbols.len());
                 self.symbols.push(e.clone());
             }
             return Some(Degree {
@@ -169,31 +176,74 @@ impl Scan {
     }
 }
 
-type Terms = Vec<(u128, Rational)>;
+/// The exponents, a field of a word for each symbol.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Monomial<const W: usize>([u64; W]);
 
-/// Monomials as numbers, with `bits` bits for the exponent of each symbol.
+impl<const W: usize> Monomial<W> {
+    const ONE: Self = Monomial([0; W]);
+
+    fn times(mut self, other: &Self) -> Self {
+        for (a, b) in self.0.iter_mut().zip(&other.0) {
+            *a += b;
+        }
+        self
+    }
+}
+
+impl<const W: usize> Hash for Monomial<W> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for &w in &self.0 {
+            state.write_u64(w);
+        }
+    }
+}
+
+type Terms<const W: usize> = Vec<(Monomial<W>, Rational)>;
+
+/// Where the exponents are: `bits` bits for each symbol, none across the
+/// end of a word.
 struct Packing {
     symbols: Vec<Expr>,
+    places: HashMap<Expr, usize>,
     bits: u32,
 }
 
 impl Packing {
+    fn per_word(&self) -> usize {
+        (u64::BITS / self.bits.max(1)) as usize
+    }
+
+    fn words(&self) -> usize {
+        self.symbols.len().div_ceil(self.per_word())
+    }
+
+    fn expand<const W: usize>(&self, e: &Expr, expanded: bool) -> Option<Expr> {
+        let terms = self.terms::<W>(e)?;
+        if expanded {
+            return Some(e.clone());
+        }
+        Some(self.sum(terms))
+    }
+
     /// The terms of what [`Scan::degree`] went over; `None` if a sum holds
     /// the same monomial twice.
-    fn terms(&self, e: &Expr) -> Option<Terms> {
+    fn terms<const W: usize>(&self, e: &Expr) -> Option<Terms<W>> {
         if let Some(q) = e.as_rational() {
-            return Some(vec![(0, q)]);
+            return Some(vec![(Monomial::ONE, q)]);
         }
         let one = || Rational::from(1);
-        if let Some(i) = self.symbols.iter().position(|v| v == e) {
-            return Some(vec![(1 << (i as u32 * self.bits), one())]);
+        if let Some(&i) = self.places.get(e) {
+            let mut m = Monomial::ONE;
+            m.0[i / self.per_word()] = 1 << ((i % self.per_word()) as u32 * self.bits);
+            return Some(vec![(m, one())]);
         }
         if e.is_Pow() {
             let n = exponent(e)?;
             let base = self.terms(e.arg(0))?;
             if let [(m, c)] = &base[..] {
                 // (the power of a symbol)
-                return Some(vec![(m * n as u128, c.clone())]);
+                return Some(vec![(Monomial(m.0.map(|w| w * n as u64)), c.clone())]);
             }
             let mut power = base.clone();
             for _ in 1..n {
@@ -203,12 +253,12 @@ impl Packing {
         }
         if e.is_Mul() {
             let mut factors = Vec::with_capacity(e.args().len());
-            let mut single = (0, one());
+            let mut single = (Monomial::ONE, one());
             for a in e.args() {
                 let mut t = self.terms(a)?;
                 if t.len() == 1 {
                     let (m, c) = t.pop().expect("one term");
-                    single.0 += m;
+                    single.0 = single.0.times(&m);
                     if !a.is_Symbol() {
                         single.1 = &single.1 * &c;
                     }
@@ -244,15 +294,15 @@ impl Packing {
     }
 
     /// The expression with these terms.
-    fn sum(&self, terms: Terms) -> Expr {
+    fn sum<const W: usize>(&self, terms: Terms<W>) -> Expr {
         let mut powers: Vec<Vec<Expr>> = vec![Vec::new(); self.symbols.len()];
         let mut args: Vec<Expr> = Vec::with_capacity(terms.len());
         let mut constant = None;
         for (m, c) in terms {
-            if m == 0 {
+            if m == Monomial::ONE {
                 constant = Some(c);
             } else {
-                args.push(self.term(m, c, &mut powers));
+                args.push(self.term(&m, c, &mut powers));
             }
         }
         sort_args(&mut args);
@@ -266,24 +316,27 @@ impl Packing {
         }
     }
 
-    fn term(&self, m: u128, c: Rational, powers: &mut [Vec<Expr>]) -> Expr {
-        let mask = (1u128 << self.bits) - 1;
-        let mut args = Vec::with_capacity(self.symbols.len() + 1);
-        for (i, v) in self.symbols.iter().enumerate() {
-            let n = (m >> (i as u32 * self.bits) & mask) as usize;
-            if n == 0 {
-                continue;
+    fn term<const W: usize>(&self, m: &Monomial<W>, c: Rational, powers: &mut [Vec<Expr>]) -> Expr {
+        let mask = u64::MAX >> (u64::BITS - self.bits);
+        let mut args = Vec::new();
+        for (word, &w) in m.0.iter().enumerate() {
+            let mut left = w;
+            while left != 0 {
+                let i = left.trailing_zeros() / self.bits;
+                let n = (left >> (i * self.bits) & mask) as usize;
+                left &= !(mask << (i * self.bits));
+                // each power is made once
+                let i = word * self.per_word() + i as usize;
+                let known = &mut powers[i];
+                while known.len() < n {
+                    let k = known.len() as i64 + 1;
+                    known.push(match k {
+                        1 => self.symbols[i].clone(),
+                        k => crate::power::pow(&self.symbols[i], &Expr::integer(k)),
+                    });
+                }
+                args.push(known[n - 1].clone());
             }
-            // each power is made once
-            let known = &mut powers[i];
-            while known.len() < n {
-                let k = known.len() as i64 + 1;
-                known.push(match k {
-                    1 => v.clone(),
-                    k => crate::power::pow(v, &Expr::integer(k)),
-                });
-            }
-            args.push(known[n - 1].clone());
         }
         sort_args(&mut args);
         if c != Rational::from(1) {
@@ -297,20 +350,20 @@ impl Packing {
 }
 
 /// A sum of terms, by monomial.
-struct Sum {
-    terms: Terms,
-    at: HashMap<u128, usize>,
+struct Sum<const W: usize> {
+    terms: Terms<W>,
+    at: HashMap<Monomial<W>, usize>,
 }
 
-impl Sum {
-    fn with_capacity(n: usize) -> Sum {
+impl<const W: usize> Sum<W> {
+    fn with_capacity(n: usize) -> Self {
         Sum {
             terms: Vec::with_capacity(n),
             at: HashMap::with_capacity_and_hasher(n, Default::default()),
         }
     }
 
-    fn add(&mut self, m: u128, c: Rational) {
+    fn add(&mut self, m: Monomial<W>, c: Rational) {
         match self.at.entry(m) {
             std::collections::hash_map::Entry::Occupied(at) => {
                 let old = &mut self.terms[*at.get()].1;
@@ -324,21 +377,21 @@ impl Sum {
     }
 
     /// The terms that are not zero.
-    fn done(mut self) -> Terms {
+    fn done(mut self) -> Terms<W> {
         self.terms.retain(|(_, c)| !c.is_zero());
         self.terms
     }
 }
 
-fn product(a: &Terms, b: &Terms) -> Terms {
+fn product<const W: usize>(a: &Terms<W>, b: &Terms<W>) -> Terms<W> {
     if let [(m, c)] = &b[..] {
-        return a.iter().map(|(n, d)| (m + n, c * d)).collect();
+        return a.iter().map(|(n, d)| (m.times(n), c * d)).collect();
     }
     let mut sum = Sum::with_capacity(a.len() + b.len());
     for (m, c) in a {
         rsympy_num::limit::steps(b.len());
         for (n, d) in b {
-            sum.add(m + n, c * d);
+            sum.add(m.times(n), c * d);
         }
     }
     sum.done()
@@ -399,6 +452,27 @@ pub(crate) mod tests {
             }
         }
         assert!(done > 300, "{done}");
+        // (more symbols than fit two words, four and eight)
+        for n in [43, 70, 130] {
+            let sum = |from: usize, to: usize| {
+                let v: Vec<String> = (from..to).map(|i| format!("{}*v{i}", i % 5 + 1)).collect();
+                v.join(" + ")
+            };
+            let (a, b) = (sum(0, n / 2), sum(n / 3, n));
+            for s in [
+                format!("({a})*({b} + 1)"),
+                format!("({b})**2 + v1**5"),
+                format!("(v1 + v{n} + 1)**3*({b})"),
+                format!("{a} + {b}*v1"),
+            ] {
+                let e = parse(&s);
+                let (fast, slow) = (expand(&e, Powers::Expand), slowly(&e));
+                let fast = fast.expect("a polynomial");
+                assert!(crate::memo::same(&fast, &slow), "{e}");
+                let sorted = |e: &Expr| format!("{:?}", e.args());
+                assert_eq!(sorted(&fast), sorted(&slow), "{e}");
+            }
+        }
     }
 
     pub(crate) fn leaves_what_is_not_evaluated() {

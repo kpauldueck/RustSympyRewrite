@@ -81,7 +81,7 @@ fn is_false(e: &Expr) -> bool {
 }
 
 fn has_symbol(e: &Expr, symbol: &Expr) -> bool {
-    e.free_symbols().contains(symbol)
+    e.has_free_symbol(symbol)
 }
 
 /// `ConstantTimesRule(integrand, symbol, constant, other, substep)`.

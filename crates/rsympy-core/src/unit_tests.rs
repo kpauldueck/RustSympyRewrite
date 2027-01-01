@@ -7,11 +7,14 @@
 /// Every unit test with its name.
 #[rustfmt::skip]
 pub const ALL: &[(&str, fn())] = &[
+    ("basic::tests::marks_leave_nothing_out", crate::basic::tests::marks_leave_nothing_out),
     ("compare::tests::groups_of_keys_that_begin_alike", crate::compare::tests::groups_of_keys_that_begin_alike),
+    ("derivative::tests::sums_term_by_term", crate::derivative::tests::sums_term_by_term),
     ("evalf::tests::at_point_as_by_substitution", crate::evalf::tests::at_point_as_by_substitution),
     ("long_sum::tests::sums_as_step_by_step", crate::long_sum::tests::sums_as_step_by_step),
     ("expand_poly::tests::same_as_by_hints", crate::expand_poly::tests::same_as_by_hints),
     ("expand_poly::tests::leaves_what_is_not_evaluated", crate::expand_poly::tests::leaves_what_is_not_evaluated),
+    ("polys::polyfuncs::tests::through_points_as_by_lagrange", crate::polys::polyfuncs::tests::through_points_as_by_lagrange),
     ("factor_nc::tests::a_common_power_is_taken_out", crate::factor_nc::tests::a_common_power_is_taken_out),
     ("facts::tests::positive_implies_the_usual", crate::facts::tests::positive_implies_the_usual),
     ("facts::tests::merge_replaces_none_with_a_value", crate::facts::tests::merge_replaces_none_with_a_value),
@@ -25,8 +28,10 @@ pub const ALL: &[(&str, fn())] = &[
     ("logic::boolalg::tests::lattice_basics", crate::logic::boolalg::tests::lattice_basics),
     ("matching::tests::hash_seed_dependent_matches_are_refused", crate::matching::tests::hash_seed_dependent_matches_are_refused),
     ("matrices::detpoly::tests::like_expressions", crate::matrices::detpoly::tests::like_expressions),
+    ("matrices::detpoly::tests::charpolys", crate::matrices::detpoly::tests::charpolys),
     ("matrices::solvers::tests::by_primes_as_with_fractions", crate::matrices::solvers::tests::by_primes_as_with_fractions),
     ("matrices::reductions::tests::rref_of_rationals", crate::matrices::reductions::tests::rref_of_rationals),
+    ("mul::tests::plain_products_as_by_flatten", crate::mul::tests::plain_products_as_by_flatten),
     ("parsing::areas::tests::callable_names_every_area", crate::parsing::areas::tests::callable_names_every_area),
     ("parsing::ast::tests::dumps_like_python", crate::parsing::ast::tests::dumps_like_python),
     ("parsing::core::pyhash::tests::like_cpython", crate::parsing::core::pyhash::tests::like_cpython),

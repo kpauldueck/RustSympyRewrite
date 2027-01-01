@@ -8,9 +8,10 @@
 
 use rsympy_num::InOrder;
 use std::cell::RefCell;
+use std::collections::hash_map::Entry;
 use std::rc::Rc;
 
-use rsympy_num::Int;
+use rsympy_num::{HashMap, Int};
 
 use crate::error::{ErrorKind, catch, not_ported, raise};
 use crate::expr::Expr;
@@ -678,13 +679,6 @@ fn sequence_inputs(dat: Vec<Obj>, evaluate: bool) -> (usize, usize, Vec<Expr>) {
 
 type Smat = Vec<((usize, usize), Expr)>;
 
-fn put(smat: &mut Smat, at: (usize, usize), e: Expr) {
-    match smat.iter_mut().find(|(k, _)| *k == at) {
-        Some((_, v)) => *v = e,
-        None => smat.push((at, e)),
-    }
-}
-
 /// `SparseRepMatrix._handle_creation_inputs(*args)`: rows, columns and the
 /// entries by place.
 fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
@@ -761,14 +755,20 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
                 ),
                 _ => None,
             };
+            let mut places: HashMap<(usize, usize), usize> = HashMap::default();
             let mut update = |i: usize, j: usize, v: Expr| {
                 if sdm::nonzero(&v) {
-                    if let Some((_, old)) = smat.iter().find(|(k, _)| *k == (i, j))
-                        && *old != v
-                    {
-                        raise(ErrorKind::ValueError, "There is a collision");
+                    match places.entry((i, j)) {
+                        Entry::Occupied(at) => {
+                            if smat[*at.get()].1 != v {
+                                raise(ErrorKind::ValueError, "There is a collision");
+                            }
+                        }
+                        Entry::Vacant(new) => {
+                            new.insert(smat.len());
+                            smat.push(((i, j), v));
+                        }
                     }
-                    put(&mut smat, (i, j), v);
                 }
             };
             if let Some(items) = items {

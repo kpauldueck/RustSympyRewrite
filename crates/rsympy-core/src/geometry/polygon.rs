@@ -764,6 +764,10 @@ pub fn do_poly_distance(e1: &Expr, e2: &Expr) -> Expr {
         }
     };
 
+    if rsympy_num::fixes::on() {
+        return least_distance(e1, e2);
+    }
+
     let mut e1_current = e1_ymax.clone();
     let mut e2_current = e2_ymin.clone();
     let mut support_line = line::line(
@@ -827,6 +831,24 @@ pub fn do_poly_distance(e1: &Expr, e2: &Expr) -> Expr {
         }
     }
     min_dist
+}
+
+/// The least distance between the outlines of two polygons that do not
+/// intersect: one end of it is a corner.
+fn least_distance(e1: &Expr, e2: &Expr) -> Expr {
+    let mut least: Option<(Expr, Expr)> = None;
+    for (corners, others) in [(e1, e2), (e2, e1)] {
+        for corner in vertices(corners) {
+            for side in sides(others) {
+                let d = entity::distance(&side, &corner);
+                let size = crate::evalf::evalf(&d, 15);
+                if least.as_ref().is_none_or(|(_, least)| lt(&size, least)) {
+                    least = Some((d, size));
+                }
+            }
+        }
+    }
+    least.expect("a polygon has corners and sides").0
 }
 
 /// `Polygon.bisectors(e, prec)`, or `Triangle.bisectors(e)`: the bisector at

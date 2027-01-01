@@ -57,6 +57,10 @@ pub(crate) fn eval_nseries(
     _cdir: &Expr,
 ) -> Expr {
     let zero = s::zero();
+    if *n == zero && matches!(slf.cls(), C::Coth | C::Csch) && rsympy_num::fixes::on() {
+        // (with no terms at all SymPy loses the pole)
+        return eval_nseries(slf, x, &s::one(), logx, _cdir);
+    }
     let args = slf.args();
     // (TupleArg.limit and TupleArg.as_leading_term, of hyper's parameters)
     let each = |t: &Expr, f: &dyn Fn(&Expr) -> Expr| match t.cls() {
@@ -225,7 +229,7 @@ pub(super) fn eval_as_leading_term(slf: &Expr, x: &Expr, logx: Option<&Expr>) ->
         .collect();
     if args
         .iter()
-        .any(|a| a.free_symbols().contains(x) && contains(&o, a) == Some(true))
+        .any(|a| a.has_free_symbol(x) && contains(&o, a) == Some(true))
     {
         // Whereas x and any finite number are contained in O(1, x),
         // expressions like 1/x are not. If any arg simplified to a

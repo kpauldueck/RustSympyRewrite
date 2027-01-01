@@ -47,8 +47,9 @@ pub(crate) struct Node {
     /// `_ask` still runs the class's commutative handler when another fact
     /// needs it.
     pub(crate) commutative_slot: Option<Option<bool>>,
-    /// Which symbols may be in it ([`Expr::lacks`]).
-    symbols: u32,
+    /// Which symbols and functions may be in it ([`Expr::lacks`],
+    /// [`Expr::cannot_hold`]).
+    symbols: u64,
 }
 
 /// The args of a node: one or two, as most have, are in the node itself.
@@ -586,34 +587,62 @@ static OF_ARGS: [bool; NUM_CLASSES] = {
     all[ClassId::Add as usize] = true;
     all[ClassId::Mul as usize] = true;
     all[ClassId::Pow as usize] = true;
+    all[ClassId::Tuple as usize] = true;
     // (cot makes a new one each time)
     all[ClassId::Cot as usize] = false;
     all[ClassId::Piecewise as usize] = false;
     all
 };
 
-/// The bit of a symbol with this hash in [`Node::symbols`].
-fn symbol_bit(hash: u64) -> u32 {
-    1 << (hash >> 59)
+/// The bit of a symbol with this hash, or of an applied undefined function,
+/// in [`Node::symbols`].
+fn symbol_bit(hash: u64) -> u64 {
+    1 << (((hash >> 32) * 63) >> 32)
 }
 
-fn symbols_in(cls: ClassId, data: &Data, args: &[Expr], hash: u64) -> u32 {
+/// The bit of every `Derivative` in [`Node::symbols`].
+const DERIVATIVE_BIT: u64 = 1 << 63;
+
+fn symbols_in(cls: ClassId, data: &Data, args: &[Expr], hash: u64) -> u64 {
     let all = |args: &[Expr]| args.iter().fold(0, |s, a| s | a.0.symbols);
     match data {
         Data::Int(_) | Data::Rat(_) | Data::Float(_) => 0,
         Data::Sym(s) if s.extra.is_none() && s.wild.is_none() => symbol_bit(hash),
+        Data::None if cls == ClassId::Derivative => all(args) | DERIVATIVE_BIT,
         Data::None if OF_ARGS[cls as usize] => all(args),
         Data::None => match cls {
             ClassId::Pi | ClassId::Exp1 | ClassId::ImaginaryUnit => 0,
-            _ => u32::MAX,
+            _ => u64::MAX,
         },
-        Data::Undef(f) if f.args.is_none() && f.methods.is_empty() => all(args),
-        _ => u32::MAX,
+        Data::Undef(f) if f.args.is_none() && f.methods.is_empty() => all(args) | symbol_bit(hash),
+        _ => u64::MAX,
+    }
+}
+
+/// One bit of [`Node::symbols`] for each of some parts: an expression with one
+/// of the parts has its bit.
+#[derive(Clone, Copy)]
+pub(crate) struct AnyOf(u64);
+
+impl AnyOf {
+    /// For each part the bit that the fewest of them have. (A part without a
+    /// symbol, as a number, may be anywhere.)
+    pub(crate) fn of<'a>(parts: impl Iterator<Item = &'a Expr>) -> AnyOf {
+        fn bits(of: u64) -> impl Iterator<Item = usize> {
+            (0..64).filter(move |i| of >> i & 1 == 1)
+        }
+        let parts: Vec<u64> = parts.map(|e| e.0.symbols).collect();
+        let mut count = [0_u32; 64];
+        for part in &parts {
+            bits(*part).for_each(|i| count[i] += 1);
+        }
+        let one = |part: u64| bits(part).min_by_key(|&i| count[i]);
+        AnyOf((parts.iter()).fold(0, |all, e| all | one(*e).map_or(u64::MAX, |i| 1 << i)))
     }
 }
 
 /// Every expression is made of these: what it costs is worth watching.
-const _: () = assert!(size_of::<Node>() <= 80);
+const _: () = assert!(size_of::<Node>() <= 88);
 
 /// The class-level `default_assumptions` of each class, as a KB.
 static CLASS_DEFAULTS: [Kb; NUM_CLASSES] = {
@@ -711,14 +740,55 @@ impl Expr {
         }))
     }
 
+    /// Whether this is a `Symbol` or `Dummy` that holds nothing else.
+    #[inline]
+    pub(crate) fn is_plain_symbol(&self) -> bool {
+        matches!(&self.0.data, Data::Sym(s) if s.extra.is_none() && s.wild.is_none())
+    }
+
+    /// Whether the expression is made of numbers, plain symbols and the
+    /// core's functions, sums, products and powers alone.
+    #[inline]
+    pub(crate) fn is_plain(&self) -> bool {
+        self.0.symbols != u64::MAX
+    }
+
     /// Whether the plain symbol `symbol` surely is nowhere in the
     /// expression, nor in anything it holds besides its args. (`false` says
     /// nothing, also for all that are no plain symbols.)
     #[inline]
     pub(crate) fn lacks(&self, symbol: &Expr) -> bool {
-        self.0.symbols != u32::MAX
-            && matches!(&symbol.0.data, Data::Sym(s) if s.extra.is_none() && s.wild.is_none())
-            && self.0.symbols & symbol.0.symbols == 0
+        self.is_plain() && symbol.is_plain_symbol() && self.0.symbols & symbol.0.symbols == 0
+    }
+
+    /// Whether `part` surely is no part of the expression, nor of anything
+    /// it holds besides its args. (`false` says nothing.)
+    #[inline]
+    pub(crate) fn cannot_hold(&self, part: &Expr) -> bool {
+        self.is_plain() && part.0.symbols & !self.0.symbols != 0
+    }
+
+    /// [`Self::lacks`] for substitution of an applied undefined function or a
+    /// derivative too: whether `_subs` surely leaves the expression as it is.
+    #[inline]
+    pub(crate) fn untouched(&self, old: &Expr) -> bool {
+        self.lacks(old)
+            || matches!(old.0.cls, ClassId::AppliedUndef | ClassId::Derivative)
+                && old.is_plain()
+                && self.cannot_hold(old)
+    }
+
+    /// Whether surely no `Derivative` is in the expression.
+    #[inline]
+    pub(crate) fn lacks_derivatives(&self) -> bool {
+        self.is_plain() && self.0.symbols & DERIVATIVE_BIT == 0
+    }
+
+    /// Whether the expression surely has none of the parts that `any` is
+    /// made for.
+    #[inline]
+    pub(crate) fn cannot_hold_any(&self, any: AnyOf) -> bool {
+        any.0 != u64::MAX && self.0.symbols & any.0 == 0
     }
 
     #[doc(hidden)]

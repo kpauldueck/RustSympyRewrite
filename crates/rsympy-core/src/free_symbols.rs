@@ -5,19 +5,26 @@ use rsympy_num::HashSet;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::Method;
+use crate::generated::{ClassId as C, Method};
 use crate::py::PyDict;
 
 /// `e.free_symbols` (in first-seen order) for a class with its own version;
 /// `None` when `Basic.free_symbols` applies.
 pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
+    // (most nodes, and the class's table need not be looked at)
+    if matches!(
+        e.cls(),
+        C::Add | C::Mul | C::Pow | C::Integer | C::Rational | C::Sin | C::Cos | C::AppliedUndef
+    ) {
+        return None;
+    }
     let args = e.args();
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         // XXX Workaround for limitations on the content of args
         "BaseScalarField" => {}
         // self._coords.free_symbols
-        "Point" if e.is_cls(crate::generated::ClassId::DiffgeomPoint) => {
+        "Point" if e.is_cls(C::DiffgeomPoint) => {
             out = args[1].free_symbols();
         }
         "Basic" => return None,

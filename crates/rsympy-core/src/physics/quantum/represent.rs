@@ -278,7 +278,7 @@ fn integrate_result(orig: &Expr, result: Obj, options: &Options) -> Obj {
     let mut value = value.clone();
     for k in kets {
         let coord = qexpr::label(&expr(k))[0].clone();
-        if value.free_symbols().contains(&coord) {
+        if value.has_free_symbol(&coord) {
             let basis_op = expr(state_to_operators(&basis, &vec![]));
             let space = Obj::Expr(qexpr::hilbert_space(&basis_op));
             let interval = getattr(&space, "interval");

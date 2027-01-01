@@ -279,12 +279,21 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             to_obj(r)
         }
         "clip" => {
+            let out = args.take("out").filter(|o| !matches!(o, Obj::None));
             let [a, low, high] = required(args.bind(["a", "a_min", "a_max"], 3));
-            let r = got(np::apply("maximum", &[operand(&a), operand(&low)]));
-            to_obj(got(np::apply(
-                "minimum",
-                &[Operand::array(r), operand(&high)],
-            )))
+            let mut r = operand(&a);
+            for (name, end) in [("maximum", &low), ("minimum", &high)] {
+                if !matches!(end, Obj::None) {
+                    r = Operand::array(got(np::apply(name, &[r, operand(end)])));
+                }
+            }
+            match out {
+                None => to_obj(r.array),
+                Some(out) => {
+                    got(asarray(&out, None).set(&[np::Index::Ellipsis], &r.array));
+                    out
+                }
+            }
         }
         "dot" | "matmul" | "vdot" | "inner" => {
             let [a, b] = required(args.bind(["a", "b"], 2));
@@ -349,8 +358,9 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         "reshape" => {
+            let order = args.take("order");
             let [a, s] = required(args.bind(["a", "shape"], 2));
-            object(got(asarray(&a, None).reshape(&shape(&s))))
+            object(got(array::reshaped(&asarray(&a, None), &shape(&s), order)))
         }
         "resize" => {
             let [a, s] = required(args.bind(["a", "new_shape"], 2));
@@ -364,8 +374,9 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             object(times.resized(&s))
         }
         "ravel" => {
+            let order = args.take("order");
             let [a] = required(args.bind(["a"], 1));
-            object(asarray(&a, None).ravel())
+            object(got(array::reshaped(&asarray(&a, None), &[-1], order)))
         }
         "squeeze" | "swapaxes" | "nonzero" | "argsort" | "trace" => {
             let a = first_of(&mut args);
@@ -440,25 +451,29 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, other, axis] = args.bind(["a", "repeats", "axis"], 2);
             let [a, other] = required([a, other]);
             let a = asarray(&a, None);
-            if a.ndim() != 1 && axis.is_some_and(|a| !matches!(a, Obj::None)) {
-                not_ported(format!("numpy.{name} along an axis"));
-            }
-            let a = a.ravel();
+            let axis = one_axis(axis).filter(|_| a.ndim() != 1);
+            let (a, axis) = match axis {
+                Some(i) => (a.clone(), got(a.axis(i))),
+                None => (a.ravel(), 0),
+            };
             let at = if name == "take" {
                 asarray(&other, None)
             } else {
                 let n = small(&other);
                 np::total(&[a.size(), n.max(0) as usize], a.dtype());
-                let places = (0..a.size() as i64).flat_map(|i| (0..n).map(move |_| i));
+                let places = (0..a.shape()[axis] as i64).flat_map(|i| (0..n).map(move |_| i));
                 let places: Vec<i64> = places.collect();
                 NdArray::ints(vec![places.len()], places)
             };
-            match got(a.get(&[np::Index::Array(at)])) {
+            let mut place = vec![np::Index::Slice(None, None, None); axis];
+            place.push(np::Index::Array(at));
+            match got(a.get(&place)) {
                 np::Got::Item(r) => to_obj(r),
                 np::Got::Array(r) => to_obj(r),
             }
         }
         "broadcast_to" => {
+            args.take("subok");
             let [a, s] = required(args.bind(["array", "shape"], 2));
             object(got(asarray(&a, None).broadcast_to(&sizes(&s))))
         }
@@ -547,15 +562,131 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             dtype::object(dtype::of(&t).unwrap_or(np::FLOAT64))
         }
         "result_type" => {
-            let all: Vec<Nd> = args.pos.iter().map(|o| asarray(o, None)).collect();
-            dtype::object(np::result_type(&all).unwrap_or(np::FLOAT64))
+            // (types, and arrays and numbers that have one)
+            let one = |o: &Obj| match o {
+                Obj::Entry(_) | Obj::Str(_) => np::zeros(&[1], dtype::of(o).unwrap_or(np::FLOAT64)),
+                Obj::Py(p) if p.class() == "numpy.dtype" => {
+                    np::zeros(&[1], dtype::of(o).unwrap_or(np::FLOAT64))
+                }
+                Obj::List(_) | Obj::Tuple(_) => type_error(format!(
+                    "Cannot interpret '{}' as a data type",
+                    eval::type_name(o)
+                )),
+                _ => asarray(o, None),
+            };
+            // (Python's own numbers only have a kind)
+            let is_python = |o: &&Obj| matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Complex(..));
+            let (python, others): (Vec<&Obj>, Vec<&Obj>) = args.pos.iter().partition(is_python);
+            let others: Vec<Nd> = others.into_iter().map(one).collect();
+            let Some(mut t) = np::result_type(&others) else {
+                let all: Vec<Nd> = python.into_iter().map(one).collect();
+                return Ok(dtype::object(np::result_type(&all).unwrap_or(np::FLOAT64)));
+            };
+            for o in python {
+                t = match (o, t) {
+                    (_, DType::Object) => t,
+                    (Obj::Complex(..), DType::Float(32) | DType::Complex(64)) => DType::Complex(64),
+                    (Obj::Complex(..), _) => np::COMPLEX128,
+                    (Obj::Float(_), DType::Bool | DType::Int(_) | DType::UInt(_)) => np::FLOAT64,
+                    (Obj::Int(_), DType::Bool) => np::INT64,
+                    _ => t,
+                };
+            }
+            dtype::object(t)
         }
-        "seterr" | "set_printoptions" => Obj::dict(vec![]),
+        "seterr" => Obj::dict(vec![]),
+        "set_printoptions" => set_print_options(args),
+        "get_printoptions" => print_options(),
+        _ if let Some(name) = name.strip_prefix("_native.") => {
+            crate::parsing::scipy::native::call(name, args)
+        }
         _ => match name.strip_prefix("linalg.") {
             Some(name) => return linalg(name, args),
             None => return Err(args),
         },
     })
+}
+
+/// The text of the setting `formatter` that SciPy's results are written with.
+const OF_SCIPY: &str = "scipy";
+
+fn print_options() -> Obj {
+    let now = np::settings();
+    let whole = |n: usize| Obj::Int((n as i64).into());
+    let formatter = if now.scipy {
+        Obj::str(OF_SCIPY)
+    } else {
+        Obj::None
+    };
+    let all = [
+        ("edgeitems", whole(now.edge)),
+        ("threshold", whole(now.threshold)),
+        ("floatmode", Obj::str("maxprec")),
+        ("precision", whole(now.precision)),
+        ("suppress", Obj::Bool(now.suppress)),
+        ("linewidth", whole(now.line)),
+        ("nanstr", Obj::str("nan")),
+        ("infstr", Obj::str("inf")),
+        ("sign", Obj::str("-")),
+        ("formatter", formatter),
+        ("legacy", Obj::Bool(false)),
+        ("override_repr", Obj::None),
+    ];
+    Obj::dict(all.map(|(k, v)| (Obj::str(k), v)).to_vec())
+}
+
+fn set_print_options(mut args: Args) -> Obj {
+    let mut new = np::settings();
+    let mut given = |name: &str| args.take(name).filter(|o| !matches!(o, Obj::None));
+    // (always set)
+    new.scipy = match given("formatter") {
+        None => false,
+        Some(Obj::Str(s)) if &*s == OF_SCIPY => true,
+        Some(f) => {
+            let f = dispatch::subscript(&f, &Obj::str("float_kind"));
+            let name = dispatch::attribute(&f, "__name__");
+            if !matches!(&name, Obj::Str(s) if &**s == "_float_formatter_10") {
+                not_ported("numpy.set_printoptions with a formatter");
+            }
+            true
+        }
+    };
+    for (name, usual) in [
+        ("floatmode", "maxprec"),
+        ("nanstr", "nan"),
+        ("infstr", "inf"),
+        ("sign", "-"),
+    ] {
+        if given(name).is_some_and(|o| !matches!(&o, Obj::Str(s) if &**s == usual)) {
+            not_ported(format!("numpy.set_printoptions({name}=...)"));
+        }
+    }
+    if given("legacy").is_some_and(|o| o.truthy()) || given("override_repr").is_some() {
+        not_ported("numpy.set_printoptions for older versions");
+    }
+    let names = [
+        "precision",
+        "threshold",
+        "edgeitems",
+        "linewidth",
+        "suppress",
+    ];
+    let [precision, threshold, edge, line, suppress] = args.bind(names, 0);
+    let set = |to: &mut usize, from: Option<Obj>| match from {
+        None | Some(Obj::None) => {}
+        // (sys.maxsize, inf)
+        Some(Obj::Float(x)) => *to = x as usize,
+        Some(n) => *to = small(&n).max(0) as usize,
+    };
+    set(&mut new.precision, precision);
+    set(&mut new.threshold, threshold);
+    set(&mut new.edge, edge);
+    set(&mut new.line, line);
+    if let Some(o) = suppress.filter(|o| !matches!(o, Obj::None)) {
+        new.suppress = o.truthy();
+    }
+    np::set_settings(new);
+    Obj::None
 }
 
 /// Takes the first argument out, which may be given as `a`.
@@ -669,6 +800,33 @@ pub(super) fn ufunc_method(name: &str, method: &str, mut args: Args) -> Result<O
             let [a] = required(args.bind(["array"], 1));
             object(got(np::cumsum(&asarray(&a, None), Some(0))))
         }
+        "accumulate" => {
+            let [a, axis] = args.bind(["array", "axis"], 1);
+            let a = asarray(&a.expect("required"), None);
+            let axis = one_axis(axis).unwrap_or(0);
+            let mut rows = vec![];
+            for row in got(got(a.swapaxes(0, axis)).rows()) {
+                let row = Operand::array(row);
+                rows.push(match rows.last() {
+                    None => row.array,
+                    Some(before) => {
+                        let before = Operand::array(Nd::clone(before));
+                        got(np::apply(name, &[before, row]))
+                    }
+                });
+            }
+            if rows.is_empty() {
+                return Ok(object(a));
+            }
+            let r = got(got(np::stack(&rows, 0)).swapaxes(0, axis));
+            let logical = matches!(name, "logical_and" | "logical_or" | "logical_xor");
+            let is_bool = logical && r.dtype() != DType::Object;
+            object(if is_bool {
+                got(r.as_type(DType::Bool))
+            } else {
+                r
+            })
+        }
         _ => return Err(args),
     })
 }
@@ -687,7 +845,10 @@ fn linalg(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => false,
             };
             if !plain {
-                not_ported("numpy.linalg.norm of this order");
+                let axis = axis.unwrap_or(Obj::None);
+                let given = vec![object(a), ord.expect("not None"), axis, Obj::Bool(keepdims)];
+                let f = super::member("numpy._written", "norm_of").expect("it is in the source");
+                return Ok(dispatch::call(&f, given, vec![]));
             }
             match one_axis(axis) {
                 None if !keepdims => item::scalar(np::FLOAT64, Scalar::Float(got(la::norm(&a)))),

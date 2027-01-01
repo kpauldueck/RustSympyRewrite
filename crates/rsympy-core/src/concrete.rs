@@ -694,14 +694,11 @@ fn outer_limit(e: &Expr) -> (Expr, &Expr) {
 
 /// `Sum._eval_derivative(x)`.
 pub(crate) fn sum_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
-    if x.is_Symbol() && !e.free_symbols().contains(x) {
+    if x.is_Symbol() && !e.has_free_symbol(x) {
         return Some(s::zero());
     }
     let (f, limit) = outer_limit(e);
-    if limit.args()[1..]
-        .iter()
-        .any(|a| a.free_symbols().contains(x))
-    {
+    if limit.args()[1..].iter().any(|a| a.has_free_symbol(x)) {
         return None;
     }
     let df = derivative_with(&f, std::slice::from_ref(x), EVALUATED);
@@ -710,12 +707,12 @@ pub(crate) fn sum_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
 
 /// `Product._eval_derivative(x)`.
 pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
-    if x.is_Symbol() && !e.free_symbols().contains(x) {
+    if x.is_Symbol() && !e.has_free_symbol(x) {
         return Some(s::zero());
     }
     let (f, limit) = outer_limit(e);
     let (i, a, b) = (limit.arg(0), limit.arg(1), limit.arg(2));
-    if a.free_symbols().contains(x) || b.free_symbols().contains(x) {
+    if a.has_free_symbol(x) || b.has_free_symbol(x) {
         return None;
     }
     let h = dummy(None, &[]);

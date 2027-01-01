@@ -34,7 +34,7 @@ mod ziggurat;
 pub use array::{Buf, NdArray, broadcast_shapes};
 pub use create::*;
 pub use dtype::{COMPLEX128, DType, FLOAT64, INT64};
-pub use format::float_text;
+pub use format::{SETTINGS, Settings, float_text, set_settings, settings};
 pub use index::{Got, Index};
 pub use reduce::*;
 pub use room::total;

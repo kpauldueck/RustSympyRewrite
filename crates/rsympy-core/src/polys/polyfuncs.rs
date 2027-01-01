@@ -1,6 +1,8 @@
 //! `sympy.polys.polyfuncs`: symmetric reduction, Horner form, interpolation
 //! and Viete's formulas.
 
+use rsympy_num::Rational;
+
 use super::domains::poly_as_expr;
 use super::options::{Keywords, Options};
 use super::poly::Poly;
@@ -10,6 +12,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::via;
 use crate::functions::Hints;
+use crate::generated::ClassId as C;
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
@@ -86,7 +89,47 @@ pub fn interpolate(xs: &[Expr], ys: &[Expr], x: &Expr) -> Expr {
         let p = interpolating_poly(xs.len(), &d, xs, ys);
         return p.expand(true, &Hints::default()).subs(&d, x);
     }
+    if let Some(p) = through_rationals(xs, ys, x) {
+        return p;
+    }
     interpolating_poly(xs.len(), x, xs, ys).expand(true, &Hints::default())
+}
+
+/// The polynomial in the symbol `x` through points of rational numbers, by
+/// divided differences. Lagrange's formula multiplies out as many products
+/// as there are points.
+fn through_rationals(xs: &[Expr], ys: &[Expr], x: &Expr) -> Option<Expr> {
+    let plain = x.is_cls(C::Symbol) && x.python().is_none() && x.is_commutative() == Some(true);
+    if !plain || !crate::ctx::evaluate() || !crate::ctx::distribute() {
+        return None;
+    }
+    let xs: Vec<Rational> = xs.iter().map(Expr::as_rational).collect::<Option<_>>()?;
+    let mut c: Vec<Rational> = ys.iter().map(Expr::as_rational).collect::<Option<_>>()?;
+    let n = xs.len();
+    for step in 1..n {
+        rsympy_num::limit::steps(n);
+        for i in (step..n).rev() {
+            // (two points above each other: as SymPy fails)
+            c[i] = (&c[i] - &c[i - 1]).div(&(&xs[i] - &xs[i - step])).ok()?;
+        }
+    }
+    // c0 + (x - x0)*(c1 + (x - x1)*(...)), the lowest power first
+    let mut p: Vec<Rational> = Vec::with_capacity(n);
+    for (c, x0) in c.iter().zip(&xs).rev() {
+        rsympy_num::limit::steps(n);
+        p.push(Rational::from(0));
+        for i in (0..p.len()).rev() {
+            let lower = if i == 0 { c } else { &p[i - 1] };
+            p[i] = lower - &(x0 * &p[i]);
+        }
+    }
+    let term = |(k, c): (usize, &Rational)| {
+        ops::mul(
+            &Expr::from_rational(c),
+            &ops::pow(x, &Expr::integer(k as i64)),
+        )
+    };
+    Some(crate::add::add(p.iter().enumerate().map(term).collect()))
 }
 
 /// `rational_interpolate(data, degnum, X)` of the points `(xs, ys)`.
@@ -152,4 +195,28 @@ pub fn viete(f: &Poly, roots: Option<&[Expr]>) -> Vec<(Expr, Expr)> {
         sign = -sign;
     }
     result
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub(crate) fn through_points_as_by_lagrange() {
+        let x = symbol("x");
+        for n in 0..9_i64 {
+            for round in 1..5 {
+                let y = |i: i64| (i * i * round + 3 * i) % 7 - 3;
+                let xs: Vec<Expr> = (0..n).map(|i| Expr::rational(3 * i - n, round)).collect();
+                let ys: Vec<Expr> = (0..n).map(|i| Expr::rational(y(i), 1 + i % 3)).collect();
+                let slow = interpolating_poly(xs.len(), &x, &xs, &ys);
+                let slow = slow.expand(true, &Hints::default());
+                let fast = through_rationals(&xs, &ys, &x).expect("an answer");
+                assert!(crate::memo::same(&fast, &slow), "{fast}, {slow}");
+                let args = |e: &Expr| format!("{:?}", e.args());
+                assert_eq!(args(&fast), args(&slow));
+            }
+        }
+        let same = [s::one(), s::one()];
+        assert!(through_rationals(&same, &same, &x).is_none());
+    }
 }

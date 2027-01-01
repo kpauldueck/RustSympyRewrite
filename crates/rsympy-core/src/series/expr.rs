@@ -152,7 +152,7 @@ fn compute_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) ->
             format!("expecting a Symbol but got {x}"),
         );
     }
-    if !e.free_symbols().contains(x) {
+    if !e.has_free_symbol(x) {
         return e.clone();
     }
     match eval_as_leading_term(e, x, logx, cdir) {
@@ -174,7 +174,7 @@ pub fn leadterm(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> (Expr, 
         l = l.subs(&log_x, &d);
     }
     let (c, ex) = l.as_coeff_exponent(x);
-    if c.free_symbols().contains(x) {
+    if c.has_free_symbol(x) {
         raise(
             ErrorKind::ValueError,
             format!(
@@ -265,11 +265,11 @@ pub(crate) enum Start {
 /// do first. `x` is the variable found by [`variable`].
 pub(crate) fn start(e: &Expr, x: &Expr, x0: &Expr, dir: &str, cdir: &Expr) -> (Expr, Start) {
     let dep = if x.is_a(Tag::Symbol) {
-        e.free_symbols().contains(x)
+        e.has_free_symbol(x)
     } else {
         let d = dummy(None, &[]);
         let rule = [(x.clone(), d.clone())].into_iter().collect();
-        e.xreplace(&rule).free_symbols().contains(&d)
+        e.xreplace(&rule).has_free_symbol(&d)
     };
     if !dep {
         return (cdir.clone(), Start::Constant);

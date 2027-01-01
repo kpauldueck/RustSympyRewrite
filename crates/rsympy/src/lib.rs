@@ -24,7 +24,8 @@
 //!   `args()`, `class_name()`, `free_symbols()`, `has(&part)` and `preorder()`
 //!   look inside, [`rewrite`] changes parts.
 //! - **Numbers**: [`evalf`] to any number of digits, [`lambdify`] for fast
-//!   functions of `f64`.
+//!   functions of `f64`, and [`scipy`] for what comes next: differential
+//!   equations, roots, fitting, minima.
 //! - **Whole programs**: [`python`] runs a Python script that uses SymPy.
 //! - **Writing**: `to_string()` gives SymPy's `str`; [`latex`],
 //!   [`Latex`] for one's own way of writing, [`pretty`].
@@ -80,6 +81,7 @@ pub mod functions;
 pub mod geometry;
 #[doc(hidden)]
 pub mod raw;
+pub mod scipy;
 pub mod sets;
 pub mod stats;
 pub mod units;
@@ -160,6 +162,6 @@ pub use solve::{
 pub use value::{Value, attribute, call, call_method, call_with, operate};
 pub use warm::warm_up;
 pub use worker::{
-    run, run_within, set_call_memory_limit, set_memory_limit, set_time_limit,
-    set_total_memory_limit, time_limit,
+    like_sympy, run, run_within, set_call_memory_limit, set_like_sympy, set_memory_limit,
+    set_time_limit, set_total_memory_limit, time_limit,
 };

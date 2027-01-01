@@ -16,6 +16,45 @@ pub(super) struct Rule {
     pub plane: &'static str,
 }
 
+impl Rule {
+    /// The replacement, or the right one where SymPy's is wrong and
+    /// [`fixes`](rsympy_num::fixes) are on.
+    pub fn s_dom(&self) -> &'static str {
+        let right = REPAIRED.iter().find(|(t_dom, _)| *t_dom == self.t_dom);
+        match right {
+            Some((_, right)) if rsympy_num::fixes::on() => right,
+            _ => self.s_dom,
+        }
+    }
+}
+
+/// What the wrong rows should say (`docs/SYMPY_MISTAKES.md`).
+static REPAIRED: &[(&str, &str)] = &[
+    ("1/(a*t+b)", "-exp(b/a*s)*Ei(-b/a*s)/a"),
+    (
+        "(a*t+b)**(-S(3)/2)",
+        "2*b**(-S(1)/2)/a-2*(pi*s/a)**(S(1)/2)*exp(b/a*s)*erfc(sqrt(b/a*s))/a",
+    ),
+    (
+        "1/(a*sqrt(t) + t**(3/2))",
+        "pi*a**(-S(1)/2)*exp(a*s)*erfc(sqrt(a*s))",
+    ),
+    (
+        "(a*t+b)**n",
+        "a**n*uppergamma(n+1, b/a*s)*exp(b/a*s)/s**(n+1)",
+    ),
+    ("t**n/(t+a)", "a**n*gamma(n+1)*uppergamma(-n, a*s)*exp(a*s)"),
+    (
+        "t*exp(-a*t**2)",
+        "1/(2*a)-sqrt(pi)*s*exp(s**2/4/a)*erfc(s/sqrt(4*a))/(4*a**(S(3)/2))",
+    ),
+    ("log(a*t+b)", "(log(b)-exp(b/a*s)*Ei(-b/a*s))/s"),
+    (
+        "besselj(0, a*sqrt(t**2+b*t))",
+        "exp(b*(s-sqrt(s**2+a**2))/2)/sqrt(s**2+a**2)",
+    ),
+];
+
 const fn rule(
     t_dom: &'static str,
     s_dom: &'static str,

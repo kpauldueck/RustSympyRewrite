@@ -26,6 +26,21 @@ pub(crate) fn mexpand(e: &Expr) -> Expr {
     hints::expand_mul(&hints::expand_multinomial(e, true), true)
 }
 
+/// The integral of `m` by `x`, if its derivative by `y` is not what
+/// integrating the derivative of `m` gives. Both are antiderivatives of the same
+/// function, but they can differ by a constant such as `16*y/9`, and the
+/// solution of an exact equation needs twice the same one.
+fn own_constant(m: &Expr, x: &Expr, y: &Expr) -> Option<Expr> {
+    let value = |e: &Expr| {
+        let v = integral(e, x).doit(&functions::Hints::default());
+        (!v.has_cls(C::Integral)).then_some(v)
+    };
+    let a = value(m)?;
+    let other = value(&m.diff(y))?;
+    let differ = simplify(&(a.diff(y) - other));
+    (differ != s::zero() && !differ.has(x)).then_some(a)
+}
+
 /// `a*x + b*f(x) + c` as `(a, b, c)`.
 type Line = (Expr, Expr, Expr);
 
@@ -214,7 +229,13 @@ impl Solver {
 
         let (m, n) = (m[0].subs(&fx, &y), m[1].subs(&fx, &y));
 
-        let inner = integral(&m, &x) + integral(&(n - integral(&m, &x).diff(&y)), &y);
+        let mut inner = integral(&m, &x) + integral(&(&n - integral(&m, &x).diff(&y)), &y);
+        if rsympy_num::fixes::on()
+            && let Some(a) = own_constant(&m, &x, &y)
+        {
+            let rest = n - a.diff(&y);
+            inner = a + integral(&rest, &y);
+        }
         let lhs = rsympy_core::subs_node::subs_node(&inner, &y, &fx);
         vec![eq(&lhs, &c1)]
     }

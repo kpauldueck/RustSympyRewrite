@@ -28,6 +28,8 @@ pub mod ordinals;
 pub mod range;
 pub(crate) mod regions;
 
+use rsympy_num::HashSet;
+
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::binding::as_dummy;
 use crate::compare::{ordered, ordered_by, py_sort_by};
@@ -80,8 +82,18 @@ fn is_false(e: &Expr) -> bool {
 /// `set(items)`, in first-seen order.
 pub(crate) fn unique(items: impl IntoIterator<Item = Expr>) -> Vec<Expr> {
     let mut out: Vec<Expr> = Vec::new();
+    // (few are compared one by one)
+    let mut seen: HashSet<Expr> = HashSet::default();
     for i in items {
-        if !out.contains(&i) {
+        let new = if out.len() < 16 {
+            !out.contains(&i)
+        } else {
+            if seen.is_empty() {
+                seen.extend(out.iter().cloned());
+            }
+            seen.insert(i.clone())
+        };
+        if new {
             out.push(i);
         }
     }
@@ -1273,11 +1285,7 @@ fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
     // (SymPy takes them in the order of a set)
     let needed: Vec<&(Expr, Expr)> = symsetmap
         .iter()
-        .filter(|(v, _)| {
-            equations
-                .iter()
-                .any(|e| e.free_symbols().contains(&dummy_of(v)))
-        })
+        .filter(|(v, _)| equations.iter().any(|e| e.has_free_symbol(&dummy_of(v))))
         .collect();
     // Use internal multivariate solveset
     let syms: Vec<Expr> = needed.iter().map(|(v, _)| dummy_of(v)).collect();

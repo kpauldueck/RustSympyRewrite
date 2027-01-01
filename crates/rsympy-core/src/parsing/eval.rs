@@ -1373,6 +1373,7 @@ pub fn index(o: &Obj) -> Option<Int> {
         Obj::Int(i) => Some(i.clone()),
         Obj::Bool(b) => Some(Int::from(i64::from(*b))),
         Obj::Expr(e) => e.as_int().cloned(),
+        o @ Obj::Inst(_) if let Some(n) = super::numpy::whole_number(o) => Some(n),
         o @ Obj::Inst(_) => match super::pyrun::index(o)? {
             Obj::Int(i) => Some(i),
             Obj::Bool(b) => Some(Int::from(i64::from(b))),
@@ -1809,6 +1810,11 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
     if super::shortcuts::is_simple(a) && super::shortcuts::is_simple(b) {
         return simple_eq(a, b);
     }
+    if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
+        && let Some(v) = super::protocol::same_object(x, y)
+    {
+        return v;
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }
@@ -2011,6 +2017,31 @@ fn simple_eq(a: &Obj, b: &Obj) -> bool {
                     Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Dict(_),
                     Obj::PyRange(..),
                 ) => false,
+                // (functions, and data of other types)
+                (
+                    Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_),
+                    Obj::Int(_)
+                    | Obj::Bool(_)
+                    | Obj::Float(_)
+                    | Obj::Str(_)
+                    | Obj::None
+                    | Obj::List(_)
+                    | Obj::Tuple(_)
+                    | Obj::Set(_)
+                    | Obj::FrozenSet(_),
+                )
+                | (
+                    Obj::Int(_)
+                    | Obj::Bool(_)
+                    | Obj::Float(_)
+                    | Obj::Str(_)
+                    | Obj::None
+                    | Obj::List(_)
+                    | Obj::Tuple(_)
+                    | Obj::Set(_)
+                    | Obj::FrozenSet(_),
+                    Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_),
+                ) => false,
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
@@ -2101,6 +2132,8 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Int(x), Obj::Int(y)) if x != y => false,
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
+        // (there is one empty tuple)
+        (Obj::Tuple(x), Obj::Tuple(_)) if x.is_empty() => true,
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
         // (SymPy has one name for each infinity, `ninf`)
         (Obj::Float(x), Obj::Float(_)) if x.is_infinite() => true,
@@ -2124,6 +2157,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         }
         // (also a class of Rust and the same class run from its source)
         _ if super::pyrun::same_class(a, b) => true,
+        (Obj::Run(x), Obj::Run(y)) if x.class().is_some() && y.class().is_some() => false,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ => not_ported("whether two equal Python objects are the same object"),
     }
@@ -2673,6 +2707,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 false,
             )
         }
+        Obj::Slice(s) if name == "start" => s.0.clone(),
+        Obj::Slice(s) if name == "stop" => s.1.clone(),
+        Obj::Slice(s) if name == "step" => s.2.clone(),
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
             .or_else(|| match obj {

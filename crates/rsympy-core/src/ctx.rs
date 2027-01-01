@@ -212,6 +212,7 @@ pub fn warn_deprecated() {
         category: crate::error::ErrorKind::SymPyDeprecationWarning,
         message: None,
         of_user: true,
+        object: None,
     });
 }
 
@@ -294,6 +295,7 @@ pub fn reset() {
     set_mp_prec(None);
     crate::parsing::mpcontext::reset();
     seterr(false);
+    rsympy_numpy::set_settings(rsympy_numpy::SETTINGS);
     crate::memo::clear();
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
@@ -327,6 +329,18 @@ pub fn trim() {
         crate::assume::clear_shared_nodes();
         crate::functions::application::clear_eval_memo();
         crate::compare::clear_sort_keys();
+    }
+}
+
+/// Whether SymPy's mistakes are repaired on this thread
+/// (`docs/SYMPY_MISTAKES.md`). Forgets the answers that were kept if that
+/// changes; an expression that exists already keeps what it knows of itself.
+pub fn set_fixes(on: bool) {
+    if rsympy_num::fixes::on() != on {
+        let dummies = dummy_count();
+        reset();
+        set_dummy_count(dummies);
+        rsympy_num::fixes::set(on);
     }
 }
 

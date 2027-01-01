@@ -757,11 +757,7 @@ pub(in crate::parsing) fn float_of_str(s: &str) -> f64 {
 
 /// `math.<name>(*args)`.
 pub(in crate::parsing) fn call(name: &str, args: Args) -> Result<Obj, Args> {
-    if matches!(
-        name,
-        "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp"
-    ) || !args.kw.is_empty()
-    {
+    if matches!(name, "isclose" | "prod" | "sumprod" | "ulp" | "ldexp") || !args.kw.is_empty() {
         return Err(args);
     }
     let v = &args.pos;
@@ -794,6 +790,18 @@ pub(in crate::parsing) fn call(name: &str, args: Args) -> Result<Obj, Args> {
                 raise(ErrorKind::OverflowError, "overflow in fma");
             }
             Obj::Float(r)
+        }
+        ("nextafter", [x, y]) => {
+            let (x, y) = (double(x), double(y));
+            Obj::Float(if x.is_nan() || y.is_nan() {
+                x + y
+            } else if x == y {
+                y
+            } else if x < y {
+                x.next_up()
+            } else {
+                x.next_down()
+            })
         }
         ("hypot", v) => {
             let mut v: Vec<f64> = v.iter().map(|x| double(x).abs()).collect();

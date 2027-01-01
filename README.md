@@ -2,8 +2,9 @@
 
 [SymPy](https://www.sympy.org) 1.14 rewritten in Rust: it reads formulas,
 simplifies, solves, differentiates, integrates, compares answers and prints
-LaTeX. The aim is the same answer as SymPy to every question, mistakes included.
-It needs no Python. It is about 16 times as fast as SymPy on short random
+LaTeX. The aim is the same answer as SymPy to every question, except where SymPy
+is [proved to be wrong](docs/SYMPY_MISTAKES.md); one switch brings its mistakes
+back. It needs no Python. It is about 16 times as fast as SymPy on short random
 problems and 25 times on heavy ones ([how that was measured](docs/PERFORMANCE.md)).
 
 ```rust
@@ -52,6 +53,8 @@ seconds. A program is 64 MB if it is stripped.
 - [docs/PLATFORMS.md](docs/PLATFORMS.md): Windows, ARM, 32 bits, and browsers.
 - [docs/SCIENCE.md](docs/SCIENCE.md): what works, what is slow and what is not
   there for scientific work.
+- [docs/SYMPY_MISTAKES.md](docs/SYMPY_MISTAKES.md): where SymPy is wrong, how we know,
+  and what fixing it takes.
 - Programs to copy from: [homework.rs](crates/rsympy/examples/homework.rs) marks
   answers, [steps.rs](crates/rsympy/examples/steps.rs) finds the first wrong line
   of a solution, [pendulum.rs](crates/rsympy/examples/pendulum.rs) derives
@@ -67,7 +70,8 @@ What rsympy cannot do yet is an `Error::NotPorted`, never a guess.
 - Of SymPy's own 12,482 tests, 11,156 pass and none gives a wrong answer; 33 are
   not ported. The others cannot be compared: they need packages that are not
   there, or Python itself, or SymPy expects them to fail.
-- NumPy, SciPy and Matplotlib: only what SymPy uses.
+- NumPy, SciPy and Matplotlib: what SymPy uses, and SciPy's common solvers, fitting
+  and minimizers ([docs/SCIENCE.md](docs/SCIENCE.md)).
 - Compiling the code that SymPy generates (`autowrap`), and windows with plots.
 
 ## Check it

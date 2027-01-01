@@ -984,13 +984,27 @@ fn call_class(cls: &FunctionClass, args: Vec<Expr>) -> Expr {
 /// `walk(rv, F)` in `Basic.replace`: applies `f` to the args and then to
 /// the result.
 fn replace_walk(rv: &Expr, f: &mut dyn FnMut(&Expr) -> Expr, simultaneous: bool) -> Expr {
+    replace_walk_in(rv, &|_| true, f, simultaneous)
+}
+
+/// [`replace_walk`] that leaves alone what `may` says has nothing for `f` to
+/// change.
+fn replace_walk_in(
+    rv: &Expr,
+    may: &dyn Fn(&Expr) -> bool,
+    f: &mut dyn FnMut(&Expr) -> Expr,
+    simultaneous: bool,
+) -> Expr {
+    if !may(rv) {
+        return rv.clone();
+    }
     let args = rv.args();
     if args.is_empty() {
         return f(rv);
     }
     let newargs: Vec<Expr> = args
         .iter()
-        .map(|a| replace_walk(a, f, simultaneous))
+        .map(|a| replace_walk_in(a, may, f, simultaneous))
         .collect();
     if args == newargs.as_slice() {
         return f(rv);
@@ -1065,6 +1079,21 @@ pub fn replace_where(
     value: &dyn Fn(&Expr) -> Expr,
 ) -> Expr {
     replace_filter(expr, filter, value, true)
+}
+
+/// [`replace_where`] that leaves alone what `may` says has nothing that
+/// passes `filter`.
+pub(crate) fn replace_where_in(
+    expr: &Expr,
+    may: &dyn Fn(&Expr) -> bool,
+    filter: &dyn Fn(&Expr) -> bool,
+    value: &dyn Fn(&Expr) -> Expr,
+) -> Expr {
+    let mut f = |e: &Expr| {
+        let new = filter(e).then(|| value(e)).filter(|v| v != e);
+        new.unwrap_or_else(|| e.clone())
+    };
+    replace_walk_in(expr, may, &mut f, true)
 }
 
 /// `expr.replace(filter, value, simultaneous=simultaneous)` for two

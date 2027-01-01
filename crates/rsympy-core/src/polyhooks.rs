@@ -592,7 +592,7 @@ pub(crate) fn never_periodic(f: &Expr, x: &Expr) -> Option<bool> {
     if !f.is_a(Tag::Expr) {
         return None;
     }
-    if !f.free_symbols().contains(x) {
+    if !f.has_free_symbol(x) {
         return Some(false);
     }
     // exp and log of a parameter may be complex
@@ -641,7 +641,7 @@ pub(crate) fn never_periodic(f: &Expr, x: &Expr) -> Option<bool> {
         if c.preorder().iter().any(|e| e.is_infinite() == Some(true)) || c == s::nan() {
             return None;
         }
-        return Some(c.free_symbols().contains(x));
+        return Some(c.has_free_symbol(x));
     }
     None
 }
@@ -652,10 +652,8 @@ pub(crate) fn never_periodic(f: &Expr, x: &Expr) -> Option<bool> {
 /// of `c + a/x` with a Symbol `c` and a Rational or imaginary `a`, there is
 /// just one.
 pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
-    let (with_x, rest): (Vec<Expr>, Vec<Expr>) = e
-        .add_args()
-        .into_iter()
-        .partition(|t| t.free_symbols().contains(x));
+    let (with_x, rest): (Vec<Expr>, Vec<Expr>) =
+        e.add_args().into_iter().partition(|t| t.has_free_symbol(x));
     let [term] = with_x.as_slice() else {
         return None;
     };

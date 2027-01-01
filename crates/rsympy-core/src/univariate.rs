@@ -129,7 +129,7 @@ fn poly_terms(e: &Expr, x: &Expr) -> Result<(Coeffs, bool), NoCoeffs> {
                 power(&c, &exp)
             } else if base == *x && exp.is_positive() {
                 power(&vec![Rational::from(0), Rational::from(1)], &exp)
-            } else if factor.free_symbols().contains(x) {
+            } else if factor.has_free_symbol(x) {
                 return Err(NoCoeffs::NotPolynomial);
             } else {
                 rational = false;
@@ -287,7 +287,7 @@ pub(crate) fn symbolic_coeffs(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
                 n += 1;
             } else if f.is_Pow() && f.arg(0) == x && f.arg(1).is_Integer() {
                 n += f.arg(1).p().as_i64().filter(|n| *n > 0)? as usize;
-            } else if f.free_symbols().contains(x) || f.args().contains(x) {
+            } else if f.has_free_symbol(x) || f.args().contains(x) {
                 return None;
             } else {
                 rest.push(f);

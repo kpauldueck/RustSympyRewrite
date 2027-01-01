@@ -646,6 +646,13 @@ impl Function {
         self.params.names.len()
     }
 
+    /// The names of the positional parameters; None if there are others.
+    pub(crate) fn positional(&self) -> Option<&[String]> {
+        let p = &self.params;
+        let only = p.vararg.is_none() && p.keyword.is_empty() && p.kwarg.is_none();
+        only.then_some(&p.names[..])
+    }
+
     /// `(name, kind, (default,) or ())` of each parameter, for
     /// `inspect.signature(f)`.
     pub(crate) fn signature(&self) -> Obj {
@@ -2838,7 +2845,7 @@ impl Code {
                         }
                         "*" => {
                             for name in modules::star(module) {
-                                self.0.set(name, modules::import_from(module, name));
+                                self.0.set(name, modules::star_name(module, name));
                             }
                         }
                         name => {
@@ -3384,6 +3391,9 @@ fn augment(old: &Obj, op: Kind, v: Obj) -> Obj {
         (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
             not_ported(format!("an operator that changes a {}", type_name(old)))
         }
+        (Obj::Py(_), _) if crate::parsing::numpy::is_array(old) => {
+            crate::parsing::numpy::array::in_place(op, old, &v)
+        }
         _ => eval::binop(op, old, &v),
     }
 }
@@ -3405,6 +3415,7 @@ fn changes_itself(o: &Obj, op: Kind) -> bool {
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
     match o {
+        Obj::Entry(e) if e.target == "builtins.Warning" => Some(ErrorKind::OfPython("Warning")),
         Obj::Entry(e) => ErrorKind::from_python_name(e.target.rsplit('.').next()?),
         _ => None,
     }
@@ -3554,7 +3565,12 @@ pub(super) fn raise_python(path: &str, message: &str) -> ! {
         vec![Obj::str(message)],
         vec![],
     );
-    match &made {
+    raise_made(&made)
+}
+
+/// `raise made`.
+pub(crate) fn raise_made(made: &Obj) -> ! {
+    match made {
         Obj::Inst(i) => raise_object(i),
         _ => unreachable!("an exception"),
     }
@@ -3689,6 +3705,9 @@ fn is_catch_all(class: &Obj) -> bool {
 fn is_caught_kind(raised: ErrorKind, class: &Obj) -> bool {
     if is_catch_all(class) {
         return true;
+    }
+    if matches!(class, Obj::Entry(c) if c.target == "builtins.Warning") {
+        return warns::is_warning(raised.python_name());
     }
     if let Obj::Entry(c) = class
         && matches!(

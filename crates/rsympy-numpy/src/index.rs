@@ -172,6 +172,12 @@ impl<O: Object> NdArray<O> {
                             )));
                         }
                     }
+                    if mask.ndim() == 0 {
+                        // (a new dimension, with one place or none)
+                        let n = crate::count_nonzero(mask);
+                        arrays.push((NdArray::ints(vec![n], vec![0; n]), 1, 0));
+                        continue;
+                    }
                     for places in crate::nonzero(mask) {
                         arrays.push((places, self.shape[d], self.strides[d]));
                         d += 1;

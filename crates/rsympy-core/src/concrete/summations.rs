@@ -321,7 +321,7 @@ pub fn eval_sum(f: &Expr, limits: &Expr) -> Option<Expr> {
     if f.is_zero() == Some(true) {
         return Some(s::zero());
     }
-    if !f.free_symbols().contains(i) {
+    if !f.has_free_symbol(i) {
         return Some(f * (b - a + 1));
     }
     if a == b {
@@ -330,12 +330,7 @@ pub fn eval_sum(f: &Expr, limits: &Expr) -> Option<Expr> {
     if let Some((a, b)) = swapped(a, b) {
         return eval_sum(f, &limit3(i, &a, &b));
     }
-    if f.is_cls(C::Piecewise)
-        && !f
-            .args()
-            .iter()
-            .any(|arg| arg.arg(1).free_symbols().contains(i))
-    {
+    if f.is_cls(C::Piecewise) && !f.args().iter().any(|arg| arg.arg(1).has_free_symbol(i)) {
         // Piecewise conditions do not depend on the dummy summation variable,
         // therefore we can fold:     Sum(Piecewise((e, c), ...), limits)
         //                        --> Piecewise((Sum(e, limits), c), ...)

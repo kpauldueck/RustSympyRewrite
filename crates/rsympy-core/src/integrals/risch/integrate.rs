@@ -260,7 +260,7 @@ pub fn integrate_hyperexponential(
     let qas = subs_list(&qa.as_expr(), &s);
     let qds = subs_list(&qd.as_expr(), &s);
     let q = ops::div(&qas, &qds);
-    if conds == "piecewise" && !qds.free_symbols().contains(&de.x) {
+    if conds == "piecewise" && !qds.has_free_symbol(&de.x) {
         // We have to be careful if the exponent is S.Zero!
 
         // XXX: Does qd = 0 always necessarily correspond to the exponential

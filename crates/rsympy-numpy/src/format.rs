@@ -1,14 +1,70 @@
-//! `str(a)` and `repr(a)`, with numpy's own settings: 8 digits, lines of 75
-//! characters, and three items from each end of more than 1000 (a port of
-//! `numpy/_core/arrayprint.py`).
+//! `str(a)` and `repr(a)` (a port of `numpy/_core/arrayprint.py`).
+
+use std::cell::Cell;
 
 use crate::array::Buf;
 use crate::{DType, NdArray, Object, Scalar};
 
-const PRECISION: usize = 8;
-const LINE: usize = 75;
-const THRESHOLD: usize = 1000;
-const EDGE: usize = 3;
+/// `numpy.get_printoptions()`, those that are ported.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Settings {
+    /// The most digits behind the point.
+    pub precision: usize,
+    /// How long a line can be.
+    pub line: usize,
+    /// How many items an array has at most that is written whole.
+    pub threshold: usize,
+    /// How many items from each end are written of a longer one.
+    pub edge: usize,
+    /// Never with an exponent.
+    pub suppress: bool,
+    /// Floats as SciPy writes them in its results: `1.000e+00`.
+    pub scipy: bool,
+}
+
+/// NumPy's own settings.
+pub const SETTINGS: Settings = Settings {
+    precision: 8,
+    line: 75,
+    threshold: 1000,
+    edge: 3,
+    suppress: false,
+    scipy: false,
+};
+
+thread_local! {
+    static NOW: Cell<Settings> = const { Cell::new(SETTINGS) };
+}
+
+/// The settings of this thread.
+pub fn settings() -> Settings {
+    NOW.get()
+}
+
+/// Changes the settings of this thread.
+pub fn set_settings(new: Settings) {
+    NOW.set(new);
+}
+
+/// `format_float_scientific(x, precision=3, pad_left=2, unique=False)`, the
+/// others as wide.
+fn like_scipy(x: f64) -> String {
+    if !x.is_finite() {
+        let text = if x.is_nan() {
+            "nan"
+        } else if x > 0.0 {
+            "inf"
+        } else {
+            "-inf"
+        };
+        return format!("{text:>10}");
+    }
+    let text = format!("{x:.3e}");
+    let (mantissa, exponent) = text.split_once('e').expect("an exponent");
+    let e: i32 = exponent.parse().expect("an exponent");
+    let sign = if e < 0 { '-' } else { '+' };
+    format!("{mantissa:>6}e{sign}{:02}", e.abs())
+}
 
 /// The shortest text of `x` that no other number of this type has, without
 /// an exponent, or with one.
@@ -33,12 +89,13 @@ fn shortest(t: DType, x: f64, exponent: bool) -> String {
     }
 }
 
-/// `x` with at most [`PRECISION`] decimals, no more than tell it from other
+/// `x` with no more decimals than the settings have, no more than tell it from other
 /// numbers: the digits before and after the point.
 fn positional(t: DType, x: f64) -> (String, String) {
+    let precision = settings().precision;
     let short = shortest(t, x, false);
     let text = match short.split_once('.') {
-        Some((_, after)) if after.len() > PRECISION => format!("{x:.PRECISION$}"),
+        Some((_, after)) if after.len() > precision => format!("{x:.precision$}"),
         _ => short,
     };
     split(&text)
@@ -46,6 +103,7 @@ fn positional(t: DType, x: f64) -> (String, String) {
 
 /// The same for the mantissa of `x`, with the exponent.
 fn scientific(t: DType, x: f64) -> (String, String, i32) {
+    let precision = settings().precision;
     let digits = |s: &str| s.split_once('.').map_or(0, |(_, after)| after.len());
     let read = |s: &str| {
         let (mantissa, exponent) = s.split_once('e').expect("an exponent");
@@ -53,8 +111,8 @@ fn scientific(t: DType, x: f64) -> (String, String, i32) {
         (mantissa.to_string(), exponent)
     };
     let (mut mantissa, mut exponent) = read(&shortest(t, x, true));
-    if digits(&mantissa) > PRECISION {
-        (mantissa, exponent) = read(&format!("{x:.PRECISION$e}"));
+    if digits(&mantissa) > precision {
+        (mantissa, exponent) = read(&format!("{x:.precision$e}"));
     }
     let (before, after) = split(&mantissa);
     (before, after, exponent)
@@ -79,8 +137,9 @@ fn floats(t: DType, v: &[f64], plus: bool) -> Vec<String> {
         DType::Float(32) => 1e6,
         _ => 1e8,
     };
-    let exponents =
-        largest != 0.0 && (largest >= cutoff || smallest < 1e-4 || largest / smallest > 1000.0);
+    let exponents = !settings().suppress
+        && largest != 0.0
+        && (largest >= cutoff || smallest < 1e-4 || largest / smallest > 1000.0);
     let longest = |texts: &mut dyn Iterator<Item = usize>| texts.max().unwrap_or(0);
     let signed = |s: String| {
         if plus && !s.starts_with('-') {
@@ -145,6 +204,7 @@ fn words<O: Object>(t: DType, items: &Buf<O>) -> Vec<String> {
             .collect()
     };
     match items {
+        Buf::Float(v) if settings().scipy => v.iter().map(|x| like_scipy(*x)).collect(),
         Buf::Float(v) => floats(t, v, false),
         Buf::Int(v) => same_width(v.iter().map(|x| t.int_value(*x).to_string()).collect()),
         // (BoolFormat)
@@ -177,9 +237,9 @@ struct Layout<'a> {
 
 impl Layout<'_> {
     fn shown(&self, axis: usize) -> (Vec<usize>, Option<usize>) {
-        let n = self.shape[axis];
-        if self.short && 2 * EDGE < n {
-            ((0..EDGE).chain(n - EDGE..n).collect(), Some(EDGE))
+        let (n, edge) = (self.shape[axis], settings().edge);
+        if self.short && 2 * edge < n {
+            ((0..edge).chain(n - edge..n).collect(), Some(edge))
         } else {
             ((0..n).collect(), None)
         }
@@ -201,7 +261,7 @@ impl Layout<'_> {
         let count = shown.len();
         let mut text = String::new();
         if axis + 1 == self.shape.len() {
-            let width = width - self.separator.trim_end().len().max(1);
+            let width = width.saturating_sub(self.separator.trim_end().len().max(1));
             let mut line = indent.to_string();
             let add = |line: &mut String, word: &str, text: &mut String| {
                 let mut rows: Vec<&str> = word.split('\n').collect();
@@ -259,7 +319,7 @@ impl Layout<'_> {
                     text += &format!("{indent}...{gap}");
                 }
                 text += indent;
-                text += &self.text(axis + 1, &deeper, width - 1, next);
+                text += &self.text(axis + 1, &deeper, width.saturating_sub(1), next);
                 if i + 1 < count {
                     text += &gap;
                 }
@@ -290,7 +350,7 @@ impl<O: Object> NdArray<O> {
         let layout = Layout {
             shape: self.shape(),
             separator,
-            short: self.size() > THRESHOLD,
+            short: self.size() > settings().threshold,
         };
         let words = self.written(&layout);
         let indent = " ".repeat(prefix + 1);
@@ -306,15 +366,15 @@ impl<O: Object> NdArray<O> {
                 items => scalar_text(self.dtype(), items.number(self.dtype(), 0).expect("one")),
             };
         }
-        self.body(" ", 0, LINE)
+        self.body(" ", 0, settings().line)
     }
 
     /// `repr(self)`; `class` is `array`, or the name of a class of its own.
     pub fn repr(&self, class: &str) -> String {
         let prefix = class.len() + 1;
-        let body = self.body(", ", prefix, LINE - 1);
+        let body = self.body(", ", prefix, settings().line - 1);
         let mut extras = vec![];
-        if self.size() == 0 && self.shape() != [0] || self.size() > THRESHOLD {
+        if self.size() == 0 && self.shape() != [0] || self.size() > settings().threshold {
             let shape: Vec<String> = self.shape().iter().map(usize::to_string).collect();
             let comma = if shape.len() == 1 { "," } else { "" };
             extras.push(format!("shape=({}{comma})", shape.join(", ")));
@@ -332,7 +392,7 @@ impl<O: Object> NdArray<O> {
         let text = format!("{class}({body},");
         let extras = format!("{})", extras.join(", "));
         let last = text.rsplit('\n').next().expect("a line").chars().count();
-        if last + extras.len() + 1 > LINE {
+        if last + extras.len() + 1 > settings().line {
             format!("{text}\n{}{extras}", " ".repeat(prefix))
         } else {
             format!("{text} {extras}")

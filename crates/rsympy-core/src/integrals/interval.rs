@@ -130,6 +130,7 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
         let points = needs::singularities_between(e, x, lo, hi);
         // if singularities is a ConditionSet (not iterable), catch the
         // exception and pass
+        let mut counted = Vec::new();
         let jumps = || {
             for (i, s) in crate::sets::iter::iter(&points).enumerate() {
                 if value.is_cls(C::NaN) {
@@ -145,6 +146,9 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
                 // (a < s) == (s < b) == True
                 let inside =
                     |p: &Expr, q: &Expr| is_true(&ops::lt(p, &s)) && is_true(&ops::lt(&s, q));
+                if inside(a, b) || inside(b, a) {
+                    counted.push(s.clone());
+                }
                 if inside(a, b) {
                     let right = ops::neg(&needs::limit(e, x, &s, "+"));
                     let jump = ops::add(&right, &needs::limit(e, x, &s, "-"));
@@ -157,6 +161,21 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
             }
         };
         let _ = catch_any(&[ErrorKind::TypeError], jumps);
+        if rsympy_num::fixes::on() && !has(&value, &special) {
+            let hidden = super::checked::hidden_jumps(e, x, lo, hi);
+            for s in hidden.into_iter().filter(|s| !counted.contains(s)) {
+                let side = |dir| {
+                    let at = needs::limit(e, x, &s, dir);
+                    if at.has_cls(C::Limit) || at.has_cls(C::AccumulationBounds) {
+                        raise(ErrorKind::NotImplementedError, "Could not compute limit");
+                    }
+                    at
+                };
+                let jump = ops::sub(&side("-"), &side("+"));
+                let jump = if lo == a { jump } else { ops::neg(&jump) };
+                value = ops::add(&value, &jump);
+            }
+        }
     }
     value
 }
@@ -178,7 +197,7 @@ fn handle_irel(p: &Expr, x: &Expr, handler: &dyn Fn(&Expr) -> Expr) -> Option<Ex
     let irel: Vec<Expr> = crate::compare::ordered(
         p.atoms_where(|e| e.is_a(Tag::Relational))
             .into_iter()
-            .filter(|r| !r.free_symbols().contains(x))
+            .filter(|r| !r.has_free_symbol(x))
             .collect::<Vec<_>>(),
     );
     if irel.is_empty() {

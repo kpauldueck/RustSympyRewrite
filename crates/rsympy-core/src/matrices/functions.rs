@@ -192,7 +192,7 @@ impl Mat {
         if !x.is_symbol() {
             value_error(format!("{} must be a symbol.", text(x)));
         }
-        if !func.free_symbols().contains(x) {
+        if !func.has_free_symbol(x) {
             value_error(format!(
                 "{} must be a parameter of {}.",
                 text(x),

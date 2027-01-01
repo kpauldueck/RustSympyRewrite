@@ -197,6 +197,7 @@ it with the API alone and compares with SymPy's answers.
 | `S.NaN`, `oo`, `zoo`, `pi` | `functions::{not_a_number, infinity, complex_infinity, pi}` |
 | `lambdify(x, e)` for a plot | `sample(e, x, &[0.0, 0.1, ...])?`, with `None` where there is no value |
 | `lambdify([x, y], [f, g])` for a simulation or a fit | `lambdify([&x, &y], [&f, &g])?` gives a function of `f64`s, `eval(&[1.0, 2.0])` |
+| `solve_ivp`, `odeint`, `fsolve`, `curve_fit`, `minimize`, `brentq`, `quad` of SciPy | `rsympy::scipy`, see [SCIENCE.md](SCIENCE.md) |
 | a program with frames and bodies of `sympy.physics.mechanics` | `python(program, "the result")?` runs it as it is, without Python |
 | `N(e, 15)`, `float(e)` | `evalf(e, 15)?`, `to_f64(e)?` |
 | `Poly(e, x).all_coeffs()` | `coefficients(e, x)?` |
@@ -281,7 +282,10 @@ real values count, where both have one: with `SameValues(0)` nothing is known.
 
 ## Is SymPy's answer right?
 
-rsympy answers as SymPy does, mistakes included. `rsympy::check` puts numbers into
+Where SymPy is known to be wrong and a fix is proved, rsympy gives the right
+answer ([the list](SYMPY_MISTAKES.md)). `set_like_sympy(true)`, before the first
+calculation, gives SymPy's own answers instead, for comparisons with it. Mistakes
+that nobody has found or fixed yet are still there. `rsympy::check` puts numbers into
 a question and its answer, with an arithmetic of its own that uses none of the
 rules that found the answer. It never changes one:
 
@@ -293,7 +297,7 @@ let (e, x) = (parse("sqrt(x**2 + 1)/x")?, symbol("x"));
 let answer = integrate(&e, &x)?;
 match check::antiderivative(&e, &x, &answer)? {
     Verdict::Agrees { .. } => println!("{answer}"),
-    // SymPy is wrong here, for negative x: don't show it, ask a person
+    // (like SymPy, it was wrong here for negative x:) don't show it, ask a person
     Verdict::Contradicted(d) => println!("at {:?}: {} not {}", d.at, d.expected, d.found),
     _ => println!("{answer} (not checked)"),
 }
@@ -317,7 +321,7 @@ here, a limit that is reached too slowly.
 Of 40,000 random problems (`oracle/check_problems.py SEED N | check`, the example
 [`check.rs`](../crates/rsympy/examples/check.rs)), 83% agreed, 15% could not be told
 and 28 were contradicted, all of them integrals that SymPy 1.14 gets wrong in the
-same way. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
+same way. Since those are fixed, none of 20,000 was. Mistakes put into 4,500 answers were contradicted or, for 15%, could not
 be told; what passed were constants added to antiderivatives, which is right, and
 numbers added to infinity or to more than 1e8. A check of a root, a derivative or
 an antiderivative takes less than a millisecond (99%: 5 ms), of a definite
