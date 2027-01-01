@@ -182,13 +182,13 @@ pub(super) fn path_of(t: DType) -> &'static str {
 
 /// `numpy.float64(x)`.
 #[inline]
-pub(super) fn new_float64(x: f64) -> Obj {
+pub(in crate::parsing) fn new_float64(x: f64) -> Obj {
     Obj::Inst(Inst::number(path_of(np::FLOAT64), Obj::Float(x)))
 }
 
 /// The value of a `numpy.float64`.
 #[inline]
-pub(super) fn float64(o: &Obj) -> Option<f64> {
+pub(in crate::parsing) fn float64(o: &Obj) -> Option<f64> {
     let Obj::Inst(i) = o else { return None };
     match i.only_argument(path_of(np::FLOAT64))? {
         Obj::Float(x) => Some(x),

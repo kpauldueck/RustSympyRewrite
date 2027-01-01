@@ -537,6 +537,7 @@ fn lambdify(mut args: Args) -> Obj {
         }
     }
     func.capture(captured);
+    func.of_numbers();
 
     // Apply the docstring
     let sig = format!("func({})", names.join(", "));

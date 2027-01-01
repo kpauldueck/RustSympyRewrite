@@ -1233,6 +1233,10 @@ impl Code {
     /// `f(*args)`, or `f(me, *args)`, for a function of Python code.
     fn run(&mut self, f: &Rc<Function>, me: Option<Obj>, args: &[X]) -> Obj {
         let given = args.len() + usize::from(me.is_some());
+        if f.plain_numbers.get() {
+            let all = me.into_iter().chain(self.values(args)).collect();
+            return eval::call(&Obj::Lambda(f.clone()), all, vec![]);
+        }
         if !f.simple || given != f.params.names.len() {
             let mut all: Vec<Obj> = me.into_iter().collect();
             all.extend(self.values(args));

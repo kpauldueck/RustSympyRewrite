@@ -11,6 +11,7 @@
 //! `with` and what else is missing raise `NotPortedYet` when they are
 //! reached, as every operation does that has no route.
 
+mod arithmetic;
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(in crate::parsing) mod code;
@@ -632,6 +633,9 @@ pub struct Function {
     /// Its statements, if they are simple enough.
     steps: OnceCell<Option<code::Simple>>,
     made: code::Body,
+    /// Whether it may be [`arithmetic`] only.
+    plain_numbers: Cell<bool>,
+    arithmetic: OnceCell<Option<arithmetic::Arithmetic>>,
 }
 
 impl Function {
@@ -639,6 +643,25 @@ impl Function {
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
         self.outer.names.borrow().owned()
+    }
+
+    /// Lets [`arithmetic`] work the function out, if it can. (The names it
+    /// uses stay what they are.)
+    pub(in crate::parsing) fn of_numbers(&self) {
+        self.plain_numbers.set(self.simple);
+    }
+
+    /// The value for these arguments, if it can be had without the
+    /// interpreter.
+    fn by_arithmetic(&self, args: &[Obj]) -> Option<Obj> {
+        let f = self.arithmetic.get_or_init(|| {
+            let Body::Block(body) = &self.body else {
+                return None;
+            };
+            let known = |name: &str| self.outer.set_here(name);
+            arithmetic::Arithmetic::of(&self.params.names, body, &known)
+        });
+        arithmetic::call(f.as_ref()?, args)
     }
 
     /// `f.__code__.co_argcount`.
@@ -1480,6 +1503,8 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         yielding: RefCell::default(),
         steps: OnceCell::new(),
         made: code::Body::default(),
+        plain_numbers: Cell::new(false),
+        arithmetic: OnceCell::new(),
     })
 }
 
@@ -1795,6 +1820,12 @@ impl CallScope {
 
 /// `f(*pos, **kw)`.
 pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    if f.plain_numbers.get()
+        && kw.is_empty()
+        && let Some(v) = f.by_arithmetic(&pos)
+    {
+        return v;
+    }
     let frame = Frame::enter(f.library);
     let mut scope = Scope::unused();
     let mut list = scope.variables();

@@ -32,8 +32,9 @@ use array::Array;
 pub(crate) use array::given;
 pub(super) use array::{asarray, flat, object, to_obj};
 pub(crate) use item::{Item, item_of, printed_as_python};
+pub(super) use item::{float64, new_float64};
 
-type Nd = np::NdArray<Item>;
+pub(super) type Nd = np::NdArray<Item>;
 
 /// The version that is copied.
 const VERSION: &str = "2.5.5";
@@ -413,6 +414,18 @@ pub(super) fn truthy(o: &Obj) -> Option<bool> {
 #[inline]
 pub(super) fn len(o: &Obj) -> Option<usize> {
     array_of(o)?.first_length()
+}
+
+/// An array of `float64` (no `matrix`).
+pub(super) fn array_of_floats(o: &Obj) -> Option<Nd> {
+    let a = array_of(o).filter(|a| !a.matrix)?.nd();
+    (a.dtype() == np::FLOAT64 && a.ndim() > 0).then_some(a)
+}
+
+/// The items of an array of `float64` with one dimension.
+pub(super) fn floats_of(o: &Obj) -> Option<Vec<f64>> {
+    let a = array_of_floats(o).filter(|a| a.ndim() == 1)?;
+    Some(a.items().floats().to_vec())
 }
 
 /// `-x` of a `float64`.
