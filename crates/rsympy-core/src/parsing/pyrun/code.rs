@@ -474,7 +474,16 @@ impl Scope {
         {
             return Some(at);
         }
-        let at = names.place(id)?;
+        let at = match names.place(id) {
+            Some(at) => at,
+            None => {
+                drop(names);
+                if !self.define(id) {
+                    return None;
+                }
+                self.names.borrow().place(id)?
+            }
+        };
         last.set(at as u32);
         Some(at)
     }
@@ -700,10 +709,20 @@ fn builtin(f: &NsEntry, args: &mut [Obj]) -> Option<Obj> {
                 Obj::Dict(d) => d.borrow().len(),
                 Obj::Set(s) => s.len(),
                 Obj::Str(s) => Obj::ascii_len(s)?,
-                _ => return None,
+                o => crate::parsing::numpy::len(o)?,
             };
             Some(Obj::Int(Int::from(n as i64)))
         }
+        ("abs", [Obj::Float(x)]) => Some(Obj::Float(x.abs())),
+        ("float", [Obj::Float(x)]) => Some(Obj::Float(*x)),
+        ("abs" | "float", [o])
+            if let Some(v) = crate::parsing::numpy::builtin_on_float(name, o) =>
+        {
+            Some(v)
+        }
+        // (the first one stays, unless the second one is less)
+        ("min", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y < x { *y } else { *x })),
+        ("max", [Obj::Float(x), Obj::Float(y)]) => Some(Obj::Float(if y > x { *y } else { *x })),
         ("abs", [o]) => Some(Obj::Int(Int::from(small(o)?.checked_abs()?))),
         ("range", [n]) => Some(Obj::PyRange(0, small(n)?, 1)),
         ("range", [a, b]) => Some(Obj::PyRange(small(a)?, small(b)?, 1)),
@@ -1037,6 +1056,35 @@ impl Code {
         let (of, func) = match &c.func {
             Called::Method(x, name, seen) => {
                 let o = self.value(x);
+                if let Obj::Inst(i) = &o
+                    && i.is(objects::MODULE)
+                    && i.find(name).is_none()
+                    && let Some(f) = crate::parsing::numpy::of_module(&o, name)
+                {
+                    return self.of_numpy(c, &f);
+                }
+                if let Obj::Py(p) = &o
+                    && crate::parsing::numpy::is_method(&o, name)
+                {
+                    let (pos, kw) = self.given(c);
+                    let name = name.to_string();
+                    return p.method(&name.clone(), Args { name, pos, kw });
+                }
+                if !c.plain
+                    && let Some(f) = seen.method(&o, name)
+                {
+                    let (mut args, kwargs) = self.given(c);
+                    args.insert(0, o);
+                    return eval::call(&Obj::Lambda(f), args, kwargs);
+                }
+                // (a function that the object itself holds)
+                if let Some(Obj::Lambda(f)) = classes::held(&o, name) {
+                    if c.plain {
+                        return self.run(&f, None, &c.args);
+                    }
+                    let (args, kwargs) = self.given(c);
+                    return eval::call(&Obj::Lambda(f), args, kwargs);
+                }
                 if c.plain {
                     if let Obj::List(l) = &o
                         && let [x] = &c.args[..]
@@ -1101,6 +1149,10 @@ impl Code {
                 let f = self.value(x);
                 match &f {
                     Obj::Lambda(f) if c.plain => return self.run(f, None, &c.args),
+                    Obj::Lambda(_) => {
+                        let (args, kwargs) = self.given(c);
+                        return eval::call(&f, args, kwargs);
+                    }
                     Obj::Entry(e) if c.plain && e.target.starts_with("builtins.") => {
                         let mut args = self.values(&c.args);
                         if let Some(v) = builtin(e, &mut args) {
@@ -1119,6 +1171,16 @@ impl Code {
                             Err(args) => self.whole_call(c, None, Some(f), Some(args)),
                         };
                     }
+                    Obj::Entry(e)
+                        if c.plain
+                            && let Some(on) = crate::parsing::numpy::on_floats(e.target) =>
+                    {
+                        let args = self.values(&c.args);
+                        return match crate::parsing::numpy::call_on_floats(on, &args) {
+                            Some(v) => v,
+                            None => self.whole_call(c, None, Some(f), Some(args)),
+                        };
+                    }
                     Obj::Run(p)
                         if c.plain
                             && let Some(class) = p.class()
@@ -1133,6 +1195,19 @@ impl Code {
             }
         };
         self.whole_call(c, of, func, None)
+    }
+
+    /// `numpy.name(*args)`, `f` the function.
+    fn of_numpy(&mut self, c: &Call, f: &Obj) -> Obj {
+        let (args, kwargs) = self.given(c);
+        if let Obj::Entry(e) = f
+            && c.plain
+            && let Some(on) = crate::parsing::numpy::on_floats(e.target)
+            && let Some(v) = crate::parsing::numpy::call_on_floats(on, &args)
+        {
+            return v;
+        }
+        eval::call(f, args, kwargs)
     }
 
     /// A method of a `deque` without `maxlen`.
@@ -1167,6 +1242,10 @@ impl Code {
     /// `f(*args)`, or `f(me, *args)`, for a function of Python code.
     fn run(&mut self, f: &Rc<Function>, me: Option<Obj>, args: &[X]) -> Obj {
         let given = args.len() + usize::from(me.is_some());
+        if f.plain_numbers.get() {
+            let all = me.into_iter().chain(self.values(args)).collect();
+            return eval::call(&Obj::Lambda(f.clone()), all, vec![]);
+        }
         if !f.simple || given != f.params.names.len() {
             let mut all: Vec<Obj> = me.into_iter().collect();
             all.extend(self.values(args));

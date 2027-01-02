@@ -1041,6 +1041,9 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Obj::Int(x), Obj::Int(y)) = (a, b) {
         return int_binop(op, x, y, false, a, b);
     }
+    if let Some(v) = super::numpy::quick_binop(op, a, b) {
+        return v;
+    }
     if let Some(v) = super::core::views::set_operation(op, a, b) {
         return v;
     }
@@ -1643,7 +1646,10 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
             }
             let r = x.powf(y);
             if r.is_infinite() && x.is_finite() && y.is_finite() {
-                raise(ErrorKind::OverflowError, "Numerical result out of range");
+                raise(
+                    ErrorKind::OverflowError,
+                    "(34, 'Numerical result out of range')",
+                );
             }
             r
         }
@@ -1655,6 +1661,11 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
 pub fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
+    }
+    if op == Kind::USub
+        && let Some(v) = super::numpy::negative(a)
+    {
+        return v;
     }
     if !super::shortcuts::is_simple(a)
         && let Some(v) = areas::unary(op, a)
@@ -1710,6 +1721,9 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 // comparisons
 
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::numpy::quick_binop(op, a, b) {
+        return v;
+    }
     if super::numpy::on()
         && let Some(v) = super::numpy::compare(op, a, b)
     {
@@ -2996,7 +3010,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }),
             _ => None,
         };
-        if let Some(v) = found {
+        if let Some(v) = found.or_else(|| super::numpy::quick_item(obj, i)) {
             return v;
         }
     }
@@ -3246,6 +3260,14 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let Obj::Entry(e) = func else {
         return call_native(func, pos, kw);
     };
+    if let Some(name) = super::numpy::function_at(e) {
+        let args = Args {
+            name: type_name(func),
+            pos,
+            kw,
+        };
+        return super::numpy::functions::call(name, args).unwrap_or_else(|_| not_ported(e.target));
+    }
     if let Some((_, at, name)) = SYMBOL_NOT_STR.iter().find(|(t, ..)| *t == e.target)
         && (matches!(pos.get(*at), Some(Obj::Str(_)))
             || kw

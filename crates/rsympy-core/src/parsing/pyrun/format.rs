@@ -6,6 +6,7 @@ use rsympy_num::limit::room;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::type_name;
+use crate::parsing::numpy;
 use crate::parsing::pyobj::Obj;
 
 use super::methods::text;
@@ -454,7 +455,7 @@ pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
             ),
         )
     };
-    if let Some(x) = crate::parsing::numpy::python_value(o) {
+    if let Some(x) = numpy::python_value(o) {
         return format(&x, spec);
     }
     match o {
@@ -518,6 +519,8 @@ pub(in crate::parsing) fn format(o: &Obj, spec: &str) -> String {
         | Obj::Array(_)
         | Obj::Matrix(_)
         | Obj::Elem(_) => unsupported(),
+        o if let Some(x) = numpy::without_dimension(o) => format(&x, spec),
+        o if numpy::is_array(o) => unsupported(),
         o if super::classes::plain_format(o) => unsupported(),
         o => not_ported(format!("a format specification for a {}", type_name(o))),
     }

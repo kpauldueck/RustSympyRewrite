@@ -11,6 +11,7 @@
 //! `with` and what else is missing raise `NotPortedYet` when they are
 //! reached, as every operation does that has no route.
 
+pub(crate) mod arithmetic;
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(in crate::parsing) mod code;
@@ -632,13 +633,36 @@ pub struct Function {
     /// Its statements, if they are simple enough.
     steps: OnceCell<Option<code::Simple>>,
     made: code::Body,
+    /// Whether it may be [`arithmetic`] only.
+    plain_numbers: Cell<bool>,
+    arithmetic: OnceCell<Option<arithmetic::Arithmetic>>,
 }
 
 impl Function {
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
+        self.outer.define_all();
         self.outer.names.borrow().owned()
+    }
+
+    /// Lets [`arithmetic`] work the function out, if it can. (The names it
+    /// uses stay what they are.)
+    pub(in crate::parsing) fn of_numbers(&self) {
+        self.plain_numbers.set(self.simple);
+    }
+
+    /// The value for these arguments, if it can be had without the
+    /// interpreter.
+    fn by_arithmetic(&self, args: &[Obj]) -> Option<Obj> {
+        let f = self.arithmetic.get_or_init(|| {
+            let Body::Block(body) = &self.body else {
+                return None;
+            };
+            let known = |name: &str| self.outer.set_here(name);
+            arithmetic::Arithmetic::of(&self.params.names, body, &known)
+        });
+        arithmetic::call(f.as_ref()?, args)
     }
 
     /// `f.__code__.co_argcount`.
@@ -967,6 +991,39 @@ pub struct Scope {
     in_use: Cell<bool>,
     /// Whether it is in [`CAUGHT`].
     caught: Cell<bool>,
+    /// Of a module of the library: see [`Scope::define_later`].
+    later: OnceCell<Box<Later>>,
+}
+
+/// The functions and classes of a module that nobody asked for yet: their text
+/// by the address of their name.
+struct Later {
+    scope: std::rc::Weak<Scope>,
+    texts: RefCell<rsympy_num::HashMap<usize, &'static str>>,
+}
+
+impl Later {
+    /// Defines the name at this address, if it is one of these.
+    fn define(&self, name: usize) -> bool {
+        /// Puts the text back if an error stops it (the limit of time, say).
+        struct Running<'a>(&'a Later, usize, Option<&'static str>);
+        impl Drop for Running<'_> {
+            fn drop(&mut self) {
+                if let Some(text) = self.2 {
+                    self.0.texts.borrow_mut().insert(self.1, text);
+                }
+            }
+        }
+        // (no longer there while it runs, for it may use its own name)
+        let Some(text) = self.texts.borrow_mut().remove(&name) else {
+            return false;
+        };
+        let mut running = Running(self, name, Some(text));
+        let scope = self.scope.upgrade().expect("its module");
+        glue::run_definitions(&scope, text);
+        running.2 = None;
+        true
+    }
 }
 
 thread_local! {
@@ -1100,6 +1157,41 @@ impl super::ext::PyObject for Globals {
 }
 
 impl Scope {
+    /// Notes functions and classes that are defined when their name is used.
+    fn define_later(self: &Rc<Self>, all: Vec<(&str, &'static str)>) {
+        let texts = (all.into_iter())
+            .map(|(name, text)| (code::id(name).as_ptr() as usize, text))
+            .collect();
+        let _ = self.later.set(Box::new(Later {
+            scope: Rc::downgrade(self),
+            texts: RefCell::new(texts),
+        }));
+    }
+
+    /// Defines `name` if that had to wait.
+    #[inline]
+    fn define(&self, name: &str) -> bool {
+        let Some(later) = self.later.get() else {
+            return false;
+        };
+        later.define(code::id(name).as_ptr() as usize)
+    }
+
+    /// Defines all that waits, in the order of the source.
+    fn define_all(&self) {
+        let Some(later) = self.later.get() else {
+            return;
+        };
+        let next = || {
+            let texts = later.texts.borrow();
+            let first = texts.iter().min_by_key(|(_, text)| text.as_ptr() as usize);
+            first.map(|(name, _)| *name)
+        };
+        while let Some(name) = next() {
+            later.define(name);
+        }
+    }
+
     /// Whether its module is a [`Scope::library`].
     fn of_library(&self) -> bool {
         let mut s = self;
@@ -1153,6 +1245,7 @@ impl Scope {
             library: Cell::new(false),
             in_use: Cell::new(false),
             caught: Cell::new(false),
+            later: OnceCell::new(),
         })
     }
 
@@ -1182,6 +1275,7 @@ impl Scope {
             library: Cell::new(false),
             in_use: Cell::new(false),
             caught: Cell::new(false),
+            later: OnceCell::new(),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
@@ -1239,8 +1333,15 @@ impl Scope {
     }
 
     fn set_here(&self, name: &str) -> Option<Obj> {
-        let names = self.names.borrow();
-        match names.position(name) {
+        let mut names = self.names.borrow();
+        let mut at = names.position(name);
+        if at.is_none() && self.later.get().is_some() {
+            drop(names);
+            let defined = self.define(name);
+            names = self.names.borrow();
+            at = defined.then(|| names.position(name)).flatten();
+        }
+        match at {
             Some(i) => Some(names.list[i].1.clone()),
             // (`parse_expr` puts `Max` and `Min` in the place of these two)
             None if self.star.get() && !matches!(name, "max" | "min") => {
@@ -1251,6 +1352,10 @@ impl Scope {
     }
 
     fn set(&self, name: &str, value: Obj) {
+        if let Some(later) = self.later.get() {
+            let name = code::id(name).as_ptr() as usize;
+            later.texts.borrow_mut().remove(&name);
+        }
         let mut names = self.names.borrow_mut();
         let old = match names.position(name) {
             Some(i) => Some(std::mem::replace(&mut names.list[i].1, value)),
@@ -1480,6 +1585,8 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
         yielding: RefCell::default(),
         steps: OnceCell::new(),
         made: code::Body::default(),
+        plain_numbers: Cell::new(false),
+        arithmetic: OnceCell::new(),
     })
 }
 
@@ -1795,6 +1902,12 @@ impl CallScope {
 
 /// `f(*pos, **kw)`.
 pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    if f.plain_numbers.get()
+        && kw.is_empty()
+        && let Some(v) = f.by_arithmetic(&pos)
+    {
+        return v;
+    }
     let frame = Frame::enter(f.library);
     let mut scope = Scope::unused();
     let mut list = scope.variables();

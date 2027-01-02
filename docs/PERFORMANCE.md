@@ -131,6 +131,20 @@ subtree that need not run.
   walk from the top meets them again each time. The roots of a cubic stand
   dozens of times in one entry of a matrix. These walks keep what they made of
   a shared node by its address while the walk lasts, unless it made a Dummy.
+- **Functions that `lambdify` makes** (`parsing/pyrun/arithmetic.rs`): in a
+  script they are Python code. The first call turns the code into steps on
+  doubles, for the types of its arguments; arrays go through the steps in
+  blocks of 256 items, without an array for each step in between. Whatever is
+  unusual (integers that stay integers, other types, a division by zero, which
+  is an error for one type and a warning for another) goes to the interpreter.
+  A test compares the two.
+- **NumPy on single numbers** (`parsing/numpy/mod.rs`, `pyrun/code.rs`): `a + b`,
+  `y[0]`, `np.sin(x)` on a `float64` skip the general way through arrays.
+- **Reading Python code** (`oracle/pegen_rs/gen_rs.py`): CPython's own grammar,
+  which tries one rule after the other. Ours knows which tokens a rule can
+  start with and skips the others, and reads `a + b + c` in one go. The second
+  pass, which looks for the right error, has no shortcuts; a test compares the
+  two ways on files of Python code (`PYTHON_FILES` names more).
 - **Hash tables**: `rsympy_num::{HashMap, HashSet}` have a fast hash with a
   fixed seed. Never let their order reach an answer.
 

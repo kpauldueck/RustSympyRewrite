@@ -250,7 +250,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_compound_stmt() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x2000000000002,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x200000000000000,
+                        0x2c42100004,
+                    ]))
+                    && let Some(a) = self.r_compound_stmt()
+                {
                     _res = (self.singleton_seq(a.clone())).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -267,7 +282,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_simple_stmts() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x3100000000000000,
+                        0x2e400,
+                        0x61f000004010,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_simple_stmts()
+                {
                     _res = (a.clone()).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -305,7 +335,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_compound_stmt()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x2000000000002,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x200000000000000,
+                        0x2c42100004,
+                    ]))
+                    && let Some(a) = self.r_compound_stmt()
                     && let Some(newline_var) = self.expect_token(tok::NEWLINE)
                 {
                     _res = (self.singleton_seq(a.clone())).opt();
@@ -324,7 +368,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(simple_stmts_var) = self.r_simple_stmts() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x3100000000000000,
+                        0x2e400,
+                        0x61f000004010,
+                        0x8000000000,
+                    ]))
+                    && let Some(simple_stmts_var) = self.r_simple_stmts()
+                {
                     _res = simple_stmts_var.opt();
                     break 'done;
                 }
@@ -477,7 +536,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(assignment_var) = self.r_assignment() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000201028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(assignment_var) = self.r_assignment()
+                {
                     _res = assignment_var.opt();
                     break 'done;
                 }
@@ -489,7 +562,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_soft_keyword("type"))
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && self.lookahead(true, |p| p.expect_soft_keyword("type"))
                     && let Some(type_alias_var) = self.r_type_alias()
                 {
                     _res = type_alias_var.opt();
@@ -503,7 +577,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(e) = self.r_star_expressions() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(e) = self.r_star_expressions()
+                {
                     if self.mark == 0 {
                         self.level -= 1;
                         return None;
@@ -524,7 +613,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(522))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x400]))
+                    && self.lookahead(true, |p| p.expect_token(522))
                     && let Some(return_stmt_var) = self.r_return_stmt()
                 {
                     _res = return_stmt_var.opt();
@@ -538,7 +629,20 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_6())
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x600000000000,
+                    ]))
+                    && self.lookahead(true, |p| p.r_tmp_6())
                     && let Some(import_stmt_var) = self.r_import_stmt()
                 {
                     _res = import_stmt_var.opt();
@@ -552,7 +656,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(525))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2000]))
+                    && self.lookahead(true, |p| p.expect_token(525))
                     && let Some(raise_stmt_var) = self.r_raise_stmt()
                 {
                     _res = raise_stmt_var.opt();
@@ -587,7 +693,20 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(616))
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x10000000000,
+                    ]))
+                    && self.lookahead(true, |p| p.expect_token(616))
                     && let Some(del_stmt_var) = self.r_del_stmt()
                 {
                     _res = del_stmt_var.opt();
@@ -601,7 +720,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(580))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10]))
+                    && self.lookahead(true, |p| p.expect_token(580))
                     && let Some(yield_stmt_var) = self.r_yield_stmt()
                 {
                     _res = yield_stmt_var.opt();
@@ -615,7 +736,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(529))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x20000]))
+                    && self.lookahead(true, |p| p.expect_token(529))
                     && let Some(assert_stmt_var) = self.r_assert_stmt()
                 {
                     _res = assert_stmt_var.opt();
@@ -671,7 +794,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(526))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x4000]))
+                    && self.lookahead(true, |p| p.expect_token(526))
                     && let Some(global_stmt_var) = self.r_global_stmt()
                 {
                     _res = global_stmt_var.opt();
@@ -685,7 +810,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(527))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x8000]))
+                    && self.lookahead(true, |p| p.expect_token(527))
                     && let Some(nonlocal_stmt_var) = self.r_nonlocal_stmt()
                 {
                     _res = nonlocal_stmt_var.opt();
@@ -724,7 +851,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_7())
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x2000000000000,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xc00000000,
+                    ]))
+                    && self.lookahead(true, |p| p.r_tmp_7())
                     && let Some(function_def_var) = self.r_function_def()
                 {
                     _res = function_def_var.opt();
@@ -738,7 +879,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(660))
+                if (self.every_rule
+                    || self
+                        .starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x100000]))
+                    && self.lookahead(true, |p| p.expect_token(660))
                     && let Some(if_stmt_var) = self.r_if_stmt()
                 {
                     _res = if_stmt_var.opt();
@@ -752,7 +896,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_8())
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x2000000000000,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x2000000000,
+                    ]))
+                    && self.lookahead(true, |p| p.r_tmp_8())
                     && let Some(class_def_var) = self.r_class_def()
                 {
                     _res = class_def_var.opt();
@@ -766,7 +924,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_9())
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x200000000000000,
+                        0x400000000,
+                    ]))
+                    && self.lookahead(true, |p| p.r_tmp_9())
                     && let Some(with_stmt_var) = self.r_with_stmt()
                 {
                     _res = with_stmt_var.opt();
@@ -780,7 +952,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_10())
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x440000000,
+                    ]))
+                    && self.lookahead(true, |p| p.r_tmp_10())
                     && let Some(for_stmt_var) = self.r_for_stmt()
                 {
                     _res = for_stmt_var.opt();
@@ -794,7 +980,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(642))
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x4]))
+                    && self.lookahead(true, |p| p.expect_token(642))
                     && let Some(try_stmt_var) = self.r_try_stmt()
                 {
                     _res = try_stmt_var.opt();
@@ -808,7 +996,11 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(665))
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2000000,
+                    ]))
+                    && self.lookahead(true, |p| p.expect_token(665))
                     && let Some(while_stmt_var) = self.r_while_stmt()
                 {
                     _res = while_stmt_var.opt();
@@ -822,7 +1014,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(match_stmt_var) = self.r_match_stmt() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(match_stmt_var) = self.r_match_stmt()
+                {
                     _res = match_stmt_var.opt();
                     break 'done;
                 }
@@ -860,7 +1054,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
                     && let Some(_literal) = self.expect_token(11)
                     && let Some(b) = self.r_expression()
                     && let (c, true) = (self.r_tmp_11(), !self.error_indicator)
@@ -900,7 +1095,20 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_tmp_12()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000200028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(a) = self.r_tmp_12()
                     && let Some(_literal) = self.expect_token(11)
                     && let Some(b) = self.r_expression()
                     && let (c, true) = (self.r_tmp_13(), !self.error_indicator)
@@ -968,7 +1176,20 @@ impl Parser {
                     return None;
                 }
                 let mut _cut_var = false;
-                if let Some(a) = self.r_single_target()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000200028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(a) = self.r_single_target()
                     && let Some(b) = self.r_augassign()
                     && {
                         _cut_var = true;
@@ -1032,7 +1253,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(yield_expr_var) = self.r_yield_expr() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10]))
+                    && let Some(yield_expr_var) = self.r_yield_expr()
+                {
                     _res = yield_expr_var.opt();
                     break 'done;
                 }
@@ -1044,7 +1268,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(star_expressions_var) = self.r_star_expressions() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(star_expressions_var) = self.r_star_expressions()
+                {
                     _res = star_expressions_var.opt();
                     break 'done;
                 }
@@ -1698,7 +1937,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(import_name_var) = self.r_import_name() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x400000000000,
+                    ]))
+                    && let Some(import_name_var) = self.r_import_name()
+                {
                     _res = import_name_var.opt();
                     break 'done;
                 }
@@ -1710,7 +1963,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(import_from_var) = self.r_import_from() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x200000000000,
+                    ]))
+                    && let Some(import_from_var) = self.r_import_from()
+                {
                     _res = import_from_var.opt();
                     break 'done;
                 }
@@ -1899,7 +2166,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(import_from_as_names_var) = self.r_import_from_as_names()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(import_from_as_names_var) = self.r_import_from_as_names()
                     && self.lookahead(false, |p| p.expect_token(12))
                 {
                     _res = import_from_as_names_var.opt();
@@ -2134,6 +2402,104 @@ impl Parser {
 
     // dotted_name: dotted_name '.' NAME | NAME
     fn r_dotted_name(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_dotted_name_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1028) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_dotted_name_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x800000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_dotted_name_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1028, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_dotted_name_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // NAME
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(name_var) = self.name_token() {
+                    _res = name_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_dotted_name_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // dotted_name '.' NAME
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(23)
+                    && let Some(b) = self.name_token()
+                {
+                    _res = (self.join_names_with_dot(a.clone(), b.clone())).opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_dotted_name_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1028) {
@@ -2248,7 +2614,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(simple_stmts_var) = self.r_simple_stmts() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x3100000000000000,
+                        0x2e400,
+                        0x61f000004010,
+                        0x8000000000,
+                    ]))
+                    && let Some(simple_stmts_var) = self.r_simple_stmts()
+                {
                     _res = simple_stmts_var.opt();
                     break 'done;
                 }
@@ -2322,7 +2703,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_decorators()
+                if (self.every_rule || self.starts_with(&[0x2000000000000]))
+                    && let Some(a) = self.r_decorators()
                     && let Some(b) = self.r_class_def_raw()
                 {
                     _res = (self.class_def_decorators(a.clone(), b.clone())).opt();
@@ -2341,7 +2723,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(class_def_raw_var) = self.r_class_def_raw() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x2000000000,
+                    ]))
+                    && let Some(class_def_raw_var) = self.r_class_def_raw()
+                {
                     _res = class_def_raw_var.opt();
                     break 'done;
                 }
@@ -2452,7 +2849,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(d) = self.r_decorators()
+                if (self.every_rule || self.starts_with(&[0x2000000000000]))
+                    && let Some(d) = self.r_decorators()
                     && let Some(f) = self.r_function_def_raw()
                 {
                     _res = (self.function_def_decorators(d.clone(), f.clone())).opt();
@@ -2471,7 +2869,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(function_def_raw_var) = self.r_function_def_raw() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xc00000000,
+                    ]))
+                    && let Some(function_def_raw_var) = self.r_function_def_raw()
+                {
                     _res = function_def_raw_var.opt();
                     break 'done;
                 }
@@ -2692,7 +3105,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_slash_no_default()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_slash_no_default()
                     && let Some(b) = self.r_loop0_36()
                     && let Some(c) = self.r_loop0_37()
                     && let (d, true) = (self.r_star_etc(), !self.error_indicator)
@@ -2725,7 +3139,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_slash_with_default()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_slash_with_default()
                     && let Some(b) = self.r_loop0_38()
                     && let (c, true) = (self.r_star_etc(), !self.error_indicator)
                 {
@@ -2757,7 +3172,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_loop1_39()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_loop1_39()
                     && let Some(b) = self.r_loop0_40()
                     && let (c, true) = (self.r_star_etc(), !self.error_indicator)
                 {
@@ -2785,7 +3201,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_loop1_41()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_loop1_41()
                     && let (b, true) = (self.r_star_etc(), !self.error_indicator)
                 {
                     let b = b.unwrap_or(Val::Null);
@@ -2812,7 +3229,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_star_etc() {
+                if (self.every_rule || self.starts_with(&[0x800010000]))
+                    && let Some(a) = self.r_star_etc()
+                {
                     _res = (self.make_arguments(
                         Val::Null,
                         Val::Null,
@@ -3051,7 +3470,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_kwds() {
+                if (self.every_rule || self.starts_with(&[0x800000000]))
+                    && let Some(a) = self.r_kwds()
+                {
                     _res = (self.star_etc(Val::Null, Val::Null, a.clone())).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -4807,7 +5228,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(named_expression_var) = self.r_named_expression() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(named_expression_var) = self.r_named_expression()
+                {
                     _res = named_expression_var.opt();
                     break 'done;
                 }
@@ -4951,7 +5387,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(pattern_var) = self.r_pattern() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x80000000200828e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(pattern_var) = self.r_pattern()
+                {
                     _res = pattern_var.opt();
                     break 'done;
                 }
@@ -5139,7 +5589,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(literal_pattern_var) = self.r_literal_pattern() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x80000000000800c,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(literal_pattern_var) = self.r_literal_pattern()
+                {
                     _res = literal_pattern_var.opt();
                     break 'done;
                 }
@@ -5151,7 +5615,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(capture_pattern_var) = self.r_capture_pattern() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(capture_pattern_var) = self.r_capture_pattern()
+                {
                     _res = capture_pattern_var.opt();
                     break 'done;
                 }
@@ -5163,7 +5629,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(wildcard_pattern_var) = self.r_wildcard_pattern() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(wildcard_pattern_var) = self.r_wildcard_pattern()
+                {
                     _res = wildcard_pattern_var.opt();
                     break 'done;
                 }
@@ -5175,7 +5643,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(value_pattern_var) = self.r_value_pattern() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(value_pattern_var) = self.r_value_pattern()
+                {
                     _res = value_pattern_var.opt();
                     break 'done;
                 }
@@ -5187,7 +5657,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(group_pattern_var) = self.r_group_pattern() {
+                if (self.every_rule || self.starts_with(&[0x80]))
+                    && let Some(group_pattern_var) = self.r_group_pattern()
+                {
                     _res = group_pattern_var.opt();
                     break 'done;
                 }
@@ -5199,7 +5671,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(sequence_pattern_var) = self.r_sequence_pattern() {
+                if (self.every_rule || self.starts_with(&[0x280]))
+                    && let Some(sequence_pattern_var) = self.r_sequence_pattern()
+                {
                     _res = sequence_pattern_var.opt();
                     break 'done;
                 }
@@ -5211,7 +5685,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(mapping_pattern_var) = self.r_mapping_pattern() {
+                if (self.every_rule || self.starts_with(&[0x2000000]))
+                    && let Some(mapping_pattern_var) = self.r_mapping_pattern()
+                {
                     _res = mapping_pattern_var.opt();
                     break 'done;
                 }
@@ -5223,7 +5699,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(class_pattern_var) = self.r_class_pattern() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(class_pattern_var) = self.r_class_pattern()
+                {
                     _res = class_pattern_var.opt();
                     break 'done;
                 }
@@ -5263,7 +5741,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(value) = self.r_signed_number()
+                if (self.every_rule || self.starts_with(&[0x8004]))
+                    && let Some(value) = self.r_signed_number()
                     && self.lookahead(false, |p| p.r_tmp_67())
                 {
                     if self.mark == 0 {
@@ -5286,7 +5765,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(value) = self.r_complex_number() {
+                if (self.every_rule || self.starts_with(&[0x8004]))
+                    && let Some(value) = self.r_complex_number()
+                {
                     if self.mark == 0 {
                         self.level -= 1;
                         return None;
@@ -5307,7 +5788,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(value) = self.r_strings() {
+                if (self.every_rule || self.starts_with(&[0x800000000000008]))
+                    && let Some(value) = self.r_strings()
+                {
                     if self.mark == 0 {
                         self.level -= 1;
                         return None;
@@ -5418,7 +5901,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(signed_number_var) = self.r_signed_number()
+                if (self.every_rule || self.starts_with(&[0x8004]))
+                    && let Some(signed_number_var) = self.r_signed_number()
                     && self.lookahead(false, |p| p.r_tmp_68())
                 {
                     _res = signed_number_var.opt();
@@ -5432,7 +5916,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(complex_number_var) = self.r_complex_number() {
+                if (self.every_rule || self.starts_with(&[0x8004]))
+                    && let Some(complex_number_var) = self.r_complex_number()
+                {
                     _res = complex_number_var.opt();
                     break 'done;
                 }
@@ -5444,7 +5930,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(strings_var) = self.r_strings() {
+                if (self.every_rule || self.starts_with(&[0x800000000000008]))
+                    && let Some(strings_var) = self.r_strings()
+                {
                     _res = strings_var.opt();
                     break 'done;
                 }
@@ -5622,7 +6110,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(number_var) = self.number_token() {
+                if (self.every_rule || self.starts_with(&[0x4]))
+                    && let Some(number_var) = self.number_token()
+                {
                     _res = number_var.opt();
                     break 'done;
                 }
@@ -5679,7 +6169,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(real_number_var) = self.r_real_number() {
+                if (self.every_rule || self.starts_with(&[0x4]))
+                    && let Some(real_number_var) = self.r_real_number()
+                {
                     _res = real_number_var.opt();
                     break 'done;
                 }
@@ -6268,7 +6760,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(star_pattern_var) = self.r_star_pattern() {
+                if (self.every_rule || self.starts_with(&[0x10000]))
+                    && let Some(star_pattern_var) = self.r_star_pattern()
+                {
                     _res = star_pattern_var.opt();
                     break 'done;
                 }
@@ -6280,7 +6774,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(pattern_var) = self.r_pattern() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x80000000200828e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(pattern_var) = self.r_pattern()
+                {
                     _res = pattern_var.opt();
                     break 'done;
                 }
@@ -7087,7 +7595,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
                     && let (b, true) = (self.r_type_param_bound(), !self.error_indicator)
                     && let (c, true) = (self.r_type_param_default(), !self.error_indicator)
                 {
@@ -7482,7 +7991,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_disjunction()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_disjunction()
                     && let Some(_keyword) = self.expect_token(660)
                     && let Some(b) = self.r_disjunction()
                     && let Some(_keyword_1) = self.expect_token(663)
@@ -7508,7 +8031,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(disjunction_var) = self.r_disjunction() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(disjunction_var) = self.r_disjunction()
+                {
                     _res = disjunction_var.opt();
                     break 'done;
                 }
@@ -7520,7 +8058,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lambdef_var) = self.r_lambdef() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x1000000000,
+                    ]))
+                    && let Some(lambdef_var) = self.r_lambdef()
+                {
                     _res = lambdef_var.opt();
                     break 'done;
                 }
@@ -7750,7 +8302,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(expression_var) = self.r_expression() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(expression_var) = self.r_expression()
+                {
                     _res = expression_var.opt();
                     break 'done;
                 }
@@ -7843,7 +8410,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(named_expression_var) = self.r_named_expression() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(named_expression_var) = self.r_named_expression()
+                {
                     _res = named_expression_var.opt();
                     break 'done;
                 }
@@ -7937,7 +8519,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(assignment_expression_var) = self.r_assignment_expression() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(assignment_expression_var) = self.r_assignment_expression()
+                {
                     _res = assignment_expression_var.opt();
                     break 'done;
                 }
@@ -8161,7 +8745,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(comparison_var) = self.r_comparison() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                    ]))
+                    && let Some(comparison_var) = self.r_comparison()
+                {
                     _res = comparison_var.opt();
                     break 'done;
                 }
@@ -8269,7 +8867,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(eq_bitwise_or_var) = self.r_eq_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x8000000]))
+                    && let Some(eq_bitwise_or_var) = self.r_eq_bitwise_or()
+                {
                     _res = eq_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8281,7 +8881,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(noteq_bitwise_or_var) = self.r_noteq_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x10000000]))
+                    && let Some(noteq_bitwise_or_var) = self.r_noteq_bitwise_or()
+                {
                     _res = noteq_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8293,7 +8895,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lte_bitwise_or_var) = self.r_lte_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x20000000]))
+                    && let Some(lte_bitwise_or_var) = self.r_lte_bitwise_or()
+                {
                     _res = lte_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8317,7 +8921,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lt_bitwise_or_var) = self.r_lt_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x100000]))
+                    && let Some(lt_bitwise_or_var) = self.r_lt_bitwise_or()
+                {
                     _res = lt_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8329,7 +8935,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(gte_bitwise_or_var) = self.r_gte_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x40000000]))
+                    && let Some(gte_bitwise_or_var) = self.r_gte_bitwise_or()
+                {
                     _res = gte_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8341,7 +8949,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(gt_bitwise_or_var) = self.r_gt_bitwise_or() {
+                if (self.every_rule || self.starts_with(&[0x200000]))
+                    && let Some(gt_bitwise_or_var) = self.r_gt_bitwise_or()
+                {
                     _res = gt_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8353,7 +8963,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(notin_bitwise_or_var) = self.r_notin_bitwise_or() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x8000000000,
+                    ]))
+                    && let Some(notin_bitwise_or_var) = self.r_notin_bitwise_or()
+                {
                     _res = notin_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8365,7 +8990,12 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(in_bitwise_or_var) = self.r_in_bitwise_or() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x80000000,
+                    ]))
+                    && let Some(in_bitwise_or_var) = self.r_in_bitwise_or()
+                {
                     _res = in_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8377,7 +9007,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(isnot_bitwise_or_var) = self.r_isnot_bitwise_or() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2000]))
+                    && let Some(isnot_bitwise_or_var) = self.r_isnot_bitwise_or()
+                {
                     _res = isnot_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8389,7 +9022,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(is_bitwise_or_var) = self.r_is_bitwise_or() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2000]))
+                    && let Some(is_bitwise_or_var) = self.r_is_bitwise_or()
+                {
                     _res = is_bitwise_or_var.opt();
                     break 'done;
                 }
@@ -8755,6 +9391,117 @@ impl Parser {
 
     // bitwise_or: bitwise_or '|' bitwise_xor | bitwise_xor
     fn r_bitwise_or(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_bitwise_or_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1128) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_bitwise_or_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x40000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_bitwise_or_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1128, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_bitwise_or_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // bitwise_xor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(bitwise_xor_var) = self.r_bitwise_xor() {
+                    _res = bitwise_xor_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_or_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // bitwise_or '|' bitwise_xor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(18)
+                    && let Some(b) = self.r_bitwise_xor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::BitOr), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_or_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1128) {
@@ -8843,6 +9590,117 @@ impl Parser {
 
     // bitwise_xor: bitwise_xor '^' bitwise_and | bitwise_and
     fn r_bitwise_xor(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_bitwise_xor_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1129) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_bitwise_xor_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x100000000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_bitwise_xor_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1129, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_bitwise_xor_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // bitwise_and
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(bitwise_and_var) = self.r_bitwise_and() {
+                    _res = bitwise_and_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_xor_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // bitwise_xor '^' bitwise_and
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(32)
+                    && let Some(b) = self.r_bitwise_and()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::BitXor), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_xor_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1129) {
@@ -8931,6 +9789,117 @@ impl Parser {
 
     // bitwise_and: bitwise_and '&' shift_expr | shift_expr
     fn r_bitwise_and(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_bitwise_and_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1130) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_bitwise_and_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x80000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_bitwise_and_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1130, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_bitwise_and_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // shift_expr
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(shift_expr_var) = self.r_shift_expr() {
+                    _res = shift_expr_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_and_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // bitwise_and '&' shift_expr
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(19)
+                    && let Some(b) = self.r_shift_expr()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::BitAnd), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_bitwise_and_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1130) {
@@ -9019,6 +9988,145 @@ impl Parser {
 
     // shift_expr: shift_expr '<<' sum | shift_expr '>>' sum | invalid_arithmetic | sum
     fn r_shift_expr(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_shift_expr_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1131) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_shift_expr_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x600000000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_shift_expr_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1131, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_shift_expr_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // sum
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(sum_var) = self.r_sum() {
+                    _res = sum_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_shift_expr_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // shift_expr '<<' sum
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(33)
+                    && let Some(b) = self.r_sum()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::LShift), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // shift_expr '>>' sum
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(34)
+                    && let Some(b) = self.r_sum()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::RShift), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_shift_expr_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1131) {
@@ -9147,6 +10255,145 @@ impl Parser {
 
     // sum: sum '+' term | sum '-' term | term
     fn r_sum(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_sum_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1132) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_sum_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0xc000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_sum_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1132, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_sum_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // term
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(term_var) = self.r_term() {
+                    _res = term_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_sum_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // sum '+' term
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(14)
+                    && let Some(b) = self.r_term()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::Add), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // sum '-' term
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(15)
+                    && let Some(b) = self.r_term()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::Sub), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_sum_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1132) {
@@ -9270,6 +10517,233 @@ impl Parser {
     //     | invalid_factor
     //     | factor
     fn r_term(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_term_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1133) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_term_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x2800001030000])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_term_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1133, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_term_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(factor_var) = self.r_factor() {
+                    _res = factor_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_term_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // term '*' factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(16)
+                    && let Some(b) = self.r_factor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::Mult), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // term '/' factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(17)
+                    && let Some(b) = self.r_factor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::Div), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // term '//' factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(47)
+                    && let Some(b) = self.r_factor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::FloorDiv), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // term '%' factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(24)
+                    && let Some(b) = self.r_factor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::BinOp,
+                        vec![a.clone(), Val::Kind(Kind::Mod), b.clone()],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // term '@' factor
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(49)
+                    && let Some(b) = self.r_factor()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = ({
+                        let _a0 = 5;
+                        let _a1 = self.ast(
+                            Kind::BinOp,
+                            vec![a.clone(), Val::Kind(Kind::MatMult), b.clone()],
+                        );
+                        self.check_version(_a0, _a1)
+                    })
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_term_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1133) {
@@ -9579,7 +11053,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(power_var) = self.r_power() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000200028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                    ]))
+                    && let Some(power_var) = self.r_power()
+                {
                     _res = power_var.opt();
                     break 'done;
                 }
@@ -9706,7 +11194,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(primary_var) = self.r_primary() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000200028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(primary_var) = self.r_primary()
+                {
                     _res = primary_var.opt();
                     break 'done;
                 }
@@ -9726,6 +11228,224 @@ impl Parser {
     //     | primary '[' slices ']'
     //     | atom
     fn r_primary(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_primary_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1137) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_primary_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x800280])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_primary_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1137, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_primary_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // atom
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(atom_var) = self.r_atom() {
+                    _res = atom_var.opt();
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_primary_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // primary '.' NAME
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(23)
+                    && let Some(b) = self.name_token()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Attribute,
+                        vec![
+                            a.clone(),
+                            b.clone().field(Kind::Name, "id"),
+                            Val::Kind(Kind::Load),
+                        ],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // primary genexp
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(b) = self.r_genexp()
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = ({
+                        let _f0 = a.clone();
+                        let _f1 = {
+                            let _a0 = self.singleton_seq(b.clone());
+                            self.check(_a0)
+                        };
+                        let _f2 = Val::Null;
+                        self.ast(Kind::Call, vec![_f0, _f1, _f2])
+                    })
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // primary '(' arguments? ')'
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(7)
+                    && let (b, true) = (self.r_arguments(), !self.error_indicator)
+                    && let Some(_literal_1) = self.expect_token(8)
+                {
+                    let b = b.unwrap_or(Val::Null);
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Call,
+                        vec![
+                            a.clone(),
+                            if b.truthy() {
+                                b.clone().field(Kind::Call, "args")
+                            } else {
+                                Val::Null
+                            },
+                            if b.truthy() {
+                                b.clone().field(Kind::Call, "keywords")
+                            } else {
+                                Val::Null
+                            },
+                        ],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // primary '[' slices ']'
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(9)
+                    && let Some(b) = self.r_slices()
+                    && let Some(_literal_1) = self.expect_token(10)
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Subscript,
+                        vec![a.clone(), b.clone(), Val::Kind(Kind::Load)],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_primary_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1137) {
@@ -9940,7 +11660,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_slice()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200ca8e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_slice()
                     && self.lookahead(false, |p| p.expect_token(12))
                 {
                     _res = (a.clone()).opt();
@@ -10032,7 +11766,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_named_expression() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_named_expression()
+                {
                     _res = (a.clone()).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -10080,7 +11829,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(name_var) = self.name_token() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(name_var) = self.name_token()
+                {
                     _res = name_var.opt();
                     break 'done;
                 }
@@ -10158,7 +11909,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.r_tmp_93())
+                if (self.every_rule || self.starts_with(&[0x800000000000008]))
+                    && self.lookahead(true, |p| p.r_tmp_93())
                     && let Some(strings_var) = self.r_strings()
                 {
                     _res = strings_var.opt();
@@ -10172,7 +11924,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(number_var) = self.number_token() {
+                if (self.every_rule || self.starts_with(&[0x4]))
+                    && let Some(number_var) = self.number_token()
+                {
                     _res = number_var.opt();
                     break 'done;
                 }
@@ -10184,7 +11938,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(7))
+                if (self.every_rule || self.starts_with(&[0x80]))
+                    && self.lookahead(true, |p| p.expect_token(7))
                     && let Some(_tmp_94_var) = self.r_tmp_94()
                 {
                     _res = _tmp_94_var.opt();
@@ -10198,7 +11953,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(9))
+                if (self.every_rule || self.starts_with(&[0x200]))
+                    && self.lookahead(true, |p| p.expect_token(9))
                     && let Some(_tmp_95_var) = self.r_tmp_95()
                 {
                     _res = _tmp_95_var.opt();
@@ -10212,7 +11968,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if self.lookahead(true, |p| p.expect_token(25))
+                if (self.every_rule || self.starts_with(&[0x2000000]))
+                    && self.lookahead(true, |p| p.expect_token(25))
                     && let Some(_tmp_96_var) = self.r_tmp_96()
                 {
                     _res = _tmp_96_var.opt();
@@ -10416,7 +12173,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_lambda_slash_no_default()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_lambda_slash_no_default()
                     && let Some(b) = self.r_loop0_98()
                     && let Some(c) = self.r_loop0_99()
                     && let (d, true) = (self.r_lambda_star_etc(), !self.error_indicator)
@@ -10449,7 +12207,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_lambda_slash_with_default()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_lambda_slash_with_default()
                     && let Some(b) = self.r_loop0_100()
                     && let (c, true) = (self.r_lambda_star_etc(), !self.error_indicator)
                 {
@@ -10481,7 +12240,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_loop1_101()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_loop1_101()
                     && let Some(b) = self.r_loop0_102()
                     && let (c, true) = (self.r_lambda_star_etc(), !self.error_indicator)
                 {
@@ -10509,7 +12269,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_loop1_103()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.r_loop1_103()
                     && let (b, true) = (self.r_lambda_star_etc(), !self.error_indicator)
                 {
                     let b = b.unwrap_or(Val::Null);
@@ -10536,7 +12297,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_lambda_star_etc() {
+                if (self.every_rule || self.starts_with(&[0x800010000]))
+                    && let Some(a) = self.r_lambda_star_etc()
+                {
                     _res = (self.make_arguments(
                         Val::Null,
                         Val::Null,
@@ -10754,7 +12517,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_lambda_kwds() {
+                if (self.every_rule || self.starts_with(&[0x800000000]))
+                    && let Some(a) = self.r_lambda_kwds()
+                {
                     _res = (self.star_etc(Val::Null, Val::Null, a.clone())).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -11048,7 +12813,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(fstring_replacement_field_var) = self.r_fstring_replacement_field() {
+                if (self.every_rule || self.starts_with(&[0x2000000]))
+                    && let Some(fstring_replacement_field_var) = self.r_fstring_replacement_field()
+                {
                     _res = fstring_replacement_field_var.opt();
                     break 'done;
                 }
@@ -11262,7 +13029,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(fstring_replacement_field_var) = self.r_fstring_replacement_field() {
+                if (self.every_rule || self.starts_with(&[0x2000000]))
+                    && let Some(fstring_replacement_field_var) = self.r_fstring_replacement_field()
+                {
                     _res = fstring_replacement_field_var.opt();
                     break 'done;
                 }
@@ -11671,7 +13440,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(kvpair_var) = self.r_kvpair() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(kvpair_var) = self.r_kvpair()
+                {
                     _res = kvpair_var.opt();
                     break 'done;
                 }
@@ -12201,7 +13985,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_123()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_gather_123()
                     && let (b, true) = (self.r_tmp_125(), !self.error_indicator)
                 {
                     let b = b.unwrap_or(Val::Null);
@@ -12225,7 +14023,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_kwargs() {
+                if (self.every_rule || self.starts_with(&[0x800010002]))
+                    && let Some(a) = self.r_kwargs()
+                {
                     if self.mark == 0 {
                         self.level -= 1;
                         return None;
@@ -12277,7 +14077,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_126()
+                if (self.every_rule || self.starts_with(&[0x10002]))
+                    && let Some(a) = self.r_gather_126()
                     && let Some(_literal) = self.expect_token(12)
                     && let Some(b) = self.r_gather_128()
                 {
@@ -12297,7 +14098,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(_gather_130_var) = self.r_gather_130() {
+                if (self.every_rule || self.starts_with(&[0x10002]))
+                    && let Some(_gather_130_var) = self.r_gather_130()
+                {
                     _res = _gather_130_var.opt();
                     break 'done;
                 }
@@ -12309,7 +14112,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(_gather_132_var) = self.r_gather_132() {
+                if (self.every_rule || self.starts_with(&[0x800000002]))
+                    && let Some(_gather_132_var) = self.r_gather_132()
+                {
                     _res = _gather_132_var.opt();
                     break 'done;
                 }
@@ -12432,7 +14237,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
                     && let Some(_literal) = self.expect_token(22)
                     && let Some(b) = self.r_expression()
                 {
@@ -12467,7 +14273,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_starred_expression() {
+                if (self.every_rule || self.starts_with(&[0x10000]))
+                    && let Some(a) = self.r_starred_expression()
+                {
                     _res = (self.keyword_or_starred(a.clone(), Val::Int(0))).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -12517,7 +14325,8 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token()
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
                     && let Some(_literal) = self.expect_token(22)
                     && let Some(b) = self.r_expression()
                 {
@@ -12804,7 +14613,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(target_with_star_atom_var) = self.r_target_with_star_atom() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000000200028e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(target_with_star_atom_var) = self.r_target_with_star_atom()
+                {
                     _res = target_with_star_atom_var.opt();
                     break 'done;
                 }
@@ -12908,7 +14731,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(star_atom_var) = self.r_star_atom() {
+                if (self.every_rule || self.starts_with(&[0x282]))
+                    && let Some(star_atom_var) = self.r_star_atom()
+                {
                     _res = star_atom_var.opt();
                     break 'done;
                 }
@@ -12946,7 +14771,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
+                {
                     _res = (self.set_expr_context(a.clone(), Val::Kind(Kind::Store))).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -13063,7 +14890,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
+                {
                     _res = (self.set_expr_context(a.clone(), Val::Kind(Kind::Store))).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -13193,6 +15022,235 @@ impl Parser {
     //     | t_primary '(' arguments? ')' &t_lookahead
     //     | atom &t_lookahead
     fn r_t_primary(&mut self) -> Option<Val> {
+        if self.every_rule {
+            return self.r_t_primary_again();
+        }
+        self.add_level();
+        if let Some(_m) = self.is_memoized(1188) {
+            self.level -= 1;
+            return _m;
+        }
+        let _mark = self.mark;
+        let mut _res = self.r_t_primary_seed();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        while let Some(_left) = &_res
+            && self.starts_with(&[0x800280])
+        {
+            let _resmark = self.mark;
+            let _more = self.r_t_primary_grow(_left.clone());
+            if self.error_indicator {
+                self.level -= 1;
+                return None;
+            }
+            if _more.is_none() {
+                self.mark = _resmark;
+                break;
+            }
+            _res = _more;
+        }
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        self.insert_memo(_mark, 1188, _res.clone());
+        self.level -= 1;
+        return _res;
+    }
+    fn r_t_primary_seed(&mut self) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        'done: {
+            {
+                // atom &t_lookahead
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = self.r_atom()
+                    && self.lookahead(true, |p| p.r_t_lookahead())
+                {
+                    _res = (a.clone()).opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_t_primary_grow(&mut self, _left: Val) -> Option<Val> {
+        self.add_level();
+        if self.error_indicator {
+            self.level -= 1;
+            return None;
+        }
+        let mut _res: Option<Val> = None;
+        let _mark = self.mark;
+        if self.mark == self.fill() && self.fill_token().is_err() {
+            self.error_indicator = true;
+            self.level -= 1;
+            return None;
+        }
+        'done: {
+            {
+                // t_primary '.' NAME &t_lookahead
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(23)
+                    && let Some(b) = self.name_token()
+                    && self.lookahead(true, |p| p.r_t_lookahead())
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Attribute,
+                        vec![
+                            a.clone(),
+                            b.clone().field(Kind::Name, "id"),
+                            Val::Kind(Kind::Load),
+                        ],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // t_primary '[' slices ']' &t_lookahead
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(9)
+                    && let Some(b) = self.r_slices()
+                    && let Some(_literal_1) = self.expect_token(10)
+                    && self.lookahead(true, |p| p.r_t_lookahead())
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Subscript,
+                        vec![a.clone(), b.clone(), Val::Kind(Kind::Load)],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // t_primary genexp &t_lookahead
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(b) = self.r_genexp()
+                    && self.lookahead(true, |p| p.r_t_lookahead())
+                {
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = ({
+                        let _f0 = a.clone();
+                        let _f1 = {
+                            let _a0 = self.singleton_seq(b.clone());
+                            self.check(_a0)
+                        };
+                        let _f2 = Val::Null;
+                        self.ast(Kind::Call, vec![_f0, _f1, _f2])
+                    })
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            {
+                // t_primary '(' arguments? ')' &t_lookahead
+                if self.error_indicator {
+                    self.level -= 1;
+                    return None;
+                }
+                if let Some(a) = Some(_left.clone())
+                    && let Some(_literal) = self.expect_token(7)
+                    && let (b, true) = (self.r_arguments(), !self.error_indicator)
+                    && let Some(_literal_1) = self.expect_token(8)
+                    && self.lookahead(true, |p| p.r_t_lookahead())
+                {
+                    let b = b.unwrap_or(Val::Null);
+                    if self.mark == 0 {
+                        self.level -= 1;
+                        return None;
+                    }
+                    _res = (self.ast(
+                        Kind::Call,
+                        vec![
+                            a.clone(),
+                            if b.truthy() {
+                                b.clone().field(Kind::Call, "args")
+                            } else {
+                                Val::Null
+                            },
+                            if b.truthy() {
+                                b.clone().field(Kind::Call, "keywords")
+                            } else {
+                                Val::Null
+                            },
+                        ],
+                    ))
+                    .opt();
+                    if (_res.is_none() || self.error_indicator) && self.err.is_some() {
+                        self.error_indicator = true;
+                        self.level -= 1;
+                        return None;
+                    }
+                    break 'done;
+                }
+                self.mark = _mark;
+            }
+            _res = None;
+        }
+        self.level -= 1;
+        _res
+    }
+    fn r_t_primary_again(&mut self) -> Option<Val> {
         self.add_level();
         let mut _res: Option<Val> = None;
         if let Some(_m) = self.is_memoized(1188) {
@@ -13576,7 +15634,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(del_t_atom_var) = self.r_del_t_atom() {
+                if (self.every_rule || self.starts_with(&[0x282]))
+                    && let Some(del_t_atom_var) = self.r_del_t_atom()
+                {
                     _res = del_t_atom_var.opt();
                     break 'done;
                 }
@@ -13610,7 +15670,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.name_token() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(a) = self.name_token()
+                {
                     _res = (self.set_expr_context(a.clone(), Val::Kind(Kind::Del))).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -13720,7 +15782,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_141()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_gather_141()
                     && let Some(_literal) = self.expect_token(12)
                     && let Some(_literal_1) = self.expect_token(16)
                     && let Some(b) = self.r_expression()
@@ -13752,7 +15828,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_143()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_gather_143()
                     && let Some(_literal) = self.expect_token(12)
                     && let Some(_literal_1) = self.expect_token(16)
                     && let Some(b) = self.r_expression()
@@ -13773,7 +15863,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_145()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_gather_145()
                     && let Some(_literal) = self.expect_token(12)
                     && let Some(_literal_1) = self.expect_token(35)
                     && let Some(b) = self.r_expression()
@@ -13862,7 +15966,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_gather_147() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_gather_147()
+                {
                     _res = (a.clone()).opt();
                     if (_res.is_none() || self.error_indicator) && self.err.is_some() {
                         self.error_indicator = true;
@@ -14278,7 +16397,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(a) = self.r_disjunction()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(a) = self.r_disjunction()
                     && let Some(_keyword) = self.expect_token(660)
                     && let Some(b) = self.r_disjunction()
                     && let Some(_keyword_1) = self.expect_token(663)
@@ -14304,7 +16437,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(disjunction_var) = self.r_disjunction() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(disjunction_var) = self.r_disjunction()
+                {
                     _res = disjunction_var.opt();
                     break 'done;
                 }
@@ -14316,7 +16464,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lambdef_var) = self.r_lambdef() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x1000000000,
+                    ]))
+                    && let Some(lambdef_var) = self.r_lambdef()
+                {
                     _res = lambdef_var.opt();
                     break 'done;
                 }
@@ -18326,7 +20488,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(statement_var) = self.r_statement() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81200008201c28e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x3100000000000000,
+                    0x2e400,
+                    0x20061f000004010,
+                    0xac42100004,
+                ]))
+                && let Some(statement_var) = self.r_statement()
+            {
                 _res = statement_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -18753,7 +20930,21 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_245_var) = self.r_tmp_245() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000000201028e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0xe000000000,
+                ]))
+                && let Some(_tmp_245_var) = self.r_tmp_245()
+            {
                 _res = _tmp_245_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -18784,7 +20975,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(yield_expr_var) = self.r_yield_expr() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10]))
+                    && let Some(yield_expr_var) = self.r_yield_expr()
+                {
                     _res = yield_expr_var.opt();
                     break 'done;
                 }
@@ -18796,7 +20990,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(star_expressions_var) = self.r_star_expressions() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(star_expressions_var) = self.r_star_expressions()
+                {
                     _res = star_expressions_var.opt();
                     break 'done;
                 }
@@ -18824,7 +21033,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(yield_expr_var) = self.r_yield_expr() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10]))
+                    && let Some(yield_expr_var) = self.r_yield_expr()
+                {
                     _res = yield_expr_var.opt();
                     break 'done;
                 }
@@ -18836,7 +21048,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(star_expressions_var) = self.r_star_expressions() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(star_expressions_var) = self.r_star_expressions()
+                {
                     _res = star_expressions_var.opt();
                     break 'done;
                 }
@@ -19102,7 +21329,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_246_var) = self.r_tmp_246() {
+            while (self.every_rule || self.starts_with(&[0x10000000800000]))
+                && let Some(_tmp_246_var) = self.r_tmp_246()
+            {
                 _res = _tmp_246_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19129,7 +21358,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_247_var) = self.r_tmp_247() {
+            while (self.every_rule || self.starts_with(&[0x10000000800000]))
+                && let Some(_tmp_247_var) = self.r_tmp_247()
+            {
                 _res = _tmp_247_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19358,7 +21589,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_248_var) = self.r_tmp_248() {
+            while (self.every_rule || self.starts_with(&[0x2000000000000]))
+                && let Some(_tmp_248_var) = self.r_tmp_248()
+            {
                 _res = _tmp_248_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19496,7 +21729,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19523,7 +21758,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19550,7 +21787,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19577,7 +21816,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19608,7 +21849,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19635,7 +21878,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19666,7 +21911,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19697,7 +21944,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19728,7 +21977,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19755,7 +22006,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19786,7 +22039,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19813,7 +22068,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19844,7 +22101,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19871,7 +22130,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -19898,7 +22159,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -20237,7 +22500,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(except_block_var) = self.r_except_block() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x8000]))
+                && let Some(except_block_var) = self.r_except_block()
+            {
                 _res = except_block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -20268,7 +22534,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(except_star_block_var) = self.r_except_star_block() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x8000]))
+                && let Some(except_star_block_var) = self.r_except_star_block()
+            {
                 _res = except_star_block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -20369,7 +22638,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(case_block_var) = self.r_case_block() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(case_block_var) = self.r_case_block()
+            {
                 _res = case_block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -20776,7 +23047,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(literal_expr_var) = self.r_literal_expr() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x80000000000800c,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xe000000000,
+                    ]))
+                    && let Some(literal_expr_var) = self.r_literal_expr()
+                {
                     _res = literal_expr_var.opt();
                     break 'done;
                 }
@@ -20788,7 +23073,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(attr_var) = self.r_attr() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(attr_var) = self.r_attr()
+                {
                     _res = attr_var.opt();
                     break 'done;
                 }
@@ -21008,7 +23295,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_249_var) = self.r_tmp_249() {
+            while (self.every_rule || self.starts_with(&[0x1000]))
+                && let Some(_tmp_249_var) = self.r_tmp_249()
+            {
                 _res = _tmp_249_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21039,7 +23328,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_250_var) = self.r_tmp_250() {
+            while (self.every_rule || self.starts_with(&[0x1000]))
+                && let Some(_tmp_250_var) = self.r_tmp_250()
+            {
                 _res = _tmp_250_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21134,7 +23425,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_251_var) = self.r_tmp_251() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x20]))
+                && let Some(_tmp_251_var) = self.r_tmp_251()
+            {
                 _res = _tmp_251_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21165,7 +23459,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_252_var) = self.r_tmp_252() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x40]))
+                && let Some(_tmp_252_var) = self.r_tmp_252()
+            {
                 _res = _tmp_252_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21196,7 +23493,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(compare_op_bitwise_or_pair_var) = self.r_compare_op_bitwise_or_pair() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x78300000,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x2000,
+                    0x8080000000,
+                ]))
+                && let Some(compare_op_bitwise_or_pair_var) = self.r_compare_op_bitwise_or_pair()
+            {
                 _res = compare_op_bitwise_or_pair_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21365,7 +23677,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(string_var) = self.string_token() {
+                if (self.every_rule || self.starts_with(&[0x8]))
+                    && let Some(string_var) = self.string_token()
+                {
                     _res = string_var.opt();
                     break 'done;
                 }
@@ -21561,7 +23875,10 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(yield_expr_var) = self.r_yield_expr() {
+                if (self.every_rule
+                    || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10]))
+                    && let Some(yield_expr_var) = self.r_yield_expr()
+                {
                     _res = yield_expr_var.opt();
                     break 'done;
                 }
@@ -21573,7 +23890,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(named_expression_var) = self.r_named_expression() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(named_expression_var) = self.r_named_expression()
+                {
                     _res = named_expression_var.opt();
                     break 'done;
                 }
@@ -21601,7 +23933,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21628,7 +23962,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21655,7 +23991,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21682,7 +24020,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21713,7 +24053,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21740,7 +24082,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21771,7 +24115,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21802,7 +24148,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21833,7 +24181,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21860,7 +24210,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21891,7 +24243,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21918,7 +24272,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21949,7 +24305,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -21976,7 +24334,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22007,7 +24367,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(fstring_format_spec_var) = self.r_fstring_format_spec() {
+            while (self.every_rule || self.starts_with(&[0x1000000002000000]))
+                && let Some(fstring_format_spec_var) = self.r_fstring_format_spec()
+            {
                 _res = fstring_format_spec_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22034,7 +24396,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(fstring_middle_var) = self.r_fstring_middle() {
+            while (self.every_rule || self.starts_with(&[0x1000000002000000]))
+                && let Some(fstring_middle_var) = self.r_fstring_middle()
+            {
                 _res = fstring_middle_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22061,7 +24425,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_254_var) = self.r_tmp_254() {
+            while (self.every_rule || self.starts_with(&[0x800000000000008]))
+                && let Some(_tmp_254_var) = self.r_tmp_254()
+            {
                 _res = _tmp_254_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22193,7 +24559,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(for_if_clause_var) = self.r_for_if_clause() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x440000000,
+                ]))
+                && let Some(for_if_clause_var) = self.r_for_if_clause()
+            {
                 _res = for_if_clause_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22224,7 +24605,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_255_var) = self.r_tmp_255() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x100000]))
+                && let Some(_tmp_255_var) = self.r_tmp_255()
+            {
                 _res = _tmp_255_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22251,7 +24635,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_256_var) = self.r_tmp_256() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x100000]))
+                && let Some(_tmp_256_var) = self.r_tmp_256()
+            {
                 _res = _tmp_256_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22310,7 +24697,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(assignment_expression_var) = self.r_assignment_expression() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(assignment_expression_var) = self.r_assignment_expression()
+                {
                     _res = assignment_expression_var.opt();
                     break 'done;
                 }
@@ -22708,7 +25097,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_259_var) = self.r_tmp_259() {
+            while (self.every_rule || self.starts_with(&[0x1000]))
+                && let Some(_tmp_259_var) = self.r_tmp_259()
+            {
                 _res = _tmp_259_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -22799,7 +25190,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_260_var) = self.r_tmp_260() {
+            while (self.every_rule || self.starts_with(&[0x1000]))
+                && let Some(_tmp_260_var) = self.r_tmp_260()
+            {
                 _res = _tmp_260_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -23212,7 +25605,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(_tmp_261_var) = self.r_tmp_261() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008201c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(_tmp_261_var) = self.r_tmp_261()
+                {
                     _res = _tmp_261_var.opt();
                     break 'done;
                 }
@@ -23224,7 +25632,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(kwargs_var) = self.r_kwargs() {
+                if (self.every_rule || self.starts_with(&[0x800010002]))
+                    && let Some(kwargs_var) = self.r_kwargs()
+                {
                     _res = kwargs_var.opt();
                     break 'done;
                 }
@@ -23328,7 +25738,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(expression_var) = self.r_expression()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(expression_var) = self.r_expression()
                     && let Some(for_if_clauses_var) = self.r_for_if_clauses()
                 {
                     _res = self.dummy_name().opt();
@@ -23632,7 +26056,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(list_var) = self.r_list() {
+                if (self.every_rule || self.starts_with(&[0x200]))
+                    && let Some(list_var) = self.r_list()
+                {
                     _res = list_var.opt();
                     break 'done;
                 }
@@ -23644,7 +26070,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(tuple_var) = self.r_tuple() {
+                if (self.every_rule || self.starts_with(&[0x80]))
+                    && let Some(tuple_var) = self.r_tuple()
+                {
                     _res = tuple_var.opt();
                     break 'done;
                 }
@@ -23656,7 +26084,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(genexp_var) = self.r_genexp() {
+                if (self.every_rule || self.starts_with(&[0x80]))
+                    && let Some(genexp_var) = self.r_genexp()
+                {
                     _res = genexp_var.opt();
                     break 'done;
                 }
@@ -23760,7 +26190,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(star_named_expressions_var) = self.r_star_named_expressions() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000008201c28e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0xf000004000,
+                    0x8000000000,
+                ]))
+                && let Some(star_named_expressions_var) = self.r_star_named_expressions()
+            {
                 _res = star_named_expressions_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -23787,7 +26232,21 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_263_var) = self.r_tmp_263() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000000201028e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0xe000000000,
+                ]))
+                && let Some(_tmp_263_var) = self.r_tmp_263()
+            {
                 _res = _tmp_263_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -23814,7 +26273,21 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_264_var) = self.r_tmp_264() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000000201028e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0xe000000000,
+                ]))
+                && let Some(_tmp_264_var) = self.r_tmp_264()
+            {
                 _res = _tmp_264_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24013,7 +26486,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24040,7 +26515,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24067,7 +26544,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24094,7 +26573,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_no_default_var) = self.r_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_no_default_var) = self.r_param_no_default()
+            {
                 _res = param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24165,7 +26646,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24204,7 +26687,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(param_no_default_var) = self.r_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(param_no_default_var) = self.r_param_no_default()
+                {
                     _res = param_no_default_var.opt();
                     break 'done;
                 }
@@ -24232,7 +26717,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24259,7 +26746,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24372,7 +26861,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(param_no_default_var) = self.r_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(param_no_default_var) = self.r_param_no_default()
+                {
                     _res = param_no_default_var.opt();
                     break 'done;
                 }
@@ -24412,7 +26903,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_maybe_default_var) = self.r_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_maybe_default_var) = self.r_param_maybe_default()
+            {
                 _res = param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24439,7 +26932,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(param_no_default_var) = self.r_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(param_no_default_var) = self.r_param_no_default()
+                {
                     _res = param_no_default_var.opt();
                     break 'done;
                 }
@@ -24531,7 +27026,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(param_with_default_var) = self.r_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(param_with_default_var) = self.r_param_with_default()
+            {
                 _res = param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24602,7 +27099,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24629,7 +27128,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24656,7 +27157,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+            {
                 _res = lambda_param_no_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24787,7 +27290,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24826,7 +27331,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+                {
                     _res = lambda_param_no_default_var.opt();
                     break 'done;
                 }
@@ -24854,7 +27361,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24881,7 +27390,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24912,7 +27423,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_with_default_var) = self.r_lambda_param_with_default()
+            {
                 _res = lambda_param_with_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -24985,7 +27498,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+                {
                     _res = lambda_param_no_default_var.opt();
                     break 'done;
                 }
@@ -25025,7 +27540,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default() {
+            while (self.every_rule || self.starts_with(&[0x2]))
+                && let Some(lambda_param_maybe_default_var) = self.r_lambda_param_maybe_default()
+            {
                 _res = lambda_param_maybe_default_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -25052,7 +27569,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(lambda_param_no_default_var) = self.r_lambda_param_no_default()
+                {
                     _res = lambda_param_no_default_var.opt();
                     break 'done;
                 }
@@ -25556,7 +28075,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(block_var) = self.r_block() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000008201c29e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x3100000000000000,
+                    0x2e400,
+                    0x61f000004010,
+                    0x8000000000,
+                ]))
+                && let Some(block_var) = self.r_block()
+            {
                 _res = block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -25583,7 +28117,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(except_block_var) = self.r_except_block() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x8000]))
+                && let Some(except_block_var) = self.r_except_block()
+            {
                 _res = except_block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -25644,7 +28181,22 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(block_var) = self.r_block() {
+            while (self.every_rule
+                || self.starts_with(&[
+                    0x81000008201c29e,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x0,
+                    0x3100000000000000,
+                    0x2e400,
+                    0x61f000004010,
+                    0x8000000000,
+                ]))
+                && let Some(block_var) = self.r_block()
+            {
                 _res = block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -25671,7 +28223,10 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(except_star_block_var) = self.r_except_star_block() {
+            while (self.every_rule
+                || self.starts_with(&[0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x8000]))
+                && let Some(except_star_block_var) = self.r_except_star_block()
+            {
                 _res = except_star_block_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -26407,7 +28962,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(fstring_format_spec_var) = self.r_fstring_format_spec() {
+            while (self.every_rule || self.starts_with(&[0x1000000002000000]))
+                && let Some(fstring_format_spec_var) = self.r_fstring_format_spec()
+            {
                 _res = fstring_format_spec_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -26947,7 +29504,22 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(slice_var) = self.r_slice() {
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200ca8e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(slice_var) = self.r_slice()
+                {
                     _res = slice_var.opt();
                     break 'done;
                 }
@@ -26959,7 +29531,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(starred_expression_var) = self.r_starred_expression() {
+                if (self.every_rule || self.starts_with(&[0x10000]))
+                    && let Some(starred_expression_var) = self.r_starred_expression()
+                {
                     _res = starred_expression_var.opt();
                     break 'done;
                 }
@@ -26987,7 +29561,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(fstring_var) = self.r_fstring() {
+                if (self.every_rule || self.starts_with(&[0x800000000000000]))
+                    && let Some(fstring_var) = self.r_fstring()
+                {
                     _res = fstring_var.opt();
                     break 'done;
                 }
@@ -26999,7 +29575,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(string_var) = self.r_string() {
+                if (self.every_rule || self.starts_with(&[0x8]))
+                    && let Some(string_var) = self.r_string()
+                {
                     _res = string_var.opt();
                     break 'done;
                 }
@@ -27097,7 +29675,9 @@ impl Parser {
                 self.level -= 1;
                 return None;
             }
-            while let Some(_tmp_272_var) = self.r_tmp_272() {
+            while (self.every_rule || self.starts_with(&[0x1000]))
+                && let Some(_tmp_272_var) = self.r_tmp_272()
+            {
                 _res = _tmp_272_var.opt();
                 _children.push(_res.unwrap_or(Val::Null));
                 _mark = self.mark;
@@ -27124,7 +29704,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(starred_expression_var) = self.r_starred_expression() {
+                if (self.every_rule || self.starts_with(&[0x10000]))
+                    && let Some(starred_expression_var) = self.r_starred_expression()
+                {
                     _res = starred_expression_var.opt();
                     break 'done;
                 }
@@ -27136,7 +29718,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(_tmp_273_var) = self.r_tmp_273()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(_tmp_273_var) = self.r_tmp_273()
                     && self.lookahead(false, |p| p.expect_token(22))
                 {
                     _res = _tmp_273_var.opt();
@@ -27622,7 +30218,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(assignment_expression_var) = self.r_assignment_expression() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(assignment_expression_var) = self.r_assignment_expression()
+                {
                     _res = assignment_expression_var.opt();
                     break 'done;
                 }
@@ -27849,7 +30447,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(starred_expression_var) = self.r_starred_expression() {
+                if (self.every_rule || self.starts_with(&[0x10000]))
+                    && let Some(starred_expression_var) = self.r_starred_expression()
+                {
                     _res = starred_expression_var.opt();
                     break 'done;
                 }
@@ -27861,7 +30461,21 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(_tmp_281_var) = self.r_tmp_281()
+                if (self.every_rule
+                    || self.starts_with(&[
+                        0x81000008200c28e,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0x0,
+                        0xf000004000,
+                        0x8000000000,
+                    ]))
+                    && let Some(_tmp_281_var) = self.r_tmp_281()
                     && self.lookahead(false, |p| p.expect_token(22))
                 {
                     _res = _tmp_281_var.opt();
@@ -27891,7 +30505,9 @@ impl Parser {
                     self.level -= 1;
                     return None;
                 }
-                if let Some(assignment_expression_var) = self.r_assignment_expression() {
+                if (self.every_rule || self.starts_with(&[0x2]))
+                    && let Some(assignment_expression_var) = self.r_assignment_expression()
+                {
                     _res = assignment_expression_var.opt();
                     break 'done;
                 }

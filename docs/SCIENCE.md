@@ -92,8 +92,10 @@ written again in Rust and compared with SciPy's numbers, steps and evaluations.
 - What SymPy itself cannot do in reasonable time is copied: the largest
   deflection of a `Beam` with a distributed load does not end on either side.
   Set a time limit.
-- In a script, functions made by `lambdify` run step by step, as in Python. In
-  Rust, `lambdify` of this crate is much faster.
+- Simulations in a script (`solve_ivp` and so on) run SciPy's own Python code,
+  which takes two to four times as long here as in Python. The functions that
+  `lambdify` makes are faster than in Python. In Rust, `lambdify` of this crate
+  has no Python code in between at all.
 - Thousands of digits of `gamma` and `zeta`: 0.4 s for 1,000 digits.
 - `simplify` of large expressions is the slowest step of most programs, as in
   SymPy. `cse` or `lambdify` alone do not need it.

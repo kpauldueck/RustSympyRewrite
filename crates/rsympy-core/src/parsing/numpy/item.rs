@@ -156,12 +156,65 @@ pub(crate) fn scalar(t: DType, x: Scalar) -> Obj {
     if t == DType::Object {
         return python(x);
     }
-    Obj::Inst(Inst::plain(path_of(t), vec![python(x)]))
+    Obj::Inst(Inst::number(path_of(t), python(x)))
 }
 
 /// `numpy.float64`.
 pub(super) fn path_of(t: DType) -> &'static str {
-    crate::py::intern(&format!("numpy.{}", t.name()))
+    match t {
+        DType::Bool => "numpy.bool",
+        DType::Int(8) => "numpy.int8",
+        DType::Int(16) => "numpy.int16",
+        DType::Int(32) => "numpy.int32",
+        DType::Int(_) => "numpy.int64",
+        DType::UInt(8) => "numpy.uint8",
+        DType::UInt(16) => "numpy.uint16",
+        DType::UInt(32) => "numpy.uint32",
+        DType::UInt(_) => "numpy.uint64",
+        DType::Float(16) => "numpy.float16",
+        DType::Float(32) => "numpy.float32",
+        DType::Float(_) => "numpy.float64",
+        DType::Complex(64) => "numpy.complex64",
+        DType::Complex(_) => "numpy.complex128",
+        DType::Object => "numpy.object",
+    }
+}
+
+/// `numpy.float64(x)`.
+#[inline]
+pub(in crate::parsing) fn new_float64(x: f64) -> Obj {
+    Obj::Inst(Inst::number(path_of(np::FLOAT64), Obj::Float(x)))
+}
+
+/// The value of a `numpy.float64`.
+#[inline]
+pub(in crate::parsing) fn float64(o: &Obj) -> Option<f64> {
+    let Obj::Inst(i) = o else { return None };
+    match i.only_argument(path_of(np::FLOAT64))? {
+        Obj::Float(x) => Some(x),
+        _ => None,
+    }
+}
+
+/// The value of a `float` or a `numpy.float64`.
+#[inline]
+pub(super) fn any_float(o: &Obj) -> Option<f64> {
+    match o {
+        Obj::Float(x) => Some(*x),
+        o => float64(o),
+    }
+}
+
+/// The values of two numbers that numpy takes for `float64`: each is one, or
+/// a `float` or `int` of Python's.
+#[inline]
+pub(super) fn two_floats(a: &Obj, b: &Obj) -> Option<(f64, f64)> {
+    let one = |o: &Obj| match o {
+        // (a larger one may have no type of numpy's)
+        Obj::Int(n) => n.as_i64().map(|n| n as f64),
+        o => any_float(o),
+    };
+    Some((one(a)?, one(b)?))
 }
 
 /// The type whose class is at this path.
@@ -173,6 +226,9 @@ pub(crate) fn dtype_of_path(path: &str) -> Option<DType> {
 /// The type and the value of one of numpy's numbers.
 pub(crate) fn numpy_number(o: &Obj) -> Option<(DType, Scalar)> {
     let Obj::Inst(i) = o else { return None };
+    if let Some(x) = float64(o) {
+        return Some((np::FLOAT64, Scalar::Float(x)));
+    }
     let t = dtype_of_path(i.path())?;
     let x = python_number(i.args().first()?)?;
     Some((t, x))
@@ -196,7 +252,10 @@ pub(crate) fn item_of(o: &Obj) -> Option<Obj> {
 fn python_number(o: &Obj) -> Option<Scalar> {
     Some(match o {
         Obj::Bool(b) => Scalar::Bool(*b),
-        Obj::Int(n) => Scalar::Int(n.to_string().parse().ok()?),
+        Obj::Int(n) => Scalar::Int(match n.as_i64() {
+            Some(n) => n.into(),
+            None => n.to_string().parse().ok()?,
+        }),
         Obj::Float(x) => Scalar::Float(*x),
         Obj::Complex(x, y) => Scalar::Complex((*x, *y)),
         _ => return None,

@@ -270,6 +270,25 @@ impl<O: Object> NdArray<O> {
         self.shape.len()
     }
 
+    /// Item `i` (from the end, if it is negative) of an array of `float64`
+    /// with one dimension.
+    pub fn float_at(&self, i: i64) -> Option<f64> {
+        let ([n], [step]) = (&self.shape[..], &self.strides[..]) else {
+            return None;
+        };
+        let n = *n as i64;
+        let i = if i < 0 { i + n } else { i };
+        if self.dtype != crate::FLOAT64 || !(0..n).contains(&i) {
+            return None;
+        }
+        match &*self.buf.borrow() {
+            Buf::Float(v) => v
+                .get((self.offset as isize + i as isize * step) as usize)
+                .copied(),
+            _ => None,
+        }
+    }
+
     pub fn size(&self) -> usize {
         self.shape.iter().product()
     }

@@ -648,6 +648,32 @@ fn real_function(name: &str) -> Option<fn(f64) -> f64> {
     })
 }
 
+/// The functions of a float that give integers for integers.
+fn plain_function(name: &str) -> Option<fn(f64) -> f64> {
+    Some(match name {
+        "negative" => |x| -x,
+        "absolute" => f64::abs,
+        "sign" => |x| {
+            if x.is_nan() {
+                x
+            } else if x > 0.0 {
+                1.0
+            } else if x < 0.0 {
+                -1.0
+            } else {
+                0.0
+            }
+        },
+        "square" => |x| x * x,
+        "reciprocal" => |x| 1.0 / x,
+        "floor" => f64::floor,
+        "ceil" => f64::ceil,
+        "trunc" => f64::trunc,
+        "positive" | "conjugate" => |x| x,
+        _ => return None,
+    })
+}
+
 fn complex_function(name: &str) -> Result<fn(C) -> C> {
     Ok(match name {
         "sin" => cmath::csin,
@@ -798,28 +824,7 @@ fn unary<O: Object>(name: &str, t: DType, a: &Buf<O>) -> Result<(DType, Buf<O>)>
             Ok((t, Buf::Int(v.iter().map(|x| t.wrap(f(*x))).collect())))
         }
         (_, Buf::Float(v)) => {
-            let f: fn(f64) -> f64 = match name {
-                "negative" => |x| -x,
-                "absolute" => f64::abs,
-                "sign" => |x| {
-                    if x.is_nan() {
-                        x
-                    } else if x > 0.0 {
-                        1.0
-                    } else if x < 0.0 {
-                        -1.0
-                    } else {
-                        0.0
-                    }
-                },
-                "square" => |x| x * x,
-                "reciprocal" => |x| 1.0 / x,
-                "floor" => f64::floor,
-                "ceil" => f64::ceil,
-                "trunc" => f64::trunc,
-                "positive" | "conjugate" => |x| x,
-                _ => return Err(unsupported(name)),
-            };
+            let f = plain_function(name).ok_or_else(|| unsupported(name))?;
             Ok((t, Buf::Float(v.iter().map(|x| t.round(f(*x))).collect())))
         }
         (_, Buf::Complex(v)) => {
@@ -885,4 +890,36 @@ pub fn reduce_items<O: Object>(name: &str, items: Vec<Operand<O>>) -> Result<NdA
         total = Operand::array(apply(name, &[total, x])?);
     }
     Ok(total.array)
+}
+
+/// Whether the function takes integers for floats.
+pub fn makes_floats(name: &str) -> bool {
+    FLOATING.contains(&canonical(name))
+}
+
+/// A function on numbers that are all `float64`.
+#[derive(Clone, Copy)]
+pub enum OnFloats {
+    One(fn(f64) -> f64),
+    Two(fn(f64, f64) -> f64),
+}
+
+/// The function of this name on `float64`, if it gives one: the same that
+/// [`apply`] uses for an array.
+pub fn on_floats(name: &str) -> Option<OnFloats> {
+    let name = canonical(name);
+    if let Some(f) = real_function(name) {
+        return Some(OnFloats::One(f));
+    }
+    Some(match name {
+        "add" => OnFloats::Two(|x, y| x + y),
+        "subtract" => OnFloats::Two(|x, y| x - y),
+        "multiply" => OnFloats::Two(|x, y| x * y),
+        "divide" => OnFloats::Two(|x, y| x / y),
+        name if let Some(f) = plain_function(name) => OnFloats::One(f),
+        "power" | "maximum" | "minimum" | "arctan2" | "hypot" => {
+            OnFloats::Two(float_function(name).ok()?)
+        }
+        _ => return None,
+    })
 }

@@ -12,6 +12,16 @@ The control flow of each generated function is that of the C one (the
 same alternatives in the same order, the same memoization, the same
 left-recursion loop, the same error checks); the C actions are translated
 by cact.py into calls of the helpers in parsing/parser.rs.
+
+Two shortcuts, which change no result, hold in the first pass (the one
+without the invalid_* rules, which only looks for a tree):
+
+- An alternative that starts with a rule is only tried if the next token can
+  be the first one of it (`starts_with`).
+- `sum: sum '+' term | sum '-' term | term` and the like read a `term` and
+  then go on from there for as long as one of the other alternatives fits
+  (`_seed`, `_grow`), instead of starting again from the first token with a
+  longer `sum` each time.
 """
 import ast
 import os
@@ -173,12 +183,97 @@ class CallMaker(GrammarVisitor):
         return super().visit(node)
 
 
+class First:
+    """The tokens an item can start with; `None` if that is not known, or if
+    it can be empty."""
+
+    def __init__(self, gen):
+        self.gen = gen
+        self.rules = {}
+
+    def token(self, leaf):
+        """The type of the token that is this leaf."""
+        call = self.gen.callmakervisitor.generate_call(leaf)
+        m = re.fullmatch(r"self\.expect_token\((.*)\)", call.expr)
+        if m is None:
+            # (names, and the soft keywords)
+            name = {"number_token": "NUMBER", "string_token": "STRING"}
+            name = name.get(call.expr[5:-2], "NAME")
+        elif m[1].startswith("tok::"):
+            name = m[1][5:]
+        else:
+            return int(m[1])
+        return next(i for i, n in self.gen.token_types.items() if n == name)
+
+    def rule(self, name):
+        if not self.rules:
+            # (rules that use each other: until nothing is added any more)
+            self.rules = dict.fromkeys(self.gen.grammar_rules, frozenset())
+            old = None
+            while old != self.rules:
+                old = dict(self.rules)
+                for n, rule in self.gen.grammar_rules.items():
+                    self.rules[n] = self.rhs(rule.rhs)
+        return self.rules[name]
+
+    def rhs(self, rhs):
+        all = [self.items(alt.items) for alt in rhs.alts if not is_invalid(alt)]
+        return None if None in all else frozenset().union(*all)
+
+    def items(self, items):
+        """(a lookahead takes no token: what follows decides)"""
+        found = frozenset()
+        for item in items:
+            item = item.item if isinstance(item, NamedItem) else item
+            if isinstance(item, (Lookahead, Cut)):
+                continue
+            empty = isinstance(item, (Opt, Repeat0))
+            one = self.item(item)
+            if one is None:
+                return None
+            found |= one
+            if not empty:
+                return found
+        return None
+
+    def item(self, item):
+        if isinstance(item, (Opt, Repeat0, Repeat1)):
+            return self.item(item.node)
+        if isinstance(item, Gather):
+            return self.item(item.node)
+        if isinstance(item, Group):
+            return self.rhs(item.rhs)
+        if isinstance(item, Rhs):
+            return self.rhs(item)
+        if isinstance(item, NameLeaf) and item.value in self.gen.grammar_rules:
+            return self.rule(item.value)
+        if isinstance(item, Leaf):
+            return frozenset([self.token(item)])
+        # (Forced: an error if it is not there)
+        return None
+
+
+def is_invalid(alt):
+    return len(alt.items) == 1 and str(alt.items[0]).startswith("invalid_")
+
+
 class RustGen(ParserGenerator, GrammarVisitor):
     def __init__(self, grammar, tokens, exact_tokens, non_exact_tokens, file):
         super().__init__(grammar, set(tokens.values()), file)
         self.callmakervisitor = CallMaker(self, exact_tokens, non_exact_tokens)
         self.exact_tokens = exact_tokens
         self.cleanup = []
+        self.left = None
+        self.token_types = tokens
+        self.grammar_rules = grammar.rules
+        self.first = First(self)
+
+    def starts(self, tokens):
+        """The test whether the next token is one of these."""
+        words = [0] * (max(tokens) // 64 + 1)
+        for t in tokens:
+            words[t // 64] |= 1 << t % 64
+        return f"self.starts_with(&[{', '.join(hex(w) for w in words)}])"
 
     def ret(self, val):
         self.print("self.level -= 1;")
@@ -244,7 +339,8 @@ class RustGen(ParserGenerator, GrammarVisitor):
         self.rule_comment(node)
         name = fn_name(node.name)
         if node.left_recursive and node.leader:
-            self.emit_memo_loop(node, name)
+            grown = self.emit_seed_and_grow(node, rhs, name)
+            self.emit_memo_loop(node, name + "_again" * grown, name + "_raw")
             name += "_raw"
         if node.name.endswith("without_invalid"):
             self.print(f"fn {name}(&mut self) -> Option<Val> {{")
@@ -266,7 +362,66 @@ class RustGen(ParserGenerator, GrammarVisitor):
                 self.default_body(node, rhs)
         self.print("}")
 
-    def emit_memo_loop(self, node, name):
+    def emit_seed_and_grow(self, node, rhs, name):
+        """`name` for a rule whose alternatives start with itself or not."""
+        def first(alt):
+            item = alt.items[0]
+            item = item.item if isinstance(item, NamedItem) else item
+            return item.value if isinstance(item, NameLeaf) else None
+
+        alts = [alt for alt in rhs.alts if not is_invalid(alt)]
+        seeds = [alt for alt in alts if first(alt) != node.name]
+        more = [alt for alt in alts if first(alt) == node.name]
+        others = [n for n in self.first_sccs if node.name in n]
+        if not more or any(len(n) > 1 for n in others):
+            return False
+        rest = [self.first.items(alt.items[1:]) for alt in more]
+        assert None not in rest
+        rid = self.rule_ids[node.name]
+        self.print(f"fn {name}(&mut self) -> Option<Val> {{")
+        with self.indent():
+            self.print("if self.every_rule {")
+            with self.indent():
+                self.print(f"return self.{name}_again();")
+            self.print("}")
+            self.add_level()
+            self.print(f"if let Some(_m) = self.is_memoized({rid}) {{")
+            with self.indent():
+                self.ret("_m")
+            self.print("}")
+            self.print("let _mark = self.mark;")
+            self.print(f"let mut _res = self.{name}_seed();")
+            self.check_for_errors()
+            starts = self.starts(frozenset().union(*rest))
+            self.print(f"while let Some(_left) = &_res && {starts} {{")
+            with self.indent():
+                self.print("let _resmark = self.mark;")
+                self.print(f"let _more = self.{name}_grow(_left.clone());")
+                self.check_for_errors()
+                self.print("if _more.is_none() {")
+                with self.indent():
+                    self.print("self.mark = _resmark;")
+                    self.print("break;")
+                self.print("}")
+                self.print("_res = _more;")
+            self.print("}")
+            self.check_for_errors()
+            self.print(f"self.insert_memo(_mark, {rid}, _res.clone());")
+            self.ret("_res")
+        self.print("}")
+        self.print(f"fn {name}_seed(&mut self) -> Option<Val> {{")
+        with self.indent():
+            self.default_body(node, Rhs(seeds))
+        self.print("}")
+        self.print(f"fn {name}_grow(&mut self, _left: Val) -> Option<Val> {{")
+        with self.indent():
+            self.left = fn_name(node.name)
+            self.default_body(node, Rhs(more))
+            self.left = None
+        self.print("}")
+        return True
+
+    def emit_memo_loop(self, node, name, raw):
         rid = self.rule_ids[node.name]
         self.print(f"fn {name}(&mut self) -> Option<Val> {{")
         with self.indent():
@@ -282,7 +437,7 @@ class RustGen(ParserGenerator, GrammarVisitor):
             with self.indent():
                 self.print(f"self.update_memo(_mark, {rid}, _res.clone());")
                 self.print("self.mark = _mark;")
-                self.print(f"let _raw = self.{name}_raw();")
+                self.print(f"let _raw = self.{raw}();")
                 self.print("if self.error_indicator {")
                 with self.indent():
                     self.ret("None")
@@ -324,8 +479,15 @@ class RustGen(ParserGenerator, GrammarVisitor):
             self.start_metadata()
         self.print("'done: {")
         with self.indent():
+            every = self.first.rhs(rhs)
             for alt in rhs.alts:
-                self.visit(alt, is_loop=False, is_gather=node.is_gather(), rulename=node.name)
+                starts = None
+                if (not is_invalid(alt) and self.left is None
+                        and not node.name.startswith("invalid_")):
+                    starts = self.first.items(alt.items)
+                starts = None if starts == every else starts
+                self.visit(alt, is_loop=False, is_gather=node.is_gather(), rulename=node.name,
+                           starts=starts)
             self.print("_res = None;")
         self.print("}")
         if memoize:
@@ -345,7 +507,8 @@ class RustGen(ParserGenerator, GrammarVisitor):
             self.start_metadata()
         assert len(rhs.alts) == 1
         for alt in rhs.alts:
-            self.visit(alt, is_loop=True, is_gather=node.is_gather(), rulename=node.name)
+            self.visit(alt, is_loop=True, is_gather=node.is_gather(), rulename=node.name,
+                       starts=self.first.items(alt.items))
         if is_repeat1:
             self.print("if _children.is_empty() || self.error_indicator {")
             with self.indent():
@@ -356,8 +519,8 @@ class RustGen(ParserGenerator, GrammarVisitor):
 
     # ---- alternatives ----
 
-    def visit_Alt(self, node, is_loop, is_gather, rulename):
-        if len(node.items) == 1 and str(node.items[0]).startswith("invalid_"):
+    def visit_Alt(self, node, is_loop, is_gather, rulename, starts):
+        if is_invalid(node):
             self.print(f"if self.call_invalid_rules {{ // {node}")
         else:
             self.print(f"{{ // {node}")
@@ -375,6 +538,11 @@ class RustGen(ParserGenerator, GrammarVisitor):
             if has_cut:
                 self.print("let mut _cut_var = false;")
             conds = []
+            if self.left and calls[0].expr == f"self.{self.left}()":
+                calls[0].expr = "Some(_left.clone())"
+            # (one token is as quick to read as to look at)
+            if starts is not None and not calls[0].expr.startswith("self.expect_token"):
+                conds.append(f"(self.every_rule || {self.starts(starts)})")
             for c in calls:
                 if c.kind == "val":
                     conds.append(f"let Some({c.var}) = {c.expr}")

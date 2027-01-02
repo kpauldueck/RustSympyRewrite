@@ -150,6 +150,19 @@ fn items_of(a: &Nd) -> Vec<Obj> {
     }
 }
 
+/// The numbers of a list or tuple of floats.
+fn all_floats(o: &Obj) -> Option<Vec<f64>> {
+    let all = |v: &[Obj]| -> Option<Vec<f64>> {
+        item::any_float(v.first()?)?;
+        v.iter().map(item::any_float).collect()
+    };
+    match o {
+        Obj::List(v) => all(&v.borrow()),
+        Obj::Tuple(v) => all(v),
+        _ => None,
+    }
+}
+
 /// `numpy.asarray(o, dtype)`.
 pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
     if let Some(a) = given(o) {
@@ -157,6 +170,11 @@ pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
             Some(t) => got(a.as_type(t)),
             None => a,
         };
+    }
+    if matches!(to, None | Some(np::FLOAT64))
+        && let Some(v) = all_floats(o)
+    {
+        return NdArray::floats(vec![v.len()], v);
     }
     if let Some((t, x)) = item::number(o)
         && to != Some(DType::Object)
@@ -222,6 +240,10 @@ pub(in crate::parsing) fn asarray(o: &Obj, to: Option<DType>) -> Nd {
     let to_float = matches!(to, Some(DType::Float(_)));
     let number = |o: &Obj| match o {
         Obj::None if to_float => Some((np::FLOAT64, Scalar::Float(f64::NAN))),
+        // (an array of no dimension)
+        Obj::Py(_) => given(o)
+            .filter(|a| a.ndim() == 0)
+            .and_then(|a| item::number(&first(&a))),
         o => item::number(o),
     };
     let numbers: Option<Vec<(DType, Scalar)>> = level.iter().map(number).collect();
@@ -335,6 +357,17 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         let ours = |o: &Obj| item::numpy_number(o).is_some();
         if ours(a) && list(b) || list(a) && ours(b) {
             return binop_as_arrays(op, a, b);
+        }
+        // (`complex.__add__` takes a `float64`, which is a `float`)
+        if let (Obj::Complex(..), Some(y)) = (a, item::float64(b)) {
+            let b = Obj::Float(y);
+            return match op {
+                Kind::Add | Kind::Sub | Kind::Mult | Kind::Div | Kind::Pow => {
+                    Some(eval::binop(op, a, &b))
+                }
+                Kind::Eq | Kind::NotEq => Some(eval::compare_op(op, a, &b)),
+                _ => binop_as_arrays(op, a, &b),
+            };
         }
         // two numbers; one of numpy's next to a SymPy object is Python's
         let numbers = item::number(a).is_some() && item::number(b).is_some();
@@ -657,6 +690,11 @@ pub(super) const ATTRIBUTES: [&str; 13] = [
     "__array_priority__",
 ];
 
+pub(super) fn is_method(name: &str) -> bool {
+    // (`__iter__()` is an iterator, which the interpreter makes)
+    !name.starts_with("__") && METHODS.contains(&name)
+}
+
 pub(super) fn has(name: &str, is_matrix: bool) -> bool {
     METHODS.contains(&name)
         || ATTRIBUTES.contains(&name)
@@ -925,6 +963,19 @@ fn tolist(nd: &Nd) -> Obj {
 }
 
 impl Array {
+    /// The length, if it has a dimension.
+    pub(super) fn first_length(&self) -> Option<usize> {
+        self.nd.borrow().shape().first().copied()
+    }
+
+    /// Item `i` of an array of `float64` with one dimension.
+    pub(super) fn float_at(&self, i: i64) -> Option<f64> {
+        if self.matrix {
+            return None;
+        }
+        self.nd.borrow().float_at(i)
+    }
+
     /// The array, which shares its numbers.
     pub(super) fn nd(&self) -> Nd {
         self.nd.borrow().clone()
@@ -1014,10 +1065,18 @@ impl PyObject for Array {
                 format!("'{class}' object has no attribute '{name}'"),
             );
         }
-        attribute(&self.nd(), self.matrix, name)
+        let found = attribute(&self.nd(), self.matrix, name)?;
+        Some(match name {
+            // (an array of no dimension stays one)
+            "T" | "real" | "imag" if !self.matrix => object(asarray(&found, None)),
+            _ => found,
+        })
     }
 
     fn method(&self, name: &str, args: Args) -> Obj {
+        if name == "astype" && !self.matrix && self.nd().ndim() == 0 {
+            return object(asarray(&method(&self.nd(), false, name, args), None));
+        }
         if name == "resize" {
             let to = match &args.pos[..] {
                 [one] => sizes(one),

@@ -1,6 +1,7 @@
 //! Functions and classes of SymPy that only pass Python functions around.
 //! They are run from their source, without what a call can't show.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -355,7 +356,7 @@ fn call(path: &str, args: &mut Args) -> Option<Obj> {
 }
 
 /// What `name` is after this source has run.
-pub(super) fn defined(source: &str, name: &str) -> Obj {
+pub(super) fn defined(source: &'static str, name: &str) -> Obj {
     defined_in("", source, name)
 }
 
@@ -369,7 +370,7 @@ pub(in crate::parsing) fn forget() {
     DEFINED.with(|d| d.borrow_mut().clear());
 }
 
-pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> Obj {
+pub(in crate::parsing) fn defined_in(module: &str, source: &'static str, name: &str) -> Obj {
     let at = source.as_ptr() as usize;
     let known = DEFINED.with(|d| {
         let d = d.borrow();
@@ -381,12 +382,103 @@ pub(in crate::parsing) fn defined_in(module: &str, source: &str, name: &str) -> 
     let scope = Scope::module(vec![("__name__".to_string(), Obj::str(module))]);
     scope.star.set(true);
     scope.library.set(true);
+    let (now, later) = parts(source);
+    scope.define_later(later);
+    run_definitions(&scope, &now);
+    DEFINED.with(|d| d.borrow_mut().push((at, scope.clone())));
+    scope.lookup(name)
+}
+
+pub(super) fn run_definitions(scope: &Rc<Scope>, source: &str) {
     let body = crate::parsing::parser::parse_module(source);
     let body = body.borrow().children("body");
     match Code(scope.clone()).block(&body).settled() {
         Flow::Next => {}
         _ => unreachable!("definitions only"),
     }
-    DEFINED.with(|d| d.borrow_mut().push((at, scope.clone())));
-    scope.lookup(name)
+}
+
+/// The statements of a module to run at once, and the functions and classes
+/// that can wait until somebody asks for their name: those without a decorator
+/// (which may note them somewhere) whose name is defined once. Most programs
+/// need a few of SciPy's hundreds, and reading the others is most of the time
+/// of a first call.
+fn parts(source: &'static str) -> (Cow<'static, str>, Vec<(&'static str, &'static str)>) {
+    // (a statement goes up to the next line that starts at the margin, other
+    // than one that closes its brackets)
+    let mut starts = vec![];
+    let mut at = 0;
+    for line in source.split_inclusive('\n') {
+        if !line.starts_with([' ', '\n', '#', ')', ']', '}']) {
+            starts.push(at);
+        }
+        at += line.len();
+    }
+    starts.push(source.len());
+    let name = |i: usize| {
+        let text = &source[starts[i]..starts[i + 1]];
+        let rest = (text.strip_prefix("def ")).or_else(|| text.strip_prefix("class "))?;
+        let decorated = i > 0 && source[starts[i - 1]..].starts_with('@');
+        let end = rest.find(|c: char| !c.is_alphanumeric() && c != '_')?;
+        (!decorated).then_some((&rest[..end], text))
+    };
+    let all: Vec<_> = (0..starts.len() - 1).map(name).collect();
+    let mut number = rsympy_num::HashMap::<&str, usize>::default();
+    for (name, _) in all.iter().flatten() {
+        *number.entry(name).or_default() += 1;
+    }
+    let (mut now, mut later) = (source[..starts[0]].to_string(), vec![]);
+    for (i, d) in all.into_iter().enumerate() {
+        match d {
+            Some(d) if number[d.0] == 1 => later.push(d),
+            _ => now.push_str(&source[starts[i]..starts[i + 1]]),
+        }
+    }
+    (now.into(), later)
+}
+
+#[cfg(debug_assertions)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A module of the library in parts has the statements of the whole, and no name of a
+    /// function or class that waits is set in another way.
+    pub(crate) fn parts_make_the_whole() {
+        let source = |of: &'static str| {
+            let body = |text: &str| {
+                let n = crate::parsing::parser::parse_module(text);
+                n.borrow().children("body")
+            };
+            let (now, later) = parts(of);
+            let now = body(&now);
+            for n in &now {
+                let text = format!("{n:?}");
+                for (name, _) in &later {
+                    assert!(
+                        !text.contains(&format!(
+                            "Str({name:?}), Node(RefCell {{ value: Node {{ kind: Store"
+                        )),
+                        "{name}"
+                    );
+                }
+            }
+            let mut all: Vec<String> = now.iter().map(|n| format!("{n:?}")).collect();
+            for (name, text) in later {
+                let one = body(text);
+                assert_eq!(one.len(), 1, "{name}");
+                all.push(format!("{:?}", one[0]));
+            }
+            let mut whole: Vec<String> = body(of).iter().map(|n| format!("{n:?}")).collect();
+            all.sort();
+            whole.sort();
+            assert!(all == whole, "{}", &of[..of.len().min(80)]);
+        };
+        for f in crate::parsing::parser::tests::files_of_python() {
+            let text = std::fs::read_to_string(f).expect("a file");
+            // (one file has the parts of many modules)
+            for part in text.leak().split("\n#: ") {
+                source(part);
+            }
+        }
+    }
 }

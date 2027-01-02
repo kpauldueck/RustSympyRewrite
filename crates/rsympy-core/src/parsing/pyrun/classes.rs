@@ -287,6 +287,7 @@ impl PyClass {
     /// What the bodies of the methods look up outside of the class.
     pub fn later(&self) -> Vec<(String, Obj)> {
         let first = self.source.as_ref().map_or(&[][..], |s| &s.1);
+        self.outer.define_all();
         let names = self.outer.names.borrow();
         names
             .list
@@ -1426,6 +1427,17 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
         ErrorKind::AttributeError,
         format!("'{}' object has no attribute '{name}'", type_name(o)),
     )
+}
+
+/// What an object of a class of Python code holds itself under this name, if
+/// its class has nothing of the name.
+pub(super) fn held(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Inst(i) = o else { return None };
+    let ObjClass::Python(class) = &i.class else {
+        return None;
+    };
+    let v = i.find(name).filter(|_| !name.starts_with("__"))?;
+    matches!(find(class, name, None), Found::Nothing).then_some(v)
 }
 
 /// What [`attribute`] gives for the two most common cases, an attribute of
